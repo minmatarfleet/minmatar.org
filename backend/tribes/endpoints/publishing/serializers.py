@@ -52,6 +52,8 @@ def serialize_publishing(group: TribeGroup) -> TribeGroupPublishingSchema:
         freight_notifications_available=is_freight_group(group),
         freight_contract_alerts=group.freight_contract_alerts,
         freight_daily_summary=group.freight_daily_summary,
+        roundup_enabled=group.roundup_enabled,
+        roundup_hour=group.roundup_hour,
         discord_channel_id=_snowflake(group.discord_channel_id),
         effective_discord_channel_id=_snowflake(effective_id),
         effective_discord_channel_name=channel_name(effective_id),
