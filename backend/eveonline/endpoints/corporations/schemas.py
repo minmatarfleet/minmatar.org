@@ -772,3 +772,9 @@ class CorporationFleetFollows(Schema):
 
 class CorporationFleetFollowUpdate(Schema):
     channel_id: str
+
+
+class CorporationRefreshResponse(Schema):
+    """A refresh from ESI was queued; the page shows it in a few minutes."""
+
+    queued: bool
