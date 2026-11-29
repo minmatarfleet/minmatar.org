@@ -145,6 +145,25 @@ class CampaignContentTestCase(TestCase):
             [free.id],
         )
 
+    def test_members_only_group_posts_stay_hidden(self):
+        hidden = _post(self.author, "Group eyes only")
+        hidden.members_only = True
+        hidden.save(update_fields=["members_only"])
+        response = self.client.get(
+            f"{BASE}/content", **auth_headers(self.creator)
+        )
+        self.assertNotIn(
+            hidden.id,
+            [row["post_id"] for row in response.json()["candidates"]],
+        )
+        response = self.client.post(
+            f"{BASE}/content",
+            {"post_id": hidden.id},
+            content_type="application/json",
+            **auth_headers(self.creator),
+        )
+        self.assertEqual(response.status_code, 400)
+
 
 class CampaignPeopleTestCase(TestCase):
     def setUp(self):

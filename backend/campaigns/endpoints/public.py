@@ -101,7 +101,7 @@ def _may_read(request, campaign: Campaign, scope: str = ""):
 def _content_curator(user, campaign: Campaign) -> bool:
     """Managers and the campaigns.content feature curate the news."""
     # pylint: disable-next=import-outside-toplevel
-    from campaigns.endpoints.content import can_manage_content
+    from campaigns.endpoints.content_helpers import can_manage_content
 
     return bool(user) and can_manage_content(user, campaign)
 

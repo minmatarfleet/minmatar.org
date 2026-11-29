@@ -1251,13 +1251,13 @@ export interface paths {
          * Get Content
          * @description The campaign's posts, the pin, and posts that could be attached.
          */
-        get: operations["campaigns_endpoints_content_get_content"];
+        get: operations["campaigns_endpoints_get_content_get_content"];
         put?: never;
         /**
          * Attach Content
          * @description Attach a published post to the campaign.
          */
-        post: operations["campaigns_endpoints_content_attach_content"];
+        post: operations["campaigns_endpoints_post_content_attach_content"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1276,7 +1276,7 @@ export interface paths {
          * Pin Content
          * @description Pin one of the campaign's posts first, or unpin with no post.
          */
-        put: operations["campaigns_endpoints_content_pin_content"];
+        put: operations["campaigns_endpoints_put_content_pin_pin_content"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1298,7 +1298,7 @@ export interface paths {
          * Detach Content
          * @description Take a post off the campaign; a pinned one is unpinned too.
          */
-        delete: operations["campaigns_endpoints_content_detach_content"];
+        delete: operations["campaigns_endpoints_delete_content_detach_content"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1718,7 +1718,7 @@ export interface paths {
          * Get People
          * @description Coordinators and FCs for members; diplomats for everyone.
          */
-        get: operations["campaigns_endpoints_people_get_people"];
+        get: operations["campaigns_endpoints_get_people_get_people"];
         put?: never;
         post?: never;
         delete?: never;
@@ -38862,7 +38862,7 @@ export interface operations {
             };
         };
     };
-    campaigns_endpoints_content_get_content: {
+    campaigns_endpoints_get_content_get_content: {
         parameters: {
             query?: never;
             header?: never;
@@ -38909,7 +38909,7 @@ export interface operations {
             };
         };
     };
-    campaigns_endpoints_content_attach_content: {
+    campaigns_endpoints_post_content_attach_content: {
         parameters: {
             query?: never;
             header?: never;
@@ -38960,7 +38960,7 @@ export interface operations {
             };
         };
     };
-    campaigns_endpoints_content_pin_content: {
+    campaigns_endpoints_put_content_pin_pin_content: {
         parameters: {
             query?: never;
             header?: never;
@@ -39011,7 +39011,7 @@ export interface operations {
             };
         };
     };
-    campaigns_endpoints_content_detach_content: {
+    campaigns_endpoints_delete_content_detach_content: {
         parameters: {
             query?: never;
             header?: never;
@@ -40052,7 +40052,7 @@ export interface operations {
             };
         };
     };
-    campaigns_endpoints_people_get_people: {
+    campaigns_endpoints_get_people_get_people: {
         parameters: {
             query?: never;
             header?: never;

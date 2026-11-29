@@ -63135,7 +63135,7 @@
     "/api/campaigns/{slug}/content": {
       "get": {
         "description": "The campaign's posts, the pin, and posts that could be attached.",
-        "operationId": "campaigns_endpoints_content_get_content",
+        "operationId": "campaigns_endpoints_get_content_get_content",
         "parameters": [
           {
             "in": "path",
@@ -63194,7 +63194,7 @@
       },
       "post": {
         "description": "Attach a published post to the campaign.",
-        "operationId": "campaigns_endpoints_content_attach_content",
+        "operationId": "campaigns_endpoints_post_content_attach_content",
         "parameters": [
           {
             "in": "path",
@@ -63265,7 +63265,7 @@
     "/api/campaigns/{slug}/content/pin": {
       "put": {
         "description": "Pin one of the campaign's posts first, or unpin with no post.",
-        "operationId": "campaigns_endpoints_content_pin_content",
+        "operationId": "campaigns_endpoints_put_content_pin_pin_content",
         "parameters": [
           {
             "in": "path",
@@ -63336,7 +63336,7 @@
     "/api/campaigns/{slug}/content/{post_id}": {
       "delete": {
         "description": "Take a post off the campaign; a pinned one is unpinned too.",
-        "operationId": "campaigns_endpoints_content_detach_content",
+        "operationId": "campaigns_endpoints_delete_content_detach_content",
         "parameters": [
           {
             "in": "path",
@@ -64970,7 +64970,7 @@
     "/api/campaigns/{slug}/people": {
       "get": {
         "description": "Coordinators and FCs for members; diplomats for everyone.",
-        "operationId": "campaigns_endpoints_people_get_people",
+        "operationId": "campaigns_endpoints_get_people_get_people",
         "parameters": [
           {
             "in": "path",
