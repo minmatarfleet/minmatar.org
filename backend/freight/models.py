@@ -24,14 +24,19 @@ def _visible_freight_records(
     return records.filter(~models.Exists(shadow_route))
 
 
+def visible_freight_contracts(contracts, user):
+    """Apply directional visibility to a courier contract queryset."""
+    return _visible_freight_records(
+        contracts,
+        user,
+        origin_field="start_location_id",
+        destination_field="end_location_id",
+    )
+
+
 class FreightContractQuerySet(models.QuerySet):
     def visible_to(self, user):
-        return _visible_freight_records(
-            self,
-            user,
-            origin_field="start_location_id",
-            destination_field="end_location_id",
-        )
+        return visible_freight_contracts(self, user)
 
     def active(self):
         return self.filter(status__in=["outstanding", "in_progress"])
