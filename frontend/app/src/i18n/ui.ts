@@ -1897,7 +1897,6 @@ export const ui = {
         'voice.device.ios_hint': "No supported Mumble app. Use a PC or Android.",
         'voice.device.have_mumble': "I already have Mumble set up",
         'voice.install.title': "Install and open Mumble",
-        'voice.install.change_device': "Change device",
         'voice.install.download': "Download",
         'voice.install.source': "Free and open source, from mumble.info",
         'voice.install.source_android': "Mumla, the Mumble app for Android, from Google Play",

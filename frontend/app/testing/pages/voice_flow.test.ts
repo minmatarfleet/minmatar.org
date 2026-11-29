@@ -157,8 +157,8 @@ describe('connect', () => {
         expect(await arrived.text()).not.toContain('hx-trigger')
     })
 
-    test('the watcher stops after a few minutes', async () => {
-        const since = new Date(Date.now() - 10 * 60_000).toISOString()
+    test('the watcher stops once the link has expired', async () => {
+        const since = new Date(Date.now() - 12 * 60_000).toISOString()
         const response = await render(ConnectedPartial, `http://localhost:4321/partials/voice_connected_component/?since=${encodeURIComponent(since)}`)
         expect((await response.text()).trim()).toBe('')
     })
