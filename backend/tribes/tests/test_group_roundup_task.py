@@ -59,7 +59,8 @@ class GroupRoundupTaskTests(TestCase):
         )
         fc = make_user("miner_fc")
         add_member(self.group, fc)
-        EveFleet.objects.create(
+        self.fc = fc
+        self.fleet = EveFleet.objects.create(
             type="non_strategic",
             description="Mining op",
             start_time=eve(2, 18),
@@ -155,7 +156,60 @@ class GroupRoundupTaskTests(TestCase):
         queue.assert_not_called()
         self.assertEqual(self.group.roundup_last_sent_on, date(2026, 12, 3))
 
+    def approved_follow(self):
+        corporation = EveCorporation.objects.create(
+            corporation_id=98838663,
+            name="M-EXC",
+            discord_guild=DiscordGuild.objects.create(guild_id=4100, name="M"),
+            discord_bot_status=EveCorporation.DISCORD_BOT_OK,
+            alliance=associates(),
+        )
+        return TribeGroupCorporationFollow.objects.create(
+            tribe_group=self.group,
+            corporation=corporation,
+            channel_id=880000111,
+            status=TribeGroupCorporationFollow.STATUS_APPROVED,
+        )
+
+    def test_members_only_fleets_stay_in_the_group(self, queue, enqueue):
+        # The setUp fleet is members-only: the group's channel lists it, a
+        # corporation channel gets no roundup at all.
+        self.approved_follow()
+        self.run_at(eve(1, 20))
+        queue.assert_called_once()
+        self.assertIn("Mining", queue.call_args.kwargs["payload"]["content"])
+        enqueue.assert_not_called()
+
+    def test_corp_roundup_lists_only_fleets_open_to_alliance(
+        self, queue, enqueue
+    ):
+        follow = self.approved_follow()
+        EveFleet.objects.create(
+            type="non_strategic",
+            objective="Open ice belt",
+            start_time=eve(3, 18),
+            created_by=self.fc,
+            host_group=self.group,
+            status="pending",
+            open_to_alliance=True,
+        )
+        self.fleet.objective = "Members belt"
+        self.fleet.save()
+        self.run_at(eve(1, 20))
+
+        group_content = queue.call_args.kwargs["payload"]["content"]
+        self.assertIn("Members belt", group_content)
+        self.assertIn("Open ice belt", group_content)
+        enqueue.assert_called_once()
+        follow_id, corp_payload = enqueue.call_args.args[1][:2]
+        self.assertEqual(follow_id, follow.id)
+        self.assertIn("Open ice belt", corp_payload["content"])
+        self.assertNotIn("Members belt", corp_payload["content"])
+        self.assertEqual(corp_payload["flags"], 4096)
+
     def test_roundup_reaches_approved_corp(self, queue, enqueue):
+        self.fleet.open_to_alliance = True
+        self.fleet.save()
         corporation = EveCorporation.objects.create(
             corporation_id=98838663,
             name="M-EXC",

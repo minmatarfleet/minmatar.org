@@ -22446,6 +22446,11 @@ export interface components {
             mumble_open?: boolean;
             /** Objective */
             objective?: string | null;
+            /**
+             * Open To Alliance
+             * @default false
+             */
+            open_to_alliance?: boolean;
             type: components["schemas"]["EveFleetType"];
             /** Voice Channel Id */
             voice_channel_id?: string | null;

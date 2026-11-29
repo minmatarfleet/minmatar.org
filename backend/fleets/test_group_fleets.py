@@ -622,7 +622,9 @@ class GroupFleetForwardingTests(GroupFleetTestBase):
     @patch(FORWARD)
     @patch("fleets.endpoints.helpers.queue_channel_message")
     def test_pre_ping_forwarded_silently(self, queue, enqueue):
-        self.assertTrue(send_discord_pre_ping(self.group_fleet()))
+        self.assertTrue(
+            send_discord_pre_ping(self.group_fleet(open_to_alliance=True))
+        )
         self.assertEqual(queue.call_args.args[0], GROUP_CHANNEL_ID)
         payload = self.forwarded(enqueue)
         self.assertEqual(payload["content"], "")
@@ -633,7 +635,7 @@ class GroupFleetForwardingTests(GroupFleetTestBase):
     @patch(FORWARD)
     @patch("fleets.models.queue_channel_message")
     def test_start_ping_forwarded_with_here(self, queue, enqueue):
-        self.group_fleet().notify_discord()
+        self.group_fleet(open_to_alliance=True).notify_discord()
         self.assertEqual(
             queue.call_args.kwargs["payload"]["content"], f"<@&{ROLE_ID}>"
         )
@@ -641,6 +643,24 @@ class GroupFleetForwardingTests(GroupFleetTestBase):
         self.assertEqual(payload["content"], "@here")
         self.assertEqual(payload["allowed_mentions"], {"parse": ["everyone"]})
         self.assertNotIn(str(ROLE_ID), payload["content"])
+
+    @patch(FORWARD)
+    @patch("fleets.models.queue_channel_message")
+    @patch("fleets.endpoints.helpers.queue_channel_message")
+    def test_members_only_fleet_stays_in_the_group(
+        self, pre_queue, queue, enqueue
+    ):
+        # Only the group's members see it, so a corporation channel
+        # doesn't get its pings (bear's review on #3239).
+        fleet = self.group_fleet(open_to_alliance=False)
+        self.assertTrue(send_discord_pre_ping(fleet))
+        self.assertEqual(pre_queue.call_args.args[0], GROUP_CHANNEL_ID)
+        fleet.notify_discord()
+        self.assertEqual(queue.call_args.args[0], GROUP_CHANNEL_ID)
+        self.assertEqual(
+            queue.call_args.kwargs["payload"]["content"], f"<@&{ROLE_ID}>"
+        )
+        enqueue.assert_not_called()
 
     @patch(FORWARD)
     @patch("fleets.models.queue_channel_message")
@@ -675,9 +695,25 @@ class GroupFleetForwardingTests(GroupFleetTestBase):
                     "type": "non_strategic",
                     "description": "Mining op",
                     "host_group_id": self.group.id,
+                    "open_to_alliance": True,
                 },
             ).json()
         self.assertEqual(body["also_posted_to"], ["M-EXC"])
+        with patch(
+            "tribes.helpers.discord_channels.guild_channels", return_value=[]
+        ):
+            body = self.call(
+                "post",
+                "/ping-preview",
+                self.chief,
+                {
+                    "type": "non_strategic",
+                    "description": "Mining op",
+                    "host_group_id": self.group.id,
+                },
+            ).json()
+        # Members-only: the corporation channel doesn't get it.
+        self.assertEqual(body["also_posted_to"], [])
         self.follow.status = TribeGroupCorporationFollow.STATUS_REQUESTED
         self.follow.save()
         with patch(

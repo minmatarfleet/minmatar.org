@@ -141,10 +141,12 @@ def post_ping_preview(request, payload: FleetPingPreviewRequest):
         )
 
         channel_name = lookup(ping.channel_id)
-        also_posted_to = sorted(
-            follow.corporation.name
-            for follow in forwarding_follows(host_group)
-        )
+        # Only a fleet open to the alliance reaches corporation channels.
+        if payload.open_to_alliance:
+            also_posted_to = sorted(
+                follow.corporation.name
+                for follow in forwarding_follows(host_group)
+            )
     return FleetPingPreviewResponse(
         channel_name=channel_name if ping.channel_id else None,
         has_channel=ping.channel_id is not None,

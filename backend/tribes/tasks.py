@@ -500,18 +500,27 @@ def post_group_fleet_roundups() -> int:
             # The day is marked before the post is queued (on commit), so a
             # crash between the two never posts the roundup twice.
             with transaction.atomic():
-                payload = build_roundup_payload(
-                    group, roundup_fleets(group, today), today
-                )
+                fleets = roundup_fleets(group, today)
+                payload = build_roundup_payload(group, fleets, today)
+                # Corporation channels get only the fleets open to the
+                # alliance; members-only ones stay in the group's channel.
+                open_fleets = [f for f in fleets if f.open_to_alliance]
                 group.roundup_last_sent_on = today
                 group.save(update_fields=["roundup_last_sent_on"])
+                context = f"group {group.id} fleet roundup"
                 if payload is not None:
+                    same = len(open_fleets) == len(fleets)
                     send_group_post(
-                        group,
-                        "roundup",
-                        payload,
-                        f"group {group.id} fleet roundup",
+                        group, "roundup", payload, context, to_follows=same
                     )
+                    if not same and open_fleets:
+                        send_group_post(
+                            group,
+                            "roundup",
+                            build_roundup_payload(group, open_fleets, today),
+                            context,
+                            to_group=False,
+                        )
                     sent += 1
         except Exception:  # pylint: disable=broad-exception-caught
             # One bad group never costs the others their roundup; it is

@@ -24853,6 +24853,11 @@
             ],
             "title": "Objective"
           },
+          "open_to_alliance": {
+            "default": false,
+            "title": "Open To Alliance",
+            "type": "boolean"
+          },
           "type": {
             "$ref": "#/components/schemas/EveFleetType"
           },

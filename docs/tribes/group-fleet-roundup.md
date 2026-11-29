@@ -66,6 +66,11 @@ channel. The fleet posts should reach that channel too.
 | Quiet pre-ping | silent | silent |
 | Start ping | group role | `@here` |
 
+- Only fleets **open to the alliance** are forwarded: a corporation channel
+  gets only fleets its members could already see. A members-only fleet
+  (`open_to_alliance=False`) stays in the group's channel: its pre-ping and
+  start ping aren't copied, and the corporation copy of the roundup lists
+  only the open fleets (no corporation post when none are left).
 - Private (invite-only) fleets are never forwarded.
 - Corporation copies drop our custom fleet-type emoji: they live in the
   alliance server and would show as `:name:` text elsewhere.
@@ -74,7 +79,8 @@ channel. The fleet posts should reach that channel too.
 - A pre-ping or start ping still needs the group's own channel (else its
   tribe's); it is never sent only to corporations.
 - The start ping preview on the fleet form names the corporations it also
-  goes to (`also_posted_to`).
+  goes to (`also_posted_to`), only when the fleet is open to the alliance
+  (the form sends `open_to_alliance`).
 - Changing the channel of a follow (on the corporation's Settings) needs a
   new approval.
 - A follow stops forwarding at once when the corporation is no longer
@@ -154,8 +160,9 @@ Data and code:
 - Rule 3 gains the roundup (silent, group's channel) and the forwarded
   copies (silent, start ping with `@here` in a corporation's server). Group
   fleets still never ping `@everyone`.
-- Rule 2 gains an exception: a members-only group item may also be pinged
-  "in a corporation's channel the group's chiefs approved" (decided
+- Rule 2 is unchanged: a members-only fleet is never copied to a
+  corporation's channel. Only fleets open to the alliance are (decided in
+  review, 2026-11-29). Follows still need a chief's approval (decided
   2026-11-27: the corporation asks, a chief approves).
 
 ## Non-goals

@@ -236,6 +236,9 @@ class FleetPingPreviewRequest(BaseModel):
     voice_option_id: Optional[int] = None
     voice_channel_id: Optional[str] = None
     mumble_open: bool = False
+    # A group fleet open to the alliance is also posted to the corporation
+    # channels that follow the group; a members-only one is not.
+    open_to_alliance: bool = False
 
 
 class FleetPingPreviewResponse(BaseModel):

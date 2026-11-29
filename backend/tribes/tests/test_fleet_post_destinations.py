@@ -75,6 +75,17 @@ class FleetPostDestinationTests(TestCase):
             ],
         )
 
+    def test_switches_pick_the_group_or_the_follows(self):
+        follow = self.follow()
+        self.assertEqual(
+            group_post_destinations(self.group, "pre_ping", to_follows=False),
+            [Destination(channel_id=GROUP_CHANNEL_ID, follow_id=None)],
+        )
+        self.assertEqual(
+            group_post_destinations(self.group, "roundup", to_group=False),
+            [Destination(channel_id=CORP_CHANNEL_ID, follow_id=follow.id)],
+        )
+
     def test_requested_and_revoked_follows_skipped(self):
         self.follow(status="requested")
         other = EveCorporation.objects.create(
