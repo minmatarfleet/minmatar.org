@@ -760,6 +760,18 @@ export interface PlanetMoonsUI {
     moons?:     MoonUI[];
 }
 
+/** One item of a ContentFeature: a post, a report or any page the ContentViewer can show. */
+export interface ContentFeatureItem {
+    kicker:             string;
+    title:              string;
+    href:               string;
+    image:              string;
+    /** A smaller image for the up-next row; falls back to `image`. */
+    thumb?:             string;
+    /** Opens this post in the ContentViewer. */
+    post_id?:           number;
+}
+
 export interface PostListUI {
     post_id:            number;
     title:              string;

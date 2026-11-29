@@ -4144,6 +4144,82 @@
         "title": "CampaignChoicesOut",
         "type": "object"
       },
+      "CampaignContentOut": {
+        "description": "A campaign's posts and what can still be attached, for curators.",
+        "properties": {
+          "attached": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CampaignContentPost"
+            },
+            "title": "Attached",
+            "type": "array"
+          },
+          "candidates": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CampaignContentPost"
+            },
+            "title": "Candidates",
+            "type": "array"
+          },
+          "pinned_post_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pinned Post Id"
+          }
+        },
+        "title": "CampaignContentOut",
+        "type": "object"
+      },
+      "CampaignContentPost": {
+        "properties": {
+          "date_posted": {
+            "format": "date-time",
+            "title": "Date Posted",
+            "type": "string"
+          },
+          "post_id": {
+            "title": "Post Id",
+            "type": "integer"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "post_id",
+          "title",
+          "state",
+          "date_posted"
+        ],
+        "title": "CampaignContentPost",
+        "type": "object"
+      },
+      "CampaignContentRequest": {
+        "properties": {
+          "post_id": {
+            "title": "Post Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "post_id"
+        ],
+        "title": "CampaignContentRequest",
+        "type": "object"
+      },
       "CampaignCoordinationOut": {
         "description": "The campaign's coordination Discord (admins only).",
         "properties": {
@@ -4599,6 +4675,11 @@
             "title": "Can Edit",
             "type": "array"
           },
+          "can_manage_content": {
+            "default": false,
+            "title": "Can Manage Content",
+            "type": "boolean"
+          },
           "characters_included": {
             "default": 0,
             "title": "Characters Included",
@@ -4709,6 +4790,17 @@
               }
             ],
             "title": "Paused At"
+          },
+          "pinned_post_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pinned Post Id"
           },
           "redacted": {
             "default": false,
@@ -6042,6 +6134,103 @@
           }
         },
         "title": "CampaignPatchRequest",
+        "type": "object"
+      },
+      "CampaignPeopleGroup": {
+        "properties": {
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "people": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CampaignPerson"
+            },
+            "title": "People",
+            "type": "array"
+          }
+        },
+        "required": [
+          "kind",
+          "label"
+        ],
+        "title": "CampaignPeopleGroup",
+        "type": "object"
+      },
+      "CampaignPeopleOut": {
+        "description": "Who runs the campaign. Diplomats are listed for anyone who can read\nthe campaign; coordinators and FCs only for its members.",
+        "properties": {
+          "groups": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CampaignPeopleGroup"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
+          "is_member": {
+            "default": false,
+            "title": "Is Member",
+            "type": "boolean"
+          }
+        },
+        "title": "CampaignPeopleOut",
+        "type": "object"
+      },
+      "CampaignPerson": {
+        "properties": {
+          "alliance_name": {
+            "default": "",
+            "title": "Alliance Name",
+            "type": "string"
+          },
+          "character_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Character Id"
+          },
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          },
+          "corporation_name": {
+            "default": "",
+            "title": "Corporation Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "character_name"
+        ],
+        "title": "CampaignPerson",
+        "type": "object"
+      },
+      "CampaignPinRequest": {
+        "properties": {
+          "post_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Post Id"
+          }
+        },
+        "title": "CampaignPinRequest",
         "type": "object"
       },
       "CampaignRoleAdd": {
@@ -62943,6 +63132,277 @@
         ]
       }
     },
+    "/api/campaigns/{slug}/content": {
+      "get": {
+        "description": "The campaign's posts, the pin, and posts that could be attached.",
+        "operationId": "campaigns_endpoints_get_content_get_content",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignContentOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Get Content",
+        "tags": [
+          "Campaigns"
+        ]
+      },
+      "post": {
+        "description": "Attach a published post to the campaign.",
+        "operationId": "campaigns_endpoints_post_content_attach_content",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CampaignContentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignContentOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Attach Content",
+        "tags": [
+          "Campaigns"
+        ]
+      }
+    },
+    "/api/campaigns/{slug}/content/pin": {
+      "put": {
+        "description": "Pin one of the campaign's posts first, or unpin with no post.",
+        "operationId": "campaigns_endpoints_put_content_pin_pin_content",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CampaignPinRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignContentOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Pin Content",
+        "tags": [
+          "Campaigns"
+        ]
+      }
+    },
+    "/api/campaigns/{slug}/content/{post_id}": {
+      "delete": {
+        "description": "Take a post off the campaign; a pinned one is unpinned too.",
+        "operationId": "campaigns_endpoints_delete_content_detach_content",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "post_id",
+            "required": true,
+            "schema": {
+              "title": "Post Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignContentOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Detach Content",
+        "tags": [
+          "Campaigns"
+        ]
+      }
+    },
     "/api/campaigns/{slug}/coordination": {
       "get": {
         "description": "The campaign's coordination Discord server and channels. Admins\nonly: nobody else sees which server a campaign is run from.\n``guild_id`` lists another server's channels while choosing one.",
@@ -64502,6 +64962,57 @@
           }
         ],
         "summary": "Delete Party",
+        "tags": [
+          "Campaigns"
+        ]
+      }
+    },
+    "/api/campaigns/{slug}/people": {
+      "get": {
+        "description": "Coordinators and FCs for members; diplomats for everyone.",
+        "operationId": "campaigns_endpoints_get_people_get_people",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignPeopleOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Get People",
         "tags": [
           "Campaigns"
         ]

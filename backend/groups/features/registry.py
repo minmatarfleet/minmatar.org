@@ -242,6 +242,16 @@ FEATURE_DEFINITIONS: dict[str, FeatureDefinition] = {
         ),
         default_tribe_group_codes=_tribe_codes("pulse.thinkspeak"),
     ),
+    "campaigns.content": FeatureDefinition(
+        code="campaigns.content",
+        label="Curate campaign news",
+        scope=FeatureScope.TRIBE_MEMBERSHIP,
+        description=(
+            "Attach posts to a campaign, take them off and pin one to the "
+            "top of its Overview."
+        ),
+        default_tribe_group_codes=_tribe_codes("pulse.thinkspeak"),
+    ),
     "industry.order.submit": FeatureDefinition(
         code="industry.order.submit",
         label="Submit industry orders",

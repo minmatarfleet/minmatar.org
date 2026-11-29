@@ -5,7 +5,7 @@
  * itself, its heading included.
  *
  * part=features   the feature switches (one per tab or header part)
- * part=basics     name, tagline, status, start and end (EVE time)
+ * part=basics     name, tagline, description, status, start and end (EVE time)
  * part=systems    goal, role and priority per system, retire, add by name; one Save
  *                 (op=preview re-renders with a picked system added as a New row)
  * part=sides      enemies, allies and third parties picked by name
@@ -188,6 +188,7 @@ if (is_post && settings && choices) {
                 await change_campaign(slug, auth_token, 'PATCH', '/settings', {
                     name: field('name'),
                     tagline: field('tagline'),
+                    description_md: field('description_md'),
                     status: field('status'),
                     start_at: field('start_at') || undefined,
                     end_at: field('end_at') || undefined,
@@ -448,6 +449,7 @@ const format_number = (value: number) => value.toLocaleString(lang, { maximumFra
 import Button from '@components/blocks/Button.astro'
 import FilterChip from '@components/blocks/FilterChip.astro'
 import Input from '@components/blocks/Input.astro'
+import Textarea from '@components/blocks/Textarea.astro'
 import CampaignCoordinatorsPanel from '@components/blocks/CampaignCoordinatorsPanel.astro'
 import Select from '@components/blocks/Select.astro'
 import Tag from '@components/blocks/Tag.astro'
@@ -512,6 +514,9 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                     </SettingRow>
                     <SettingRow title={t('campaigns.manage.tagline')} description={t('campaigns.manage.tagline_hint')} for="campaign-basics-tagline" wide={true}>
                         <Input id="campaign-basics-tagline" size="sm" name="tagline" value={settings.tagline} maxlength="200" />
+                    </SettingRow>
+                    <SettingRow title={t('campaigns.manage.description')} description={t('campaigns.manage.description_hint')} for="campaign-basics-description" wide={true}>
+                        <Textarea id="campaign-basics-description" name="description_md" rows="6">{settings.description_md}</Textarea>
                     </SettingRow>
                     <SettingRow title={t('campaigns.manage.status')} for="campaign-basics-status" wide={true}>
                         <Select id="campaign-basics-status" size="sm" name="status" width="16rem">

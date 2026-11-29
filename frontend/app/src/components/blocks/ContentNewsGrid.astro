@@ -1,0 +1,109 @@
+---
+/**
+ * A grid of post cards, as the homepage's news section draws it: a 16:10
+ * thumbnail, the post's first tag as a kicker, the title and the date. Each
+ * card opens the post in the page's ContentViewer (a new tab still opens
+ * the full page). Posts without an image show `fallback_image`.
+ */
+import { i18n } from '@helpers/i18n'
+const { translatePath } = i18n(Astro.url)
+
+import type { PostListUI } from '@dtypes/layout_components'
+import { post_page_path } from '@helpers/content_viewer'
+
+interface Props {
+    posts:              PostListUI[];
+    fallback_image?:    string;
+    [propName: string]: any;
+}
+
+const {
+    posts,
+    fallback_image = '/images/series-cover.jpg',
+    ...attributes
+} = Astro.props
+
+delete attributes.class
+
+// YouTube's maxresdefault is 1280px; the thumbnails here are a few hundred.
+const thumb = (post: PostListUI) =>
+    (post.image || fallback_image).replace(/(\/\/i\.ytimg\.com\/vi\/[^/]+\/)maxresdefault\.jpg$/, '$1hqdefault.jpg')
+const date = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' })
+
+import ContentViewerLink from '@components/blocks/ContentViewerLink.astro'
+---
+
+{posts.length > 0 &&
+    <ol class:list={['[ content-news ]', Astro.props.class]} {...attributes}>
+        {posts.map((post) =>
+            <li>
+                <ContentViewerLink href={translatePath(post_page_path(post))} post={post.post_id} title={post.title}>
+                    <img src={thumb(post)} alt="" loading="lazy" />
+                    <span class="[ content-news__copy ]">
+                        <span class="[ content-news__kicker ]">{post.tags[0] ?? ''}</span>
+                        <span class="[ content-news__title ]">{post.title}</span>
+                        <span class="[ content-news__date ]">{date(post.date_posted)}</span>
+                    </span>
+                </ContentViewerLink>
+            </li>
+        )}
+    </ol>
+}
+
+<style lang="scss">
+    .content-news {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+        gap: var(--space-m);
+
+        li {
+            display: flex;
+        }
+
+        :global(a) {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            background: var(--component-background);
+            border: 1px solid var(--border-color);
+            text-decoration: none;
+        }
+
+        img {
+            width: 100%;
+            aspect-ratio: 16 / 10;
+            object-fit: cover;
+        }
+    }
+
+    .content-news__copy {
+        flex-grow: 1;
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+        padding: var(--space-m);
+        font-size: var(--step--1);
+    }
+
+    .content-news__kicker {
+        font-size: var(--step--2);
+        font-weight: 600;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--fleet-yellow);
+    }
+
+    .content-news__title {
+        font-size: var(--step-0);
+        font-weight: 600;
+        line-height: 1.35;
+        color: var(--highlight);
+    }
+
+    .content-news__date {
+        color: var(--faded);
+    }
+</style>

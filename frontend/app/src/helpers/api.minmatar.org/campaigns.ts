@@ -1,4 +1,7 @@
-import type { CampaignChoices, CampaignCoordination, CampaignCoordinationPut, CampaignDestruction, CampaignDiscordLink, CampaignRoles, CampaignRoleSuggestions, CampaignTimer } from '@dtypes/api.minmatar.org'
+import type { CampaignChoices, CampaignCoordination, CampaignCoordinationPut, CampaignDestruction, CampaignDiscordLink, CampaignRoles, CampaignRoleSuggestions, CampaignTimer,
+    CampaignPeople,
+    CampaignContent,
+} from '@dtypes/api.minmatar.org'
 import type {
     CampaignListItem,
     CampaignDetail,
@@ -291,7 +294,7 @@ export async function create_campaign(access_token:string, campaign:CampaignCrea
 export async function change_campaign(
     slug:string,
     access_token:string,
-    method:'POST' | 'PATCH' | 'DELETE',
+    method:'POST' | 'PATCH' | 'PUT' | 'DELETE',
     path:string,
     body?:unknown,
 ) {
@@ -364,6 +367,22 @@ export async function get_campaign_roles(slug:string, access_token:string) {
     return await api_request<CampaignRoles>(`${API_ENDPOINT}/${slug}/roles`, {
         token: access_token,
         error: 'Error fetching campaign roles',
+    })
+}
+
+/** Who runs the campaign: diplomats for anyone, coordinators and FCs for its members. */
+export async function get_campaign_people(slug:string, access_token:string) {
+    return await api_request<CampaignPeople>(`${API_ENDPOINT}/${slug}/people`, {
+        token: access_token,
+        error: 'Error fetching the campaign people',
+    })
+}
+
+/** The campaign's posts, its pin, and posts that could be attached (managers and Thinkspeak). */
+export async function get_campaign_content(slug:string, access_token:string) {
+    return await api_request<CampaignContent>(`${API_ENDPOINT}/${slug}/content`, {
+        token: access_token,
+        error: 'Error fetching the campaign news',
     })
 }
 

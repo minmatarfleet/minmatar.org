@@ -1,0 +1,63 @@
+---
+/**
+ * The loading state of a campaign tab whose list arrives with htmx (Timers,
+ * Fleets): rows the size of the real ones, so the panel does not jump when
+ * the list swaps in. Screen readers hear `label`.
+ */
+interface Props {
+    label:      string;
+    rows?:      number;
+}
+
+const { label, rows = 4 } = Astro.props
+---
+
+<div class="[ campaign-skeleton ]" aria-busy="true">
+    <span class="[ visually-hidden ]">{label}</span>
+    {Array.from({ length: rows }, () =>
+        <div class="[ campaign-skeleton__row ]" aria-hidden="true">
+            <span class="[ campaign-skeleton__bar campaign-skeleton__bar--icon ]"></span>
+            <span class="[ campaign-skeleton__bar ]"></span>
+            <span class="[ campaign-skeleton__bar ]"></span>
+            <span class="[ campaign-skeleton__bar campaign-skeleton__bar--short ]"></span>
+        </div>
+    )}
+</div>
+
+<style lang="scss">
+    @use '../../styles/mixins/skeleton';
+
+    .campaign-skeleton {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .campaign-skeleton__row {
+        display: grid;
+        grid-template-columns: 3rem minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
+        gap: var(--space-s);
+        align-items: center;
+        min-height: 3.5rem;
+        border-block-start: 1px solid var(--border-color);
+
+        &:first-of-type {
+            border-block-start: 0;
+        }
+    }
+
+    .campaign-skeleton__bar {
+        height: 0.75rem;
+        border-radius: 2px;
+        @include skeleton.shimmer;
+    }
+
+    .campaign-skeleton__bar--icon {
+        width: 2rem;
+        height: 2rem;
+    }
+
+    .campaign-skeleton__bar--short {
+        width: 40%;
+    }
+
+</style>

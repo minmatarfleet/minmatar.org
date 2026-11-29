@@ -37,7 +37,6 @@ import Flexblock from '@components/compositions/Flexblock.astro'
 import ComponentBlock from '@components/blocks/ComponentBlock.astro'
 import CampaignMeter from '@components/blocks/CampaignMeter.astro'
 import CampaignObjectivesTable from '@components/blocks/CampaignObjectivesTable.astro'
-import CampaignFittings from '@components/blocks/CampaignFittings.astro'
 import CampaignActions from '@components/blocks/CampaignActions.astro'
 import CampaignStatBar from '@components/blocks/CampaignStatBar.astro'
 ---
@@ -93,8 +92,6 @@ import CampaignStatBar from '@components/blocks/CampaignStatBar.astro'
                 <CampaignStatBar id="campaign-hero-totals" stats={destruction_stats} />
             </Fragment>
         }
-
-        <CampaignFittings fittings={campaign.fittings ?? []} />
 
         <CampaignActions slug={campaign.slug} is_enlisted={campaign.is_enlisted} />
     </Flexblock>

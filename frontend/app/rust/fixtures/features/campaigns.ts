@@ -1,6 +1,7 @@
 // Fixtures for the Campaigns feature blocks (Features/Campaigns/*).
 // Typed with the API types, so `npm run check` fails when the API changes and a fixture no longer fits.
 import type {
+    CampaignPeople,
     CampaignDetail,
     CampaignFitting,
     CampaignLeaderboardRow,
@@ -632,4 +633,28 @@ export const deployment_without_campaign: Stagings = {
     home: null,
     deployments: [forward_station],
     campaigns: [],
+}
+
+
+/** The People tab as a campaign member sees it: coordinators, FCs and diplomats. */
+export const people_member: CampaignPeople = {
+    is_member: true,
+    groups: [
+        { kind: 'coordinator', label: 'Coordinators', people: [
+            { character_id: 2116680063, character_name: 'BearThatCares', corporation_name: 'Rattini Tribe', alliance_name: 'Minmatar Fleet Alliance' },
+        ] },
+        { kind: 'fc', label: 'Fleet commanders', people: [
+            { character_id: 2119123456, character_name: 'Kaa Volkov', corporation_name: 'Sebiestor Field Sappers', alliance_name: 'Minmatar Fleet Alliance' },
+            { character_id: 2119987654, character_name: 'Rhea Tarn', corporation_name: 'Wizards & Warlocks', alliance_name: 'Minmatar Fleet Alliance' },
+        ] },
+        { kind: 'diplomat', label: 'Diplomats', people: [
+            { character_id: null, character_name: 'smoothtalker', corporation_name: '', alliance_name: '' },
+        ] },
+    ],
+}
+
+/** The People tab for someone outside the campaign: diplomats only. */
+export const people_public: CampaignPeople = {
+    is_member: false,
+    groups: [people_member.groups[2]],
 }

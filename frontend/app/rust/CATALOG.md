@@ -327,6 +327,22 @@ A small square count bubble for a menu item or tab: unread alerts, open orders, 
 - Slots: `default`
 - Stories (9): `frontend/app/rust/stories/components/data-display/NotificationBadge.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-data-display-notificationbadge--docs: Default, Alliance Blue, Militia Purple, Green, Yellow (red text), Custom Text Color, Large number (compact), Zero, Slot Override
 
+### ContentFeature
+
+A featured-content column, as the homepage's "Latest" draws it and the campaign Overview reuses it: one big lead (image, kicker, title) that rotates through `items` every `seconds` with a fill bar, and the rest as "up next" rows in the order they come round.
+
+- Import: `import ContentFeature from '@components/blocks/ContentFeature.astro'`
+- Props: `items: ContentFeatureItem[]`, `heading: string`, `link?: { href: string; label: string } | null = null`, `seconds?: number = 7`
+- Stories (4): `frontend/app/rust/stories/components/data-display/ContentFeature.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-data-display-contentfeature--docs: Default, Posts open in the ContentViewer, No heading link, Nothing to feature renders nothing
+
+### ContentNewsGrid
+
+A grid of post cards, as the homepage's news section draws it and the campaign Overview reuses it: a 16:10 thumbnail, the post's first tag as a kicker, the title and the date.
+
+- Import: `import ContentNewsGrid from '@components/blocks/ContentNewsGrid.astro'`
+- Props: `posts: PostListUI[]`, `fallback_image?: string = '/images/series-cover.jpg'`
+- Stories (4): `frontend/app/rust/stories/components/data-display/ContentNewsGrid.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-data-display-contentnewsgrid--docs: Default, Fallback image and YouTube thumbnails, Cards open in the ContentViewer, No posts renders nothing
+
 ### DebugTag
 
 A coloured strip that wraps an unexpected-error message in a partial, such as "no order found" when the API returned something the page cannot explain.
@@ -917,8 +933,9 @@ Not reusable components: the site's feature blocks rendered from typed fixtures,
 - **Campaigns/CampaignCorporationBoard**: `frontend/app/rust/stories/features/campaigns/CampaignCorporationBoard.stories.ts`, fixtures `frontend/app/rust/fixtures/features/campaigns`. Scenarios: Typical, Single Corporation, Fcs Rolling7, Empty, Switching Period Requests Partial
 - **Campaigns/CampaignCorporationStats**: `frontend/app/rust/stories/features/campaigns/CampaignCorporationStats.stories.ts`, fixtures `frontend/app/rust/fixtures/features/campaigns`. Scenarios: Typical, Pilots Without APrimary, Single Corporation, Empty
 - **Campaigns/CampaignEnlistBar**: `frontend/app/rust/stories/features/campaigns/CampaignEnlistBar.stories.ts`, fixtures `frontend/app/rust/fixtures/features/campaigns`. Scenarios: Not Enlisted, Enlisted With Rank, Enlisted No Kills Yet, Short Board Without Marquee, Empty Board, One Pilot One Kill
-- **Campaigns/CampaignFittings**: `frontend/app/rust/stories/features/campaigns/CampaignFittings.stories.ts`, fixtures `frontend/app/rust/fixtures/features/campaigns`. Scenarios: Typical, Single Fit, No Fits, Edge Cases
 - **Campaigns/CampaignLeaderboard**: `frontend/app/rust/stories/features/campaigns/CampaignLeaderboard.stories.ts`, fixtures `frontend/app/rust/fixtures/features/campaigns`. Scenarios: Busy, Search Filters Rows, Search With No Match, Single Pilot, Podium, Advantage All Time, Empty, Edge Cases, Switching Metric Requests Partial
+- **Campaigns/CampaignPanelSkeleton**: `frontend/app/rust/stories/features/campaigns/CampaignPanelSkeleton.stories.ts`. Scenarios: Default, Six
+- **Campaigns/CampaignPeoplePanel**: `frontend/app/rust/stories/features/campaigns/CampaignPeoplePanel.stories.ts`, fixtures `frontend/app/rust/fixtures/features/campaigns`. Scenarios: Member, Outsider, Empty Group
 - **Campaigns/CampaignRolesPanel**: `frontend/app/rust/stories/features/campaigns/CampaignRolesPanel.stories.ts`, fixtures `frontend/app/rust/fixtures/features/campaigns`. Scenarios: Read Only, Coordinator, Manager, Not Synced, Action Error
 - **Campaigns/CampaignSites**: `frontend/app/rust/stories/features/campaigns/CampaignSites.stories.ts`, fixtures `frontend/app/rust/fixtures/features/campaigns`. Scenarios: First Page, Middle Page, Last Page, Single Page, Empty
 - **Campaigns/CampaignSitesTable**: `frontend/app/rust/stories/features/campaigns/CampaignSitesTable.stories.ts`, fixtures `frontend/app/rust/fixtures/features/campaigns`. Scenarios: Typical, Busy, Empty, Edge Cases

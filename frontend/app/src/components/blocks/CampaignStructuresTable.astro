@@ -1,18 +1,27 @@
 ---
 import { i18n, dynamic_key, t_key } from '@helpers/i18n'
-const { lang, t } = i18n(Astro.url)
+const { t } = i18n(Astro.url)
 
-import type { CampaignStructure } from '@dtypes/api.minmatar.org'
-import { get_item_icon } from '@helpers/eve_image'
+import type { CampaignStructure, CampaignParty } from '@dtypes/api.minmatar.org'
+import { get_item_icon, get_alliance_logo, get_corporation_logo } from '@helpers/eve_image'
 import { get_structure_id } from '@helpers/eve'
 import { sort_campaign_structures } from '@helpers/campaign_features'
-import { eve_date_time } from '@helpers/campaign_manage'
 
+/**
+ * A campaign's structures: search, Status / Owner / System filters, chips
+ * for a known reinforcement hour and a recorded fitting, sortable columns
+ * and pages of 15 (campaign_table over the rendered rows). Each row's
+ * Actions menu opens its details or its fitting in the site modal. Timers
+ * live on the Timers tab; managers add structures here.
+ */
 interface Props {
     structures:         CampaignStructure[];
     slug:               string;
+    /** Managers: the Add structure button. */
     show_add_timer?:    boolean;
     tracking?:          string;
+    /** The campaign's sides: recon owners recorded by name link to their alliance by matching these. */
+    parties?:           CampaignParty[];
     [propName: string]: any;
 }
 
@@ -21,44 +30,103 @@ const {
     slug,
     show_add_timer = false,
     tracking = '',
+    parties = [],
     ...attributes
 } = Astro.props
 
 delete attributes.class
 
-
-const status_color = (status:string) => {
-    if (status === 'destroyed') return 'green'
-    if (status === 'reinforced') return 'fleet-yellow'
-    return 'alliance-blue'
+const STATUS_COLOR: Record<string, 'green' | 'fleet-yellow' | 'alliance-blue' | 'militia-purple'> = {
+    destroyed: 'green',
+    reinforced: 'fleet-yellow',
+    anchoring: 'militia-purple',
+    anchored: 'alliance-blue',
 }
+/** The status filter, in the order a fight moves through them. */
+const STATUS_FILTER = ['anchoring', 'anchored', 'reinforced']
 
-const format_reinforce_hour = (hour:number | null) => {
-    if (hour === null || hour === undefined) return ''
-    return `${String(hour).padStart(2, '0')}:00`
-}
-
-const structure_icon = (structure:CampaignStructure) => {
+const hour = (value: number | null | undefined) => value === null || value === undefined ? '' : `${String(value).padStart(2, '0')}:00`
+const icon_of = (structure: CampaignStructure) => {
     const type_id = structure.type_id || get_structure_id(structure.structure_type)
     return type_id ? get_item_icon(type_id, 64) : ''
 }
+const type_label = (structure: CampaignStructure) => t(dynamic_key(structure.structure_type)) ?? structure.structure_type
+const owner_of = (structure: CampaignStructure) => structure.owner_alliance_ticker || structure.alliance_name || structure.corporation_name || ''
+const short_name = (structure: CampaignStructure) => structure.name.startsWith(`${structure.system_name} - `)
+    ? structure.name.slice(structure.system_name.length + 3)
+    : structure.name
+const status_label = (status: string) => t(t_key('campaigns.structures.status.', status))
+/** The system's DOTLAN page, as the fleet form-up and battle report link it. */
+/**
+ * The owner on zKillboard: its alliance, else its corporation. Recon often
+ * records only the owner's name, so a name matching one of the campaign's
+ * sides uses that side's id, and any other name opens zKillboard's search.
+ */
+const party_ids = new Map(parties.map((party) => [party.name.toLowerCase(), party]))
+const owner_ids = (structure: CampaignStructure) => {
+    const party = party_ids.get((structure.alliance_name || structure.corporation_name || '').toLowerCase())
+    return {
+        alliance_id: structure.owner_alliance_id || structure.alliance_id || party?.alliance_id || null,
+        corporation_id: structure.corporation_id || party?.corporation_id || null,
+    }
+}
+/** The owner's logo: its alliance's, else its corporation's. */
+const owner_logo = (structure: CampaignStructure) => {
+    const { alliance_id, corporation_id } = owner_ids(structure)
+    if (alliance_id) return get_alliance_logo(alliance_id, 32)
+    return corporation_id ? get_corporation_logo(corporation_id, 32) : ''
+}
+const zkill_owner = (structure: CampaignStructure) => {
+    const { alliance_id, corporation_id } = owner_ids(structure)
+    if (alliance_id) return `https://zkillboard.com/alliance/${alliance_id}/`
+    if (corporation_id) return `https://zkillboard.com/corporation/${corporation_id}/`
+    const name = structure.alliance_name || structure.corporation_name
+    return name ? `https://zkillboard.com/search/${encodeURIComponent(name)}/` : ''
+}
+const dotlan = (system: string) => `https://evemaps.dotlan.net/system/${encodeURIComponent(system.replace(/ /g, '_'))}`
 
-const type_label = (structure:CampaignStructure) => t(dynamic_key(structure.structure_type)) ?? structure.structure_type
-const now = Date.now()
-const upcoming = (structure:CampaignStructure) => structure.timer_at !== null && new Date(structure.timer_at).getTime() > now
 const rows = sort_campaign_structures(structures)
+const owners = [...new Set(rows.map(owner_of).filter(Boolean))].sort((a, b) => a.localeCompare(b))
+const systems = [...new Set(rows.map((row) => row.system_name))].sort((a, b) => a.localeCompare(b))
+
+const COLUMNS = [
+    { key: 'name', label: t('campaigns.structures.col.structure') },
+    { key: 'system', label: t('campaigns.structures.col.system') },
+    { key: 'owner', label: t('campaigns.structures.col.owner') },
+    { key: 'status', label: t('campaigns.structures.col.status') },
+    { key: 'rh', label: t('campaigns.structures.col.rh') },
+]
+const TEMPLATE = '3rem minmax(0, 1.6fr) minmax(0, 0.7fr) minmax(0, 1fr) minmax(0, 0.8fr) 4rem 7rem'
+const STATUS_ORDER: Record<string, string> = { reinforced: '0', anchoring: '1', anchored: '2', unanchored: '3', destroyed: '4' }
+
+const detail_id = (structure: CampaignStructure) => `campaign-structure-${structure.id}`
+const modal = (structure: CampaignStructure, part: 'details' | 'fitting') =>
+    `show_modal({ content: document.getElementById('${detail_id(structure)}-${part}').innerHTML })`
 
 import Flexblock from '@components/compositions/Flexblock.astro'
 import FlexInline from '@components/compositions/FlexInline.astro'
-import TimerAddDialog from '@components/blocks/structures/TimerAddDialog.astro'
 import StructureReportDialog from '@components/blocks/structures/StructureReportDialog.astro'
 import Tag from '@components/blocks/Tag.astro'
-import Countdown from '@components/blocks/Countdown.astro'
+import Select from '@components/blocks/Select.astro'
+import Button from '@components/blocks/Button.astro'
 import StylessButton from '@components/blocks/StylessButton.astro'
 import DataGrid from '@components/blocks/DataGrid.astro'
+import ChipGroup from '@components/blocks/ChipGroup.astro'
+import FilterChip from '@components/blocks/FilterChip.astro'
+import ActionMenu from '@components/blocks/ActionMenu.astro'
+import ActionMenuItem from '@components/blocks/ActionMenuItem.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import ManageSearch from '@components/blocks/manage/ManageSearch.astro'
+import ExternalLink from '@components/blocks/ExternalLink.astro'
+import CampaignTablePager from '@components/blocks/CampaignTablePager.astro'
 ---
 
-<Flexblock gap='var(--space-s)' class:list={['[ campaign-structures ]', Astro.props.class]} {...attributes}>
+<Flexblock
+    gap='var(--space-s)'
+    class:list={['[ campaign-structures ]', Astro.props.class]}
+    x-data={`campaign_table({ sort: 'status', page_size: 15, filters: { status: '', owner: '', system: '' }, chips: { rh: false, fit: false } })`}
+    {...attributes}
+>
     <FlexInline gap='var(--space-s)' justification='space-between' class="[ items-center ]">
         <Flexblock gap='var(--space-3xs)'>
             <h3>{t('campaigns.structures.title')}</h3>
@@ -66,97 +134,165 @@ import DataGrid from '@components/blocks/DataGrid.astro'
             {tracking && <small class="[ campaign-structures-tracking ]">{tracking}</small>}
         </Flexblock>
         {show_add_timer &&
-            <FlexInline gap='var(--space-3xs)'>
-                <StructureReportDialog campaign_slug={slug} label={t('campaigns.structures.report')} />
-                <TimerAddDialog campaign_slug={slug} color="green" label={t('campaigns.structures.add_timer')} />
-            </FlexInline>
+            <StructureReportDialog campaign_slug={slug} color="green" label={t('campaigns.structures.add')} />
         }
     </FlexInline>
 
     {structures.length === 0 ?
-        <small>{t('campaigns.structures.none')}</small>
+        <EmptyState title={t('campaigns.structures.none')} hint={t('campaigns.structures.empty_hint')} />
         :
-        <DataGrid
-            class="[ campaign-structures-table ]"
-            aria-label={t('campaigns.structures.title')}
-            template="3rem minmax(0, 1fr) minmax(0, 0.8fr) minmax(0, 1fr) 4rem minmax(0, 2.4fr) 3rem"
-            min_width="0"
-            stack={true}
-            hidden_columns={[0]}
-            columns={[
-                t('campaigns.structures.col.name'),
-                t('campaigns.structures.col.system'),
-                t('campaigns.structures.col.owner'),
-                t('campaigns.structures.col.status'),
-                t('campaigns.structures.col.rh'),
-                t('campaigns.structures.next_timer'),
-                t('campaigns.structures.has_fit'),
-            ]}
-        >
-            {rows.map(structure => {
-                const icon = structure_icon(structure)
-                const destroyed = structure.status === 'destroyed'
-                return (
-                <div class:list={['[ data-grid-row campaign-structures-row ]', { 'is-destroyed': destroyed }]} role="row">
-                    <span role="cell">
-                        <StylessButton
-                            type="button"
-                            class="[ campaign-structures-copy ]"
-                            data-name={structure.name}
-                            data-tippy-content={t('campaigns.structures.copy_tip').replace('~NAME', structure.name).replace('~TYPE', type_label(structure))}
-                            aria-label={`${structure.name} · ${type_label(structure)}`}
-                            x-data="{ copied: false }"
-                            x-on:click="navigator.clipboard.writeText($el.dataset.name).then(() => { copied = true; setTimeout(() => copied = false, 1500) })"
-                            x-bind:class="{ 'is-copied': copied }"
+        <Fragment>
+            <div class="[ campaign-table-toolbar ]">
+                <ManageSearch
+                    id={`campaign-structures-search-${slug}`}
+                    label={t('campaigns.structures.search')}
+                    placeholder={t('campaigns.structures.search_placeholder')}
+                    x-model="q"
+                    class="[ campaign-table-toolbar__search ]"
+                />
+                <Select size="sm" aria-label={t('campaigns.structures.col.status')} x-model="filters.status">
+                    <option value="">{t('campaigns.structures.all_statuses')}</option>
+                    {STATUS_FILTER.map((status) => <option value={status}>{status_label(status)}</option>)}
+                </Select>
+                <Select size="sm" aria-label={t('campaigns.structures.col.owner')} x-model="filters.owner">
+                    <option value="">{t('campaigns.structures.all_owners')}</option>
+                    {owners.map((owner) => <option value={owner}>{owner}</option>)}
+                </Select>
+                <Select size="sm" aria-label={t('campaigns.structures.col.system')} x-model="filters.system">
+                    <option value="">{t('campaigns.structures.all_systems')}</option>
+                    {systems.map((system) => <option value={system}>{system}</option>)}
+                </Select>
+            </div>
+
+            <FlexInline gap='var(--space-s)' justification='space-between' class="[ items-center ]">
+                <ChipGroup wrap={true} variant="default" aria_label={t('campaigns.structures.quick_filters')}>
+                    <FilterChip type="checkbox" input_attributes={{ 'x-model': 'chips.rh' }}>{t('campaigns.structures.chip_rh')}</FilterChip>
+                    <FilterChip type="checkbox" input_attributes={{ 'x-model': 'chips.fit' }}>{t('campaigns.structures.chip_fit')}</FilterChip>
+                </ChipGroup>
+                <StylessButton type="button" class="[ campaign-table-clear ]" x-show="filtered()" x-cloak x-on:click="clear()">
+                    {t('campaigns.structures.clear_filters')}
+                </StylessButton>
+            </FlexInline>
+
+            <DataGrid
+                class="[ campaign-structures-table ]"
+                aria-label={t('campaigns.structures.title')}
+                template={TEMPLATE}
+                min_width="0"
+                stack={true}
+                columns={[]}
+            >
+                <Fragment slot="header">
+                    <span role="columnheader"><span class="[ visually-hidden ]">{t('campaigns.structures.col.icon')}</span></span>
+                    {COLUMNS.map((column) =>
+                        <span role="columnheader" x-bind:aria-sort={`aria_sort('${column.key}')`}>
+                            <StylessButton type="button" class="[ campaign-table-sort ]" x-on:click={`sort_by('${column.key}')`} x-bind:data-active={`sort === '${column.key}'`}>
+                                {column.label}
+                                <svg class="[ campaign-table-sort__arrow ]" aria-hidden="true" width="10" height="10" viewBox="0 0 10 10" x-bind:style={`sort === '${column.key}' && dir < 0 ? 'transform: rotate(180deg)' : ''`}>
+                                    <path d="M1 6.5 5 2.5l4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+                                </svg>
+                            </StylessButton>
+                        </span>
+                    )}
+                    <span role="columnheader"><span class="[ visually-hidden ]">{t('actions')}</span></span>
+                </Fragment>
+
+                {rows.map((structure) => {
+                    const icon = icon_of(structure)
+                    const owner = owner_of(structure)
+                    return (
+                        <div
+                            class:list={['[ data-grid-row campaign-structures-row ]', { 'is-destroyed': structure.status === 'destroyed' }]}
+                            role="row"
+                            data-row
+                            data-search={`${structure.name} ${type_label(structure)} ${structure.system_name} ${owner} ${structure.alliance_name}`.toLowerCase()}
+                            data-f-status={structure.status}
+                            data-f-owner={owner}
+                            data-f-system={structure.system_name}
+                            data-c-rh={structure.reinforce_hour !== null && structure.reinforce_hour !== undefined ? '1' : ''}
+                            data-c-fit={structure.fitting ? '1' : ''}
+                            data-s-name={short_name(structure).toLowerCase()}
+                            data-s-system={structure.system_name}
+                            data-s-owner={owner.toLowerCase()}
+                            data-s-status={STATUS_ORDER[structure.status] ?? '5'}
+                            data-s-rh={hour(structure.reinforce_hour)}
                         >
-                            {icon ?
-                                <img class="[ structure-icon ]" loading="lazy" height="32" width="32" src={icon} alt="" />
-                                :
-                                <span>{structure.name}</span>
-                            }
-                        </StylessButton>
-                    </span>
-                    <span role="cell">{structure.system_name}</span>
-                    <span role="cell">{structure.owner_alliance_ticker || '—'}</span>
-                    <span role="cell">
-                        <Tag
-                            text={t(t_key('campaigns.structures.status.', structure.status))}
-                            color={status_color(structure.status)}
-                            class="w-fit"
-                        />
-                    </span>
-                    <span role="cell">
-                        {structure.reinforce_hour !== null && structure.reinforce_hour !== undefined ?
-                            format_reinforce_hour(structure.reinforce_hour)
-                            : '—'}
-                    </span>
-                    <span role="cell" class="[ campaign-structures-timer ]">
-                        {upcoming(structure) && structure.timer_at ?
-                            <Fragment>
-                                <Countdown id={structure.id} tag="campaign-structure" date={structure.timer_at} />
-                                <span class="[ campaign-structures-muted ]">{eve_date_time(lang, structure.timer_at)}</span>
-                            </Fragment>
-                            : destroyed && structure.destroyed_at ?
-                                <span class="[ campaign-structures-muted ]">{t('campaigns.structures.killed_at').replace('~DATE', eve_date_time(lang, structure.destroyed_at))}</span>
-                                : <span class="[ campaign-structures-muted ]">—</span>
-                        }
-                    </span>
-                    <span role="cell">
-                        {structure.fitting &&
-                            <Tag
-                                text={t('campaigns.structures.has_fit')}
-                                variant="outline"
-                                color="highlight"
-                                narrow={true}
-                                class="w-fit"
-                                data-tippy-content={structure.fitting}
-                            />
-                        }
-                    </span>
-                </div>
-                )
-            })}
-        </DataGrid>
+                            <span role="cell">
+                                {icon && <img class="[ structure-icon ]" loading="lazy" height="32" width="32" src={icon} alt="" />}
+                            </span>
+                            <span role="cell" class="[ campaign-structures-name ]" data-label={t('campaigns.structures.col.structure')}>
+                                <span class="[ campaign-structures-name__text ]">{short_name(structure)}</span>
+                                <small class="[ campaign-structures-muted ]">{type_label(structure)}</small>
+                            </span>
+                            <span role="cell" data-label={t('campaigns.structures.col.system')}>
+                                <ExternalLink href={dotlan(structure.system_name)} class="[ campaign-structures-system ]" title={t('campaigns.structures.open_dotlan').replace('~SYSTEM', structure.system_name)}>{structure.system_name}</ExternalLink>
+                            </span>
+                            <span role="cell" class="[ campaign-structures-owner-cell ]" data-label={t('campaigns.structures.col.owner')}>
+                                {owner_logo(structure) && <img src={owner_logo(structure)} alt="" width="22" height="22" loading="lazy" />}
+                                {zkill_owner(structure) && owner ?
+                                    <ExternalLink href={zkill_owner(structure)} class="[ campaign-structures-owner ]" title={t('campaigns.structures.open_zkill').replace('~OWNER', structure.alliance_name || structure.corporation_name || owner)}>{owner}</ExternalLink>
+                                    : (owner || '—')
+                                }
+                            </span>
+                            <span role="cell" data-label={t('campaigns.structures.col.status')}>
+                                <Tag text={status_label(structure.status)} color={STATUS_COLOR[structure.status] ?? 'alliance-blue'} class="w-fit" />
+                            </span>
+                            <span role="cell" class="[ campaign-structures-rh ]" data-label={t('campaigns.structures.col.rh')}>
+                                {hour(structure.reinforce_hour) || <span class="[ campaign-structures-muted ]">—</span>}
+                            </span>
+                            <span class="[ data-grid-cell campaign-structures-actions ]">
+                                <ActionMenu trigger_label={t('campaigns.structures.actions_for').replace('~NAME', structure.name)}>
+                                    <ActionMenuItem x-on:click={modal(structure, 'details')}>{t('campaigns.structures.view_details')}</ActionMenuItem>
+                                    {structure.fitting ?
+                                        <ActionMenuItem x-on:click={modal(structure, 'fitting')}>{t('campaigns.structures.view_fitting')}</ActionMenuItem>
+                                        : <ActionMenuItem text_only={true}>{t('campaigns.structures.no_fitting')}</ActionMenuItem>
+                                    }
+                                </ActionMenu>
+                                <template id={`${detail_id(structure)}-details`}>
+                                    <div class="[ campaign-structure-modal ]">
+                                        <div class="[ campaign-structure-modal__head ]">
+                                            {icon && <img src={icon} alt="" width="48" height="48" />}
+                                            <div>
+                                                <h3>{short_name(structure)}</h3>
+                                                <small>{type_label(structure)} · {structure.system_name}</small>
+                                            </div>
+                                        </div>
+                                        <dl class="[ campaign-structure-modal__facts ]">
+                                            <div><dt>{t('campaigns.structures.col.system')}</dt><dd>{structure.system_name}</dd></div>
+                                            <div><dt>{t('campaigns.structures.col.owner')}</dt><dd>{structure.alliance_name || structure.corporation_name || '—'}</dd></div>
+                                            <div><dt>{t('campaigns.structures.col.status')}</dt><dd>{status_label(structure.status)}</dd></div>
+                                            <div><dt>{t('campaigns.structures.reinforcement_hour')}</dt><dd>{hour(structure.reinforce_hour) ? `${hour(structure.reinforce_hour)} EVE` : t('campaigns.structures.not_known')}</dd></div>
+                                            {structure.corporation_name && <div><dt>{t('campaigns.structures.corporation')}</dt><dd>{structure.corporation_name}</dd></div>}
+                                            <div><dt>{t('campaigns.structures.fitting')}</dt><dd>{structure.fitting ? t('campaigns.structures.recorded') : t('campaigns.structures.not_recorded')}</dd></div>
+                                        </dl>
+                                    </div>
+                                </template>
+                                {structure.fitting &&
+                                    <template id={`${detail_id(structure)}-fitting`}>
+                                        <div class="[ campaign-structure-modal ]">
+                                            <div class="[ campaign-structure-modal__head ]">
+                                                {icon && <img src={icon} alt="" width="48" height="48" />}
+                                                <div>
+                                                    <h3>{short_name(structure)}</h3>
+                                                    <small>{t('campaigns.structures.fitting')} · {type_label(structure)}</small>
+                                                </div>
+                                            </div>
+                                            <pre class="[ campaign-structure-modal__fit ]">{structure.fitting}</pre>
+                                        </div>
+                                    </template>
+                                }
+                            </span>
+                        </div>
+                    )
+                })}
+            </DataGrid>
+
+            <div class="[ campaign-table-empty ]" x-show="matched === 0" x-cloak>
+                <EmptyState title={t('campaigns.structures.no_match')} hint={t('campaigns.structures.no_match_hint')} />
+            </div>
+
+            <CampaignTablePager sizes={[15, 25, 50]} />
+        </Fragment>
     }
 </Flexblock>
 
@@ -171,38 +307,80 @@ import DataGrid from '@components/blocks/DataGrid.astro'
         flex-shrink: 0;
     }
 
-    .campaign-structures-copy {
-        display: block;
-        padding: 0;
-        background: none;
-        border: 0;
-        cursor: copy;
-        color: var(--highlight);
+    .campaign-table-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-2xs);
 
-        &.is-copied {
-            outline: 1px solid var(--green);
+        > :global(*) {
+            flex: 1 1 10rem;
+            min-width: 0;
+        }
+
+        > :global(.campaign-table-toolbar__search) {
+            flex: 2 1 18rem;
         }
     }
 
-    .campaign-structures-row {
-        grid-template-columns: 3rem minmax(0, 1fr) minmax(0, 0.8fr) minmax(0, 1fr) 4rem minmax(0, 2.4fr) 3rem;
-        gap: var(--space-xs);
-        align-items: center;
-        white-space: nowrap;
+    :global(.campaign-table-clear) {
+        color: var(--highlight);
+        text-decoration: underline;
+        font-size: var(--step--1);
+        min-height: 2.75rem;
     }
 
     :global(.campaign-structures-table .data-grid-head) {
         gap: var(--space-xs);
-        font-size: var(--step--1);
+        font-size: var(--step--2);
+        color: var(--faded);
+    }
+
+    :global(.campaign-table-sort) {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-3xs);
+        min-height: 2.75rem;
+        font: inherit;
+        color: inherit;
+        text-transform: inherit;
+        letter-spacing: inherit;
+        cursor: pointer;
+    }
+
+    :global(.campaign-table-sort:hover),
+    :global(.campaign-table-sort[data-active="true"]) {
+        color: var(--highlight);
+    }
+
+    :global(.campaign-table-sort__arrow) {
+        opacity: 0;
+        transition: opacity var(--fast-transition);
+    }
+
+    :global(.campaign-table-sort:hover .campaign-table-sort__arrow) {
+        opacity: 0.5;
+    }
+
+    :global(.campaign-table-sort[data-active="true"] .campaign-table-sort__arrow) {
+        opacity: 1;
     }
 
     .campaign-structures-row {
+        grid-template-columns: 3rem minmax(0, 1.6fr) minmax(0, 0.7fr) minmax(0, 1fr) minmax(0, 0.8fr) 4rem 7rem;
+        gap: var(--space-xs);
+        align-items: center;
         font-size: var(--step--1);
         padding-block: var(--space-3xs);
+        transition: background-color var(--fast-transition);
 
         > * {
             overflow: hidden;
             text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        &:hover {
+            background-color: color-mix(in srgb, var(--foreground) var(--tint-subtle), transparent);
         }
 
         &.is-destroyed {
@@ -210,27 +388,105 @@ import DataGrid from '@components/blocks/DataGrid.astro'
         }
     }
 
-    .campaign-structures-timer {
+    .campaign-structures-name {
         display: flex;
-        align-items: baseline;
+        flex-direction: column;
+        min-width: 0;
+    }
+
+    .campaign-structures-name__text {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        color: var(--highlight);
+        font-weight: 600;
+    }
+
+    :global(.campaign-structures-system),
+    :global(.campaign-structures-owner) {
+        color: var(--highlight);
+        text-decoration: underline;
+        text-decoration-color: var(--border-color-hover);
+        text-underline-offset: 0.2em;
+    }
+
+    :global(.campaign-structures-system:hover),
+    :global(.campaign-structures-owner:hover) {
+        color: var(--fleet-yellow);
+        text-decoration-color: currentColor;
+    }
+
+    .campaign-structures-owner-cell {
+        display: flex;
+        align-items: center;
         gap: var(--space-2xs);
 
-        :global(.countdown) {
-            font-size: var(--step-1);
-            letter-spacing: 2px;
-            text-indent: 0;
-            color: var(--highlight);
+        img {
+            flex: none;
         }
+    }
+
+    .campaign-structures-rh {
+        font-variant-numeric: tabular-nums;
+    }
+
+    .campaign-structures-actions {
+        overflow: visible !important;
+        justify-self: end;
     }
 
     .campaign-structures-muted {
         color: var(--faded);
     }
 
-    @media (max-width: 720px) {
-        .campaign-structures-row {
-            grid-template-columns: 3rem 1fr 1fr;
-            gap: var(--space-3xs);
-        }
+    /* Modal content is copied into the site modal, outside this component. */
+    :global(.campaign-structure-modal) {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-m);
+        padding: var(--space-m);
+    }
+
+    :global(.campaign-structure-modal__head) {
+        display: flex;
+        align-items: center;
+        gap: var(--space-s);
+    }
+
+    :global(.campaign-structure-modal__head h3) {
+        font-family: var(--heading-font);
+        font-size: var(--step-1);
+        color: var(--highlight);
+    }
+
+    :global(.campaign-structure-modal__head small) {
+        color: var(--faded);
+    }
+
+    :global(.campaign-structure-modal__facts) {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--space-s) var(--space-m);
+        margin: 0;
+    }
+
+    :global(.campaign-structure-modal__facts dt) {
+        font-family: var(--heading-font);
+        font-size: var(--step--2);
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--faded);
+    }
+
+    :global(.campaign-structure-modal__facts dd) {
+        margin: 0;
+        color: var(--highlight);
+    }
+
+    :global(.campaign-structure-modal__fit) {
+        margin: 0;
+        padding: var(--space-s);
+        background: var(--surface-sunken);
+        white-space: pre-wrap;
+        font-size: var(--step--1);
     }
 </style>

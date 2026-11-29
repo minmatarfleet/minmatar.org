@@ -98,6 +98,14 @@ def _may_read(request, campaign: Campaign, scope: str = ""):
     return _require_view(request.user, campaign)
 
 
+def _content_curator(user, campaign: Campaign) -> bool:
+    """Managers and the campaigns.content feature curate the news."""
+    # pylint: disable-next=import-outside-toplevel
+    from campaigns.endpoints.content_helpers import can_manage_content
+
+    return bool(user) and can_manage_content(user, campaign)
+
+
 def _editable(user, campaign: Campaign, viewer: str) -> list[str]:
     """What this viewer may change: everything for managers, else what
     their campaign roles own."""
@@ -265,6 +273,8 @@ def get_campaign(request, slug: str):
             disclosure.is_ally(user, campaign)
             and require_feature(user, VIEW_FEATURE) is not None
         ),
+        "pinned_post_id": campaign.pinned_post_id,
+        "can_manage_content": _content_curator(user, campaign),
         "can_edit": _editable(user, campaign, viewer),
         "coordination_ready": viewer == disclosure.MANAGER
         and bool(

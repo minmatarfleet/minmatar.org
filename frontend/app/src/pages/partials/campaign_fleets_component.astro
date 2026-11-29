@@ -51,8 +51,8 @@ import FleetHistoryList from '@components/blocks/FleetHistoryList.astro'
                 target: '#campaign-fleet-history',
             }}
         />
-        : history ?
+        : history && (history.tracked.length > 0 || history.untracked.length > 0) ?
             <FleetHistoryList history={history} />
-            : <EmptyState title={t('campaigns.fleets.none')} />
+            : <EmptyState title={t('campaigns.fleets.empty_title')} hint={t('campaigns.fleets.empty_hint')} />
     }
 </div>

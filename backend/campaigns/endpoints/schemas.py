@@ -183,6 +183,11 @@ class CampaignDetail(Schema):
     coordination_ready: bool = False
     # Coordinators only: the parts of the campaign shared with them.
     coordinator_scopes: list[str] = []
+    # The post pinned first in the Overview's news, if any.
+    pinned_post_id: int | None = None
+    # Managers and the campaigns.content feature (Thinkspeak): attach,
+    # detach and pin the campaign's posts.
+    can_manage_content: bool = False
     # The campaign roles this viewer holds: coordinator, fc, diplomat, recon.
     viewer_roles: list[str] = []
     # True when this viewer reads the campaign because their alliance,
@@ -1114,3 +1119,49 @@ class DiscordReportResponse(Schema):
     message: str
     campaign: str
     url: str
+
+
+class CampaignContentPost(Schema):
+    post_id: int
+    title: str
+    state: str
+    date_posted: datetime
+
+
+class CampaignContentOut(Schema):
+    """A campaign's posts and what can still be attached, for curators."""
+
+    pinned_post_id: int | None = None
+    attached: list[CampaignContentPost] = []
+    # Recent published posts not attached to any campaign.
+    candidates: list[CampaignContentPost] = []
+
+
+class CampaignContentRequest(Schema):
+    post_id: int
+
+
+class CampaignPinRequest(Schema):
+    # None unpins.
+    post_id: int | None = None
+
+
+class CampaignPerson(Schema):
+    character_id: int | None = None
+    character_name: str
+    corporation_name: str = ""
+    alliance_name: str = ""
+
+
+class CampaignPeopleGroup(Schema):
+    kind: str
+    label: str
+    people: list[CampaignPerson] = []
+
+
+class CampaignPeopleOut(Schema):
+    """Who runs the campaign. Diplomats are listed for anyone who can read
+    the campaign; coordinators and FCs only for its members."""
+
+    is_member: bool = False
+    groups: list[CampaignPeopleGroup] = []

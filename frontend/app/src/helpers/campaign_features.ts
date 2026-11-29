@@ -16,10 +16,12 @@ export const CAMPAIGN_FEATURES = [
 export type CampaignFeature = typeof CAMPAIGN_FEATURES[number]
 
 export type CampaignTab =
+    | 'overview'
     | 'structures'
     | 'timers'
     | 'systems'
     | 'fleets'
+    | 'people'
     | 'destruction'
     | 'activity'
     | 'pilots'
@@ -39,7 +41,7 @@ export interface CampaignTabsOptions {
     before_start?:  boolean;
     /** A coordinator from outside the alliance: only the parts shared with them, and their Discord. */
     coordinator_scopes?: string[] | null;
-    /** A manager or a holder of a campaign role: the Roles tab. */
+    /** A holder of a campaign role who is not a manager: the Roles tab (managers find Roles under Settings). */
     has_roles?:     boolean;
     /** Links their own Discord server (Coordinator, IT, invited coordinator): the Discord tab. */
     can_link_discord?: boolean;
@@ -48,7 +50,8 @@ export interface CampaignTabsOptions {
 }
 
 /**
- * The tabs a campaign shows, in order. Each switch shows or hides its tab;
+ * The tabs a campaign shows, in order. Overview (briefing, news, sides) comes
+ * first for everyone but an invited coordinator. Each switch shows or hides its tab;
  * Activity (the kill feed) gives way to Destruction on a strategic campaign,
  * where the feed is all it holds.
  */
@@ -63,11 +66,13 @@ export function campaign_tabs({ kind, features, has_systems, can_manage, before_
         return shared
     }
     const is_strategic = kind === 'strategic'
-    const tabs: CampaignTab[] = []
+    const tabs: CampaignTab[] = ['overview']
     if (features.structures) tabs.push('structures')
     if (features.timers) tabs.push('timers')
     if (features.theater && (has_systems || !is_strategic)) tabs.push('systems')
     if (features.fleets) tabs.push('fleets')
+    // Diplomats for everyone; the API adds coordinators and FCs for members.
+    tabs.push('people')
     if (!before_start) {
         if (features.destruction) tabs.push('destruction')
         if (!(features.destruction && is_strategic)) tabs.push('activity')
@@ -75,7 +80,7 @@ export function campaign_tabs({ kind, features, has_systems, can_manage, before_
     }
     if (features.projects) tabs.push('projects')
     if (!before_start && !is_ally) tabs.push('you')
-    if (has_roles || can_manage) tabs.push('roles')
+    if (has_roles && !can_manage) tabs.push('roles')
     if (can_manage) tabs.push('settings')
     return tabs
 }
