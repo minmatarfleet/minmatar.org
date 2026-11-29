@@ -454,18 +454,26 @@ export const stat_bar_stats: CampaignStat[] = [
 ]
 
 // Campaign roles (Roles tab, CampaignRolesPanel): Coordinator, FC, Diplomat and Recon from the coordination Discord.
-const role_member = (id: number, fields: Partial<CampaignRoleMember>): CampaignRoleMember => ({
-    id,
-    source: 'discord',
-    discord_user_id: String(1_000 + id),
-    discord_name: '',
-    character_id: null,
-    character_name: '',
-    corporation_name: '',
-    alliance_name: '',
-    signed_in: true,
-    ...fields,
-})
+// On the server when Discord gave them the role; can be messaged when signed in.
+const role_member = (id: number, fields: Partial<CampaignRoleMember>): CampaignRoleMember => {
+    const source = fields.source ?? 'discord'
+    const signed_in = fields.signed_in ?? true
+    return {
+        id,
+        source,
+        discord_user_id: String(1_000 + id),
+        discord_name: '',
+        character_id: null,
+        character_name: '',
+        corporation_name: '',
+        alliance_name: '',
+        signed_in,
+        on_server: source === 'discord',
+        can_invite: signed_in,
+        invited_at: null,
+        ...fields,
+    }
+}
 const READS: Record<string, string[]> = {
     coordinator: ['fittings', 'fleets', 'sides', 'structures', 'timers'],
     fc: ['fittings', 'fleets', 'structures', 'timers'],
@@ -501,7 +509,7 @@ export const campaign_roles_typical: CampaignRole[] = [
     campaign_role('fc', 'FC', [
         role_member(3, { character_id: 1338057886, character_name: 'Henri Gray', corporation_name: 'Minmatar Fleet Associates', alliance_name: 'Minmatar Fleet Alliance' }),
         role_member(4, { discord_name: 'allied-fc', signed_in: false }),
-        role_member(5, { source: 'site', discord_user_id: null, character_id: 93475128, character_name: 'Arvid Holm', corporation_name: 'Tribal Liberation Force', signed_in: false }),
+        role_member(5, { source: 'site', discord_user_id: null, character_id: 93475128, character_name: 'Arvid Holm', corporation_name: 'Tribal Liberation Force', signed_in: false, can_invite: true }),
     ]),
     campaign_role('diplomat', 'Diplomat', [
         role_member(6, { character_id: 90000001, character_name: 'Sanna Rek', corporation_name: 'Republic Diplomatic Corps' }),
@@ -546,7 +554,7 @@ export const campaign_coordinator_roles: CampaignRole[] = [
         role_member(13, { discord_user_id: '707', discord_name: '[FL33T] Khermes', character_id: 90146672, character_name: 'Khermes', ...FL33T }),
     ]),
     campaign_role('diplomat', 'Diplomat', [
-        role_member(14, { source: 'site', discord_user_id: null, character_id: 2113754774, character_name: 'Mudaro Rogers', ...COA, signed_in: false }),
+        role_member(14, { source: 'site', discord_user_id: null, character_id: 2113754774, character_name: 'Mudaro Rogers', ...COA, signed_in: false, can_invite: true }),
     ], { discord_role_id: null, discord_role_name: '' }),
     campaign_role('recon', 'Recon', []),
     campaign_role('it', 'IT', [

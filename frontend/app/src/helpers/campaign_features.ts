@@ -43,6 +43,8 @@ export interface CampaignTabsOptions {
     has_roles?:     boolean;
     /** Links their own Discord server (Coordinator, IT, invited coordinator): the Discord tab. */
     can_link_discord?: boolean;
+    /** Reads the campaign only as an ally: no enlisting, so no You tab. */
+    is_ally?:       boolean;
 }
 
 /**
@@ -50,7 +52,7 @@ export interface CampaignTabsOptions {
  * Activity (the kill feed) gives way to Destruction on a strategic campaign,
  * where the feed is all it holds.
  */
-export function campaign_tabs({ kind, features, has_systems, can_manage, before_start = false, coordinator_scopes = null, has_roles = false, can_link_discord = false }: CampaignTabsOptions): CampaignTab[] {
+export function campaign_tabs({ kind, features, has_systems, can_manage, before_start = false, coordinator_scopes = null, has_roles = false, can_link_discord = false, is_ally = false }: CampaignTabsOptions): CampaignTab[] {
     if (coordinator_scopes) {
         const shared: CampaignTab[] = []
         if (features.structures && coordinator_scopes.includes('structures')) shared.push('structures')
@@ -72,7 +74,7 @@ export function campaign_tabs({ kind, features, has_systems, can_manage, before_
         if (features.pilots) tabs.push('pilots')
     }
     if (features.projects) tabs.push('projects')
-    if (!before_start) tabs.push('you')
+    if (!before_start && !is_ally) tabs.push('you')
     if (has_roles || can_manage) tabs.push('roles')
     if (can_manage) tabs.push('settings')
     return tabs

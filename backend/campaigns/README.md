@@ -107,7 +107,16 @@ stay with managers. Adding someone by character makes a pending `site` row
 that already counts on the site; once its owner links Discord and is on the
 server, the sync gives them the Discord role. Removing someone takes the
 Discord role away too. The owner of an added character gets a DM naming
-the role. Invited coordinators (`CampaignCoordinator`) keep working
+the role; when they aren't on the coordination server it carries a link to
+join it (`services/role_invites.py`: one week-long invite per server, made
+by the bot in the system channel or the first channel @everyone sees, and
+shared for six days). A character nobody owns yet gets the DM when its owner
+signs in (the `EveCharacter` signal, rows with no `invited_at`). Each holder
+row has an "Invite to Discord" button when they aren't on the server and
+"Re-invite" when they are (`POST /{slug}/roles/{kind}/members/{id}/invite`):
+both send the DM again, the first with a fresh join link. The roster's
+`on_server` reads the role sync's cached member list, never Discord.
+Invited coordinators (`CampaignCoordinator`) keep working
 unchanged, with `coordinator_scopes`; new invites always carry a role.
 
 ### Inviting from the coordination Discord
@@ -169,9 +178,19 @@ linked server (`CampaignDiscordLink.<slot>_channel_id`). The code is
 ### Reporting from Discord
 
 `/campaign-timer` and `/campaign-structure` (bot `app/campaign_reports`)
-open a modal for the selected item window paste and post it to
-`POST /api/campaigns/discord/report` (`services/discord_reports.py`). They
-are global commands, so they work on the coordination server and every
+open a pop-up form with the website's fields and post it to
+`POST /api/campaigns/discord/report` (`services/discord_reports.py`):
+
+- `/campaign-timer` is the website's Add a timer: type and state
+  dropdowns, the Selected Item paste and the owning corporation; the
+  timer's alliance is looked up from the corporation (`owner_alliance_name`).
+- `/campaign-structure` is the website's Report a structure: type
+  dropdown, the Selected Item paste, owning corporation, the fitting
+  (ship scan) and a reinforcement hour dropdown. It lands on the campaign
+  only; the website's form also reports to Structures, which needs its
+  pick-a-match step.
+
+They are global commands, so they work on the coordination server and every
 linked server; elsewhere the API answers that the server runs no campaign.
 
 - The server picks the campaign: scheduled, active and paused campaigns
@@ -259,10 +278,18 @@ How the feed records killmails and hands them to campaigns: [docs/architecture/f
 - **Every read is gated on the campaign's visibility.** The roster endpoint
   names pilots and the coverage chart shows when the alliance is *not* online, so
   only a campaign explicitly marked `public` is readable without the
-  `campaigns.view` feature. Anyone may still open a disclosed campaign's
-  page: the detail answers with its name, tagline, kind and dates
-  (`serializers.public_detail`, `redacted` but not `undisclosed`) and
-  nothing else, until public tracking is added.
+  `campaigns.view` feature, except by its allies (below). Anyone else may
+  still open a disclosed campaign's page: the detail answers with its name,
+  tagline, kind and dates (`serializers.public_detail`, `redacted` but not
+  `undisclosed`) and nothing else, until public tracking is added.
+- **Allies read the campaign as members do.** A pilot whose character,
+  corporation or alliance is on the campaign's Ally side (`CampaignParty`,
+  side `ally`; faction parties do not count) passes the `campaigns.view`
+  check for that campaign only (`disclosure.is_ally`). The detail says so
+  with `viewer_ally`, and the website's campaign pages and partials let them
+  in through `can_view_campaign` (`frontend/app/src/helpers/campaign_access.ts`).
+  While the campaign is undisclosed they get nothing: only managers and
+  coordinators see it.
 - **Being in the alliance is not being in the campaign.** Reporting
   advantage, taking the standing fleet and forming a gang all require an
   active enlistment in that campaign, and are refused once it has ended.

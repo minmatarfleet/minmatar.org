@@ -65,6 +65,14 @@ def _get(request, slug: str) -> Campaign:
     return disclosure.resolve(_visible(request), slug, request.user)
 
 
+def _require_view(user, campaign: Campaign):
+    """The campaigns feature, or a place on this campaign's Ally side."""
+    denied = require_feature(user, VIEW_FEATURE)
+    if denied and disclosure.is_ally(user, campaign):
+        return None
+    return denied
+
+
 def _may_read(request, campaign: Campaign, scope: str = ""):
     """Gate every read on the campaign's own visibility.
 
@@ -87,7 +95,7 @@ def _may_read(request, campaign: Campaign, scope: str = ""):
         raise Http404
     if campaign.visibility == "public":
         return None
-    return require_feature(request.user, VIEW_FEATURE)
+    return _require_view(request.user, campaign)
 
 
 def _editable(user, campaign: Campaign, viewer: str) -> list[str]:
@@ -119,8 +127,8 @@ def _clamp(limit: int) -> int:
 def list_campaigns(request, status: str = ""):
     """Live campaigns first, then upcoming, then finished.
 
-    A viewer without the feature still sees campaigns marked public, and
-    nothing else.
+    A viewer without the feature still sees campaigns marked public, the
+    ones they coordinate, and the disclosed ones they are an ally on.
     """
     permitted = require_feature(request.user, VIEW_FEATURE) is None
     queryset = _visible(request)
@@ -128,6 +136,7 @@ def list_campaigns(request, status: str = ""):
         queryset = queryset.filter(
             Q(visibility="public")
             | Q(id__in=disclosure.coordinated_ids(request.user))
+            | Q(id__in=disclosure.allied_ids(request.user))
         )
         if not queryset.exists():
             return require_feature(request.user, VIEW_FEATURE)
@@ -211,7 +220,7 @@ def get_campaign(request, slug: str):
     )
     viewer = disclosure.role(user, campaign)
     if campaign.undisclosed and viewer == disclosure.MEMBER:
-        denied = require_feature(request.user, VIEW_FEATURE)
+        denied = _require_view(request.user, campaign)
         if denied:
             return denied
         return serializers.redacted_detail(campaign, user)
@@ -250,6 +259,12 @@ def get_campaign(request, slug: str):
             sorted(shared) if viewer == disclosure.COORDINATOR else []
         ),
         "viewer_roles": sorted(role_service.kinds_for(user, campaign)),
+        # Only when the ally side is what opens it: an alliance member whose
+        # corporation is also listed as an ally is still a member.
+        "viewer_ally": (
+            disclosure.is_ally(user, campaign)
+            and require_feature(user, VIEW_FEATURE) is not None
+        ),
         "can_edit": _editable(user, campaign, viewer),
         "coordination_ready": viewer == disclosure.MANAGER
         and bool(

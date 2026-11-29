@@ -244,6 +244,7 @@ class BuybackAcceptedItem(models.Model):
         P2 = "p2", "P2"
         P3 = "p3", "P3"
         P4 = "p4", "P4"
+        ICE = "ice", "Ice"
 
     class DemandStatus(models.TextChoices):
         SURPLUS = "surplus", "Surplus"

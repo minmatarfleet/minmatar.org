@@ -82,6 +82,7 @@ const TABS = campaign_tabs({
     coordinator_scopes: is_coordinator ? campaign.coordinator_scopes : null,
     has_roles: (campaign.viewer_roles ?? []).length > 0,
     can_link_discord: (campaign.can_edit ?? []).includes('discord'),
+    is_ally: campaign.viewer_ally === true,
 })
 const tab_label = (tab:string) => tab === 'settings'
     ? t('campaigns.manage.tab')

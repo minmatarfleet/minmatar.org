@@ -25,6 +25,36 @@ After appending, **fold any new durable rule into [SKILL.md](SKILL.md)**
 (Known failure classes or the workflow). If the rule already lives there,
 do not duplicate it — one clarifying clause at most.
 
+## 2026-11-29 — "Undisclosed Character" on the homepage live feed
+
+**Category:** pulse.technology
+**Verdict:** clarify
+**Discord:** clarify reply with the auto-close line
+**PR:** skill only
+**Symptom vs cause:** A pilot with tokens and roles set up saw their mining show as "Undisclosed Character" on the live feed and asked whether that is intended outside high sec. It is: `_mining_events` in `alliance/helpers/landing_pulse.py` names the owner's main only for high-sec mining; anything else (or an unplaced system) is undisclosed, default portrait, ore still counted. Production data was not reachable this run, and none was needed.
+**Durable rule:** "Undisclosed Character" on a mining line is the opsec rule, not a broken token or missing role. Kills, losses and sites never take that label.
+**Skill update:** added the live-feed undisclosed row.
+
+## 2026-11-29 — Ice on the buyback allowlist still rejected
+
+**Category:** pulse.technology
+**Verdict:** bug
+**Discord:** outcome 2 with the PR URL
+**PR:** fix + skill
+**Symptom vs cause:** An ice type was added and active on the buyback manage screen, but appraisal still listed it under Not accepted with "Ice is not accepted". `classify_eve_type` returned EXCLUDED for the Ice group (465) after the allowlist check had already passed, so the allowlist could never turn ice on. The manage screen also filed ice as Ore, since the Ice group sits in the Asteroid category.
+**Durable rule:** A buyback reject reason other than "Item type is not accepted for buyback" comes from the classifier, after the allowlist passed. Grep the reason string before checking settings.
+**Skill update:** added the hardcoded-group-exclusion row.
+
+## 2026-11-28 — Morning triage: "fix didn't work" before the fix merged
+
+**Category:** pulse.technology (four tickets)
+**Verdict:** clarify / auto-closed ×3
+**Discord:** one follow-up reply with the auto-close line; three tickets auto-closed after 24 hours with no reply
+**PR:** skill only
+**Symptom vs cause:** The LP buyback claim reporter claimed another order and saw no thread post again. The claim was made before the fix PR merged, so it was the same bug. The migration in that PR reposts the missing Awaiting LP post for orders still waiting on LP. Separately, the frozen-skills issue was closed by a change that re-syncs stale skills when a requirement check blocks a pilot and lets them apply anyway.
+**Durable rule:** Compare a "still broken" report with the fix PR's merge time before investigating again. Re-read a SKILL.md row that says "filed, do not re-file" when its issue is closed: the behaviour may have changed.
+**Skill update:** rewrote the frozen-skills row for the re-sync and Apply anyway; added the merged-vs-reported check under the Discord reply rules.
+
 ## 2026-11-27 — Morning triage: frozen skill points, two follow-ups
 
 **Category:** pulse.technology (three tickets)

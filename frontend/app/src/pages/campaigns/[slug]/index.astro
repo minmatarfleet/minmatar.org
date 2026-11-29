@@ -92,8 +92,8 @@ try {
 }
 
 // Anyone may open a campaign: without the campaigns gate the API answers
-// with its name and dates only (redacted, not undisclosed). Coordinators
-// from outside the alliance have no gate; the API says who they are.
+// with its name and dates only (redacted, not undisclosed). Coordinators and
+// allies from outside the alliance have no gate; the API says who they are.
 const viewer_role = campaign?.viewer_role ?? 'member'
 
 /** Per-object rights come from the API: managers of this campaign. */
@@ -139,8 +139,8 @@ if (campaign && !is_redacted) {
     corporation_board = results[7].status === 'fulfilled' ? results[7].value : []
 }
 
-/** Enlisting only makes sense while the campaign can still be joined; coordinators are not in the alliance. */
-const show_enlist_bar = campaign !== null && can_view_campaigns && !is_coordinator && (campaign.status === 'active' || campaign.status === 'paused' || campaign.status === 'scheduled')
+/** Enlisting only makes sense while the campaign can still be joined; coordinators and allies are not in the alliance and cannot enlist. */
+const show_enlist_bar = campaign !== null && can_view_campaigns && !is_coordinator && !campaign.viewer_ally && (campaign.status === 'active' || campaign.status === 'paused' || campaign.status === 'scheduled')
 
 const CAMPAIGN_DETAIL_PARTIAL_URL = translatePath(`/partials/campaign_detail_component?slug=${slug}`)
 
