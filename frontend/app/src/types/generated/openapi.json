@@ -9158,6 +9158,175 @@
         "title": "CorporationAdminResponse",
         "type": "object"
       },
+      "CorporationAffiliationChangeOut": {
+        "properties": {
+          "action": {
+            "enum": [
+              "added",
+              "removed"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "affiliation_name": {
+            "title": "Affiliation Name",
+            "type": "string"
+          },
+          "changed_at": {
+            "format": "date-time",
+            "title": "Changed At",
+            "type": "string"
+          },
+          "changed_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Changed By"
+          }
+        },
+        "required": [
+          "affiliation_name",
+          "action",
+          "changed_at"
+        ],
+        "title": "CorporationAffiliationChangeOut",
+        "type": "object"
+      },
+      "CorporationAffiliationTypeOut": {
+        "properties": {
+          "affiliation_id": {
+            "title": "Affiliation Id",
+            "type": "integer"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "listed": {
+            "title": "Listed",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "priority": {
+            "title": "Priority",
+            "type": "integer"
+          },
+          "via": {
+            "anyOf": [
+              {
+                "enum": [
+                  "corporation",
+                  "alliance",
+                  "faction",
+                  "default"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Via"
+          }
+        },
+        "required": [
+          "affiliation_id",
+          "name",
+          "priority",
+          "listed",
+          "via"
+        ],
+        "title": "CorporationAffiliationTypeOut",
+        "type": "object"
+      },
+      "CorporationAffiliations": {
+        "properties": {
+          "affiliations": {
+            "items": {
+              "$ref": "#/components/schemas/CorporationAffiliationTypeOut"
+            },
+            "title": "Affiliations",
+            "type": "array"
+          },
+          "corporation_groups": {
+            "items": {
+              "$ref": "#/components/schemas/CorporationGroupOut"
+            },
+            "title": "Corporation Groups",
+            "type": "array"
+          },
+          "corporation_id": {
+            "title": "Corporation Id",
+            "type": "integer"
+          },
+          "effective_affiliation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective Affiliation"
+          },
+          "generate_corporation_groups": {
+            "title": "Generate Corporation Groups",
+            "type": "boolean"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/CorporationAffiliationChangeOut"
+            },
+            "title": "History",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "ticker": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ticker"
+          },
+          "type": {
+            "$ref": "#/components/schemas/CorporationType"
+          }
+        },
+        "required": [
+          "corporation_id",
+          "name",
+          "type",
+          "affiliations",
+          "generate_corporation_groups",
+          "corporation_groups",
+          "history"
+        ],
+        "title": "CorporationAffiliations",
+        "type": "object"
+      },
       "CorporationApplicationCharacterResponse": {
         "properties": {
           "character_id": {
@@ -9781,6 +9950,30 @@
           }
         },
         "title": "CorporationForumPostUpdate",
+        "type": "object"
+      },
+      "CorporationGroupOut": {
+        "properties": {
+          "group_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Type"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "CorporationGroupOut",
         "type": "object"
       },
       "CorporationHealthResponse": {
@@ -69858,6 +70051,196 @@
           }
         ],
         "summary": "Corporation admin facts for leadership",
+        "tags": [
+          "Corporations",
+          "Corporations"
+        ]
+      }
+    },
+    "/api/eveonline/corporations/corporations/{corporation_id}/affiliations": {
+      "get": {
+        "operationId": "eveonline_endpoints_corporations_get_corporation_affiliations_get_corporation_affiliations",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "corporation_id",
+            "required": true,
+            "schema": {
+              "title": "Corporation Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorporationAffiliations"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "A corporation's affiliation types (corporations.affiliation.manage)",
+        "tags": [
+          "Corporations",
+          "Corporations"
+        ]
+      }
+    },
+    "/api/eveonline/corporations/corporations/{corporation_id}/affiliations/{affiliation_id}": {
+      "delete": {
+        "operationId": "eveonline_endpoints_corporations_delete_corporation_affiliation_delete_corporation_affiliation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "corporation_id",
+            "required": true,
+            "schema": {
+              "title": "Corporation Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "affiliation_id",
+            "required": true,
+            "schema": {
+              "title": "Affiliation Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorporationAffiliations"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Take a corporation off an affiliation type's list (corporations.affiliation.manage)",
+        "tags": [
+          "Corporations",
+          "Corporations"
+        ]
+      },
+      "put": {
+        "operationId": "eveonline_endpoints_corporations_put_corporation_affiliation_put_corporation_affiliation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "corporation_id",
+            "required": true,
+            "schema": {
+              "title": "Corporation Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "affiliation_id",
+            "required": true,
+            "schema": {
+              "title": "Affiliation Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorporationAffiliations"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Put a corporation on an affiliation type's list (corporations.affiliation.manage)",
         "tags": [
           "Corporations",
           "Corporations"

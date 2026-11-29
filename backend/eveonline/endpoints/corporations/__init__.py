@@ -1,6 +1,9 @@
 from ninja import Router
 
 from eveonline.endpoints.corporations import (
+    delete_corporation_affiliation,
+    get_corporation_affiliations,
+    put_corporation_affiliation,
     delete_corporation_discord,
     delete_corporation_discord_bot,
     get_corporation_discord,
@@ -114,5 +117,18 @@ for endpoint in (get_corporation_page_text, put_corporation_page_text):
         endpoint.PATH, **endpoint.ROUTE_SPEC
     )(view)
 router.add_router("", page_text_router)
+
+# The affiliation endpoints share a path as well (#3004).
+affiliations_router = Router(tags=["Corporations"])
+for endpoint in (
+    get_corporation_affiliations,
+    put_corporation_affiliation,
+    delete_corporation_affiliation,
+):
+    view = getattr(endpoint, endpoint.__name__.rsplit(".", 1)[-1])
+    getattr(affiliations_router, endpoint.METHOD)(
+        endpoint.PATH, **endpoint.ROUTE_SPEC
+    )(view)
+router.add_router("", affiliations_router)
 
 __all__ = ["router"]

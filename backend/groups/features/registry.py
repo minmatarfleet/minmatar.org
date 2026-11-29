@@ -412,6 +412,17 @@ FEATURE_DEFINITIONS: dict[str, FeatureDefinition] = {
         default_auth_group_names=_aff("People Team"),
         legacy_permission="tribes.change_tribe",
     ),
+    "corporations.affiliation.manage": FeatureDefinition(
+        code="corporations.affiliation.manage",
+        label="Set corporation affiliations",
+        scope=FeatureScope.AUTH_GROUP,
+        description=(
+            "Put a corporation on an affiliation type (Alliance, Associate, "
+            "Militia...) or take it off, with a history entry."
+        ),
+        default_auth_group_names=_aff("People Team"),
+        legacy_permission="groups.change_affiliationtype",
+    ),
     "fittings.doctrine.approve": FeatureDefinition(
         code="fittings.doctrine.approve",
         label="Approve doctrine changes",
