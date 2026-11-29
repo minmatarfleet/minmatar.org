@@ -18,6 +18,9 @@ import { fetch_posts } from '@helpers/fetching/posts'
 import { eve_day_short } from '@helpers/date'
 import { eve_clock, dedupe_posts } from '@helpers/landing'
 import { post_page_path } from '@helpers/content_viewer'
+import { destruction_totals_stats } from '@helpers/fetching/campaigns'
+import { format_isk } from '@helpers/numbers'
+import { totals_in_overview } from '@helpers/campaign_features'
 
 interface Props {
     campaign:           CampaignDetail;
@@ -64,6 +67,10 @@ const dates = [
     { label: t('campaigns.overview.length'), value: `${weeks} ${t('weeks').toLowerCase()}` },
 ]
 
+/** Destruction totals under the briefing, when they are not in the hero above the tabs. */
+const show_totals = totals_in_overview(campaign)
+const destruction_stats = show_totals ? destruction_totals_stats(campaign.totals, t, format_isk) : []
+
 const HINTS = {
     enemy: t('campaigns.overview.enemies_hint'),
     ally: t('campaigns.overview.allies_hint'),
@@ -94,6 +101,7 @@ import Markdown from '@components/blocks/Markdown.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
 import StylessButton from '@components/blocks/StylessButton.astro'
 import DialogButton from '@components/blocks/DialogButton.astro'
+import CampaignStatBar from '@components/blocks/CampaignStatBar.astro'
 ---
 
 <Flexblock gap='var(--space-m)' class:list={['[ campaign-overview ]', Astro.props.class]} {...attributes}>
@@ -115,6 +123,9 @@ import DialogButton from '@components/blocks/DialogButton.astro'
                 </dl>
             </Flexblock>
         </ComponentBlock>
+        {show_totals &&
+            <CampaignStatBar id="campaign-overview-totals" stats={destruction_stats} />
+        }
         <ComponentBlock padding_inline='var(--space-m)' padding_block='var(--space-m)'>
             <Flexblock gap='var(--space-m)'>
                 <Flexblock gap='var(--space-3xs)'>

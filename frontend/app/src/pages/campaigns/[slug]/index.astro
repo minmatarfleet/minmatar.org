@@ -139,8 +139,8 @@ if (campaign && !is_redacted) {
     corporation_board = results[7].status === 'fulfilled' ? results[7].value : []
 }
 
-/** Enlisting only makes sense while the campaign can still be joined; coordinators and allies are not in the alliance and cannot enlist. */
-const show_enlist_bar = campaign !== null && can_view_campaigns && !is_coordinator && !campaign.viewer_ally && (campaign.status === 'active' || campaign.status === 'paused' || campaign.status === 'scheduled')
+/** Enlisting only makes sense while the campaign can still be joined; coordinators and allies are not in the alliance and cannot enlist. Strategic campaigns have no enlistment. */
+const show_enlist_bar = campaign !== null && campaign.kind !== 'strategic' && can_view_campaigns && !is_coordinator && !campaign.viewer_ally && (campaign.status === 'active' || campaign.status === 'paused' || campaign.status === 'scheduled')
 
 const CAMPAIGN_DETAIL_PARTIAL_URL = translatePath(`/partials/campaign_detail_component?slug=${slug}`)
 

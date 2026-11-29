@@ -254,6 +254,34 @@ def _profiles(discord_ids: set[int]) -> dict[int, dict]:
     return out
 
 
+def _guesses(on_server: dict[int, dict], discord_ids: set[int]) -> dict:
+    """The character behind each unlinked role holder, guessed from their
+    server nickname (``[TICKER] Name`` and the like, see
+    ``role_suggestions.match_members``). Only guesses good enough to invite
+    on: a nickname wearing another ticker than the character is a name twin.
+    A failed lookup leaves them as names; the next sync tries again."""
+    if not discord_ids:
+        return {}
+    # pylint: disable-next=import-outside-toplevel
+    from campaigns.services import role_suggestions
+
+    try:
+        rows = role_suggestions.match_members(
+            [on_server[discord_id] for discord_id in discord_ids]
+        )
+    except Exception:  # pylint: disable=broad-exception-caught
+        logger.warning(
+            "Could not guess role holders' characters", exc_info=True
+        )
+        return {}
+    return {
+        row["discord_user_id"]: row
+        for row in rows
+        if row["match"] != role_suggestions.LINKED
+        and role_suggestions.trusted(row)
+    }
+
+
 def _discord_id_for(user) -> int | None:
     return getattr(getattr(user, "discord_user", None), "id", None)
 
@@ -296,6 +324,16 @@ def sync(campaign: Campaign) -> dict:
     for role_id, discord_ids in granted.items():
         holders.setdefault(role_id, set()).update(discord_ids)
     profiles = _profiles(set(on_server))
+    guesses = _guesses(
+        on_server,
+        {
+            discord_id
+            for discord_ids in holders.values()
+            for discord_id in discord_ids
+            if discord_id in on_server
+            and not profiles.get(discord_id, {}).get("character_id")
+        },
+    )
 
     counts = {}
     now = timezone.now()
@@ -306,6 +344,14 @@ def sync(campaign: Campaign) -> dict:
             counts[role.kind] = None
             continue
         wanted = holders.get(role.discord_role_id, set())
+        # Rows that already have a character (invited as one) keep it.
+        has_character = set(
+            role.members.filter(
+                source=CampaignRoleMember.Source.DISCORD,
+                discord_user_id__in=wanted,
+                character_id__isnull=False,
+            ).values_list("discord_user_id", flat=True)
+        )
         with transaction.atomic():
             role.members.filter(
                 source=CampaignRoleMember.Source.DISCORD
@@ -318,7 +364,14 @@ def sync(campaign: Campaign) -> dict:
                     "user": profile.get("user"),
                 }
                 # Someone not linked keeps the character they were invited
-                # as (``add`` from a suggestion) until they link Discord.
+                # as (``add`` from a suggestion) until they link Discord;
+                # without one, their nickname's best guess stands in.
+                if (
+                    not profile.get("character_id")
+                    and discord_id not in has_character
+                    and discord_id in guesses
+                ):
+                    profile = guesses[discord_id]
                 if profile.get("character_id"):
                     defaults.update(
                         {

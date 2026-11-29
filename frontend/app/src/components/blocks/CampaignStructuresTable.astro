@@ -19,7 +19,6 @@ interface Props {
     slug:               string;
     /** Managers: the Add structure button. */
     show_add_timer?:    boolean;
-    tracking?:          string;
     /** The campaign's sides: recon owners recorded by name link to their alliance by matching these. */
     parties?:           CampaignParty[];
     [propName: string]: any;
@@ -29,7 +28,6 @@ const {
     structures,
     slug,
     show_add_timer = false,
-    tracking = '',
     parties = [],
     ...attributes
 } = Astro.props
@@ -131,7 +129,6 @@ import CampaignTablePager from '@components/blocks/CampaignTablePager.astro'
         <Flexblock gap='var(--space-3xs)'>
             <h3>{t('campaigns.structures.title')}</h3>
             <small>{t('campaigns.structures.hint')}</small>
-            {tracking && <small class="[ campaign-structures-tracking ]">{tracking}</small>}
         </Flexblock>
         {show_add_timer &&
             <StructureReportDialog campaign_slug={slug} color="green" label={t('campaigns.structures.add')} />
@@ -297,11 +294,6 @@ import CampaignTablePager from '@components/blocks/CampaignTablePager.astro'
 </Flexblock>
 
 <style lang="scss">
-    .campaign-structures-tracking {
-        color: var(--highlight);
-        font-variant-numeric: tabular-nums;
-    }
-
     .structure-icon {
         display: block;
         flex-shrink: 0;
