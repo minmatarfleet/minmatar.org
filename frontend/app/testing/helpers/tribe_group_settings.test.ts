@@ -30,6 +30,19 @@ describe('Discord settings patch', () => {
         })
     })
 
+    it('sends the freight switches only from the freight form', () => {
+        expect(discord_settings_patch(form([
+            ['discord_channel_id', ''],
+            ['freight_posts', 'on'],
+            ['freight_contract_alerts', 'on'],
+        ]))).toEqual({
+            discord_channel_id: null,
+            freight_contract_alerts: true,
+            freight_daily_summary: false,
+        })
+        expect(discord_settings_patch(form([['freight_contract_alerts', 'on']]))).not.toHaveProperty('freight_contract_alerts')
+    })
+
     it('clears back to the tribe channel when empty', () => {
         expect(discord_settings_patch(form([['discord_channel_id', '']]))).toEqual({ discord_channel_id: null })
         expect(discord_settings_patch(form([]))).toEqual({ discord_channel_id: null })

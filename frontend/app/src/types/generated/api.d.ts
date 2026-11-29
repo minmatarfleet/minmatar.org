@@ -34500,6 +34500,10 @@ export interface components {
             fleet_publisher_character_ids?: number[] | null;
             /** Fleets Enabled */
             fleets_enabled?: boolean | null;
+            /** Freight Contract Alerts */
+            freight_contract_alerts?: boolean | null;
+            /** Freight Daily Summary */
+            freight_daily_summary?: boolean | null;
             post_policy?: components["schemas"]["PublishingPolicy"] | null;
             /** Post Publisher Character Ids */
             post_publisher_character_ids?: number[] | null;
@@ -34536,6 +34540,21 @@ export interface components {
              * @default true
              */
             fleets_enabled?: boolean;
+            /**
+             * Freight Contract Alerts
+             * @default false
+             */
+            freight_contract_alerts?: boolean;
+            /**
+             * Freight Daily Summary
+             * @default false
+             */
+            freight_daily_summary?: boolean;
+            /**
+             * Freight Notifications Available
+             * @default false
+             */
+            freight_notifications_available?: boolean;
             /** Group Id */
             group_id: number;
             post_policy: components["schemas"]["PublishingPolicy"];

@@ -52,6 +52,7 @@ const own_missing = own_channel && channels && !channels.some((channel) => chann
 const PARTIAL_URL = translatePath(`/partials/tribe_group_settings_component?section=discord&tribe_id=${tribe_id}&group_id=${group_id}`)
 
 import Button from '@components/blocks/Button.astro'
+import Switch from '@components/blocks/Switch.astro'
 import Select from '@components/blocks/Select.astro'
 import ComponentBlock from '@components/blocks/ComponentBlock.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
@@ -105,6 +106,24 @@ import Flexblock from '@components/compositions/Flexblock.astro'
                     {settings.discord_role_name ? `@${settings.discord_role_name}` : t('tribes.settings.discord.role_none')}
                 </span>
             </div>
+
+            {settings.freight_notifications_available &&
+                <div class="[ tribe-settings-section__freight ]">
+                    <input type="hidden" name="freight_posts" value="on" />
+                    <Switch shape="square"
+                        name="freight_contract_alerts"
+                        checked={settings.freight_contract_alerts}
+                        label={t('tribes.settings.discord.freight_contract_alerts')}
+                        description={t('tribes.settings.discord.freight_contract_alerts_help')}
+                    />
+                    <Switch shape="square"
+                        name="freight_daily_summary"
+                        checked={settings.freight_daily_summary}
+                        label={t('tribes.settings.discord.freight_daily_summary')}
+                        description={t('tribes.settings.discord.freight_daily_summary_help')}
+                    />
+                </div>
+            }
 
             <div class="[ tribe-settings-section__foot ]">
                 {status &&
@@ -172,6 +191,14 @@ import Flexblock from '@components/compositions/Flexblock.astro'
         small {
             color: var(--faded);
         }
+    }
+
+    .tribe-settings-section__freight {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+        padding-block: var(--space-xs);
+        border-top: 1px solid var(--border-color);
     }
 
     .tribe-settings-section__foot {

@@ -237,4 +237,10 @@ def sync_freight_contracts() -> int:
 
     if get_esi_downtime_countdown() > 0:
         return 0
-    return refresh_corporation_contracts(FREIGHT_CORPORATION_ID) or 0
+    synced = refresh_corporation_contracts(FREIGHT_CORPORATION_ID) or 0
+    if synced:
+        # pylint: disable-next=import-outside-toplevel
+        from freight.tasks import announce_new_freight_contracts
+
+        announce_new_freight_contracts.delay()
+    return synced
