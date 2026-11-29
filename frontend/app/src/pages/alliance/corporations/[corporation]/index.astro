@@ -5,6 +5,7 @@ const { t, translatePath, lang } = i18n(Astro.url)
 import type { CorporationInfo } from '@dtypes/api.minmatar.org'
 import type { CorporationObject } from '@dtypes/layout_components'
 import { get_request_user } from '@helpers/request_user'
+import { can, get_gates } from '@helpers/gates'
 import { get_corporation_id_by_slug, get_corporation_info, get_corporation_member_access } from '@helpers/api.minmatar.org/corporations'
 import { corporation_path, corporation_slug } from '@helpers/corporations/detail'
 import { get_corporation_list_by_id_auth, get_user_corporation_id } from '@helpers/fetching/corporations'
@@ -164,10 +165,30 @@ const settings_groups: SettingsNavGroup[] = [
         ],
     },
 ]
+// The People Team sets which affiliation type the corporation is on (#3004),
+// whether or not they lead it: then Settings shows only this section.
+const can_manage_affiliation = can(await get_gates(Astro), 'corporations.affiliation.manage')
+const affiliation_partial = translatePath(`/partials/corporation_affiliations_component/?${new URLSearchParams({
+    corporation_id: String(corporation_id),
+})}`)
+const affiliation_group: SettingsNavGroup = {
+    label: t('corporations.settings.group_alliance'),
+    items: [
+        { id: 'affiliation', label: t('corporations.affiliation.section'), href: settings_href('affiliation'), url: affiliation_partial },
+    ],
+}
+const visible_settings_groups: SettingsNavGroup[] = [
+    ...(can_edit_settings ? settings_groups : []),
+    ...(can_manage_affiliation ? [affiliation_group] : []),
+]
+const show_settings = visible_settings_groups.length > 0
 const returned_section = Astro.url.searchParams.has('reddit') || Astro.url.searchParams.has('reddit_error')
     ? 'reddit'
     : Astro.url.searchParams.has('discord_bot') || Astro.url.searchParams.has('discord_bot_error') ? 'discord' : null
-const settings_section = returned_section ?? Astro.url.searchParams.get('section') ?? 'page'
+const requested_section = returned_section ?? Astro.url.searchParams.get('section')
+const settings_section = visible_settings_groups.some((group) => group.items.some((item) => item.id === requested_section))
+    ? requested_section as string
+    : visible_settings_groups[0]?.items[0]?.id ?? 'page'
 
 // Personal to the viewer: their characters checked against the corp's requirements.
 const apply_partial = translatePath(`/partials/corporation_apply_component/?${new URLSearchParams({
@@ -203,7 +224,7 @@ const tabs: CorporationTab[] = [
     ...(can_view_departures ? ['departures' as const] : []),
     ...(can_view_graduation ? ['graduation' as const] : []),
     ...(has_leadership ? ['leadership' as const] : []),
-    ...(can_edit_settings ? ['settings' as const] : []),
+    ...(show_settings ? ['settings' as const] : []),
 ]
 const default_tab = tabs[0]
 
@@ -365,13 +386,13 @@ const breadcrumbs = [
                     </SectionTabPanel>
                 }
 
-                {can_edit_settings &&
+                {show_settings &&
                     <SectionTabPanel id="settings" id_prefix="corporation" is_default={default_tab === 'settings'}>
                         <SettingsLayout
                             id="corporation-settings"
                             aria_label={t('corporations.settings.nav_label')}
                             active={settings_section}
-                            groups={settings_groups}
+                            groups={visible_settings_groups}
                         />
                     </SectionTabPanel>
                 }

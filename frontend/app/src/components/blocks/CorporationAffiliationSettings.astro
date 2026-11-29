@@ -1,0 +1,143 @@
+---
+/**
+ * The corporation's affiliation (#3004), on the corp page's Settings tab for
+ * the People Team: which affiliation type its pilots get, each type with how
+ * the corporation matches it, a button to put the corporation on a type's
+ * list or take it off (behind the site confirm dialog), its generated groups
+ * (read-only) and the change history.
+ */
+import { i18n } from '@helpers/i18n'
+const { lang, t } = i18n(Astro.url)
+
+import type { CorporationAffiliations, CorporationAffiliationType } from '@dtypes/api.minmatar.org'
+import { format_date_time } from '@helpers/date'
+
+import Flexblock from '@components/compositions/Flexblock.astro'
+import SettingsGroup from '@components/blocks/SettingsGroup.astro'
+import SettingRow from '@components/blocks/SettingRow.astro'
+import Button from '@components/blocks/Button.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+
+interface Props {
+    data:               CorporationAffiliations;
+    /** The partial that takes the change (POST with action and affiliation_id) and re-renders this block. */
+    partial_url:        string;
+    /** The last change failed. */
+    save_failed?:       boolean;
+    [propName: string]: any;
+}
+
+const {
+    data,
+    partial_url,
+    save_failed = false,
+    ...attributes
+} = Astro.props
+
+delete attributes.class
+
+const ROOT_ID = 'corporation-affiliations'
+
+const VIA_LABELS = {
+    corporation: t('corporations.affiliation.via.corporation'),
+    alliance: t('corporations.affiliation.via.alliance'),
+    faction: t('corporations.affiliation.via.faction'),
+    default: t('corporations.affiliation.via.default'),
+}
+const via_label = (row: CorporationAffiliationType) => row.via ? VIA_LABELS[row.via] : t('corporations.affiliation.via.none')
+
+const action_url = (row: CorporationAffiliationType) => {
+    const url = new URL(partial_url, 'http://x')
+    url.searchParams.set('action', row.listed ? 'remove' : 'add')
+    url.searchParams.set('affiliation_id', String(row.affiliation_id))
+    return `${url.pathname}${url.search}`
+}
+
+const fill = (text: string, row: CorporationAffiliationType) => text
+    .replaceAll('~CORP', data.name)
+    .replaceAll('~TYPE', row.name)
+---
+
+<div
+    id={ROOT_ID}
+    class:list={['[ corp-affiliations ]', Astro.props.class]}
+    {...attributes}
+>
+    <Flexblock gap="var(--space-l)">
+        <Flexblock gap="var(--space-3xs)">
+            <h2>{t('corporations.affiliation.section')}</h2>
+            <p>
+                {t('corporations.affiliation.pilots_get')}{' '}
+                <strong>{data.effective_affiliation ?? t('corporations.affiliation.none')}</strong>.
+                {' '}<small>{t('corporations.affiliation.lead')}</small>
+            </p>
+            {save_failed && <p class="[ corp-affiliations__error ]" role="alert">{t('corporations.affiliation.save_failed')}</p>}
+        </Flexblock>
+
+        <SettingsGroup title={t('corporations.affiliation.types')}>
+            {data.affiliations.map((row) => (
+                <SettingRow title={row.name} description={row.description ?? undefined}>
+                    <span
+                        class:list={['[ corp-affiliations__via ]', { 'corp-affiliations__via--active': row.via !== null }]}
+                    >
+                        {via_label(row)}
+                    </span>
+                    <Button
+                        size="sm"
+                        narrow={true}
+                        type="button"
+                        color={row.listed ? 'transparent' : 'alliance-blue'}
+                        data-confirm-title={fill(t(row.listed ? 'corporations.affiliation.remove_title' : 'corporations.affiliation.add_title'), row)}
+                        data-confirm-content={fill(t(row.listed ? 'corporations.affiliation.remove_confirm' : 'corporations.affiliation.add_confirm'), row)}
+                        data-post-url={action_url(row)}
+                        x-on:click.prevent={`Alpine.$data(document.body).show_confirm_dialog({
+                            title: $el.dataset.confirmTitle,
+                            content: $el.dataset.confirmContent,
+                            hx: { method: 'post', url: $el.dataset.postUrl, target: '#${ROOT_ID}', swap: 'outerHTML' },
+                        })`}
+                    >
+                        {t(row.listed ? 'corporations.affiliation.remove' : 'corporations.affiliation.add')}
+                    </Button>
+                </SettingRow>
+            ))}
+        </SettingsGroup>
+
+        <SettingsGroup title={t('corporations.affiliation.groups')}>
+            {!data.generate_corporation_groups && <small>{t('corporations.affiliation.groups_off')}</small>}
+            {data.corporation_groups.length === 0 ? (
+                <EmptyState title={t('corporations.affiliation.groups_none')} />
+            ) : data.corporation_groups.map((group) => (
+                <SettingRow title={group.name} description={group.group_type ?? undefined} />
+            ))}
+        </SettingsGroup>
+
+        <SettingsGroup title={t('corporations.affiliation.history')}>
+            {data.history.length === 0 ? (
+                <EmptyState title={t('corporations.affiliation.history_none')} />
+            ) : data.history.map((entry) => (
+                <SettingRow
+                    title={[
+                        entry.changed_by ?? t('corporations.affiliation.someone'),
+                        t(entry.action === 'added' ? 'corporations.affiliation.history_added' : 'corporations.affiliation.history_removed'),
+                        entry.affiliation_name,
+                    ].join(' ')}
+                    description={format_date_time(lang, entry.changed_at)}
+                />
+            ))}
+        </SettingsGroup>
+    </Flexblock>
+</div>
+
+<style lang="scss">
+    .corp-affiliations__via {
+        color: var(--faded);
+    }
+
+    .corp-affiliations__via--active {
+        color: var(--highlight);
+    }
+
+    .corp-affiliations__error {
+        color: var(--fleet-red);
+    }
+</style>

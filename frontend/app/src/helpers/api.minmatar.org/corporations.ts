@@ -1,4 +1,4 @@
-import type { Corporation, CorporationType, CorporationInfo, CorporationMemberDetails, CorporationOpenApplication, CorporationProjects, AcademyGraduationPipeline, AcademyGraduationReviewRequest, CorporationDiscordSettings, CorporationDiscordInvitePreview, CorporationMemberPromote, CorporationMemberStatus, CorporationMemberStatusAction, MemberInsights, CorporationPageText, CorporationPageTextUpdate, DiscordRoleMappingUpdate, DiscordMemberAccessUpdate, CorporationFleetFollows, CorporationFleetFollowUpdate } from '@dtypes/api.minmatar.org' // pragma: allowlist secret
+import type { Corporation, CorporationType, CorporationInfo, CorporationMemberDetails, CorporationOpenApplication, CorporationProjects, AcademyGraduationPipeline, AcademyGraduationReviewRequest, CorporationDiscordSettings, CorporationDiscordInvitePreview, CorporationMemberPromote, CorporationMemberStatus, CorporationMemberStatusAction, MemberInsights, CorporationPageText, CorporationPageTextUpdate, DiscordRoleMappingUpdate, DiscordMemberAccessUpdate, CorporationFleetFollows, CorporationFleetFollowUpdate, CorporationAffiliations } from '@dtypes/api.minmatar.org' // pragma: allowlist secret
 import { api_request, api_response, type ApiToken } from '@helpers/api.minmatar.org/client'
 
 const API_ENDPOINT =  `${import.meta.env.API_URL}/api/eveonline/corporations`
@@ -172,6 +172,27 @@ export async function update_corporation_page_text(
         throw new PageTextError(body.detail ?? 'invalid', body.field ?? '', body.words ?? [])
     }
     return await response.json() as CorporationPageText
+}
+
+/** The affiliation types a corporation matches (People Team, #3004); null when refused or unknown. */
+export async function get_corporation_affiliations(access_token: string, corporation_id: number) {
+    return await api_request<CorporationAffiliations>(`${API_ENDPOINT}/corporations/${corporation_id}/affiliations`, {
+        token: access_token,
+        allow: [403, 404],
+    })
+}
+
+/** Put the corporation on an affiliation type's list, or take it off. */
+export async function set_corporation_affiliation(
+    access_token: string,
+    corporation_id: number,
+    affiliation_id: number,
+    listed: boolean,
+) {
+    return await api_request<CorporationAffiliations>(
+        `${API_ENDPOINT}/corporations/${corporation_id}/affiliations/${affiliation_id}`,
+        { method: listed ? 'PUT' : 'DELETE', token: access_token },
+    )
 }
 
 /** Thrown for a 400: `message` is the API's error code (e.g. `invite_expires`). */
