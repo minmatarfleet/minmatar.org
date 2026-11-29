@@ -4,7 +4,7 @@ const { t, translatePath } = i18n(Astro.url)
 
 // The homepage. (It was tried out at /landing-new, which now redirects here.)
 import type { LandingPulse, LandingMoment, LandingWeek } from '@dtypes/api.minmatar.org'
-import type { Alert, PostListUI } from '@dtypes/layout_components'
+import type { Alert, PostListUI, ContentFeatureItem } from '@dtypes/layout_components'
 import { get_landing_pulse, get_landing_week } from '@helpers/api.minmatar.org/landing'
 import { fetch_latest_published_posts, fetch_published_posts_tagged } from '@helpers/fetching/posts'
 import { dedupe_posts, format_number, pick_premium_posts, week_last_column, WEEK_GRID, WEEK_LAST_LABELS } from '@helpers/landing'
@@ -76,8 +76,7 @@ const month_label = (date: Date) =>
 const market_issue = get_latest_market_issue()
 const warzone_issue = get_latest_warzone_issue()
 
-type PremiumItem = { kicker: string, title: string, href: string, image: string, thumb: string, post_id?: number }
-const premium_post_item = (kicker: string, post: PostListUI | undefined): PremiumItem[] => post ? [{
+const premium_post_item = (kicker: string, post: PostListUI | undefined): ContentFeatureItem[] => post ? [{
     kicker,
     title: post.title,
     href: post_href(post),
@@ -85,7 +84,7 @@ const premium_post_item = (kicker: string, post: PostListUI | undefined): Premiu
     thumb: post_thumb(post, '/images/videos-cover.jpg'),
     post_id: post.post_id,
 }] : []
-const premium: PremiumItem[] = [
+const premium: ContentFeatureItem[] = [
     ...premium_post_item(t('landing_new.premium.review'), premium_posts.review),
     ...premium_post_item(t('landing_new.premium.cope'), premium_posts.cope),
     {
@@ -155,7 +154,8 @@ import Wrapper from '@components/compositions/Wrapper.astro'
 import Button from '@components/blocks/Button.astro'
 import ColorBlindPrompt from '@components/blocks/ColorBlindPrompt.astro'
 import ContentViewer from '@components/blocks/ContentViewer.astro'
-import ContentViewerLink from '@components/blocks/ContentViewerLink.astro'
+import ContentFeature from '@components/blocks/ContentFeature.astro'
+import ContentNewsGrid from '@components/blocks/ContentNewsGrid.astro'
 import ComponentBlock from '@components/blocks/ComponentBlock.astro'
 import DataGridSkeleton from '@components/blocks/DataGridSkeleton.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
@@ -217,61 +217,12 @@ import LandingReel from '@components/blocks/landing/LandingReel.astro'
                         </div>
                     </div>
     
-                    <aside
-                        class="landing-latest"
-                        aria-label={t('landing_new.premium')}
-                        x-data={`landing_rotator(${premium.length}, ${LATEST_SECONDS * 1000})`}
-                        x-on:mouseenter="pause(true)"
-                        x-on:mouseleave="pause(false)"
-                        x-on:focusin="pause(true)"
-                        x-on:focusout="pause(false)"
-                    >
-                        <div class="landing-latest__header">
-                            <h2>{t('landing_new.premium')}</h2>
-                            <a href="#news">{t('landing_new.view_news')}</a>
-                        </div>
-                        {/* Every lead is rendered, stacked in one cell; the current one shows. */}
-                        <div class="landing-latest__leads">
-                            {premium.map((item, i) =>
-                                <ContentViewerLink
-                                    class:list={['landing-latest__lead', { 'is-current': i === 0 }]}
-                                    href={item.href}
-                                    post={item.post_id}
-                                    title={item.title}
-                                    x-bind:class={`{ 'is-current': index === ${i} }`}
-                                    x-bind:tabindex={`index === ${i} ? null : -1`}
-                                    x-bind:aria-hidden={`index === ${i} ? null : 'true'`}
-                                    tabindex={i === 0 ? undefined : -1}
-                                    aria-hidden={i === 0 ? undefined : 'true'}
-                                >
-                                    <img src={item.image} alt="" loading={i === 0 ? 'eager' : 'lazy'} />
-                                    <span class="landing-latest__lead-copy">
-                                        <span class="landing-latest__kicker">{item.kicker}</span>
-                                        <span class="landing-latest__lead-title">{item.title}</span>
-                                    </span>
-                                </ContentViewerLink>
-                            )}
-                        </div>
-                        <span class="[ landing-latest__bar ]" aria-hidden="true" x-show="!still && count > 1"><span x-ref="bar"></span></span>
-                        {/* Up next: the rest, in the order they come round. */}
-                        {premium.map((item, i) =>
-                            <ContentViewerLink
-                                class="landing-latest__row"
-                                href={item.href}
-                                post={item.post_id}
-                                title={item.title}
-                                x-show={`after(${i}) !== 0`}
-                                x-bind:style={`{ order: after(${i}) }`}
-                                style={i === 0 ? 'display: none;' : `order: ${i}`}
-                            >
-                                <img src={item.thumb} alt="" loading="lazy" />
-                                <span>
-                                    <span class="landing-latest__kicker">{item.kicker}</span>
-                                    <span class="landing-latest__row-title">{item.title}</span>
-                                </span>
-                            </ContentViewerLink>
-                        )}
-                    </aside>
+                    <ContentFeature
+                        items={premium}
+                        heading={t('landing_new.premium')}
+                        link={{ href: '#news', label: t('landing_new.view_news') }}
+                        seconds={LATEST_SECONDS}
+                    />
                 </div>
     
                 {pulse && <LandingLive events={pulse.events} view_all_href="#week" />}
@@ -297,22 +248,7 @@ import LandingReel from '@components/blocks/landing/LandingReel.astro'
                     </div>
                     <a href={translatePath('/posts/')}>{t('landing_new.all_stories')}</a>
                 </div>
-                {more_news.length > 0 &&
-                    <ol class="landing-news">
-                        {more_news.map((post) =>
-                            <li>
-                                <ContentViewerLink href={post_href(post)} post={post.post_id} title={post.title}>
-                                    <img src={post_thumb(post, '/images/series-cover.jpg')} alt="" loading="lazy" />
-                                    <span class="landing-news__copy">
-                                        <span class="landing-latest__kicker">{post.tags[0] ?? ''}</span>
-                                        <span class="landing-news__title">{post.title}</span>
-                                        <span class="landing-muted">{new Date(post.date_posted).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' })}</span>
-                                    </span>
-                                </ContentViewerLink>
-                            </li>
-                        )}
-                    </ol>
-                }
+                <ContentNewsGrid posts={more_news} class="[ landing-news ]" />
                 <nav class="landing-publications" aria-label={t('landing_new.publications')}>
                     <p class="landing-muted landing-eyebrow">{t('landing_new.publications')}</p>
                     <div>
@@ -530,154 +466,6 @@ import LandingReel from '@components/blocks/landing/LandingReel.astro'
         opacity: 0.85;
     }
 
-    .landing-latest {
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-xs);
-    }
-
-    .landing-latest__header {
-        order: -3;
-        display: flex;
-        justify-content: space-between;
-        align-items: baseline;
-
-        h2 {
-            margin: 0;
-            font-size: var(--step--1);
-            font-weight: 600;
-            letter-spacing: 0.14em;
-            text-transform: uppercase;
-            color: var(--highlight);
-        }
-    }
-
-    // One cell for every lead, so a change never moves anything; the current
-    // one fades in over the last.
-    .landing-latest__leads {
-        display: grid;
-        order: -2;
-
-        > :global(*) {
-            grid-area: 1 / 1;
-        }
-    }
-
-    .landing-latest__lead {
-        opacity: 0;
-        visibility: hidden;
-        transition: opacity var(--slow-transition), visibility 0s linear 1s;
-
-        &.is-current {
-            opacity: 1;
-            visibility: visible;
-            transition: opacity var(--slow-transition), visibility 0s;
-        }
-    }
-
-    .landing-latest__bar {
-        display: block;
-        order: -1;
-        block-size: 2px;
-        margin-top: calc(var(--space-xs) * -1);
-        background: var(--border-color-hover);
-
-        span {
-            display: block;
-            block-size: 100%;
-            background: var(--fleet-yellow);
-            transform: scaleX(0);
-            transform-origin: left;
-        }
-    }
-
-    .landing-latest__lead {
-        position: relative;
-        display: flex;
-        align-items: flex-end;
-        height: 15rem;
-        overflow: hidden;
-        text-decoration: none;
-
-        img {
-            position: absolute;
-            inset: 0;
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-        }
-
-        &::after {
-            content: '';
-            position: absolute;
-            inset: 0;
-            background: linear-gradient(180deg, transparent 20%, var(--background) 100%);
-        }
-    }
-
-    .landing-latest__lead-copy {
-        position: relative;
-        z-index: 1;
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-2xs);
-        padding: var(--space-s) var(--space-m);
-    }
-
-    .landing-latest__kicker {
-        font-size: var(--step--2);
-        font-weight: 600;
-        letter-spacing: 0.12em;
-        text-transform: uppercase;
-        color: var(--fleet-yellow);
-    }
-
-    .landing-latest__lead-title {
-        display: -webkit-box;
-        -webkit-line-clamp: 3;
-        -webkit-box-orient: vertical;
-        overflow: hidden;
-        font-family: var(--heading-font);
-        font-size: var(--step-1);
-        line-height: 1.1;
-        color: var(--highlight);
-    }
-
-    .landing-latest__row {
-        display: grid;
-        grid-template-columns: 7rem minmax(0, 1fr);
-        gap: var(--space-s);
-        align-items: center;
-        padding: var(--space-xs);
-        background: var(--component-background);
-        border: 1px solid var(--border-color);
-        text-decoration: none;
-
-        img {
-            width: 7rem;
-            aspect-ratio: 16 / 9;
-            object-fit: cover;
-        }
-
-        > span {
-            display: flex;
-            flex-direction: column;
-            gap: var(--space-3xs);
-        }
-    }
-
-    // Two lines at most, so every pair of up-next rows is the same height.
-    .landing-latest__row-title {
-        display: -webkit-box;
-        -webkit-line-clamp: 2;
-        -webkit-box-orient: vertical;
-        overflow: hidden;
-        font-size: var(--step--1);
-        font-weight: 600;
-        line-height: 1.35;
-        color: var(--highlight);
-    }
-
     /* Sections below the fold */
     .landing-section {
         padding-block: var(--space-2xl-3xl);
@@ -700,48 +488,9 @@ import LandingReel from '@components/blocks/landing/LandingReel.astro'
         }
     }
 
-    .landing-news {
-        margin: 0 0 var(--space-xl);
-        padding: 0;
-        list-style: none;
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-        gap: var(--space-m);
-
-        li {
-            display: flex;
-        }
-
-        a {
-            flex-grow: 1;
-            display: flex;
-            flex-direction: column;
-            background: var(--component-background);
-            border: 1px solid var(--border-color);
-            text-decoration: none;
-        }
-
-        img {
-            width: 100%;
-            aspect-ratio: 16 / 10;
-            object-fit: cover;
-        }
-    }
-
-    .landing-news__copy {
-        flex-grow: 1;
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-2xs);
-        padding: var(--space-m);
-        font-size: var(--step--1);
-    }
-
-    .landing-news__title {
-        font-size: var(--step-0);
-        font-weight: 600;
-        line-height: 1.35;
-        color: var(--highlight);
+    // The news grid itself is ContentNewsGrid; the page spaces it from the publications.
+    :global(.landing-news) {
+        margin-block-end: var(--space-xl);
     }
 
     .landing-publications > div {

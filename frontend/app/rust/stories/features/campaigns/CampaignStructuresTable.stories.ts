@@ -37,19 +37,25 @@ export const Typical = {
         const canvas = within(canvasElement)
         await expect(canvas.getByRole('heading', { name: 'Structures' })).toBeVisible()
         await expect(canvas.getAllByRole('row')).toHaveLength(structures_typical.length + 1)
-        // The name lives on the copy button (icon) as "<name> · <type>".
-        await expect(canvas.getByRole('button', { name: /^Amamake - Freeport · / })).toBeVisible()
+        // Each row's Actions menu is named after the structure.
+        await expect(canvas.getByRole('button', { name: /Actions for Amamake - Freeport/ })).toBeVisible()
         await expect(canvas.getByText('1 destroyed · 4 remaining')).toBeVisible()
-        await expect(canvas.getByText('Reinforced')).toBeVisible()
+        // Statuses and owners also appear in the filter selects, so look for at least one.
+        await expect(canvas.getAllByText('Reinforced').length).toBeGreaterThan(0)
         await expect(canvas.getByText('Destroyed')).toBeVisible()
         await expect(canvas.getByText('Unanchored')).toBeVisible()
         // Owner shows the owning alliance's ticker.
-        await expect(canvas.getByText('MINMATAR')).toBeVisible()
+        await expect(canvas.getAllByText('MINMATAR').length).toBeGreaterThan(0)
         await expect(canvas.getAllByText('SNUFF').length).toBeGreaterThan(0)
         await expect(canvas.getByText('18:00')).toBeVisible()
-        // Structures with a recorded fit carry a Fit tag (the column header also reads Fit).
-        const fit_cells = canvas.getAllByRole('cell').filter(cell => cell.textContent?.trim() === 'Fit')
-        await expect(fit_cells).toHaveLength(2)
+        // The toolbar: search, the three filters and the quick-filter chips.
+        await expect(canvas.getByRole('searchbox', { name: 'Search structures' })).toBeVisible()
+        await expect(canvas.getByRole('combobox', { name: 'Status' })).toBeVisible()
+        await expect(canvas.getByRole('combobox', { name: 'Owner' })).toBeVisible()
+        await expect(canvas.getByRole('combobox', { name: 'System' })).toBeVisible()
+        await expect(canvas.getByText('Fitting recorded')).toBeVisible()
+        // Timers live on the Timers tab: no Next timer column, no Add timer button.
+        await expect(canvas.queryByText('Next timer')).toBeNull()
         await expect(canvas.queryByRole('button', { name: 'Add timer' })).toBeNull()
     },
 }
@@ -58,10 +64,10 @@ export const WithIntelButtons = {
     args: { show_add_timer: true },
     play: async ({ canvasElement }: Ctx) => {
         const canvas = within(canvasElement)
-        // Report structure opens the shared Report a structure dialog, tied to this campaign.
-        await expect(canvas.getByRole('button', { name: 'Report structure' })).toBeVisible()
-        // Add timer opens the stepped Add a timer dialog, with this campaign preselected.
-        await expect(canvas.getByRole('button', { name: 'Add timer' })).toBeVisible()
+        // Managers get one action: Add structure (the shared report dialog, tied to this campaign).
+        await expect(canvas.getByRole('button', { name: 'Add structure' })).toBeVisible()
+        await expect(canvas.queryByRole('button', { name: 'Add timer' })).toBeNull()
+        await expect(canvas.queryByRole('button', { name: 'Report structure' })).toBeNull()
     },
 }
 
@@ -70,9 +76,9 @@ export const SingleReinforced = {
     play: async ({ canvasElement }: Ctx) => {
         const canvas = within(canvasElement)
         await expect(canvas.getAllByRole('row')).toHaveLength(2)
-        await expect(canvas.getByRole('button', { name: /^Auga - Forward Keep · / })).toBeVisible()
-        await expect(canvas.getByText('Reinforced')).toBeVisible()
-        await expect(canvas.getByText('SNUFF')).toBeVisible()
+        await expect(canvas.getByRole('button', { name: /Actions for Auga - Forward Keep/ })).toBeVisible()
+        await expect(canvas.getAllByText('Reinforced').length).toBeGreaterThan(0)
+        await expect(canvas.getAllByText('SNUFF').length).toBeGreaterThan(0)
     },
 }
 
@@ -81,8 +87,8 @@ export const Busy = {
     play: async ({ canvasElement }: Ctx) => {
         const canvas = within(canvasElement)
         await expect(canvas.getAllByRole('row')).toHaveLength(15)
-        await expect(canvas.getByRole('button', { name: /^Amamake - Citadel 1 · / })).toBeVisible()
-        await expect(canvas.getByRole('button', { name: /^Auga - Citadel 2 · / })).toBeVisible()
+        await expect(canvas.getByRole('button', { name: /Actions for Amamake - Citadel 1$/ })).toBeVisible()
+        await expect(canvas.getByRole('button', { name: /Actions for Auga - Citadel 2$/ })).toBeVisible()
     },
 }
 
@@ -92,8 +98,8 @@ export const Empty = {
         const canvas = within(canvasElement)
         await expect(canvas.getByText('No structures under recon yet.')).toBeVisible()
         await expect(canvas.queryByRole('table')).toBeNull()
-        // The buttons stay so a pilot can report the first one.
-        await expect(canvas.getByRole('button', { name: 'Report structure' })).toBeVisible()
+        // The button stays so a manager can add the first one.
+        await expect(canvas.getByRole('button', { name: 'Add structure' })).toBeVisible()
     },
 }
 
@@ -105,6 +111,7 @@ export const EdgeCases = {
         await expect(canvas.getByRole('button', { name: /A Structure With An Extraordinarily Long Name/ })).toBeVisible()
         // A reinforcement hour of 0 is a real value, not "no hour".
         await expect(canvas.getByText('00:00')).toBeVisible()
-        await expect(canvas.getByRole('button', { name: /^Unknown Deployable · / })).toBeVisible()
+        // Every row, odd names included, gets its own Actions menu.
+        await expect(canvas.getAllByRole('button', { name: /^Actions for / })).toHaveLength(2)
     },
 }

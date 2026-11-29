@@ -1240,6 +1240,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/campaigns/{slug}/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Content
+         * @description The campaign's posts, the pin, and posts that could be attached.
+         */
+        get: operations["campaigns_endpoints_content_get_content"];
+        put?: never;
+        /**
+         * Attach Content
+         * @description Attach a published post to the campaign.
+         */
+        post: operations["campaigns_endpoints_content_attach_content"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/campaigns/{slug}/content/pin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Pin Content
+         * @description Pin one of the campaign's posts first, or unpin with no post.
+         */
+        put: operations["campaigns_endpoints_content_pin_content"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/campaigns/{slug}/content/{post_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Detach Content
+         * @description Take a post off the campaign; a pinned one is unpinned too.
+         */
+        delete: operations["campaigns_endpoints_content_detach_content"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/campaigns/{slug}/coordination": {
         parameters: {
             query?: never;
@@ -1638,6 +1702,26 @@ export interface paths {
         post?: never;
         /** Delete Party */
         delete: operations["campaigns_endpoints_delete_party_delete_party"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/campaigns/{slug}/people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get People
+         * @description Coordinators and FCs for members; diplomats for everyone.
+         */
+        get: operations["campaigns_endpoints_people_get_people"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -13743,6 +13827,43 @@ export interface components {
             status: components["schemas"]["ChoiceOut"][];
         };
         /**
+         * CampaignContentOut
+         * @description A campaign's posts and what can still be attached, for curators.
+         */
+        CampaignContentOut: {
+            /**
+             * Attached
+             * @default []
+             */
+            attached?: components["schemas"]["CampaignContentPost"][];
+            /**
+             * Candidates
+             * @default []
+             */
+            candidates?: components["schemas"]["CampaignContentPost"][];
+            /** Pinned Post Id */
+            pinned_post_id?: number | null;
+        };
+        /** CampaignContentPost */
+        CampaignContentPost: {
+            /**
+             * Date Posted
+             * Format: date-time
+             */
+            date_posted: string;
+            /** Post Id */
+            post_id: number;
+            /** State */
+            state: string;
+            /** Title */
+            title: string;
+        };
+        /** CampaignContentRequest */
+        CampaignContentRequest: {
+            /** Post Id */
+            post_id: number;
+        };
+        /**
          * CampaignCoordinationOut
          * @description The campaign's coordination Discord (admins only).
          */
@@ -13981,6 +14102,11 @@ export interface components {
              */
             can_edit?: string[];
             /**
+             * Can Manage Content
+             * @default false
+             */
+            can_manage_content?: boolean;
+            /**
              * Characters Included
              * @default 0
              */
@@ -14064,6 +14190,8 @@ export interface components {
             parties?: components["schemas"]["CampaignPartyOut"][];
             /** Paused At */
             paused_at?: string | null;
+            /** Pinned Post Id */
+            pinned_post_id?: number | null;
             /**
              * Redacted
              * @default false
@@ -14684,6 +14812,57 @@ export interface components {
             tagline?: string | null;
             /** Undisclosed */
             undisclosed?: boolean | null;
+        };
+        /** CampaignPeopleGroup */
+        CampaignPeopleGroup: {
+            /** Kind */
+            kind: string;
+            /** Label */
+            label: string;
+            /**
+             * People
+             * @default []
+             */
+            people?: components["schemas"]["CampaignPerson"][];
+        };
+        /**
+         * CampaignPeopleOut
+         * @description Who runs the campaign. Diplomats are listed for anyone who can read
+         *     the campaign; coordinators and FCs only for its members.
+         */
+        CampaignPeopleOut: {
+            /**
+             * Groups
+             * @default []
+             */
+            groups?: components["schemas"]["CampaignPeopleGroup"][];
+            /**
+             * Is Member
+             * @default false
+             */
+            is_member?: boolean;
+        };
+        /** CampaignPerson */
+        CampaignPerson: {
+            /**
+             * Alliance Name
+             * @default
+             */
+            alliance_name?: string;
+            /** Character Id */
+            character_id?: number | null;
+            /** Character Name */
+            character_name: string;
+            /**
+             * Corporation Name
+             * @default
+             */
+            corporation_name?: string;
+        };
+        /** CampaignPinRequest */
+        CampaignPinRequest: {
+            /** Post Id */
+            post_id?: number | null;
         };
         /** CampaignRoleAdd */
         CampaignRoleAdd: {
@@ -38683,6 +38862,203 @@ export interface operations {
             };
         };
     };
+    campaigns_endpoints_content_get_content: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignContentOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    campaigns_endpoints_content_attach_content: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CampaignContentRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignContentOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    campaigns_endpoints_content_pin_content: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CampaignPinRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignContentOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    campaigns_endpoints_content_detach_content: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                post_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignContentOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     campaigns_endpoints_get_coordination_get_coordination: {
         parameters: {
             query?: {
@@ -39673,6 +40049,44 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
+            };
+        };
+    };
+    campaigns_endpoints_people_get_people: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignPeopleOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

@@ -1,0 +1,145 @@
+---
+/**
+ * The People tab's card: one group per campaign role the viewer may see
+ * (Coordinators, Fleet commanders, Diplomats), each person with portrait,
+ * name and alliance. Non-members see only Diplomats and a line saying the
+ * rest is for the campaign's members. Renders from the API's answer; the
+ * campaign_people_component partial fetches it.
+ */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { CampaignPeople } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    people:             CampaignPeople;
+    [propName: string]: any;
+}
+
+const { people, ...attributes } = Astro.props
+
+delete attributes.class
+
+const LABELS: Record<string, string> = {
+    coordinator: t('campaigns.people.coordinators'),
+    fc: t('campaigns.people.fcs'),
+    diplomat: t('campaigns.people.diplomats'),
+}
+
+import Flexblock from '@components/compositions/Flexblock.astro'
+import ComponentBlock from '@components/blocks/ComponentBlock.astro'
+import CharacterPicture from '@components/blocks/CharacterPicture.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+---
+
+<ComponentBlock padding_inline='var(--space-m)' padding_block='var(--space-m)' class:list={['[ campaign-people ]', Astro.props.class]} {...attributes}>
+    <Flexblock gap='var(--space-m)'>
+        <Flexblock gap='var(--space-3xs)'>
+            <h3>{t('campaigns.people.title')}</h3>
+            <small class="[ campaign-people__muted ]">
+                {people.is_member ? t('campaigns.people.hint_member') : t('campaigns.people.hint_public')}
+            </small>
+        </Flexblock>
+
+        <div class="[ campaign-people__groups ]">
+            {people.groups.map((group) =>
+                <section class="[ campaign-people__group ]" aria-label={LABELS[group.kind] ?? group.label}>
+                    <h4>{LABELS[group.kind] ?? group.label} <span class="[ campaign-people__count ]">{group.people.length}</span></h4>
+                    {group.people.length === 0 ?
+                        <EmptyState title={t('campaigns.people.none')} />
+                        :
+                        <ul class="[ campaign-people__list ]" role="list">
+                            {group.people.map((person) =>
+                                <li>
+                                    {person.character_id ?
+                                        <CharacterPicture character_id={person.character_id} character_name={person.character_name} size={64} height={48} />
+                                        : <span class="[ campaign-people__portrait-blank ]" aria-hidden="true"></span>
+                                    }
+                                    <span class="[ campaign-people__who ]">
+                                        <span class="[ campaign-people__name ]">{person.character_name}</span>
+                                        <small class="[ campaign-people__muted ]">{person.alliance_name || person.corporation_name || '—'}</small>
+                                    </span>
+                                </li>
+                            )}
+                        </ul>
+                    }
+                </section>
+            )}
+        </div>
+    </Flexblock>
+</ComponentBlock>
+
+<style lang="scss">
+    h3 {
+        font-family: var(--heading-font);
+        font-size: var(--step-1);
+        color: var(--highlight);
+    }
+
+    h4 {
+        display: flex;
+        align-items: baseline;
+        gap: var(--space-2xs);
+        font-family: var(--heading-font);
+        font-size: var(--step-0);
+        color: var(--highlight);
+    }
+
+    .campaign-people__groups {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+        gap: var(--space-m);
+        align-items: start;
+    }
+
+    .campaign-people__group {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-xs);
+    }
+
+    .campaign-people__count {
+        color: var(--faded);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .campaign-people__list {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        li {
+            display: flex;
+            align-items: center;
+            gap: var(--space-s);
+            padding-block: var(--space-2xs);
+            border-block-start: 1px solid var(--border-color);
+
+            &:first-child {
+                border-block-start: 0;
+            }
+        }
+    }
+
+    .campaign-people__portrait-blank {
+        flex: none;
+        width: 48px;
+        height: 48px;
+        border: 1px dashed var(--border-color-hover);
+    }
+
+    .campaign-people__who {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+    }
+
+    .campaign-people__name {
+        color: var(--highlight);
+        font-weight: 600;
+    }
+
+    .campaign-people__muted {
+        color: var(--faded);
+    }
+</style>

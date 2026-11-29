@@ -11,6 +11,8 @@ const { t, translatePath } = i18n(Astro.url)
 
 import type { CampaignDetail, CampaignWeek } from '@dtypes/api.minmatar.org'
 import { query_string } from '@helpers/string'
+import { campaign_ready_steps } from '@helpers/campaign_ready'
+import { features_on } from '@helpers/campaign_features'
 
 interface Props {
     campaign:               CampaignDetail;
@@ -44,10 +46,24 @@ const features = campaign.features
 const none_yet = t('campaigns.manage.none_yet')
 const proposed = (week?.targets ?? []).filter((row) => row.proposed).length
 
+// Drafts open on the checklist; it stays in the list until publishing.
+const is_draft = campaign.status === 'draft'
+const ready_steps = campaign_ready_steps(campaign, features_on(features), '')
+const ready_done = ready_steps.filter((step) => step.done).length
+const ROLES_URL = translatePath(`/partials/campaign_roles_component?${query_string({ slug: campaign.slug })}`)
+const READY_URL = translatePath(`/partials/campaign_ready_component?${query_string({ slug: campaign.slug })}`)
+
 const groups: SettingsNavGroup[] = [
     {
         label: t('campaigns.settings.group_campaign'),
         items: [
+            ...(is_draft ? [{
+                id: 'ready',
+                label: t('campaigns.settings.ready'),
+                href: section_href('ready'),
+                url: READY_URL,
+                flag: ready_done < ready_steps.length ? `${ready_done} / ${ready_steps.length}` : undefined,
+            }] : []),
             item('basics', t('campaigns.settings.general')),
             item('features', t('campaigns.manage.features')),
         ],
@@ -64,6 +80,7 @@ const groups: SettingsNavGroup[] = [
         label: t('campaigns.settings.group_people'),
         items: [
             item('coordinators', t('campaigns.coordinators.title')),
+            { id: 'roles', label: t('campaigns.roles.tab'), href: section_href('roles'), url: ROLES_URL },
             item('fittings', t('campaigns.settings.doctrines'), { flag: (campaign.fittings ?? []).length === 0 ? none_yet : undefined }),
         ],
     },
@@ -91,7 +108,7 @@ import type { SettingsNavGroup, SettingsNavItem } from '@components/blocks/Setti
 <SettingsLayout
     id="campaign-settings"
     aria_label={t('campaigns.settings.nav_label')}
-    active={Astro.url.searchParams.get('section') ?? 'basics'}
+    active={Astro.url.searchParams.get('section') ?? (is_draft ? 'ready' : 'basics')}
     groups={groups}
     class:list={['[ campaign-settings-panel ]', Astro.props.class]}
     {...attributes}

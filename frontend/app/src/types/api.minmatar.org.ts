@@ -2766,6 +2766,10 @@ export interface CampaignDetail {
     /** This viewer gets only the Upcoming Campaign view. */
     redacted:                   boolean;
     viewer_role:                'manager' | 'coordinator' | 'member';
+    /** The post pinned first in the Overview's news, if any. */
+    pinned_post_id?:            number | null;
+    /** Managers and Thinkspeak (campaigns.content): attach, detach and pin posts. */
+    can_manage_content?:        boolean;
     /** Campaign roles this viewer holds: coordinator, fc, diplomat, recon. */
     viewer_roles?:              string[];
     /** This viewer reads the campaign because they are on its Ally side. */
@@ -3268,6 +3272,8 @@ export type CampaignDiscordLink = ApiResponse<'CampaignDiscordLinkOut'>
 export type CampaignDiscordLinkPatch = ApiRequest<'CampaignDiscordLinkRequest'>
 export type CampaignCoordinator = ApiResponse<'CampaignCoordinatorOut'>
 export type CampaignRoles = ApiResponse<'CampaignRolesOut'>
+export type CampaignContent = ApiResponse<'CampaignContentOut'>
+export type CampaignPeople = ApiResponse<'CampaignPeopleOut'>
 export type CampaignRole = ApiResponse<'CampaignRoleOut'>
 export type CampaignRoleMember = ApiResponse<'CampaignRoleMemberOut'>
 export type DiscordRoleOption = ApiResponse<'DiscordRoleOption'>

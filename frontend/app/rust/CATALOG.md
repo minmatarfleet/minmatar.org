@@ -327,6 +327,22 @@ A small square count bubble for a menu item or tab: unread alerts, open orders, 
 - Slots: `default`
 - Stories (9): `frontend/app/rust/stories/components/data-display/NotificationBadge.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-data-display-notificationbadge--docs: Default, Alliance Blue, Militia Purple, Green, Yellow (red text), Custom Text Color, Large number (compact), Zero, Slot Override
 
+### ContentFeature
+
+A featured-content column, as the homepage's "Latest" draws it and the campaign Overview reuses it: one big lead (image, kicker, title) that rotates through `items` every `seconds` with a fill bar, and the rest as "up next" rows in the order they come round.
+
+- Import: `import ContentFeature from '@components/blocks/ContentFeature.astro'`
+- Props: `items: ContentFeatureItem[]`, `heading: string`, `link?: { href: string; label: string } | null = null`, `seconds?: number = 7`
+- Stories (4): `frontend/app/rust/stories/components/data-display/ContentFeature.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-data-display-contentfeature--docs: Default, Posts open in the ContentViewer, No heading link, Nothing to feature renders nothing
+
+### ContentNewsGrid
+
+A grid of post cards, as the homepage's news section draws it and the campaign Overview reuses it: a 16:10 thumbnail, the post's first tag as a kicker, the title and the date.
+
+- Import: `import ContentNewsGrid from '@components/blocks/ContentNewsGrid.astro'`
+- Props: `posts: PostListUI[]`, `fallback_image?: string = '/images/series-cover.jpg'`
+- Stories (4): `frontend/app/rust/stories/components/data-display/ContentNewsGrid.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-data-display-contentnewsgrid--docs: Default, Fallback image and YouTube thumbnails, Cards open in the ContentViewer, No posts renders nothing
+
 ### DebugTag
 
 A coloured strip that wraps an unexpected-error message in a partial, such as "no order found" when the API returned something the page cannot explain.

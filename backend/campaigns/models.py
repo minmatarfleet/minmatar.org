@@ -295,6 +295,15 @@ class Campaign(models.Model):
     )
     order_pool = models.JSONField(default=dict, blank=True)
 
+    # The post that stays first in the Overview's news, whatever its date.
+    # Must be one of the campaign's own posts (``EvePost.campaign``).
+    pinned_post = models.ForeignKey(
+        "posts.EvePost",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
     commander_order_text = models.CharField(
         max_length=280, blank=True, default=""
     )

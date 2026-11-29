@@ -49,6 +49,7 @@ Unless noted, features deny community statuses `on_leave` and `alumni` on the sc
 | `posts.edit` | `affiliation` | `posts.change_evepost` | Alliance (author check in endpoint) |
 | `posts.delete` | `affiliation` | `posts.delete_evepost` | Alliance (author check in endpoint) |
 | `creators.connect` | `tribe_membership` | — | Thinkspeak (`pulse.thinkspeak`) |
+| `campaigns.content` | `tribe_membership` | — | Thinkspeak (`pulse.thinkspeak`) |
 | `posts.tags.manage` | `tribe_membership` | `posts.change_evetag` | Thinkspeak (`pulse.thinkspeak`) |
 | `reddit.approvals.manage` | `tribe_membership` | `reddit.change_redditpostchangerequest` | Thinkspeak (`pulse.thinkspeak`) |
 | `fleets.npsi_sources.manage` | `tribe_membership` | `fleets.change_npsieventsource` | Fleet Commanders (`pulse.fleet-commanders`) |

@@ -28,6 +28,7 @@ export const RUST_LIBRARY = {
     ],
     'Components/Data display': [
         'blocks/Badge', 'blocks/Tag', 'blocks/NotificationBadge',
+        'blocks/ContentFeature', 'blocks/ContentNewsGrid',
         'blocks/DebugTag', 'blocks/ComponentBlock', 'blocks/ComponentBlockHeader', 'blocks/CollapsibleBlock',
         'blocks/CollapsableButton', 'blocks/StatCard', 'blocks/RowList', 'blocks/DataGrid', 'blocks/DataGridSkeleton', 'blocks/DataTable', 'blocks/Chart', 'blocks/Carousel', 'blocks/TextGroup',
         'blocks/Square', 'blocks/Markdown', 'blocks/Marquee', 'blocks/SettingRow', 'blocks/SettingsGroup', 'blocks/NumberNameTooltip',

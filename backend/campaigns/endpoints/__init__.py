@@ -50,5 +50,7 @@ from campaigns.endpoints import post_role_member  # noqa: F401
 from campaigns.endpoints import delete_role_member  # noqa: F401
 from campaigns.endpoints import post_role_member_invite  # noqa: F401
 from campaigns.endpoints import patch_role  # noqa: F401
+from campaigns.endpoints import content  # noqa: F401
+from campaigns.endpoints import people  # noqa: F401
 
 __all__ = ["router"]

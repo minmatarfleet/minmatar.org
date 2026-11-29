@@ -2,6 +2,11 @@
 /**
  * The campaign timerboard: one line per timer, upcoming soonest first, then
  * a dimmed Done group with the outcome in place of the countdown.
+ *
+ * `controls` (a campaign's Timers tab): search, Timer / Owner / System
+ * filters, Upcoming / Past / All, sortable columns and pages of 10, run by
+ * campaign_table() over the rendered rows; the Done separator gives way to
+ * the Past view.
  */
 import { i18n, t_key } from '@helpers/i18n'
 const { lang, t } = i18n(Astro.url)
@@ -16,12 +21,15 @@ interface Props {
     timers:     (CampaignTimer & { campaign_name?: string })[];
     /** Show the Campaign column (Universe > Timers). */
     campaigns?: boolean;
+    /** Search, filters, sorting and paging (the campaign Timers tab). */
+    controls?:  boolean;
     [propName: string]: any;
 }
 
 const {
     timers,
     campaigns = false,
+    controls = false,
     ...attributes
 } = Astro.props
 
@@ -38,6 +46,11 @@ const timer_columns = [
 ]
 
 const upcoming = timers.filter((timer) => !timer.done)
+const stage_key = (timer: CampaignTimer) => timer.final ? 'final' : (['', 'shield', 'armor', 'hull'][timer.stage] ?? 'shield')
+const owners = [...new Set(timers.map((timer) => timer.alliance_ticker).filter(Boolean))].sort((a, b) => a.localeCompare(b))
+const systems = [...new Set(timers.map((timer) => timer.system))].sort((a, b) => a.localeCompare(b))
+const SORTABLE: Record<number, string> = { 1: 'name', 2: 'at', 3: 'system', 4: 'owner' }
+const sort_key = (index: number) => SORTABLE[index] ?? ''
 const done = timers.filter((timer) => timer.done)
 
 const icon = (timer: CampaignTimer) => {
@@ -54,11 +67,52 @@ import Countdown from '@components/blocks/Countdown.astro'
 import DataGrid from '@components/blocks/DataGrid.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
 import StylessButton from '@components/blocks/StylessButton.astro'
+import FlexInline from '@components/compositions/FlexInline.astro'
+import Select from '@components/blocks/Select.astro'
+import ChipGroup from '@components/blocks/ChipGroup.astro'
+import FilterChip from '@components/blocks/FilterChip.astro'
+import ManageSearch from '@components/blocks/manage/ManageSearch.astro'
+import CampaignTablePager from '@components/blocks/CampaignTablePager.astro'
 ---
 
 {timers.length === 0 ?
-    <EmptyState title={t('campaigns.timers.none')} />
+    <EmptyState
+        title={controls ? t('campaigns.timers.empty_title') : t('campaigns.timers.none')}
+        hint={controls ? t('campaigns.timers.empty_hint') : undefined}
+    />
     :
+    <div class="[ campaign-timers-wrap ]" {...(controls ? { 'x-data': "campaign_table({ sort: 'at', page_size: 10, filters: { when: 'upcoming', stage: '', owner: '', system: '' } })" } : {})}>
+    {controls &&
+        <Fragment>
+            <div class="[ campaign-table-toolbar ]">
+                <ManageSearch id="campaign-timers-search" label={t('campaigns.timers.search')} placeholder={t('campaigns.timers.search_placeholder')} x-model="q" class="[ campaign-table-toolbar__search ]" />
+                <Select size="sm" aria-label={t('campaigns.timers.col.stage')} x-model="filters.stage">
+                    <option value="">{t('campaigns.timers.all_stages')}</option>
+                    <option value="shield">{t('campaigns.timers.filter_shield')}</option>
+                    <option value="armor">{t('campaigns.timers.filter_armor')}</option>
+                    <option value="final">{t('campaigns.timers.filter_final')}</option>
+                </Select>
+                <Select size="sm" aria-label={t('campaigns.timers.col.alliance')} x-model="filters.owner">
+                    <option value="">{t('campaigns.structures.all_owners')}</option>
+                    {owners.map((owner) => <option value={owner}>{owner}</option>)}
+                </Select>
+                <Select size="sm" aria-label={t('campaigns.timers.col.system')} x-model="filters.system">
+                    <option value="">{t('campaigns.structures.all_systems')}</option>
+                    {systems.map((system) => <option value={system}>{system}</option>)}
+                </Select>
+            </div>
+            <FlexInline gap='var(--space-s)' justification='space-between' class="[ items-center ]">
+                <ChipGroup variant="segmented" aria_label={t('campaigns.timers.when')}>
+                    {[['upcoming', t('campaigns.timers.upcoming')], ['past', t('campaigns.timers.past')], ['', t('campaigns.timers.all')]].map(([value, label]) =>
+                        <FilterChip type="radio" name="campaign-timers-when" value={value} checked={value === 'upcoming'} input_attributes={{ 'x-model': 'filters.when' }}>{label}</FilterChip>
+                    )}
+                </ChipGroup>
+                <StylessButton type="button" class="[ campaign-table-clear ]" x-show="q || filters.stage || filters.owner || filters.system" x-cloak x-on:click="q = ''; filters.stage = ''; filters.owner = ''; filters.system = ''">
+                    {t('campaigns.structures.clear_filters')}
+                </StylessButton>
+            </FlexInline>
+        </Fragment>
+    }
     <DataGrid
         variant="ledger"
         stack={true}
@@ -66,20 +120,51 @@ import StylessButton from '@components/blocks/StylessButton.astro'
         template={campaigns
             ? '3.5rem minmax(0, 1.6fr) minmax(0, 0.9fr) minmax(0, 0.8fr) minmax(0, 0.7fr) minmax(0, 1fr) minmax(0, 1fr)'
             : '3.5rem minmax(0, 1.6fr) minmax(0, 0.9fr) minmax(0, 0.8fr) minmax(0, 0.9fr) minmax(0, 1fr)'}
-        columns={timer_columns}
+        columns={controls ? [] : timer_columns}
         aria-label={t('campaigns.timers.title')}
         class={['[ campaign-timers ]', Astro.props.class].filter(Boolean).join(' ')}
         {...attributes}
     >
+        {controls &&
+            <Fragment slot="header">
+                {timer_columns.map((label, index) =>
+                    sort_key(index) ?
+                        <span role="columnheader" x-bind:aria-sort={`aria_sort('${sort_key(index)}')`}>
+                            <StylessButton type="button" class="[ campaign-table-sort ]" x-on:click={`sort_by('${sort_key(index)}')`} x-bind:data-active={`sort === '${sort_key(index)}'`}>
+                                {label}
+                                <svg class="[ campaign-table-sort__arrow ]" aria-hidden="true" width="10" height="10" viewBox="0 0 10 10" x-bind:style={`sort === '${sort_key(index)}' && dir < 0 ? 'transform: rotate(180deg)' : ''`}>
+                                    <path d="M1 6.5 5 2.5l4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+                                </svg>
+                            </StylessButton>
+                        </span>
+                        : <span role="columnheader">{label}</span>
+                )}
+            </Fragment>
+        }
         {[upcoming, done].map((group, index) =>
             <Fragment>
-                {index === 1 && group.length > 0 &&
+                {index === 1 && group.length > 0 && !controls &&
                     <div class="[ campaign-timers-separator ]" role="row">
                         <span role="cell">{t('campaigns.timers.done')}</span>
                     </div>
                 }
                 {group.map((timer) =>
-                    <div class:list={['[ campaign-timers-row data-grid-row ]', { 'is-done': timer.done }]} role="row">
+                    <div
+                        class:list={['[ campaign-timers-row data-grid-row ]', { 'is-done': timer.done }]}
+                        role="row"
+                        {...(controls ? {
+                            'data-row': '',
+                            'data-search': `${timer.name} ${timer.type_name} ${timer.system} ${timer.alliance_ticker}`.toLowerCase(),
+                            'data-f-when': timer.done ? 'past' : 'upcoming',
+                            'data-f-stage': stage_key(timer),
+                            'data-f-owner': timer.alliance_ticker,
+                            'data-f-system': timer.system,
+                            'data-s-name': timer.name.toLowerCase(),
+                            'data-s-at': timer.at,
+                            'data-s-system': timer.system,
+                            'data-s-owner': (timer.alliance_ticker || '').toLowerCase(),
+                        } : {})}
+                    >
                         <span role="cell"><CampaignTimerStage stage={timer.stage} final={timer.final} /></span>
                         <span role="cell">
                             <StylessButton
@@ -122,9 +207,39 @@ import StylessButton from '@components/blocks/StylessButton.astro'
             </Fragment>
         )}
     </DataGrid>
+    {controls &&
+        <Fragment>
+            <div x-show="matched === 0" x-cloak>
+                <EmptyState title={t('campaigns.timers.no_match')} hint={t('campaigns.structures.no_match_hint')} />
+            </div>
+            <CampaignTablePager sizes={[10, 25, 50]} />
+        </Fragment>
+    }
+    </div>
 }
 
 <style lang="scss">
+    .campaign-timers-wrap {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+    }
+
+    .campaign-table-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-2xs);
+
+        > :global(*) {
+            flex: 1 1 10rem;
+            min-width: 0;
+        }
+
+        > :global(.campaign-table-toolbar__search) {
+            flex: 2 1 18rem;
+        }
+    }
+
     .campaign-timers-row {
         font-size: var(--step--1);
         white-space: nowrap;

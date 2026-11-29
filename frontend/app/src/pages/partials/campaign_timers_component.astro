@@ -61,7 +61,7 @@ import CampaignTimersTable from '@components/blocks/CampaignTimersTable.astro'
                 </Flexblock>
                 <TimerAddDialog campaign_slug={slug} color="green" label={t('campaigns.structures.add_timer')} />
             </FlexInline>
-            <CampaignTimersTable timers={timers} />
+            <CampaignTimersTable timers={timers} controls={true} />
         </Flexblock>
     }
 </div>
