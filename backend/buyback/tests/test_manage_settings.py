@@ -175,6 +175,18 @@ class BuybackManageTestCase(TestCase):
             "post", "/items", self.manager, {"type_id": tritanium.id}
         )
         self.assertEqual(p1.json()["category"], "p1")
+        glacial = ensure_type(
+            type_id=28434,
+            name="Compressed Glacial Mass",
+            group_id=465,
+            group_name="Ice",
+            category_id=25,
+            category_name="Asteroid",
+        )
+        ice = self._call(
+            "post", "/items", self.manager, {"type_id": glacial.id}
+        )
+        self.assertEqual(ice.json()["category"], "ice")
         ship = self._call(
             "post", "/items", self.manager, {"type_id": rifter.id}
         )

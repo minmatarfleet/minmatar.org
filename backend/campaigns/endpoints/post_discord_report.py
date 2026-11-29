@@ -62,6 +62,7 @@ def report(request, payload: schemas.DiscordReportRequest):
                     corporation_name=payload.corporation_name,
                     alliance_name=payload.alliance_name,
                     reinforce_hour=payload.reinforce_hour,
+                    fitting=payload.fitting,
                 )
                 message = (
                     f"Structure added to {campaign.name}: "

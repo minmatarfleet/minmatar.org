@@ -2764,6 +2764,8 @@ export interface CampaignDetail {
     viewer_role:                'manager' | 'coordinator' | 'member';
     /** Campaign roles this viewer holds: coordinator, fc, diplomat, recon. */
     viewer_roles?:              string[];
+    /** This viewer reads the campaign because they are on its Ally side. */
+    viewer_ally?:               boolean;
     /** What this viewer may change: sides, structures, timers, fleets, roles. */
     can_edit?:                  string[];
     coordination_ready:         boolean;

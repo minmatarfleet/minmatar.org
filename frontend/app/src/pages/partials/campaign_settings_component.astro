@@ -267,6 +267,10 @@ if (is_post && settings && choices) {
                     const kind = field('kind')
                     if (!ROLE_KIND.test(kind)) throw new Error(t('campaigns.action_failed'))
                     await change_campaign(slug, auth_token, 'DELETE', `/roles/${kind}/members/${posted_number('member_id')}`)
+                } else if (op === 'invite_role') {
+                    const kind = field('kind')
+                    if (!ROLE_KIND.test(kind)) throw new Error(t('campaigns.action_failed'))
+                    await change_campaign(slug, auth_token, 'POST', `/roles/${kind}/members/${posted_number('member_id')}/invite`)
                 } else if (op === 'invite_discord') {
                     const discord_user_id = field('discord_user_id')
                     if (!/^\d+$/.test(discord_user_id)) throw new Error(t('campaigns.action_failed'))
