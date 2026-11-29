@@ -62,6 +62,9 @@ effective channel and mention nobody (`freight/helpers/discord_posts.py`):
   with totals at the bottom (volume and rewards waiting, collateral in
   transit, oldest waiting, overdue, delivered in the last 24 hours). It is a
   Discord silent message.
+- **Preview**: `manage.py freight_discord_preview <discord user id>` DMs
+  both posts, built from live contracts, without posting to the channel or
+  marking anything announced (`--only new` or `--only daily` for one).
 
 `discord_channel_id` already exists. The effective channel is
 `group.discord_channel_id or group.tribe.discord_channel_id`.

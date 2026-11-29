@@ -201,3 +201,19 @@ class FreightDiscordPostsTests(TestCase):
         ]
         self.assertEqual(payload["flags"], 4096)
         self.assertIn("Freight board", payload["content"])
+
+    @patch("freight.management.commands.freight_discord_preview.DiscordClient")
+    def test_dms_both_posts(self, client):
+        # pylint: disable-next=import-outside-toplevel
+        from django.core.management import call_command
+
+        self.contract(1, status="in_progress")
+        self.contract(2)
+        call_command("freight_discord_preview", "124039469488799746")
+        calls = client.return_value.send_dm.call_args_list
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(calls[0].args[0], "124039469488799746")
+        embed = calls[0].kwargs["payload"]["embeds"][0]
+        self.assertEqual(embed["footer"]["text"], "Contract 2")
+        self.assertIn("Freight board", calls[1].kwargs["payload"]["content"])
+        self.assertFalse(FreightContractAnnouncement.objects.exists())
