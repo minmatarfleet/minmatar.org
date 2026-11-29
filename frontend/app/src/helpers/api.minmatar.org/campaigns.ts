@@ -20,6 +20,8 @@ import type {
     CampaignAdvantageResponse,
     CampaignStructure,
     CampaignStructureAttachRequest,
+    CampaignStructureOwnerCheck,
+    CampaignStructureOwnerCheckRequest,
     UniverseEntityMatch,
     CorporationProject,
     CampaignSettings,
@@ -224,6 +226,19 @@ export async function search_campaign_entities(
     return await api_request<UniverseEntityMatch[]>(`${API_ENDPOINT}/entities?${params}`, {
         token: access_token,
         error: 'Error fetching entity search',
+    })
+}
+
+export async function check_campaign_structure_owner(
+    slug:string,
+    access_token:string,
+    owner:CampaignStructureOwnerCheckRequest,
+) {
+    return await api_request<CampaignStructureOwnerCheck>(`${API_ENDPOINT}/${slug}/structures/owner-check`, {
+        method: 'POST',
+        token: access_token,
+        body: owner,
+        error: 'Error checking structure owner',
     })
 }
 

@@ -45,6 +45,8 @@ export interface TribeCharacterRef {
 
 export type DiscordNickname = ApiResponse<'DiscordNicknameSchema'>
 export type DiscordNicknamePatch = ApiRequest<'DiscordNicknamePatchSchema'>
+export type CampaignStructureOwnerCheck = ApiResponse<'StructureOwnerCheckOut'>
+export type CampaignStructureOwnerCheckRequest = ApiRequest<'StructureOwnerCheckRequest'>
 export type TimezoneTag = ApiResponse<'TimezoneTag'>
 export type TribeQualifyingAssetType = ApiResponse<'QualifyingAssetTypeSchema'>
 export type FittingBuyCustomFitCheck = ApiResponse<'CustomFitCheckResponse'>
@@ -991,6 +993,8 @@ export interface CampaignStructureAttachRequest {
     timer_at?:              string | null;
     timer_state?:           StructureState | null;
     selected_item_window?:  string;
+    /** The reporter saw the owner is not an enemy and still wants it on the campaign. */
+    confirm_not_enemy?:     boolean;
 }
 
 export type VerifyStructureTimerRequest = ApiRequest<'EveStructureTimerVerificationRequest'>

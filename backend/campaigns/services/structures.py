@@ -7,6 +7,7 @@ feed's monitored list so ship and capital kills on that grid start counting.
 from __future__ import annotations
 
 import logging
+from dataclasses import dataclass
 
 from django.db import transaction
 from django.utils import timezone
@@ -248,6 +249,108 @@ def _resolve_attach_ownership(
     )
 
 
+@dataclass(frozen=True)
+class OwnerCheck:
+    """Whose structure a report is, seen from one campaign."""
+
+    side: str
+    owner_name: str
+    ticker: str
+    in_theater: bool
+    corporation_id: int | None
+    corporation_name: str
+    alliance_id: int | None
+    alliance_name: str
+
+    @property
+    def needs_confirm(self) -> bool:
+        """True when the owner is known and is not one of the enemies."""
+        return self.side in (
+            StructureAffiliation.FRIENDLY,
+            StructureAffiliation.NEUTRAL,
+        )
+
+
+def check_owner(
+    campaign: Campaign,
+    *,
+    corporation_name: str = "",
+    corporation_id: int | None = None,
+    alliance_name: str = "",
+    alliance_id: int | None = None,
+    solar_system_id: int | None = None,
+    system_name: str = "",
+) -> OwnerCheck:
+    """Say whether a reported owner is one of the campaign's enemies.
+
+    The side is ``unknown`` when the owner was left out or the campaign has
+    no enemies yet, since there is nothing to warn about then."""
+    (
+        corporation_id,
+        corporation_name,
+        alliance_id,
+        alliance_name,
+        _,
+        _,
+    ) = _resolve_attach_ownership(
+        corporation_name=corporation_name,
+        corporation_id=corporation_id,
+        alliance_name=alliance_name,
+        alliance_id=alliance_id,
+        related_alliance_name="",
+        related_alliance_id=None,
+    )
+    parties = list(campaign.parties.all())
+    if alliance_id is None and alliance_name:
+        # An alliance we hold no row for can still be a party by name.
+        alliance_id = next(
+            (
+                party.alliance_id
+                for party in parties
+                if party.kind == PartyKind.ALLIANCE
+                and party.name.lower() == alliance_name.lower()
+            ),
+            None,
+        )
+
+    side = "unknown"
+    has_enemy = any(party.side == PartySide.ENEMY for party in parties)
+    if has_enemy and (corporation_name or alliance_name):
+        probe = CampaignStructure(
+            campaign=campaign,
+            corporation_id=corporation_id,
+            alliance_id=alliance_id,
+        )
+        side = structure_affiliation(probe, parties)
+
+    ticker = ""
+    if alliance_id:
+        # pylint: disable-next=import-outside-toplevel
+        from campaigns.services.tickers import alliance_tickers
+
+        ticker = alliance_tickers([alliance_id], campaign).get(alliance_id, "")
+
+    if solar_system_id is None and system_name:
+        solar_system_id, _ = resolve_system_id(system_name)
+    in_theater = solar_system_id is not None and (
+        CampaignSystem.objects.filter(
+            campaign=campaign,
+            solar_system_id=solar_system_id,
+            retired_at__isnull=True,
+        ).exists()
+    )
+    return OwnerCheck(
+        side=side,
+        owner_name=alliance_name or corporation_name,
+        ticker=ticker,
+        in_theater=in_theater,
+        corporation_id=corporation_id,
+        corporation_name=corporation_name,
+        alliance_id=alliance_id,
+        alliance_name=alliance_name,
+    )
+
+
 def _apply_structure_updates(structure, defaults: dict) -> None:
     """Upgrade an existing recon row without wiping earlier notes."""
     changed = []
@@ -289,11 +392,14 @@ def attach_structure(
     fitting: str = "",
     reinforce_hour: int | None = None,
     announce: bool = True,
+    grow_theater: bool = True,
 ) -> CampaignStructure:
     """Upsert a CampaignStructure and grow the theater around it.
 
     A new structure is posted to the campaign's intel channels unless
-    ``announce`` is off (a timer posts its own line)."""
+    ``announce`` is off (a timer posts its own line). With ``grow_theater``
+    off the system is neither added to the theater nor watched for kills:
+    a structure that is not the enemy's is recorded, nothing more."""
     solar_system_id, system_name = _resolve_attach_system(
         solar_system_id, system_name
     )
@@ -315,8 +421,9 @@ def attach_structure(
     reinforce_hour = _normalize_reinforce_hour(reinforce_hour)
 
     type_id = STRUCTURE_TYPE_IDS.get(structure_type)
-    ensure_campaign_system(campaign, solar_system_id, system_name)
-    ensure_feed_monitoring(solar_system_id, system_name)
+    if grow_theater:
+        ensure_campaign_system(campaign, solar_system_id, system_name)
+        ensure_feed_monitoring(solar_system_id, system_name)
 
     defaults = {
         "corporation_id": corporation_id,

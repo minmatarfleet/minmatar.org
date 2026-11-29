@@ -12,6 +12,9 @@ from campaigns.endpoints import get_payout_codes  # noqa: F401
 from campaigns.endpoints import put_payout_code  # noqa: F401
 from campaigns.endpoints import member  # noqa: F401
 from campaigns.endpoints import manage  # noqa: F401
+
+# Before delete_structure: its /structures/{structure_id} would take the path.
+from campaigns.endpoints import post_structure_owner_check  # noqa: F401
 from campaigns.endpoints import delete_fitting  # noqa: F401
 from campaigns.endpoints import delete_party  # noqa: F401
 from campaigns.endpoints import delete_structure  # noqa: F401

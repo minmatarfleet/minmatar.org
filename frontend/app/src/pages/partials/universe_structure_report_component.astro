@@ -4,7 +4,9 @@
  * show next) plus what the pilot entered so far; this renders that step.
  * Picking a known structure prefills owner, fit and hour from it.
  * Opened from a campaign, the form carries campaign_slug and the sent report
- * is attached to that campaign as well.
+ * is attached to that campaign as well. When its owner is not one of the
+ * campaign's enemies, the last step warns and lets the pilot send it
+ * without the campaign (the default) or add it anyway.
  */
 // no-error-refetch: a form step; errors show inside the dialog.
 import { i18n } from '@helpers/i18n'
@@ -14,7 +16,8 @@ import type { UniverseStructure } from '@dtypes/api.minmatar.org'
 import { get_request_user } from '@helpers/request_user'
 import { HTTP_403_Forbidden } from '@helpers/http_responses'
 import { match_universe_structures, report_universe_structure } from '@helpers/api.minmatar.org/universe'
-import { attach_campaign_structure } from '@helpers/api.minmatar.org/campaigns'
+import { attach_campaign_structure, check_campaign_structure_owner } from '@helpers/api.minmatar.org/campaigns'
+import type { CampaignStructureOwnerCheck } from '@dtypes/api.minmatar.org'
 import { get_structure_type } from '@helpers/eve'
 import { parse_selected_item_timer } from '@helpers/selected_item_timer'
 import UniverseReportSteps from '@components/blocks/universe/UniverseReportSteps.astro'
@@ -45,6 +48,8 @@ let step: UniverseReportStep = 'find'
 let candidates: UniverseStructure[] = []
 let picked: UniverseStructure | null = null
 let error: string | null = null
+let owner_check: CampaignStructureOwnerCheck | null = null
+let sent_to_campaign = false
 const go = text('go') || 'find'
 
 // The structures in that system like the one described, or an error for an unknown system.
@@ -101,7 +106,9 @@ try {
         }
         await report_universe_structure(auth_token, report)
         const structure_type = state.type_id === null ? null : get_structure_type(state.type_id)
-        if (state.campaign_slug && structure_type) {
+        // 'skip' sends the report without the campaign; 'confirm' adds a non-enemy structure anyway.
+        const campaign_choice = text('campaign')
+        if (state.campaign_slug && structure_type && campaign_choice !== 'skip') {
             await attach_campaign_structure(state.campaign_slug, auth_token, {
                 name: report.name,
                 structure_type,
@@ -109,7 +116,9 @@ try {
                 corporation_name: report.corporation_name,
                 fitting: report.fitting,
                 reinforce_hour: report.reinforce_hour,
+                confirm_not_enemy: campaign_choice === 'confirm',
             })
+            sent_to_campaign = true
         }
         step = 'sent'
     }
@@ -117,6 +126,19 @@ try {
     error = (failure as Error).message
     step = go === 'send' ? 'reinforce' : 'find'
 }
+
+// Before the report is sent to a campaign, ask whether its owner is one of the enemies.
+if (step === 'reinforce' && state.campaign_slug && state.corporation_name) {
+    try {
+        owner_check = await check_campaign_structure_owner(state.campaign_slug, auth_token, {
+            system_name: state.system_name,
+            corporation_name: state.corporation_name,
+        })
+    } catch {
+        // No answer: the backend still refuses a non-enemy without the pilot's say-so.
+        owner_check = null
+    }
+}
 ---
 
-<UniverseReportSteps step={step} state={state} candidates={candidates} picked={picked} error={error} selected_item={error && step === 'find' ? text('selected_item') : ''} />
+<UniverseReportSteps step={step} state={state} candidates={candidates} picked={picked} error={error} owner_check={owner_check} sent_to_campaign={sent_to_campaign} selected_item={error && step === 'find' ? text('selected_item') : ''} />
