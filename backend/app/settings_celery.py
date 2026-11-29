@@ -170,6 +170,14 @@ CELERYBEAT_CORPORATIONS = [
         },
     ),
     (
+        "[Corporations] Freight daily contract summary",
+        {
+            "task": "freight.tasks.post_daily_freight_summary",
+            # 18:00 EVE time: EU evening, US afternoon.
+            "schedule": crontab(minute=0, hour=18),
+        },
+    ),
+    (
         "[Corporations] Import Corporations",
         {
             "task": "eveonline.tasks.corporations.sync_alliance_corporations",

@@ -42,6 +42,26 @@ file disagree, fix one of them in the same change.
 | `event_publishers` | M2M User, blank | | chosen pilots for events |
 | `allow_alliance_posts` | bool | `True` | off: every group post is members only |
 | `allow_open_fleets` | bool | `False` | publishers may open fleets to the alliance |
+| `freight_contract_alerts` | bool | `False` | freight group only: post each new courier contract |
+| `freight_daily_summary` | bool | `False` | freight group only: post the daily contract board |
+
+The two freight switches are in the Discord section of the Settings tab,
+shown and accepted only for the freight group (`supply.freighters`,
+`freight.models.FREIGHT_TRIBE_GROUP_CODE`); the publishing API returns
+`freight_notifications_available` for it. They post to the group's
+effective channel and mention nobody (`freight/helpers/discord_posts.py`):
+
+- **New contract alerts**: after each 10-minute freight contract sync,
+  `freight.tasks.announce_new_freight_contracts` posts an embed (route,
+  issuer, reward, collateral, volume, expiry, ISK/m³) for each outstanding
+  contract issued in the last two hours. `freight.FreightContractAnnouncement`
+  records each one so it is posted once; a post that fails is retried at the
+  next sync.
+- **Daily contract summary**: `freight.tasks.post_daily_freight_summary`
+  (18:00 EVE time) posts outstanding and in-progress contracts as bullets,
+  with totals at the bottom (volume and rewards waiting, collateral in
+  transit, oldest waiting, overdue, delivered in the last 24 hours). It is a
+  Discord silent message.
 
 `discord_channel_id` already exists. The effective channel is
 `group.discord_channel_id or group.tribe.discord_channel_id`.

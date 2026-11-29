@@ -5,6 +5,7 @@ from django.db import transaction
 from app.errors import ErrorResponse
 from authentication import AuthBearer
 from eveonline.models import EveCharacter
+from freight.helpers.discord_posts import is_freight_group
 from tribes.endpoints.publishing.schemas import (
     TribeGroupPublishingPatch,
     TribeGroupPublishingSchema,
@@ -32,6 +33,7 @@ ROUTE_SPEC = {
 }
 
 KINDS = ("post", "fleet", "event")
+FREIGHT_FLAGS = ("freight_contract_alerts", "freight_daily_summary")
 
 
 def _publisher_users(group: TribeGroup, character_ids: list[int]):
@@ -96,6 +98,7 @@ def _apply_settings(group: TribeGroup, payload) -> None:
         "fleets_enabled",
         "events_enabled",
         "track_mining_by_default",
+        *FREIGHT_FLAGS,
     ):
         value = getattr(payload, flag)
         if value is not None:
@@ -116,6 +119,13 @@ def patch_group_publishing(
         return 404, {"detail": "TribeGroup not found."}
     if not user_can_manage_group(request.user, group):
         return 403, {"detail": "Only the group's managers can change this."}
+
+    if not is_freight_group(group) and any(
+        getattr(payload, flag) for flag in FREIGHT_FLAGS
+    ):
+        return 400, {
+            "detail": "Freight contract posts are only for the freight group."
+        }
 
     publishers = _requested_publishers(group, payload)
     if isinstance(publishers, tuple):

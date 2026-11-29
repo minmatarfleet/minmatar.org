@@ -3,6 +3,7 @@
 from eveonline.helpers.characters.identity import (
     primary_characters_for_users,
 )
+from freight.helpers.discord_posts import is_freight_group
 from tribes.endpoints.publishing.schemas import (
     PublisherSchema,
     TribeGroupPublishingSchema,
@@ -48,6 +49,9 @@ def serialize_publishing(group: TribeGroup) -> TribeGroupPublishingSchema:
         fleets_enabled=group.fleets_enabled,
         events_enabled=group.events_enabled,
         track_mining_by_default=group.track_mining_by_default,
+        freight_notifications_available=is_freight_group(group),
+        freight_contract_alerts=group.freight_contract_alerts,
+        freight_daily_summary=group.freight_daily_summary,
         discord_channel_id=_snowflake(group.discord_channel_id),
         effective_discord_channel_id=_snowflake(effective_id),
         effective_discord_channel_name=channel_name(effective_id),

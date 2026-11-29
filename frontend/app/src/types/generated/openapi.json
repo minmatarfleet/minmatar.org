@@ -55101,6 +55101,28 @@
             ],
             "title": "Fleets Enabled"
           },
+          "freight_contract_alerts": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Freight Contract Alerts"
+          },
+          "freight_daily_summary": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Freight Daily Summary"
+          },
           "post_policy": {
             "anyOf": [
               {
@@ -55222,6 +55244,21 @@
           "fleets_enabled": {
             "default": true,
             "title": "Fleets Enabled",
+            "type": "boolean"
+          },
+          "freight_contract_alerts": {
+            "default": false,
+            "title": "Freight Contract Alerts",
+            "type": "boolean"
+          },
+          "freight_daily_summary": {
+            "default": false,
+            "title": "Freight Daily Summary",
+            "type": "boolean"
+          },
+          "freight_notifications_available": {
+            "default": false,
+            "title": "Freight Notifications Available",
             "type": "boolean"
           },
           "group_id": {

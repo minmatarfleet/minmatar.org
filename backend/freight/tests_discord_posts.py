@@ -1,0 +1,203 @@
+"""The freight group's Discord posts: new contract alerts, daily board."""
+
+from datetime import timedelta
+from unittest.mock import patch
+
+from app.test import TestCase
+from django.utils import timezone
+
+from eveonline.models import (
+    EveCharacter,
+    EveCorporation,
+    EveCorporationContract,
+    EveLocation,
+)
+from freight.helpers.discord_posts import (
+    MESSAGE_LIMIT,
+    announce_new_contracts,
+    daily_summary_message,
+    format_isk,
+    new_contract_payload,
+    post_daily_summary,
+)
+from freight.models import (
+    FREIGHT_CONTRACT_TYPE,
+    FREIGHT_CORPORATION_ID,
+    FREIGHT_TRIBE_GROUP_CODE,
+    FreightContract,
+    FreightContractAnnouncement,
+)
+from tribes.tests.publishing_fixtures import (
+    GROUP_CHANNEL_ID,
+    make_tribe_group,
+)
+
+CLIENT = "freight.helpers.discord_posts.DiscordClient"
+
+
+class FreightDiscordPostsTests(TestCase):
+    def setUp(self):
+        super().setUp()
+        self.now = timezone.now()
+        self.corp = EveCorporation.objects.create(
+            corporation_id=FREIGHT_CORPORATION_ID,
+            name="Freight Corp",
+            ticker="FRT",
+        )
+        for location_id, name in ((1001, "Jita"), (1002, "Amamake")):
+            EveLocation.objects.create(
+                location_id=location_id,
+                location_name=f"{name} station",
+                short_name=name,
+                solar_system_id=location_id,
+                solar_system_name=name,
+                freight_active=True,
+            )
+        EveCharacter.objects.create(
+            character_id=777, character_name="Issuer Pilot"
+        )
+        EveCharacter.objects.create(
+            character_id=888, character_name="Hauler Pilot"
+        )
+        self.group = make_tribe_group(
+            "Freighters",
+            FREIGHT_TRIBE_GROUP_CODE,
+            role_id=None,
+            freight_contract_alerts=True,
+            freight_daily_summary=True,
+        )
+
+    def contract(self, contract_id, **overrides):
+        fields = {
+            "contract_id": contract_id,
+            "corporation": self.corp,
+            "type": FREIGHT_CONTRACT_TYPE,
+            "status": "outstanding",
+            "issuer_id": 777,
+            "assignee_id": FREIGHT_CORPORATION_ID,
+            "start_location_id": 1001,
+            "end_location_id": 1002,
+            "volume": 120000,
+            "collateral": 1_250_000_000,
+            "reward": 45_000_000,
+            "days_to_complete": 3,
+            "date_issued": self.now - timedelta(minutes=5),
+            "date_expired": self.now + timedelta(days=3),
+        }
+        fields.update(overrides)
+        EveCorporationContract.objects.create(**fields)
+        return FreightContract.objects.get(pk=contract_id)
+
+    def test_format_isk(self):
+        self.assertEqual(format_isk(45_000_000), "45M")
+        self.assertEqual(format_isk(1_250_000_000), "1.25B")
+        self.assertEqual(format_isk(850_000), "850K")
+        self.assertEqual(format_isk(None), "0")
+
+    def test_new_contract_embed(self):
+        payload = new_contract_payload(self.contract(1, title="Fragile"))
+        embed = payload["embeds"][0]
+        self.assertEqual(embed["title"], "Jita → Amamake")
+        self.assertIn(
+            "**Issuer Pilot** needs **120,000 m³**", embed["description"]
+        )
+        self.assertIn("> Fragile", embed["description"])
+        fields = {f["name"]: f["value"] for f in embed["fields"]}
+        self.assertEqual(fields["💰 Reward"], "45M ISK")
+        self.assertEqual(fields["🛡️ Collateral"], "1.25B ISK")
+        self.assertEqual(fields["📈 ISK per m³"], "375")
+        self.assertTrue(fields["⏳ Expires"].startswith("<t:"))
+        self.assertIn("/777/portrait", embed["thumbnail"]["url"])
+        self.assertEqual(payload["allowed_mentions"], {"parse": []})
+
+    @patch(CLIENT)
+    def test_announces_each_new_contract_once(self, client):
+        self.contract(1)
+        self.contract(2, date_issued=self.now - timedelta(hours=5))
+        self.contract(3, status="in_progress")
+
+        self.assertEqual(announce_new_contracts(self.now), 1)
+        client.return_value.create_message.assert_called_once()
+        self.assertEqual(
+            client.return_value.create_message.call_args.kwargs["channel_id"],
+            GROUP_CHANNEL_ID,
+        )
+        self.assertTrue(
+            FreightContractAnnouncement.objects.filter(pk=1).exists()
+        )
+
+        self.assertEqual(announce_new_contracts(self.now), 0)
+        client.return_value.create_message.assert_called_once()
+
+    @patch(CLIENT)
+    def test_failed_post_is_retried(self, client):
+        self.contract(1)
+        client.return_value.create_message.side_effect = RuntimeError()
+        self.assertEqual(announce_new_contracts(self.now), 0)
+        self.assertFalse(FreightContractAnnouncement.objects.exists())
+
+        client.return_value.create_message.side_effect = None
+        self.assertEqual(announce_new_contracts(self.now), 1)
+
+    @patch(CLIENT)
+    def test_nothing_posted_when_switched_off(self, client):
+        self.group.freight_contract_alerts = False
+        self.group.freight_daily_summary = False
+        self.group.save()
+        self.contract(1)
+        self.assertEqual(announce_new_contracts(self.now), 0)
+        self.assertEqual(post_daily_summary(self.now), 0)
+        client.return_value.create_message.assert_not_called()
+        # Not claimed, so turning alerts on still posts a recent one.
+        self.assertFalse(FreightContractAnnouncement.objects.exists())
+
+    def test_daily_summary_lists_and_totals(self):
+        self.contract(1, date_issued=self.now - timedelta(hours=30))
+        self.contract(
+            2,
+            status="in_progress",
+            acceptor_id=888,
+            date_accepted=self.now - timedelta(days=4),
+        )
+        self.contract(
+            3,
+            status="finished",
+            reward=20_000_000,
+            date_completed=self.now - timedelta(hours=2),
+        )
+        message = daily_summary_message(self.now)
+        self.assertIn("**Outstanding (1)**", message)
+        self.assertIn("**In progress (1)**", message)
+        self.assertIn(
+            "- **Jita → Amamake** · 120,000 m³ · 45M reward", message
+        )
+        self.assertIn("Hauler Pilot", message)
+        self.assertIn("**overdue**", message)
+        summary = message.split("**Summary**")[1]
+        self.assertIn(
+            "Outstanding: 1 contract · 120,000 m³ · 45M ISK", summary
+        )
+        self.assertIn("1.25B ISK collateral in transit", summary)
+        self.assertIn("Oldest waiting: 30 hours", summary)
+        self.assertIn("Overdue: ⚠️ 1 contract", summary)
+        self.assertIn("last 24 hours: 1 contract · 20M ISK earned", summary)
+
+    def test_daily_summary_fits_discord(self):
+        for contract_id in range(1, 60):
+            self.contract(contract_id)
+        message = daily_summary_message(self.now)
+        self.assertLessEqual(len(message), MESSAGE_LIMIT)
+        self.assertIn("…and", message)
+        self.assertIn("**Summary**", message)
+
+    def test_daily_summary_empty_board(self):
+        self.assertIn("No outstanding", daily_summary_message(self.now))
+
+    @patch(CLIENT)
+    def test_daily_summary_is_silent(self, client):
+        self.assertEqual(post_daily_summary(self.now), 1)
+        payload = client.return_value.create_message.call_args.kwargs[
+            "payload"
+        ]
+        self.assertEqual(payload["flags"], 4096)
+        self.assertIn("Freight board", payload["content"])

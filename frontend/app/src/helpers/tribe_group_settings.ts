@@ -33,13 +33,19 @@ const character_ids = (values: FormDataEntryValue[]): number[] => [
 /**
  * Discord section: `discord_channel_id` '' means "use the tribe's channel"
  * (null). The id stays a string: snowflakes don't fit a JavaScript number and
- * the API takes digit strings.
+ * the API takes digit strings. The freight group's form also carries
+ * `freight_posts` and its two switches; other groups never send them.
  */
 export function discord_settings_patch(form: FormValues): TribeGroupPublishingPatch {
     const channel = String(form.get('discord_channel_id') ?? '').trim()
-    return {
+    const patch: TribeGroupPublishingPatch = {
         discord_channel_id: (/^\d+$/.test(channel) ? channel : null) as unknown as number | null,
     }
+    if (form.get('freight_posts') === 'on') {
+        patch.freight_contract_alerts = form.get('freight_contract_alerts') === 'on'
+        patch.freight_daily_summary = form.get('freight_daily_summary') === 'on'
+    }
+    return patch
 }
 
 /**

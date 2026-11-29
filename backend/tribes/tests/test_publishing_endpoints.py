@@ -7,6 +7,7 @@ from django.test import Client
 
 from app.test import TestCase
 from app.testing import make_token
+from freight.models import FREIGHT_TRIBE_GROUP_CODE
 from tribes.models import TribeGroup
 from tribes.models import TribeGroupChief
 from tribes.tests.publishing_fixtures import (
@@ -180,6 +181,34 @@ class PublishingEndpointTests(TestCase):
             "get", "/publishable-groups?kind=fleet", self.member
         ).json()
         self.assertTrue(rows[0]["track_mining_by_default"])
+
+    def test_freight_posts_only_for_the_freight_group(self):
+        path = f"/groups/{self.group.id}/publishing"
+        body = self.call("get", path, self.chief).json()
+        self.assertFalse(body["freight_notifications_available"])
+        self.assertFalse(body["freight_contract_alerts"])
+        response = self.call(
+            "patch", path, self.chief, {"freight_contract_alerts": True}
+        )
+        self.assertEqual(response.status_code, 400)
+        self.group.refresh_from_db()
+        self.assertFalse(self.group.freight_contract_alerts)
+
+        self.group.code = FREIGHT_TRIBE_GROUP_CODE
+        self.group.save()
+        response = self.call(
+            "patch",
+            path,
+            self.chief,
+            {"freight_contract_alerts": True, "freight_daily_summary": True},
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        body = response.json()
+        self.assertTrue(body["freight_notifications_available"])
+        self.assertTrue(body["freight_contract_alerts"])
+        self.assertTrue(body["freight_daily_summary"])
+        self.group.refresh_from_db()
+        self.assertTrue(self.group.freight_daily_summary)
 
     def test_publishable_groups(self):
         self.group.fleet_policy = TribeGroup.POLICY_MEMBERS
