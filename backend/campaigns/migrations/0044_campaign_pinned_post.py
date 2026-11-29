@@ -7,7 +7,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("campaigns", "0042_campaign_role_invited_at"),
+        ("campaigns", "0043_campaign_ally_fleets"),
         ("posts", "0009_tribe_publishing"),
     ]
 
