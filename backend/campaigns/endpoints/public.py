@@ -258,7 +258,12 @@ def get_campaign(request, slug: str):
             sorted(shared) if viewer == disclosure.COORDINATOR else []
         ),
         "viewer_roles": sorted(role_service.kinds_for(user, campaign)),
-        "viewer_ally": disclosure.is_ally(user, campaign),
+        # Only when the ally side is what opens it: an alliance member whose
+        # corporation is also listed as an ally is still a member.
+        "viewer_ally": (
+            disclosure.is_ally(user, campaign)
+            and require_feature(user, VIEW_FEATURE) is not None
+        ),
         "can_edit": _editable(user, campaign, viewer),
         "coordination_ready": viewer == disclosure.MANAGER
         and bool(

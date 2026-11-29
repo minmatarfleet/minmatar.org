@@ -82,3 +82,14 @@ describe('campaign roles tab', () => {
         expect(campaign_tabs({ kind: 'strategic', features: features as never, has_systems: false, can_manage: false })).not.toContain('roles')
     })
 })
+
+describe('campaign ally view', () => {
+    const features = { structures: true, timers: false, fleets: false, theater: false, destruction: false, pilots: false, projects: false }
+
+    it('has no You tab for a pilot who reads the campaign only as an ally', () => {
+        expect(campaign_tabs({ kind: 'strategic', features: features as never, has_systems: false, can_manage: false, is_ally: true }))
+            .not.toContain('you')
+        expect(campaign_tabs({ kind: 'strategic', features: features as never, has_systems: false, can_manage: false }))
+            .toContain('you')
+    })
+})

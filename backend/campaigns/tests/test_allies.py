@@ -147,3 +147,17 @@ class AllyAccessTestCase(TestCase):
         response = self._get(f"/{self.campaign.slug}", member)
         self.assertEqual(response.status_code, 200)
         self.assertFalse(response.json()["viewer_ally"])
+
+    def test_ally_flag_is_off_for_a_member_whose_corp_is_also_allied(self):
+        CampaignParty.objects.create(
+            campaign=self.campaign,
+            kind=PartyKind.CORPORATION,
+            side=PartySide.ALLY,
+            corporation_id=ALLY_CORPORATION,
+            name="Friendly Corp",
+        )
+        member = self._pilot("both", 7006, corporation_id=ALLY_CORPORATION)
+        grant(member, "view_campaign")
+        response = self._get(f"/{self.campaign.slug}", member)
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(response.json()["viewer_ally"])
