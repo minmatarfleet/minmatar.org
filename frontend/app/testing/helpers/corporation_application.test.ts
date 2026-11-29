@@ -45,12 +45,13 @@ test('isL3arnCorporation is false for regular alliance corps', () => {
 
 test('isCorporationApplicationComplete requires shared fields without omega', () => {
     expect(isCorporationApplicationComplete(completeAnswers)).toBe(true);
+    // The doctrine comment is optional: readiness comes from the site (#3225).
     expect(
         isCorporationApplicationComplete({
             ...completeAnswers,
             doctrines: '',
         }),
-    ).toBe(false);
+    ).toBe(true);
     expect(
         isCorporationApplicationComplete({
             ...completeAnswers,
@@ -61,14 +62,15 @@ test('isCorporationApplicationComplete requires shared fields without omega', ()
 
 test('formatCorporationApplicationWebDescription includes how_found and doctrines', () => {
     const web = formatCorporationApplicationWebDescription(completeAnswers);
-    expect(web).toContain('Doctrine ships: CFI, Stabber Fleet Issue, Scythe');
+    expect(web).toContain('Doctrine ships ready: none yet');
+    expect(web).toContain('About doctrines: CFI, Stabber Fleet Issue, Scythe');
     expect(web).toContain('How I found you:');
     expect(web).not.toContain('Omega status');
 });
 
 test('formatCorporationApplicationDescription omits how_found for Discord', () => {
     const discord = formatCorporationApplicationDescription(completeAnswers);
-    expect(discord).toContain('Doctrine ships:');
+    expect(discord).toContain('Doctrine ships ready:');
     expect(discord).not.toContain('How I found you:');
     expect(discord).not.toContain('Omega status');
 });
@@ -96,6 +98,7 @@ test('fixed overhead estimate covers Discord description length', () => {
     const answers = {
         ...completeAnswers,
         ...emptyLimited,
+        doctrine_readiness: 'x'.repeat(500),
         roles: ['fleet_damage'],
     };
     const actual = formatCorporationApplicationDescription(answers).length;
@@ -149,7 +152,7 @@ test('descriptionFromCorporationPayload formats complete answers', () => {
         ...completeAnswers,
     });
     expect(description).toContain(completeAnswers.introduction);
-    expect(description).toContain('Doctrine ships:');
+    expect(description).toContain('Doctrine ships ready:');
     expect(description).toContain('How I found you:');
 });
 
@@ -201,7 +204,7 @@ test('descriptionFromCorporationFormData reads corp_app_ fields', () => {
     const answers = corporationAnswersFromFormData(formData);
     expect(answers.doctrines).toBe(completeAnswers.doctrines);
     expect(descriptionFromCorporationFormData(formData)).toContain(
-        'Doctrine ships:',
+        'Doctrine ships ready: none yet',
     );
 });
 
@@ -212,4 +215,22 @@ test('corporationAnswersFromPayload resolves timezone from activity', () => {
         timezone: '',
     });
     expect(answers.timezone).toBe('US');
+});
+
+test('the server-supplied readiness goes in the description, the comment only when given', () => {
+    const description = descriptionFromCorporationPayload(
+        { corp_application: true, ...completeAnswers, doctrines: '' },
+        'Hurricane (3), Ferox (1)',
+    );
+    expect(description).toContain('- Doctrine ships ready: Hurricane (3), Ferox (1)');
+    expect(description).not.toContain('About doctrines');
+});
+
+test('a client cannot supply its own readiness', () => {
+    const answers = corporationAnswersFromPayload({
+        corp_application: true,
+        ...completeAnswers,
+        doctrine_readiness: 'Titan (99)',
+    });
+    expect(answers.doctrine_readiness).toBeUndefined();
 });

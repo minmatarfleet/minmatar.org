@@ -4,6 +4,7 @@ const { t, translatePath } = i18n(Astro.url)
 
 import Flexblock from '@components/compositions/Flexblock.astro';
 import Textarea from '@components/blocks/Textarea.astro';
+import LazyPartial from '@components/blocks/LazyPartial.astro';
 import {
     CORPORATION_APPLICATION_COUNTER_THRESHOLD_OFFSET,
     CORPORATION_APPLICATION_FIELD_LIMITS,
@@ -31,8 +32,13 @@ const doctrinesCounterThreshold =
     doctrinesLimit - CORPORATION_APPLICATION_COUNTER_THRESHOLD_OFFSET;
 ---
 
+<!-- The ships come from the applicant's skills (#3225); the comment is optional. -->
 <Flexblock class="[ w-full ]" gap="var(--space-2xs)">
-    <label for={`${id_prefix}-doctrines`}>{t('corporation_application_doctrines')}</label>
+    <h3 class="[ corp-app-doctrines__title ]">{t('corporation_application_doctrines')}</h3>
+    <LazyPartial url={translatePath('/partials/corporation_application_prefill_component/?part=doctrines')} trigger="reveal" indicator={false}>
+        <small>{t('loading')}</small>
+    </LazyPartial>
+    <label for={`${id_prefix}-doctrines`}>{t('corporation_application_doctrines_comment')}</label>
     <p class="form-subtext">
         <a
             href={translatePath('/ships/doctrines/')}
@@ -48,9 +54,8 @@ const doctrinesCounterThreshold =
             id={`${id_prefix}-doctrines`}
             name={fieldName('doctrines')}
             x-model="doctrines"
-            rows="3"
+            rows="2"
             maxlength={doctrinesLimit}
-            required
             x-on:input="updateApplicationStatus()"
         />
         <small
@@ -65,4 +70,8 @@ const doctrinesCounterThreshold =
 
 <style lang="scss">
     @import './_shared.scss';
+
+    .corp-app-doctrines__title {
+        font-size: var(--step-0);
+    }
 </style>

@@ -29578,6 +29578,17 @@ export interface components {
             /** Report Id */
             report_id: string;
         };
+        /** PrimaryCharacterResponse */
+        PrimaryCharacterResponse: {
+            /** Alliance Id */
+            alliance_id?: number | null;
+            /** Alliance Name */
+            alliance_name?: string | null;
+            /** Character Id */
+            character_id: number;
+            /** Character Name */
+            character_name: string;
+        };
         /**
          * ProductBuild
          * @description One run of the product's blueprint or reaction at average prices.
@@ -42693,7 +42704,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["BasicCharacterResponse"];
+                    "application/json": components["schemas"]["PrimaryCharacterResponse"];
                 };
             };
             /** @description Not Found */

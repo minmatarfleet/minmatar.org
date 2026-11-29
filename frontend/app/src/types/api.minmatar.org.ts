@@ -44,6 +44,7 @@ export interface TribeCharacterRef {
 }
 
 export type DiscordNickname = ApiResponse<'DiscordNicknameSchema'>
+export type PrimaryCharacter = ApiResponse<'PrimaryCharacterResponse'>
 export type DiscordNicknamePatch = ApiRequest<'DiscordNicknamePatchSchema'>
 export type CampaignStructureOwnerCheck = ApiResponse<'StructureOwnerCheckOut'>
 export type CampaignStructureOwnerCheckRequest = ApiRequest<'StructureOwnerCheckRequest'>
