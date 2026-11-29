@@ -123,6 +123,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/alliance/health/status/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Health Status Bulk */
+        post: operations["alliance_endpoints_health_post_status_bulk_post_health_status_bulk"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/alliance/health/status/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Health Status History */
+        get: operations["alliance_endpoints_health_get_status_history_get_health_status_history"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/alliance/health/trials": {
         parameters: {
             query?: never;
@@ -22663,6 +22697,60 @@ export interface components {
             /** Pilots */
             pilots: components["schemas"]["AttentionPilot"][];
         };
+        /** HealthBulkStatusRequest */
+        HealthBulkStatusRequest: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "promote" | "leave" | "restore";
+            /**
+             * Names
+             * @default []
+             */
+            names?: string[];
+            /** Reason */
+            reason: string;
+            /**
+             * User Ids
+             * @default []
+             */
+            user_ids?: number[];
+        };
+        /** HealthBulkStatusResponse */
+        HealthBulkStatusResponse: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "promote" | "leave" | "restore";
+            /** Results */
+            results: components["schemas"]["HealthBulkStatusRow"][];
+            /** Updated */
+            updated: number;
+        };
+        /** HealthBulkStatusRow */
+        HealthBulkStatusRow: {
+            /**
+             * Detail
+             * @default
+             */
+            detail?: string;
+            /** Entry */
+            entry: string;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "updated" | "not_found" | "denied" | "skipped" | "duplicate";
+            /**
+             * Pilot
+             * @default
+             */
+            pilot?: string;
+            /** User Id */
+            user_id?: number | null;
+        };
         /** HealthCohortsResponse */
         HealthCohortsResponse: {
             /** Cohorts */
@@ -22867,6 +22955,29 @@ export interface components {
             detail: string;
             /** Status */
             status: string;
+            /** User Id */
+            user_id: number;
+        };
+        /** HealthStatusHistoryEntry */
+        HealthStatusHistoryEntry: {
+            /** Changed At */
+            changed_at: string;
+            /** Changed By */
+            changed_by?: string | null;
+            /** From Status */
+            from_status?: string | null;
+            /**
+             * Reason
+             * @default
+             */
+            reason?: string;
+            /** To Status */
+            to_status: string;
+        };
+        /** HealthStatusHistoryResponse */
+        HealthStatusHistoryResponse: {
+            /** Entries */
+            entries: components["schemas"]["HealthStatusHistoryEntry"][];
             /** User Id */
             user_id: number;
         };
@@ -35793,6 +35904,88 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    alliance_endpoints_health_post_status_bulk_post_health_status_bulk: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HealthBulkStatusRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HealthBulkStatusResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    alliance_endpoints_health_get_status_history_get_health_status_history: {
+        parameters: {
+            query: {
+                user_id: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HealthStatusHistoryResponse"];
                 };
             };
             /** @description Forbidden */

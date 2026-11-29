@@ -26077,6 +26077,122 @@
         "title": "HealthAttentionResponse",
         "type": "object"
       },
+      "HealthBulkStatusRequest": {
+        "properties": {
+          "action": {
+            "enum": [
+              "promote",
+              "leave",
+              "restore"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "names": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Names",
+            "type": "array"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "user_ids": {
+            "default": [],
+            "items": {
+              "type": "integer"
+            },
+            "title": "User Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "action",
+          "reason"
+        ],
+        "title": "HealthBulkStatusRequest",
+        "type": "object"
+      },
+      "HealthBulkStatusResponse": {
+        "properties": {
+          "action": {
+            "enum": [
+              "promote",
+              "leave",
+              "restore"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/HealthBulkStatusRow"
+            },
+            "title": "Results",
+            "type": "array"
+          },
+          "updated": {
+            "title": "Updated",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "action",
+          "updated",
+          "results"
+        ],
+        "title": "HealthBulkStatusResponse",
+        "type": "object"
+      },
+      "HealthBulkStatusRow": {
+        "properties": {
+          "detail": {
+            "default": "",
+            "title": "Detail",
+            "type": "string"
+          },
+          "entry": {
+            "title": "Entry",
+            "type": "string"
+          },
+          "outcome": {
+            "enum": [
+              "updated",
+              "not_found",
+              "denied",
+              "skipped",
+              "duplicate"
+            ],
+            "title": "Outcome",
+            "type": "string"
+          },
+          "pilot": {
+            "default": "",
+            "title": "Pilot",
+            "type": "string"
+          },
+          "user_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Id"
+          }
+        },
+        "required": [
+          "entry",
+          "outcome"
+        ],
+        "title": "HealthBulkStatusRow",
+        "type": "object"
+      },
       "HealthCohortsResponse": {
         "properties": {
           "cohorts": {
@@ -26528,6 +26644,72 @@
           "detail"
         ],
         "title": "HealthStatusChangeResponse",
+        "type": "object"
+      },
+      "HealthStatusHistoryEntry": {
+        "properties": {
+          "changed_at": {
+            "title": "Changed At",
+            "type": "string"
+          },
+          "changed_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Changed By"
+          },
+          "from_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Status"
+          },
+          "reason": {
+            "default": "",
+            "title": "Reason",
+            "type": "string"
+          },
+          "to_status": {
+            "title": "To Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "changed_at",
+          "to_status"
+        ],
+        "title": "HealthStatusHistoryEntry",
+        "type": "object"
+      },
+      "HealthStatusHistoryResponse": {
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/HealthStatusHistoryEntry"
+            },
+            "title": "Entries",
+            "type": "array"
+          },
+          "user_id": {
+            "title": "User Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "user_id",
+          "entries"
+        ],
+        "title": "HealthStatusHistoryResponse",
         "type": "object"
       },
       "HealthTrialsResponse": {
@@ -58544,6 +58726,122 @@
           }
         ],
         "summary": "Post Health Status",
+        "tags": [
+          "Alliance",
+          "Alliance - Health"
+        ]
+      }
+    },
+    "/api/alliance/health/status/bulk": {
+      "post": {
+        "operationId": "alliance_endpoints_health_post_status_bulk_post_health_status_bulk",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HealthBulkStatusRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthBulkStatusResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Post Health Status Bulk",
+        "tags": [
+          "Alliance",
+          "Alliance - Health"
+        ]
+      }
+    },
+    "/api/alliance/health/status/history": {
+      "get": {
+        "operationId": "alliance_endpoints_health_get_status_history_get_health_status_history",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "title": "User Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthStatusHistoryResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Get Health Status History",
         "tags": [
           "Alliance",
           "Alliance - Health"
