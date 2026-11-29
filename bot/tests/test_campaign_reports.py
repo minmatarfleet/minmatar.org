@@ -15,7 +15,46 @@ def _interaction():
     return interaction
 
 
+def _pick(select, value):
+    select._values = [value]  # what Discord sends back on submit
+
+
+def _labels(modal):
+    return [item.text for item in modal.children]
+
+
 class CampaignReportTestCase(unittest.IsolatedAsyncioTestCase):
+    def test_forms_follow_the_website(self):
+        # pylint: disable=import-outside-toplevel
+        from app.campaign_reports.views import (
+            StructureReportModal,
+            TimerReportModal,
+        )
+
+        self.assertEqual(
+            _labels(TimerReportModal()),
+            [
+                "Type",
+                "State",
+                "Selected Item, copied",
+                "Owning corporation",
+            ],
+        )
+        structure = StructureReportModal()
+        self.assertEqual(
+            _labels(structure),
+            [
+                "Type",
+                "Selected Item, copied",
+                "Owning corporation",
+                "Fitting",
+                "Reinforcement hour",
+            ],
+        )
+        # Discord allows five fields and 25 options per dropdown.
+        self.assertEqual(len(structure.reinforce_hour.options), 25)
+        self.assertLessEqual(len(structure.structure_type.options), 25)
+
     async def test_timer_report_posts_off_the_event_loop(self):
         # pylint: disable=import-outside-toplevel
         from app.campaign_reports.api import ReportResult
@@ -31,10 +70,11 @@ class CampaignReportTestCase(unittest.IsolatedAsyncioTestCase):
                 message="Timer added.", campaign="Push", url="https://x/t"
             )
 
-        modal = TimerReportModal("fortizar", "armor", "")
+        modal = TimerReportModal("")
+        _pick(modal.structure_type, "fortizar")
+        _pick(modal.state, "armor")
         modal.paste._value = "Kamela - Fort\n0 m\nReinforced until 2026.11.23"
-        modal.corporation_name._value = "Bad Guys"
-        modal.alliance_name._value = ""
+        modal.corporation_name._value = " Bad Guys "
         interaction = _interaction()
 
         with patch(
@@ -47,22 +87,24 @@ class CampaignReportTestCase(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(request.kind, "timer")
         self.assertEqual(request.guild_id, 555)
         self.assertEqual(request.discord_user_id, 9001)
+        self.assertEqual(request.structure_type, "fortizar")
         self.assertEqual(request.timer_state, "armor")
         self.assertEqual(request.corporation_name, "Bad Guys")
         interaction.followup.send.assert_awaited_once_with(
             "Timer added.\nhttps://x/t", ephemeral=True
         )
 
-    async def test_refusal_is_shown_to_the_reporter_only(self):
+    async def test_structure_report_sends_fitting_and_hour(self):
         # pylint: disable=import-outside-toplevel
         from app.campaign_reports.api import ReportError
         from app.campaign_reports.views import StructureReportModal
 
-        modal = StructureReportModal("astrahus", "")
+        modal = StructureReportModal("push")
+        _pick(modal.structure_type, "astrahus")
+        _pick(modal.reinforce_hour, "19")
         modal.paste._value = "Kamela - Astra"
         modal.corporation_name._value = ""
-        modal.alliance_name._value = ""
-        modal.reinforce_hour._value = "19"
+        modal.fitting._value = "Standup Market Hub I\n"
         interaction = _interaction()
 
         with patch(
@@ -71,27 +113,35 @@ class CampaignReportTestCase(unittest.IsolatedAsyncioTestCase):
         ) as submit:
             await modal.on_submit(interaction)
 
-        self.assertEqual(submit.call_args.args[0].reinforce_hour, 19)
+        request = submit.call_args.args[0]
+        self.assertEqual(request.campaign, "push")
+        self.assertEqual(request.structure_type, "astrahus")
+        self.assertEqual(request.reinforce_hour, 19)
+        self.assertEqual(request.fitting, "Standup Market Hub I")
         interaction.followup.send.assert_awaited_once_with(
             "Only the campaign's Recon", ephemeral=True
         )
 
-    async def test_bad_hour_is_refused_before_the_api(self):
+    async def test_hour_not_known_sends_none(self):
         # pylint: disable=import-outside-toplevel
-        from app.campaign_reports.views import StructureReportModal
+        from app.campaign_reports.api import ReportResult
+        from app.campaign_reports.views import NOT_KNOWN, StructureReportModal
 
-        modal = StructureReportModal("astrahus", "")
+        modal = StructureReportModal()
+        _pick(modal.structure_type, "astrahus")
+        _pick(modal.reinforce_hour, NOT_KNOWN)
         modal.paste._value = "Kamela - Astra"
         modal.corporation_name._value = ""
-        modal.alliance_name._value = ""
-        modal.reinforce_hour._value = "7pm"
+        modal.fitting._value = ""
         interaction = _interaction()
 
-        with patch("app.campaign_reports.views.submit_report") as submit:
+        with patch(
+            "app.campaign_reports.views.submit_report",
+            return_value=ReportResult(message="ok", campaign="P", url="u"),
+        ) as submit:
             await modal.on_submit(interaction)
 
-        submit.assert_not_called()
-        interaction.response.send_message.assert_awaited_once()
+        self.assertIsNone(submit.call_args.args[0].reinforce_hour)
 
 
 if __name__ == "__main__":

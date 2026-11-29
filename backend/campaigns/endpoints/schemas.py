@@ -1066,6 +1066,8 @@ class DiscordReportRequest(Schema):
     corporation_name: str = Field(default="", max_length=255)
     alliance_name: str = Field(default="", max_length=255)
     reinforce_hour: int | None = None
+    # The ship scan of the structure, as the website's report form takes it.
+    fitting: str = Field(default="", max_length=4000)
 
 
 class DiscordReportResponse(Schema):

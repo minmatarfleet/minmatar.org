@@ -236,7 +236,8 @@ For any other private channels that the bot may interact with follow these steps
 
 this application constantly listens to the discord server for live interaction.
 Its commands include /timer to post a timer, and /campaign-timer and
-/campaign-structure to report to a campaign from its Discord servers. The
+/campaign-structure to report to a campaign from its Discord servers, with
+pop-up forms that match the website's Add a timer and Report a structure. The
 campaign commands are global: Discord can take up to an hour to show them
 after the first sync.
 
