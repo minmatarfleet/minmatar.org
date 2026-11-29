@@ -3,7 +3,7 @@ name: trial-approval
 description: >-
   Assess trial Alliance members for promotion to active (full members) using
   fleet attendance, solo/small-gang kills, and Discord voice, then produce a
-  reviewer report and admin upload CSV. Use when approving trial, moving people
+  reviewer report and a CSV to paste on Alliance Health. Use when approving trial, moving people
   off trial, graduating trial to active, reviewing who earned full membership,
   or running a trial hygiene pass.
 ---
@@ -12,8 +12,8 @@ description: >-
 
 Promote trial Alliance members to **`active`** when they are **participating in
 the alliance** — not fleets alone. Solo / small-gang kills and Discord voice
-count alongside fleet attendance. Deliver a **report + upload CSV**. Do not
-change status yourself — the executor uploads after review.
+count alongside fleet attendance. Deliver a **report + CSV** (pasted on the site). Do not
+change status yourself — the executor applies it on the site after review.
 
 Also read [debug-production-readonly-db](../debug-production-readonly-db/SKILL.md).
 
@@ -60,7 +60,7 @@ Task Progress:
 - [ ] Apply recency gate (30d / days_since_activity)
 - [ ] Decide approve / hold; Path + Conf + reason
 - [ ] Emit report + CSV (approve rows only)
-- [ ] Stop for executor review/upload
+- [ ] Stop for executor review (they apply it on the site)
 ```
 
 ## Scope
@@ -188,7 +188,7 @@ Always both. Sort approves by Conf (`high` then `medium`).
 - **Last** = `days_since_activity` (`12d` / `—`)
 - Held / wrong-affiliation: counts only unless asked; call out front-loaded holds when relevant
 
-### CSV (admin upload)
+### CSV (paste on Alliance Health)
 
 Approve rows only (recency gate already applied):
 
@@ -205,16 +205,16 @@ otheruser,active,Small-gang — 0 fleets, 14 small-gang kills (90d; last 3d)
 | `--days 90` | Lookback |
 | `--affiliation Alliance` | `AffiliationType.name` |
 
-## Executor: apply CSV
+## Executor: apply on the site
 
 1. Review report (metrics, 30d/Last, Path/Conf/Reason). Treat front-loaded holds as Contact candidates, not silent Passes.
-2. Delete rows you want to keep on trial; save `trial_approve_YYYY-MM-DD.csv` (UTF-8).
-3. Admin: `/admin/groups/usercommunitystatus/bulk-upload/`
-4. Upload; prefer per-row reasons.
-5. **Upload and apply** → Celery; Discord role sync may take minutes.
-6. Spot-check: status `active`, Trial role gone, Alliance role kept.
+2. Delete rows you want to keep on trial.
+3. Open **Alliance › Health › Trials** (`/alliance/health/`). Either tick the pilots, or open **Paste names** and paste the CSV (the first column is read, the header is skipped) or one character name per line. Up to 50 pilots a batch.
+4. Write the reason (it goes into each pilot's status history), then **Promote to member**.
+5. Read the result: every line that wasn't changed says why (not found, not yours to change, skipped, listed twice). Discord role sync may take minutes.
+6. Spot-check: status `active`, Trial role gone, Alliance role kept. A pilot card's **Status history** shows who changed it and why.
 
-Bulk upload only. No prod shell writes. Small batches may use admin **Approve trial**.
+Promote through the site (history + group sync, same checks as one pilot). No prod shell writes. The admin bulk upload (`/admin/groups/usercommunitystatus/bulk-upload/`) stays as break-glass for superusers.
 
 Wrong-affiliation list → `pipenv run python manage.py fix_trial_status_by_affiliation` (with `--dry-run` first) on an environment that can write — not this skill’s CSV.
 

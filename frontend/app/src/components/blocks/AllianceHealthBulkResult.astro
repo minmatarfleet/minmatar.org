@@ -1,0 +1,91 @@
+---
+/**
+ * What a bulk status change did (#3000): how many pilots changed, and why
+ * each other line didn't. The updated pilots' cards are removed from the
+ * list out of band, as the single-pilot actions remove theirs.
+ */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type {
+    AllianceHealthBulkStatus,
+    AllianceHealthBulkStatusRow,
+} from '@dtypes/api.minmatar.org'
+import { health_pilot_card_id } from '@helpers/alliance_health_pilot_list'
+
+import Flexblock from '@components/compositions/Flexblock.astro'
+
+interface Props {
+    result?: AllianceHealthBulkStatus | null
+    error?: string | null
+    section: 'trials' | 'leave'
+    [propName: string]: any
+}
+
+const { result = null, error = null, section, ...attributes } = Astro.props
+delete attributes.class
+
+type Outcome = Exclude<AllianceHealthBulkStatusRow['outcome'], 'updated'>
+const OUTCOME_LABELS: Record<Outcome, string> = {
+    not_found: t('alliance.health.bulk.outcome.not_found'),
+    denied: t('alliance.health.bulk.outcome.denied'),
+    skipped: t('alliance.health.bulk.outcome.skipped'),
+    duplicate: t('alliance.health.bulk.outcome.duplicate'),
+    failed: t('alliance.health.bulk.outcome.failed'),
+}
+
+const rows = result?.results ?? []
+const others = rows.filter((row) => row.outcome !== 'updated')
+const removed = rows
+    .filter((row) => row.outcome === 'updated' && row.user_id != null)
+    .map((row) => health_pilot_card_id(section, row.user_id as number))
+---
+
+<div class:list={['[ alliance-health-bulk-result ]', Astro.props.class]} {...attributes}>
+    {error ? (
+        <p class="[ alliance-health-bulk-result__error ]" role="alert">
+            {t('alliance.health.bulk.error').replace('{error}', error)}
+        </p>
+    ) : result ? (
+        <Flexblock gap="var(--space-3xs)">
+            <p>
+                <strong>{t('alliance.health.bulk.updated').replace('{count}', String(result.updated))}</strong>
+                {others.length > 0 && (
+                    <span> · {t('alliance.health.bulk.not_changed').replace('{count}', String(others.length))}</span>
+                )}
+            </p>
+            {others.length > 0 && (
+                <ul class="[ alliance-health-bulk-result__list ]">
+                    {others.map((row) => (
+                        <li>
+                            <strong>{row.pilot || row.entry}</strong>
+                            {' '}{OUTCOME_LABELS[row.outcome as Outcome]}
+                            {row.detail ? <small>: {row.detail}</small> : null}
+                        </li>
+                    ))}
+                </ul>
+            )}
+        </Flexblock>
+    ) : null}
+</div>
+
+{removed.map((card_id) => (
+    <div id={card_id} hx-swap-oob="outerHTML" hidden></div>
+))}
+
+<style lang="scss">
+    .alliance-health-bulk-result p,
+    .alliance-health-bulk-result__list {
+        margin: 0;
+        font-size: var(--step--1);
+    }
+
+    .alliance-health-bulk-result__list {
+        padding-inline-start: var(--space-s);
+        color: var(--faded);
+    }
+
+    .alliance-health-bulk-result__error {
+        color: var(--fleet-red);
+    }
+</style>

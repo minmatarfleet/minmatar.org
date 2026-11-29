@@ -45,6 +45,13 @@ export interface TribeCharacterRef {
 
 export type DiscordNickname = ApiResponse<'DiscordNicknameSchema'>
 export type DiscordNicknamePatch = ApiRequest<'DiscordNicknamePatchSchema'>
+
+export type AllianceHealthBulkStatusRequest = ApiRequest<'HealthBulkStatusRequest'>
+export type AllianceHealthBulkStatusAction = AllianceHealthBulkStatusRequest['action']
+export type AllianceHealthBulkStatus = ApiResponse<'HealthBulkStatusResponse'>
+export type AllianceHealthBulkStatusRow = ApiResponse<'HealthBulkStatusRow'>
+export type AllianceHealthStatusHistory = ApiResponse<'HealthStatusHistoryResponse'>
+export type AllianceHealthStatusHistoryEntry = ApiResponse<'HealthStatusHistoryEntry'>
 export type TimezoneTag = ApiResponse<'TimezoneTag'>
 export type TribeQualifyingAssetType = ApiResponse<'QualifyingAssetTypeSchema'>
 export type FittingBuyCustomFitCheck = ApiResponse<'CustomFitCheckResponse'>

@@ -15,6 +15,8 @@ import {
 } from '@helpers/api.minmatar.org/alliance_health'
 import { query_string } from '@helpers/string'
 import AllianceHealthPilotList from '@components/blocks/AllianceHealthPilotList.astro'
+import AllianceHealthBulkStatus from '@components/blocks/AllianceHealthBulkStatus.astro'
+import type { AllianceHealthBulkStatusAction } from '@dtypes/api.minmatar.org'
 
 interface Props {
     pilots: AllianceHealthLeavePilot[]
@@ -25,6 +27,8 @@ interface Props {
     corp_options?: string[]
     bucket?: string
     partial_url?: string
+    /** CEO of a corporation, or a superuser: may put pilots on leave (pasted names). */
+    can_put_on_leave?: boolean
     [propName: string]: any
 }
 
@@ -37,6 +41,7 @@ const {
     corp_options = [],
     bucket = 'current',
     partial_url = translatePath('/partials/alliance_health_leave_component'),
+    can_put_on_leave = false,
     ...attributes
 } = Astro.props
 delete attributes.class
@@ -55,6 +60,16 @@ const can_act = (pilot: AllianceHealthLeavePilot) =>
     (alliance_wide ||
         (pilot.corporation_id != null &&
             officer_corp_ids.includes(pilot.corporation_id)))
+
+const BULK_FORM_ID = 'alliance-health-bulk-leave'
+const BULK_PARTIAL_URL = translatePath('/partials/alliance_health_bulk_status_component')
+const HISTORY_PARTIAL_URL = translatePath('/partials/alliance_health_status_history_component')
+const bulk_actions: { action: AllianceHealthBulkStatusAction; label: string }[] = [
+    ...(pilots.some(can_act) ? [{ action: 'restore' as const, label: t('alliance.health.take_off_leave') }] : []),
+    // Pilots on these lists are on leave already: putting more on leave
+    // is for pasted names.
+    ...(can_put_on_leave ? [{ action: 'leave' as const, label: t('alliance.health.put_on_leave') }] : []),
+]
 
 const order_by_options: AllianceHealthOrderOption[] = [
     { id: 'fleets', label: t('alliance.health.col.fleets'), kind: 'number' },
@@ -97,6 +112,10 @@ const rows: AllianceHealthPilotListRow[] = pilots.map((pilot) => {
             sort: pilot.voice_hours,
         },
     ],
+    select: can_act(pilot) ? { form_id: BULK_FORM_ID, user_id: pilot.user_id } : undefined,
+    history_url: can_act(pilot)
+        ? `${HISTORY_PARTIAL_URL}?${query_string({ user_id: String(pilot.user_id) })}`
+        : undefined,
     action: can_act(pilot)
         ? {
               label: t('alliance.health.take_off_leave'),
@@ -115,14 +134,34 @@ const rows: AllianceHealthPilotListRow[] = pilots.map((pilot) => {
 ---
 
 <div class:list={['[ alliance-health-leave ]', Astro.props.class]} {...attributes}>
-    <AllianceHealthPilotList
-        rows={rows}
-        empty_label={t('alliance.health.leave.empty')}
-        order_by_options={order_by_options}
-        default_order_by="fleets"
-        initial_corp={initial_corp}
-        corp_options={corp_options}
-        csv_filename={`health-leave-${bucket}.csv`}
-        url_section="leave"
-    />
+    {bulk_actions.length > 0 ? (
+        <AllianceHealthBulkStatus
+            form_id={BULK_FORM_ID}
+            section="leave"
+            partial_url={BULK_PARTIAL_URL}
+            actions={bulk_actions}
+        >
+            <AllianceHealthPilotList
+                rows={rows}
+                empty_label={t('alliance.health.leave.empty')}
+                order_by_options={order_by_options}
+                default_order_by="fleets"
+                initial_corp={initial_corp}
+                corp_options={corp_options}
+                csv_filename={`health-leave-${bucket}.csv`}
+                url_section="leave"
+            />
+        </AllianceHealthBulkStatus>
+    ) : (
+        <AllianceHealthPilotList
+            rows={rows}
+            empty_label={t('alliance.health.leave.empty')}
+            order_by_options={order_by_options}
+            default_order_by="fleets"
+            initial_corp={initial_corp}
+            corp_options={corp_options}
+            csv_filename={`health-leave-${bucket}.csv`}
+            url_section="leave"
+        />
+    )}
 </div>

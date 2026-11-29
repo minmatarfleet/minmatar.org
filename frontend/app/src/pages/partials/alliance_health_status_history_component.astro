@@ -1,0 +1,44 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { HTTP_403_Forbidden } from '@helpers/http_responses'
+
+import { get_request_user } from '@helpers/request_user'
+
+const { auth_token, user } = get_request_user(Astro)
+
+if (!user) return HTTP_403_Forbidden()
+
+import { get_alliance_health_status_history } from '@helpers/api.minmatar.org/alliance_health'
+import type { AllianceHealthStatusHistoryEntry } from '@dtypes/api.minmatar.org'
+import AllianceHealthStatusHistory from '@components/blocks/AllianceHealthStatusHistory.astro'
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+
+const user_id = parseInt(Astro.url.searchParams.get('user_id') ?? '', 10)
+
+let entries: AllianceHealthStatusHistoryEntry[] = []
+let data_fetching_error: any
+
+try {
+    entries = (await get_alliance_health_status_history(auth_token as string, user_id)).entries
+} catch (error) {
+    data_fetching_error = error
+}
+
+const PARTIAL_URL = translatePath('/partials/alliance_health_status_history_component')
+---
+
+{
+    data_fetching_error ? (
+        <ErrorRefetch
+            args={{
+                partial: `${PARTIAL_URL}?user_id=${user_id}`,
+                error: data_fetching_error,
+                delay: 0,
+            }}
+        />
+    ) : (
+        <AllianceHealthStatusHistory entries={entries} empty_label={t('alliance.health.history.empty')} />
+    )
+}

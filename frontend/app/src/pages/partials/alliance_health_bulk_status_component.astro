@@ -1,0 +1,56 @@
+---
+// no-error-refetch: a form answer; the bulk bar shows the API's refusal, or what happened to each line.
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import { HTTP_403_Forbidden, HTTP_404_Not_Found } from '@helpers/http_responses'
+
+import { get_request_user } from '@helpers/request_user'
+
+const { auth_token, user } = get_request_user(Astro)
+
+if (!user) return HTTP_403_Forbidden()
+if (Astro.request.method !== 'POST') return HTTP_404_Not_Found()
+
+import {
+    pasted_health_names,
+    post_alliance_health_status_bulk,
+} from '@helpers/api.minmatar.org/alliance_health'
+import type {
+    AllianceHealthBulkStatus,
+    AllianceHealthBulkStatusAction,
+} from '@dtypes/api.minmatar.org'
+import AllianceHealthBulkResult from '@components/blocks/AllianceHealthBulkResult.astro'
+
+const ACTIONS: AllianceHealthBulkStatusAction[] = ['promote', 'leave', 'restore']
+
+const data = await Astro.request.formData()
+const section = data.get('section') === 'leave' ? 'leave' : 'trials'
+const raw_action = String(data.get('action') ?? '')
+const action = ACTIONS.find((value) => value === raw_action)
+const user_ids = data
+    .getAll('user_ids')
+    .map((value) => parseInt(String(value), 10))
+    .filter((value) => !Number.isNaN(value) && value > 0)
+const names = pasted_health_names(String(data.get('names') ?? ''))
+
+let result: AllianceHealthBulkStatus | null = null
+let error: string | null = null
+
+if (!action) {
+    error = t('alliance.health.bulk.pick_action')
+} else {
+    try {
+        result = await post_alliance_health_status_bulk(auth_token as string, {
+            action,
+            reason: String(data.get('reason') ?? ''),
+            user_ids,
+            names,
+        })
+    } catch (failure) {
+        error = failure instanceof Error ? failure.message : String(failure)
+    }
+}
+---
+
+<AllianceHealthBulkResult result={result} error={error} section={section} />

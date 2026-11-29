@@ -1,0 +1,62 @@
+---
+/** A pilot's community status changes, newest first (#3000). */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { AllianceHealthStatusHistoryEntry } from '@dtypes/api.minmatar.org'
+
+import EmptyState from '@components/blocks/EmptyState.astro'
+
+interface Props {
+    entries: AllianceHealthStatusHistoryEntry[]
+    empty_label: string
+    [propName: string]: any
+}
+
+const { entries, empty_label, ...attributes } = Astro.props
+delete attributes.class
+
+const STATUS_LABELS: Record<string, string> = {
+    active: t('alliance.health.status.active'),
+    trial: t('alliance.health.status.trial'),
+    on_leave: t('alliance.health.status.on_leave'),
+    alumni: t('alliance.health.status.alumni'),
+}
+const label = (status: string | null) => (status ? STATUS_LABELS[status] ?? status : '—')
+---
+
+<div class:list={['[ alliance-health-history ]', Astro.props.class]} {...attributes}>
+    {entries.length === 0 ? (
+        <EmptyState title={empty_label} />
+    ) : (
+        <ol class="[ alliance-health-history__list ]">
+            {entries.map((entry) => (
+                <li>
+                    <time datetime={entry.changed_at}>{entry.changed_at.slice(0, 10)}</time>
+                    {' '}<strong>{label(entry.from_status)} → {label(entry.to_status)}</strong>
+                    {entry.changed_by ? (
+                        <span> {t('alliance.health.history.by').replace('{name}', entry.changed_by)}</span>
+                    ) : null}
+                    {entry.reason ? <small>: {entry.reason}</small> : null}
+                </li>
+            ))}
+        </ol>
+    )}
+</div>
+
+<style lang="scss">
+    .alliance-health-history__list {
+        margin: 0;
+        padding-inline-start: var(--space-s);
+        font-size: var(--step--2);
+        color: var(--faded);
+    }
+
+    .alliance-health-history__list time {
+        font-variant-numeric: tabular-nums;
+    }
+
+    .alliance-health-history__list strong {
+        color: var(--highlight);
+    }
+</style>

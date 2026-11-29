@@ -69,6 +69,10 @@ export interface AllianceHealthPilotListRow {
     tags?: AllianceHealthPilotTag[]
     metrics: AllianceHealthPilotMetric[]
     action?: AllianceHealthPilotAction
+    /** A checkbox for the bulk form `form_id` (AllianceHealthBulkStatus). */
+    select?: { form_id: string; user_id: number }
+    /** The status history partial, shown under the card on demand. */
+    history_url?: string
 }
 
 export function default_health_order_dir(

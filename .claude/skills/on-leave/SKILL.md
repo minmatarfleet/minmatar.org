@@ -2,8 +2,8 @@
 name: on-leave
 description: >-
   Assess alliance members for On Leave community status using fleet attendance,
-  killmails, and Discord voice, then produce a reviewer report and admin upload
-  CSV. Use when putting people on leave, reviewing inactive alliance members,
+  killmails, and Discord voice, then produce a reviewer report and a CSV to
+  paste on Alliance Health. Use when putting people on leave, reviewing inactive alliance members,
   stripping ping status for OPSEC or absence, auditing who is not participating
   in alliance fleets, or running a leave hygiene pass.
 ---
@@ -11,8 +11,8 @@ description: >-
 # On Leave
 
 Imposed leave for Alliance members who are **not participating in alliance
-fleets**. Decide leave vs keep from metrics; deliver a **report + upload CSV**.
-Do not change status yourself — the executor uploads after review.
+fleets**. Decide leave vs keep from metrics; deliver a **report + CSV** (pasted on the site).
+Do not change status yourself — the executor applies it on the site after review.
 
 Also read [debug-production-readonly-db](../debug-production-readonly-db/SKILL.md).
 
@@ -59,7 +59,7 @@ Task Progress:
 - [ ] Drop auto-exempts (staff, directors) + rejoin/restore grace + named exempts
 - [ ] Decide leave/keep; Story + Conf + reason
 - [ ] Emit report + CSV
-- [ ] Stop for executor review/upload
+- [ ] Stop for executor review (they apply it on the site)
 ```
 
 ## Scope
@@ -135,7 +135,7 @@ Always both. Sort recommends by Conf (`high` then `medium`).
 - Voice as hours (`12.5h`)
 - Kept/exempt: counts only unless asked
 
-### CSV (admin upload)
+### CSV (paste on Alliance Health)
 
 Recommended rows only:
 
@@ -154,16 +154,16 @@ Previous/New are report-only.
 | `--max-fleets 6` | At/below active-enough line |
 | `--affiliation Alliance` | `AffiliationType.name` |
 
-## Executor: apply CSV
+## Executor: apply on the site
 
 1. Review report (Previous → New, metrics, Story/Conf/Reason).
-2. Delete CSV rows you want to keep active; save `on_leave_YYYY-MM-DD.csv` (UTF-8).
-3. Admin: `/admin/groups/usercommunitystatus/bulk-upload/`
-4. Upload file; optional default reason (prefer per-row reasons).
-5. **Upload and apply** → Celery background; Discord role sync may take minutes.
-6. Spot-check Community Status (`on_leave`) and Discord.
+2. Delete CSV rows you want to keep active.
+3. Open **Alliance › Health › On leave** (`/alliance/health/`), open **Paste names** and paste the CSV (the first column is read, the header is skipped) or one character name per line. Up to 50 pilots a batch.
+4. Write the reason (it goes into each pilot's status history), then **Put on leave**. To bring pilots back, tick them on the list (or paste them) and **Take off leave**.
+5. Read the result: every line that wasn't changed says why. Only the pilot's CEO (or a superuser) can put them on leave, so other corps' lines come back "not yours to change": send those to their CEO. Discord role sync may take minutes.
+6. Spot-check Community Status (`on_leave`) and Discord; a pilot card's **Status history** shows who changed it and why.
 
-Bulk upload only (history + group sync). No prod shell writes.
+Apply through the site (history + group sync, same checks as one pilot). No prod shell writes. The admin bulk upload (`/admin/groups/usercommunitystatus/bulk-upload/`) stays as break-glass for superusers.
 
 ## Related
 
