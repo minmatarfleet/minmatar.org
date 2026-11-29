@@ -12172,7 +12172,7 @@ export interface paths {
         put?: never;
         /**
          * Mint a one-time Mumble link
-         * @description Returns a mumble:// link carrying a one-time password that expires in 2 minutes. The first connection binds the Mumble certificate.
+         * @description Returns a mumble:// link carrying a one-time password that expires in 10 minutes. The first connection binds the Mumble certificate.
          */
         post: operations["voice_endpoints_post_connect_post_connect"];
         delete?: never;

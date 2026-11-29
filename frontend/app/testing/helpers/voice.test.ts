@@ -96,7 +96,8 @@ describe('voice flow helpers', () => {
     it('parse_since keeps a recent Connect only', () => {
         const now = new Date('2026-11-24T19:00:00Z')
         expect(parse_since('2026-11-24T18:59:00Z', now)?.toISOString()).toBe('2026-11-24T18:59:00.000Z')
-        expect(parse_since('2026-11-24T18:50:00Z', now)).toBeNull()
+        expect(parse_since('2026-11-24T18:52:00Z', now)?.toISOString()).toBe('2026-11-24T18:52:00.000Z')
+        expect(parse_since('2026-11-24T18:48:00Z', now)).toBeNull()
         expect(parse_since('not a date', now)).toBeNull()
     })
 

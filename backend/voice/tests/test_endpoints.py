@@ -200,7 +200,7 @@ class StatusConnectTest(VoiceApiTestCase):
         self.assertEqual(parts.port, 64738)
         self.assertEqual(unquote(parts.username), "O'Neil Test")
         self.assertIn("title=Minmatar%20Fleet", body["url"])
-        self.assertEqual(body["expires_in_seconds"], 120)
+        self.assertEqual(body["expires_in_seconds"], 600)
         token = unquote(parts.password)
         row = VoiceConnectToken.objects.get()
         self.assertNotEqual(row.token_hash, token)  # stored hashed
