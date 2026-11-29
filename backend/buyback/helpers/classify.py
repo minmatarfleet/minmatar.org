@@ -39,6 +39,7 @@ class BuybackCategory(str, Enum):
     P3 = "p3"
     P4 = "p4"
     SALVAGE = "salvage"
+    ICE = "ice"
     EXCLUDED = "excluded"
     UNKNOWN = "unknown"
 
@@ -50,7 +51,12 @@ class Classification:
 
 
 def classify_eve_type(eve_type: EveType) -> Classification:
-    """Map an EveType to a buyback category (ore / P1–P4 / salvage / excluded)."""
+    """Map an EveType to a buyback category (ore / ice / P1–P4 / salvage).
+
+    Ice is priced on its own Jita buy, like PI and salvage. Whether an ice
+    type is bought at all is the accepted-items allowlist, the same as
+    every other category.
+    """
     group = getattr(eve_type, "eve_group", None)
     group_id = getattr(group, "id", None)
     category_id = getattr(group, "eve_category_id", None)
@@ -59,9 +65,7 @@ def classify_eve_type(eve_type: EveType) -> Classification:
         category_id = getattr(cat, "id", None)
 
     if group_id == GROUP_ICE:
-        return Classification(
-            BuybackCategory.EXCLUDED, reject_reason="Ice is not accepted"
-        )
+        return Classification(BuybackCategory.ICE)
     if group_id == GROUP_KANGITE:
         return Classification(
             BuybackCategory.EXCLUDED,

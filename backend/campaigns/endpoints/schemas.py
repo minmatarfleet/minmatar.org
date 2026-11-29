@@ -185,6 +185,9 @@ class CampaignDetail(Schema):
     coordinator_scopes: list[str] = []
     # The campaign roles this viewer holds: coordinator, fc, diplomat, recon.
     viewer_roles: list[str] = []
+    # True when this viewer reads the campaign because their alliance,
+    # corporation or character is on its Ally side.
+    viewer_ally: bool = False
     # What this viewer may change: sides, structures, timers, roles (all of
     # them for managers).
     can_edit: list[str] = []
@@ -345,6 +348,13 @@ class CampaignRoleMemberOut(Schema):
     alliance_name: str = ""
     # A Discord account linked to someone on the site.
     signed_in: bool = False
+    # Known to be on the coordination server (holds the role there, or is
+    # in the cached member list). False when we can't tell.
+    on_server: bool = False
+    # Someone on the site owns the character, so the invite DM can go out.
+    can_invite: bool = False
+    # When the invite DM last went out.
+    invited_at: Optional[datetime] = None
 
 
 class CampaignRoleOut(Schema):
@@ -1066,6 +1076,8 @@ class DiscordReportRequest(Schema):
     corporation_name: str = Field(default="", max_length=255)
     alliance_name: str = Field(default="", max_length=255)
     reinforce_hour: int | None = None
+    # The ship scan of the structure, as the website's report form takes it.
+    fitting: str = Field(default="", max_length=4000)
 
 
 class DiscordReportResponse(Schema):

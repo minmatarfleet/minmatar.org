@@ -81,6 +81,7 @@ const category_label = (category: string) => {
         case 'p2': return t('buyback.info.group.p2')
         case 'p3': return t('buyback.info.group.p3')
         case 'p4': return t('buyback.info.group.p4')
+        case 'ice': return t('buyback.info.group.ice')
         default: return category
     }
 }
@@ -88,6 +89,7 @@ const category_label = (category: string) => {
 const category_tag_color = (category: string) => {
     switch (category) {
         case 'ore': return 'fleet-yellow'
+        case 'ice': return 'alliance-blue'
         case 'p1':
         case 'p2': return 'alliance-blue'
         case 'p3':

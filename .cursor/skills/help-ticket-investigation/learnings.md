@@ -25,6 +25,26 @@ After appending, **fold any new durable rule into [SKILL.md](SKILL.md)**
 (Known failure classes or the workflow). If the rule already lives there,
 do not duplicate it — one clarifying clause at most.
 
+## 2026-11-29 — "Undisclosed Character" on the homepage live feed
+
+**Category:** pulse.technology
+**Verdict:** clarify
+**Discord:** clarify reply with the auto-close line
+**PR:** skill only
+**Symptom vs cause:** A pilot with tokens and roles set up saw their mining show as "Undisclosed Character" on the live feed and asked whether that is intended outside high sec. It is: `_mining_events` in `alliance/helpers/landing_pulse.py` names the owner's main only for high-sec mining; anything else (or an unplaced system) is undisclosed, default portrait, ore still counted. Production data was not reachable this run, and none was needed.
+**Durable rule:** "Undisclosed Character" on a mining line is the opsec rule, not a broken token or missing role. Kills, losses and sites never take that label.
+**Skill update:** added the live-feed undisclosed row.
+
+## 2026-11-29 — Ice on the buyback allowlist still rejected
+
+**Category:** pulse.technology
+**Verdict:** bug
+**Discord:** outcome 2 with the PR URL
+**PR:** fix + skill
+**Symptom vs cause:** An ice type was added and active on the buyback manage screen, but appraisal still listed it under Not accepted with "Ice is not accepted". `classify_eve_type` returned EXCLUDED for the Ice group (465) after the allowlist check had already passed, so the allowlist could never turn ice on. The manage screen also filed ice as Ore, since the Ice group sits in the Asteroid category.
+**Durable rule:** A buyback reject reason other than "Item type is not accepted for buyback" comes from the classifier, after the allowlist passed. Grep the reason string before checking settings.
+**Skill update:** added the hardcoded-group-exclusion row.
+
 ## 2026-11-28 — Morning triage: "fix didn't work" before the fix merged
 
 **Category:** pulse.technology (four tickets)

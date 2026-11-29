@@ -146,6 +146,13 @@ import LocalTime from '@components/blocks/LocalTime.astro'
                                                     ? <Tag text={t('campaigns.roles.waiting')} color="fleet-yellow" variant="outline" narrow />
                                                     : !member.signed_in && <Tag text={t('campaigns.roles.not_signed_in')} color="var(--faded)" variant="outline" narrow />
                                                 }
+                                                {can_change && member.can_invite &&
+                                                    <Button type="button" size="sm" color="transparent" narrow
+                                                        {...action({ op: 'invite', kind: role.kind, member_id: String(member.id) })}
+                                                        aria-label={t(member.on_server ? 'campaigns.roles.reinvite_label' : 'campaigns.roles.invite_discord_label').replace('{name}', member_name(member))}>
+                                                        {t(member.on_server ? 'campaigns.roles.reinvite' : 'campaigns.roles.invite_discord')}
+                                                    </Button>
+                                                }
                                                 {can_change &&
                                                     <Button type="button" size="sm" color="transparent" narrow
                                                         {...action({ op: 'remove', kind: role.kind, member_id: String(member.id) })}

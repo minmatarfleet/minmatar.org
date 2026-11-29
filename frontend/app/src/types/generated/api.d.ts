@@ -899,8 +899,8 @@ export interface paths {
          * List Campaigns
          * @description Live campaigns first, then upcoming, then finished.
          *
-         *     A viewer without the feature still sees campaigns marked public, and
-         *     nothing else.
+         *     A viewer without the feature still sees campaigns marked public, the
+         *     ones they coordinate, and the disclosed ones they are an ally on.
          */
         get: operations["campaigns_endpoints_public_list_campaigns"];
         put?: never;
@@ -1802,6 +1802,28 @@ export interface paths {
          * @description Take the role away, here and on the coordination server.
          */
         delete: operations["campaigns_endpoints_delete_role_member_remove_role_member"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/campaigns/{slug}/roles/{kind}/members/{member_id}/invite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Invite Role Member
+         * @description Send the role DM again: with a link to join the coordination
+         *     Discord when they aren't on it ("Invite to Discord"), else as a
+         *     reminder ("Re-invite").
+         */
+        post: operations["campaigns_endpoints_post_role_member_invite_invite_role_member"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -14051,6 +14073,11 @@ export interface components {
              */
             undisclosed?: boolean;
             /**
+             * Viewer Ally
+             * @default false
+             */
+            viewer_ally?: boolean;
+            /**
              * Viewer Role
              * @default member
              */
@@ -14635,6 +14662,11 @@ export interface components {
              * @default
              */
             alliance_name?: string;
+            /**
+             * Can Invite
+             * @default false
+             */
+            can_invite?: boolean;
             /** Character Id */
             character_id?: number | null;
             /**
@@ -14656,6 +14688,13 @@ export interface components {
             discord_user_id?: string | null;
             /** Id */
             id: number;
+            /** Invited At */
+            invited_at?: string | null;
+            /**
+             * On Server
+             * @default false
+             */
+            on_server?: boolean;
             /**
              * Signed In
              * @default false
@@ -18070,6 +18109,11 @@ export interface components {
             corporation_name?: string;
             /** Discord User Id */
             discord_user_id: number;
+            /**
+             * Fitting
+             * @default
+             */
+            fitting?: string;
             /** Guild Id */
             guild_id: number;
             /** Kind */
@@ -39814,6 +39858,55 @@ export interface operations {
         };
     };
     campaigns_endpoints_delete_role_member_remove_role_member: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                kind: string;
+                member_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignRolesOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    campaigns_endpoints_post_role_member_invite_invite_role_member: {
         parameters: {
             query?: never;
             header?: never;

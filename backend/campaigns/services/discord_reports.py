@@ -28,6 +28,7 @@ from campaigns.models import (
 from campaigns.services import structures as structure_service
 from discord.models import DiscordUser
 from structures.models import EveStructureTimer
+from structures.reported import owner_alliance_name
 
 # Campaigns a command can report to: not drafts, not finished.
 REPORTING_STATUSES = (
@@ -204,6 +205,10 @@ def report_timer(
     placement = parse_placement(selected_item_window, structure_type)
     at = parse_timer(selected_item_window)
     corporation_name = corporation_name.strip() or placement.owner
+    # The form asks only for the corporation, like Show Info gives it.
+    alliance_name = alliance_name.strip() or owner_alliance_name(
+        corporation_name
+    )
     timer = EveStructureTimer.objects.create(
         name=placement.name,
         state=state,
@@ -211,7 +216,7 @@ def report_timer(
         timer=at,
         created_by=user,
         corporation_name=corporation_name or None,
-        alliance_name=alliance_name.strip() or None,
+        alliance_name=alliance_name or None,
         system_name=placement.system_name,
         campaign=campaign,
     )
@@ -232,6 +237,7 @@ def report_structure(
     corporation_name: str = "",
     alliance_name: str = "",
     reinforce_hour: int | None = None,
+    fitting: str = "",
 ):
     _check_type(structure_type)
     if reinforce_hour is not None and not 0 <= reinforce_hour <= 23:
@@ -247,6 +253,7 @@ def report_structure(
             alliance_name=alliance_name.strip(),
             status=StructureStatus.ANCHORED,
             created_by=user,
+            fitting=fitting.strip(),
             reinforce_hour=reinforce_hour,
         )
     except ValueError as exc:
