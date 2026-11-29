@@ -46,10 +46,10 @@ class ProfitBreakdownTests(TestCase):
 
     def test_r4_moon_yields_no_regular_minerals(self):
         distributions = [
-            SimpleNamespace(ore="Cobaltite", yield_percent=Decimal("1"))
+            SimpleNamespace(ore="Bitumens", yield_percent=Decimal("1"))
         ]
         yields = calc_metanox_yield(distributions)
-        self.assertIn("Cobalt", yields)
+        self.assertIn("Hydrocarbons", yields)
         self.assertNotIn("Pyerite", yields)
         self.assertNotIn("Mexallon", yields)
 
