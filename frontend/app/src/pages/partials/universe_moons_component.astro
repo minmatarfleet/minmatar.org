@@ -399,12 +399,9 @@ import { moon_choice_label } from '@helpers/universe_moon_label'
         gap: var(--space-xs);
     }
 
-    .universe-drill-action {
-        margin-block-start: var(--space-2xs);
-    }
-
     .universe-drill-action--phone {
         display: none;
+        margin-block-start: var(--space-2xs);
     }
 
     /* Same width ManageTable uses to hide .is-wide columns. */
@@ -420,6 +417,8 @@ import { moon_choice_label } from '@helpers/universe_moon_label'
     }
 
     .universe-drill-action :global(.styless-button) {
+        padding: 0;
+        line-height: 1;
         color: var(--highlight);
         font-size: var(--step--1);
         text-decoration: underline;
