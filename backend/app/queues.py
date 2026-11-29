@@ -196,6 +196,7 @@ ROUTES: dict[str, str] = {
     "timezones.": "community",
     "taskboard.": "community",
     "app.": "community",
+    "users.": "community",
     "voice.": "voice",
     # Celery's built-ins (backend_cleanup, chord_unlock)
     "celery.": "community",

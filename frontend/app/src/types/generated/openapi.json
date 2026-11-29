@@ -474,6 +474,75 @@
         "title": "AccountCreateRequest",
         "type": "object"
       },
+      "AccountDeletionSchema": {
+        "description": "The account's scheduled deletion (#3225), and what deleting removes.",
+        "properties": {
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "delete_after": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delete After"
+          },
+          "pending": {
+            "title": "Pending",
+            "type": "boolean"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/AccountDeletionSummarySchema"
+          }
+        },
+        "required": [
+          "pending",
+          "days",
+          "summary"
+        ],
+        "title": "AccountDeletionSchema",
+        "type": "object"
+      },
+      "AccountDeletionSummarySchema": {
+        "properties": {
+          "characters": {
+            "title": "Characters",
+            "type": "integer"
+          },
+          "discord_roles": {
+            "title": "Discord Roles",
+            "type": "integer"
+          },
+          "discord_tag": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discord Tag"
+          },
+          "srp_requests": {
+            "title": "Srp Requests",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "characters",
+          "srp_requests",
+          "discord_roles"
+        ],
+        "title": "AccountDeletionSummarySchema",
+        "type": "object"
+      },
       "AccountMoveRequest": {
         "properties": {
           "account": {
@@ -103682,7 +103751,7 @@
     },
     "/api/users/delete": {
       "delete": {
-        "description": "This will delete the user account and all associated data. This action is irreversible.",
+        "description": "Schedules the account's deletion after the recovery window, like POST /api/users/me/deletion (#3225). Logging in during the window lets the pilot keep the account.",
         "operationId": "users_router_delete_account",
         "parameters": [],
         "responses": {
@@ -103695,7 +103764,7 @@
             "AuthBearer": []
           }
         ],
-        "summary": "Delete account and all associated data",
+        "summary": "Schedule the account's deletion (kept for old callers)",
         "tags": [
           "Authentication"
         ]
@@ -103776,6 +103845,86 @@
         ],
         "summary": "Get the authenticated user profile",
         "tags": [
+          "Authentication"
+        ]
+      }
+    },
+    "/api/users/me/deletion": {
+      "delete": {
+        "operationId": "users_endpoints_delete_me_deletion_delete_me_deletion",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountDeletionSchema"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Keep your account: cancel its scheduled deletion",
+        "tags": [
+          "Authentication",
+          "Authentication"
+        ]
+      },
+      "get": {
+        "operationId": "users_endpoints_get_me_deletion_get_me_deletion",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountDeletionSchema"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Your account's scheduled deletion, and what deleting removes",
+        "tags": [
+          "Authentication",
+          "Authentication"
+        ]
+      },
+      "post": {
+        "operationId": "users_endpoints_post_me_deletion_post_me_deletion",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountDeletionSchema"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Delete your account after the recovery window",
+        "tags": [
+          "Authentication",
           "Authentication"
         ]
       }

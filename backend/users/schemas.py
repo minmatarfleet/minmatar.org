@@ -70,3 +70,21 @@ class DiscordNicknameSchema(BaseModel):
 class DiscordNicknamePatchSchema(BaseModel):
     # None goes back to the main character.
     character_id: Optional[int] = None
+
+
+class AccountDeletionSummarySchema(BaseModel):
+    characters: int
+    srp_requests: int
+    discord_tag: Optional[str] = None
+    discord_roles: int
+
+
+class AccountDeletionSchema(BaseModel):
+    """The account's scheduled deletion (#3225), and what deleting removes."""
+
+    pending: bool
+    # When the account is deleted; None when nothing is scheduled.
+    delete_after: Optional[datetime] = None
+    # How long the recovery window is.
+    days: int
+    summary: AccountDeletionSummarySchema

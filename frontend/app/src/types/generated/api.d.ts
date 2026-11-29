@@ -11885,8 +11885,8 @@ export interface paths {
         put?: never;
         post?: never;
         /**
-         * Delete account and all associated data
-         * @description This will delete the user account and all associated data. This action is irreversible.
+         * Schedule the account's deletion (kept for old callers)
+         * @description Schedules the account's deletion after the recovery window, like POST /api/users/me/deletion (#3225). Logging in during the window lets the pilot keep the account.
          */
         delete: operations["users_router_delete_account"];
         options?: never;
@@ -11946,6 +11946,25 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/users/me/deletion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your account's scheduled deletion, and what deleting removes */
+        get: operations["users_endpoints_get_me_deletion_get_me_deletion"];
+        put?: never;
+        /** Delete your account after the recovery window */
+        post: operations["users_endpoints_post_me_deletion_post_me_deletion"];
+        /** Keep your account: cancel its scheduled deletion */
+        delete: operations["users_endpoints_delete_me_deletion_delete_me_deletion"];
         options?: never;
         head?: never;
         patch?: never;
@@ -12482,6 +12501,30 @@ export interface components {
              * @default seller
              */
             role?: string;
+        };
+        /**
+         * AccountDeletionSchema
+         * @description The account's scheduled deletion (#3225), and what deleting removes.
+         */
+        AccountDeletionSchema: {
+            /** Days */
+            days: number;
+            /** Delete After */
+            delete_after?: string | null;
+            /** Pending */
+            pending: boolean;
+            summary: components["schemas"]["AccountDeletionSummarySchema"];
+        };
+        /** AccountDeletionSummarySchema */
+        AccountDeletionSummarySchema: {
+            /** Characters */
+            characters: number;
+            /** Discord Roles */
+            discord_roles: number;
+            /** Discord Tag */
+            discord_tag?: string | null;
+            /** Srp Requests */
+            srp_requests: number;
         };
         /** AccountMoveRequest */
         AccountMoveRequest: {
@@ -65704,6 +65747,66 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UserProfileSchema"];
+                };
+            };
+        };
+    };
+    users_endpoints_get_me_deletion_get_me_deletion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountDeletionSchema"];
+                };
+            };
+        };
+    };
+    users_endpoints_post_me_deletion_post_me_deletion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountDeletionSchema"];
+                };
+            };
+        };
+    };
+    users_endpoints_delete_me_deletion_delete_me_deletion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountDeletionSchema"];
                 };
             };
         };

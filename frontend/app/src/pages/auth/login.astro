@@ -6,6 +6,7 @@ import type { User } from '@dtypes/jwt'
 import { decode_user } from '@helpers/request_user'
 
 import { get_characters } from '@helpers/api.minmatar.org/characters'
+import { get_account_deletion } from '@helpers/api.minmatar.org/authentication'
 
 if (Astro.request.method !== "GET") Astro.redirect(translatePath('/'))
 
@@ -42,8 +43,14 @@ const session_cookie = { path: '/', expires: in_180_days, sameSite: 'lax' as con
 Astro.cookies.set('auth_token', token, { ...session_cookie, httpOnly: true })
 Astro.cookies.set('avatar', user?.avatar ?? '', session_cookie)
 
-const redirect = Astro.cookies.has('redirect_after_auth') ? (Astro.cookies.get('redirect_after_auth')?.value as string) : translatePath('/account/')
+let redirect = Astro.cookies.has('redirect_after_auth') ? (Astro.cookies.get('redirect_after_auth')?.value as string) : translatePath('/account/')
 Astro.cookies.delete('redirect_after_auth', { path: '/' })
+
+// A pilot whose account is being deleted lands where they can keep it (#3225).
+try {
+    if ((await get_account_deletion(token))?.pending)
+        redirect = `${translatePath('/account/')}#account`
+} catch {}
 
 return Astro.redirect(redirect)
 ---

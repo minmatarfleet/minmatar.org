@@ -350,6 +350,13 @@ CELERYBEAT_GROUPS = [
         },
     ),
     (
+        "[Users] Delete Scheduled Accounts",
+        {
+            "task": "users.tasks.delete_scheduled_accounts",
+            "schedule": crontab(minute="10", hour="4"),
+        },
+    ),
+    (
         "[Groups] Update User Affiliations",
         {
             "task": "groups.tasks.update_affiliations",

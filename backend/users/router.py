@@ -24,11 +24,10 @@ from eveonline.helpers.characters.identity import owned_by_q
 from eveonline.models import EveCharacter
 from esi.views import sso_redirect
 
-from audit.models import AuditEntry
-
 # from eveonline.models import EvePlayer
 from groups.tasks import sync_user_corporation_groups, update_affiliation
 from timezones.discord_roles import apply_roles as apply_timezone_roles
+from users import deletion
 from users.endpoints import router as endpoints_router
 from users.eve_sso import EVE_LOGIN_SCOPES
 from users.jwt_auth import (
@@ -420,18 +419,18 @@ def query_multiple_users(
 
 @router.delete(
     "/delete",
-    summary="Delete account and all associated data",
-    description="This will delete the user account and all associated data. This action is irreversible.",
+    summary="Schedule the account's deletion (kept for old callers)",
+    description=(
+        "Schedules the account's deletion after the recovery window, like "
+        "POST /api/users/me/deletion (#3225). Logging in during the window "
+        "lets the pilot keep the account."
+    ),
     auth=AuthBearer(),
 )
 def delete_account(request):
-    AuditEntry.objects.create(
-        category="user_deleted",
-        summary=f"User self-deleted: {request.user.username}",
-    )
-    request.user.delete()
+    deletion.schedule(request.user)
     request.session.flush()
-    return "Account deleted successfully"
+    return "Account deletion scheduled"
 
 
 @router.post(

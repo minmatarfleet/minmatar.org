@@ -26,6 +26,26 @@ class UserDesktopSettings(models.Model):
         return f"{self.user.username} · desktop settings"
 
 
+class AccountDeletion(models.Model):
+    """A pilot asked to delete their account (#3225).
+
+    The account is deleted once ``delete_after`` passes
+    (``users.tasks.delete_scheduled_accounts``); until then the pilot can log
+    in and keep it, which removes this row.
+    """
+
+    user = models.OneToOneField(
+        User,
+        on_delete=models.CASCADE,
+        related_name="account_deletion",
+    )
+    requested_at = models.DateTimeField(auto_now_add=True)
+    delete_after = models.DateTimeField(db_index=True)
+
+    def __str__(self):
+        return f"{self.user.username} · deleted after {self.delete_after}"
+
+
 class ServiceAccount(User):
     """Holds the permission that marks the Discord bot's API user.
 

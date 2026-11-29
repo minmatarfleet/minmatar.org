@@ -97,7 +97,8 @@ const tabs = [
     { id: 'account', label: t('account.tab.account') },
 ]
 
-const DELETE_ACCOUNT_URL = translatePath('/api/auth')
+// Deleting the account keeps a recovery window (#3225).
+const ACCOUNT_DELETION_PARTIAL = translatePath('/partials/account_deletion_component/')
 const CLEAR_ACCOUNT_CACHE_URL = translatePath('/api/cache')
 const PILOTS_LIST_PARTIAL_URL = translatePath('/partials/pilots_list_component/')
 const REFRESH_DISCORD_ROLES_PARTIAL_URL = `${translatePath('/partials/refresh_discord_roles_component/')}?is_friend=false`
@@ -311,6 +312,7 @@ const page_title = t('account.page_title');
 
                 <SectionTabPanel id="account" id_prefix="account">
                     <Flexblock gap='var(--space-l)'>
+                        <LazyPartial url={`${ACCOUNT_DELETION_PARTIAL}?view=status`} indicator={false} />
                         <ComponentBlock>
                             <Flexblock gap='0'>
                                 <h2 class="[ account-page__heading ]">{t('account.discord')}</h2>
@@ -424,45 +426,12 @@ const page_title = t('account.page_title');
                                     <SettingRow
                                         title={t('delete_account_title')}
                                         description={t('account.delete_account_description')}
-                                        x-data={`{
-                                            async delete_account(proceed) {
-                                                if (!proceed) return
-
-                                                const response = await fetch(
-                                                    '${DELETE_ACCOUNT_URL}', {
-                                                        method: 'DELETE'
-                                                    }
-                                                )
-
-                                                if (!response.ok) {
-                                                    const root_data = Alpine.$data(document.body)
-                                                    if (root_data && root_data.show_alert_dialog) {
-                                                        root_data.show_alert_dialog({
-                                                            title: '${t('delete_account_dialog_title')}',
-                                                            content: '${t('delete_account_error')}'
-                                                        })
-                                                    }
-                                                    return
-                                                }
-
-                                                const json = await response.json()
-                                                if (json.redirect)
-                                                    navigate(json.redirect)
-                                            },
-                                            show_unregister_account_dialog() {
-                                                const root_data = Alpine.$data(document.body)
-                                                if (!root_data || !root_data.show_confirm_dialog) return
-                                                root_data.show_confirm_dialog({
-                                                    title: '${t('delete_account_dialog_title')}',
-                                                    content: '${t('delete_account_dialog_text')}'
-                                                }).then((accepted) => this.delete_account(accepted))
-                                            }
-                                        }`}
                                     >
                                         <Button
                                             type="button"
                                             size='sm'
-                                            x-on:click="show_unregister_account_dialog()"
+                                            data-partial={`${ACCOUNT_DELETION_PARTIAL}?view=confirm`}
+                                            x-on:click="show_modal({ partial: $el.dataset.partial })"
                                         >
                                             {t('delete_account')}
                                         </Button>

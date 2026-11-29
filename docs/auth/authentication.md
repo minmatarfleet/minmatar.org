@@ -98,6 +98,12 @@ The website keeps the token in the `auth_token` cookie (`guest_auth_token` for g
 
 Requests with neither header don't come from a browser page and pass. Partials and pages that change something need nothing extra: htmx requests and the site's own forms are same-origin. Don't add a route that another site must POST to; take a GET callback, as the sign-in flows do.
 
+## Deleting an account
+
+A pilot deletes their account from **Account › Danger zone** (#3225). The confirmation lists what goes (pilots, the link to their SRP requests, their Discord link and roles) and is enabled once they type their main's name. Nothing is deleted then: `POST /api/users/me/deletion` schedules it `DELETION_DAYS` (7) days out (`users/deletion.py`, an `AccountDeletion` row) and the site signs them out. The old `DELETE /api/users/delete` schedules the same way.
+
+Logging in during the window lands on the Account tab, which shows the date and **Keep my account** (`DELETE /api/users/me/deletion`). The daily `users.tasks.delete_scheduled_accounts` deletes the accounts whose window has passed and writes the `user_deleted` audit entry; one failing doesn't stop the rest. The account works as before during the window.
+
 ## `AuthBearer`
 
 `backend/authentication.py`. It validates the bearer token on Django Ninja endpoints and sets `request.user`. `AuthOptional` lets requests without a token through as `AnonymousUser`.
