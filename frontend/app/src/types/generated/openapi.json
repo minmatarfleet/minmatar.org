@@ -14306,6 +14306,12 @@
             "title": "Discord User Id",
             "type": "integer"
           },
+          "fitting": {
+            "default": "",
+            "maxLength": 4000,
+            "title": "Fitting",
+            "type": "string"
+          },
           "guild_id": {
             "title": "Guild Id",
             "type": "integer"

@@ -18109,6 +18109,11 @@ export interface components {
             corporation_name?: string;
             /** Discord User Id */
             discord_user_id: number;
+            /**
+             * Fitting
+             * @default
+             */
+            fitting?: string;
             /** Guild Id */
             guild_id: number;
             /** Kind */

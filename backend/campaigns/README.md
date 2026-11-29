@@ -167,9 +167,19 @@ linked server (`CampaignDiscordLink.<slot>_channel_id`). The code is
 ### Reporting from Discord
 
 `/campaign-timer` and `/campaign-structure` (bot `app/campaign_reports`)
-open a modal for the selected item window paste and post it to
-`POST /api/campaigns/discord/report` (`services/discord_reports.py`). They
-are global commands, so they work on the coordination server and every
+open a pop-up form with the website's fields and post it to
+`POST /api/campaigns/discord/report` (`services/discord_reports.py`):
+
+- `/campaign-timer` is the website's Add a timer: type and state
+  dropdowns, the Selected Item paste and the owning corporation; the
+  timer's alliance is looked up from the corporation (`owner_alliance_name`).
+- `/campaign-structure` is the website's Report a structure: type
+  dropdown, the Selected Item paste, owning corporation, the fitting
+  (ship scan) and a reinforcement hour dropdown. It lands on the campaign
+  only; the website's form also reports to Structures, which needs its
+  pick-a-match step.
+
+They are global commands, so they work on the coordination server and every
 linked server; elsewhere the API answers that the server runs no campaign.
 
 - The server picks the campaign: scheduled, active and paused campaigns

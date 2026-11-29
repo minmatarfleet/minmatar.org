@@ -96,6 +96,17 @@ class DiscordReportTests(TestCase):
         self.assertEqual(structure.timer, timer)
         self.assertEqual(structure.corporation_name, "Bad Guys Inc")
 
+    def test_timer_alliance_comes_from_the_corporation(self, queue):
+        with patch(
+            "campaigns.services.discord_reports.owner_alliance_name",
+            return_value="Bad Guys Alliance",
+        ) as lookup:
+            response = self._post()
+        self.assertEqual(response.status_code, 200, response.content)
+        lookup.assert_called_once_with("Bad Guys Inc")
+        timer = EveStructureTimer.objects.get()
+        self.assertEqual(timer.alliance_name, "Bad Guys Alliance")
+
     def test_reports_a_structure_from_a_linked_server(self, queue):
         response = self._post(
             guild_id=ALLY_SERVER,
@@ -103,11 +114,16 @@ class DiscordReportTests(TestCase):
             structure_type="astrahus",
             selected_item_window="Kamela - Staging Astra\n12 km",
             reinforce_hour=19,
+            fitting="Standup Market Hub I\nStandup Cloning Center I",
         )
         self.assertEqual(response.status_code, 200, response.content)
         structure = CampaignStructure.objects.get()
         self.assertEqual(structure.name, "Staging Astra")
         self.assertEqual(structure.reinforce_hour, 19)
+        self.assertEqual(
+            structure.fitting,
+            "Standup Market Hub I\nStandup Cloning Center I",
+        )
         self.assertFalse(EveStructureTimer.objects.exists())
 
     def test_stranger_without_role_or_account_is_refused(self, queue):
