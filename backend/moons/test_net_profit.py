@@ -11,6 +11,7 @@ from moons.metenox import (
     sync_metenox_kills,
 )
 from moons.models import EveMoon, EveMoonDistribution, MetenoxKill
+from moons.helpers import calc_metanox_yield
 from moons.profit import profit_breakdown
 from moons.tasks import update_moon_revenues
 
@@ -30,8 +31,8 @@ class ProfitBreakdownTests(TestCase):
 
     def test_net_is_output_minus_a_month_of_fuel(self):
         breakdown = profit_breakdown(self.distributions(), PRICES)
-        # 0.5 × 12 portions/h × (65×400 + 6000×17 + 400×60) × 24 × 30
-        self.assertEqual(breakdown["revenue"], 656_640_000)
+        # 0.5 × 12 portions/h × (65×400) × 24 × 30 — moon materials only
+        self.assertEqual(breakdown["revenue"], 112_320_000)
         fuel = {line["name"]: line for line in breakdown["fuel"]}
         # 200 gas and 5 blocks an hour, the cheapest block.
         self.assertEqual(fuel["Magmatic Gas"]["units"], 144_000)
@@ -39,9 +40,18 @@ class ProfitBreakdownTests(TestCase):
         self.assertEqual(fuel["Nitrogen Fuel Block"]["units"], 3_600)
         self.assertNotIn("Helium Fuel Block", fuel)
         self.assertEqual(breakdown["fuel_cost"], 365_256_000)
-        self.assertEqual(breakdown["net"], 656_640_000 - 365_256_000)
+        self.assertEqual(breakdown["net"], 112_320_000 - 365_256_000)
         names = [line["name"] for line in breakdown["output"]]
-        self.assertEqual(names, ["Pyerite", "Hydrocarbons", "Mexallon"])
+        self.assertEqual(names, ["Hydrocarbons"])
+
+    def test_r4_moon_yields_no_regular_minerals(self):
+        distributions = [
+            SimpleNamespace(ore="Bitumens", yield_percent=Decimal("1"))
+        ]
+        yields = calc_metanox_yield(distributions)
+        self.assertIn("Hydrocarbons", yields)
+        self.assertNotIn("Pyerite", yields)
+        self.assertNotIn("Mexallon", yields)
 
     def test_unpriced_fuel_leaves_net_unknown(self):
         prices = {k: v for k, v in PRICES.items() if k != "Magmatic Gas"}
@@ -50,7 +60,7 @@ class ProfitBreakdownTests(TestCase):
         self.assertIsNone(breakdown["net"])
 
     def test_unpriced_product_gives_nothing(self):
-        prices = {k: v for k, v in PRICES.items() if k != "Pyerite"}
+        prices = {k: v for k, v in PRICES.items() if k != "Hydrocarbons"}
         self.assertIsNone(profit_breakdown(self.distributions(), prices))
 
     @patch("moons.tasks.get_prices", return_value=PRICES)
@@ -61,9 +71,9 @@ class ProfitBreakdownTests(TestCase):
         )
         update_moon_revenues()
         moon.refresh_from_db()
-        self.assertEqual(moon.monthly_revenue, 656_640_000)
-        self.assertEqual(moon.monthly_net, 656_640_000 - 365_256_000)
-        self.assertEqual(len(moon.profit["output"]), 3)
+        self.assertEqual(moon.monthly_revenue, 112_320_000)
+        self.assertEqual(moon.monthly_net, 112_320_000 - 365_256_000)
+        self.assertEqual(len(moon.profit["output"]), 1)
         self.assertEqual(len(moon.profit["fuel"]), 2)
         self.assertIn("priced_at", moon.profit)
 
@@ -80,7 +90,7 @@ class ProfitBreakdownTests(TestCase):
         )
         update_moon_revenues()
         moon.refresh_from_db()
-        self.assertEqual(moon.monthly_revenue, 656_640_000)
+        self.assertEqual(moon.monthly_revenue, 112_320_000)
         self.assertEqual(moon.monthly_net, 5)
 
 
