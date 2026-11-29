@@ -1,0 +1,87 @@
+---
+// A tribe group's ranks on its Chiefs tab, for its chiefs (#3001).
+//   GET                              the list
+//   POST ?op=add                     add one (name, code, discord_role)
+//   POST ?op=save&rank=<id>          rename / reorder (and the Discord role, People Team)
+//   POST ?op=delete&rank=<id>        remove one
+// A form carries role_field only when the viewer may change Discord roles,
+// so an unticked box means "no role" only for them.
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { get_request_user } from '@helpers/request_user'
+import { HTTP_400_Bad_Request, HTTP_403_Forbidden } from '@helpers/http_responses'
+import { query_string } from '@helpers/string'
+import { get_group_ranks, save_group_rank } from '@helpers/api.minmatar.org/tribes'
+import type { TribeGroupRanks } from '@dtypes/api.minmatar.org'
+
+import TribeGroupRanksEditor from '@components/blocks/TribeGroupRanksEditor.astro'
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+
+const { auth_token } = get_request_user(Astro)
+if (!auth_token) return HTTP_403_Forbidden()
+
+const params = Astro.url.searchParams
+const tribe_id = parseInt(params.get('tribe_id') ?? '')
+const group_id = parseInt(params.get('group_id') ?? '')
+if (!Number.isFinite(tribe_id) || !Number.isFinite(group_id)) return HTTP_400_Bad_Request()
+
+const PARTIAL_URL = translatePath(`/partials/tribe_group_ranks_component/?${query_string({
+    tribe_id: String(tribe_id),
+    group_id: String(group_id),
+})}`)
+
+let data: TribeGroupRanks | null = null
+let status: { kind: 'success' | 'error', message: string } | null = null
+let data_fetching_error: any = null
+
+try {
+    if (Astro.request.method === 'POST') {
+        const op = params.get('op')
+        const rank_id = parseInt(params.get('rank') ?? '') || null
+        const form = op === 'delete' ? null : await Astro.request.formData()
+        const role = form?.has('role_field') ? form.get('discord_role') === '1' : undefined
+        const order = form ? parseInt(String(form.get('sort_order') ?? '')) : NaN
+        let result: Awaited<ReturnType<typeof save_group_rank>> | null = null
+        if (op === 'add' && form) {
+            result = await save_group_rank(auth_token, group_id, null, {
+                name: String(form.get('name') ?? ''),
+                code: String(form.get('code') ?? ''),
+                discord_role: role ?? false,
+            })
+        } else if (op === 'save' && form && rank_id) {
+            result = await save_group_rank(auth_token, group_id, rank_id, {
+                name: String(form.get('name') ?? ''),
+                ...(Number.isFinite(order) ? { sort_order: order } : {}),
+                ...(role === undefined ? {} : { discord_role: role }),
+            })
+        } else if (op === 'delete' && rank_id) {
+            result = await save_group_rank(auth_token, group_id, rank_id, null)
+        }
+        if (result) {
+            data = result.data
+            status = result.error
+                ? { kind: 'error', message: result.error }
+                : { kind: 'success', message: t(op === 'delete' ? 'tribes.ranks_edit.removed' : 'tribes.ranks_edit.saved') }
+        }
+    }
+    data ??= await get_group_ranks(auth_token, group_id)
+    if (!data) return HTTP_403_Forbidden()
+} catch (error) {
+    data_fetching_error = error
+}
+---
+
+{
+    data_fetching_error || !data ? (
+        <ErrorRefetch
+            args={{
+                partial: PARTIAL_URL,
+                error: data_fetching_error,
+                delay: 0,
+            }}
+        />
+    ) : (
+        <TribeGroupRanksEditor data={data} partial_url={PARTIAL_URL} status={status} />
+    )
+}

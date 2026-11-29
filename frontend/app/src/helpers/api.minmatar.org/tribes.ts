@@ -1,4 +1,7 @@
 import type {
+    TribeGroupRankIn,
+    TribeGroupRankPatch,
+    TribeGroupRanks,
     TribeGroupRequirementIn,
     TribeGroupRequirements,
     TribeAbout,
@@ -34,6 +37,38 @@ import type {
 } from '@dtypes/api.minmatar.org'
 import { query_string } from '@helpers/string'
 import { api_request, api_response, response_error_message } from '@helpers/api.minmatar.org/client'
+
+/** A group's ranks, their Discord roles and holders (chiefs, #3001); null when refused. */
+export async function get_group_ranks(access_token:string, group_id:number) {
+    return await api_request<TribeGroupRanks>(`${API_ENDPOINT}/groups/${group_id}/ranks`, {
+        token: access_token,
+        allow: [403, 404],
+    })
+}
+
+/**
+ * Add a rank (rank_id null, body RankIn), change one (body RankPatch), or
+ * remove one (body null). Returns the group's ranks, or the API's reason.
+ */
+export async function save_group_rank(
+    access_token:string,
+    group_id:number,
+    rank_id:number | null,
+    body:TribeGroupRankIn | TribeGroupRankPatch | null,
+): Promise<{ data: TribeGroupRanks | null, error: string | null }> {
+    const url = `${API_ENDPOINT}/groups/${group_id}/ranks${rank_id ? `/${rank_id}` : ''}`
+    const method = body === null ? 'DELETE' : rank_id ? 'PATCH' : 'POST'
+    const response = await api_response(url, {
+        method,
+        token: access_token,
+        ...(body === null ? {} : { body }),
+        allow: [400, 403, 404],
+    })
+    if (response.ok)
+        return { data: await response.json() as TribeGroupRanks, error: null }
+    const detail = await response.json().catch(() => ({}))
+    return { data: null, error: String(detail?.detail ?? response.status) }
+}
 
 const API_ENDPOINT = `${import.meta.env.API_URL}/api/tribes`
 
