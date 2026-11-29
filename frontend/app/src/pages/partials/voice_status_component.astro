@@ -111,7 +111,20 @@ const download_url = (target: string) => target === 'android'
     ? 'https://play.google.com/store/apps/details?id=se.lublin.mumla'
     : 'https://www.mumble.info/downloads/'
 
-const setup_steps = ['device', 'install', 'first_launch', 'connect']
+// The setup wizard: one panel, the same size on every step (see .voice-wizard-steps).
+const WIZARD_STEPS = ['device', 'install', 'first_launch', 'connect'] as const
+type WizardStep = typeof WIZARD_STEPS[number]
+const step_label = (name: WizardStep) => t('voice.wizard.step')
+    .replace('{n}', String(WIZARD_STEPS.indexOf(name) + 1))
+    .replace('{total}', String(WIZARD_STEPS.length))
+// The first step shows on load; the others are hidden and inert until Alpine moves to them.
+const wizard_step = (name: WizardStep) => ({
+    class: `[ voice-wizard-step ]${name === 'device' ? '' : ' voice-wizard-step--hidden'}`,
+    inert: name === 'device' ? undefined : true,
+    'x-bind:class': `{ 'voice-wizard-step--hidden': step !== '${name}' }`,
+    'x-bind:inert': `step !== '${name}'`,
+    'data-step': name,
+})
 const progress: VoiceProgressStep[] = [
     { label: t('voice.step.sign_in'), state: 'done' },
     { label: t('voice.step.access'), state: 'done' },
@@ -215,132 +228,146 @@ const progress: VoiceProgressStep[] = [
             }
 
             {screen === 'setup' &&
-                <div x-data={`{ step: 'device', device: '${device}' }`}>
+                <div
+                    x-data={`{ step: 'device', device: '${device}' }`}
+                    x-init="$watch('step', (value) => $nextTick(() => $el.querySelector(`[data-step='${value}'] h2`)?.focus()))"
+                >
                     <Flexblock gap="var(--space-m)">
                         <VoiceProgress steps={progress} />
 
-                        {status.admitted &&
-                            <div class="[ voice-admitted ]" x-show="step === 'device'">
-                                <strong>{t('voice.setup.admitted')}</strong>
-                                <span>{t('voice.setup.admitted_text')}</span>
-                            </div>
-                        }
-
-                        <ComponentBlock x-show="step === 'device'">
-                            <Flexblock gap="var(--space-m)">
-                                <Flexblock gap="var(--space-2xs)">
-                                    <h2>{t('voice.device.title')}</h2>
-                                    <p>{t('voice.device.text')}</p>
-                                </Flexblock>
-                                <div role="radiogroup" aria-label={t('voice.device.title')}>
-                                    <Grid min_item_width="12rem" row_gap="var(--space-xs)" column_gap="var(--space-xs)">
-                                        {VOICE_DEVICES.map((option) =>
-                                            <OptionCard
-                                                name="voice_device"
-                                                value={option}
-                                                checked={option === device}
-                                                input_attributes={{ 'x-model': 'device', disabled: option === 'ios' ? true : undefined }}
-                                            >
-                                                <Flexblock gap="var(--space-3xs)">
-                                                    <strong>{t(t_key('voice.device.', option))}</strong>
-                                                    {option === device && option !== 'ios' && <FlexInline><Tag text={t('voice.device.detected')} color="fleet-yellow" /></FlexInline>}
-                                                    {option === 'ios' && <small>{t('voice.device.ios_hint')}</small>}
-                                                </Flexblock>
-                                            </OptionCard>
-                                        )}
-                                    </Grid>
-                                </div>
-                                <FlexInline gap="var(--space-m)">
-                                    <Button type="button" x-on:click="step = 'install'" x-bind:disabled="device === 'ios'">{t('voice.device.continue')}</Button>
-                                    <StylessButton type="button" class="[ voice-link ]" x-on:click="step = 'connect'">{t('voice.device.have_mumble')}</StylessButton>
-                                </FlexInline>
-                            </Flexblock>
-                        </ComponentBlock>
-
-                        <ComponentBlock x-show="step === 'install'" x-cloak>
-                            <Flexblock gap="var(--space-m)">
-                                <Flexblock gap="var(--space-2xs)">
-                                    <FlexInline>
-                                        <StylessButton type="button" class="[ voice-link ]" x-on:click="step = 'device'">{t('voice.install.change_device')}</StylessButton>
-                                    </FlexInline>
-                                    <h2>{t('voice.install.title')}</h2>
-                                </Flexblock>
-                                {VOICE_DEVICES.filter((option) => option !== 'ios').map((option) =>
-                                    <ol class="[ voice-steps ]" x-show={`device === '${option}'`}>
-                                        <li>
-                                            <Flexblock gap="var(--space-xs)">
-                                                <strong>{t('voice.install.step_download')}</strong>
-                                                <div class="[ voice-download ]">
-                                                    <img src="/images/mumble-logo.svg" alt={t('voice.page_title')} width="56" height="56" />
-                                                    <div class="[ voice-download-text ]">
-                                                        <strong class="[ voice-download-name ]">{option === 'android' ? 'Mumla' : 'Mumble'}</strong>
-                                                        <small>{t(t_key('voice.device.', option))} · {option === 'android' ? t('voice.install.source_android') : t('voice.install.source')}</small>
-                                                    </div>
-                                                    <Button href={download_url(option)} external={true} new_tab={true} size="sm">{t('voice.install.download')}</Button>
-                                                </div>
-                                            </Flexblock>
-                                        </li>
-                                        <li><Markdown markdown={t(option === 'linux' ? 'voice.install.step_linux' : 'voice.install.step_run')} /></li>
-                                        <li><Markdown markdown={t('voice.install.step_wait')} /></li>
-                                    </ol>
-                                )}
-                                <FlexInline gap="var(--space-m)">
-                                    <Button type="button" x-on:click="step = 'first_launch'">{t('voice.install.done')}</Button>
-                                    <small class="[ voice-note ]">{t('voice.install.restart')}</small>
-                                </FlexInline>
-                            </Flexblock>
-                        </ComponentBlock>
-
-                        <ComponentBlock x-show="step === 'first_launch'" x-cloak>
-                            <Flexblock gap="var(--space-m)">
-                                <Flexblock gap="var(--space-2xs)">
-                                    <h2>{t('voice.first_launch.title')}</h2>
-                                    <p>{t('voice.first_launch.text')}</p>
-                                </Flexblock>
-                                <ol class="[ voice-steps ]">
-                                    <li><Markdown markdown={t('voice.first_launch.audio')} /></li>
-                                    <li><Markdown markdown={t('voice.first_launch.certificate')} /></li>
-                                    <li><Markdown markdown={t('voice.first_launch.server_list')} /></li>
-                                </ol>
-                                <FlexInline gap="var(--space-m)">
-                                    <Button type="button" x-on:click="step = 'connect'">{t('voice.first_launch.done')}</Button>
-                                    <StylessButton type="button" class="[ voice-link ]" x-on:click="step = 'install'">{t('voice.back')}</StylessButton>
-                                </FlexInline>
-                            </Flexblock>
-                        </ComponentBlock>
-
-                        <ComponentBlock x-show="step === 'connect'" x-cloak>
-                            {status.admitted
-                                ? <Flexblock gap="var(--space-m)">
+                        {/* Every step sits in the same grid cell, so the panel is as tall as the tallest
+                            step and keeps its size as the pilot clicks through. */}
+                        <ComponentBlock>
+                            <div class="[ voice-wizard-steps ]">
+                                <div {...wizard_step('device')}>
                                     <Flexblock gap="var(--space-2xs)">
-                                        <h2>{t('voice.connect.title')}</h2>
-                                        <p>{t('voice.connect.text')}</p>
+                                        <small class="[ voice-eyebrow ]">{step_label('device')}</small>
+                                        <h2 tabindex="-1">{t('voice.device.title')}</h2>
+                                        <p>{t('voice.device.text')}</p>
                                     </Flexblock>
-                                    <form
-                                        hx-post={CONNECT_PARTIAL_URL}
-                                        hx-target="#voice-connect"
-                                        hx-swap="innerHTML"
-                                        hx-disabled-elt="find button"
-                                    >
-                                        <FlexInline gap="var(--space-m)">
-                                            <Button type="submit" color="green">{t('voice.connect')}</Button>
-                                            <FlexInline gap="var(--space-2xs)">
-                                                <img src="/images/mumble-logo.svg" alt="" width="32" height="32" />
-                                                <small>{t('voice.connect.opens_in')}</small>
-                                            </FlexInline>
-                                        </FlexInline>
-                                    </form>
-                                    <div id="voice-connect" aria-live="polite"></div>
-                                    <Markdown class="[ voice-note ]" markdown={t('voice.connect.browser_prompt')} />
-                                </Flexblock>
-                                : <Flexblock gap="var(--space-s)">
-                                    <h2>{t('voice.waiting.title')}</h2>
-                                    <Markdown markdown={t('voice.waiting.text')} />
-                                    <FlexInline>
-                                        <Button outline={true} {...swap_flow(STATUS_PARTIAL_URL)}>{t('voice.back')}</Button>
+                                    <div class="[ voice-wizard-body ]" role="radiogroup" aria-label={t('voice.device.title')}>
+                                        <Grid min_item_width="12rem" row_gap="var(--space-xs)" column_gap="var(--space-xs)">
+                                            {VOICE_DEVICES.map((option) =>
+                                                <OptionCard
+                                                    name="voice_device"
+                                                    value={option}
+                                                    checked={option === device}
+                                                    input_attributes={{ 'x-model': 'device', disabled: option === 'ios' ? true : undefined }}
+                                                >
+                                                    <Flexblock gap="var(--space-3xs)">
+                                                        <strong>{t(t_key('voice.device.', option))}</strong>
+                                                        {option === device && option !== 'ios' && <small>{t('voice.device.detected')}</small>}
+                                                        {option === 'ios' && <small>{t('voice.device.ios_hint')}</small>}
+                                                    </Flexblock>
+                                                </OptionCard>
+                                            )}
+                                        </Grid>
+                                    </div>
+                                    <FlexInline class="[ voice-wizard-foot ]" justification="space-between">
+                                        <StylessButton type="button" class="[ voice-link ]" x-on:click="step = 'connect'">{t('voice.device.have_mumble')}</StylessButton>
+                                        <Button type="button" x-on:click="step = 'install'" x-bind:disabled="device === 'ios'">{t('voice.wizard.next')}</Button>
                                     </FlexInline>
-                                </Flexblock>
-                            }
+                                </div>
+
+                                <div {...wizard_step('install')}>
+                                    <Flexblock gap="var(--space-2xs)">
+                                        <small class="[ voice-eyebrow ]">{step_label('install')}</small>
+                                        <h2 tabindex="-1">{t('voice.install.title')}</h2>
+                                        {VOICE_DEVICES.filter((option) => option !== 'ios').map((option) =>
+                                            <p x-show={`device === '${option}'`}>
+                                                {t(t_key('voice.device.', option))} · {option === 'android' ? t('voice.install.source_android') : t('voice.install.source')}
+                                            </p>
+                                        )}
+                                    </Flexblock>
+                                    <div class="[ voice-wizard-body ]">
+                                        {VOICE_DEVICES.filter((option) => option !== 'ios').map((option) =>
+                                            <ol class="[ voice-steps ]" x-show={`device === '${option}'`}>
+                                                <li>
+                                                    <Flexblock gap="var(--space-xs)">
+                                                        <strong>{t('voice.install.step_download')}</strong>
+                                                        <FlexInline>
+                                                            <Button href={download_url(option)} external={true} new_tab={true} size="sm" outline={true}>
+                                                                {t('voice.install.download')}
+                                                            </Button>
+                                                        </FlexInline>
+                                                    </Flexblock>
+                                                </li>
+                                                <li><Markdown markdown={t(option === 'linux' ? 'voice.install.step_linux' : 'voice.install.step_run')} /></li>
+                                                <li><Markdown markdown={t('voice.install.step_open')} /></li>
+                                            </ol>
+                                        )}
+                                        <small class="[ voice-note ]">{t('voice.install.restart')}</small>
+                                    </div>
+                                    <FlexInline class="[ voice-wizard-foot ]" justification="space-between">
+                                        <StylessButton type="button" class="[ voice-link ]" x-on:click="step = 'device'">{t('voice.back')}</StylessButton>
+                                        <Button type="button" x-on:click="step = 'first_launch'">{t('voice.wizard.next')}</Button>
+                                    </FlexInline>
+                                </div>
+
+                                <div {...wizard_step('first_launch')}>
+                                    <Flexblock gap="var(--space-2xs)">
+                                        <small class="[ voice-eyebrow ]">{step_label('first_launch')}</small>
+                                        <h2 tabindex="-1">{t('voice.first_launch.title')}</h2>
+                                        <p>{t('voice.first_launch.text')}</p>
+                                    </Flexblock>
+                                    <div class="[ voice-wizard-body ]">
+                                        <ol class="[ voice-steps ]">
+                                            <li><Markdown markdown={t('voice.first_launch.audio')} /></li>
+                                            <li>
+                                                <Flexblock gap="var(--space-2xs)">
+                                                    <Markdown markdown={t('voice.first_launch.certificate')} />
+                                                    <small class="[ voice-hint ]">{t('voice.first_launch.certificate_hint')}</small>
+                                                </Flexblock>
+                                            </li>
+                                            <li><Markdown markdown={t('voice.first_launch.server_list')} /></li>
+                                        </ol>
+                                        <small class="[ voice-note ]">{t('voice.first_launch.seen')}</small>
+                                    </div>
+                                    <FlexInline class="[ voice-wizard-foot ]" justification="space-between">
+                                        <StylessButton type="button" class="[ voice-link ]" x-on:click="step = 'install'">{t('voice.back')}</StylessButton>
+                                        <Button type="button" x-on:click="step = 'connect'">{t('voice.wizard.next')}</Button>
+                                    </FlexInline>
+                                </div>
+
+                                <div {...wizard_step('connect')}>
+                                    <Flexblock gap="var(--space-2xs)">
+                                        <small class="[ voice-eyebrow ]">{step_label('connect')}</small>
+                                        <h2 tabindex="-1">{status.admitted ? t('voice.connect.title') : t('voice.waiting.title')}</h2>
+                                        {status.admitted
+                                            ? <p>{t('voice.connect.text')}</p>
+                                            : <Markdown markdown={t('voice.waiting.text')} />
+                                        }
+                                    </Flexblock>
+                                    {status.admitted
+                                        ? <>
+                                            {/* The opening panel replaces this body, so the step keeps its size. */}
+                                            <div id="voice-connect" class="[ voice-wizard-body ]" aria-live="polite">
+                                                <Markdown class="[ voice-hint ]" markdown={t('voice.connect.no_password')} />
+                                                <Markdown class="[ voice-note ]" markdown={t('voice.connect.browser_prompt')} />
+                                            </div>
+                                            <form
+                                                class="[ voice-wizard-foot ]"
+                                                hx-post={CONNECT_PARTIAL_URL}
+                                                hx-target="#voice-connect"
+                                                hx-swap="innerHTML"
+                                                hx-disabled-elt="find button[type='submit']"
+                                            >
+                                                <FlexInline justification="space-between">
+                                                    <StylessButton type="button" class="[ voice-link ]" x-on:click="step = 'first_launch'">{t('voice.back')}</StylessButton>
+                                                    <Button type="submit" color="green">{t('voice.connect')}</Button>
+                                                </FlexInline>
+                                            </form>
+                                        </>
+                                        : <>
+                                            <div class="[ voice-wizard-body ]"></div>
+                                            <FlexInline class="[ voice-wizard-foot ]" justification="space-between">
+                                                <StylessButton type="button" class="[ voice-link ]" x-on:click="step = 'first_launch'">{t('voice.back')}</StylessButton>
+                                                <Button outline={true} {...swap_flow(STATUS_PARTIAL_URL)}>{t('voice.connect.check_again')}</Button>
+                                            </FlexInline>
+                                        </>
+                                    }
+                                </div>
+                            </div>
                         </ComponentBlock>
                     </Flexblock>
                 </div>
@@ -371,6 +398,7 @@ const progress: VoiceProgressStep[] = [
                             </FlexInline>
                         </form>
                         <div id="voice-connect" aria-live="polite"></div>
+                        <Markdown class="[ voice-hint ]" markdown={t('voice.connect.no_password')} />
                         <FlexInline gap="var(--space-m)">
                             <StylessButton class="[ voice-link ]" {...swap_flow(view_url('setup'))}>{t('voice.ready.new_computer')}</StylessButton>
                             <StylessButton class="[ voice-link ]" {...swap_flow(view_url('keys'))}>{t('voice.ready.key_guide')}</StylessButton>
@@ -460,6 +488,10 @@ const progress: VoiceProgressStep[] = [
                         </Flexblock>
                         <Flexblock gap="var(--space-xs)">
                             <CollapsibleBlock expanded={true}>
+                                <strong slot="head">{t('voice.trouble.certificate')}</strong>
+                                <Markdown markdown={t('voice.trouble.certificate_text')} />
+                            </CollapsibleBlock>
+                            <CollapsibleBlock>
                                 <strong slot="head">{t('voice.trouble.nothing')}</strong>
                                 <Flexblock gap="var(--space-xs)">
                                     <p>{t('voice.trouble.nothing_text')}</p>
@@ -471,10 +503,6 @@ const progress: VoiceProgressStep[] = [
                             <CollapsibleBlock>
                                 <strong slot="head">{t('voice.trouble.cancelled')}</strong>
                                 <Markdown markdown={t('voice.trouble.cancelled_text')} />
-                            </CollapsibleBlock>
-                            <CollapsibleBlock>
-                                <strong slot="head">{t('voice.trouble.certificate')}</strong>
-                                <Markdown markdown={t('voice.trouble.certificate_text')} />
                             </CollapsibleBlock>
                             <CollapsibleBlock>
                                 <strong slot="head">{t('voice.trouble.silent')}</strong>
@@ -509,7 +537,9 @@ const progress: VoiceProgressStep[] = [
         display: none !important;
     }
 
-    .voice-fleet-title {
+    // Scoped under .voice-flow so it outranks Flexblock's gap margins, which htmx swaps
+    // re-inject later in the page.
+    .voice-flow .voice-fleet-title {
         margin: 0;
     }
 
@@ -582,33 +612,45 @@ const progress: VoiceProgressStep[] = [
         }
     }
 
-    .voice-download {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: var(--space-s);
-        padding: var(--space-s);
-        border: 1px solid var(--border-color-hover);
-        background: var(--surface-sunken);
-
-        img {
-            flex: none;
-        }
+    // The setup wizard. All steps share one grid cell: the panel takes the height of the
+    // tallest step, so moving between steps never changes its size or shifts the page.
+    .voice-wizard-steps {
+        display: grid;
     }
 
-    .voice-download-text {
+    .voice-wizard-step {
+        grid-area: 1 / 1;
         display: flex;
         flex-direction: column;
-        gap: var(--space-3xs);
-        flex: 1 1 12rem;
+        gap: var(--space-m);
         min-width: 0;
     }
 
-    .voice-download-name {
+    .voice-wizard-step--hidden {
+        visibility: hidden;
+    }
+
+    .voice-wizard-body {
+        flex: 1 1 auto;
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+    }
+
+    .voice-wizard-foot {
+        padding-block-start: var(--space-s);
+        border-block-start: 1px solid var(--border-color-hover);
+    }
+
+    .voice-eyebrow {
         font-family: var(--heading-font);
-        font-size: var(--step-1);
+        letter-spacing: 0.12em;
         text-transform: uppercase;
-        color: var(--highlight);
+        color: var(--faded);
+    }
+
+    .voice-hint {
+        color: var(--fleet-yellow);
     }
 
     .voice-link {

@@ -25,7 +25,8 @@ from voice.models import (
     VoiceIdentity,
 )
 
-TOKEN_TTL = timedelta(minutes=2)
+# Long enough for Mumble to start and show its first-launch prompts; still single use.
+TOKEN_TTL = timedelta(minutes=10)
 SERVER_TITLE = "Minmatar Fleet"
 CLIENT_VERSION = "1.2.0"
 

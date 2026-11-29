@@ -59,10 +59,28 @@ describe('the voice flow partial', () => {
         const html = await (await render(StatusPartial, STATUS_URL)).text()
         expect(html).toContain('Where will you use voice?')
         expect(html).toContain("device: 'windows'")
-        expect(html).toContain('/images/mumble-logo.svg')
         expect(html).toContain('Amamake defence')
         expect(html).toContain('hx-trigger="voice-connected from:body"')
         expect(html).not.toContain('Ready when you are')
+    })
+
+    test('the setup is one wizard: Mumble is set up before Connect, and only the first step is live', async () => {
+        const html = await (await render(StatusPartial, STATUS_URL)).text()
+        const order = ['Step 1 of 4', 'Step 2 of 4', 'Step 3 of 4', 'Step 4 of 4'].map((label) => html.indexOf(label))
+        expect(order.every((at, i) => at > 0 && (i === 0 || at > order[i - 1]))).toBe(true)
+        expect(html).toContain('Open Mumble.')
+        expect(html).not.toContain("Don't open Mumble yet")
+        expect(html).toContain('There&#39;s no password.')
+        // Every step shares the panel; the hidden ones can't be tabbed into before Alpine runs.
+        expect(html.match(/voice-wizard-step \] voice-wizard-step--hidden/g)?.length).toBe(3)
+        expect(html.match(/ inert /g)?.length).toBe(3)
+    })
+
+    test('the trouble list opens on the password prompt', async () => {
+        status.certificate_count = 1
+        const html = await (await render(StatusPartial, `${STATUS_URL}?view=trouble`)).text()
+        expect(html.indexOf('Mumble asked for a password')).toBeLessThan(html.indexOf('Nothing happened at all'))
+        expect(html).toContain('Certificate Wizard')
     })
 
     test('a pilot with a certificate sees only Connect', async () => {
@@ -120,6 +138,8 @@ describe('connect', () => {
         expect(html).toContain('data-url="mumble://Rhea:secret@voice.example:64738/"')
         expect(html).toContain('window.location.href = $el.dataset.url')
         expect(html).toContain('/partials/voice_connected_component/?since=')
+        expect(html).toContain('Mumble asks for a password?')
+        expect(html).toContain('for 2 minutes')
     })
 
     test('the watcher tells the page once a certificate is used after Connect', async () => {

@@ -144,7 +144,7 @@ class VoiceBan(models.Model):
 
 
 class VoiceConnectToken(models.Model):
-    """One-time Mumble password: hashed, 2 minutes, bound to the identity."""
+    """One-time Mumble password: hashed, 10 minutes, bound to the identity."""
 
     identity = models.ForeignKey(
         VoiceIdentity, on_delete=models.CASCADE, related_name="tokens"
