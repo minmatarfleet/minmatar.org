@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("freight", "0016_deactivate_routes_for_inactive_locations"),
+        ("freight", "0017_shadow_contracts"),
     ]
 
     operations = [

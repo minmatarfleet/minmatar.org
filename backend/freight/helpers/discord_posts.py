@@ -15,8 +15,10 @@ mention nobody: ``allowed_mentions`` is empty.
 from __future__ import annotations
 
 import logging
+import re
 from datetime import datetime, timedelta
 
+from django.contrib.auth.models import AnonymousUser
 from django.utils import timezone
 
 from app.links import site_url
@@ -31,6 +33,7 @@ from freight.models import (
     FREIGHT_TRIBE_GROUP_CODE,
     FreightContract,
     FreightContractAnnouncement,
+    visible_freight_contracts,
 )
 
 logger = logging.getLogger(__name__)
@@ -166,7 +169,7 @@ def new_contract_payload(contract, lookups: _Lookups | None = None) -> dict:
     description = f"{who} needs **{format_m3(volume)}** hauled."
     note = (contract.title or "").strip()
     if note:
-        description += f"\n> {note[:200]}"
+        description += f"\n> {_escape_markdown(note[:200])}"
 
     fields = [
         {"name": "💰 Reward", "value": f"{format_isk(reward)} ISK"},
@@ -249,16 +252,27 @@ def _capped(lines: list[str], cap: int) -> list[str]:
     return lines[:cap] + [f"- …and {len(lines) - cap} more"]
 
 
+def _escape_markdown(text: str) -> str:
+    """The issuer's own title, shown as text: no masked links or styling."""
+    return re.sub(r"([\\\[\]()*_~`>|])", r"\\\1", text)
+
+
+def _public(contracts):
+    """Contracts on alliance-only (shadow) routes never go to Discord: the
+    channel may be read by pilots outside the alliance."""
+    return visible_freight_contracts(contracts, AnonymousUser())
+
+
 def daily_summary_message(now: datetime | None = None) -> str:
     """Outstanding and in-progress contracts as bullets, totals last."""
     now = now or timezone.now()
     active = list(
-        FreightContract.objects.active().order_by("date_issued", "pk")
+        _public(FreightContract.objects.active()).order_by("date_issued", "pk")
     )
     outstanding = [c for c in active if c.status == "outstanding"]
     in_progress = [c for c in active if c.status == "in_progress"]
     delivered = list(
-        FreightContract.objects.finished().filter(
+        _public(FreightContract.objects.finished()).filter(
             date_completed__gte=now - timedelta(days=1)
         )
     )
@@ -356,9 +370,8 @@ def announce_new_contracts(now: datetime | None = None) -> int:
         return 0
     now = now or timezone.now()
     contracts = list(
-        FreightContract.objects.filter(
-            status="outstanding", date_issued__gte=now - ANNOUNCE_WINDOW
-        )
+        _public(FreightContract.objects.all())
+        .filter(status="outstanding", date_issued__gte=now - ANNOUNCE_WINDOW)
         .exclude(
             contract_id__in=FreightContractAnnouncement.objects.values(
                 "contract_id"

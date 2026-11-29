@@ -21,6 +21,7 @@ from freight.helpers.discord_posts import (
     post_daily_summary,
 )
 from freight.models import (
+    EveFreightRoute,
     FREIGHT_CONTRACT_TYPE,
     FREIGHT_CORPORATION_ID,
     FREIGHT_TRIBE_GROUP_CODE,
@@ -128,6 +129,30 @@ class FreightDiscordPostsTests(TestCase):
 
         self.assertEqual(announce_new_contracts(self.now), 0)
         client.return_value.create_message.assert_called_once()
+
+    def test_title_markdown_is_escaped(self):
+        payload = new_contract_payload(
+            self.contract(1, title="[free isk](https://evil.example)")
+        )
+        self.assertIn(
+            r"\[free isk\]\(https://evil.example\)",
+            payload["embeds"][0]["description"],
+        )
+
+    @patch(CLIENT)
+    def test_shadow_route_contracts_stay_off_discord(self, client):
+        EveFreightRoute.objects.create(
+            origin_location_id=1001,
+            destination_location_id=1002,
+            isk_per_m3=400,
+            shadow_contracts=True,
+        )
+        self.contract(1)
+        self.contract(2, status="in_progress")
+
+        self.assertEqual(announce_new_contracts(self.now), 0)
+        client.return_value.create_message.assert_not_called()
+        self.assertNotIn("Jita", daily_summary_message(self.now))
 
     @patch(CLIENT)
     def test_failed_post_is_retried(self, client):
