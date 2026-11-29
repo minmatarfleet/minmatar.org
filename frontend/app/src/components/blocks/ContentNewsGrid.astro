@@ -96,11 +96,22 @@ import ContentViewerLink from '@components/blocks/ContentViewerLink.astro'
         color: var(--fleet-yellow);
     }
 
+    // Three lines at most (the full title shows on hover), and always three
+    // lines tall, so the dates line up across a row.
     .content-news__title {
+        --lines: 3;
+        --line-height: 1.35;
+
         font-size: var(--step-0);
         font-weight: 600;
-        line-height: 1.35;
+        line-height: var(--line-height);
         color: var(--highlight);
+        min-block-size: calc(var(--lines) * var(--line-height) * 1em);
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: var(--lines);
+        line-clamp: var(--lines);
+        overflow: hidden;
     }
 
     .content-news__date {
