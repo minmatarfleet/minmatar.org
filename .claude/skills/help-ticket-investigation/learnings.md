@@ -25,6 +25,16 @@ After appending, **fold any new durable rule into [SKILL.md](SKILL.md)**
 (Known failure classes or the workflow). If the rule already lives there,
 do not duplicate it — one clarifying clause at most.
 
+## 2026-11-29 — Ice on the buyback allowlist still rejected
+
+**Category:** pulse.technology
+**Verdict:** bug
+**Discord:** outcome 2 with the PR URL
+**PR:** fix + skill
+**Symptom vs cause:** An ice type was added and active on the buyback manage screen, but appraisal still listed it under Not accepted with "Ice is not accepted". `classify_eve_type` returned EXCLUDED for the Ice group (465) after the allowlist check had already passed, so the allowlist could never turn ice on. The manage screen also filed ice as Ore, since the Ice group sits in the Asteroid category.
+**Durable rule:** A buyback reject reason other than "Item type is not accepted for buyback" comes from the classifier, after the allowlist passed. Grep the reason string before checking settings.
+**Skill update:** added the hardcoded-group-exclusion row.
+
 ## 2026-11-27 — Morning triage: frozen skill points, two follow-ups
 
 **Category:** pulse.technology (three tickets)
