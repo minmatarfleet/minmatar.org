@@ -25,6 +25,16 @@ After appending, **fold any new durable rule into [SKILL.md](SKILL.md)**
 (Known failure classes or the workflow). If the rule already lives there,
 do not duplicate it — one clarifying clause at most.
 
+## 2026-11-29 — "Undisclosed Character" on the homepage live feed
+
+**Category:** pulse.technology
+**Verdict:** clarify
+**Discord:** clarify reply with the auto-close line
+**PR:** skill only
+**Symptom vs cause:** A pilot with tokens and roles set up saw their mining show as "Undisclosed Character" on the live feed and asked whether that is intended outside high sec. It is: `_mining_events` in `alliance/helpers/landing_pulse.py` names the owner's main only for high-sec mining; anything else (or an unplaced system) is undisclosed, default portrait, ore still counted. Production data was not reachable this run, and none was needed.
+**Durable rule:** "Undisclosed Character" on a mining line is the opsec rule, not a broken token or missing role. Kills, losses and sites never take that label.
+**Skill update:** added the live-feed undisclosed row.
+
 ## 2026-11-27 — Morning triage: frozen skill points, two follow-ups
 
 **Category:** pulse.technology (three tickets)
