@@ -39,6 +39,13 @@
                 || document.getElementById('content')
             if (root)
                 htmx.process(root)
+            // The deployment bar's slot sits outside that root too. Arriving from
+            // a page without the bar (a campaign page) leaves a new slot whose
+            // `load` never fires. Process it only while it has not loaded:
+            // once loaded its attributes changed, and processing it again would
+            // fetch it a second time.
+            document.querySelectorAll('.deployment-banner-slot[aria-busy="true"]')
+                .forEach((slot) => htmx.process(slot))
             if (typeof Alpine !== 'undefined')
                 Alpine.initTree(document.body)
         })

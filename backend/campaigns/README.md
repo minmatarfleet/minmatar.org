@@ -68,7 +68,7 @@ character nobody owns yet gets it when someone signs in with it
 A deployment location (`EveLocation.deployment_active`) can serve a campaign
 (`EveLocation.deployment_campaign`, set on the structure's Settings tab or in
 the location admin). While the campaign is scheduled, active or paused, the
-bar at the foot of every page names it with Open campaign
+deployment bar floating at the foot of every page names it with View campaign
 (`/api/structures/locations/stagings`, `campaigns`). The station itself goes
 only to alliance members and the campaign's members (enlisted, managers,
 coordinators); everyone else gets the campaign without it. An undisclosed

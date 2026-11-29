@@ -239,7 +239,11 @@ import LazyPartial from '@components/blocks/LazyPartial.astro';
 
 		{deployment_banner &&
 			<div transition:persist="deployment-banner">
-				<LazyPartial url={translatePath('/partials/deployment_banner_component')} indicator={false} />
+				<LazyPartial
+					url={translatePath('/partials/deployment_banner_component')}
+					indicator={false}
+					class="[ deployment-banner-slot ]"
+				/>
 			</div>
 		}
 

@@ -1389,9 +1389,9 @@ export const ui = {
         'doctrines.cover_alt': 'A fleet of Cyclone Fleet Issue ships engaged in battle, with the local star looming in the background.',
 
         'deployment_banner.title': 'Alliance deployment',
-        'deployment_banner.deployed': 'Deployed · stage here',
+        'deployment_banner.deployed': 'Deployment staging',
         'deployment_banner.campaign': 'Campaign',
-        'deployment_banner.open_campaign': 'Open campaign',
+        'deployment_banner.view_campaign': 'View campaign',
         'deployment_banner.hide': 'Hide until the deployment changes',
         'doctrines.tabs_label': 'Doctrines by location',
         'doctrines.tab.home': 'Home',
