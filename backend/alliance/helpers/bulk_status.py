@@ -15,7 +15,11 @@ from operator import or_
 from django.contrib.auth.models import User
 from django.db.models import Q
 
-from alliance.helpers.status_change import change_community_status
+from alliance.helpers.status_change import (
+    ACTIONS,
+    change_community_status,
+    current_status,
+)
 from eveonline.helpers.characters.identity import (
     primary_characters_for_users,
 )
@@ -125,6 +129,20 @@ def bulk_change_status(
             )
             continue
         seen.add(user.pk)
+        target = ACTIONS[action]
+        if current_status(user) == target:
+            # Nothing to change. Going through anyway would rewrite the
+            # reason on the pilot's last history row.
+            rows.append(
+                BulkRow(
+                    entry,
+                    "skipped",
+                    user.pk,
+                    pilot,
+                    "Already " + target.replace("_", " "),
+                )
+            )
+            continue
         result = change_community_status(actor, user, action, reason)
         if result.code == 403:
             # Not the viewer's pilot: echo only what they sent.

@@ -194,6 +194,23 @@ class BulkStatusTestCase(TestCase):
         self.assertEqual(response.json()["updated"], 1)
         self.assertEqual(self._status(own), "active")
 
+    def test_already_on_leave_is_skipped_and_history_kept(self):
+        own = self._pilot("own", 4001, "Own Pilot", status="active")
+        self._post(self.ceo, action="leave", user_ids=[own.pk])
+        first = UserCommunityStatusHistory.objects.filter(user=own).first()
+
+        response = self._post(
+            self.ceo,
+            action="leave",
+            user_ids=[own.pk],
+            reason="A second, different reason",
+        )
+        row = response.json()["results"][0]
+        self.assertEqual(row["outcome"], "skipped")
+        self.assertEqual(row["detail"], "Already on leave")
+        first.refresh_from_db()
+        self.assertEqual(first.reason, "Earned it on the trial review")
+
     def test_refuses_bad_requests(self):
         trial = self._trial("trial", 4001, "Vosk Arran")
         cases = [
