@@ -1,0 +1,203 @@
+"""Chiefs edit their group's qualification requirements on the site (#3001)."""
+
+import json
+
+from django.contrib.auth.models import Group
+from django.test import Client, TestCase
+from eveuniverse.models import EveCategory, EveGroup, EveType
+
+from eveonline.models import EveLocation
+from tribes.models import Tribe, TribeGroup, TribeGroupRequirement
+from tribes.tests.test_chief_volunteers import (  # noqa: F401  # pylint: disable=unused-import
+    _auth,
+    _pilot,
+    setUpModule,
+)
+
+
+class RequirementEditTestCase(TestCase):
+    def setUp(self):
+        self.client = Client()
+        self.chief = _pilot("chief", 95001, "Tribe Chief")
+        self.pilot = _pilot("plain", 95002, "Plain Pilot")
+        self.tribe = Tribe.objects.create(
+            name="Capitals",
+            slug="capitals-req",
+            group=Group.objects.create(name="Capitals"),
+            chief=self.chief,
+        )
+        self.group = TribeGroup.objects.create(
+            tribe=self.tribe,
+            name="Dreads",
+            code="capitals-req.dreads",
+            group=Group.objects.create(name="Dreads"),
+        )
+        skills = EveGroup.objects.create(
+            id=257,
+            name="Spaceship Command",
+            published=True,
+            eve_category=EveCategory.objects.create(
+                id=16, name="Skill", published=True
+            ),
+        )
+        ships = EveGroup.objects.create(
+            id=485,
+            name="Dreadnought",
+            published=True,
+            eve_category=EveCategory.objects.create(
+                id=6, name="Ship", published=True
+            ),
+        )
+        self.skill = EveType.objects.create(
+            id=20525,
+            name="Minmatar Dreadnought",
+            eve_group=skills,
+            published=True,
+        )
+        self.ship = EveType.objects.create(
+            id=19722, name="Naglfar", eve_group=ships, published=True
+        )
+        self.staging = EveLocation.objects.create(
+            location_id=1022167642188,
+            location_name="Amamake - Staging",
+            solar_system_id=30002537,
+            solar_system_name="Amamake",
+            short_name="Amamake",
+            staging_active=True,
+        )
+        self.base = f"/api/tribes/groups/{self.group.pk}/requirements"
+
+    def _send(self, method, url, user, body=None):
+        return getattr(self.client, method)(
+            url,
+            data=json.dumps(body) if body is not None else None,
+            content_type="application/json",
+            **(_auth(user) if user else {}),
+        )
+
+    def _body(self, level=4, locations=()):
+        return {
+            "qualifying_skills": [
+                {"skill_type_id": self.skill.id, "minimum_level": level}
+            ],
+            "asset_types": [
+                {"type_id": self.ship.id, "location_ids": list(locations)}
+            ],
+        }
+
+    def test_chief_adds_a_requirement(self):
+        response = self._send(
+            "post",
+            self.base,
+            self.chief,
+            self._body(locations=[self.staging.pk]),
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        body = response.json()
+        self.assertEqual(len(body["requirements"]), 1)
+        requirement = body["requirements"][0]
+        self.assertEqual(
+            requirement["qualifying_skills"],
+            [
+                {
+                    "skill_type_id": self.skill.id,
+                    "skill_name": "Minmatar Dreadnought",
+                    "minimum_level": 4,
+                }
+            ],
+        )
+        self.assertEqual(
+            requirement["asset_types"][0]["location_ids"], [self.staging.pk]
+        )
+        self.assertEqual(
+            body["locations"],
+            [{"location_id": self.staging.pk, "name": "Amamake - Staging"}],
+        )
+
+    def test_chief_replaces_and_removes_a_requirement(self):
+        self._send("post", self.base, self.chief, self._body())
+        requirement = TribeGroupRequirement.objects.get(tribe_group=self.group)
+        url = f"{self.base}/{requirement.pk}"
+        body = self._send(
+            "put",
+            url,
+            self.chief,
+            {
+                "qualifying_skills": [
+                    {"skill_type_id": self.skill.id, "minimum_level": 5}
+                ]
+            },
+        ).json()
+        self.assertEqual(body["requirements"][0]["asset_types"], [])
+        self.assertEqual(
+            body["requirements"][0]["qualifying_skills"][0]["minimum_level"], 5
+        )
+        body = self._send("delete", url, self.chief).json()
+        self.assertEqual(body["requirements"], [])
+
+    def test_plain_pilots_are_refused_and_nothing_changes(self):
+        for method, url in (
+            ("get", self.base),
+            ("post", self.base),
+        ):
+            with self.subTest(method=method):
+                response = self._send(
+                    method,
+                    url,
+                    self.pilot,
+                    self._body() if method == "post" else None,
+                )
+                self.assertEqual(response.status_code, 403)
+        self.assertFalse(TribeGroupRequirement.objects.exists())
+
+    def test_anonymous_is_refused(self):
+        self.assertEqual(self._send("get", self.base, None).status_code, 401)
+
+    def test_bad_input_is_refused_with_a_reason(self):
+        cases = {
+            "empty": {},
+            "level": self._body(level=6),
+            "not a skill": {
+                "qualifying_skills": [
+                    {"skill_type_id": self.ship.id, "minimum_level": 1}
+                ]
+            },
+            "not a ship": {"asset_types": [{"type_id": self.skill.id}]},
+            "not staging": self._body(locations=[123]),
+            "twice": {
+                "qualifying_skills": [
+                    {"skill_type_id": self.skill.id, "minimum_level": 1},
+                    {"skill_type_id": self.skill.id, "minimum_level": 2},
+                ]
+            },
+        }
+        for name, body in cases.items():
+            with self.subTest(name):
+                response = self._send("post", self.base, self.chief, body)
+                self.assertEqual(response.status_code, 400)
+                self.assertTrue(response.json()["detail"])
+        self.assertFalse(TribeGroupRequirement.objects.exists())
+
+    def test_a_requirement_of_another_group_is_not_found(self):
+        other = TribeGroup.objects.create(
+            tribe=self.tribe,
+            name="Carriers",
+            code="capitals-req.carriers",
+            group=Group.objects.create(name="Carriers"),
+        )
+        foreign = TribeGroupRequirement.objects.create(tribe_group=other)
+        response = self._send(
+            "delete", f"{self.base}/{foreign.pk}", self.chief
+        )
+        self.assertEqual(response.status_code, 404)
+        self.assertTrue(
+            TribeGroupRequirement.objects.filter(pk=foreign.pk).exists()
+        )
+
+    def test_the_group_page_still_shows_the_requirements(self):
+        self._send("post", self.base, self.chief, self._body())
+        body = self.client.get(
+            f"/api/tribes/{self.tribe.pk}/groups/{self.group.pk}",
+            **_auth(self.pilot),
+        ).json()
+        self.assertEqual(len(body["requirements"]), 1)

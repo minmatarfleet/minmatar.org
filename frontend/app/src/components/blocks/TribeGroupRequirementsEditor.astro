@@ -1,0 +1,281 @@
+---
+/**
+ * A tribe group's qualification requirements, edited by its chiefs (#3001),
+ * on the group's Settings tab. Lists each requirement (a pilot meets the
+ * group's requirements by meeting any one); a requirement is every skill at
+ * its level and, if ships are listed, any one of them (optionally at a
+ * staging location). The editor is a plain htmx form: adding or removing a
+ * row posts it back (helpers/tribe_group_requirements.ts).
+ */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { TribeGroupRequirement, TribeGroupRequirements } from '@dtypes/api.minmatar.org'
+import type { RequirementDraft } from '@helpers/tribe_group_requirements'
+
+import Flexblock from '@components/compositions/Flexblock.astro'
+import FlexInline from '@components/compositions/FlexInline.astro'
+import SettingsGroup from '@components/blocks/SettingsGroup.astro'
+import SettingRow from '@components/blocks/SettingRow.astro'
+import Button from '@components/blocks/Button.astro'
+import Select from '@components/blocks/Select.astro'
+import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import TypeSearch from '@components/blocks/sde/TypeSearch.astro'
+
+interface Props {
+    data:               TribeGroupRequirements;
+    /** The partial, with tribe_id and group_id. */
+    partial_url:        string;
+    /** The requirement being edited (id null for a new one), with type names for its rows. */
+    editing?:           { id: number | null, draft: RequirementDraft, names: Record<number, string> } | null;
+    status?:            { kind: 'success' | 'error', message: string } | null;
+    [propName: string]: any;
+}
+
+const {
+    data,
+    partial_url,
+    editing = null,
+    status = null,
+    ...attributes
+} = Astro.props
+
+delete attributes.class
+
+const ROOT_ID = 'tribe-group-requirements'
+const SKILL_CATEGORY = 16
+const SHIP_CATEGORY = 6
+const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V']
+
+const url = (params: Record<string, string>) => {
+    const target = new URL(partial_url, 'http://x')
+    for (const [key, value] of Object.entries(params)) target.searchParams.set(key, value)
+    return `${target.pathname}${target.search}`
+}
+
+const location_names = new Map(data.locations.map((loc) => [loc.location_id, loc.name]))
+
+const describe = (requirement: TribeGroupRequirement) => {
+    const skills = requirement.qualifying_skills.map((s) => `${s.skill_name || s.skill_type_id} ${ROMAN[s.minimum_level] ?? s.minimum_level}`)
+    const ships = requirement.asset_types.map((a) => {
+        const where = a.location_ids.map((id) => location_names.get(id) ?? id).join(', ')
+        return where ? `${a.type_name || a.type_id} (${where})` : `${a.type_name || a.type_id}`
+    })
+    return { skills, ships }
+}
+
+const editing_key = editing ? (editing.id === null ? 'new' : String(editing.id)) : ''
+const selected = (type_id: number | null) => type_id && editing
+    ? { type_id, type_name: editing.names[type_id] ?? String(type_id) }
+    : null
+---
+
+<div id={ROOT_ID} class:list={['[ tribe-requirements ]', Astro.props.class]} {...attributes}>
+    <Flexblock gap="var(--space-m)">
+        <Flexblock gap="var(--space-3xs)">
+            <h2>{t('tribes.requirements_edit.title')}</h2>
+            <small>{t('tribes.requirements_edit.lead')}</small>
+        </Flexblock>
+
+        {status && (
+            <p class:list={['[ tribe-requirements__status ]', `tribe-requirements__status--${status.kind}`]} role={status.kind === 'error' ? 'alert' : 'status'}>
+                {status.message}
+            </p>
+        )}
+
+        {editing ? (
+            <form
+                class="[ tribe-requirements__form ]"
+                hx-post={url({ edit: editing_key })}
+                hx-target={`#${ROOT_ID}`}
+                hx-swap="outerHTML"
+            >
+                <input type="hidden" name="skill_rows" value={editing.draft.skills.length} />
+                <input type="hidden" name="ship_rows" value={editing.draft.ships.length} />
+                <Flexblock gap="var(--space-m)">
+                    <SettingsGroup title={t('tribes.requirements_edit.skills')}>
+                        {editing.draft.skills.length === 0 && <small>{t('tribes.requirements_edit.no_skills')}</small>}
+                        {editing.draft.skills.map((skill, i) => (
+                            <FlexInline gap="var(--space-s)" class="[ tribe-requirements__row tribe-requirements__line ]">
+                                <div class="[ tribe-requirements__type ]">
+                                    <TypeSearch
+                                        name={`skill_type_${i}`}
+                                        label={t('tribes.requirements_edit.skill')}
+                                        category_ids={[SKILL_CATEGORY]}
+                                        selected={selected(skill.type_id)}
+                                    />
+                                </div>
+                                <label class="[ visually-hidden ]" for={`skill-level-${i}`}>{t('tribes.requirements_edit.level')}</label>
+                                <Select id={`skill-level-${i}`} name={`skill_level_${i}`} width="auto" size="sm">
+                                    {[1, 2, 3, 4, 5].map((level) => (
+                                        <option value={level} selected={level === skill.level}>{ROMAN[level]}</option>
+                                    ))}
+                                </Select>
+                                <Button type="submit" name="op" value={`remove_skill:${i}`} size="sm" color="transparent" narrow={true}>
+                                    {t('tribes.requirements_edit.remove_row')}
+                                </Button>
+                            </FlexInline>
+                        ))}
+                        <FlexInline>
+                            <Button type="submit" name="op" value="add_skill" size="sm" color="transparent">
+                                {t('tribes.requirements_edit.add_skill')}
+                            </Button>
+                        </FlexInline>
+                    </SettingsGroup>
+
+                    <SettingsGroup title={t('tribes.requirements_edit.ships')}>
+                        <small>{t('tribes.requirements_edit.ships_hint')}</small>
+                        {editing.draft.ships.map((ship, i) => (
+                            <Flexblock gap="var(--space-2xs)" class="[ tribe-requirements__row ]">
+                                <FlexInline gap="var(--space-s)" class="[ tribe-requirements__line ]">
+                                    <div class="[ tribe-requirements__type ]">
+                                        <TypeSearch
+                                            name={`ship_type_${i}`}
+                                            label={t('tribes.requirements_edit.ship')}
+                                            category_ids={[SHIP_CATEGORY]}
+                                            selected={selected(ship.type_id)}
+                                        />
+                                    </div>
+                                    <Button type="submit" name="op" value={`remove_ship:${i}`} size="sm" color="transparent" narrow={true}>
+                                        {t('tribes.requirements_edit.remove_row')}
+                                    </Button>
+                                </FlexInline>
+                                {data.locations.length > 0 && (
+                                    <fieldset class="[ tribe-requirements__locations ]">
+                                        <legend>{t('tribes.requirements_edit.locations')}</legend>
+                                        <FlexInline gap="var(--space-2xs) var(--space-s)">
+                                            {data.locations.map((loc) => (
+                                                <RadioCheckInput
+                                                    type="checkbox"
+                                                    name={`ship_loc_${i}`}
+                                                    value={loc.location_id}
+                                                    checked={ship.location_ids.includes(loc.location_id)}
+                                                    label={loc.name}
+                                                />
+                                            ))}
+                                        </FlexInline>
+                                    </fieldset>
+                                )}
+                            </Flexblock>
+                        ))}
+                        <FlexInline>
+                            <Button type="submit" name="op" value="add_ship" size="sm" color="transparent">
+                                {t('tribes.requirements_edit.add_ship')}
+                            </Button>
+                        </FlexInline>
+                    </SettingsGroup>
+
+                    <FlexInline gap="var(--space-s)">
+                        <Button type="submit" name="op" value="save" size="sm" color="green">
+                            {t('tribes.requirements_edit.save')}
+                        </Button>
+                        <Button
+                            type="button"
+                            size="sm"
+                            color="transparent"
+                            hx-get={url({})}
+                            hx-target={`#${ROOT_ID}`}
+                            hx-swap="outerHTML"
+                        >
+                            {t('tribes.requirements_edit.cancel')}
+                        </Button>
+                    </FlexInline>
+                </Flexblock>
+            </form>
+        ) : (
+            <Flexblock gap="var(--space-s)">
+                {data.requirements.length === 0 ? (
+                    <EmptyState title={t('tribes.requirements_edit.empty')} />
+                ) : (
+                    <SettingsGroup title={t('tribes.requirements_edit.list')}>
+                        {data.requirements.map((requirement, index) => {
+                            const { skills, ships } = describe(requirement)
+                            return (
+                                <SettingRow
+                                    title={t('tribes.requirements_edit.option').replace('~N', String(index + 1))}
+                                    description={[
+                                        skills.length ? `${t('tribes.requirements_edit.skills')}: ${skills.join(', ')}` : '',
+                                        ships.length ? `${t('tribes.requirements_edit.ships_any')}: ${ships.join(', ')}` : '',
+                                    ].filter(Boolean).join(' · ')}
+                                >
+                                    <Button
+                                        size="sm"
+                                        color="transparent"
+                                        narrow={true}
+                                        hx-get={url({ edit: String(requirement.id) })}
+                                        hx-target={`#${ROOT_ID}`}
+                                        hx-swap="outerHTML"
+                                    >
+                                        {t('tribes.requirements_edit.edit')}
+                                    </Button>
+                                    <Button
+                                        size="sm"
+                                        color="transparent"
+                                        narrow={true}
+                                        type="button"
+                                        data-confirm-title={t('tribes.requirements_edit.remove_title').replace('~N', String(index + 1))}
+                                        data-confirm-content={t('tribes.requirements_edit.remove_confirm')}
+                                        data-post-url={url({ op: 'delete', requirement: String(requirement.id) })}
+                                        x-on:click.prevent={`show_confirm_dialog({
+                                            title: $el.dataset.confirmTitle,
+                                            content: $el.dataset.confirmContent,
+                                            hx: { method: 'post', url: $el.dataset.postUrl, target: '#${ROOT_ID}', swap: 'outerHTML' },
+                                        })`}
+                                    >
+                                        {t('tribes.requirements_edit.remove')}
+                                    </Button>
+                                </SettingRow>
+                            )
+                        })}
+                    </SettingsGroup>
+                )}
+                <FlexInline>
+                    <Button
+                        size="sm"
+                        hx-get={url({ edit: 'new' })}
+                        hx-target={`#${ROOT_ID}`}
+                        hx-swap="outerHTML"
+                    >
+                        {t('tribes.requirements_edit.add')}
+                    </Button>
+                </FlexInline>
+            </Flexblock>
+        )}
+    </Flexblock>
+</div>
+
+<style lang="scss">
+    .tribe-requirements__status--success {
+        color: var(--green);
+    }
+
+    .tribe-requirements__status--error {
+        color: var(--fleet-red);
+    }
+
+    .tribe-requirements__type {
+        flex: 1 1 calc(var(--space-3xl) * 4);
+    }
+
+    .tribe-requirements__line {
+        align-items: flex-end;
+    }
+
+    .tribe-requirements__row {
+        border-block-end: 1px solid var(--hairline);
+        padding-block: var(--space-2xs);
+    }
+
+    .tribe-requirements__locations {
+        border: 0;
+        margin: 0;
+        padding: 0;
+
+        legend {
+            color: var(--faded);
+            font-size: var(--step--1);
+            margin-block-end: var(--space-3xs);
+        }
+    }
+</style>

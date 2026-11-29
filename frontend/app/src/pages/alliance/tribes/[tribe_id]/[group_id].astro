@@ -294,6 +294,7 @@ import PageBreadcrumbs from '@components/page/PageBreadcrumbs.astro'
 import PageLanding from '@components/page/PageLanding.astro'
 import PageTitle from '@components/page/PageTitle.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
+import LazyPartial from '@components/blocks/LazyPartial.astro'
 import FlexInline from '@components/compositions/FlexInline.astro'
 import Wrapper from '@components/compositions/Wrapper.astro'
 
@@ -644,6 +645,14 @@ import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
                                 <SectionTabPanel id="chiefs" id_prefix="tribe-group" is_default={default_tribe_tab === 'chiefs'}>
                                     <Flexblock gap="var(--space-l)">
                                         <TribeGroupChiefSettings group={tribe_group} />
+                                        {tribe_group.can_manage &&
+                                            <LazyPartial
+                                                url={translatePath(`/partials/tribe_group_requirements_component/?tribe_id=${tribe_id}&group_id=${group_id}`)}
+                                                trigger="reveal"
+                                            >
+                                                <small>{t('loading')}</small>
+                                            </LazyPartial>
+                                        }
                                         {show_publishing_settings && publishing &&
                                             <TribeGroupDiscordSettings
                                                 settings={publishing}

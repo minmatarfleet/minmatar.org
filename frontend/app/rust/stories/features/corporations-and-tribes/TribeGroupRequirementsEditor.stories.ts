@@ -1,0 +1,90 @@
+import { expect, within } from 'storybook/test'
+import TribeGroupRequirementsEditor from '@components/blocks/TribeGroupRequirementsEditor.astro'
+import {
+    tribe_group_requirements,
+    tribe_group_requirements_empty,
+} from '../../../fixtures/features/corporations-and-tribes'
+
+const PARTIAL = '/partials/tribe_group_requirements_component/?tribe_id=3&group_id=7'
+
+export default {
+    title: 'Features/Corporations and tribes/TribeGroupRequirementsEditor',
+    component: TribeGroupRequirementsEditor,
+    parameters: {
+        docs: {
+            description: {
+                component: [
+                    'A tribe group\'s qualification requirements on its Settings tab, for its chiefs (#3001). A pilot qualifies by meeting any one requirement; inside one, every skill at its level and any one of its ships (optionally at a staging location).',
+                    'The editor is a plain htmx form: adding or removing a row posts it back and the partial `tribe_group_requirements_component` renders it again (`helpers/tribe_group_requirements.ts`). Removing a requirement asks first and names the consequence.',
+                ].join('\n\n'),
+            },
+        },
+    },
+    argTypes: {
+        data: { control: 'object', description: 'GET /api/tribes/groups/{id}/requirements.' },
+        partial_url: { control: 'text' },
+        editing: { control: 'object', description: 'The requirement being edited, with type names for its rows; null shows the list.' },
+        status: { control: 'object' },
+    },
+    args: { data: tribe_group_requirements, partial_url: PARTIAL },
+}
+
+export const List = {
+    play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+        const canvas = within(canvasElement)
+        await expect(canvas.getByText('Option 1')).toBeVisible()
+        await expect(canvas.getByText(/Minmatar Dreadnought IV, Capital Ships III/)).toBeVisible()
+        await expect(canvas.getByText(/Naglfar \(Amamake - Staging\)/)).toBeVisible()
+        await expect(canvas.getByText(/Owns any of: Naglfar Fleet Issue$/)).toBeVisible()
+        const remove = canvas.getAllByRole('button', { name: 'Remove' })[0]
+        await expect(remove).toHaveAttribute('data-confirm-title', 'Remove option 1?')
+        await expect(remove.getAttribute('data-post-url')).toContain('op=delete')
+        await expect(remove.getAttribute('data-post-url')).toContain('requirement=11')
+        await expect(canvas.getByRole('button', { name: 'Add requirement' })).toBeVisible()
+    },
+}
+
+export const Empty = {
+    args: { data: tribe_group_requirements_empty },
+    play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+        const canvas = within(canvasElement)
+        await expect(canvas.getByText('No requirements: any eligible pilot can apply')).toBeVisible()
+        await expect(canvas.queryByText('Option 1')).toBeNull()
+    },
+}
+
+export const Editing = {
+    args: {
+        editing: {
+            id: 11,
+            draft: {
+                skills: [{ type_id: 20525, level: 4 }],
+                ships: [{ type_id: 19722, location_ids: [1022167642188] }],
+            },
+            names: { 20525: 'Minmatar Dreadnought', 19722: 'Naglfar' },
+        },
+    },
+    play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+        const canvas = within(canvasElement)
+        await expect(canvas.getByRole('button', { name: 'Save requirement' })).toHaveAttribute('value', 'save')
+        await expect(canvas.getByRole('button', { name: 'Add skill' })).toHaveAttribute('value', 'add_skill')
+        await expect(canvas.getAllByRole('button', { name: 'Remove' })[0]).toHaveAttribute('value', 'remove_skill:0')
+        await expect(canvasElement.querySelector('input[name="skill_type_0"]')).toHaveValue('20525')
+        await expect(canvasElement.querySelector('select[name="skill_level_0"] option[selected]')).toHaveTextContent('IV')
+        await expect(canvas.getByRole('checkbox', { name: 'Amamake - Staging' })).toBeChecked()
+        await expect(canvas.getByRole('checkbox', { name: 'Huola - Forward' })).not.toBeChecked()
+        await expect(canvasElement.querySelector('input[name="skill_rows"]')).toHaveValue('1')
+    },
+}
+
+export const SaveRefused = {
+    name: 'A save the API refused',
+    args: {
+        editing: { id: null, draft: { skills: [{ type_id: null, level: 5 }], ships: [] }, names: {} },
+        status: { kind: 'error', message: 'Add at least one skill or ship.' },
+    },
+    play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+        const canvas = within(canvasElement)
+        await expect(canvas.getByRole('alert')).toHaveTextContent('Add at least one skill or ship.')
+    },
+}
