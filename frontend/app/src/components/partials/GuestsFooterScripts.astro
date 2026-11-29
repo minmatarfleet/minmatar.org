@@ -44,7 +44,7 @@
             // `load` never fires. Process it only while it has not loaded:
             // once loaded its attributes changed, and processing it again would
             // fetch it a second time.
-            document.querySelectorAll('.deployment-banner-slot[aria-busy="true"]')
+            document.querySelectorAll('.deployment-banner-slot[aria-busy="true"]:not(.htmx-request)')
                 .forEach((slot) => htmx.process(slot))
             if (typeof Alpine !== 'undefined')
                 Alpine.initTree(document.body)
