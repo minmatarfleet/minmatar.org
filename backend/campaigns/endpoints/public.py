@@ -216,9 +216,10 @@ def get_campaign(request, slug: str):
             return denied
         return serializers.redacted_detail(campaign, user)
     if viewer != disclosure.COORDINATOR:
-        denied = _may_read(request, campaign)
-        if denied:
-            return denied
+        if _may_read(request, campaign):
+            # Anyone may open a disclosed campaign; without the feature
+            # they get its name and dates, not the alliance's plans.
+            return serializers.public_detail(campaign, user)
 
     enlistment = (
         campaign.enlistments.filter(user=user, status="active").first()

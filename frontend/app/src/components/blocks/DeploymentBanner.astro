@@ -1,0 +1,328 @@
+---
+/**
+ * The alliance deployment bar fixed to the foot of every page: where the
+ * alliance is deployed and the campaign it serves, with Open campaign.
+ *
+ * A campaign's stations come only to alliance members and the campaign's
+ * own members (the API leaves `locations` empty for everyone else), so the
+ * public sees the campaign and its button. Deployments that serve no
+ * campaign show as stations alone. Renders nothing when there is nothing to
+ * show. Hide keeps it closed in this browser until the deployment changes.
+ */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { Stagings, StagingLocation } from '@dtypes/api.minmatar.org'
+import { get_type_render } from '@helpers/eve_image'
+
+interface Props {
+    stagings:   Stagings;
+    [propName: string]: any;
+}
+
+const { stagings, ...attributes } = Astro.props
+delete attributes.class
+
+type Segment = { location: StagingLocation | null, campaign: { slug: string, name: string } | null }
+
+const in_campaign = new Set(stagings.campaigns.flatMap((campaign) => campaign.locations.map((location) => location.location_id)))
+const segments: Segment[] = [
+    ...stagings.campaigns.map((campaign) => ({
+        location: campaign.locations[0] ?? null,
+        campaign: { slug: campaign.slug, name: campaign.name },
+    })),
+    ...stagings.deployments
+        .filter((location) => !in_campaign.has(location.location_id))
+        .map((location) => ({ location, campaign: null })),
+]
+
+/** Changes whenever a deployment or its campaign does, so Hide lasts until then. */
+const signature = segments
+    .map((segment) => `${segment.campaign?.slug ?? ''}:${segment.location?.location_id ?? ''}`)
+    .join('|')
+
+import Button from '@components/blocks/Button.astro'
+import Picture from '@components/blocks/Picture.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+---
+
+{segments.length > 0 &&
+    <div
+        {...attributes}
+        class:list={['[ deployment-banner ]', Astro.props.class]}
+        x-data={`{
+            open: true,
+            init() {
+                try { this.open = localStorage.getItem('deployment_banner_hidden') !== ${JSON.stringify(signature)} } catch (e) {}
+            },
+            hide() {
+                this.open = false
+                try { localStorage.setItem('deployment_banner_hidden', ${JSON.stringify(signature)}) } catch (e) {}
+            },
+        }`}
+        x-show="open"
+    >
+        <div class="[ deployment-banner__spacer ]" aria-hidden="true"></div>
+        <aside class="[ deployment-banner__dock ]" aria-label={t('deployment_banner.title')}>
+            <p class="[ deployment-banner__label ]">
+                <span class="[ deployment-banner__dot ]" aria-hidden="true"></span>
+                {t('deployment_banner.title')}
+            </p>
+            <ul class="[ deployment-banner__segments ]" role="list">
+                {segments.map((segment) =>
+                    <li class="[ deployment-banner__segment ]">
+                        {segment.location &&
+                            <a
+                                class="[ deployment-banner__location ]"
+                                href={translatePath(`/structures/${segment.location.location_id}/`)}
+                                title={segment.location.name}
+                            >
+                                {segment.location.type_id &&
+                                    <Picture
+                                        src={get_type_render(segment.location.type_id, 64)}
+                                        alt=""
+                                        size={64}
+                                        class="[ deployment-banner__render ]"
+                                    />
+                                }
+                                <span class="[ deployment-banner__text ]">
+                                    <small>{t('deployment_banner.deployed')}</small>
+                                    <b>{segment.location.short_name}</b>
+                                </span>
+                            </a>
+                        }
+                        {segment.campaign &&
+                            <div class="[ deployment-banner__campaign ]">
+                                <span class="[ deployment-banner__text ]">
+                                    <small>{t('deployment_banner.campaign')}</small>
+                                    <b>{segment.campaign.name}</b>
+                                </span>
+                                <Button
+                                    href={translatePath(`/campaigns/${segment.campaign.slug}/`)}
+                                    size="sm"
+                                    narrow={true}
+                                    class="[ deployment-banner__open ]"
+                                >
+                                    {t('deployment_banner.open_campaign')}
+                                </Button>
+                            </div>
+                        }
+                    </li>
+                )}
+            </ul>
+            <StylessButton
+                type="button"
+                class="[ deployment-banner__hide ]"
+                aria-label={t('deployment_banner.hide')}
+                x-on:click="hide()"
+            >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+            </StylessButton>
+        </aside>
+    </div>
+}
+
+<style lang="scss">
+    /* Holds the bar's height at the foot of the page so the fixed bar never covers the last row. */
+    .deployment-banner__spacer {
+        block-size: calc(64px + 2 * var(--space-2xs));
+    }
+
+    .deployment-banner__dock {
+        position: fixed;
+        inset-inline: 0;
+        inset-block-end: 0;
+        z-index: var(--sticky-z-index);
+        display: flex;
+        align-items: stretch;
+        min-block-size: calc(64px + 2 * var(--space-2xs));
+        background-color: color-mix(in srgb, var(--background) var(--tint-dense), transparent);
+        border-block-start: 1px solid color-mix(in srgb, var(--fleet-yellow) var(--tint-strong), transparent);
+        backdrop-filter: blur(12px);
+    }
+
+    @media screen and (min-width: 891px) {
+        .deployment-banner__dock {
+            inset-inline-start: var(--neocom-width);
+        }
+    }
+
+    .deployment-banner__label {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2xs);
+        margin: 0;
+        padding-inline: var(--space-m);
+        max-inline-size: 10ch;
+        font-family: var(--heading-font);
+        font-size: var(--step-0);
+        line-height: 1.05;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--highlight);
+        background-color: var(--fleet-red);
+        box-sizing: content-box;
+    }
+
+    .deployment-banner__dot {
+        flex-shrink: 0;
+        inline-size: 0.5em;
+        block-size: 0.5em;
+        border-radius: 50%;
+        background-color: var(--highlight);
+        box-shadow: 0 0 0 var(--space-3xs) color-mix(in srgb, var(--highlight) var(--tint-medium), transparent);
+    }
+
+    .deployment-banner__segments {
+        display: flex;
+        flex-wrap: wrap;
+        flex-grow: 1;
+        min-inline-size: 0;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .deployment-banner__segment {
+        display: flex;
+        align-items: center;
+        flex-grow: 1;
+        min-inline-size: 0;
+    }
+
+    .deployment-banner__location,
+    .deployment-banner__campaign {
+        display: flex;
+        align-items: center;
+        gap: var(--space-s);
+        padding: var(--space-2xs) var(--space-m);
+        min-inline-size: 0;
+    }
+
+    .deployment-banner__location {
+        flex-grow: 1;
+        color: var(--highlight);
+        text-decoration: none;
+
+        @media (hover: hover) {
+            &:hover b {
+                color: var(--fleet-yellow);
+            }
+        }
+    }
+
+    .deployment-banner__campaign {
+        border-inline-start: 1px solid var(--border-color);
+    }
+
+    :global(.deployment-banner__render) {
+        flex-shrink: 0;
+        inline-size: 48px;
+        block-size: 48px;
+        overflow: hidden;
+        border: 1px solid color-mix(in srgb, var(--fleet-yellow) var(--tint-strong), transparent);
+    }
+
+    :global(.deployment-banner__render img) {
+        inline-size: 100%;
+        block-size: 100%;
+        object-fit: cover;
+    }
+
+    :global(.deployment-banner__open) {
+        flex-shrink: 0;
+        white-space: nowrap;
+    }
+
+    .deployment-banner__text {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3xs);
+        min-inline-size: 0;
+
+        small {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            font-family: var(--heading-font);
+            font-size: var(--step--2);
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--fleet-yellow);
+        }
+
+        b {
+            font-size: var(--step--1);
+            color: var(--highlight);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+    }
+
+    .deployment-banner__campaign .deployment-banner__text small {
+        color: var(--faded);
+    }
+
+    :global(.deployment-banner__hide) {
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        inline-size: 48px;
+        padding: 0;
+        color: var(--faded);
+        background: none;
+        border: 0;
+        border-inline-start: 1px solid var(--border-color);
+        cursor: pointer;
+
+        @media (hover: hover) {
+            &:hover {
+                color: var(--highlight);
+            }
+        }
+    }
+
+    /* Phones: one line above the bottom action bar; the label folds into its dot. */
+    @media (max-width: 48rem) {
+        .deployment-banner__dock {
+            inset-block-end: var(--subheader-bar-height, 0px);
+        }
+
+        .deployment-banner__label {
+            padding-inline: var(--space-xs);
+            font-size: 0;
+        }
+
+        .deployment-banner__dot {
+            inline-size: var(--space-2xs);
+            block-size: var(--space-2xs);
+        }
+
+        .deployment-banner__segment {
+            flex-wrap: nowrap;
+        }
+
+        .deployment-banner__location {
+            padding-inline: var(--space-xs);
+        }
+
+        .deployment-banner__campaign {
+            flex-grow: 1;
+            justify-content: space-between;
+            padding-inline: var(--space-xs);
+            border-inline-start: 0;
+        }
+
+        /* Next to a station the button says enough; the campaign name goes. */
+        .deployment-banner__location + .deployment-banner__campaign {
+            flex-grow: 0;
+            padding-inline-start: 0;
+
+            .deployment-banner__text {
+                display: none;
+            }
+        }
+    }
+</style>

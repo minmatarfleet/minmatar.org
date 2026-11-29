@@ -77,3 +77,101 @@ class StagingsEndpointTestCase(TestCase):
             URL, HTTP_AUTHORIZATION=f"Bearer {self.token}"
         ).json()
         self.assertEqual(len(member["deployments"]), 1)
+
+
+class CampaignDeploymentTestCase(TestCase):
+    """A deployment linked to a campaign: the campaign shows to everyone,
+    the station only to alliance members and the campaign's members."""
+
+    def setUp(self):
+        super().setUp()
+        cache.clear()
+        clear_feature_cache()
+        self.client = Client()
+        # pylint: disable=import-outside-toplevel
+        from campaigns.tests.helpers import make_campaign
+
+        self.campaign = make_campaign()
+        self.forward = make_location(
+            2,
+            "Forward Station",
+            "Forward",
+            deployment_active=True,
+            deployment_campaign=self.campaign,
+        )
+
+    def _get(self, token=None):
+        cache.clear()
+        headers = {"HTTP_AUTHORIZATION": f"Bearer {token}"} if token else {}
+        return self.client.get(URL, **headers).json()
+
+    def test_signed_out_sees_campaign_without_station(self):
+        body = self._get()
+        self.assertEqual(body["deployments"], [])
+        self.assertEqual(len(body["campaigns"]), 1)
+        self.assertEqual(body["campaigns"][0]["slug"], "test-push")
+        self.assertEqual(body["campaigns"][0]["name"], "Test Push")
+        self.assertEqual(body["campaigns"][0]["locations"], [])
+
+    def test_signed_in_outsider_sees_campaign_without_station(self):
+        body = self._get(self.token)
+        self.assertEqual(body["deployments"], [])
+        self.assertEqual(body["campaigns"][0]["locations"], [])
+
+    def test_alliance_member_sees_station(self):
+        self.user.user_permissions.add(
+            Permission.objects.get(
+                codename="view_evestructure",
+                content_type__app_label="structures",
+            )
+        )
+        clear_feature_cache()
+        body = self._get(self.token)
+        self.assertEqual(
+            [row["short_name"] for row in body["deployments"]], ["Forward"]
+        )
+        self.assertEqual(
+            [row["location_id"] for row in body["campaigns"][0]["locations"]],
+            [2],
+        )
+
+    def test_enlisted_outsider_sees_station(self):
+        # pylint: disable=import-outside-toplevel
+        from campaigns.models import CampaignEnlistment
+
+        CampaignEnlistment.objects.create(
+            campaign=self.campaign, user=self.user, status="active"
+        )
+        body = self._get(self.token)
+        self.assertEqual(
+            [row["short_name"] for row in body["campaigns"][0]["locations"]],
+            ["Forward"],
+        )
+
+    def test_finished_campaign_is_not_listed(self):
+        # pylint: disable=import-outside-toplevel
+        from campaigns.models import CampaignStatus
+
+        self.campaign.status = CampaignStatus.COMPLETED
+        self.campaign.save()
+        body = self._get()
+        self.assertEqual(body["campaigns"], [])
+        self.assertEqual(body["deployments"], [])
+
+    def test_undisclosed_campaign_is_not_listed(self):
+        self.campaign.undisclosed = True
+        self.campaign.save()
+        self.assertEqual(self._get()["campaigns"], [])
+
+    def test_station_type_from_location(self):
+        self.forward.type_id = 35834
+        self.forward.save()
+        self.user.user_permissions.add(
+            Permission.objects.get(
+                codename="view_evestructure",
+                content_type__app_label="structures",
+            )
+        )
+        clear_feature_cache()
+        body = self._get(self.token)
+        self.assertEqual(body["deployments"][0]["type_id"], 35834)

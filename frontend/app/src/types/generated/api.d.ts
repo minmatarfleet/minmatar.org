@@ -9283,7 +9283,7 @@ export interface paths {
         };
         /**
          * Get Stagings
-         * @description The home staging and the deployment locations this user may see.
+         * @description The home staging, the deployment locations this user may see, and the live campaigns the deployments serve. A deployment linked to a campaign shows only to alliance members and the campaign's members; everyone else gets the campaign without its locations.
          */
         get: operations["structures_endpoints_get_stagings_get_stagings"];
         put?: never;
@@ -17743,6 +17743,18 @@ export interface components {
             /** Survey Sent At */
             survey_sent_at: string | null;
         };
+        /** DeploymentCampaign */
+        DeploymentCampaign: {
+            /**
+             * Locations
+             * @default []
+             */
+            locations?: components["schemas"]["StagingLocation"][];
+            /** Name */
+            name: string;
+            /** Slug */
+            slug: string;
+        };
         /** DesktopSettingsPatchSchema */
         DesktopSettingsPatchSchema: {
             /** Values */
@@ -24329,6 +24341,15 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** LocationCampaign */
+        LocationCampaign: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Slug */
+            slug: string;
+        };
         /** LocationCard */
         LocationCard: {
             /** Audience */
@@ -24452,6 +24473,7 @@ export interface components {
             changes: components["schemas"]["LocationChangeEntry"][];
             /** Deployment */
             deployment: boolean;
+            deployment_campaign?: components["schemas"]["LocationCampaign"] | null;
             /** Description */
             description: string;
             /**
@@ -24750,12 +24772,19 @@ export interface components {
             /** Audience Tribe Group Ids */
             audience_tribe_group_ids?: number[] | null;
             /**
+             * Clear Deployment Campaign
+             * @default false
+             */
+            clear_deployment_campaign?: boolean;
+            /**
              * Clear Reinforce Hour
              * @default false
              */
             clear_reinforce_hour?: boolean;
             /** Deployment Active */
             deployment_active?: boolean | null;
+            /** Deployment Campaign Id */
+            deployment_campaign_id?: number | null;
             /** Description */
             description?: string | null;
             /** Dock Access Names */
@@ -32274,9 +32303,16 @@ export interface components {
             short_name: string;
             /** Solar System Name */
             solar_system_name: string;
+            /** Type Id */
+            type_id?: number | null;
         };
         /** Stagings */
         Stagings: {
+            /**
+             * Campaigns
+             * @default []
+             */
+            campaigns?: components["schemas"]["DeploymentCampaign"][];
             /**
              * Deployments
              * @default []
