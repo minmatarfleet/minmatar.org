@@ -47,17 +47,15 @@ const posts: PostListUI[] = posts_result.status === 'fulfilled' ? dedupe_posts(p
 
 // The public post page (/posts/<id> is the editor). Cards open the post in
 // the page's ContentViewer; the link stays for new tabs and no-JS.
-// The hero's one button cycles through what a visitor can do here, every
-// HERO_CTA_SECONDS, and holds still while hovered or focused.
-const HERO_CTA_SECONDS = 4
-// Each destination has its own colour, so the change reads at a glance.
-const HERO_CTAS = [
-    { label: t('landing_new.cta.corporation'), href: translatePath('/alliance/corporations/'), color: 'fleet-red' },
-    { label: t('landing_new.cta.values'), href: translatePath('/alliance/values/'), color: 'militia-purple' },
-    { label: t('landing_new.cta.discord'), href: 'https://discord.gg/minmatar', external: true, color: 'discord-blurple' },
-    { label: t('landing_new.cta.market'), href: translatePath('/amamake-market/'), color: 'green' },
-    { label: t('landing_new.cta.structures'), href: translatePath('/structures/'), color: 'alliance-blue' },
-    { label: t('landing_new.cta.learn'), href: translatePath('/learning/'), color: 'tech-ii' },
+// The hero's one primary action, which never moves (#3225), and the other
+// things a visitor can do here as quiet links beside it.
+const HERO_PRIMARY = { label: t('landing_new.cta.corporation'), href: translatePath('/alliance/corporations/') }
+const HERO_LINKS = [
+    { label: t('landing_new.cta.values'), href: translatePath('/alliance/values/') },
+    { label: t('landing_new.cta.discord'), href: 'https://discord.gg/minmatar', external: true },
+    { label: t('landing_new.cta.market'), href: translatePath('/amamake-market/') },
+    { label: t('landing_new.cta.structures'), href: translatePath('/structures/') },
+    { label: t('landing_new.cta.learn'), href: translatePath('/learning/') },
 ]
 
 const post_href = (post: PostListUI) => translatePath(post_page_path(post))
@@ -149,6 +147,7 @@ const PUBLICATIONS = [
 
 import Viewport from '@layouts/Viewport.astro'
 import FlexInline from '@components/compositions/FlexInline.astro'
+import Flexblock from '@components/compositions/Flexblock.astro'
 import Wrapper from '@components/compositions/Wrapper.astro'
 
 import Button from '@components/blocks/Button.astro'
@@ -187,34 +186,20 @@ import LandingReel from '@components/blocks/landing/LandingReel.astro'
                         <p class="landing-eyebrow">{t('landing_new.eyebrow')}</p>
                         <h1>{t('landing_new.title_1')}<br />{t('landing_new.title_2')}</h1>
                         <p class="landing-hero__lead">{t('landing_new.lead')}</p>
-                        <div
-                            class="[ landing-actions landing-cta ]"
-                            x-data={`{
-                                ...landing_rotator(${HERO_CTAS.length}, ${HERO_CTA_SECONDS * 1000}),
-                                items: ${JSON.stringify(HERO_CTAS)},
-                                get item() { return this.items[this.index] },
-                            }`}
-                            x-on:mouseenter="pause(true)"
-                            x-on:mouseleave="pause(false)"
-                            x-on:focusin="pause(true)"
-                            x-on:focusout="pause(false)"
-                        >
-                            <Button
-                                href={HERO_CTAS[0].href}
-                                class="[ landing-cta__button ]"
-                                x-bind:href="item.href"
-                                x-bind:target="item.external ? '_blank' : null"
-                                x-bind:rel="item.external ? 'noopener noreferrer' : null"
-                                x-bind:style="`--button_background_color: var(--${item.color}); --inner_button_color: var(--highlight)`"
-                            >
-                                <span
-                                    class="[ landing-cta__label ]"
-                                    x-text="item.label"
-                                    x-effect="index; if (!still && $el.isConnected) $el.animate([{ opacity: 0, transform: 'translateY(0.25em)' }, { opacity: 1, transform: 'none' }], 250)"
-                                >{HERO_CTAS[0].label}</span>
+                        <Flexblock gap="var(--space-s)" class="[ landing-actions landing-cta ]">
+                            <Button href={HERO_PRIMARY.href} color="fleet-red" class="[ landing-cta__button ]">
+                                {HERO_PRIMARY.label}
                             </Button>
-                            <span class="[ landing-cta__bar ]" aria-hidden="true" x-show="!still"><span x-ref="bar"></span></span>
-                        </div>
+                            <FlexInline gap="var(--space-2xs) var(--space-s)" class="[ landing-cta__links ]">
+                                {HERO_LINKS.map((link) => (
+                                    <a
+                                        href={link.href}
+                                        target={link.external ? '_blank' : undefined}
+                                        rel={link.external ? 'noopener noreferrer' : undefined}
+                                    >{link.label}</a>
+                                ))}
+                            </FlexInline>
+                        </Flexblock>
                     </div>
     
                     <ContentFeature
@@ -363,22 +348,8 @@ import LandingReel from '@components/blocks/landing/LandingReel.astro'
         margin-top: var(--space-l);
     }
 
-    // The label fades in (x-effect) each time the button changes; the button
-    // keeps one width (the longest label's) so nothing around it moves.
-    .landing-cta__label {
-        display: inline-block;
-    }
-
-    .landing-cta {
-        display: flex;
-        flex-direction: column;
-        align-items: flex-start;
-        gap: var(--space-3xs);
-    }
-
-    // The colour eases from one destination to the next.
     .landing-cta :global(.landing-cta__button) {
-        transition: var(--slow-transition);
+        align-self: flex-start;
         min-inline-size: min(100%, calc(var(--space-3xl) * 3));
 
         @media (max-width: 48rem) {
@@ -386,23 +357,15 @@ import LandingReel from '@components/blocks/landing/LandingReel.astro'
         }
     }
 
-    // Fills while the current destination shows, then the next takes over.
-    .landing-cta__bar {
-        display: block;
-        inline-size: min(100%, calc(var(--space-3xl) * 3));
-        block-size: 2px;
-        background: var(--border-color-hover);
+    .landing-cta__links a {
+        color: var(--faded);
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+        transition: color var(--fast-transition);
 
-        @media (max-width: 48rem) {
-            inline-size: 100%;
-        }
-
-        span {
-            display: block;
-            block-size: 100%;
-            background: var(--highlight);
-            transform: scaleX(0);
-            transform-origin: left;
+        &:hover,
+        &:focus-visible {
+            color: var(--highlight);
         }
     }
 
