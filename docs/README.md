@@ -78,6 +78,7 @@ Other entry points: the [root README](../README.md) (local setup, quickstart), [
 | [operations/backups.md](operations/backups.md) | current | Database backups and point-in-time recovery: what is protected, how it works, monitoring, limits, who holds the keys |
 | [operations/restore-runbook.md](operations/restore-runbook.md) | current | Step-by-step restore to an isolated instance, the dropped-table variant, Plane Postgres, validation checklist |
 | [operations/restore-drill.md](operations/restore-drill.md) | current | The monthly restore drill checklist |
+| [creators/official-accounts.md](creators/official-accounts.md) | current | Linking the alliance's own YouTube, Twitch and Reddit accounts (superusers, Django admin) |
 
 ## Desktop app
 
