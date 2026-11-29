@@ -47,6 +47,9 @@ export type DiscordNickname = ApiResponse<'DiscordNicknameSchema'>
 export type DiscordNicknamePatch = ApiRequest<'DiscordNicknamePatchSchema'>
 export type CampaignStructureOwnerCheck = ApiResponse<'StructureOwnerCheckOut'>
 export type CampaignStructureOwnerCheckRequest = ApiRequest<'StructureOwnerCheckRequest'>
+
+export type AllianceHealthTimezoneRoles = ApiResponse<'HealthTimezoneRolesResponse'>
+export type AllianceHealthTimezoneRole = ApiResponse<'HealthTimezoneRole'>
 export type TimezoneTag = ApiResponse<'TimezoneTag'>
 export type TribeQualifyingAssetType = ApiResponse<'QualifyingAssetTypeSchema'>
 export type FittingBuyCustomFitCheck = ApiResponse<'CustomFitCheckResponse'>

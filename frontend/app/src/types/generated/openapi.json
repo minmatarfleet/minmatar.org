@@ -27175,6 +27175,61 @@
         "title": "HealthStatusChangeResponse",
         "type": "object"
       },
+      "HealthTimezoneRole": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "discord_role": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discord Role"
+          },
+          "expected": {
+            "title": "Expected",
+            "type": "integer"
+          },
+          "holders": {
+            "title": "Holders",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "code",
+          "description",
+          "holders",
+          "expected"
+        ],
+        "title": "HealthTimezoneRole",
+        "type": "object"
+      },
+      "HealthTimezoneRolesResponse": {
+        "properties": {
+          "roles": {
+            "items": {
+              "$ref": "#/components/schemas/HealthTimezoneRole"
+            },
+            "title": "Roles",
+            "type": "array"
+          }
+        },
+        "required": [
+          "roles"
+        ],
+        "title": "HealthTimezoneRolesResponse",
+        "type": "object"
+      },
       "HealthTrialsResponse": {
         "properties": {
           "bucket": {
@@ -59491,6 +59546,44 @@
           }
         ],
         "summary": "Post Health Status",
+        "tags": [
+          "Alliance",
+          "Alliance - Health"
+        ]
+      }
+    },
+    "/api/alliance/health/timezone-roles": {
+      "get": {
+        "operationId": "alliance_endpoints_health_get_timezone_roles_get_health_timezone_roles",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthTimezoneRolesResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Get Health Timezone Roles",
         "tags": [
           "Alliance",
           "Alliance - Health"
