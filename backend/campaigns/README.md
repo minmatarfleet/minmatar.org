@@ -96,7 +96,16 @@ stay with managers. Adding someone by character makes a pending `site` row
 that already counts on the site; once its owner links Discord and is on the
 server, the sync gives them the Discord role. Removing someone takes the
 Discord role away too. The owner of an added character gets a DM naming
-the role. Invited coordinators (`CampaignCoordinator`) keep working
+the role; when they aren't on the coordination server it carries a link to
+join it (`services/role_invites.py`: one week-long invite per server, made
+by the bot in the system channel or the first channel @everyone sees, and
+shared for six days). A character nobody owns yet gets the DM when its owner
+signs in (the `EveCharacter` signal, rows with no `invited_at`). Each holder
+row has an "Invite to Discord" button when they aren't on the server and
+"Re-invite" when they are (`POST /{slug}/roles/{kind}/members/{id}/invite`):
+both send the DM again, the first with a fresh join link. The roster's
+`on_server` reads the role sync's cached member list, never Discord.
+Invited coordinators (`CampaignCoordinator`) keep working
 unchanged, with `coordinator_scopes`; new invites always carry a role.
 
 ### Inviting from the coordination Discord

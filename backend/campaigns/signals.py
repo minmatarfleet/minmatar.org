@@ -10,7 +10,7 @@ operators configuring from the campaign change page still get week targets.
 
 And keeps the campaign's Discord current (``services.discord_posts``): fleet
 and timer changes refresh the boards, a campaign fleet starting pings, and a
-coordinator who signs in late gets their invite DM.
+coordinator or role holder who signs in late gets their invite DM.
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ from django.dispatch import receiver
 
 from campaigns.helpers import ensure_default_arc, fill_system_name_from_feed
 from campaigns.models import Campaign, CampaignStructure, CampaignSystem
-from campaigns.services import coordinators, discord_posts
+from campaigns.services import coordinators, discord_posts, roles
 from campaigns.services import structures as structure_service
 from eveonline.models import EveCharacter
 from fleets.models import EveFleet
@@ -140,8 +140,10 @@ def campaign_timer_deleted(sender, instance, **kwargs):
     post_save, sender=EveCharacter, dispatch_uid="campaigns_coordinator_dm"
 )
 def notify_new_coordinator_owner(sender, instance: EveCharacter, **kwargs):
-    """Someone signed in with a character invited as a coordinator before
-    they were on the site: send them the invite DM now."""
+    """Someone signed in with a character invited as a coordinator, or
+    given a campaign role, before they were on the site: send them the
+    invite DM now."""
     if not instance.user_id:
         return
     coordinators.notify_pending(instance)
+    roles.notify_pending(instance)

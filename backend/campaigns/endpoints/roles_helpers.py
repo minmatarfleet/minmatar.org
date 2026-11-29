@@ -7,6 +7,7 @@ role at a Discord role.
 
 from __future__ import annotations
 
+from django.core.cache import cache
 from django.shortcuts import get_object_or_404
 
 from app.errors import ErrorResponse
@@ -17,6 +18,7 @@ from campaigns.models import (
     CampaignRoleKind,
     CampaignRoleMember,
 )
+from campaigns.services import role_suggestions
 from campaigns.services import roles as role_service
 
 LABELS = dict(CampaignRoleKind.choices)
@@ -35,13 +37,57 @@ def _id(value) -> str | None:
     return str(value) if value else None
 
 
+def _cached_server_ids(campaign: Campaign) -> set[int]:
+    """Discord ids on the campaign's own server, from the suggestions
+    cache only (never asks Discord in a request)."""
+    rows = cache.get(role_suggestions.cache_key(campaign)) or []
+    return {row["discord_user_id"] for row in rows}
+
+
+def _owner_discord_ids(members) -> dict[int, int]:
+    """Character id -> the Discord id of the site user who owns it (None
+    when they haven't linked Discord)."""
+    # pylint: disable-next=import-outside-toplevel
+    from eveonline.models import EveCharacter
+
+    character_ids = [m.character_id for m in members if m.character_id]
+    return dict(
+        EveCharacter.objects.filter(
+            character_id__in=character_ids,
+            user__isnull=False,
+        ).values_list("character_id", "user__discord_user__id")
+    )
+
+
 def roles_out(campaign: Campaign, user, manager: bool) -> dict:
     rows = role_service.ensure_roles(campaign)
     members = {}
-    for member in CampaignRoleMember.objects.filter(
-        role__campaign=campaign
-    ).select_related("role"):
+    every = list(
+        CampaignRoleMember.objects.filter(
+            role__campaign=campaign
+        ).select_related("role", "user__discord_user")
+    )
+    for member in every:
         members.setdefault(member.role_id, []).append(member)
+    on_server_ids = _cached_server_ids(campaign)
+    owner_ids = _owner_discord_ids(every)
+    # Characters someone on the site owns, with or without Discord linked.
+    owned = set(owner_ids)
+
+    def discord_id(member) -> int | None:
+        linked = getattr(getattr(member.user, "discord_user", None), "id", 0)
+        return (
+            member.discord_user_id
+            or linked
+            or owner_ids.get(member.character_id)
+        )
+
+    def on_server(member) -> bool:
+        return (
+            member.source == CampaignRoleMember.Source.DISCORD
+            or discord_id(member) in on_server_ids
+        )
+
     return {
         "roles": [
             {
@@ -64,6 +110,10 @@ def roles_out(campaign: Campaign, user, manager: bool) -> dict:
                         "corporation_name": member.corporation_name,
                         "alliance_name": member.alliance_name,
                         "signed_in": member.user_id is not None,
+                        "on_server": on_server(member),
+                        "can_invite": member.user_id is not None
+                        or member.character_id in owned,
+                        "invited_at": member.invited_at,
                     }
                     for member in members.get(role.id, [])
                 ],

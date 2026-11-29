@@ -1822,6 +1822,10 @@ class CampaignRoleMember(models.Model):
         related_name="+",
     )
     created_at = models.DateTimeField(auto_now_add=True)
+    # When the invite DM last went out (on adding them, or "Invite to
+    # Discord" / "Re-invite"). Null until someone on the site owns the
+    # character, which the character signal then catches up on.
+    invited_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ["character_name", "discord_name"]

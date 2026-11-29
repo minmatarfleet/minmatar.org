@@ -199,6 +199,12 @@ import Tag from '@components/blocks/Tag.astro'
                                 </Tag>
                             </span>
                             <span class="[ campaign-coordinators__action ]">
+                                {member.can_invite &&
+                                    <Button type="button" size="sm" color="transparent" narrow
+                                        {...remove({ op: 'invite_role', kind: role.kind, member_id: String(member.id) })}
+                                        aria-label={t(member.on_server ? 'campaigns.roles.reinvite_label' : 'campaigns.roles.invite_discord_label').replace('{name}', name)}
+                                    >{t(member.on_server ? 'campaigns.roles.reinvite' : 'campaigns.roles.invite_discord')}</Button>
+                                }
                                 <Button type="button" size="sm" color="transparent" narrow
                                     {...remove({ op: 'remove_role', kind: role.kind, member_id: String(member.id) })}
                                     hx-confirm={t('campaigns.roles.remove_confirm').replace('{name}', name)}

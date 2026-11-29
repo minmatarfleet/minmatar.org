@@ -14,6 +14,7 @@ ROLE_NAMES = {
     "fc": "an FC",
     "diplomat": "a Diplomat",
     "recon": "Recon",
+    "it": "IT",
 }
 
 
@@ -48,28 +49,34 @@ def render_coordinator_invited(ctx: dict) -> dict:
             "add our bot to your Discord server to get its timers and fleet "
             "pings there."
         )
+    join_url = ctx.get("join_url") or ""
+    if role and join_url:
+        body += " Join the coordination Discord to get your role there."
+        description += (
+            "\nJoin the coordination Discord to get your role there."
+        )
     embed = {
         "author": {"name": "Campaigns"},
         "color": feature_color("campaigns"),
         "title": title,
         "description": description,
     }
-    components = []
+    buttons = []
     if url:
         embed["url"] = url
-        components = [
+        buttons.append(
+            {"type": 2, "style": 5, "label": "Open the campaign", "url": url}
+        )
+    if role and join_url:
+        buttons.append(
             {
-                "type": 1,
-                "components": [
-                    {
-                        "type": 2,
-                        "style": 5,
-                        "label": "Open the campaign",
-                        "url": url,
-                    }
-                ],
+                "type": 2,
+                "style": 5,
+                "label": "Join the coordination Discord",
+                "url": join_url,
             }
-        ]
+        )
+    components = [{"type": 1, "components": buttons}] if buttons else []
     return {
         "title": title,
         "body": body,
