@@ -7,7 +7,7 @@ import type {
     TribeEventRowUI,
     TribeGroupRefUI,
 } from '@dtypes/layout_components'
-import type { CorporationLeadershipMember, DepartureGroup, ExitSurveyForm, FlaggedJoin, HistoryEntry, TrialProgress, TribeMembership } from '@dtypes/api.minmatar.org'
+import type { TribeGroupRequirements, CorporationLeadershipMember, DepartureGroup, ExitSurveyForm, FlaggedJoin, HistoryEntry, TrialProgress, TribeMembership } from '@dtypes/api.minmatar.org'
 import { EVE } from '../../stories/_controls'
 
 // Corporations -----------------------------------------------------------------------------
@@ -338,3 +338,37 @@ export const alliance_move_survey_form = {
         ] },
     ],
 } as unknown as ExitSurveyForm
+
+// Tribe group requirements editor (#3001) ---------------------------------------------------
+
+export const tribe_group_requirements: TribeGroupRequirements = {
+    requirements: [
+        {
+            id: 11,
+            qualifying_skills: [
+                { skill_type_id: 20525, skill_name: 'Minmatar Dreadnought', minimum_level: 4 },
+                { skill_type_id: 20533, skill_name: 'Capital Ships', minimum_level: 3 },
+            ],
+            asset_types: [
+                { type_id: 19722, type_name: 'Naglfar', location_ids: [1022167642188] },
+            ],
+        },
+        {
+            id: 12,
+            qualifying_skills: [],
+            asset_types: [
+                { type_id: 73790, type_name: 'Naglfar Fleet Issue', location_ids: [] },
+            ],
+        },
+    ],
+    locations: [
+        { location_id: 1022167642188, name: 'Amamake - Staging' },
+        { location_id: 1030049082711, name: 'Huola - Forward' },
+    ],
+}
+
+export const tribe_group_requirements_empty: TribeGroupRequirements = {
+    requirements: [],
+    locations: tribe_group_requirements.locations,
+}
+

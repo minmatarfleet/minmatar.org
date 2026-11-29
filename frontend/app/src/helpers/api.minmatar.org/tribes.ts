@@ -1,4 +1,6 @@
 import type {
+    TribeGroupRequirementIn,
+    TribeGroupRequirements,
     TribeAbout,
     TribeGroupAbout,
     Tribe,
@@ -394,6 +396,39 @@ export async function update_group_publishing(access_token:string, group_id:numb
         body: patch,
         error: 'Error updating group publishing settings',
     })
+}
+
+/** A group's requirements and the staging locations a ship can name (chiefs, #3001); null when refused. */
+export async function get_group_requirements(access_token:string, group_id:number) {
+    return await api_request<TribeGroupRequirements>(`${API_ENDPOINT}/groups/${group_id}/requirements`, {
+        token: access_token,
+        allow: [403, 404],
+    })
+}
+
+/**
+ * Add a requirement (requirement_id null), replace one, or remove one
+ * (body null). Returns the group's requirements, or the API's reason for a
+ * refused change.
+ */
+export async function save_group_requirement(
+    access_token:string,
+    group_id:number,
+    requirement_id:number | null,
+    body:TribeGroupRequirementIn | null,
+): Promise<{ data: TribeGroupRequirements | null, error: string | null }> {
+    const url = `${API_ENDPOINT}/groups/${group_id}/requirements${requirement_id ? `/${requirement_id}` : ''}`
+    const method = body === null ? 'DELETE' : requirement_id ? 'PUT' : 'POST'
+    const response = await api_response(url, {
+        method,
+        token: access_token,
+        ...(body === null ? {} : { body }),
+        allow: [400, 403, 404],
+    })
+    if (response.ok)
+        return { data: await response.json() as TribeGroupRequirements, error: null }
+    const detail = await response.json().catch(() => ({}))
+    return { data: null, error: String(detail?.detail ?? response.status) }
 }
 
 /** Groups the viewer may post, schedule fleets or create events as. */

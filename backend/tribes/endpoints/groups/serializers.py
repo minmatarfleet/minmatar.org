@@ -120,6 +120,36 @@ def _viewer_flags(
     }
 
 
+def serialize_requirements(tg) -> list[RequirementSchema]:
+    """The group's qualification requirements, as the API sends them."""
+    return [
+        RequirementSchema(
+            id=req.pk,
+            asset_types=[
+                QualifyingAssetTypeSchema(
+                    type_id=at.eve_type_id,
+                    type_name=at.eve_type.name if at.eve_type else "",
+                    location_ids=list(
+                        at.locations.values_list("location_id", flat=True)
+                    ),
+                )
+                for at in req.asset_types.all()
+                if at.eve_type_id
+            ],
+            qualifying_skills=[
+                QualifyingSkillSchema(
+                    skill_type_id=s.eve_type_id,
+                    skill_name=s.eve_type.name if s.eve_type else "",
+                    minimum_level=s.minimum_level,
+                )
+                for s in req.qualifying_skills.all()
+                if s.eve_type_id
+            ],
+        )
+        for req in tg.requirements.order_by("pk")
+    ]
+
+
 def serialize_tribe_group(
     tg: TribeGroup,
     *,
@@ -188,32 +218,7 @@ def serialize_tribe_group(
         has_volunteered=has_volunteered,
         is_active=tg.is_active,
         member_count=member_count,
-        requirements=[
-            RequirementSchema(
-                id=req.pk,
-                asset_types=[
-                    QualifyingAssetTypeSchema(
-                        type_id=at.eve_type_id,
-                        type_name=at.eve_type.name if at.eve_type else "",
-                        location_ids=list(
-                            at.locations.values_list("location_id", flat=True)
-                        ),
-                    )
-                    for at in req.asset_types.all()
-                    if at.eve_type_id
-                ],
-                qualifying_skills=[
-                    QualifyingSkillSchema(
-                        skill_type_id=s.eve_type_id,
-                        skill_name=s.eve_type.name if s.eve_type else "",
-                        minimum_level=s.minimum_level,
-                    )
-                    for s in req.qualifying_skills.all()
-                    if s.eve_type_id
-                ],
-            )
-            for req in tg.requirements.all()
-        ],
+        requirements=serialize_requirements(tg),
         ranks=serialize_tribe_group_ranks(tg),
         required_token_type=tg.required_token_type or None,
         require_off_trial=bool(tg.require_off_trial),

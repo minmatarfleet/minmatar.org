@@ -61,7 +61,6 @@ for (const [category, components] of Object.entries(RUST_LIBRARY)) {
 // A component with no caller is retired or waiting for one: list it here with the
 // reason. Once it gains a caller, the test below fails until it is removed.
 const UNUSED_ALLOWLIST: Record<string, string> = {
-    'blocks/sde/TypeSearch': 'retired or given a caller in this PR (W5/W6)',
     'blocks/sde/SolarSystemSearch': 'retired or given a caller in this PR (W5/W6)',
     'blocks/sde/TypeResults': 'the search partials emit Combobox options now; read-only and linking result lists wait for a caller (W9)',
     'blocks/sde/SolarSystemResults': 'the search partials emit Combobox options now; read-only and linking result lists wait for a caller (W9)',
