@@ -1,0 +1,145 @@
+---
+/**
+ * A tribe group's secondary Discord server (#3001), on its Chiefs tab. The
+ * group's active members can join that server and get its member role; the
+ * bot removes the seats of members who leave. Chiefs see the binding; the
+ * People Team (`can_edit`) binds the group or changes it. Picking a server
+ * reloads its roles and channels (`view=options` of the partial).
+ */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { TribeGroupExternalGuild, TribeGroupExternalGuildOptions } from '@dtypes/api.minmatar.org'
+
+import Flexblock from '@components/compositions/Flexblock.astro'
+import FlexInline from '@components/compositions/FlexInline.astro'
+import SettingsGroup from '@components/blocks/SettingsGroup.astro'
+import SettingRow from '@components/blocks/SettingRow.astro'
+import Button from '@components/blocks/Button.astro'
+import Select from '@components/blocks/Select.astro'
+import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
+import TribeGroupExternalGuildPickers from '@components/blocks/TribeGroupExternalGuildPickers.astro'
+
+interface Props {
+    data:               TribeGroupExternalGuild;
+    /** The bound (or first) server's roles and channels, for the People Team's form. */
+    options?:           TribeGroupExternalGuildOptions | null;
+    /** The partial, with tribe_id and group_id. */
+    partial_url:        string;
+    status?:            { kind: 'success' | 'error', message: string } | null;
+    [propName: string]: any;
+}
+
+const {
+    data,
+    options = null,
+    partial_url,
+    status = null,
+    ...attributes
+} = Astro.props
+
+delete attributes.class
+
+const ROOT_ID = 'tribe-group-external-guild'
+const binding = data.binding
+
+const url = (params: Record<string, string>) => {
+    const target = new URL(partial_url, 'http://x')
+    for (const [key, value] of Object.entries(params)) target.searchParams.set(key, value)
+    return `${target.pathname}${target.search}`
+}
+
+const guild_choices = [
+    ...(binding ? [{ id: binding.guild_id, name: binding.guild_name }] : []),
+    ...data.guilds.filter((g) => g.id !== binding?.guild_id),
+]
+---
+
+<div id={ROOT_ID} class:list={['[ tribe-external-guild ]', Astro.props.class]} {...attributes}>
+    <Flexblock gap="var(--space-m)">
+        <Flexblock gap="var(--space-3xs)">
+            <h2>{t('tribes.external_guild_edit.title')}</h2>
+            <small>{t(data.can_edit ? 'tribes.external_guild_edit.lead_people' : 'tribes.external_guild_edit.lead')}</small>
+        </Flexblock>
+
+        {status && (
+            <p class:list={['[ tribe-external-guild__status ]', `tribe-external-guild__status--${status.kind}`]} role={status.kind === 'error' ? 'alert' : 'status'}>
+                {status.message}
+            </p>
+        )}
+
+        {!data.can_edit && (
+            <SettingsGroup>
+                {binding ? (
+                    <>
+                        <SettingRow title={t('tribes.external_guild_edit.server')} description={binding.guild_name} />
+                        <SettingRow
+                            title={t('tribes.external_guild_edit.alerts')}
+                            description={binding.alert_channel_name ? `#${binding.alert_channel_name}` : t('tribes.external_guild_edit.alerts_dm')}
+                        />
+                        <SettingRow
+                            title={t('tribes.external_guild_edit.state')}
+                            description={`${t(binding.is_active ? 'tribes.external_guild_edit.on' : 'tribes.external_guild_edit.off')} · ${t('tribes.external_guild_edit.seats').replace('~COUNT', String(binding.live_seats))}`}
+                        />
+                    </>
+                ) : (
+                    <SettingRow title={t('tribes.external_guild_edit.none')} />
+                )}
+            </SettingsGroup>
+        )}
+
+        {data.can_edit && (
+            guild_choices.length === 0 ? (
+                <small>{t('tribes.external_guild_edit.no_servers')}</small>
+            ) : (
+                <form
+                    hx-post={url({ op: 'save' })}
+                    hx-target={`#${ROOT_ID}`}
+                    hx-swap="outerHTML"
+                >
+                    <SettingsGroup>
+                        <SettingRow title={t('tribes.external_guild_edit.server')} for="external-guild-server">
+                            <Select
+                                id="external-guild-server"
+                                name="guild_id"
+                                size="sm"
+                                hx-get={url({ view: 'options' })}
+                                hx-trigger="change"
+                                hx-target="#external-guild-options"
+                                hx-swap="innerHTML"
+                                hx-include="this"
+                            >
+                                {guild_choices.map((guild) => (
+                                    <option value={guild.id} selected={guild.id === binding?.guild_id}>{guild.name}</option>
+                                ))}
+                            </Select>
+                        </SettingRow>
+                        <div id="external-guild-options">
+                            <TribeGroupExternalGuildPickers
+                                options={options}
+                                role_id={binding?.member_role_id ?? null}
+                                channel_id={binding?.alert_channel_id ?? null}
+                            />
+                        </div>
+                        <SettingRow title={t('tribes.external_guild_edit.state')} description={binding ? t('tribes.external_guild_edit.seats').replace('~COUNT', String(binding.live_seats)) : undefined}>
+                            <RadioCheckInput type="checkbox" name="is_active" value="1" checked={binding ? binding.is_active : true} label={t('tribes.external_guild_edit.on')} />
+                        </SettingRow>
+                    </SettingsGroup>
+                    <FlexInline>
+                        <Button type="submit" size="sm" color="green">{t('tribes.external_guild_edit.save')}</Button>
+                    </FlexInline>
+                </form>
+            )
+        )}
+    </Flexblock>
+</div>
+
+<style lang="scss">
+    .tribe-external-guild__status--success {
+        color: var(--green);
+    }
+
+    .tribe-external-guild__status--error {
+        color: var(--fleet-red);
+    }
+</style>

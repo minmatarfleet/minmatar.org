@@ -1,4 +1,7 @@
 import type {
+    TribeGroupExternalGuild,
+    TribeGroupExternalGuildIn,
+    TribeGroupExternalGuildOptions,
     TribeGroupRankIn,
     TribeGroupRankPatch,
     TribeGroupRanks,
@@ -37,6 +40,40 @@ import type {
 } from '@dtypes/api.minmatar.org'
 import { query_string } from '@helpers/string'
 import { api_request, api_response, response_error_message } from '@helpers/api.minmatar.org/client'
+
+/** A group's secondary Discord server binding (#3001); null when refused. */
+export async function get_group_external_guild(access_token:string, group_id:number) {
+    return await api_request<TribeGroupExternalGuild>(`${API_ENDPOINT}/groups/${group_id}/external-guild`, {
+        token: access_token,
+        allow: [403, 404],
+    })
+}
+
+/** A server's roles and text channels, to bind the group (People Team); null on failure. */
+export async function get_group_external_guild_options(access_token:string, group_id:number, guild_id:string) {
+    return await api_request<TribeGroupExternalGuildOptions>(
+        `${API_ENDPOINT}/groups/${group_id}/external-guild/options?guild_id=${encodeURIComponent(guild_id)}`,
+        { token: access_token, allow: [403, 404, 502] },
+    )
+}
+
+/** Bind the group to a server, or change the binding. Returns it, or the API's reason. */
+export async function save_group_external_guild(
+    access_token:string,
+    group_id:number,
+    body:TribeGroupExternalGuildIn,
+): Promise<{ data: TribeGroupExternalGuild | null, error: string | null }> {
+    const response = await api_response(`${API_ENDPOINT}/groups/${group_id}/external-guild`, {
+        method: 'PUT',
+        token: access_token,
+        body,
+        allow: [400, 403, 404, 502],
+    })
+    if (response.ok)
+        return { data: await response.json() as TribeGroupExternalGuild, error: null }
+    const detail = await response.json().catch(() => ({}))
+    return { data: null, error: String(detail?.detail ?? response.status) }
+}
 
 /** A group's ranks, their Discord roles and holders (chiefs, #3001); null when refused. */
 export async function get_group_ranks(access_token:string, group_id:number) {

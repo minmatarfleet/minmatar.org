@@ -1,0 +1,86 @@
+---
+// A tribe group's secondary Discord server on its Chiefs tab (#3001).
+//   GET                          the binding (chiefs read it; the People Team gets the form)
+//   GET ?view=options&guild_id=  the role and channel pickers for that server
+//   POST ?op=save                save the form, then render it again
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { get_request_user } from '@helpers/request_user'
+import { HTTP_400_Bad_Request, HTTP_403_Forbidden } from '@helpers/http_responses'
+import { query_string } from '@helpers/string'
+import {
+    get_group_external_guild,
+    get_group_external_guild_options,
+    save_group_external_guild,
+} from '@helpers/api.minmatar.org/tribes'
+import type { TribeGroupExternalGuild, TribeGroupExternalGuildOptions } from '@dtypes/api.minmatar.org'
+
+import TribeGroupExternalGuildSettings from '@components/blocks/TribeGroupExternalGuildSettings.astro'
+import TribeGroupExternalGuildPickers from '@components/blocks/TribeGroupExternalGuildPickers.astro'
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+
+const { auth_token } = get_request_user(Astro)
+if (!auth_token) return HTTP_403_Forbidden()
+
+const params = Astro.url.searchParams
+const tribe_id = parseInt(params.get('tribe_id') ?? '')
+const group_id = parseInt(params.get('group_id') ?? '')
+if (!Number.isFinite(tribe_id) || !Number.isFinite(group_id)) return HTTP_400_Bad_Request()
+
+const PARTIAL_URL = translatePath(`/partials/tribe_group_external_guild_component/?${query_string({
+    tribe_id: String(tribe_id),
+    group_id: String(group_id),
+})}`)
+
+const view = params.get('view')
+let options: TribeGroupExternalGuildOptions | null = null
+
+if (view === 'options') {
+    options = await get_group_external_guild_options(auth_token, group_id, params.get('guild_id') ?? '')
+}
+
+let data: TribeGroupExternalGuild | null = null
+let status: { kind: 'success' | 'error', message: string } | null = null
+let data_fetching_error: any = null
+
+if (view !== 'options') {
+    try {
+        if (Astro.request.method === 'POST' && params.get('op') === 'save') {
+            const form = await Astro.request.formData()
+            const result = await save_group_external_guild(auth_token, group_id, {
+                guild_id: String(form.get('guild_id') ?? ''),
+                member_role_id: String(form.get('member_role_id') ?? ''),
+                alert_channel_id: String(form.get('alert_channel_id') ?? '') || null,
+                is_active: form.get('is_active') === '1',
+            })
+            data = result.data
+            status = result.error
+                ? { kind: 'error', message: result.error }
+                : { kind: 'success', message: t('tribes.external_guild_edit.saved') }
+        }
+        data ??= await get_group_external_guild(auth_token, group_id)
+        if (!data) return HTTP_403_Forbidden()
+        // The People Team's form opens on the bound server, or the first one offered.
+        const server = data.binding?.guild_id ?? data.guilds[0]?.id
+        if (data.can_edit && server)
+            options = await get_group_external_guild_options(auth_token, group_id, server)
+    } catch (error) {
+        data_fetching_error = error
+    }
+}
+---
+
+{view === 'options' ? (
+    <TribeGroupExternalGuildPickers options={options} />
+) : data_fetching_error || !data ? (
+    <ErrorRefetch
+        args={{
+            partial: PARTIAL_URL,
+            error: data_fetching_error,
+            delay: 0,
+        }}
+    />
+) : (
+    <TribeGroupExternalGuildSettings data={data} options={options} partial_url={PARTIAL_URL} status={status} />
+)}

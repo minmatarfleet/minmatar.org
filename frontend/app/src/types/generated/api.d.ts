@@ -11081,6 +11081,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/tribes/groups/{group_id}/external-guild": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The group's secondary Discord server (chiefs see it; the People Team changes it) */
+        get: operations["tribes_endpoints_group_external_guild_get_group_external_guild_get_group_external_guild"];
+        /** Bind the group to a secondary Discord server, or change it (People Team) */
+        put: operations["tribes_endpoints_group_external_guild_put_group_external_guild_put_group_external_guild"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tribes/groups/{group_id}/external-guild/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A server's roles and text channels, to bind the group (People Team) */
+        get: operations["tribes_endpoints_group_external_guild_get_group_external_guild_options_get_group_external_guild_options"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/tribes/groups/{group_id}/publishing": {
         parameters: {
             query?: never;
@@ -20427,6 +20462,37 @@ export interface components {
             /** Ok */
             ok: boolean;
         };
+        /** ExternalGuildBindingIn */
+        ExternalGuildBindingIn: {
+            /** Alert Channel Id */
+            alert_channel_id?: string | null;
+            /** Guild Id */
+            guild_id: string;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active?: boolean;
+            /** Member Role Id */
+            member_role_id: string;
+        };
+        /** ExternalGuildBindingOut */
+        ExternalGuildBindingOut: {
+            /** Alert Channel Id */
+            alert_channel_id?: string | null;
+            /** Alert Channel Name */
+            alert_channel_name?: string | null;
+            /** Guild Id */
+            guild_id: string;
+            /** Guild Name */
+            guild_name: string;
+            /** Is Active */
+            is_active: boolean;
+            /** Live Seats */
+            live_seats: number;
+            /** Member Role Id */
+            member_role_id: string;
+        };
         /** FacilityDetailSchema */
         FacilityDetailSchema: {
             cost_indices: components["schemas"]["CostIndicesSchema"];
@@ -23096,6 +23162,14 @@ export interface components {
             /** Unlocked */
             unlocked: boolean;
         };
+        /** GroupExternalGuildResponse */
+        GroupExternalGuildResponse: {
+            binding?: components["schemas"]["ExternalGuildBindingOut"] | null;
+            /** Can Edit */
+            can_edit: boolean;
+            /** Guilds */
+            guilds: components["schemas"]["NamedDiscordId"][];
+        };
         /** GroupStat */
         GroupStat: {
             /** Approved */
@@ -23108,6 +23182,13 @@ export interface components {
             rejected: number;
             /** Total */
             total: number;
+        };
+        /** GuildOptionsResponse */
+        GuildOptionsResponse: {
+            /** Channels */
+            channels: components["schemas"]["NamedDiscordId"][];
+            /** Roles */
+            roles: components["schemas"]["NamedDiscordId"][];
         };
         /**
          * HarvestDrillDownItem
@@ -27839,6 +27920,13 @@ export interface components {
             this_week: components["schemas"]["TaskResponse"][];
             /** Up For Grabs */
             up_for_grabs: components["schemas"]["TaskResponse"][];
+        };
+        /** NamedDiscordId */
+        NamedDiscordId: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
         };
         /**
          * NestedBreakdownNode
@@ -63330,6 +63418,159 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    tribes_endpoints_group_external_guild_get_group_external_guild_get_group_external_guild: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupExternalGuildResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    tribes_endpoints_group_external_guild_put_group_external_guild_put_group_external_guild: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExternalGuildBindingIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupExternalGuildResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    tribes_endpoints_group_external_guild_get_group_external_guild_options_get_group_external_guild_options: {
+        parameters: {
+            query: {
+                guild_id: string;
+            };
+            header?: never;
+            path: {
+                group_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuildOptionsResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
                 headers: {
                     [name: string]: unknown;
                 };

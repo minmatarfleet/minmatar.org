@@ -1,0 +1,64 @@
+"""Shared by a group's external Discord server endpoints (#3001)."""
+
+from tribes.helpers import user_can_manage_group
+from tribes.helpers.external_guild_edit import available_guilds, live_seats
+from tribes.helpers.structure import can_manage_structure
+from tribes.models import TribeExternalGuild, TribeGroup
+
+
+def load_group(request, group_id: int, *, edit: bool = False):
+    """(group, None), or (None, (status, body)) for unknown or refused.
+    Chiefs may look; changing it is for the People Team."""
+    group = TribeGroup.objects.filter(pk=group_id).first()
+    if group is None:
+        return None, (404, {"detail": "Group not found."})
+    if not user_can_manage_group(request.user, group):
+        return None, (403, {"detail": "Only the group's chiefs can see this."})
+    if edit and not can_manage_structure(request.user):
+        return None, (
+            403,
+            {"detail": "Only the People Team can bind a group to a server."},
+        )
+    return group, None
+
+
+def payload(request, group: TribeGroup) -> dict:
+    can_edit = can_manage_structure(request.user)
+    binding = (
+        TribeExternalGuild.objects.filter(tribe_group=group)
+        .select_related("guild")
+        .first()
+    )
+    channel = None
+    if binding and binding.alert_channel_id:
+        channel = binding.guild.channels.filter(
+            channel_id=binding.alert_channel_id
+        ).first()
+    return {
+        "binding": (
+            {
+                "guild_id": str(binding.guild.guild_id),
+                "guild_name": binding.guild.name,
+                "member_role_id": str(binding.member_role_id),
+                "alert_channel_id": (
+                    str(binding.alert_channel_id)
+                    if binding.alert_channel_id
+                    else None
+                ),
+                "alert_channel_name": channel.name if channel else None,
+                "is_active": binding.is_active,
+                "live_seats": live_seats(binding),
+            }
+            if binding
+            else None
+        ),
+        "guilds": (
+            [
+                {"id": str(g.guild_id), "name": g.name}
+                for g in available_guilds(group)
+            ]
+            if can_edit
+            else []
+        ),
+        "can_edit": can_edit,
+    }

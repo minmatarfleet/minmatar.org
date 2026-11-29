@@ -7,7 +7,7 @@ import type {
     TribeEventRowUI,
     TribeGroupRefUI,
 } from '@dtypes/layout_components'
-import type { TribeGroupRanks, TribeGroupRequirements, CorporationLeadershipMember, DepartureGroup, ExitSurveyForm, FlaggedJoin, HistoryEntry, TrialProgress, TribeMembership } from '@dtypes/api.minmatar.org'
+import type { TribeGroupExternalGuild, TribeGroupExternalGuildOptions, TribeGroupRanks, TribeGroupRequirements, CorporationLeadershipMember, DepartureGroup, ExitSurveyForm, FlaggedJoin, HistoryEntry, TrialProgress, TribeMembership } from '@dtypes/api.minmatar.org'
 import { EVE } from '../../stories/_controls'
 
 // Corporations -----------------------------------------------------------------------------
@@ -380,5 +380,32 @@ export const tribe_group_ranks: TribeGroupRanks = {
         { id: 22, name: 'Skirmish FC', code: 'skirmish', sort_order: 20, discord_role: null, holders: 9 },
     ],
     can_link_roles: false,
+}
+
+// Tribe group secondary Discord server (#3001) ----------------------------------------------
+
+export const tribe_group_external_guild: TribeGroupExternalGuild = {
+    binding: {
+        guild_id: '834087499658952735',
+        guild_name: 'Fishermen',
+        member_role_id: '1543301902375329922',
+        alert_channel_id: '1543302547157286972',
+        alert_channel_name: 'info-fl33t',
+        is_active: true,
+        live_seats: 12,
+    },
+    guilds: [],
+    can_edit: false,
+}
+
+export const tribe_group_external_guild_options: TribeGroupExternalGuildOptions = {
+    roles: [
+        { id: '1543301902375329922', name: 'Minmatar Fleet Alliance' },
+        { id: '1543301902375329923', name: 'Guests' },
+    ],
+    channels: [
+        { id: '1543302547157286972', name: 'info-fl33t' },
+        { id: '1543302547157286973', name: 'general' },
+    ],
 }
 

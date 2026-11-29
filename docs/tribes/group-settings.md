@@ -43,6 +43,25 @@ Each returns the group's ranks. Refused with a reason (400): no name, a code the
 
 On the website each rank row is its own htmx form, the `ranks` section of `tribe_group_settings_component` (`helpers/fetching/tribe_group_ranks_section.ts`, `TribeGroupRanksEditor`); a form carries `role_field` only for viewers who may change Discord roles. An unknown op, or a save or delete without a valid rank, is a 400.
 
+## External Discord server
+
+A group can have a second Discord server (`TribeExternalGuild`, e.g. Pulse / Fishermen): its active members can join it from the site and get its member role there, and the bot removes the seats of members who leave the group (`tribes/helpers/external_guild.py`).
+
+The binding can hand out a role on another server, so **the People Team** (`tribes.structure.manage`) sets it; chiefs see it read-only (server, alerts channel, on or off, live seats). Seats (`TribeExternalGuildSeat`) are sync state and stay admin-only.
+
+- The server is one the bot is in (`DiscordGuild.is_active`), not the alliance's own, and not bound to another group.
+- The member role is one of that server's roles, read live from Discord (not `@everyone`, not a role another integration manages).
+- The alerts channel, optional, is one of that server's text channels; without one the bot DMs the chief.
+- A binding is switched off, never deleted. Moving it to another server is refused while members still have seats on the current one: switch it off and wait for them to clear.
+
+| Method | Path | Does |
+| --- | --- | --- |
+| GET | `/api/tribes/groups/{id}/external-guild` | the binding, the servers it could use (People Team), `can_edit` |
+| GET | `/api/tribes/groups/{id}/external-guild/options?guild_id=` | a server's roles and text channels (People Team) |
+| PUT | `/api/tribes/groups/{id}/external-guild` | `{guild_id, member_role_id, alert_channel_id?, is_active}` (People Team) |
+
+Snowflakes travel as strings. Code: `tribes/helpers/external_guild_edit.py`, `tribes/endpoints/group_external_guild/`.
+
 ## Shared by every Chiefs-tab section
 
 Each section of the tab is a `section=` of `tribe_group_settings_component`, with the shared saved/error line (`tribe-settings-section__status`). The partial takes only htmx POSTs. The endpoints load the group with `tribes.helpers.permissions.load_managed_group` (404 unknown, 403 for anyone `user_can_manage_group` refuses), raise `StructureError` for a refused change and turn it into a response with `tribes/endpoints/structure_errors.run`.
