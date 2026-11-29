@@ -84,7 +84,9 @@ def audit(gates, users):
             if gate.custom:
                 legacy = user.is_superuser or user.id in thinkspeak
             else:
-                legacy = gate.legacy_allows(permissions, user.is_superuser)
+                legacy = gate.legacy_allows(
+                    permissions, user.is_superuser, features
+                )
             feature = gate.feature in features
             if feature and not legacy:
                 report[gate.key]["gains"].append(user.id)

@@ -1,14 +1,28 @@
 import json
+from io import StringIO
 from unittest.mock import patch
 
-from django.contrib.auth.models import Permission
+from django.contrib.auth.models import Permission, User
+from django.core.management import call_command
 from django.test import Client
 
 from app.test import TestCase
 from eveonline.models import EveCharacter, EveCharacterAsset, EveLocation
-from groups.helpers.feature_access import clear_feature_cache
+from groups.helpers.feature_access import (
+    can_use_feature,
+    clear_feature_cache,
+    get_user_feature_codes,
+)
+from groups.models import UserCommunityStatus
 from structures import locations as svc
 from structures.models import LocationChange, LocationSubmission
+from tribes.models import (
+    Tribe,
+    TribeGroup,
+    TribeGroupChief,
+    TribeGroupMembership,
+)
+from users.helpers import get_user_permissions
 
 SCAN = """Amamake - Police Weapons Facility
 Standup XL-Set Ship Manufacturing Efficiency I
@@ -664,3 +678,141 @@ class RetireLocationTestCase(TestCase):
         self.assertIn("retired", kinds)
         self.assertIn("restored", kinds)
         self.assertNotIn("added", kinds)
+
+
+class FreighterChiefTestCase(TestCase):
+    """Freighters chiefs manage structures through their seat."""
+
+    def setUp(self):
+        super().setUp()
+        self.client = Client()
+        tribe = Tribe.objects.create(name="Supply", slug="supply")
+        self.group = TribeGroup.objects.create(
+            tribe=tribe, name="Freighters", code="supply.freighters"
+        )
+        # The default wiring a deploy seeds.
+        call_command("sync_pilot_features", stdout=StringIO())
+        clear_feature_cache()
+        self.addCleanup(clear_feature_cache)
+
+    def _seat(self):
+        TribeGroupChief.objects.create(
+            tribe_group=self.group, region="EU", user=self.user
+        )
+
+    def _go_on_leave(self):
+        # bulk_create: the save signals would sync Discord roles.
+        UserCommunityStatus.objects.bulk_create(
+            [
+                UserCommunityStatus(
+                    user=self.user,
+                    status=UserCommunityStatus.STATUS_ON_LEAVE,
+                )
+            ]
+        )
+
+    def _auth(self):
+        return {"HTTP_AUTHORIZATION": f"Bearer {self.token}"}
+
+    def _overview(self):
+        return self.client.get(
+            "/api/structures/locations/manage/overview", **self._auth()
+        )
+
+    @patch("structures.locations._solar_system_id", return_value=30002537)
+    def test_group_chief_approves_and_turns_freight_on(self, system):
+        self._seat()
+        submitter = User.objects.create(username="submitter")
+        row = LocationSubmission.objects.create(
+            location_id=1035466617946,
+            name="Amamake - Police Weapons Facility",
+            submitted_by=submitter,
+        )
+
+        response = self.client.post(
+            f"/api/structures/locations/submissions/{row.id}/approve",
+            **self._auth(),
+        )
+        self.assertEqual(response.status_code, 200)
+
+        response = self.client.patch(
+            "/api/structures/locations/1035466617946",
+            data=json.dumps({"freight_active": True}),
+            content_type="application/json",
+            **self._auth(),
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(
+            EveLocation.objects.get(location_id=1035466617946).freight_active
+        )
+
+    def test_group_chief_sees_restricted_structures(self):
+        self._seat()
+        EveLocation.objects.create(
+            location_id=1022167642188,
+            location_name="Amamake - Hidden",
+            solar_system_id=30002537,
+            solar_system_name="Amamake",
+            short_name="Hidden",
+            audience=EveLocation.AUDIENCE_GROUPS,
+        )
+
+        response = self.client.get("/api/structures/locations", **self._auth())
+
+        self.assertTrue(response.json()["can_manage"])
+        names = [row["short_name"] for row in response.json()["locations"]]
+        self.assertIn("Hidden", names)
+
+    def test_tribe_chief_manages(self):
+        Tribe.objects.filter(slug="supply").update(chief=self.user)
+
+        self.assertEqual(self._overview().status_code, 200)
+
+    def test_member_cannot_manage(self):
+        TribeGroupMembership.objects.create(
+            user=self.user,
+            tribe_group=self.group,
+            status=TribeGroupMembership.STATUS_ACTIVE,
+        )
+
+        self.assertEqual(self._overview().status_code, 403)
+
+    def test_chief_of_another_group_cannot_manage(self):
+        other = TribeGroup.objects.create(
+            tribe=self.group.tribe, name="Mining", code="supply.mining"
+        )
+        TribeGroupChief.objects.create(
+            tribe_group=other, region="EU", user=self.user
+        )
+
+        self.assertEqual(self._overview().status_code, 403)
+
+    def test_chief_on_leave_cannot_manage(self):
+        self._seat()
+        self._go_on_leave()
+
+        self.assertEqual(self._overview().status_code, 403)
+
+    def test_permission_holder_on_leave_keeps_access(self):
+        self.user.user_permissions.add(
+            Permission.objects.get(
+                codename="change_evelocation",
+                content_type__app_label="eveonline",
+            )
+        )
+        self._go_on_leave()
+
+        self.assertEqual(self._overview().status_code, 200)
+
+    def test_chief_gets_the_feature_but_not_market_hubs(self):
+        self._seat()
+
+        features = get_user_feature_codes(self.user)
+
+        self.assertIn("structures.locations.manage", features)
+        self.assertNotIn("market.manage", features)
+        self.assertNotIn(
+            "eveonline.change_evelocation",
+            get_user_permissions(self.user.id),
+        )
+        self.assertFalse(can_use_feature(self.user, "market.manage"))

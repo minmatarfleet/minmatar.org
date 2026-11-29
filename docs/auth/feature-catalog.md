@@ -34,7 +34,7 @@ Unless noted, features deny community statuses `on_leave` and `alumni` on the sc
 | Code | Scope | Legacy permission | Default wiring |
 |------|-------|-------------------|----------------|
 | `structures.view` | `affiliation` | `structures.view_evestructure` | Alliance, Associate |
-| `structures.locations.manage` | `staff` | `eveonline.change_evelocation` | staff permission |
+| `structures.locations.manage` | `tribe_chief` | `eveonline.change_evelocation` | Freighters tribe group (`supply.freighters`). Every timezone chief of the group and that tribe's chief approve, edit and retire structures, and see restricted ones. |
 | `structures.timers.view` | `affiliation` | `structures.view_evestructuretimer` | Alliance, Associate |
 | `structures.timers.manage` | `affiliation` | `structures.add_evestructuretimer` | Alliance |
 | `structures.timers.correct` | `tribe_membership` | `structures.change_evestructuretimer` | Fleet Commanders (`pulse.fleet-commanders`) |
