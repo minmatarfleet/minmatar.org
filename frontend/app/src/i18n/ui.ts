@@ -10658,6 +10658,7 @@ export const ui = {
         'manage.buyback.category_p2': 'P2',
         'manage.buyback.category_p3': 'P3',
         'manage.buyback.category_p4': 'P4',
+        'manage.buyback.category_ice': 'Ice',
         'manage.buyback.added': 'Accepted',
         'manage.buyback.caption': 'Accepted buyback items',
         'manage.buyback.col_item': 'Item',
