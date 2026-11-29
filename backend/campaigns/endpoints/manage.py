@@ -82,6 +82,10 @@ def _denied():
     return 403, {"detail": "feature_denied", "feature": MANAGE_FEATURE}
 
 
+NOT_ENEMY = (
+    "The owner is not one of this campaign's enemies. Confirm to add it."
+)
+
 FW_NEEDS_SYSTEM = "Faction Warfare needs at least one warzone system."
 
 
@@ -394,6 +398,39 @@ def set_commander_order(
     return {"commander_order_text": campaign.commander_order_text}
 
 
+def _attach_recon(campaign, payload, user, name: str, system_name: str):
+    """Attach a structure under recon. Refuses (ValueError) one whose owner
+    is not one of the enemies until the reporter confirms it."""
+    owner = structure_service.check_owner(
+        campaign,
+        corporation_name=payload.corporation_name,
+        corporation_id=payload.corporation_id,
+        alliance_name=payload.alliance_name,
+        alliance_id=payload.alliance_id,
+        solar_system_id=payload.solar_system_id,
+        system_name=system_name,
+    )
+    if owner.needs_confirm and not payload.confirm_not_enemy:
+        raise ValueError(NOT_ENEMY)
+    return structure_service.attach_structure(
+        campaign,
+        name=name,
+        structure_type=payload.structure_type,
+        system_name=system_name,
+        solar_system_id=payload.solar_system_id,
+        corporation_name=owner.corporation_name,
+        corporation_id=owner.corporation_id,
+        alliance_name=owner.alliance_name,
+        alliance_id=owner.alliance_id,
+        grow_theater=not owner.needs_confirm,
+        related_alliance_name=payload.related_alliance_name,
+        related_alliance_id=payload.related_alliance_id,
+        created_by=user,
+        fitting=payload.fitting,
+        reinforce_hour=payload.reinforce_hour,
+    )
+
+
 @router.post(
     "/{slug}/structures",
     response={
@@ -469,21 +506,8 @@ def attach_structure(
                 related_alliance_id=payload.related_alliance_id,
             )
         else:
-            structure = structure_service.attach_structure(
-                campaign,
-                name=name,
-                structure_type=payload.structure_type,
-                system_name=system_name,
-                solar_system_id=payload.solar_system_id,
-                corporation_name=payload.corporation_name,
-                corporation_id=payload.corporation_id,
-                alliance_name=payload.alliance_name,
-                alliance_id=payload.alliance_id,
-                related_alliance_name=payload.related_alliance_name,
-                related_alliance_id=payload.related_alliance_id,
-                created_by=request.user,
-                fitting=payload.fitting,
-                reinforce_hour=payload.reinforce_hour,
+            structure = _attach_recon(
+                campaign, payload, request.user, name, system_name
             )
     except ValueError as exc:
         return 400, {"detail": str(exc)}

@@ -1911,6 +1911,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/campaigns/{slug}/structures/owner-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check Structure Owner
+         * @description Whether a structure's owner is one of the campaign's enemies, asked
+         *     before a report is added to the campaign.
+         */
+        post: operations["campaigns_endpoints_post_structure_owner_check_check_structure_owner"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/campaigns/{slug}/structures/timers": {
         parameters: {
             query?: never;
@@ -32489,6 +32510,11 @@ export interface components {
              * @default
              */
             alliance_name?: string;
+            /**
+             * Confirm Not Enemy
+             * @default false
+             */
+            confirm_not_enemy?: boolean;
             /** Corporation Id */
             corporation_id?: number | null;
             /**
@@ -32563,6 +32589,45 @@ export interface components {
             timestamp: string;
             /** Type */
             type: string;
+        };
+        /** StructureOwnerCheckOut */
+        StructureOwnerCheckOut: {
+            /** Campaign Name */
+            campaign_name: string;
+            /** In Theater */
+            in_theater: boolean;
+            /** Needs Confirm */
+            needs_confirm: boolean;
+            /** Owner Name */
+            owner_name: string;
+            /** Side */
+            side: string;
+            /** Ticker */
+            ticker: string;
+        };
+        /** StructureOwnerCheckRequest */
+        StructureOwnerCheckRequest: {
+            /** Alliance Id */
+            alliance_id?: number | null;
+            /**
+             * Alliance Name
+             * @default
+             */
+            alliance_name?: string;
+            /** Corporation Id */
+            corporation_id?: number | null;
+            /**
+             * Corporation Name
+             * @default
+             */
+            corporation_name?: string;
+            /** Solar System Id */
+            solar_system_id?: number | null;
+            /**
+             * System Name
+             * @default
+             */
+            system_name?: string;
         };
         /**
          * StructurePatchRequest
@@ -40186,6 +40251,48 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
+            };
+        };
+    };
+    campaigns_endpoints_post_structure_owner_check_check_structure_owner: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StructureOwnerCheckRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StructureOwnerCheckOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

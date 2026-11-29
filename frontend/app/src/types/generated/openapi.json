@@ -50483,6 +50483,11 @@
             "title": "Alliance Name",
             "type": "string"
           },
+          "confirm_not_enemy": {
+            "default": false,
+            "title": "Confirm Not Enemy",
+            "type": "boolean"
+          },
           "corporation_id": {
             "anyOf": [
               {
@@ -50671,6 +50676,101 @@
           "timestamp"
         ],
         "title": "StructureNotificationResponse",
+        "type": "object"
+      },
+      "StructureOwnerCheckOut": {
+        "properties": {
+          "campaign_name": {
+            "title": "Campaign Name",
+            "type": "string"
+          },
+          "in_theater": {
+            "title": "In Theater",
+            "type": "boolean"
+          },
+          "needs_confirm": {
+            "title": "Needs Confirm",
+            "type": "boolean"
+          },
+          "owner_name": {
+            "title": "Owner Name",
+            "type": "string"
+          },
+          "side": {
+            "title": "Side",
+            "type": "string"
+          },
+          "ticker": {
+            "title": "Ticker",
+            "type": "string"
+          }
+        },
+        "required": [
+          "side",
+          "campaign_name",
+          "owner_name",
+          "ticker",
+          "in_theater",
+          "needs_confirm"
+        ],
+        "title": "StructureOwnerCheckOut",
+        "type": "object"
+      },
+      "StructureOwnerCheckRequest": {
+        "properties": {
+          "alliance_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alliance Id"
+          },
+          "alliance_name": {
+            "default": "",
+            "maxLength": 255,
+            "title": "Alliance Name",
+            "type": "string"
+          },
+          "corporation_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corporation Id"
+          },
+          "corporation_name": {
+            "default": "",
+            "maxLength": 255,
+            "title": "Corporation Name",
+            "type": "string"
+          },
+          "solar_system_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Solar System Id"
+          },
+          "system_name": {
+            "default": "",
+            "maxLength": 128,
+            "title": "System Name",
+            "type": "string"
+          }
+        },
+        "title": "StructureOwnerCheckRequest",
         "type": "object"
       },
       "StructurePatchRequest": {
@@ -65227,6 +65327,67 @@
           }
         ],
         "summary": "Attach Structure",
+        "tags": [
+          "Campaigns"
+        ]
+      }
+    },
+    "/api/campaigns/{slug}/structures/owner-check": {
+      "post": {
+        "description": "Whether a structure's owner is one of the campaign's enemies, asked\nbefore a report is added to the campaign.",
+        "operationId": "campaigns_endpoints_post_structure_owner_check_check_structure_owner",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StructureOwnerCheckRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StructureOwnerCheckOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Check Structure Owner",
         "tags": [
           "Campaigns"
         ]

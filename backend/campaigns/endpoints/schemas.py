@@ -814,6 +814,29 @@ class StructureAttachRequest(Schema):
     # Optional live timer created alongside the recon row.
     timer_at: datetime | None = None
     timer_state: str | None = None
+    # Set once the reporter saw that the owner is not one of the enemies
+    # and still wants it on the campaign.
+    confirm_not_enemy: bool = False
+
+
+class StructureOwnerCheckRequest(Schema):
+    system_name: str = Field(default="", max_length=128)
+    solar_system_id: int | None = None
+    corporation_name: str = Field(default="", max_length=255)
+    corporation_id: int | None = None
+    alliance_name: str = Field(default="", max_length=255)
+    alliance_id: int | None = None
+
+
+class StructureOwnerCheckOut(Schema):
+    # hostile, friendly, neutral, or unknown (owner left out, or the
+    # campaign has no enemies yet).
+    side: str
+    campaign_name: str
+    owner_name: str
+    ticker: str
+    in_theater: bool
+    needs_confirm: bool
 
 
 class UniverseEntityMatch(Schema):
