@@ -14,12 +14,14 @@ from creators.models import (
     CreatorProvider,
 )
 from creators.moderation import _account_schema
+from creators.oauth import OAuthError, TokenPayload
 from creators.official import (
     OFFICIAL_USERNAME,
     link_official_reddit,
     official_user,
 )
 from creators.post_import import ImportCandidate, apply_imports
+from creators.service import _upsert_account
 
 CHANGELIST = "/admin/creators/creatoraccount/"
 
@@ -31,6 +33,61 @@ class OfficialUserTestCase(TestCase):
         self.assertFalse(user.is_active)
         self.assertFalse(user.has_usable_password())
         self.assertEqual(official_user().pk, user.pk)
+
+    def test_no_discord_username_can_be_the_service_user(self):
+        # Site usernames come from Discord, which allows only [a-z0-9_.].
+        self.assertRegex(OFFICIAL_USERNAME, r"[^a-z0-9_.]")
+
+    def test_a_real_account_with_the_name_is_never_adopted(self):
+        User.objects.create_user(OFFICIAL_USERNAME)
+        with self.assertRaises(RuntimeError):
+            official_user()
+        with self.assertRaises(RuntimeError):
+            link_official_reddit()
+        self.assertFalse(CreatorAccount.objects.exists())
+
+
+TOKEN = TokenPayload(
+    access_token="a", refresh_token="r", expires_at=None, scopes=[], raw={}
+)
+
+
+class OfficialAccountTakeoverTestCase(TestCase):
+    def test_a_member_cannot_move_the_alliance_channel_to_their_profile(self):
+        official = CreatorAccount.objects.create(
+            user=official_user(),
+            provider=CreatorProvider.YOUTUBE,
+            platform_user_id="UC-alliance",
+            platform_username="Minmatar Fleet",
+        )
+        member = User.objects.create_user("member")
+        with self.assertRaises(OAuthError) as raised:
+            _upsert_account(
+                member,
+                CreatorProvider.YOUTUBE,
+                TOKEN,
+                {"platform_user_id": "UC-alliance"},
+            )
+        self.assertEqual(raised.exception.code, "identity_taken")
+        self.assertTrue(CreatorAccount.objects.filter(pk=official.pk).exists())
+        self.assertFalse(CreatorAccount.objects.filter(user=member).exists())
+
+    def test_a_member_still_takes_over_from_another_member(self):
+        other = User.objects.create_user("other")
+        CreatorAccount.objects.create(
+            user=other,
+            provider=CreatorProvider.YOUTUBE,
+            platform_user_id="UC-shared",
+        )
+        member = User.objects.create_user("member")
+        account = _upsert_account(
+            member,
+            CreatorProvider.YOUTUBE,
+            TOKEN,
+            {"platform_user_id": "UC-shared"},
+        )
+        self.assertEqual(account.user, member)
+        self.assertFalse(CreatorAccount.objects.filter(user=other).exists())
 
 
 class OfficialRedditTestCase(TestCase):
@@ -47,6 +104,21 @@ class OfficialRedditTestCase(TestCase):
         self.assertEqual(account.platform_username, "OtherAllianceName")
         self.assertEqual(
             CreatorAccount.objects.filter(user=official_user()).count(), 1
+        )
+
+    def test_relinking_another_name_drops_the_old_names_posts(self):
+        first = link_official_reddit("MinmatarFleet")
+        CreatorItem.objects.create(
+            account=first,
+            provider=CreatorProvider.REDDIT,
+            external_id="old",
+            kind=CreatorItemKind.REDDIT_POST,
+            title="Old name's post",
+        )
+        account = link_official_reddit("u/OtherAllianceName")
+        self.assertEqual(account.items.count(), 0)
+        self.assertEqual(
+            link_official_reddit("OtherAllianceName").pk, account.pk
         )
 
     def test_takes_over_a_member_link_and_keeps_its_posts(self):

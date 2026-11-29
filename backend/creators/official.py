@@ -14,7 +14,9 @@ from django.db import transaction
 from creators.clients.reddit import normalize_reddit_username
 from creators.models import CreatorAccount, CreatorProvider
 
-OFFICIAL_USERNAME = "minmatar_fleet"
+# Discord usernames are [a-z0-9_.] only, and site usernames come from Discord,
+# so no pilot can ever hold a name with a hyphen.
+OFFICIAL_USERNAME = "minmatar-fleet"
 OFFICIAL_REDDIT_USERNAME = "MinmatarFleet"
 
 
@@ -27,6 +29,11 @@ def official_user() -> User:
     if created:
         user.set_unusable_password()
         user.save(update_fields=["password"])
+    elif user.is_active or hasattr(user, "discord_user"):
+        # Never hand the alliance's tokens to an account someone can log in to.
+        raise RuntimeError(
+            f"User {OFFICIAL_USERNAME!r} is a real account, not the service user"
+        )
     return user
 
 
@@ -77,6 +84,12 @@ def link_official_reddit(
             setattr(held, field, value)
         held.save()
         return held
+    current = CreatorAccount.objects.filter(
+        user=owner, provider=CreatorProvider.REDDIT
+    ).first()
+    if current is not None and current.platform_user_id != platform_user_id:
+        # Another name: its posts aren't this account's, start clean.
+        current.delete()
     account, _ = CreatorAccount.objects.update_or_create(
         user=owner, provider=CreatorProvider.REDDIT, defaults=defaults
     )

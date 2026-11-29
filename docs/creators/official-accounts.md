@@ -1,8 +1,14 @@
 # Minmatar Fleet's own creator accounts
 
-The alliance's YouTube, Twitch and Reddit accounts aren't tied to one pilot. They belong to the `minmatar_fleet`
-service user (`backend/creators/official.py`), which can't log in. Its videos and posts go into the creator feed and
+The alliance's YouTube, Twitch and Reddit accounts aren't tied to one pilot. They belong to the `minmatar-fleet`
+service user (`backend/creators/official.py`), which can't log in. The hyphen matters: site usernames come from
+Discord, which allows only `[a-z0-9_.]`, so no pilot can hold the name, and `official_user()` refuses any active or
+Discord-linked account that does. Its videos and posts go into the creator feed and
 `/alliance/content` like any creator's, and the posts they're imported as show "Minmatar Fleet" as the author.
+
+Once linked, a member can't move an official YouTube or Twitch account to their own profile by connecting it from
+their account page: the OAuth callback refuses with `identity_taken`. Relinking Reddit to a different name drops the
+old name's tracked posts.
 
 ## Linking them
 
