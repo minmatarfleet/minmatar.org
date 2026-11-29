@@ -6,7 +6,8 @@ import { HTTP_403_Forbidden, HTTP_404_Not_Found, login_redirect } from '@helpers
 
 import { get_request_user } from '@helpers/request_user'
 
-import { get_gates, can } from '@helpers/gates'
+import { get_gates } from '@helpers/gates'
+import { can_view_campaign } from '@helpers/campaign_access'
 import type { CampaignDetail, CampaignRoster } from '@dtypes/api.minmatar.org'
 import { get_campaign, get_campaign_roster } from '@helpers/api.minmatar.org/campaigns'
 
@@ -23,11 +24,6 @@ if (!user) return login_redirect(Astro)
 
 const gates = await get_gates(Astro)
 
-const can_view_campaigns = can(gates, 'campaigns.view')
-
-if (!can_view_campaigns)
-    return HTTP_403_Forbidden()
-
 const slug = Astro.params.slug as string
 
 let campaign:CampaignDetail | null = null
@@ -43,6 +39,10 @@ try {
 
     fetch_roster_error = error
 }
+
+// Allies from outside the alliance have no campaigns gate; the API says so.
+if (!await can_view_campaign(gates, slug, auth_token as string, campaign))
+    return HTTP_403_Forbidden()
 
 const ROSTER_PARTIAL_URL = translatePath(`/partials/campaign_roster_component?slug=${slug}`)
 

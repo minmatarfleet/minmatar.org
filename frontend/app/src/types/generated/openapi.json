@@ -4782,6 +4782,11 @@
             "title": "Undisclosed",
             "type": "boolean"
           },
+          "viewer_ally": {
+            "default": false,
+            "title": "Viewer Ally",
+            "type": "boolean"
+          },
           "viewer_role": {
             "default": "member",
             "title": "Viewer Role",
@@ -61532,7 +61537,7 @@
     },
     "/api/campaigns": {
       "get": {
-        "description": "Live campaigns first, then upcoming, then finished.\n\nA viewer without the feature still sees campaigns marked public, and\nnothing else.",
+        "description": "Live campaigns first, then upcoming, then finished.\n\nA viewer without the feature still sees campaigns marked public, the\nones they coordinate, and the disclosed ones they are an ally on.",
         "operationId": "campaigns_endpoints_public_list_campaigns",
         "parameters": [
           {

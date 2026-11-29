@@ -90,10 +90,10 @@ try {
     fetch_campaign_error = error
 }
 
-// Coordinators from outside the alliance have no campaigns gate; the API
-// says who they are for this campaign.
+// Coordinators and allies from outside the alliance have no campaigns gate;
+// the API says who they are for this campaign.
 const viewer_role = campaign?.viewer_role ?? 'member'
-if (!can_view_campaigns && viewer_role !== 'coordinator')
+if (!can_view_campaigns && viewer_role !== 'coordinator' && !campaign?.viewer_ally)
     return HTTP_403_Forbidden()
 
 /** Per-object rights come from the API: managers of this campaign. */

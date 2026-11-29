@@ -248,7 +248,15 @@ How the feed records killmails and hands them to campaigns: [docs/architecture/f
 - **Every read is gated on the campaign's visibility.** The roster endpoint
   names pilots and the coverage chart shows when the alliance is *not* online, so
   only a campaign explicitly marked `public` is readable without the
-  `campaigns.view` feature.
+  `campaigns.view` feature, except by its allies (below).
+- **Allies read the campaign as members do.** A pilot whose character,
+  corporation or alliance is on the campaign's Ally side (`CampaignParty`,
+  side `ally`; faction parties do not count) passes the `campaigns.view`
+  check for that campaign only (`disclosure.is_ally`). The detail says so
+  with `viewer_ally`, and the website's campaign pages and partials let them
+  in through `can_view_campaign` (`frontend/app/src/helpers/campaign_access.ts`).
+  While the campaign is undisclosed they get nothing: only managers and
+  coordinators see it.
 - **Being in the alliance is not being in the campaign.** Reporting
   advantage, taking the standing fleet and forming a gang all require an
   active enlistment in that campaign, and are refused once it has ended.
