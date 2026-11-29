@@ -44,6 +44,8 @@ if (Astro.request.method === 'POST') {
             data = await change_campaign(slug, auth_token, 'POST', `/roles/${open_kind}/members`, { character_name: field('character_name') }) as CampaignRoles
         } else if (op === 'remove' && open_kind) {
             data = await change_campaign(slug, auth_token, 'DELETE', `/roles/${open_kind}/members/${parseInt(field('member_id'))}`) as CampaignRoles
+        } else if (op === 'invite' && open_kind) {
+            data = await change_campaign(slug, auth_token, 'POST', `/roles/${open_kind}/members/${parseInt(field('member_id'))}/invite`) as CampaignRoles
         } else if (op === 'map' && open_kind) {
             data = await change_campaign(slug, auth_token, 'PATCH', `/roles/${open_kind}`, { discord_role_id: field('discord_role_id') || null }) as CampaignRoles
         }

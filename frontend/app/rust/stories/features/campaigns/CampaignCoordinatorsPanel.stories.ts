@@ -25,7 +25,7 @@ export default {
         docs: {
             description: {
                 component: [
-                    'The Coordinators section of a campaign\'s Settings tab. **People with access** lists role holders (Coordinator, FC, Diplomat, Recon) with a role tag and a status tag, plus coordinators invited before roles. Invite anyone by character and role; what each role sees and changes opens on demand.',
+                    'The Coordinators section of a campaign\'s Settings tab. **People with access** lists role holders (Coordinator, FC, Diplomat, Recon) with a role tag and a status tag, plus coordinators invited before roles. Invite anyone by character and role; what each role sees and changes opens on demand. A holder off the coordination server gets **Invite to Discord** (a DM with a link to join it); one on it gets **Re-invite** (the role DM again).',
                     '**On the coordination Discord** lists the members of the campaign\'s own server, grouped by the tag in their server name, each with the character we found and how sure that is: Linked, the tag matches, a name match only, a name twin outside their tag (they must name the character), or nothing. People with a role hide behind a switch; the search filters the rendered rows. Every action posts the Settings form to `part_url`.',
                 ].join('\n\n'),
             },
@@ -52,6 +52,9 @@ export const Coalition = {
         await expect(canvas.getByLabelText('The character [FRONT] Crispy flies')).toBeVisible()
         // The site-only Diplomat says why Discord has not given the role.
         await expect(canvas.getByText('No Discord role')).toBeVisible()
+        // They can be sent a link to join the server; holders already on it can be re-invited.
+        await expect(canvas.getByRole('button', { name: 'DM Mudaro Rogers a link to join the coordination Discord' })).toHaveTextContent('Invite to Discord')
+        await expect(canvas.getByRole('button', { name: 'Send BearThatCares their role DM again' })).toHaveTextContent('Re-invite')
     },
 }
 

@@ -345,6 +345,13 @@ class CampaignRoleMemberOut(Schema):
     alliance_name: str = ""
     # A Discord account linked to someone on the site.
     signed_in: bool = False
+    # Known to be on the coordination server (holds the role there, or is
+    # in the cached member list). False when we can't tell.
+    on_server: bool = False
+    # Someone on the site owns the character, so the invite DM can go out.
+    can_invite: bool = False
+    # When the invite DM last went out.
+    invited_at: Optional[datetime] = None
 
 
 class CampaignRoleOut(Schema):
