@@ -45,14 +45,12 @@ import Markdown from '@components/blocks/Markdown.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import CampaignDetailBody from '@components/blocks/CampaignDetail.astro'
 import CampaignEnlistBar from '@components/blocks/CampaignEnlistBar.astro'
-import DeploymentStrip from '@components/blocks/DeploymentStrip.astro'
 import Tag from '@components/blocks/Tag.astro'
 import CampaignSides from '@components/blocks/CampaignSides.astro'
 import CampaignComingSoon from '@components/blocks/CampaignComingSoon.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
 
 const { auth_token, user } = get_request_user(Astro)
-
-if (!user) return login_redirect(Astro)
 
 const gates = await get_gates(Astro)
 
@@ -68,7 +66,7 @@ const token_error_message = token_error === 'wrong_character' || token_error ===
 // The You tab sends a character through the ESI sign-in and comes back here
 // with its id; including it now finishes the "Add to campaign" click.
 const include_id = parseInt(Astro.url.searchParams.get('include') ?? '')
-if (Number.isFinite(include_id) && include_id > 0) {
+if (user && Number.isFinite(include_id) && include_id > 0) {
     try {
         await include_campaign_character(slug, auth_token as string, include_id)
     } catch (error) {
@@ -82,24 +80,28 @@ let campaign:CampaignDetail | null = null
 let fetch_campaign_error:Error | false = false
 
 try {
-    campaign = await get_campaign(slug, auth_token as string)
+    campaign = await get_campaign(slug, auth_token || false)
 } catch (error) {
     if (error?.cause === 404)
         return HTTP_404_Not_Found()
+    // An undisclosed campaign: signing in may be all it takes.
+    if (error?.cause === 403)
+        return user ? HTTP_403_Forbidden() : login_redirect(Astro)
 
     fetch_campaign_error = error
 }
 
-// Coordinators and allies from outside the alliance have no campaigns gate;
-// the API says who they are for this campaign.
+// Anyone may open a campaign: without the campaigns gate the API answers
+// with its name and dates only (redacted, not undisclosed). Coordinators and
+// allies from outside the alliance have no gate; the API says who they are.
 const viewer_role = campaign?.viewer_role ?? 'member'
-if (!can_view_campaigns && viewer_role !== 'coordinator' && !campaign?.viewer_ally)
-    return HTTP_403_Forbidden()
 
 /** Per-object rights come from the API: managers of this campaign. */
 const can_manage_campaign = viewer_role === 'manager'
 const is_coordinator = viewer_role === 'coordinator'
 const is_redacted = campaign?.redacted ?? false
+/** The public page: a disclosed campaign seen from outside the alliance and the campaign. */
+const is_public_view = is_redacted && !(campaign?.undisclosed ?? false)
 const before_start = campaign !== null && new Date(campaign.start_at).getTime() > Date.now()
 const weeks = campaign
     ? Math.max(1, Math.round((new Date(campaign.end_at).getTime() - new Date(campaign.start_at).getTime()) / (7 * 86_400_000)))
@@ -138,7 +140,7 @@ if (campaign && !is_redacted) {
 }
 
 /** Enlisting only makes sense while the campaign can still be joined; coordinators and allies are not in the alliance and cannot enlist. */
-const show_enlist_bar = campaign !== null && !is_coordinator && !campaign.viewer_ally && (campaign.status === 'active' || campaign.status === 'paused' || campaign.status === 'scheduled')
+const show_enlist_bar = campaign !== null && can_view_campaigns && !is_coordinator && !campaign.viewer_ally && (campaign.status === 'active' || campaign.status === 'paused' || campaign.status === 'scheduled')
 
 const CAMPAIGN_DETAIL_PARTIAL_URL = translatePath(`/partials/campaign_detail_component?slug=${slug}`)
 
@@ -152,6 +154,7 @@ const breadcrumbs = [
 
 <Viewport
     title={page_title}
+    deployment_banner={false}
     meta_description={campaign ? campaign.tagline : t('campaigns.meta_description')}
     components={{
         alert_dialog: true,
@@ -218,9 +221,11 @@ const breadcrumbs = [
             <CampaignSides parties={campaign.parties} all_href={can_manage_campaign ? '?section=sides#settings' : null} class="[ campaign-header-sides ]" />
         }
 
-        <DeploymentStrip />
 
-        {campaign && is_redacted ?
+        {campaign && is_public_view ?
+            <EmptyState title={t('campaigns.public_title')} hint={t('campaigns.public_hint')} />
+            :
+        campaign && is_redacted ?
             <CampaignComingSoon />
             :
         fetch_campaign_error || !campaign ?
@@ -249,7 +254,7 @@ const breadcrumbs = [
         }
     </PageWide>
 
-    {show_enlist_bar && campaign &&
+    {show_enlist_bar && campaign && user &&
         <CampaignEnlistBar campaign={campaign} leaderboard={leaderboard} user_id={user.user_id} />
     }
 

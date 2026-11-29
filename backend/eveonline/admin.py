@@ -757,6 +757,7 @@ class EveLocationAdmin(SafeDeleteAdmin):
                     "fleets_active",
                     "staging_active",
                     "deployment_active",
+                    "deployment_campaign",
                     "industry_delivery",
                     "dock_access",
                 )

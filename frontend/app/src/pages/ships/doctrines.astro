@@ -127,7 +127,6 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
 import SectionTabs from '@components/blocks/SectionTabs.astro';
 import SectionTabPanel from '@components/blocks/SectionTabPanel.astro';
 import LazyPartial from '@components/blocks/LazyPartial.astro';
-import DeploymentStrip from '@components/blocks/DeploymentStrip.astro';
 
 const page_title = t('doctrines.page_title');
 const leading_text = t('doctrines.alliance.page_leading_text')
@@ -163,7 +162,6 @@ const leading_text = t('doctrines.alliance.page_leading_text')
         </FlexInline>
 
         <Flexblock gap='var(--space-xl)'>
-            <DeploymentStrip />
             <TextBox>
                 <Markdown class="[ excerpt ]" markdown={leading_text} />
             </TextBox>

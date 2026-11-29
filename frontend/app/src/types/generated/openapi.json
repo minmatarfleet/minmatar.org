@@ -13551,6 +13551,32 @@
         "title": "DepartureGroupResponse",
         "type": "object"
       },
+      "DeploymentCampaign": {
+        "properties": {
+          "locations": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/StagingLocation"
+            },
+            "title": "Locations",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "name"
+        ],
+        "title": "DeploymentCampaign",
+        "type": "object"
+      },
       "DesktopSettingsPatchSchema": {
         "properties": {
           "values": {
@@ -30311,6 +30337,29 @@
         "title": "LocationAttention",
         "type": "object"
       },
+      "LocationCampaign": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "name"
+        ],
+        "title": "LocationCampaign",
+        "type": "object"
+      },
       "LocationCard": {
         "properties": {
           "audience": {
@@ -30671,6 +30720,16 @@
           "deployment": {
             "title": "Deployment",
             "type": "boolean"
+          },
+          "deployment_campaign": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LocationCampaign"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "description": {
             "title": "Description",
@@ -31524,6 +31583,11 @@
             ],
             "title": "Audience Tribe Group Ids"
           },
+          "clear_deployment_campaign": {
+            "default": false,
+            "title": "Clear Deployment Campaign",
+            "type": "boolean"
+          },
           "clear_reinforce_hour": {
             "default": false,
             "title": "Clear Reinforce Hour",
@@ -31539,6 +31603,17 @@
               }
             ],
             "title": "Deployment Active"
+          },
+          "deployment_campaign_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deployment Campaign Id"
           },
           "description": {
             "anyOf": [
@@ -50133,6 +50208,17 @@
           "solar_system_name": {
             "title": "Solar System Name",
             "type": "string"
+          },
+          "type_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type Id"
           }
         },
         "required": [
@@ -50146,6 +50232,14 @@
       },
       "Stagings": {
         "properties": {
+          "campaigns": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/DeploymentCampaign"
+            },
+            "title": "Campaigns",
+            "type": "array"
+          },
           "deployments": {
             "default": [],
             "items": {
@@ -92145,7 +92239,7 @@
     },
     "/api/structures/locations/stagings": {
       "get": {
-        "description": "The home staging and the deployment locations this user may see.",
+        "description": "The home staging, the deployment locations this user may see, and the live campaigns the deployments serve. A deployment linked to a campaign shows only to alliance members and the campaign's members; everyone else gets the campaign without its locations.",
         "operationId": "structures_endpoints_get_stagings_get_stagings",
         "parameters": [],
         "responses": {

@@ -17,6 +17,7 @@ import type {
     CampaignStructure,
     CampaignSystemSummary,
     CampaignTotals,
+    Stagings,
 } from '@dtypes/api.minmatar.org'
 import type { CampaignStat } from '@components/blocks/CampaignStatBar.astro'
 import type { SystemCardInfo } from '@dtypes/layout_components'
@@ -602,3 +603,33 @@ export const campaign_coordination_no_server: CampaignRoleSuggestions = { availa
 export const campaign_legacy_coordinators: CampaignCoordinator[] = [
     { id: 1, character_id: 1532073385, character_name: 'Broseph Rap', corporation_name: 'The Dark Tribe', alliance_name: 'Minmatar Fleet Alliance', signed_in: true, discord_servers: [] },
 ]
+
+// DeploymentBanner: what /api/structures/locations/stagings answers.
+const forward_station = {
+    location_id: 60003760,
+    name: 'Jita IV - Moon 4 - Caldari Navy Assembly Plant',
+    short_name: 'Jita IV - Moon 4',
+    solar_system_name: 'Jita',
+    type_id: 1529,
+}
+
+/** An alliance or campaign member: the station and the campaign. */
+export const deployment_member: Stagings = {
+    home: null,
+    deployments: [forward_station],
+    campaigns: [{ slug: 'jita-push', name: 'Jita Push', locations: [forward_station] }],
+}
+
+/** Everyone else: the campaign, never the station. */
+export const deployment_public: Stagings = {
+    home: null,
+    deployments: [],
+    campaigns: [{ slug: 'jita-push', name: 'Jita Push', locations: [] }],
+}
+
+/** A deployment that serves no campaign. */
+export const deployment_without_campaign: Stagings = {
+    home: null,
+    deployments: [forward_station],
+    campaigns: [],
+}

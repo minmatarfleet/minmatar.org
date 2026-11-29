@@ -9,6 +9,7 @@ from ninja import Router, Schema
 
 from app.errors import ErrorResponse
 from authentication import AuthBearer, AuthOptional
+from campaigns.models import Campaign
 from eveonline.models import EveLocation
 from industry.helpers.facility_api import facility_key_for_system
 
@@ -122,8 +123,16 @@ class DockAccessEntry(Schema):
     ticker: str = ""
 
 
+class LocationCampaign(Schema):
+    id: int
+    slug: str
+    name: str
+
+
 class LocationDetail(LocationCard):
     description: str
+    # The campaign a deployment serves; None when it serves none.
+    deployment_campaign: Optional[LocationCampaign] = None
     dock_access: List[DockAccessEntry] = []
     planner_systems: List[str]
     routes_here: List[LocationRouteHere]
@@ -147,6 +156,10 @@ class LocationPatch(Schema):
     market_active: Optional[bool] = None
     prices_active: Optional[bool] = None
     deployment_active: Optional[bool] = None
+    # The campaign this deployment serves. Set clear_deployment_campaign to
+    # unlink it.
+    deployment_campaign_id: Optional[int] = None
+    clear_deployment_campaign: bool = False
     freight_route_active: Optional[bool] = None
     industry_delivery: Optional[bool] = None
     # Corporation or alliance names or tickers that may dock. None leaves
@@ -814,6 +827,12 @@ def get_location(request, location_id: int):
     card.update(
         {
             "description": location.description,
+            # Managers only: the slug spells an undisclosed campaign's name.
+            "deployment_campaign": (
+                _deployment_campaign(location)
+                if user and svc.can_manage(user)
+                else None
+            ),
             "dock_access": dock.dock_entries(location),
             "planner_systems": _planner_systems(),
             "routes_here": svc.routes_here(location.location_id),
@@ -829,6 +848,13 @@ def get_location(request, location_id: int):
         }
     )
     return card
+
+
+def _deployment_campaign(location) -> Optional[dict]:
+    campaign = location.deployment_campaign
+    if campaign is None:
+        return None
+    return {"id": campaign.id, "slug": campaign.slug, "name": campaign.name}
 
 
 def _planner_systems() -> List[str]:
@@ -854,6 +880,13 @@ def _patch_error(location, sent: dict) -> Optional[str]:
     hour = sent.get("reinforce_hour")
     if hour is not None and not 0 <= hour <= 23:
         return "Reinforce hour is 0 to 23."
+    campaign_id = sent.get("deployment_campaign_id")
+    if (
+        campaign_id is not None
+        and not sent.get("clear_deployment_campaign")
+        and not Campaign.objects.filter(id=campaign_id).exists()
+    ):
+        return "Unknown campaign."
     if sent.get("prices_active") and not sent.get(
         "market_active", location.market_active
     ):
@@ -995,6 +1028,28 @@ def _patch_flags(location, user, sent: dict):
         )
 
 
+def _patch_campaign(location, user, sent: dict):
+    if sent.get("clear_deployment_campaign"):
+        campaign = None
+    elif sent.get("deployment_campaign_id") is not None:
+        campaign = Campaign.objects.get(id=sent["deployment_campaign_id"])
+    else:
+        return
+    if location.deployment_campaign_id == (campaign.id if campaign else None):
+        return
+    location.deployment_campaign = campaign
+    svc.record_change(
+        location,
+        user,
+        "flags",
+        (
+            f"linked the deployment to {campaign.name}"
+            if campaign
+            else "unlinked the deployment from its campaign"
+        ),
+    )
+
+
 @router.patch(
     "/{location_id}",
     auth=AuthBearer(),
@@ -1019,6 +1074,7 @@ def patch_location(request, location_id: int, payload: LocationPatch):
     _patch_details(location, request.user, sent)
     _patch_audience(location, request.user, sent)
     _patch_dock_access(location, request.user, sent)
+    _patch_campaign(location, request.user, sent)
     location.save()
     return get_location(request, location_id)
 

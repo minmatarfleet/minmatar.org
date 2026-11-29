@@ -381,6 +381,64 @@ class LocationApiTestCase(TestCase):
         self.assertEqual(rows["Jita"]["rigs"][0]["group"], "module_production")
         self.assertEqual(list(rows)[:2], ["Amamake", "Jita"])
 
+    def test_patch_links_deployment_to_campaign(self):
+        # pylint: disable=import-outside-toplevel
+        from campaigns.tests.helpers import make_campaign
+
+        campaign = make_campaign()
+        self._grant("change_evelocation", "eveonline")
+        url = f"/api/structures/locations/{self.public.location_id}"
+        response = self.client.patch(
+            url,
+            data=json.dumps(
+                {
+                    "deployment_active": True,
+                    "deployment_campaign_id": campaign.id,
+                }
+            ),
+            content_type="application/json",
+            **self._auth(),
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.json()["deployment_campaign"],
+            {"id": campaign.id, "slug": "test-push", "name": "Test Push"},
+        )
+        self.assertTrue(
+            LocationChange.objects.filter(
+                location=self.public,
+                summary="linked the deployment to Test Push",
+            ).exists()
+        )
+        response = self.client.patch(
+            url,
+            data=json.dumps({"clear_deployment_campaign": True}),
+            content_type="application/json",
+            **self._auth(),
+        )
+        self.assertIsNone(response.json()["deployment_campaign"])
+
+    def test_campaign_link_is_for_managers_only(self):
+        # pylint: disable=import-outside-toplevel
+        from campaigns.tests.helpers import make_campaign
+
+        self.public.deployment_campaign = make_campaign()
+        self.public.save()
+        body = self.client.get(
+            f"/api/structures/locations/{self.public.location_id}"
+        ).json()
+        self.assertIsNone(body["deployment_campaign"])
+
+    def test_patch_rejects_unknown_campaign(self):
+        self._grant("change_evelocation", "eveonline")
+        response = self.client.patch(
+            f"/api/structures/locations/{self.public.location_id}",
+            data=json.dumps({"deployment_campaign_id": 999999}),
+            content_type="application/json",
+            **self._auth(),
+        )
+        self.assertEqual(response.status_code, 400)
+
     def test_patch_needs_manage(self):
         self._grant("view_evestructure", "structures")
         response = self.client.patch(

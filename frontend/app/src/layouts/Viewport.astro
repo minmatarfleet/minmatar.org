@@ -1,7 +1,7 @@
 ---
 import { i18n } from '@helpers/i18n'
 import { is_prod_mode } from '@helpers/env'
-const { lang, t } = i18n(Astro.url)
+const { lang, t, translatePath } = i18n(Astro.url)
 
 const middleware_error = Astro.cookies.has('middleware_error') ? (Astro.cookies.get('middleware_error')?.value as string) : false
 if (middleware_error) Astro.cookies.delete('middleware_error', { path: '/' })
@@ -65,6 +65,8 @@ interface Props {
 	og_type?:               string;
 	robots?:				string;
 	neocom?: 				boolean;
+	/** The deployment bar at the foot of the page. Off where another bar docks there (a campaign's Enlist bar). */
+	deployment_banner?:		boolean;
 	components?:			ViewportComponents;
 }
 
@@ -79,6 +81,7 @@ const {
 	og_type = 'website',
 	robots,
 	neocom = true,
+	deployment_banner = true,
 	components = {},
 } = Astro.props
 
@@ -94,6 +97,7 @@ import 'medium-zoom/dist/style.css'
 import '../styles/base.scss';
 import '../styles/tailwind.css';
 import RifterIcon from '@components/icons/RifterIcon.astro';
+import LazyPartial from '@components/blocks/LazyPartial.astro';
 ---
 
 <!doctype html>
@@ -232,6 +236,12 @@ import RifterIcon from '@components/icons/RifterIcon.astro';
 		<div class="[ hidden ]">
 			<RifterIcon x-ref="rifter" />
 		</div>
+
+		{deployment_banner &&
+			<div transition:persist="deployment-banner">
+				<LazyPartial url={translatePath('/partials/deployment_banner_component')} indicator={false} />
+			</div>
+		}
 
 		<FooterScripts />
 	</body>

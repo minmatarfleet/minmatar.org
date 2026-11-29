@@ -793,6 +793,28 @@ class CampaignAccessTests(TestCase):
             )
             self.assertEqual(response.status_code, 200, path)
 
+    def test_anyone_gets_the_public_page_without_the_feature(self):
+        self.campaign.tagline = "Take Kamela"
+        self.campaign.save()
+        for headers in ({}, auth_headers(self.outsider)):
+            response = self.client.get(
+                f"{BASE}/{self.campaign.slug}", **headers
+            )
+            self.assertEqual(response.status_code, 200)
+            body = response.json()
+            self.assertTrue(body["redacted"])
+            self.assertFalse(body["undisclosed"])
+            self.assertEqual(body["name"], self.campaign.name)
+            self.assertEqual(body["tagline"], "Take Kamela")
+            self.assertEqual(body["systems"], [])
+            self.assertEqual(body["parties"], [])
+
+    def test_the_feature_still_gets_the_full_page(self):
+        response = self.client.get(
+            f"{BASE}/{self.campaign.slug}", **auth_headers(self.member)
+        )
+        self.assertFalse(response.json()["redacted"])
+
     def test_a_public_campaign_is_readable_without_the_feature(self):
         self.campaign.visibility = "public"
         self.campaign.save()

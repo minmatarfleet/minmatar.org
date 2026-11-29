@@ -108,8 +108,11 @@ class AllyAccessTestCase(TestCase):
 
     def test_enemy_and_stranger_are_refused(self):
         for user in (self.enemy, self.stranger):
+            # The detail answers anyone with the public name and dates only.
             response = self._get(f"/{self.campaign.slug}", user)
-            self.assertEqual(response.status_code, 403, user.username)
+            self.assertEqual(response.status_code, 200, user.username)
+            self.assertTrue(response.json()["redacted"], user.username)
+            self.assertFalse(response.json()["viewer_ally"], user.username)
             response = self._get(f"/{self.campaign.slug}/roster", user)
             self.assertEqual(response.status_code, 403, user.username)
             self.assertEqual(self._get("", user).status_code, 403)
@@ -126,6 +129,9 @@ class AllyAccessTestCase(TestCase):
             faction_id=500002
         )
         response = self._get(f"/{self.campaign.slug}", self.stranger)
+        self.assertTrue(response.json()["redacted"])
+        self.assertFalse(response.json()["viewer_ally"])
+        response = self._get(f"/{self.campaign.slug}/roster", self.stranger)
         self.assertEqual(response.status_code, 403)
 
     def test_undisclosed_campaign_is_hidden_from_allies(self):
