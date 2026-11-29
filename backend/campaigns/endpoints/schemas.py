@@ -185,6 +185,9 @@ class CampaignDetail(Schema):
     coordinator_scopes: list[str] = []
     # The campaign roles this viewer holds: coordinator, fc, diplomat, recon.
     viewer_roles: list[str] = []
+    # True when this viewer reads the campaign because their alliance,
+    # corporation or character is on its Ally side.
+    viewer_ally: bool = False
     # What this viewer may change: sides, structures, timers, roles (all of
     # them for managers).
     can_edit: list[str] = []

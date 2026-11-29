@@ -899,8 +899,8 @@ export interface paths {
          * List Campaigns
          * @description Live campaigns first, then upcoming, then finished.
          *
-         *     A viewer without the feature still sees campaigns marked public, and
-         *     nothing else.
+         *     A viewer without the feature still sees campaigns marked public, the
+         *     ones they coordinate, and the disclosed ones they are an ally on.
          */
         get: operations["campaigns_endpoints_public_list_campaigns"];
         put?: never;
@@ -14072,6 +14072,11 @@ export interface components {
              * @default false
              */
             undisclosed?: boolean;
+            /**
+             * Viewer Ally
+             * @default false
+             */
+            viewer_ally?: boolean;
             /**
              * Viewer Role
              * @default member
