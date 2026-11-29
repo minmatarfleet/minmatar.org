@@ -622,8 +622,14 @@ export interface FleetUI {
     host_group?:            TribeGroupRefUI | null;
     open_to_alliance?:      boolean;
     on_schedule?:           boolean;
+    /** Scheduled by an allied FC for its campaign (docs/campaigns/ally-fleets.md). */
+    ally_fleet?:       boolean;
     /** The viewer may copy this fleet to a new date (from the API). */
     can_copy?:              boolean;
+    /** The viewer may edit and cancel it (from the API: group and campaign managers too). */
+    can_manage?:            boolean;
+    /** False for an allied fleet its campaign doesn't cover for SRP. */
+    srp_covered?:           boolean;
     /** A private fleet (docs/fleets/private-fleets.md). */
     invite_only?:           boolean;
     declassified_at?:       string | null;

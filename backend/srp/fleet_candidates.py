@@ -10,7 +10,9 @@ from fleets.models import EveFleet
 def get_candidate_fleets_queryset(kill_time):
     """
     Fleets whose scheduled start or any EveFleetInstance activity overlaps
-    [kill_time - 6h, kill_time + 6h]. Excludes cancelled fleets.
+    [kill_time - 6h, kill_time + 6h]. Excludes cancelled fleets, and an
+    allied FC's fleets unless their campaign covers them
+    (fleets.helpers.ally_fleets.srp_denied).
     """
     window_start = kill_time - timedelta(hours=6)
     window_end = kill_time + timedelta(hours=6)
@@ -29,6 +31,7 @@ def get_candidate_fleets_queryset(kill_time):
     return (
         EveFleet.objects.filter(scheduled_in_window | instance_overlaps)
         .exclude(status="cancelled")
+        .exclude(Q(ally_fleet=True) & ~Q(campaign__ally_fleet_srp=True))
         .distinct()
         .select_related("created_by")
         .order_by("-start_time")

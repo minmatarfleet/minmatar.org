@@ -3595,7 +3595,7 @@ export interface paths {
         put?: never;
         /**
          * Create Fleet
-         * @description Create a new fleet, type/location/audience is from other endpoints. Must have fleets.add_evefleet permission, or, with host_group_id, be able to schedule fleets for that tribe group.
+         * @description Create a new fleet, type/location/audience is from other endpoints. Must have fleets.add_evefleet permission, or, with host_group_id, be able to schedule fleets for that tribe group, or, with host_campaign_id, hold a campaign role that edits fleets.
          */
         post: operations["fleets_endpoints_catalog_post_create_fleet_create_fleet"];
         delete?: never;
@@ -3613,6 +3613,26 @@ export interface paths {
         };
         /** Get Fleet Audiences */
         get: operations["fleets_endpoints_reference_get_fleet_audiences_get_fleet_audiences"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fleets/campaign-hosts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Fleet Campaign Hosts
+         * @description Campaigns the pilot may schedule allied fleets for: a campaign role that edits fleets (FC) and no fleets.create. Empty for alliance FCs, who attach the campaign to an alliance fleet instead. docs/campaigns/ally-fleets.md.
+         */
+        get: operations["fleets_endpoints_reference_get_fleet_campaign_hosts_get_fleet_campaign_hosts"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4030,7 +4050,7 @@ export interface paths {
         put?: never;
         /**
          * Post Ping Preview
-         * @description The Discord start ping for these fleet details, built by the same code as the real ping (a group fleet: the group's channel and role). channel_name is null when there is no channel to ping. Needs fleets.create, or, with host_group_id, the group's fleet publishing right.
+         * @description The Discord start ping for these fleet details, built by the same code as the real ping (a group fleet: the group's channel and role). channel_name is null when there is no channel to ping. Needs fleets.create, or, with host_group_id, the group's fleet publishing right, or, with host_campaign_id, a campaign role that edits fleets (the campaign's ally fleet audience).
          */
         post: operations["fleets_endpoints_catalog_post_ping_preview_post_ping_preview"];
         delete?: never;
@@ -4132,7 +4152,7 @@ export interface paths {
         };
         /**
          * Get Fleet Types
-         * @description The fleet types the fleet form offers. Needs fleets.create, or the right to schedule fleets for a tribe group, which gets only the group fleet types (non-strategic, training, NPSI).
+         * @description The fleet types the fleet form offers. Needs fleets.create, or the right to schedule fleets for a tribe group, which gets the group fleet types (non-strategic, training, NPSI), or for a campaign as an allied FC (strategic, non-strategic, training).
          */
         get: operations["fleets_endpoints_reference_get_fleet_types_get_fleet_types"];
         put?: never;
@@ -4900,7 +4920,7 @@ export interface paths {
         };
         /**
          * Get Fleet My Srp
-         * @description Ship losses by the caller's characters while in this fleet, on hulls that have an SRP program. Uncovered hulls and capsules are left out. filed is true once a reimbursement exists for the killmail.
+         * @description Ship losses by the caller's characters while in this fleet, on hulls that have an SRP program. Uncovered hulls and capsules are left out, and so is an allied FC's fleet its campaign doesn't cover (docs/campaigns/ally-fleets.md). filed is true once a reimbursement exists for the killmail.
          */
         get: operations["fleets_endpoints_fleet_get_fleet_my_srp_get_fleet_my_srp"];
         put?: never;
@@ -14622,6 +14642,10 @@ export interface components {
         };
         /** CampaignPatchRequest */
         CampaignPatchRequest: {
+            /** Ally Fleet Audience Id */
+            ally_fleet_audience_id?: number | null;
+            /** Ally Fleet Srp */
+            ally_fleet_srp?: boolean | null;
             /** Coordinator Scopes */
             coordinator_scopes?: string[] | null;
             /** Description Md */
@@ -14859,6 +14883,13 @@ export interface components {
         };
         /** CampaignSettingsOut */
         CampaignSettingsOut: {
+            /** Ally Fleet Audience Id */
+            ally_fleet_audience_id?: number | null;
+            /**
+             * Ally Fleet Srp
+             * @default false
+             */
+            ally_fleet_srp?: boolean;
             /** Areas */
             areas: components["schemas"]["CampaignAreaOut"][];
             /** Commander Order Is Draft */
@@ -17164,6 +17195,8 @@ export interface components {
              * @default true
              */
             hide_volunteers?: boolean;
+            /** Host Campaign Id */
+            host_campaign_id?: number | null;
             /** Host Group Id */
             host_group_id?: number | null;
             /**
@@ -18774,6 +18807,11 @@ export interface components {
             aar_forum_url?: string | null;
             /** Aar Link */
             aar_link?: string | null;
+            /**
+             * Ally Fleet
+             * @default false
+             */
+            ally_fleet?: boolean;
             /** Audience */
             audience?: string | null;
             /** Campaign Id */
@@ -18869,6 +18907,11 @@ export interface components {
             aar_forum_url?: string | null;
             /** Aar Link */
             aar_link?: string | null;
+            /**
+             * Ally Fleet
+             * @default false
+             */
+            ally_fleet?: boolean;
             /** Audience */
             audience?: string | null;
             /** Campaign Id */
@@ -18880,6 +18923,11 @@ export interface components {
              * @default false
              */
             can_copy?: boolean;
+            /**
+             * Can Manage
+             * @default false
+             */
+            can_manage?: boolean;
             /**
              * Can Manage Invites
              * @default false
@@ -18950,6 +18998,11 @@ export interface components {
             open_to_alliance?: boolean;
             /** Roam Report Url */
             roam_report_url?: string | null;
+            /**
+             * Srp Covered
+             * @default true
+             */
+            srp_covered?: boolean;
             /** Start Time */
             start_time?: string | null;
             /** Status */
@@ -19302,6 +19355,11 @@ export interface components {
             aar_forum_url?: string | null;
             /** Aar Link */
             aar_link?: string | null;
+            /**
+             * Ally Fleet
+             * @default false
+             */
+            ally_fleet?: boolean;
             /** Audience */
             audience?: string | null;
             /** Campaign Id */
@@ -21062,6 +21120,22 @@ export interface components {
              */
             start: string;
         };
+        /** FleetCampaignHostResponse */
+        FleetCampaignHostResponse: {
+            /** Audience Name */
+            audience_name?: string | null;
+            /**
+             * Cover Image Url
+             * @default
+             */
+            cover_image_url?: string;
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Slug */
+            slug: string;
+        };
         /** FleetFightChart */
         FleetFightChart: {
             /** Bin Minutes */
@@ -21899,6 +21973,8 @@ export interface components {
              * @default
              */
             description?: string;
+            /** Host Campaign Id */
+            host_campaign_id?: number | null;
             /** Host Group Id */
             host_group_id?: number | null;
             /** Location Id */
@@ -44517,6 +44593,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    fleets_endpoints_reference_get_fleet_campaign_hosts_get_fleet_campaign_hosts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FleetCampaignHostResponse"][];
                 };
             };
         };

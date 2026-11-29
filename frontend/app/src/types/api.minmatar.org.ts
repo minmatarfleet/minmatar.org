@@ -3393,6 +3393,8 @@ export type VoiceConnect = ApiResponse<'VoiceConnectResponse'>
 export type VoiceCertificate = ApiResponse<'VoiceCertificateResponse'>
 export type VoiceFleet = ApiResponse<'VoiceFleetResponse'>
 export type FleetVoiceOption = ApiResponse<'FleetVoiceOptionResponse'>
+/** A campaign an allied FC schedules fleets for (docs/campaigns/ally-fleets.md). */
+export type FleetCampaignHost = ApiResponse<'FleetCampaignHostResponse'>
 export type DepartureGroup = ApiResponse<'DepartureGroupResponse'>
 export type DepartureAnswer = ApiRequest<'DepartureAnswerRequest'>
 export type HistoryEntry = ApiResponse<'HistoryEntryResponse'>

@@ -8,7 +8,7 @@ from datetime import timedelta
 
 from django.utils import timezone
 
-from fleets.helpers.visibility import alliance_fleets_q
+from fleets.helpers.visibility import alliance_metric_fleets_q
 from fleets.models import EveFleet
 from learning.models import Learning
 
@@ -67,7 +67,7 @@ def content_bracket_context(bracket: str) -> dict:
             window = timezone.now() - timedelta(days=90)
             qs = (
                 EveFleet.objects.filter(
-                    alliance_fleets_q(),
+                    alliance_metric_fleets_q(),
                     type=fleet_type,
                     start_time__gte=window,
                 )

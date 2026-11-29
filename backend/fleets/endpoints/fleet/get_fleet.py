@@ -5,11 +5,14 @@ from typing import Optional
 from authentication import AuthBearer
 from groups.helpers.feature_access import fleet_hidden_from
 from tribes.helpers.publishing import host_group_ref
+from tribes.helpers.permissions import user_can_manage_group
 from tribes.schemas import RestrictedResponse, restricted
 
 from fleets.helpers.voice_options import fleet_voice_fields
+from fleets.helpers.ally_fleets import manages_ally_fleet, srp_covered
 from fleets.endpoints.helpers import (
     _fleet_authorized,
+    _fleet_manager,
     fleet_commander_alt_fields,
     fleet_host_fields,
 )
@@ -91,7 +94,9 @@ def get_fleet(request, fleet_id: int):
             if fleet.formup_location
             else "Ask FC"
         ),
-        "audience": fleet.audience.name if fleet.audience else None,
+        "audience": (
+            fleet.effective_audience.name if fleet.effective_audience else None
+        ),
         "tracking": tracking,
         "disable_motd": fleet.disable_motd,
         "hide_volunteers": fleet.hide_volunteers,
@@ -102,6 +107,8 @@ def get_fleet(request, fleet_id: int):
         "roam_report_url": fleet.roam_report_url,
         "aar_forum_url": aars_forum_url(),
         "can_copy": can_copy_fleet(request.user, fleet),
+        "can_manage": can_manage_fleet(request, fleet),
+        "srp_covered": srp_covered(fleet),
         **fleet_host_fields(fleet),
         **fleet_voice_fields(fleet),
         **private_fleet_fields(request.user, fleet),
@@ -110,6 +117,17 @@ def get_fleet(request, fleet_id: int):
         payload["doctrine_id"] = fleet.doctrine.id
 
     return EveFleetDetailResponse(**payload)
+
+
+def can_manage_fleet(request, fleet) -> bool:
+    """Who PATCH /{id} lets change the fleet, for the page's manage menu."""
+    if fleet.ally_fleet:
+        return manages_ally_fleet(request.user, fleet)
+    if _fleet_manager(request, fleet):
+        return True
+    return bool(fleet.host_group_id) and user_can_manage_group(
+        request.user, fleet.host_group
+    )
 
 
 def private_fleet_fields(user, fleet) -> dict:

@@ -16,6 +16,7 @@ import type {
     FleetCommander,
     FleetPingPreview,
     FleetPingPreviewRequest,
+    FleetCampaignHost,
     RestrictedResponse,
     ApiResponse,
     ApiRequest,
@@ -46,6 +47,14 @@ export async function get_default_form_up_location(access_token:string) {
         error: 'Error fetching the default form-up location',
     })
     return response?.location_id ?? null
+}
+
+/** Campaigns the pilot schedules allied fleets for; [] for alliance FCs. */
+export async function get_campaign_hosts(access_token:string) {
+    return await api_request<FleetCampaignHost[]>(`${API_ENDPOINT}/campaign-hosts`, {
+        token: access_token,
+        error: 'Error fetching fleet campaign hosts',
+    })
 }
 
 export async function get_audiences(access_token:string) {

@@ -137,6 +137,19 @@ def campaign_ids(user) -> set[int]:
     )
 
 
+def campaign_ids_editing(user, area: str) -> set[int]:
+    """Campaigns where ``user`` holds a role that edits ``area``."""
+    user = _user(user)
+    if user is None:
+        return set()
+    kinds = [kind for kind, areas in EDITS.items() if area in areas]
+    return set(
+        CampaignRoleMember.objects.filter(
+            _member_q(user), role__kind__in=kinds
+        ).values_list("role__campaign_id", flat=True)
+    )
+
+
 def reads(user, campaign: Campaign) -> set[str]:
     found: set[str] = set()
     for kind in kinds_for(user, campaign):

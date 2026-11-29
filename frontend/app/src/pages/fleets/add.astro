@@ -29,14 +29,26 @@ try {
     console.log(`Skipping fleet host groups: ${error.message}`)
 }
 
-const can_view_page = can_create_alliance_fleets || host_groups.length > 0
+import { get_campaign_hosts } from '@helpers/api.minmatar.org/fleets'
+import type { FleetCampaignHost } from '@dtypes/api.minmatar.org'
+
+// Campaigns an allied FC (campaign FC role, no fleets.create) schedules for.
+// Always [] for alliance FCs (docs/campaigns/ally-fleets.md).
+let host_campaigns:FleetCampaignHost[] = []
+try {
+    host_campaigns = await get_campaign_hosts(auth_token as string)
+} catch (error) {
+    console.log(`Skipping fleet campaign hosts: ${error.message}`)
+}
+
+const can_view_page = can_create_alliance_fleets || host_groups.length > 0 || host_campaigns.length > 0
 
 if (!can_view_page)
     return HTTP_403_Forbidden()
 
 import { create_fleet, get_audiences, get_locations, start_fleet } from '@helpers/api.minmatar.org/fleets'
 import type { FleetRequest, FleetTypes, Audience, Location, CampaignListItem } from '@dtypes/api.minmatar.org'
-import { ALLIANCE_HOST, fleet_host_fields, parse_host_param, ping_preview_request, tribe_group_path } from '@helpers/fleet_hosts'
+import { ALLIANCE_HOST, campaign_host_value, fleet_host_fields, parse_campaign_host, parse_host_param, ping_preview_request, tribe_group_path } from '@helpers/fleet_hosts'
 import { fetch_fleet_ping_preview, type FleetPingPreviewUI } from '@helpers/fetching/fleet_ping_preview'
 import { staging_location } from '@helpers/fleet_form_up'
 import { posted_voice_option, posted_voice_fields } from '@helpers/fetching/voice_options'
@@ -70,18 +82,21 @@ if (Astro.request.method === "POST") {
         const host_fields = fleet_host_fields(data, host_groups)
         posted_host = data.get('host') as string | null
         const is_group_fleet = Boolean(host_fields?.host_group_id)
+        // An allied fleet: the campaign is the host, and its audience is the campaign's.
+        const host_campaign_id = parse_campaign_host(posted_host)
 
         const fleet_data = {
             doctrine_id: doctrine_id,
-            campaign_id: campaign_id,
+            campaign_id: host_campaign_id ?? campaign_id,
+            ...(host_campaign_id !== null && { host_campaign_id }),
             voice_option_id: posted_voice_option(data) ?? null,
             ...posted_voice_fields(data),
             description: data.get('description') as string,
             objective: data.get('objective') as string,
             start_time: start_time,
             type: data.get('fleet_type') as FleetTypes,
-            // A group fleet has no audience (the API ignores it), but the field is required.
-            audience_id: is_group_fleet ? 0 : parseInt(data.get('audience_id') as string),
+            // A group or allied fleet has no audience pick (the API ignores it), but the field is required.
+            audience_id: is_group_fleet || host_campaign_id !== null ? 0 : parseInt(data.get('audience_id') as string),
             location_id: parseInt(data.get('location_id') as string),
             disable_motd: (data.get('disable_motd' as string) === 'on'),
             hide_volunteers: (data.get('hide_volunteers' as string) === 'on'),
@@ -90,7 +105,7 @@ if (Astro.request.method === "POST") {
             immediate_ping: is_group_fleet && data.get('immediate_ping') === 'on',
             ...(host_fields && is_group_fleet && host_fields),
             // Private fleets are alliance fleets; the API checks the Strategic FC.
-            invite_only: !is_group_fleet && data.get('invite_only') === 'on',
+            invite_only: !is_group_fleet && host_campaign_id === null && data.get('invite_only') === 'on',
         } as FleetRequest
         
         const new_fleet = await create_fleet(auth_token as string, fleet_data)
@@ -179,10 +194,18 @@ const FLEET_FORM_PARTIAL_URL = translatePath('/partials/fleet_form_component')
 // and Cancel goes back to the group's Fleets tab.
 const host_param = parse_host_param(Astro.url.searchParams.get('host'), host_groups)
 const host_param_group = host_groups.find((group) => group.id === host_param) ?? null
+// The campaign page's Schedule fleet (`?campaign_id=`) opens an allied FC's
+// form on that campaign.
+const campaign_param_host = host_campaigns.some((campaign) => campaign.id === default_campaign_id) ?
+    campaign_host_value(default_campaign_id as number) :
+    null
 const selected_host = posted_host ?? (
     host_param !== null ? String(host_param) :
+    campaign_param_host !== null ? campaign_param_host :
     can_create_alliance_fleets ? ALLIANCE_HOST :
-    String(host_groups[0]?.id ?? ALLIANCE_HOST)
+    host_groups.length > 0 ? String(host_groups[0].id) :
+    host_campaigns.length > 0 ? campaign_host_value(host_campaigns[0].id) :
+    ALLIANCE_HOST
 )
 
 const referer = Astro.request.headers.get('referer')
@@ -194,13 +217,13 @@ const same_site_referer = (() => {
         return null
     }
 })()
-const cancel_href = host_groups.length === 0 ? null :
+const cancel_href = host_groups.length === 0 && host_campaigns.length === 0 ? null :
     host_param_group ? translatePath(tribe_group_path(host_param_group, 'fleets')) :
     same_site_referer ?? translatePath('/fleets/upcoming/')
 
 // The start ping these defaults would send; the form re-renders it as fields change.
 let ping_preview:FleetPingPreviewUI | null = null
-if (host_groups.length > 0 && !fetch_doctrines_error) {
+if ((host_groups.length > 0 || host_campaigns.length > 0) && !fetch_doctrines_error) {
     const selected_group = host_groups.find((group) => String(group.id) === selected_host) ?? null
     const default_location = staging_location(locations)
     const preview_form = new Map<string, string>([
@@ -309,6 +332,7 @@ const eve_time = eve_clock(eve_datetime)
                     hide_volunteers={true}
                     lang={lang}
                     host_groups={host_groups}
+                    host_campaigns={host_campaigns}
                     selected_host={selected_host}
                     allow_alliance_host={can_create_alliance_fleets}
                     cancel_href={cancel_href}

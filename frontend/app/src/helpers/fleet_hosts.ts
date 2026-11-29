@@ -84,8 +84,27 @@ export function fleet_host_groups<T extends HostedFleet>(fleets:T[]):TribeGroupR
 
 export const ALLIANCE_HOST = 'alliance'
 
+// An allied FC's campaign as the host: `campaign:<id>` (docs/campaigns/ally-fleets.md).
+const CAMPAIGN_HOST_PREFIX = 'campaign:'
+
+export function campaign_host_value(campaign_id:number):string {
+    return `${CAMPAIGN_HOST_PREFIX}${campaign_id}`
+}
+
+/** The campaign id of a `campaign:<id>` host, otherwise null. */
+export function parse_campaign_host(host:FormDataEntryValue | string | null | undefined):number | null {
+    const value = String(host ?? '')
+    if (!value.startsWith(CAMPAIGN_HOST_PREFIX)) return null
+    const id = parseInt(value.slice(CAMPAIGN_HOST_PREFIX.length))
+    return Number.isFinite(id) ? id : null
+}
+
+/** An allied fleet is a scheduled operation: never NPSI. */
+export const CAMPAIGN_HOST_TYPES:FleetTypes[] = fleet_types.filter(type => type !== 'npsi')
+
 /** Strategic fleets are alliance only; a group fleet is non-strategic, training or NPSI. */
-export function fleet_types_for_host(is_group:boolean):FleetTypes[] {
+export function fleet_types_for_host(is_group:boolean, is_campaign:boolean = false):FleetTypes[] {
+    if (is_campaign) return [...CAMPAIGN_HOST_TYPES]
     return is_group ? fleet_types.filter(type => type !== 'strategic') : [...fleet_types]
 }
 
@@ -121,7 +140,8 @@ export function fleet_host_fields(
     const host = data.get('host')
     if (host === null) return null
 
-    const host_group_id = host === ALLIANCE_HOST ? null : parseInt(String(host))
+    // A campaign host is neither: the fleet is the campaign's.
+    const host_group_id = host === ALLIANCE_HOST || parse_campaign_host(host) !== null ? null : parseInt(String(host))
     if (host_group_id === null || !Number.isFinite(host_group_id))
         return { host_group_id: null, open_to_alliance: false, on_schedule: false }
 
@@ -143,17 +163,19 @@ const int_or_null = (value:FormDataEntryValue | null) => {
 /** The ping preview request for the fleet form's current fields. */
 export function ping_preview_request(data:FormValues):FleetPingPreviewRequest {
     const host = data.get('host')
-    const host_group_id = host && host !== ALLIANCE_HOST ? int_or_null(host) : null
+    const host_campaign_id = parse_campaign_host(host)
+    const host_group_id = host && host !== ALLIANCE_HOST && host_campaign_id === null ? int_or_null(host) : null
     const type = String(data.get('fleet_type') ?? '')
-    const allowed = fleet_types_for_host(host_group_id !== null) as string[]
+    const allowed = fleet_types_for_host(host_group_id !== null, host_campaign_id !== null) as string[]
 
     return {
         type: (allowed.includes(type) ? type : allowed[0]) as FleetTypes,
         description: String(data.get('description') ?? ''),
         objective: String(data.get('objective') ?? '') || null,
         location_id: int_or_null(data.get('location_id')),
-        audience_id: host_group_id === null ? int_or_null(data.get('audience_id')) : null,
+        audience_id: host_group_id === null && host_campaign_id === null ? int_or_null(data.get('audience_id')) : null,
         host_group_id,
+        host_campaign_id,
         voice_option_id: int_or_null(data.get('voice_option_id')),
         voice_channel_id: data.get('voice_channel_id') ? String(data.get('voice_channel_id')) : null,
         mumble_open: data.get('mumble_open') === 'open',

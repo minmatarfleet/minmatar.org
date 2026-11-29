@@ -498,35 +498,69 @@ def schedule(campaign: Campaign) -> dict:
     }
 
 
-def fleet_ping(fleet, relay: bool) -> dict:
+def campaign_ping_payload(
+    campaign: Campaign,
+    *,
+    fleet_id: int,
+    fleet_type: str,
+    location_name: str | None,
+    fc,
+    alt,
+    description: str,
+    voice: tuple[str | None, str | None],
+    voice_channel_name: str = "",
+    relay: bool,
+) -> dict:
     """The alliance start ping ("INCOMING PING TRANSMISSION..."), with the
-    campaign as the audience. A coordinator's server gets the campaign page
-    for "View Fleet Information", since the fleet page is members only."""
+    campaign as the audience. A coordinator's server (``relay``) gets the
+    campaign page for "View Fleet Information", since the fleet page is
+    members only, and our voice channel as a link: a mention of it shows as
+    #unknown on another server. The fleet form's preview builds it too."""
     # pylint: disable-next=import-outside-toplevel
     from fleets.notifications import get_fleet_discord_notification
 
-    fc = fleet.fleet_commander
-    alt = fleet.fleet_commander_alt
-    location = fleet.formup_location
+    voice_line, voice_url = voice
+    if relay and voice_line and voice_line.startswith("<#") and voice_url:
+        voice_line = f"[{voice_channel_name or 'Voice'}]({voice_url})"
     payload = get_fleet_discord_notification(
-        fleet_id=fleet.id,
-        fleet_type=fleet.get_type_display(),
-        fleet_location=location.location_name if location else "Ask FC",
-        fleet_audience=fleet.campaign.name,
+        fleet_id=fleet_id,
+        fleet_type=fleet_type,
+        fleet_location=location_name or "Ask FC",
+        fleet_audience=campaign.name,
         fleet_commander_name=fc.character_name if fc else "",
         fleet_commander_id=fc.character_id if fc else 0,
         fleet_commander_in_game_name=alt.character_name if alt else None,
-        fleet_description=fleet.description or fleet.objective,
-        fleet_voice_channel=None,
-        fleet_voice_channel_link=None,
+        fleet_description=description,
+        fleet_voice_channel=voice_line,
+        fleet_voice_channel_link=voice_url,
         content="@everyone",
     )
     if relay:
         for button in payload["components"][0]["components"]:
             if button["label"] == "View Fleet Information":
-                button["url"] = campaign_url(fleet.campaign, "fleets")
+                button["url"] = campaign_url(campaign, "fleets")
     payload["allowed_mentions"] = EVERYONE
     return payload
+
+
+def fleet_ping(fleet, relay: bool) -> dict:
+    """A campaign fleet's start ping (``campaign_ping_payload``)."""
+    # pylint: disable-next=import-outside-toplevel
+    from fleets.helpers.voice_channels import ping_voice
+
+    location = fleet.formup_location
+    return campaign_ping_payload(
+        fleet.campaign,
+        fleet_id=fleet.id,
+        fleet_type=fleet.get_type_display(),
+        location_name=location.location_name if location else None,
+        fc=fleet.fleet_commander,
+        alt=fleet.fleet_commander_alt,
+        description=fleet.description or fleet.objective,
+        voice=ping_voice(fleet),
+        voice_channel_name=fleet.voice_channel_name,
+        relay=relay,
+    )
 
 
 # --- Sending -------------------------------------------------------------

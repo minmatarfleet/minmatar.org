@@ -78,6 +78,8 @@ def create_scheduled_fleet(
     error = doctrine_choice_error(payload.doctrine_id)
     if error:
         return error
+    if getattr(payload, "host_campaign_id", None):
+        return create_campaign_fleet(user=user, payload=payload)
     if getattr(payload, "host_group_id", None):
         return create_group_fleet(user=user, payload=payload)
 
@@ -187,6 +189,66 @@ def create_group_fleet(
     return fleet
 
 
+def create_campaign_fleet(
+    *, user: User, payload: CreateEveFleetRequest
+) -> EveFleet | tuple[int, dict]:
+    """An allied FC's fleet for a campaign (fleets.helpers.ally_fleets).
+
+    No audience of its own: it takes the campaign's ``ally_fleet_audience``
+    when read (``EveFleet.effective_audience``). ``campaign_id`` is the host
+    campaign. Never private and never pre-pinged, like an alliance fleet
+    scheduled from the site.
+    """
+    # pylint: disable-next=import-outside-toplevel
+    from fleets.helpers.ally_fleets import (
+        TYPES,
+        TYPES_ERROR,
+        resolve_host_campaign,
+    )
+
+    if getattr(payload, "host_group_id", None):
+        return 400, ErrorResponse.new(
+            "A fleet has one host: a tribe group or a campaign"
+        )
+    if getattr(payload, "invite_only", False):
+        return 400, ErrorResponse.new("An allied fleet can't be invite only")
+    campaign = resolve_host_campaign(user, payload.host_campaign_id)
+    if isinstance(campaign, tuple):
+        return campaign
+    fleet_type = getattr(payload.type, "value", payload.type)
+    if fleet_type not in TYPES:
+        return 400, ErrorResponse.new(TYPES_ERROR)
+
+    location = resolve_scheduled_fleet_location(payload.location_id)
+    if isinstance(location, tuple):
+        return location
+    voice = resolve_fleet_voice(payload)
+    if isinstance(voice, tuple):
+        return voice
+
+    doctrine = None
+    if payload.doctrine_id:
+        doctrine = EveDoctrine.objects.filter(id=payload.doctrine_id).first()
+
+    return EveFleet.objects.create(
+        type=fleet_type,
+        description=payload.description,
+        objective=(payload.objective or "").strip(),
+        start_time=payload.start_time,
+        created_by=user,
+        location=location,
+        audience=None,
+        doctrine=doctrine,
+        disable_motd=payload.disable_motd,
+        hide_volunteers=payload.hide_volunteers,
+        track_mining=bool(getattr(payload, "track_mining", None)),
+        status="pending",
+        campaign=campaign,
+        ally_fleet=True,
+        **voice,
+    )
+
+
 def private_fleet_error(user: User, payload) -> tuple[int, dict] | None:
     """A private fleet is an alliance fleet a Strategic FC creates. Its
     campaign, if any, must be undisclosed (``resolve_campaign``)."""
@@ -263,7 +325,9 @@ def fleet_create_response(fleet: EveFleet) -> EveFleetResponse:
             if fleet.formup_location
             else "Ask FC"
         ),
-        "audience": fleet.audience.name if fleet.audience else None,
+        "audience": (
+            fleet.effective_audience.name if fleet.effective_audience else None
+        ),
         "disable_motd": fleet.disable_motd,
         "hide_volunteers": fleet.hide_volunteers,
         "track_mining": fleet.track_mining,

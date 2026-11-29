@@ -14,6 +14,7 @@ from eveonline.helpers.characters.identity import (
     primary_characters_for_users,
 )
 from eveonline.models import EveCharacter, EveCorporation
+from groups.helpers.feature_access import can_use_feature
 from fleets.endpoints.private.schemas import (
     CappedPilot,
     FleetInvitesResponse,
@@ -69,10 +70,16 @@ _ERRORS = {400: ErrorResponse, 403: None, 404: None, 409: ErrorResponse}
 
 def can_manage_invites(user, fleet: EveFleet) -> bool:
     """The fleet's FC (its creator) and superusers; on a private fleet,
-    every Strategic FC too."""
+    every Strategic FC too. An allied FC's fleet sends no waves of its own:
+    only our FCs (fleets.create) invite our pilots to it
+    (docs/campaigns/ally-fleets.md)."""
     if not getattr(user, "is_authenticated", False):
         return False
-    if fleet.created_by_id == user.pk or user.is_superuser:
+    if user.is_superuser:
+        return True
+    if fleet.ally_fleet:
+        return can_use_feature(user, "fleets.create")
+    if fleet.created_by_id == user.pk:
         return True
     return fleet.invite_only and sees_every_private_fleet(user)
 

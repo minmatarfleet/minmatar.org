@@ -26,15 +26,17 @@ ROUTE_SPEC = {
     "description": (
         "Create a new fleet, type/location/audience is from other "
         "endpoints. Must have fleets.add_evefleet permission, or, with "
-        "host_group_id, be able to schedule fleets for that tribe group."
+        "host_group_id, be able to schedule fleets for that tribe group, or, "
+        "with host_campaign_id, hold a campaign role that edits fleets."
     ),
 }
 
 
 def create_fleet(request, payload: CreateEveFleetRequest):
-    # A tribe group fleet needs the group's fleet publishing right instead
-    # (checked in create_scheduled_fleet).
-    if not payload.host_group_id:
+    # A tribe group fleet needs the group's fleet publishing right, and an
+    # allied fleet a campaign role that edits fleets, instead (both checked
+    # in create_scheduled_fleet).
+    if not (payload.host_group_id or payload.host_campaign_id):
         denied = require_feature(request.user, "fleets.create")
         if denied:
             return denied

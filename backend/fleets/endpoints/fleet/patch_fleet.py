@@ -26,6 +26,9 @@ from fleets.helpers.schedule_fleet import (
     resolve_campaign,
     resolve_host_group,
 )
+from fleets.helpers.ally_fleets import TYPES as ALLY_FLEET_TYPES
+from fleets.helpers.ally_fleets import TYPES_ERROR as ALLY_FLEET_TYPES_ERROR
+from fleets.helpers.ally_fleets import manages_ally_fleet
 from fleets.models import EveFleet
 
 logger = logging.getLogger(__name__)
@@ -153,30 +156,64 @@ def _apply_campaign_and_voice(fleet, payload, user):
     return None, voice_changed
 
 
-def update_fleet(request, fleet_id: int, payload: UpdateEveFleetRequest):
-    fleet = EveFleet.objects.get(id=fleet_id)
-    moving_into_group = bool(payload.host_group_id) and (
-        "host_group_id" in payload.model_fields_set
-    )
+def _ally_fleet_payload(request, fleet: EveFleet, payload):
+    """An allied fleet (fleets.helpers.ally_fleets): its FC, a Strategic
+    FC or a campaign manager may change it, but it stays the campaign's
+    fleet with the campaign's audience. The payload to apply, or an error."""
+    if not manages_ally_fleet(request.user, fleet):
+        return 403, ErrorResponse.new(
+            "Only this fleet's FC or the campaign's managers may change it"
+        )
+    if payload.host_group_id:
+        return 400, ErrorResponse.new(
+            "An allied fleet can't move to a tribe group"
+        )
+    if (
+        "campaign_id" in payload.model_fields_set
+        and payload.campaign_id != fleet.campaign_id
+    ):
+        return 400, ErrorResponse.new(
+            "An allied fleet stays with its campaign"
+        )
+    fleet_type = getattr(payload.type, "value", payload.type)
+    if fleet_type and fleet_type not in ALLY_FLEET_TYPES:
+        return 400, ErrorResponse.new(ALLY_FLEET_TYPES_ERROR)
+    # It has no audience of its own: the campaign's is read live.
+    return payload.model_copy(update={"audience_id": None})
+
+
+def _payload_for(request, fleet: EveFleet, payload):
+    """The payload this user may apply to the fleet, or a 403/400."""
+    if fleet.ally_fleet:
+        return _ally_fleet_payload(request, fleet, payload)
     if fleet.host_group_id:
         # Group fleets: their FC or the group's managers. Creating alliance
         # fleets is not needed.
         if not _can_manage_group_fleet(request, fleet):
             return 403, {"detail": "Only this fleet's FC may update it"}
-    else:
-        if not (
-            request.user.is_superuser
-            or can_use_feature(request.user, "fleets.create")
-            or is_strategic_fc(request.user)
-            or moving_into_group
-        ):
-            return 403, {
-                "detail": "User missing permission fleets.add_evefleet"
-            }
-        # Same rule as the website's manage menu: the fleet's own FC, or a
-        # Strategic FC. Being able to create fleets is not enough.
-        if not _fleet_manager(request, fleet):
-            return 403, {"detail": "Only this fleet's FC may update it"}
+        return payload
+    moving_into_group = bool(payload.host_group_id) and (
+        "host_group_id" in payload.model_fields_set
+    )
+    if not (
+        request.user.is_superuser
+        or can_use_feature(request.user, "fleets.create")
+        or is_strategic_fc(request.user)
+        or moving_into_group
+    ):
+        return 403, {"detail": "User missing permission fleets.add_evefleet"}
+    # Same rule as the website's manage menu: the fleet's own FC, or a
+    # Strategic FC. Being able to create fleets is not enough.
+    if not _fleet_manager(request, fleet):
+        return 403, {"detail": "Only this fleet's FC may update it"}
+    return payload
+
+
+def update_fleet(request, fleet_id: int, payload: UpdateEveFleetRequest):
+    fleet = EveFleet.objects.get(id=fleet_id)
+    payload = _payload_for(request, fleet, payload)
+    if isinstance(payload, tuple):
+        return payload
 
     error = _apply_host_group(request, fleet, payload)
     if error:
@@ -226,7 +263,9 @@ def update_fleet(request, fleet_id: int, payload: UpdateEveFleetRequest):
             if fleet.formup_location
             else None
         ),
-        "audience": fleet.audience.name if fleet.audience else None,
+        "audience": (
+            fleet.effective_audience.name if fleet.effective_audience else None
+        ),
         "doctrine_id": fleet.doctrine.id if fleet.doctrine else None,
         "status": fleet.status,
         "disable_motd": fleet.disable_motd,

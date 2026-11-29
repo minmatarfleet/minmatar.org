@@ -88,6 +88,8 @@ def _settings(campaign: Campaign) -> dict:
         "public_key": campaign.public_key,
         "coordinator_scopes": list(campaign.coordinator_scopes or []),
         "coordinators": coordinators_out(campaign),
+        "ally_fleet_audience_id": campaign.ally_fleet_audience_id,
+        "ally_fleet_srp": campaign.ally_fleet_srp,
         "doctrines": [
             {
                 "id": row.id,
