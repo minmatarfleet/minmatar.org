@@ -26809,7 +26809,8 @@
               "not_found",
               "denied",
               "skipped",
-              "duplicate"
+              "duplicate",
+              "failed"
             ],
             "title": "Outcome",
             "type": "string"

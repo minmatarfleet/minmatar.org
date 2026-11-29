@@ -316,7 +316,7 @@ class HealthBulkStatusRequest(BaseModel):
 
 
 BulkStatusOutcome = Literal[
-    "updated", "not_found", "denied", "skipped", "duplicate"
+    "updated", "not_found", "denied", "skipped", "duplicate", "failed"
 ]
 
 

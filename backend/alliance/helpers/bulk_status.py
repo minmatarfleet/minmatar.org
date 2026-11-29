@@ -8,11 +8,13 @@ doesn't stop the others; the result says what happened to each.
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 from functools import reduce
 from operator import or_
 
 from django.contrib.auth.models import User
+from django.db import transaction
 from django.db.models import Q
 
 from alliance.helpers.status_change import (
@@ -25,6 +27,8 @@ from eveonline.helpers.characters.identity import (
 )
 from eveonline.models import EveCharacter
 from groups.models import UserCommunityStatusHistory
+
+logger = logging.getLogger(__name__)
 
 BULK_ACTIONS = ("promote", "leave", "restore")
 # Each pilot is a full status change (groups, Discord roles, a snapshot
@@ -143,7 +147,26 @@ def bulk_change_status(
                 )
             )
             continue
-        result = change_community_status(actor, user, action, reason)
+        try:
+            # One pilot's failure (a fail-closed Discord role sync for a
+            # pilot with no Discord link) rolls back only that pilot and
+            # doesn't cost the rest of the batch their result.
+            with transaction.atomic():
+                result = change_community_status(actor, user, action, reason)
+        except Exception as exc:  # pylint: disable=broad-except
+            logger.exception(
+                "Bulk status %s failed for user %s", action, user.pk
+            )
+            rows.append(
+                BulkRow(
+                    entry,
+                    "failed",
+                    user.pk,
+                    pilot,
+                    f"Couldn't update: {exc}"[:200],
+                )
+            )
+            continue
         if result.code == 403:
             # Not the viewer's pilot: echo only what they sent.
             rows.append(BulkRow(entry, "denied", detail=result.error))

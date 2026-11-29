@@ -1,10 +1,13 @@
 """Bulk promote / On Leave / restore on Alliance Health, and a pilot's
 status history (#3000)."""
 
+from unittest.mock import patch
+
 from django.contrib.auth.models import Group, User
 from django.db.models import signals as django_signals
 from django.test import Client
 
+from alliance.helpers import bulk_status
 from alliance.helpers.bulk_status import BULK_MAX, clean_names
 from app.test import TestCase
 from app.testing import make_token
@@ -210,6 +213,33 @@ class BulkStatusTestCase(TestCase):
         self.assertEqual(row["detail"], "Already on leave")
         first.refresh_from_db()
         self.assertEqual(first.reason, "Earned it on the trial review")
+
+    def test_one_failing_pilot_rolls_back_alone(self):
+        first = self._trial("first", 4001, "Vosk Arran")
+        second = self._trial("second", 4002, "Teysha Redblade")
+        real = bulk_status.change_community_status
+
+        def flaky(actor, user, action, reason):
+            result = real(actor, user, action, reason)
+            if user == first:
+                raise RuntimeError("Cannot add user to group: no DiscordUser")
+            return result
+
+        with patch(
+            "alliance.helpers.bulk_status.change_community_status", flaky
+        ):
+            response = self._post(
+                self.admin, action="promote", user_ids=[first.pk, second.pk]
+            )
+        self.assertEqual(response.status_code, 200)
+        outcomes = [row["outcome"] for row in response.json()["results"]]
+        self.assertEqual(outcomes, ["failed", "updated"])
+        self.assertIn(
+            "no DiscordUser", response.json()["results"][0]["detail"]
+        )
+        # The failed pilot's status change was rolled back.
+        self.assertEqual(self._status(first), "trial")
+        self.assertEqual(self._status(second), "active")
 
     def test_refuses_bad_requests(self):
         trial = self._trial("trial", 4001, "Vosk Arran")

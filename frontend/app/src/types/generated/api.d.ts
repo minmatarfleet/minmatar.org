@@ -23179,7 +23179,7 @@ export interface components {
              * Outcome
              * @enum {string}
              */
-            outcome: "updated" | "not_found" | "denied" | "skipped" | "duplicate";
+            outcome: "updated" | "not_found" | "denied" | "skipped" | "duplicate" | "failed";
             /**
              * Pilot
              * @default
