@@ -1,15 +1,22 @@
 ---
 /**
- * The alliance deployment bar fixed to the foot of every page: where the
- * alliance is deployed and the campaign it serves, with Open campaign.
+ * The alliance deployment bar: a compact toolbar that floats above the foot
+ * of every page, with the deployment staging (the full station name) and
+ * the campaign it serves, with View campaign. On phones it becomes a small
+ * card: the red band with Hide, the station, then the campaign row.
  *
  * A campaign's stations come only to alliance members and the campaign's
  * own members (the API leaves `locations` empty for everyone else), so the
  * public sees the campaign and its button. Deployments that serve no
  * campaign show as stations alone. Renders nothing when there is nothing to
  * show. Hide keeps it closed in this browser until the deployment changes.
- * The bar publishes its top edge as --bottom-bar-height, so a sticky SaveBar
- * sits above it (as it does above the Enlist bar).
+ *
+ * It floats above the page's action bar where that is pinned to the foot of
+ * the screen. The bar publishes its top edge as --bottom-bar-height, so a sticky SaveBar
+ * sits above it (as it does above the Enlist bar), and sizes a spacer at the
+ * end of the page so the last row scrolls clear of it. ClientRouter resets
+ * the <html> attributes on every navigation, which drops the published
+ * value, so the bar publishes it again after each swap.
  */
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
@@ -43,7 +50,6 @@ const signature = segments
     .map((segment) => `${segment.campaign?.slug ?? ''}:${segment.location?.location_id ?? ''}`)
     .join('|')
 
-import Button from '@components/blocks/Button.astro'
 import Picture from '@components/blocks/Picture.astro'
 import StylessButton from '@components/blocks/StylessButton.astro'
 ---
@@ -53,22 +59,33 @@ import StylessButton from '@components/blocks/StylessButton.astro'
         {...attributes}
         class:list={['[ deployment-banner ]', Astro.props.class]}
         x-data={`{
-            open: true,
+            open: false,
             published: '',
             place: null,
             observer: null,
             init() {
-                try { this.open = localStorage.getItem('deployment_banner_hidden') !== ${JSON.stringify(signature)} } catch (e) {}
+                let hidden = null
+                try { hidden = localStorage.getItem('deployment_banner_hidden') } catch (e) {}
+                this.open = hidden !== ${JSON.stringify(signature)}
                 this.place = () => this.publish()
                 this.$nextTick(this.place)
                 this.observer = new ResizeObserver(this.place)
                 this.observer.observe(this.$refs.dock)
                 window.addEventListener('resize', this.place)
+                document.addEventListener('astro:after-swap', this.place)
             },
             publish() {
                 if (!this.open || !this.$refs.dock) return this.clear()
-                this.published = (window.innerHeight - this.$refs.dock.getBoundingClientRect().top) + 'px'
+                this.$refs.dock.style.setProperty('--dock-lift', this.lift() + 'px')
+                this.published = Math.ceil(window.innerHeight - this.$refs.dock.getBoundingClientRect().top) + 'px'
                 document.documentElement.style.setProperty('--bottom-bar-height', this.published)
+            },
+            /* The page's action bar is pinned to the foot of the screen up to 1279px, but publishes its height only on phones. */
+            lift() {
+                const bar = document.querySelector('.subheader-bar')
+                if (!bar) return 0
+                const style = getComputedStyle(bar)
+                return style.position === 'fixed' && style.display !== 'none' ? bar.offsetHeight : 0
             },
             clear() {
                 const root = document.documentElement.style
@@ -83,12 +100,18 @@ import StylessButton from '@components/blocks/StylessButton.astro'
             destroy() {
                 this.observer?.disconnect()
                 window.removeEventListener('resize', this.place)
+                document.removeEventListener('astro:after-swap', this.place)
                 this.clear()
             },
         }`}
         x-show="open"
+        x-cloak
     >
-        <div class="[ deployment-banner__spacer ]" aria-hidden="true"></div>
+        <div
+            class="[ deployment-banner__spacer ]"
+            aria-hidden="true"
+            x-bind:style="published && { blockSize: published }"
+        ></div>
         <aside x-ref="dock" class="[ deployment-banner__dock ]" aria-label={t('deployment_banner.title')}>
             <p class="[ deployment-banner__label ]">
                 <span class="[ deployment-banner__dot ]" aria-hidden="true"></span>
@@ -113,25 +136,26 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                                 }
                                 <span class="[ deployment-banner__text ]">
                                     <small>{t('deployment_banner.deployed')}</small>
-                                    <b>{segment.location.short_name}</b>
+                                    <b>{segment.location.name}</b>
                                 </span>
+                                <svg class="[ deployment-banner__chevron ]" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
                             </a>
                         }
                         {segment.campaign &&
-                            <div class="[ deployment-banner__campaign ]">
+                            <a
+                                class="[ deployment-banner__campaign ]"
+                                href={translatePath(`/campaigns/${segment.campaign.slug}/`)}
+                            >
                                 <span class="[ deployment-banner__text ]">
                                     <small>{t('deployment_banner.campaign')}</small>
                                     <b>{segment.campaign.name}</b>
                                 </span>
-                                <Button
-                                    href={translatePath(`/campaigns/${segment.campaign.slug}/`)}
-                                    size="sm"
-                                    narrow={true}
-                                    class="[ deployment-banner__open ]"
-                                >
-                                    {t('deployment_banner.open_campaign')}
-                                </Button>
-                            </div>
+                                {/* One link per campaign: on desktop its call to action looks like a small button, on phones a text link. */}
+                                <span class="[ deployment-banner__cta ]">
+                                    {t('deployment_banner.view_campaign')}
+                                    <svg class="[ deployment-banner__chevron ]" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+                                </span>
+                            </a>
                         }
                     </li>
                 )}
@@ -140,69 +164,129 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                 type="button"
                 class="[ deployment-banner__hide ]"
                 aria-label={t('deployment_banner.hide')}
+                data-tippy-content={t('deployment_banner.hide')}
                 x-on:click="hide()"
             >
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
             </StylessButton>
         </aside>
     </div>
 }
 
 <style lang="scss">
-    /* Holds the bar's height at the foot of the page so the fixed bar never covers the last row. */
-    .deployment-banner__spacer {
-        block-size: calc(64px + 2 * var(--space-2xs));
+    .deployment-banner[x-cloak] {
+        display: none;
     }
 
+    /*
+     * Keeps the end of the page clear of the floating bar. Alpine sizes it to
+     * the bar's published height; this is the fallback until it does.
+     */
+    .deployment-banner__spacer {
+        block-size: var(--space-3xl);
+    }
+
+    /*
+     * Floats above the page, centred on the content column, sized to what it
+     * holds. Everything but the label sits one inset (--dock-inset) from the
+     * frame, with inner corners the outer radius less that inset so the
+     * curves stay concentric. The red label fills the bar's left end.
+     */
     .deployment-banner__dock {
+        --dock-gutter: var(--space-s);
+        --dock-offset: 0px;
+        --dock-inset: var(--space-3xs);
+        --dock-radius: var(--space-2xs);
+        --dock-inner-radius: calc(var(--dock-radius) - var(--dock-inset));
+        --dock-border: 1px;
+        --dock-rule: color-mix(in srgb, var(--highlight) var(--tint-subtle), transparent);
+
         position: fixed;
-        inset-inline: 0;
-        inset-block-end: 0;
+        inset-block-end: calc(var(--dock-lift, 0px) + var(--dock-gutter));
+        inset-inline-start: calc(50% + var(--dock-offset) / 2);
+        translate: -50% 0;
         z-index: var(--sticky-z-index);
         display: flex;
         align-items: stretch;
-        min-block-size: calc(64px + 2 * var(--space-2xs));
+        gap: var(--dock-inset);
+        inline-size: max-content;
+        max-inline-size: calc(100vw - var(--dock-offset) - 2 * var(--dock-gutter));
+        min-block-size: calc(var(--space-xl) + var(--space-xs));
+        padding: var(--dock-inset);
+        border-radius: var(--dock-radius);
         background-color: color-mix(in srgb, var(--background) var(--tint-dense), transparent);
-        border-block-start: 1px solid color-mix(in srgb, var(--fleet-yellow) var(--tint-strong), transparent);
-        backdrop-filter: blur(12px);
+        border: var(--dock-border) solid color-mix(in srgb, var(--highlight) var(--tint-soft), transparent);
+        box-shadow:
+            inset 0 1px 0 color-mix(in srgb, var(--highlight) var(--tint-subtle), transparent),
+            0 0 0 1px color-mix(in srgb, var(--background) var(--tint-bold), transparent),
+            0 var(--space-3xs) var(--space-2xs) color-mix(in srgb, var(--background) var(--tint-bold), transparent),
+            0 var(--space-s) var(--space-xl) color-mix(in srgb, var(--background) var(--tint-heavy), transparent);
+        backdrop-filter: blur(var(--input-backdrop-blur));
+        animation: deployment-banner-rise var(--slow-transition) ease-out both;
+    }
+
+    @keyframes deployment-banner-rise {
+        from {
+            opacity: 0;
+            translate: -50% var(--space-s);
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .deployment-banner__dock {
+            animation: none;
+        }
     }
 
     @media screen and (min-width: 891px) {
         .deployment-banner__dock {
-            inset-inline-start: var(--neocom-width);
+            --dock-offset: var(--neocom-width);
         }
     }
 
+    /* Fills the left end edge to edge, over the frame's padding and border. */
     .deployment-banner__label {
+        --label-bleed: calc(-1 * (var(--dock-inset) + var(--dock-border)));
+
         display: flex;
         align-items: center;
         gap: var(--space-2xs);
-        margin: 0;
-        padding-inline: var(--space-m);
-        max-inline-size: 10ch;
+        margin: var(--label-bleed) 0 var(--label-bleed) var(--label-bleed);
+        padding-inline: var(--space-s);
+        border-radius: var(--dock-radius) 0 0 var(--dock-radius);
         font-family: var(--heading-font);
-        font-size: var(--step-0);
-        line-height: 1.05;
+        font-size: var(--step--1);
         letter-spacing: 0.08em;
         text-transform: uppercase;
+        white-space: nowrap;
         color: var(--highlight);
         background-color: var(--fleet-red);
-        box-sizing: content-box;
     }
 
     .deployment-banner__dot {
         flex-shrink: 0;
-        inline-size: 0.5em;
-        block-size: 0.5em;
+        inline-size: var(--space-2xs);
+        block-size: var(--space-2xs);
         border-radius: 50%;
         background-color: var(--highlight);
-        box-shadow: 0 0 0 var(--space-3xs) color-mix(in srgb, var(--highlight) var(--tint-medium), transparent);
+        animation: deployment-banner-pulse 2.4s ease-in-out infinite;
+    }
+
+    @keyframes deployment-banner-pulse {
+        50% {
+            box-shadow: 0 0 0 var(--space-3xs) color-mix(in srgb, var(--highlight) var(--tint-medium), transparent);
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .deployment-banner__dot {
+            animation: none;
+        }
     }
 
     .deployment-banner__segments {
         display: flex;
         flex-wrap: wrap;
-        flex-grow: 1;
         min-inline-size: 0;
         margin: 0;
         padding: 0;
@@ -210,61 +294,122 @@ import StylessButton from '@components/blocks/StylessButton.astro'
     }
 
     .deployment-banner__segment {
+        position: relative;
         display: flex;
-        align-items: center;
-        flex-grow: 1;
+        align-items: stretch;
         min-inline-size: 0;
+    }
+
+    /* Dividers stop short of the frame. */
+    .deployment-banner__segment + .deployment-banner__segment::before,
+    .deployment-banner__location + .deployment-banner__campaign::before,
+    :global(.deployment-banner__hide)::before {
+        content: '';
+        position: absolute;
+        inset-block: var(--space-xs);
+        inset-inline-start: 0;
+        inline-size: 1px;
+        background-color: var(--dock-rule);
     }
 
     .deployment-banner__location,
     .deployment-banner__campaign {
+        position: relative;
         display: flex;
         align-items: center;
-        gap: var(--space-s);
-        padding: var(--space-2xs) var(--space-m);
         min-inline-size: 0;
-    }
-
-    .deployment-banner__location {
-        flex-grow: 1;
+        border-radius: var(--dock-inner-radius);
         color: var(--highlight);
         text-decoration: none;
 
+        &:focus-visible {
+            outline: 2px solid var(--fleet-yellow);
+            outline-offset: calc(-1 * var(--dock-inset));
+        }
+    }
+
+    .deployment-banner__location {
+        gap: var(--space-xs);
+        padding-inline: var(--space-s);
+        transition: background-color var(--fast-transition);
+
         @media (hover: hover) {
-            &:hover b {
-                color: var(--fleet-yellow);
+            &:hover {
+                background-color: color-mix(in srgb, var(--highlight) var(--tint-subtle), transparent);
+
+                b {
+                    color: var(--fleet-yellow);
+                }
             }
         }
     }
 
     .deployment-banner__campaign {
-        border-inline-start: 1px solid var(--border-color);
+        gap: var(--space-m);
+        padding-inline: var(--space-s) var(--space-xs);
     }
 
     :global(.deployment-banner__render) {
         flex-shrink: 0;
-        inline-size: 48px;
-        block-size: 48px;
+        inline-size: var(--space-l);
+        block-size: var(--space-l);
         overflow: hidden;
-        border: 1px solid color-mix(in srgb, var(--fleet-yellow) var(--tint-strong), transparent);
+        border-radius: var(--dock-inner-radius);
+        box-shadow: 0 0 0 1px var(--dock-rule);
     }
 
     :global(.deployment-banner__render img) {
+        display: block;
         inline-size: 100%;
         block-size: 100%;
         object-fit: cover;
     }
 
-    :global(.deployment-banner__open) {
+    .deployment-banner__chevron {
         flex-shrink: 0;
+    }
+
+    .deployment-banner__location .deployment-banner__chevron {
+        display: none;
+        color: var(--faded);
+    }
+
+    /* Desktop: a compact button, centred in the bar with room around it. */
+    .deployment-banner__cta {
+        display: flex;
+        align-items: center;
+        gap: var(--space-3xs);
+        flex-shrink: 0;
+        block-size: var(--space-l);
+        padding-inline: var(--space-xs);
+        border-radius: var(--dock-inner-radius);
+        font-family: var(--button-font);
+        font-size: var(--step--1);
+        font-weight: 600;
         white-space: nowrap;
+        color: var(--fleet-yellow);
+        background-color: var(--fleet-red);
+        transition: filter var(--fast-transition);
+
+        .deployment-banner__chevron {
+            display: none;
+        }
+    }
+
+    @media (hover: hover) {
+        .deployment-banner__campaign:hover .deployment-banner__cta {
+            filter: brightness(1.15);
+        }
     }
 
     .deployment-banner__text {
         display: flex;
         flex-direction: column;
-        gap: var(--space-3xs);
+        justify-content: center;
+        gap: 0.15em;
         min-inline-size: 0;
+        padding-block: var(--space-2xs);
+        line-height: 1.2;
 
         small {
             white-space: nowrap;
@@ -283,6 +428,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
+            transition: color var(--fast-transition);
         }
     }
 
@@ -290,64 +436,180 @@ import StylessButton from '@components/blocks/StylessButton.astro'
         color: var(--faded);
     }
 
+    /* A square the bar's inner height, set off by its own divider. */
     :global(.deployment-banner__hide) {
+        position: relative;
         flex-shrink: 0;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        inline-size: 48px;
+        display: grid;
+        place-items: center;
+        inline-size: calc(var(--space-l) + var(--space-2xs));
         padding: 0;
         color: var(--faded);
         background: none;
         border: 0;
-        border-inline-start: 1px solid var(--border-color);
         cursor: pointer;
+        transition: color var(--fast-transition);
+
+        svg {
+            position: relative;
+            box-sizing: content-box;
+            padding: var(--space-2xs);
+            border-radius: var(--dock-inner-radius);
+            transition: background-color var(--fast-transition);
+        }
 
         @media (hover: hover) {
             &:hover {
                 color: var(--highlight);
+
+                svg {
+                    background-color: color-mix(in srgb, var(--highlight) var(--tint-subtle), transparent);
+                }
+            }
+        }
+
+        &:focus-visible {
+            outline: none;
+
+            svg {
+                outline: 2px solid var(--fleet-yellow);
             }
         }
     }
 
-    /* Phones: one line above the bottom action bar; the label folds into its dot. */
-    @media (max-width: 48rem) {
-        .deployment-banner__dock {
-            inset-block-end: var(--subheader-bar-height, 0px);
-        }
-
-        .deployment-banner__label {
-            padding-inline: var(--space-xs);
-            font-size: 0;
-        }
-
-        .deployment-banner__dot {
-            inline-size: var(--space-2xs);
-            block-size: var(--space-2xs);
-        }
-
-        .deployment-banner__segment {
-            flex-wrap: nowrap;
-        }
-
-        .deployment-banner__location {
-            padding-inline: var(--space-xs);
-        }
-
-        .deployment-banner__campaign {
-            flex-grow: 1;
-            justify-content: space-between;
-            padding-inline: var(--space-xs);
-            border-inline-start: 0;
-        }
-
-        /* Next to a station the button says enough; the campaign name goes. */
+    /* Tablets: next to the station, View campaign says enough; the campaign name goes before the station name is cut. */
+    @media (min-width: 48.0625rem) and (max-width: 1279px) {
         .deployment-banner__location + .deployment-banner__campaign {
-            flex-grow: 0;
-            padding-inline-start: 0;
+            padding-inline-start: var(--space-xs);
 
             .deployment-banner__text {
                 display: none;
+            }
+        }
+    }
+
+    /*
+     * Phones: a small card in three rows, each with one job. The red band
+     * holds the label and Hide, then the station (full name, wrapping), then
+     * the campaign as one row-wide link.
+     */
+    @media (max-width: 48rem) {
+        .deployment-banner__dock {
+            --dock-gutter: var(--space-xs);
+
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            grid-template-areas:
+                "label hide"
+                "segments segments";
+            gap: 0;
+            inline-size: calc(100vw - 2 * var(--dock-gutter));
+            min-block-size: 0;
+            padding: 0;
+            overflow: hidden;
+            border: 0;
+            box-shadow:
+                0 0 0 1px color-mix(in srgb, var(--highlight) var(--tint-soft), transparent),
+                0 var(--space-3xs) var(--space-2xs) color-mix(in srgb, var(--background) var(--tint-bold), transparent),
+                0 var(--space-s) var(--space-xl) color-mix(in srgb, var(--background) var(--tint-heavy), transparent);
+        }
+
+        .deployment-banner__label {
+            grid-area: label;
+            margin: 0;
+            padding-inline: var(--space-s) 0;
+            border-radius: 0;
+            font-size: var(--step--2);
+        }
+
+        :global(.deployment-banner__hide) {
+            grid-area: hide;
+            inline-size: var(--space-xl);
+            block-size: var(--space-l);
+            color: var(--highlight);
+            background-color: var(--fleet-red);
+
+            &::before {
+                display: none;
+            }
+        }
+
+        .deployment-banner__segments {
+            grid-area: segments;
+            flex-direction: column;
+            flex-wrap: nowrap;
+        }
+
+        .deployment-banner__segment {
+            flex-direction: column;
+        }
+
+        .deployment-banner__segment + .deployment-banner__segment {
+            border-block-start: 1px solid var(--dock-rule);
+
+            &::before {
+                display: none;
+            }
+        }
+
+        .deployment-banner__location,
+        .deployment-banner__campaign {
+            border-radius: 0;
+            padding-inline: var(--space-s);
+        }
+
+        .deployment-banner__location {
+            padding-block: var(--space-xs);
+
+            /* The red band already says what this is. */
+            small {
+                display: none;
+            }
+
+            b {
+                white-space: normal;
+                line-height: 1.3;
+            }
+
+            .deployment-banner__text {
+                flex-grow: 1;
+                padding-block: 0;
+            }
+
+            .deployment-banner__chevron {
+                display: block;
+            }
+        }
+
+        .deployment-banner__campaign {
+            justify-content: space-between;
+            min-block-size: var(--space-xl);
+
+            small {
+                display: none;
+            }
+
+            b {
+                font-weight: 500;
+                color: color-mix(in srgb, var(--highlight) var(--tint-heavy), transparent);
+            }
+        }
+
+        .deployment-banner__location + .deployment-banner__campaign {
+            border-block-start: 1px solid var(--dock-rule);
+
+            &::before {
+                display: none;
+            }
+        }
+
+        .deployment-banner__cta {
+            block-size: auto;
+            padding: 0;
+            background: none;
+
+            .deployment-banner__chevron {
+                display: block;
             }
         }
     }
