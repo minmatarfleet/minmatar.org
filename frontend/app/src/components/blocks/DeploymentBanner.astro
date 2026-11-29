@@ -55,15 +55,18 @@ import StylessButton from '@components/blocks/StylessButton.astro'
         x-data={`{
             open: true,
             published: '',
+            place: null,
+            observer: null,
             init() {
                 try { this.open = localStorage.getItem('deployment_banner_hidden') !== ${JSON.stringify(signature)} } catch (e) {}
-                const place = () => this.publish()
-                this.$nextTick(place)
-                new ResizeObserver(place).observe(this.$refs.dock)
-                window.addEventListener('resize', place)
+                this.place = () => this.publish()
+                this.$nextTick(this.place)
+                this.observer = new ResizeObserver(this.place)
+                this.observer.observe(this.$refs.dock)
+                window.addEventListener('resize', this.place)
             },
             publish() {
-                if (!this.open) return this.clear()
+                if (!this.open || !this.$refs.dock) return this.clear()
                 this.published = (window.innerHeight - this.$refs.dock.getBoundingClientRect().top) + 'px'
                 document.documentElement.style.setProperty('--bottom-bar-height', this.published)
             },
@@ -77,7 +80,11 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                 this.clear()
                 try { localStorage.setItem('deployment_banner_hidden', ${JSON.stringify(signature)}) } catch (e) {}
             },
-            destroy() { this.clear() },
+            destroy() {
+                this.observer?.disconnect()
+                window.removeEventListener('resize', this.place)
+                this.clear()
+            },
         }`}
         x-show="open"
     >
