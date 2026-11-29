@@ -2496,6 +2496,7 @@ export const ui = {
         'buyback.info.group.p2': 'P2',
         'buyback.info.group.p3': 'P3',
         'buyback.info.group.p4': 'P4',
+        'buyback.info.group.ice': 'Ice',
         'buyback.info.ore_variants': 'Accepted variants',
         'buyback.info.ore_variants_count': '{count} variants',
         'buyback.info.used_in': 'Used in',
