@@ -45,7 +45,10 @@ def people_out(campaign: Campaign, user) -> dict:
         role__campaign=campaign, role__kind__in=kinds
     ).select_related("role"):
         # One line per person per role, whether Discord or the site added them.
-        key = (row.role.kind, row.character_id or row.discord_user_id)
+        key = (
+            row.role.kind,
+            row.character_id or row.discord_user_id or f"row-{row.id}",
+        )
         if key in seen:
             continue
         seen.add(key)

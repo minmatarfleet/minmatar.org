@@ -9,11 +9,12 @@ editor's campaign field, which only offers scheduled and active ones.
 
 from __future__ import annotations
 
-from django.shortcuts import get_object_or_404
+from django.http import Http404
 
 from app.errors import ErrorResponse
 from campaigns.endpoints import schemas
 from campaigns.endpoints.manage import _can_manage
+from campaigns.endpoints.public import _get, _may_read
 from campaigns.models import Campaign
 
 from groups.helpers.feature_access import can_use_feature
@@ -40,12 +41,33 @@ def can_manage_content(user, campaign: Campaign) -> bool:
 
 
 def _campaign(request, slug: str):
-    campaign = get_object_or_404(Campaign, slug=slug)
-    if not can_manage_content(request.user, campaign):
+    """The campaign at ``slug`` if this viewer may curate its news.
+
+    Managers curate any campaign they manage. A Thinkspeak curator only gets
+    campaigns they can already read: drafts and undisclosed campaigns stay
+    hidden (404), so attaching a post never spells an undisclosed
+    campaign's slug onto a public post.
+    """
+    user = request.user
+    try:
+        campaign = _get(request, slug)
+    except Http404:
+        # A manager curates their own draft too.
+        campaign = Campaign.objects.filter(slug=slug).first()
+        if campaign is None or not _can_manage(user, campaign):
+            raise
+    if _can_manage(user, campaign):
+        return campaign, None
+    if not can_manage_content(user, campaign):
         return campaign, (
             403,
             {"detail": "feature_denied", "feature": CONTENT_FEATURE},
         )
+    if campaign.undisclosed:
+        raise Http404
+    denied = _may_read(request, campaign)
+    if denied:
+        return campaign, denied
     return campaign, None
 
 
@@ -65,8 +87,8 @@ def visible_posts(user):
 
 
 def content_out(campaign: Campaign, user) -> dict:
-    attached = EvePost.objects.filter(campaign=campaign).order_by(
-        "-date_posted"
+    attached = (
+        visible_posts(user).filter(campaign=campaign).order_by("-date_posted")
     )
     candidates = (
         visible_posts(user)

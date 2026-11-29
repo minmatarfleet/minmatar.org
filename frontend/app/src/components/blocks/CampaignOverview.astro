@@ -35,7 +35,7 @@ delete attributes.class
 
 let posts: PostListUI[] = []
 try {
-    posts = dedupe_posts((await fetch_posts({ campaign_id: campaign.id, status: 'published', page_size: 50 }, auth_token)).chunk)
+    posts = dedupe_posts((await fetch_posts({ campaign_id: campaign.id, status: 'published', page_size: 50, page_num: 1 }, auth_token)).chunk)
 } catch (error) {
     console.log(`Could not load posts for campaign ${campaign.slug}: ${(error as Error).message}`)
 }

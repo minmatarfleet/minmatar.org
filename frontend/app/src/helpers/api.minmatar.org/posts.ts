@@ -6,12 +6,13 @@ const API_ENDPOINT =  `${import.meta.env.API_URL}/api/blog`
 
 /** With a token, members-only tribe group posts the viewer may see are included. */
 export async function get_posts(post_request:PostRequest, access_token?:string | false | null) {
-    const { user_id, tag_id, tribe_group_id, page_size, page_num, status } = post_request
+    const { user_id, tag_id, tribe_group_id, campaign_id, page_size, page_num, status } = post_request
 
     const query_params = {
         ...(user_id && { user_id }),
         ...(tag_id && { tag_id }),
         ...(tribe_group_id && { tribe_group_id }),
+        ...(campaign_id && { campaign_id }),
         ...(page_size && { page_size }),
         ...(page_num && { page_num }),
         ...(status && { status }),

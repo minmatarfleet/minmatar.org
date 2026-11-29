@@ -95,6 +95,41 @@ class CampaignContentTestCase(TestCase):
         detail = self.client.get(BASE, **auth_headers(self.member)).json()
         self.assertFalse(detail["can_manage_content"])
 
+    def test_thinkspeak_cannot_curate_hidden_campaigns(self):
+        """A draft or undisclosed campaign is 404 to a curator who is not
+        its manager, so attaching never puts its slug on a public post."""
+        for field, value in (
+            ("status", "draft"),
+            ("undisclosed", True),
+        ):
+            setattr(self.campaign, field, value)
+            self.campaign.save()
+            response = self.client.get(
+                f"{BASE}/content", **auth_headers(self.creator)
+            )
+            self.assertEqual(response.status_code, 404, field)
+            response = self.client.get(
+                f"{BASE}/content", **auth_headers(self.manager)
+            )
+            self.assertEqual(response.status_code, 200, field)
+            self.campaign.refresh_from_db()
+            self.campaign.status = "active"
+            self.campaign.undisclosed = False
+            self.campaign.save()
+
+    def test_attached_hides_posts_the_curator_cannot_read(self):
+        hidden = _post(self.author, "Group eyes only", campaign=self.campaign)
+        hidden.members_only = True
+        hidden.save(update_fields=["members_only"])
+        shown = _post(self.author, "Published", campaign=self.campaign)
+        response = self.client.get(
+            f"{BASE}/content", **auth_headers(self.creator)
+        )
+        self.assertEqual(
+            [row["post_id"] for row in response.json()["attached"]],
+            [shown.id],
+        )
+
     def test_drafts_and_other_campaigns_cannot_be_attached(self):
         draft = _post(self.author, "Draft piece", state="draft")
         other = make_campaign(slug="other-push", short_code="OTH")
