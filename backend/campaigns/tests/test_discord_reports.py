@@ -13,8 +13,11 @@ from campaigns.models import (
     CampaignRole,
     CampaignRoleKind,
     CampaignRoleMember,
+    CampaignParty,
     CampaignStatus,
     CampaignStructure,
+    PartyKind,
+    PartySide,
 )
 from campaigns.services import discord_reports
 from campaigns.tests.helpers import KAMELA, auth_headers, make_campaign
@@ -125,6 +128,25 @@ class DiscordReportTests(TestCase):
             "Standup Market Hub I\nStandup Cloning Center I",
         )
         self.assertFalse(EveStructureTimer.objects.exists())
+
+    def test_structure_of_a_non_enemy_is_refused(self, queue):
+        CampaignParty.objects.create(
+            campaign=self.campaign,
+            kind=PartyKind.ALLIANCE,
+            side=PartySide.ENEMY,
+            alliance_id=99003581,
+            name="Fraternity.",
+        )
+        response = self._post(
+            kind="structure",
+            structure_type="astrahus",
+            selected_item_window="Kamela - Staging Astra\n12 km",
+            corporation_name="Neutral Corp",
+            alliance_name="Sedition.",
+        )
+        self.assertEqual(response.status_code, 400, response.content)
+        self.assertIn("isn't one of", response.json()["detail"])
+        self.assertFalse(CampaignStructure.objects.exists())
 
     def test_stranger_without_role_or_account_is_refused(self, queue):
         response = self._post(discord_user_id=STRANGER)

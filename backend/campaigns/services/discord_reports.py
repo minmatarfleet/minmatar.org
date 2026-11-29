@@ -243,13 +243,27 @@ def report_structure(
     if reinforce_hour is not None and not 0 <= reinforce_hour <= 23:
         raise ReportError("The reinforcement hour is 0 to 23, in EVE time.")
     placement = parse_placement(selected_item_window, structure_type)
+    owner_name = corporation_name.strip() or placement.owner
+    owner = structure_service.check_owner(
+        campaign,
+        corporation_name=owner_name,
+        alliance_name=alliance_name.strip(),
+        system_name=placement.system_name,
+    )
+    if owner.needs_confirm:
+        # The command cannot ask twice: the website's report dialog can.
+        raise ReportError(
+            f"{owner.owner_name} isn't one of {campaign.name}'s enemies, so "
+            "this structure was not added. Use the Report structure dialog "
+            "on the campaign's Structures tab to add it anyway."
+        )
     try:
         return structure_service.attach_structure(
             campaign,
             name=placement.name,
             structure_type=structure_type,
             system_name=placement.system_name,
-            corporation_name=corporation_name.strip() or placement.owner,
+            corporation_name=owner_name,
             alliance_name=alliance_name.strip(),
             status=StructureStatus.ANCHORED,
             created_by=user,
