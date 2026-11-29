@@ -22,7 +22,7 @@ export default {
         docs: {
             description: {
                 component: [
-                    'The picture card for one campaign on the campaigns list (`/campaigns/`). It shows the kind (Faction Warfare or Strategic), an Enlisted tag when the pilot has joined, the run dates, the name, tagline and the sides ("Against ... / With ...").',
+                    'The picture card for one campaign on the campaigns list (`/campaigns/`). It shows the kind (Faction Warfare or Strategic), an Enlisted tag when the pilot has joined, the run dates, the name and tagline. An upcoming card also lists the sides; a live one leaves them to the campaign page.',
                     'Scenarios: an active Faction Warfare campaign, one the pilot is enlisted in, a strategic campaign against Snuffed Out, an upcoming card (no link, a countdown instead of dates), a completed one, and edge cases with very long text and no tagline or sides.',
                 ].join('\n\n'),
             },
@@ -42,7 +42,8 @@ export const Active = {
         await expect(canvas.getByText('Faction Warfare')).toBeVisible()
         await expect(canvas.queryByText('Enlisted')).toBeNull()
         await expect(canvas.getByText('Keep Amamake free and the complexes cycling.')).toBeVisible()
-        await expect(canvas.getByText(/Against Amarr Empire/)).toBeVisible()
+        // Live cards leave the sides to the campaign page.
+        await expect(canvas.queryByText(/Against Amarr Empire/)).toBeNull()
         const links = canvas.getAllByRole('link')
         for (const link of links) await expect(link).toHaveAttribute('href', '/campaigns/amamake-defense/')
         await expect(canvas.getByRole('link', { name: 'View campaign' })).toBeVisible()
@@ -64,9 +65,7 @@ export const Strategic = {
     play: async ({ canvasElement }: Ctx) => {
         const canvas = within(canvasElement)
         await expect(canvas.getByText('Strategic')).toBeVisible()
-        // At most three enemies and three allies, by ticker.
-        await expect(canvas.getByText(/Against SNUFF, CVA, HADO · With FL33T, A-RAT, RFA/)).toBeVisible()
-        await expect(canvas.queryByText(/FHBM|FFC/)).toBeNull()
+        await expect(canvas.queryByText(/Against SNUFF/)).toBeNull()
     },
 }
 
@@ -115,8 +114,7 @@ export const LongText = {
     play: async ({ canvasElement }: Ctx) => {
         const canvas = within(canvasElement)
         await expect(canvas.getByRole('heading', { name: /Grand Combined Minmatar/ })).toBeVisible()
-        // A ticker over six characters is not a ticker: the party name is shown instead.
-        await expect(canvas.getByText(/Against The Imperial Amarrian Domain Combined Fleet Command · With MR/)).toBeVisible()
+        await expect(canvas.queryByText(/Against The Imperial Amarrian Domain/)).toBeNull()
     },
 }
 
@@ -126,7 +124,6 @@ export const NoTaglineNoSides = {
         const canvas = within(canvasElement)
         await expect(canvas.getByRole('heading', { name: 'Bare Campaign' })).toBeVisible()
         await expect(canvasElement.querySelector('.campaign-card-tagline')).toBeNull()
-        await expect(canvasElement.querySelector('.campaign-card-parties')).toBeNull()
         await expect(canvas.getByRole('link', { name: 'View campaign' })).toBeVisible()
     },
 }

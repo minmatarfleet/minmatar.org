@@ -23,7 +23,7 @@ describe('campaign tabs', () => {
     it('keeps the tabs an existing strategic campaign shows today', () => {
         const features = { ...ALL_TODAY, structures: true }
         expect(campaign_tabs({ kind: 'strategic', features, has_systems: false, can_manage: true }))
-            .toEqual(['overview', 'structures', 'fleets', 'people', 'activity', 'pilots', 'projects', 'you', 'settings'])
+            .toEqual(['overview', 'structures', 'fleets', 'people', 'activity', 'pilots', 'projects', 'settings'])
     })
 
     it('gives the strategic preset its structure campaign tabs', () => {
@@ -38,7 +38,7 @@ describe('campaign tabs', () => {
             projects: false,
         }
         expect(campaign_tabs({ kind: 'strategic', features, has_systems: true, can_manage: true }))
-            .toEqual(['overview', 'structures', 'timers', 'fleets', 'people', 'destruction', 'you', 'settings'])
+            .toEqual(['overview', 'structures', 'timers', 'fleets', 'people', 'destruction', 'settings'])
         expect(features_on(features)).toBe(4)
     })
 
@@ -95,9 +95,14 @@ describe('campaign ally view', () => {
     const features = { structures: true, timers: false, fleets: false, theater: false, destruction: false, pilots: false, projects: false }
 
     it('has no You tab for a pilot who reads the campaign only as an ally', () => {
-        expect(campaign_tabs({ kind: 'strategic', features: features as never, has_systems: false, can_manage: false, is_ally: true }))
+        expect(campaign_tabs({ kind: 'faction_warfare', features: features as never, has_systems: false, can_manage: false, is_ally: true }))
             .not.toContain('you')
-        expect(campaign_tabs({ kind: 'strategic', features: features as never, has_systems: false, can_manage: false }))
+        expect(campaign_tabs({ kind: 'faction_warfare', features: features as never, has_systems: false, can_manage: false }))
             .toContain('you')
+    })
+
+    it('has no You tab on a strategic campaign, which has no enlistment', () => {
+        expect(campaign_tabs({ kind: 'strategic', features: features as never, has_systems: false, can_manage: false }))
+            .not.toContain('you')
     })
 })

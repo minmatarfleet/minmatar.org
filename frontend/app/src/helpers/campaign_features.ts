@@ -79,10 +79,20 @@ export function campaign_tabs({ kind, features, has_systems, can_manage, before_
         if (features.pilots) tabs.push('pilots')
     }
     if (features.projects) tabs.push('projects')
-    if (!before_start && !is_ally) tabs.push('you')
+    // The You tab is enlistment; strategic campaigns have none.
+    if (!before_start && !is_ally && !is_strategic) tabs.push('you')
     if (has_roles && !can_manage) tabs.push('roles')
     if (can_manage) tabs.push('settings')
     return tabs
+}
+
+/**
+ * A strategic campaign without weekly progress has only its destruction
+ * totals for the hero above the tabs; they sit under the Overview's briefing
+ * instead, and the hero is not shown.
+ */
+export function totals_in_overview(campaign: { kind: string; features?: Partial<CampaignFeatures> | null }): boolean {
+    return campaign.kind === 'strategic' && !(campaign.features?.weekly_progress ?? true)
 }
 
 /** How many switches are on. */

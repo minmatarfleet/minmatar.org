@@ -93,7 +93,7 @@ import CampaignStatBar from '@components/blocks/CampaignStatBar.astro'
             </Fragment>
         }
 
-        <CampaignActions slug={campaign.slug} is_enlisted={campaign.is_enlisted} />
+        {campaign.kind !== 'strategic' && <CampaignActions slug={campaign.slug} is_enlisted={campaign.is_enlisted} />}
     </Flexblock>
 </ComponentBlock>
 

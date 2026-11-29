@@ -45,27 +45,6 @@ const period = is_upcoming
 
 const kind_label = t(t_key('campaigns.kind.', campaign.kind))
 const kind_color: TagColors = is_strategic ? 'fleet-red' : 'alliance-blue'
-const party_label = (party: { ticker?: string; name: string }) => {
-    const ticker = (party.ticker || '').trim()
-    if (ticker && /^[A-Za-z0-9._-]{2,6}$/.test(ticker))
-        return ticker
-    return party.name
-}
-const enemy_names = (campaign.parties ?? [])
-    .filter(party => party.side === 'enemy')
-    .map(party_label)
-    .filter(Boolean)
-    .slice(0, 3)
-const ally_names = (campaign.parties ?? [])
-    .filter(party => party.side === 'ally')
-    .map(party_label)
-    .filter(Boolean)
-    .slice(0, 3)
-const parties_label = [
-    enemy_names.length ? `${t('campaigns.parties.enemies')} ${enemy_names.join(', ')}` : '',
-    ally_names.length ? `${t('campaigns.parties.allies')} ${ally_names.join(', ')}` : '',
-].filter(Boolean).join(' · ')
-
 import Flexblock from '@components/compositions/Flexblock.astro'
 import FlexInline from '@components/compositions/FlexInline.astro'
 import PictureCard from '@components/blocks/PictureCard.astro'
@@ -111,10 +90,8 @@ import CampaignSides from '@components/blocks/CampaignSides.astro'
         {campaign.tagline &&
             <p class="[ campaign-card-tagline ]">{campaign.tagline}</p>
         }
-        {is_upcoming ?
+        {is_upcoming &&
             <CampaignSides parties={campaign.parties ?? []} compact={true} />
-            :
-            parties_label && <small class="[ campaign-card-parties ]">{parties_label}</small>
         }
         <FlexInline>
             <Button href={href} size='sm'>
@@ -136,13 +113,6 @@ import CampaignSides from '@components/blocks/CampaignSides.astro'
         font-size: var(--step--1);
         line-height: 1.35;
         color: var(--foreground);
-    }
-
-    .campaign-card-parties {
-        color: var(--fleet-red);
-        text-transform: uppercase;
-        letter-spacing: 0.04em;
-        font-size: var(--step--2);
     }
 
     .campaign-card-countdown {
@@ -168,6 +138,16 @@ import CampaignSides from '@components/blocks/CampaignSides.astro'
                 rgb(0 0 0 / 25%) 68%,
                 rgb(0 0 0 / 12%) 100%
             );
+        }
+
+        /* Card's default inset is tight for a card this size. */
+        :global(.card-body) {
+            padding: var(--space-s);
+        }
+
+        :global(.card-header) {
+            inset-block-start: var(--space-s);
+            inset-inline-start: var(--space-s);
         }
 
         :global(.card-body),

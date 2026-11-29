@@ -140,7 +140,11 @@ invites that member (`POST /{slug}/roles/{kind}/members` with
 mapped to a Discord role they get it there at once and the row is a
 `discord` one; otherwise it is a `site` row tied to their Discord id. A
 sync keeps the invited character on a `discord` row until its holder links
-Discord. Our alliance server is never listed.
+Discord. A holder with no linked account and no invited character gets the
+same guess the invite list makes from their nickname (`[FRONT] Aiel
+Bladesire` is Aiel Bladesire), with portrait and alliance on the People tab;
+a guess whose character wears another ticker than the nickname is left out.
+Our alliance server is never listed.
 
 A private fleet can count towards an undisclosed campaign only, and only
 someone who may see the campaign can attach a fleet to it. The fleet list's

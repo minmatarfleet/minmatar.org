@@ -27,20 +27,17 @@ export default {
         slug: { control: 'text', description: 'Campaign slug the report and timer dialogs preselect.' },
         show_add_timer: { control: 'boolean', description: 'Show the Add structure button (managers).' },
         parties: { control: 'object', description: 'The campaign\'s sides: owners recorded by name link and show logos through them.' },
-        tracking: { control: 'text', description: 'Optional summary line under the hint, e.g. "3 destroyed · 7 remaining".' },
     },
-    args: { structures: structures_typical, slug: 'snuffed-out-sovereignty', show_add_timer: false, tracking: '' },
+    args: { structures: structures_typical, slug: 'snuffed-out-sovereignty', show_add_timer: false },
 }
 
 export const Typical = {
-    args: { tracking: '1 destroyed · 4 remaining' },
     play: async ({ canvasElement }: Ctx) => {
         const canvas = within(canvasElement)
         await expect(canvas.getByRole('heading', { name: 'Structures' })).toBeVisible()
         await expect(canvas.getAllByRole('row')).toHaveLength(structures_typical.length + 1)
         // Each row's Actions menu is named after the structure.
         await expect(canvas.getByRole('button', { name: /Actions for Amamake - Freeport/ })).toBeVisible()
-        await expect(canvas.getByText('1 destroyed · 4 remaining')).toBeVisible()
         // Statuses and owners also appear in the filter selects, so look for at least one.
         await expect(canvas.getAllByText('Reinforced').length).toBeGreaterThan(0)
         await expect(canvas.getByText('Destroyed')).toBeVisible()
