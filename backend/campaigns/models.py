@@ -242,6 +242,22 @@ class Campaign(models.Model):
         help_text="What invited coordinators can see: any of "
         "sides, structures, timers, fleets, fittings.",
     )
+    # Fleets an allied FC (campaign FC role, no fleets.create) schedules for
+    # this campaign (EveFleet.ally_fleet). docs/campaigns/ally-fleets.md.
+    ally_fleet_audience = models.ForeignKey(
+        "fleets.EveFleetAudience",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+        help_text="The alliance channel an allied FC's fleets are scheduled "
+        "in and ping. Empty: only the campaign's own Discord channels.",
+    )
+    ally_fleet_srp = models.BooleanField(
+        default=False,
+        db_default=False,
+        help_text="Our pilots may file SRP for losses on an allied FC's fleet.",
+    )
 
     created_by = models.ForeignKey(
         User, on_delete=models.SET_NULL, null=True, blank=True

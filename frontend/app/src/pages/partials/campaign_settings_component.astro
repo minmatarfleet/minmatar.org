@@ -35,6 +35,8 @@ import {
     type CampaignChoices,
 } from '@helpers/api.minmatar.org/campaigns'
 import { get_fittings } from '@helpers/api.minmatar.org/ships'
+import { get_audiences } from '@helpers/api.minmatar.org/fleets'
+import type { Audience } from '@dtypes/api.minmatar.org'
 import { get_doctrines } from '@helpers/api.minmatar.org/doctrines'
 import type { CampaignCoordination, CampaignDiscordLink, CampaignRoles, CampaignRoleSuggestions, CampaignSettings, Doctrine, Fitting } from '@dtypes/api.minmatar.org'
 import { get_item_icon, get_player_icon } from '@helpers/eve_image'
@@ -159,6 +161,17 @@ function stored_rows(current: CampaignSettings): SystemRow[] {
         }))
 }
 
+// The alliance channels an allied FC's fleets may ping (Basics). Needs
+// fleets.create: without it the picker hides and the saved value stays.
+let audiences: Audience[] = []
+if (part === 'basics') {
+    try {
+        audiences = await get_audiences(auth_token)
+    } catch (error) {
+        console.log(`Skipping fleet audiences: ${error.message}`)
+    }
+}
+
 let rows: SystemRow[] = []
 
 if (is_post && settings && choices) {
@@ -179,6 +192,12 @@ if (is_post && settings && choices) {
                     start_at: field('start_at') || undefined,
                     end_at: field('end_at') || undefined,
                     undisclosed: field('undisclosed') === 'on',
+                    // Allied FCs' fleets (docs/campaigns/ally-fleets.md). The
+                    // select is absent when audiences couldn't load: leave it.
+                    ...(form?.has('ally_fleet_audience_id') && {
+                        ally_fleet_audience_id: parseInt(field('ally_fleet_audience_id')) || 0,
+                    }),
+                    ally_fleet_srp: field('ally_fleet_srp') === 'on',
                 })
                 saved = true
                 break
@@ -505,6 +524,17 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                     </SettingRow>
                     <SettingRow title={t('campaigns.manage.undisclosed')} description={t('campaigns.manage.undisclosed_hint')} for="campaign-basics-undisclosed">
                         <Switch id="campaign-basics-undisclosed" name="undisclosed" checked={settings.undisclosed} />
+                    </SettingRow>
+                    {audiences.length > 0 &&
+                        <SettingRow title={t('campaigns.manage.ally_fleet_audience')} description={t('campaigns.manage.ally_fleet_audience_hint')} for="campaign-basics-ally-audience" wide={true}>
+                            <Select id="campaign-basics-ally-audience" size="sm" name="ally_fleet_audience_id" width="16rem">
+                                <option value="0" selected={!settings.ally_fleet_audience_id}>{t('campaigns.manage.ally_fleet_audience_none')}</option>
+                                {audiences.map((audience) => <option value={audience.id} selected={audience.id === settings.ally_fleet_audience_id}>{audience.display_name ?? `#${audience.id}`}</option>)}
+                            </Select>
+                        </SettingRow>
+                    }
+                    <SettingRow title={t('campaigns.manage.ally_fleet_srp')} description={t('campaigns.manage.ally_fleet_srp_hint')} for="campaign-basics-ally-srp">
+                        <Switch id="campaign-basics-ally-srp" name="ally_fleet_srp" checked={settings.ally_fleet_srp} />
                     </SettingRow>
                 </SettingsGroup>
                 {error_message && <p class="[ manage-field__error ]" role="alert">{error_message}</p>}

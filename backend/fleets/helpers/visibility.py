@@ -39,6 +39,13 @@ def alliance_fleets_q() -> Q:
     )
 
 
+def alliance_metric_fleets_q() -> Q:
+    """Fleets alliance numbers count: alliance fleets our own FCs ran. An
+    allied FC's campaign fleet (``ally_fleet``) is listed and visible
+    but never counted (docs/campaigns/ally-fleets.md)."""
+    return alliance_fleets_q() & Q(ally_fleet=False)
+
+
 def visible_fleets_q(user) -> Q:
     """Filter for fleet lists shown to ``user``."""
     q = alliance_fleets_q()
@@ -59,6 +66,7 @@ def public_kills_allowed(fleet) -> bool:
         return False
     if fleet.host_group_id and not fleet.open_to_alliance:
         return False
-    if fleet.audience_id and fleet.audience.hidden:
+    audience = fleet.effective_audience
+    if audience is not None and audience.hidden:
         return False
     return True

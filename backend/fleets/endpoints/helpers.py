@@ -50,12 +50,14 @@ FLEET_RESPONSE_RELATED = (
     "doctrine",
     "location",
     "audience",
+    # An allied fleet's audience is its campaign's (effective_audience).
+    "campaign__ally_fleet_audience",
     "host_group__tribe",
 )
 
 
 def fleet_host_fields(fleet: EveFleet) -> dict:
-    """The tribe-group fields every fleet response carries."""
+    """The host fields every fleet response carries: tribe group or campaign."""
     # pylint: disable=import-outside-toplevel
     from tribes.helpers.publishing import host_group_ref
 
@@ -65,6 +67,7 @@ def fleet_host_fields(fleet: EveFleet) -> dict:
         ),
         "open_to_alliance": bool(fleet.open_to_alliance),
         "on_schedule": bool(fleet.on_schedule),
+        "ally_fleet": bool(fleet.ally_fleet),
     }
 
 
@@ -127,7 +130,9 @@ def make_fleet_response(fleet: EveFleet) -> EveFleetResponse:
             if fleet.formup_location
             else "Ask FC"
         ),
-        "audience": fleet.audience.name if fleet.audience else None,
+        "audience": (
+            fleet.effective_audience.name if fleet.effective_audience else None
+        ),
         "tracking": tracking,
         "disable_motd": fleet.disable_motd,
         "hide_volunteers": fleet.hide_volunteers,
@@ -208,9 +213,10 @@ def send_discord_pre_ping(fleet: EveFleet) -> bool:
         return False
     if fleet.host_group_id:
         return _send_group_pre_ping(fleet)
-    if not fleet.audience:
+    audience = fleet.effective_audience
+    if not audience:
         return False
-    if not fleet.audience.discord_channel_id:
+    if not audience.discord_channel_id:
         logger.error(
             "Error sending Discord pre-ping for fleet %d : no channel",
             fleet.id,
@@ -226,7 +232,7 @@ def send_discord_pre_ping(fleet: EveFleet) -> bool:
             if fleet.formup_location
             else "Ask FC"
         ),
-        fleet_audience=fleet.audience.name,
+        fleet_audience=audience.name,
         fleet_commander_name=fleet.fleet_commander.character_name,
         fleet_commander_id=fleet.fleet_commander.character_id,
         fleet_description=fleet.description,
@@ -236,7 +242,7 @@ def send_discord_pre_ping(fleet: EveFleet) -> bool:
     )
 
     queue_channel_message(
-        fleet.audience.discord_channel_id,
+        audience.discord_channel_id,
         payload=notification,
         context=f"pre-ping for fleet {fleet.id}",
     )

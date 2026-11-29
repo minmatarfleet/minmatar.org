@@ -10,6 +10,7 @@ from srp.models import EveFleetShipReimbursement
 
 from fleets.endpoints.helpers import _fleet_authorized
 from fleets.endpoints.schemas import EveFleetSrpLossResponse
+from fleets.helpers.ally_fleets import srp_covered
 from fleets.models import EveFleet
 
 PATH = "/{fleet_id}/my-srp"
@@ -19,8 +20,10 @@ ROUTE_SPEC = {
     "response": {200: List[EveFleetSrpLossResponse], 403: None, 404: None},
     "description": (
         "Ship losses by the caller's characters while in this fleet, on hulls "
-        "that have an SRP program. Uncovered hulls and capsules are left out. "
-        "filed is true once a reimbursement exists for the killmail."
+        "that have an SRP program. Uncovered hulls and capsules are left out, "
+        "and so is an allied FC's fleet its campaign doesn't cover "
+        "(docs/campaigns/ally-fleets.md). filed is true once a reimbursement "
+        "exists for the killmail."
     ),
 }
 
@@ -31,6 +34,8 @@ def get_fleet_my_srp(request, fleet_id: int):
         return 404, None
     if not _fleet_authorized(request, fleet):
         return 403, None
+    if not srp_covered(fleet):
+        return []
 
     character_ids = {c.character_id for c in user_characters(request.user)}
     losses = [

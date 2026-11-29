@@ -105,11 +105,20 @@ def get_v3_fleets(
         # visible one, as before, and one whose groups include the viewer.
         # The creator always sees their own fleet, as the detail endpoint
         # lets them open it (_fleet_authorized). Strategic FCs see every
-        # fleet.
+        # fleet. An allied fleet takes its campaign's audience; with none
+        # ("campaign Discords only") it is listed on its campaign's page.
+        allied = Q(
+            ally_fleet=True, campaign__ally_fleet_audience__hidden=False
+        )
+        if campaign_id:
+            allied |= Q(
+                ally_fleet=True, campaign__ally_fleet_audience__isnull=True
+            )
         fleets = fleets.filter(
             Q(audience__hidden=False)
             | Q(host_group__isnull=False)
             | Q(created_by_id=request.user.pk)
+            | allied
         )
         audience_q = fleet_audience_q(request.user)
         if audience_q:  # an empty Q means every audience

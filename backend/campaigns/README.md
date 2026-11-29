@@ -90,7 +90,7 @@ A role holder sees an undisclosed campaign (viewer role `coordinator`) and:
 | Role | Reads | Changes |
 | --- | --- | --- |
 | Coordinator | sides, structures, timers, fleets, fittings | sides, structures, timers, who holds roles, their own Discord server |
-| FC | structures, timers, fleets, fittings | campaign fleets, private ones included |
+| FC | structures, timers, fleets, fittings | campaign fleets, private ones included; without `fleets.create`, schedules allied fleets ([docs/campaigns/ally-fleets.md](../../docs/campaigns/ally-fleets.md)) |
 | Diplomat | sides | sides |
 | Recon | structures, timers | structures, timers |
 | IT | nothing | their own Discord server |
@@ -159,7 +159,7 @@ linked server (`CampaignDiscordLink.<slot>_channel_id`). The code is
 | `intel` | One embed per new structure and per new timer: type render, owner logo, side colour, corp/alliance, status, reinforce hour, fitting, recorded by | none | `attach_structure` creates a row; `attach_timer` links a timer for the first time (one timer line, no structure line) |
 | `timers` | One timerboard message: upcoming timers by Enemy / Friendly / Other | none | Edited in place on timer changes and every 15 minutes |
 | `schedule` | One fleet schedule message in the alliance #schedule format (by formup, emoji, EVE + local time, FC), with forming-now fleets marked | none | Edited in place on fleet changes and every 15 minutes |
-| `fleets` | The alliance start ping (`fleets.notifications`) with the campaign as audience | `@everyone` | A campaign fleet's status turns `active` (it started) |
+| `fleets` | The alliance start ping (`fleets.notifications`) with the campaign as audience and the fleet's voice (a link on a linked server) | `@everyone` | A campaign fleet's status turns `active` (it started) |
 
 - A linked server gets only what coordinators may see
   (`coordinator_scopes`): `structures` for structure intel, `timers` for

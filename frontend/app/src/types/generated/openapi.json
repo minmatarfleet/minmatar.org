@@ -5912,6 +5912,28 @@
       },
       "CampaignPatchRequest": {
         "properties": {
+          "ally_fleet_audience_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ally Fleet Audience Id"
+          },
+          "ally_fleet_srp": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ally Fleet Srp"
+          },
           "coordinator_scopes": {
             "anyOf": [
               {
@@ -6432,6 +6454,22 @@
       },
       "CampaignSettingsOut": {
         "properties": {
+          "ally_fleet_audience_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ally Fleet Audience Id"
+          },
+          "ally_fleet_srp": {
+            "default": false,
+            "title": "Ally Fleet Srp",
+            "type": "boolean"
+          },
           "areas": {
             "items": {
               "$ref": "#/components/schemas/CampaignAreaOut"
@@ -12104,6 +12142,17 @@
             "title": "Hide Volunteers",
             "type": "boolean"
           },
+          "host_campaign_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Host Campaign Id"
+          },
           "host_group_id": {
             "anyOf": [
               {
@@ -15981,6 +16030,11 @@
             ],
             "title": "Aar Link"
           },
+          "ally_fleet": {
+            "default": false,
+            "title": "Ally Fleet",
+            "type": "boolean"
+          },
           "audience": {
             "anyOf": [
               {
@@ -16281,6 +16335,11 @@
             ],
             "title": "Aar Link"
           },
+          "ally_fleet": {
+            "default": false,
+            "title": "Ally Fleet",
+            "type": "boolean"
+          },
           "audience": {
             "anyOf": [
               {
@@ -16317,6 +16376,11 @@
           "can_copy": {
             "default": false,
             "title": "Can Copy",
+            "type": "boolean"
+          },
+          "can_manage": {
+            "default": false,
+            "title": "Can Manage",
             "type": "boolean"
           },
           "can_manage_invites": {
@@ -16523,6 +16587,11 @@
               }
             ],
             "title": "Roam Report Url"
+          },
+          "srp_covered": {
+            "default": true,
+            "title": "Srp Covered",
+            "type": "boolean"
           },
           "start_time": {
             "anyOf": [
@@ -17416,6 +17485,11 @@
               }
             ],
             "title": "Aar Link"
+          },
+          "ally_fleet": {
+            "default": false,
+            "title": "Ally Fleet",
+            "type": "boolean"
           },
           "audience": {
             "anyOf": [
@@ -21918,6 +21992,45 @@
         "title": "FleetBattleWindow",
         "type": "object"
       },
+      "FleetCampaignHostResponse": {
+        "properties": {
+          "audience_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Audience Name"
+          },
+          "cover_image_url": {
+            "default": "",
+            "title": "Cover Image Url",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "slug"
+        ],
+        "title": "FleetCampaignHostResponse",
+        "type": "object"
+      },
       "FleetFightChart": {
         "properties": {
           "bin_minutes": {
@@ -24054,6 +24167,17 @@
             "default": "",
             "title": "Description",
             "type": "string"
+          },
+          "host_campaign_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Host Campaign Id"
           },
           "host_group_id": {
             "anyOf": [
@@ -71808,7 +71932,7 @@
     },
     "/api/fleets": {
       "post": {
-        "description": "Create a new fleet, type/location/audience is from other endpoints. Must have fleets.add_evefleet permission, or, with host_group_id, be able to schedule fleets for that tribe group.",
+        "description": "Create a new fleet, type/location/audience is from other endpoints. Must have fleets.add_evefleet permission, or, with host_group_id, be able to schedule fleets for that tribe group, or, with host_campaign_id, hold a campaign role that edits fleets.",
         "operationId": "fleets_endpoints_catalog_post_create_fleet_create_fleet",
         "parameters": [],
         "requestBody": {
@@ -71900,6 +72024,38 @@
           }
         ],
         "summary": "Get Fleet Audiences",
+        "tags": [
+          "Fleets"
+        ]
+      }
+    },
+    "/api/fleets/campaign-hosts": {
+      "get": {
+        "description": "Campaigns the pilot may schedule allied fleets for: a campaign role that edits fleets (FC) and no fleets.create. Empty for alliance FCs, who attach the campaign to an alliance fleet instead. docs/campaigns/ally-fleets.md.",
+        "operationId": "fleets_endpoints_reference_get_fleet_campaign_hosts_get_fleet_campaign_hosts",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/FleetCampaignHostResponse"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Get Fleet Campaign Hosts",
         "tags": [
           "Fleets"
         ]
@@ -73295,7 +73451,7 @@
     },
     "/api/fleets/ping-preview": {
       "post": {
-        "description": "The Discord start ping for these fleet details, built by the same code as the real ping (a group fleet: the group's channel and role). channel_name is null when there is no channel to ping. Needs fleets.create, or, with host_group_id, the group's fleet publishing right.",
+        "description": "The Discord start ping for these fleet details, built by the same code as the real ping (a group fleet: the group's channel and role). channel_name is null when there is no channel to ping. Needs fleets.create, or, with host_group_id, the group's fleet publishing right, or, with host_campaign_id, a campaign role that edits fleets (the campaign's ally fleet audience).",
         "operationId": "fleets_endpoints_catalog_post_ping_preview_post_ping_preview",
         "parameters": [],
         "requestBody": {
@@ -73658,7 +73814,7 @@
     },
     "/api/fleets/types": {
       "get": {
-        "description": "The fleet types the fleet form offers. Needs fleets.create, or the right to schedule fleets for a tribe group, which gets only the group fleet types (non-strategic, training, NPSI).",
+        "description": "The fleet types the fleet form offers. Needs fleets.create, or the right to schedule fleets for a tribe group, which gets the group fleet types (non-strategic, training, NPSI), or for a campaign as an allied FC (strategic, non-strategic, training).",
         "operationId": "fleets_endpoints_reference_get_fleet_types_get_fleet_types",
         "parameters": [],
         "responses": {
@@ -75873,7 +76029,7 @@
     },
     "/api/fleets/{fleet_id}/my-srp": {
       "get": {
-        "description": "Ship losses by the caller's characters while in this fleet, on hulls that have an SRP program. Uncovered hulls and capsules are left out. filed is true once a reimbursement exists for the killmail.",
+        "description": "Ship losses by the caller's characters while in this fleet, on hulls that have an SRP program. Uncovered hulls and capsules are left out, and so is an allied FC's fleet its campaign doesn't cover (docs/campaigns/ally-fleets.md). filed is true once a reimbursement exists for the killmail.",
         "operationId": "fleets_endpoints_fleet_get_fleet_my_srp_get_fleet_my_srp",
         "parameters": [
           {

@@ -940,6 +940,11 @@ class CampaignPatchRequest(Schema):
     features: CampaignFeaturesPatch | None = None
     undisclosed: bool | None = None
     coordinator_scopes: list[str] | None = None
+    # Allied FCs' fleets (docs/campaigns/ally-fleets.md): the alliance
+    # audience they are scheduled in and ping (0 clears it), and whether
+    # SRP covers them.
+    ally_fleet_audience_id: int | None = None
+    ally_fleet_srp: bool | None = None
 
 
 class SystemAddRequest(Schema):
@@ -1013,6 +1018,8 @@ class CampaignSettingsOut(Schema):
     coordinator_scopes: list[str] = []
     coordinators: list[CampaignCoordinatorOut] = []
     doctrines: list[CampaignDoctrineOut] = []
+    ally_fleet_audience_id: int | None = None
+    ally_fleet_srp: bool = False
 
 
 class PayoutCodeOut(Schema):

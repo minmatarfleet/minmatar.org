@@ -24,7 +24,8 @@ def fleet_on_schedule_message(fleet: EveFleet) -> bool:
         return False
     if fleet.host_group_id:
         return bool(fleet.open_to_alliance and fleet.on_schedule)
-    audience = getattr(fleet, "audience", None)
+    # An allied fleet's is its campaign's, read live.
+    audience = fleet.effective_audience
     if audience is None:
         return False
     return bool(audience.add_to_schedule)

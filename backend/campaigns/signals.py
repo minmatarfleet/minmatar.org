@@ -11,20 +11,35 @@ operators configuring from the campaign change page still get week targets.
 And keeps the campaign's Discord current (``services.discord_posts``): fleet
 and timer changes refresh the boards, a campaign fleet starting pings, and a
 coordinator or role holder who signs in late gets their invite DM.
+
+And cancels an allied FC's pending fleets once they can't host them: their
+FC role is removed (the Discord sync included) or the campaign is over
+(``fleets.helpers.ally_fleets.cancel_orphaned_ally_fleets``).
 """
 
 from __future__ import annotations
 
 import logging
 
+from django.db import transaction
 from django.db.models.signals import post_delete, post_save, pre_save
 from django.dispatch import receiver
 
 from campaigns.helpers import ensure_default_arc, fill_system_name_from_feed
-from campaigns.models import Campaign, CampaignStructure, CampaignSystem
+from campaigns.models import (
+    Campaign,
+    CampaignRole,
+    CampaignRoleMember,
+    CampaignStructure,
+    CampaignSystem,
+)
 from campaigns.services import coordinators, discord_posts, roles
 from campaigns.services import structures as structure_service
 from eveonline.models import EveCharacter
+from fleets.helpers.ally_fleets import (
+    OPEN_STATUSES,
+    cancel_orphaned_ally_fleets,
+)
 from fleets.models import EveFleet
 from structures.models import EveStructureTimer
 
@@ -147,3 +162,41 @@ def notify_new_coordinator_owner(sender, instance: EveCharacter, **kwargs):
         return
     coordinators.notify_pending(instance)
     roles.notify_pending(instance)
+
+
+# --- Allied fleets (docs/campaigns/ally-fleets.md) -------------------------
+
+
+def _cancel_orphaned_after_commit(campaign_id: int) -> None:
+    """After the transaction (a role sync rewrites members in one), so only
+    FCs who are really gone lose their fleets."""
+
+    def run():
+        campaign = Campaign.objects.filter(id=campaign_id).first()
+        if campaign is not None:
+            cancel_orphaned_ally_fleets(campaign)
+
+    transaction.on_commit(run)
+
+
+@receiver(
+    post_delete,
+    sender=CampaignRoleMember,
+    dispatch_uid="campaigns_role_member_ally_fleets",
+)
+def role_member_removed(sender, instance: CampaignRoleMember, **kwargs):
+    campaign_id = (
+        CampaignRole.objects.filter(pk=instance.role_id)
+        .values_list("campaign_id", flat=True)
+        .first()
+    )
+    if campaign_id is not None:
+        _cancel_orphaned_after_commit(campaign_id)
+
+
+@receiver(
+    post_save, sender=Campaign, dispatch_uid="campaigns_closed_ally_fleets"
+)
+def campaign_closed(sender, instance: Campaign, created, **kwargs):
+    if not created and instance.status not in OPEN_STATUSES:
+        _cancel_orphaned_after_commit(instance.id)

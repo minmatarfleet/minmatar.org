@@ -21,6 +21,7 @@ from tribes.helpers.permissions import user_can_manage_group
 
 from fleets.endpoints.helpers import is_strategic_fc
 from fleets.endpoints.schemas import CreateEveFleetRequest
+from fleets.helpers.ally_fleets import can_host_for, manages_ally_fleet
 from fleets.helpers.schedule_fleet import create_scheduled_fleet
 from fleets.models import (
     CAMPAIGN_FLEET_TYPES,
@@ -48,6 +49,8 @@ def _manages(user: User, fleet: EveFleet) -> bool:
         return True
     if is_strategic_fc(user) or can_use_feature(user, "fleets.delete"):
         return True
+    if manages_ally_fleet(user, fleet):
+        return True
     return bool(fleet.host_group_id) and user_can_manage_group(
         user, fleet.host_group
     )
@@ -55,6 +58,8 @@ def _manages(user: User, fleet: EveFleet) -> bool:
 
 def can_schedule_for_host(user: User, fleet: EveFleet) -> bool:
     """May the user schedule a fleet for this fleet's host today?"""
+    if fleet.ally_fleet:
+        return can_host_for(user, fleet.campaign)
     if fleet.host_group_id:
         # pylint: disable=import-outside-toplevel
         from tribes.helpers.publishing import KIND_FLEET, can_publish
@@ -81,7 +86,14 @@ def copy_denied(user: User, fleet: EveFleet) -> tuple[int, dict] | None:
         )
     if not _manages(user, fleet):
         return 403, ErrorResponse.new("Only this fleet's FC may copy it")
-    if not fleet.host_group_id and not can_use_feature(user, "fleets.create"):
+    if fleet.ally_fleet:
+        if not can_host_for(user, fleet.campaign):
+            return 403, ErrorResponse.new(
+                "You can't schedule fleets for this campaign"
+            )
+    elif not fleet.host_group_id and not can_use_feature(
+        user, "fleets.create"
+    ):
         return 403, ErrorResponse.new(
             "User missing permission fleets.add_evefleet"
         )
@@ -158,6 +170,10 @@ def _copy_request(
         voice_channel_id=_copied_voice_channel(fleet),
         mumble_open=bool(fleet.mumble_open),
         host_group_id=fleet.host_group_id,
+        # An allied fleet's copy is hosted by the same campaign.
+        host_campaign_id=(
+            campaign.id if fleet.ally_fleet and campaign else None
+        ),
         open_to_alliance=open_to_alliance,
         on_schedule=open_to_alliance and bool(fleet.on_schedule),
         # Invites are never copied: the new fleet starts with nobody asked.
@@ -287,7 +303,12 @@ def copy_fleet(
         return denied
     if start_time <= timezone.now():
         return 400, ErrorResponse.new("Pick a start time after now")
-    if not source.host_group_id and not source.audience_id:
+    if source.ally_fleet:
+        if _campaign_for(source, start_time) is None:
+            return 400, ErrorResponse.new(
+                "The campaign this fleet belongs to has ended by then"
+            )
+    elif not source.host_group_id and not source.audience_id:
         return 400, ErrorResponse.new(
             "This fleet's audience no longer exists. Schedule a new fleet "
             "instead."

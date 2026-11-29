@@ -15,10 +15,10 @@ if (!user) return login_redirect(Astro)
 import { get_gates, can } from '@helpers/gates'
 const gates = await get_gates(Astro)
 
+// Without fleets.view the page still asks the API, which lets a fleet's own
+// FC in: an allied FC runs their campaign fleet from here
+// (docs/campaigns/ally-fleets.md). Anything else is refused below.
 const can_view_fleets = can(gates, 'fleets.view')
-
-if (!can_view_fleets)
-    return HTTP_403_Forbidden()
 
 const fleet_id = parseInt(Astro?.params?.fleet_id ?? '')
 
@@ -96,7 +96,8 @@ try {
     if (fleet) {
         is_fleet_commander = (user_character?.character_id === fleet.fleet_commander_id)
         const is_strategic_fc = can(gates, 'fleets.manage_any')
-        can_manage_fleet = is_fleet_commander || is_strategic_fc
+        // The API says who else may change it (group and campaign managers).
+        can_manage_fleet = is_fleet_commander || is_strategic_fc || Boolean(fleet.can_manage)
 
         history = Boolean(fleet?.tracking?.end_time)
         const loaded_fleet = fleet
@@ -173,6 +174,10 @@ try {
     fetch_fleets_error = error
 }
 
+// Without fleets.view only a fleet the API let us read is shown.
+if (!can_view_fleets && !fleet)
+    return HTTP_403_Forbidden()
+
 if (restricted?.host_group)
     Astro.response.status = 403
 
@@ -225,6 +230,7 @@ import PageActions from '@components/page/PageActions.astro';
 import PageTitle from '@components/page/PageTitle.astro';
 
 import FlexInline from '@components/compositions/FlexInline.astro';
+import Tag from '@components/blocks/Tag.astro';
 
 import Flexblock from '@components/compositions/Flexblock.astro';
 
@@ -279,6 +285,16 @@ const breadcrumbs = [
                     <PageTitle>
                         {page_title}
                     </PageTitle>
+                }
+                {fleet?.ally_fleet &&
+                    <FlexInline gap="var(--space-3xs)">
+                        <Tag
+                            text={t('fleets.ally.tag')}
+                            color="alliance-blue"
+                            title={t('fleets.ally.tag_hint').replace('{campaign}', fleet.campaign_name ?? '')}
+                        />
+                        {!fleet.srp_covered && <Tag text={t('fleets.ally.no_srp')} variant="outline" />}
+                    </FlexInline>
                 }
                 {fleet?.host_group &&
                     <FleetHostStrip

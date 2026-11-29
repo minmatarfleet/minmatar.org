@@ -221,8 +221,9 @@ class FleetEmojiTestCase(SimpleTestCase):
                 and node.targets[0].id == "DISCORD_FLEET_EMOJIS"
             ):
                 return [key.value for key in node.value.keys]
-        self.fail("DISCORD_FLEET_EMOJIS not found in settings.py.example")
-        return []
+        raise self.failureException(
+            "DISCORD_FLEET_EMOJIS not found in settings.py.example"
+        )
 
     def test_emoji_keys_are_fleet_types(self):
         fleet_types = {value for value, _ in EveFleet.fleet_types}
@@ -253,6 +254,9 @@ class FleetSignalsTestCase(TestCase):
         instance.on_schedule = False
         instance.audience = MagicMock()
         instance.audience.add_to_schedule = on_schedule
+        # The schedule reads the effective audience (an allied fleet's is
+        # its campaign's); for any other fleet it is its own.
+        instance.effective_audience = instance.audience
         return instance
 
     @patch("fleets.tasks.discord_client")
