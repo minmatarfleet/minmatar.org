@@ -1,0 +1,258 @@
+{
+  "hooks": {},
+  "skills": {
+    "coding-frontend-ux-contracts": {
+      "commit": "fea86d7",
+      "files": {
+        "SKILL.md": "80ee74be1c558a2a4c21940a61b6479f889d0afedc731ba4d60db729e629336a",
+        "references/learnings/coding/frontend/emphasis-tokens.md": "0d16eb1f1051bbbdd2f63dee7a53e3642690298bfe28745812b987ff9ba962ee",
+        "references/learnings/coding/frontend/show-data-freshness.md": "9f9938638608a6d39157eda6651c2b0f08af6d69ef93f420c8abb82319ba9d11",
+        "references/learnings/coding/frontend/single-source-nav-titles.md": "5578e1cf4f98161e115705aaef62a63b580b1c7c3e8dcea0b3017c050a5ade97",
+        "references/learnings/coding/frontend/utc-store-local-display.md": "c982386ce2151e1aa13fdfaa92ce94d8d4da3b26c9ff979213c8034907756b52",
+        "references/learnings/coding/frontend/ux-rules-in-components.md": "8de94d6d1e37d1861acd738f68177f6c0e97de96e746be8eb04653f7fc2aea0c",
+        "references/learnings/design/errors/specific-confirmations.md": "5d3412103eb3395c8a363af1910acc8b185b9b5daf6b23bff975572e75ef3acc",
+        "references/learnings/design/errors/test-live-distinct.md": "a950b2887b873aedbe93334e9431a9609855c4e5ba8f4e38f1d998122a7b944a",
+        "references/learnings/design/forms/accept-any-formatting.md": "8f9d8d1fcd8da5a3cbda70261231bbf3f5febe0ff1cc2de1852d876ccd9bc199",
+        "references/learnings/design/forms/validate-after-field.md": "3013364d2e7deefc65963591b9c468042e3715ff6e8b9f0a42f0ee4f4a52423f",
+        "references/learnings/design/interaction/feedback-for-slow-actions.md": "a57f095ac1f0d5ee6c51a7a66071d8ff23aac492d78fffe6667f616b7f4cef51",
+        "references/learnings/design/navigation/title-matches-link.md": "854135241ad9ab19613c654bfb031490973d10e64da5dae48170bcff8da014db",
+        "references/learnings/design/visual-hierarchy/one-primary-action.md": "31e94e09d808b7eefe5aef697ecbc2ca79663493b5aa1a619c290bc714ad81bf"
+      },
+      "version": "0.1.0"
+    },
+    "design-error-prevention": {
+      "commit": "fea86d7",
+      "files": {
+        "SKILL.md": "c00f8c05228f4efe78e3eb8908e36246050d92b18d9bc0e8321acdccae542f01",
+        "references/learnings/design/errors/prevent-undo-confirm.md": "9f54405a1de498d0f86a4b25bab57a769e0c52583cef26f1de5d0231e18558f9",
+        "references/learnings/design/errors/slips-vs-mistakes.md": "25c0c0723219dcb9357ccffaf5220e0826b744c83356289269ef46e7e197d973",
+        "references/learnings/design/errors/specific-confirmations.md": "5d3412103eb3395c8a363af1910acc8b185b9b5daf6b23bff975572e75ef3acc",
+        "references/learnings/design/errors/test-live-distinct.md": "a950b2887b873aedbe93334e9431a9609855c4e5ba8f4e38f1d998122a7b944a",
+        "references/learnings/design/interaction/constraints-over-errors.md": "7b59edd3fe7330860bc0c025e2b8f44d75e76fe6fa8f00d9e4d73c0354d1b147",
+        "references/learnings/design/interaction/show-consequence-before-commit.md": "9903d9ff3dd41ba2862f45ee0e8bced8e73bd15d96b2f660f2ac960d0fc051b7",
+        "references/learnings/design/usability/size-targets-by-importance.md": "b719ca31c56560689f3b2678d23bbac8b3811ad41f7e95283b210270fd61241d"
+      },
+      "version": "0.1.0"
+    },
+    "design-forms": {
+      "commit": "fea86d7",
+      "files": {
+        "SKILL.md": "b4b5691f259df91226a1a4f689922d391743376b62d72aca0917a96d12fe4f2d",
+        "references/learnings/design/copy/actionable-error-messages.md": "ba3082378b7ed44d76f35484e29ae6c2bec5b799cc2164770cada3a3a2f44136",
+        "references/learnings/design/forms/accept-any-formatting.md": "8f9d8d1fcd8da5a3cbda70261231bbf3f5febe0ff1cc2de1852d876ccd9bc199",
+        "references/learnings/design/forms/every-field-is-a-cost.md": "1be62eb4f057030591fa129352ceac7b9fe8ee4407e2f86f71fc6b7ec96303b1",
+        "references/learnings/design/forms/explain-why-you-ask.md": "882bc0b62ed16e8b3b27d9cfc8ef5ab2d748e74245ddd8e4f74deeaba422584d",
+        "references/learnings/design/forms/labels-above-familiar-fields.md": "80df2beb69bcb843fb62e865ff4df089bfc0eba4fae3fff6afd06e1217485a7e",
+        "references/learnings/design/forms/no-forced-accounts.md": "c8ad74813645a55d305aea57b14ae31f3293412f45cd5a8c10e294632fc13125",
+        "references/learnings/design/forms/reservoir-of-goodwill.md": "34fb1d506e51d1812da2a95d473d9564f66cdb87ae52b17c636e848ae57e20d0",
+        "references/learnings/design/forms/validate-after-field.md": "3013364d2e7deefc65963591b9c468042e3715ff6e8b9f0a42f0ee4f4a52423f"
+      },
+      "version": "0.1.0"
+    },
+    "design-interface-copy": {
+      "commit": "fea86d7",
+      "files": {
+        "SKILL.md": "2d9bfb0e07be75eb26d033f1e8959e0b9b5b63689b491a1a308a3bc1463ec712",
+        "references/learnings/design/copy/actionable-error-messages.md": "ba3082378b7ed44d76f35484e29ae6c2bec5b799cc2164770cada3a3a2f44136",
+        "references/learnings/design/copy/cut-happy-talk.md": "a06eb4d3572c454c15a8468e0ab129d2bede4d06cfe010c5f2cf7836124a31a1",
+        "references/learnings/design/copy/do-the-math-for-users.md": "0ebd4b5b066c0c7fd9f84411b1ee87d0752fa8361c5b3f226a3d3091ef5598ef",
+        "references/learnings/design/copy/labels-last-resort.md": "b5c2a58185a586d41b1b137061d46469b4f127e2bf580be61acfcb37fd159838",
+        "references/learnings/design/usability/users-vocabulary.md": "74fdb2c2234c8236b716b9c096abfa719c76d02d7e74b223f469d180ff571da7"
+      },
+      "version": "0.1.0"
+    },
+    "design-usability-review": {
+      "commit": "fea86d7",
+      "files": {
+        "SKILL.md": "47795f9075c002cd482aa277e7ef8cf89787a4dda9e95c91ff1f31ffe2b1651d",
+        "references/learnings/design/interaction/feedback-for-slow-actions.md": "a57f095ac1f0d5ee6c51a7a66071d8ff23aac492d78fffe6667f616b7f4cef51",
+        "references/learnings/design/interaction/unambiguous-mapping.md": "9d4b11ae6fb0d4f03950a6c650ad2b13450e373df5f93b9ef935744b693469ed",
+        "references/learnings/design/navigation/strong-current-location.md": "ca4a7d55b6b9658e99e7424776eff3822704c9c8aaf79f03b85540e34821443a",
+        "references/learnings/design/navigation/title-matches-link.md": "854135241ad9ab19613c654bfb031490973d10e64da5dae48170bcff8da014db",
+        "references/learnings/design/navigation/trunk-test.md": "0208a6bbfdc933d1175474e8f67f28b7f37a014ed44d3f7f4576e988ad10b453",
+        "references/learnings/design/usability/count-hesitations.md": "359a668c5ceabc901b1105372e18aba33f1d337a7dcb48ca4fa3e9c32a353db3",
+        "references/learnings/design/usability/fewer-unequal-choices.md": "c65c1ae8057353312a38c3d2db030f73512be8ccdbfa7125caa04e806a828827",
+        "references/learnings/design/usability/follow-familiar-conventions.md": "fb9324fd6df76a5de155697ebdac4f2103451a38de8002cec279955a8cbe645e",
+        "references/learnings/design/usability/perpetual-intermediates.md": "0e5f57adfc38f7c922de82b38845b78c37114bc599e00cc384f0f261578be6b5",
+        "references/learnings/design/usability/recognition-over-recall.md": "cc497acc8ad7e57ad7350a64dd1fa449d06617472a9f6bf90cd7eb48f2e64949",
+        "references/learnings/design/usability/self-evident-first.md": "7506137a981f16d4e81dd0f41e1bfe2b45c7fa16c6fd7638fb8c4c4cac19c8b4",
+        "references/learnings/design/usability/size-targets-by-importance.md": "b719ca31c56560689f3b2678d23bbac8b3811ad41f7e95283b210270fd61241d",
+        "references/learnings/design/usability/three-second-visitor.md": "3f908a588551fad04c5d8d1634c94f1f6f405ee3285a23319cf64d5672b65bf8",
+        "references/learnings/design/usability/users-vocabulary.md": "74fdb2c2234c8236b716b9c096abfa719c76d02d7e74b223f469d180ff571da7"
+      },
+      "version": "0.1.0"
+    },
+    "design-visual-hierarchy": {
+      "commit": "fea86d7",
+      "files": {
+        "SKILL.md": "d0da38e5a1be8826e7522e25c26a8f4526afbd66c72fe179d9d3e0318ee01e96",
+        "references/learnings/coding/frontend/emphasis-tokens.md": "0d16eb1f1051bbbdd2f63dee7a53e3642690298bfe28745812b987ff9ba962ee",
+        "references/learnings/design/copy/labels-last-resort.md": "b5c2a58185a586d41b1b137061d46469b4f127e2bf580be61acfcb37fd159838",
+        "references/learnings/design/visual-hierarchy/emphasize-by-de-emphasizing.md": "30fc055344b8e6dce0cdbb214a291ba6c025a3930820bf26fbfab686d8b7e667",
+        "references/learnings/design/visual-hierarchy/feature-before-layout.md": "55bff6892731c0eef796f365b922c9a69285ad2ae92b00e0cd6fa6166e487e42",
+        "references/learnings/design/visual-hierarchy/obvious-clickability.md": "8d808890ec03ad37e7f80232bcc20be2b819ec1bbc95e48fcc09f8d61a810bfe",
+        "references/learnings/design/visual-hierarchy/one-primary-action.md": "31e94e09d808b7eefe5aef697ecbc2ca79663493b5aa1a619c290bc714ad81bf"
+      },
+      "version": "0.1.0"
+    },
+    "meta-adapting-skills": {
+      "commit": "fea86d7",
+      "files": {
+        "SKILL.md": "4419e3a719502ff02a897fb99b396beafd24793dc2190a6abd1d51a3104f5bb3",
+        "assets/PROJECT.template.md": "b516e89efb7dd2784cae2206a89171262c48dea3ee62429046f0ac8911ca38c6",
+        "references/learnings/meta/skills/overlay-not-edit.md": "8b247658b2b6af503d4bcdc2209e4d5e59cefcf5a29757e14ffb4b82d3854613"
+      },
+      "version": "0.2.0"
+    },
+    "meta-authoring-skills": {
+      "commit": "fea86d7",
+      "files": {
+        "SKILL.md": "b7917ca143af88bcfd923905c5f548b354faa27aba60636539928513cab657a3",
+        "references/frontmatter.md": "aecab8c45b91faa926c5b18895323791fe58a25edb9840bc1bc86dc90deb906f",
+        "references/learnings/meta/hooks/hook-skill-or-check.md": "8b42804f819e0f3ea5782f340f2dcc23e2d62299d0adaa23f414cf35c4e650d7",
+        "references/learnings/meta/skills/description-is-the-trigger.md": "fd47eecf5095f1ac0172e993494b619850c7a9f0cb30b14d5d076d83e34cd991",
+        "references/learnings/meta/skills/flat-skill-folders.md": "598756a92dbeda6d7e05b5252d94aea3fe3c92f3e88ebe0c095346dffbb21e16",
+        "references/learnings/meta/skills/learnings-are-not-skills.md": "e7336045092259d5b2a9dcf70d1ec90ef2573d86c38d2094b803cc9d238c013d",
+        "references/learnings/meta/skills/progressive-disclosure.md": "0a95c91f1703271ba4bfa7b868c75afb049a0393729fb6d62945bca6595e0794"
+      },
+      "version": "0.2.0"
+    },
+    "meta-digesting-sources": {
+      "commit": "fea86d7",
+      "files": {
+        "SKILL.md": "fdc75c5411f115762a47b6d78d96763d094dccd75c50977ac6715edb16aba072",
+        "references/learnings/meta/hooks/hook-skill-or-check.md": "8b42804f819e0f3ea5782f340f2dcc23e2d62299d0adaa23f414cf35c4e650d7",
+        "references/learnings/meta/skills/learnings-are-not-skills.md": "e7336045092259d5b2a9dcf70d1ec90ef2573d86c38d2094b803cc9d238c013d"
+      },
+      "version": "0.3.0"
+    },
+    "meta-generalizing-learnings": {
+      "commit": "fea86d7",
+      "files": {
+        "SKILL.md": "077b7b04b1645c935889e91df55aa8ff68c39a78fe822015ba41cc5d4838f77e",
+        "references/learnings/meta/privacy/generalize-before-publishing.md": "451e31eb0567e90bc3eafb13b86175c8952f8323519e0a05f8a88a4a24139b44",
+        "references/learnings/meta/privacy/private-terms-stay-local.md": "9954253d3f19c58be6b6aa4600cd2da69a2f9f46cbf9a4294f1a1b1782934dec"
+      },
+      "version": "0.1.0"
+    },
+    "writing-chronicles": {
+      "commit": "fea86d7",
+      "files": {
+        "SKILL.md": "7742998f3f7bcb5497c179fffcaed5265ffb91565235271949fe9c0ad42362a2",
+        "references/learnings/writing/journalism/cover-your-own-failures.md": "0232ffe4473018b6d70f5a52ea4795cc6a0765b5c94f9dfa00cf63545eb2519d",
+        "references/learnings/writing/journalism/inverted-pyramid.md": "d7c442f29eb9f6905484accdfc68ff60c52de5c224dc37a605f789d4464b8c96",
+        "references/learnings/writing/journalism/publication-as-ritual.md": "e422f3f1df81df9c2f48c771cd97dbac1fadfef73e766ddbabe87c010ac29ac3",
+        "references/learnings/writing/journalism/separate-the-modes.md": "8f3411ababc33fd253afe0c586f2377e93ed50d520b7607ed55899bbc8e8f912",
+        "references/learnings/writing/journalism/verify-and-proportion.md": "11e09362afcf38bb82d92b2821cf9135e43fb0041631701f30e1f30564eb36ca",
+        "references/learnings/writing/mythology/belonging-cues.md": "e397abeb4ea593fd43646036e0df66fc815cf2a899b9c904ebb508dd8553dbb0",
+        "references/learnings/writing/narration/dialogue-reveals-character.md": "ab7085652b8a4b3b4c1e7688c430e2394e18996c65e694fbe521512f28b935dc",
+        "references/learnings/writing/narration/end-on-an-image.md": "8920344f269b60e59975fb0506b80a994a57ff9cc2848f18b414ddb44db0707f",
+        "references/learnings/writing/narration/single-point-of-view.md": "8dad93e18c97afc675e08b92ccf368bfb3ee255c5b624d4f232386f00ba8c67d",
+        "references/learnings/writing/narration/the-one-not-the-mass.md": "0e4bbe361bbf297507608db812d7d445e7af2f88bcfa7d0f7c399f96e7bb17a0",
+        "references/learnings/writing/narration/understatement.md": "31d341ef73a5fe1e71856e73d4b732712c82b506d327320587036f0957d55322",
+        "references/learnings/writing/pattern/epithets.md": "9b38b0ec481b5187b09ed3aa8efeae3dca49ad30e7862bc63a2c0b7915527ebf",
+        "references/learnings/writing/pattern/meaningful-variation.md": "09763d9d25bf3b22aac8b9137bfbea39b57cd21be4937e39675662b5385f9838",
+        "references/learnings/writing/pattern/name-lists.md": "82c8a10bdd2b7f5f3b0c1cb16994e44dfefbb30bd106ef7b24e785bb350c5509",
+        "references/learnings/writing/pattern/type-scenes.md": "bfff8fe59c90bad4269013a9b3904baa1b33b9709fca42e9e04d8003f9bddf1e",
+        "references/learnings/writing/structure/always-escalate.md": "6abb14bb35c4da2ce584c97222590aabe683b6d90c6e81c48cb8dced75e66935",
+        "references/learnings/writing/structure/causation-not-sequence.md": "a0fd4d65df8c4790b3335e72097b6c1f64aa250a8f98046ea5639096709b93da",
+        "references/learnings/writing/structure/start-close-to-the-end.md": "10a10a5e0cfa7ecd6d7d5da52f7f95306fa66b5bdf02bdd2b51f784290e43e8b",
+        "references/learnings/writing/style/choose-the-register.md": "4247d5fa4158dfbeab61bf3d1e272ee88d5b345ca218bec3c78a3bc913bd3653"
+      },
+      "version": "0.1.0"
+    },
+    "writing-community-mythology": {
+      "commit": "fea86d7",
+      "files": {
+        "SKILL.md": "70e142f2a5a307ea474029b271f3be0c402d54bd671197569d81c5396a0000d6",
+        "references/learnings/writing/journalism/publication-as-ritual.md": "e422f3f1df81df9c2f48c771cd97dbac1fadfef73e766ddbabe87c010ac29ac3",
+        "references/learnings/writing/mythology/belonging-cues.md": "e397abeb4ea593fd43646036e0df66fc815cf2a899b9c904ebb508dd8553dbb0",
+        "references/learnings/writing/mythology/deed-to-relic.md": "f3ca09f72172246518a303c0a9a6d3cb84e6109944360eb89fc9111ca121e6b9",
+        "references/learnings/writing/mythology/inherit-a-larger-story.md": "f5104f351f957e6b517ccc9999499f17a75e4ed9bba10ca06511aa8924721eed",
+        "references/learnings/writing/mythology/memorials-praise-the-cause.md": "c18cf102ae6002b6829d5e6426c0b9256fd0aeaaab57761060c271aff28d8c73",
+        "references/learnings/writing/mythology/myths-admit-cost.md": "3856f246271b5ab7bb675e70da888816f4e775ad611bb8b296bd7a9ceb6e7944",
+        "references/learnings/writing/mythology/retell-in-first-person.md": "44314113da39299c47cc4f5671f01992f71ac77a67952cd881018612e0a80c60",
+        "references/learnings/writing/mythology/seven-pieces-of-belief.md": "2a17c47be5b54c4551d932376b0171e92907203d6a1c6419f7800c54ff729258",
+        "references/learnings/writing/mythology/stories-scale-groups.md": "572f2ece120ff56ba1f238d984138dd9eb085b09053081c3ed458cdcf5344cf1",
+        "references/learnings/writing/mythology/traditions-are-made.md": "27905ff6608d5b9a8272e0a1122638da968e5a0b12f5497ac0d2cce8cfc135ab",
+        "references/learnings/writing/narration/the-one-not-the-mass.md": "0e4bbe361bbf297507608db812d7d445e7af2f88bcfa7d0f7c399f96e7bb17a0",
+        "references/learnings/writing/pattern/epithets.md": "9b38b0ec481b5187b09ed3aa8efeae3dca49ad30e7862bc63a2c0b7915527ebf",
+        "references/learnings/writing/pattern/name-lists.md": "82c8a10bdd2b7f5f3b0c1cb16994e44dfefbb30bd106ef7b24e785bb350c5509",
+        "references/learnings/writing/pattern/spoken-refrains.md": "d63ec55b7880994fb5a9d835783948c1f54a3089091b23412d3794c93863baed",
+        "references/learnings/writing/pattern/type-scenes.md": "bfff8fe59c90bad4269013a9b3904baa1b33b9709fca42e9e04d8003f9bddf1e",
+        "references/learnings/writing/persuasion/fiction-not-manipulation.md": "7278c6245e8a06e27aa1e7953d939e86816fc5f590ae6a46aa0980533c043abe",
+        "references/learnings/writing/persuasion/sticky-ideas.md": "41b4b93746d0f5bae076d072524a70c02b675ad7bbdd037c1ecc218f9c47ee0f",
+        "references/learnings/writing/structure/opponent-wants-the-same.md": "a0fe8ba2eaee40afb0442eff120ff6b082558d9d371332eaef34d12806ea040f",
+        "references/learnings/writing/structure/reluctant-heroes.md": "79a58c5f4157292917c55c22cdf1beb0b03900c109767f4952ad236129d0fdcb",
+        "references/learnings/writing/style/choose-the-register.md": "4247d5fa4158dfbeab61bf3d1e272ee88d5b345ca218bec3c78a3bc913bd3653"
+      },
+      "version": "0.1.0"
+    },
+    "writing-narration": {
+      "commit": "fea86d7",
+      "files": {
+        "SKILL.md": "f588e69aa90c4476161fc5d4f3919204a3f8989ecbf1aa619e953f9ec692ed40",
+        "references/learnings/writing/narration/dialogue-reveals-character.md": "ab7085652b8a4b3b4c1e7688c430e2394e18996c65e694fbe521512f28b935dc",
+        "references/learnings/writing/narration/end-on-an-image.md": "8920344f269b60e59975fb0506b80a994a57ff9cc2848f18b414ddb44db0707f",
+        "references/learnings/writing/narration/fraught-with-background.md": "5c96774a296ee4036147a8a5cc396114d5a9f4388657afb46be68dc7f673a9df",
+        "references/learnings/writing/narration/scene-and-summary.md": "d6e3fd13b2e8426a56a977e8d86905f4cafdd5977e89c0676976546c06e0d19c",
+        "references/learnings/writing/narration/single-point-of-view.md": "8dad93e18c97afc675e08b92ccf368bfb3ee255c5b624d4f232386f00ba8c67d",
+        "references/learnings/writing/narration/the-one-not-the-mass.md": "0e4bbe361bbf297507608db812d7d445e7af2f88bcfa7d0f7c399f96e7bb17a0",
+        "references/learnings/writing/narration/understatement.md": "31d341ef73a5fe1e71856e73d4b732712c82b506d327320587036f0957d55322",
+        "references/learnings/writing/pattern/meaningful-variation.md": "09763d9d25bf3b22aac8b9137bfbea39b57cd21be4937e39675662b5385f9838",
+        "references/learnings/writing/revision/read-as-a-stranger.md": "15f179c7afc52265822623ff0903929780809c98de76fd02503b7fb8517e8c7f"
+      },
+      "version": "0.1.0"
+    },
+    "writing-persuasion": {
+      "commit": "fea86d7",
+      "files": {
+        "SKILL.md": "6b474dcc96543567944ea0db1e98a25c4cbc64056b67530a60035ca1294a47b5",
+        "references/learnings/writing/journalism/cover-your-own-failures.md": "0232ffe4473018b6d70f5a52ea4795cc6a0765b5c94f9dfa00cf63545eb2519d",
+        "references/learnings/writing/journalism/separate-the-modes.md": "8f3411ababc33fd253afe0c586f2377e93ed50d520b7607ed55899bbc8e8f912",
+        "references/learnings/writing/mythology/memorials-praise-the-cause.md": "c18cf102ae6002b6829d5e6426c0b9256fd0aeaaab57761060c271aff28d8c73",
+        "references/learnings/writing/pattern/spoken-refrains.md": "d63ec55b7880994fb5a9d835783948c1f54a3089091b23412d3794c93863baed",
+        "references/learnings/writing/persuasion/fiction-not-manipulation.md": "7278c6245e8a06e27aa1e7953d939e86816fc5f590ae6a46aa0980533c043abe",
+        "references/learnings/writing/persuasion/parables-for-hard-truths.md": "4ca7553d4b9a8546619eee0e0a531ba35d34a3e1d38dcda41f3067d8b0843e9c",
+        "references/learnings/writing/persuasion/plow-before-sowing.md": "4c98fb55bc5a5abe4c9a898b7a1afb8f51b0a8cfe1cb88bd8cbd070dde7d7bce",
+        "references/learnings/writing/persuasion/rally-with-hardship.md": "16fb843d6fe051b175e5e99fa5e38598a2839efd7004734200cd8965f641969c",
+        "references/learnings/writing/persuasion/reader-is-the-hero.md": "f19d512c08766a75b56d44495796870de06417e0a421bce09b48d14f57fe1648",
+        "references/learnings/writing/persuasion/sticky-ideas.md": "41b4b93746d0f5bae076d072524a70c02b675ad7bbdd037c1ecc218f9c47ee0f",
+        "references/learnings/writing/style/short-memorials.md": "200d7ae5ee03619d0df6e2b846086f073cdb6393e929941bb884ce253fa38f9a"
+      },
+      "version": "0.1.0"
+    },
+    "writing-prose-style": {
+      "commit": "fea86d7",
+      "files": {
+        "SKILL.md": "600c0e58f4d730dcf8723c004e7452a0dcfbdece914e06d8a4c847f9ed44a1f3",
+        "references/learnings/writing/revision/cut-ruthlessly.md": "defadc9122d6f36467d57fd2492bf244363f8500b4410e88b2bbd12519b18ae6",
+        "references/learnings/writing/revision/read-as-a-stranger.md": "15f179c7afc52265822623ff0903929780809c98de76fd02503b7fb8517e8c7f",
+        "references/learnings/writing/style/choose-the-register.md": "4247d5fa4158dfbeab61bf3d1e272ee88d5b345ca218bec3c78a3bc913bd3653",
+        "references/learnings/writing/style/sentence-tools.md": "8e1c49a4f19d530043babc81ec139fe1a1e8bfaa52b8de25ac28a922c69a8488",
+        "references/learnings/writing/style/short-memorials.md": "200d7ae5ee03619d0df6e2b846086f073cdb6393e929941bb884ce253fa38f9a",
+        "references/learnings/writing/style/write-for-the-ear.md": "ab5dc2f564b8e17089465ed2a39899704952646373dadbfdf491bbee48c56e99"
+      },
+      "version": "0.1.0"
+    },
+    "writing-story-structure": {
+      "commit": "fea86d7",
+      "files": {
+        "SKILL.md": "34834bee4ced39456a8ed76d7ba68d4a573b9d245ac84e198d9599211529dcea",
+        "references/learnings/writing/structure/always-escalate.md": "6abb14bb35c4da2ce584c97222590aabe683b6d90c6e81c48cb8dced75e66935",
+        "references/learnings/writing/structure/causation-not-sequence.md": "a0fd4d65df8c4790b3335e72097b6c1f64aa250a8f98046ea5639096709b93da",
+        "references/learnings/writing/structure/characters-want-something.md": "8687aca5071e338ad80cc96da26e066ed1d29805481f76db3774a61800847109",
+        "references/learnings/writing/structure/events-change-a-value.md": "7b5070483ba5e4b43824a183804e8fe60f9b879e0f05f2dfa1753a9006da431c",
+        "references/learnings/writing/structure/expectation-gap.md": "3ed1bb718c3fd2de12ad01fa30707715ca2207eb1c701be74f300bdf318a7c98",
+        "references/learnings/writing/structure/opponent-wants-the-same.md": "a0fe8ba2eaee40afb0442eff120ff6b082558d9d371332eaef34d12806ea040f",
+        "references/learnings/writing/structure/reluctant-heroes.md": "79a58c5f4157292917c55c22cdf1beb0b03900c109767f4952ad236129d0fdcb",
+        "references/learnings/writing/structure/start-close-to-the-end.md": "10a10a5e0cfa7ecd6d7d5da52f7f95306fa66b5bdf02bdd2b51f784290e43e8b"
+      },
+      "version": "0.1.0"
+    }
+  },
+  "source": {
+    "commit": "fea86d7",
+    "repo": null
+  }
+}
