@@ -2935,6 +2935,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/eveonline/corporations/corporations/{corporation_id}/affiliations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A corporation's affiliation types (corporations.affiliation.manage) */
+        get: operations["eveonline_endpoints_corporations_get_corporation_affiliations_get_corporation_affiliations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/eveonline/corporations/corporations/{corporation_id}/affiliations/{affiliation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put a corporation on an affiliation type's list (corporations.affiliation.manage) */
+        put: operations["eveonline_endpoints_corporations_put_corporation_affiliation_put_corporation_affiliation"];
+        post?: never;
+        /** Take a corporation off an affiliation type's list (corporations.affiliation.manage) */
+        delete: operations["eveonline_endpoints_corporations_delete_corporation_affiliation_delete_corporation_affiliation"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/eveonline/corporations/corporations/{corporation_id}/applications/open": {
         parameters: {
             query?: never;
@@ -16001,6 +16036,58 @@ export interface components {
              */
             stewards?: components["schemas"]["CorporationRoleCharacterResponse"][];
         };
+        /** CorporationAffiliationChangeOut */
+        CorporationAffiliationChangeOut: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "added" | "removed";
+            /** Affiliation Name */
+            affiliation_name: string;
+            /**
+             * Changed At
+             * Format: date-time
+             */
+            changed_at: string;
+            /** Changed By */
+            changed_by?: string | null;
+        };
+        /** CorporationAffiliationTypeOut */
+        CorporationAffiliationTypeOut: {
+            /** Affiliation Id */
+            affiliation_id: number;
+            /** Description */
+            description?: string | null;
+            /** Listed */
+            listed: boolean;
+            /** Name */
+            name: string;
+            /** Priority */
+            priority: number;
+            /** Via */
+            via: ("corporation" | "alliance" | "faction" | "default") | null;
+        };
+        /** CorporationAffiliations */
+        CorporationAffiliations: {
+            /** Affiliations */
+            affiliations: components["schemas"]["CorporationAffiliationTypeOut"][];
+            /** Corporation Groups */
+            corporation_groups: components["schemas"]["CorporationGroupOut"][];
+            /** Corporation Id */
+            corporation_id: number;
+            /** Effective Affiliation */
+            effective_affiliation?: string | null;
+            /** Generate Corporation Groups */
+            generate_corporation_groups: boolean;
+            /** History */
+            history: components["schemas"]["CorporationAffiliationChangeOut"][];
+            /** Name */
+            name: string;
+            /** Ticker */
+            ticker?: string | null;
+            type: components["schemas"]["CorporationType"];
+        };
         /** CorporationApplicationCharacterResponse */
         CorporationApplicationCharacterResponse: {
             /** Character Id */
@@ -16254,6 +16341,13 @@ export interface components {
              * @default
              */
             url?: string;
+        };
+        /** CorporationGroupOut */
+        CorporationGroupOut: {
+            /** Group Type */
+            group_type?: string | null;
+            /** Name */
+            name: string;
         };
         /** CorporationHealthResponse */
         CorporationHealthResponse: {
@@ -42794,6 +42888,128 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CorporationAdminResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    eveonline_endpoints_corporations_get_corporation_affiliations_get_corporation_affiliations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                corporation_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorporationAffiliations"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    eveonline_endpoints_corporations_put_corporation_affiliation_put_corporation_affiliation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                corporation_id: number;
+                affiliation_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorporationAffiliations"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    eveonline_endpoints_corporations_delete_corporation_affiliation_delete_corporation_affiliation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                corporation_id: number;
+                affiliation_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorporationAffiliations"];
                 };
             };
             /** @description Forbidden */

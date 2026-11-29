@@ -111,6 +111,7 @@ In Freight Routes, managers can enable **Shadow contracts** for one direction. T
 | `alliance.health` | `staff` | `alliance.view_alliancehealth` | staff permission (no `on_leave` deny) |
 | `alliance.health.executor` | `auth_group` | — | People Team auth group (every corporation on the health board, change any member's community status) |
 | `tribes.structure.manage` | `auth_group` | `tribes.change_tribe` | People Team auth group (create, rename and archive tribes and groups, change any chief; see [tribes/tribe-structure.md](../tribes/tribe-structure.md)) |
+| `corporations.affiliation.manage` | `auth_group` | `groups.change_affiliationtype` | People Team auth group (put a corporation on an affiliation type or take it off, with history; see [authorization.md](authorization.md#setting-a-corporations-affiliation)) |
 | `surveys.manage` | `staff` | `surveys.change_surveycampaign` | staff permission (no `on_leave` deny); response content stays superuser-only |
 | `tasks.manage` | `staff` | `taskboard.change_taskrulesetting` | staff permission (no `on_leave` deny); automatic task settings and the weekly DM |
 

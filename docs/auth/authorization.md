@@ -124,6 +124,12 @@ flowchart LR
 - **`TribeGroup.code`** — stable key (`industry.mining`, `capitals.dreads`, …) used in feature wiring and reports.
 - **`auth.Group`** — primarily Discord role mapping; also usable as a feature wiring target (e.g. Technology Team). Some groups may still hold Django permissions used as `legacy_permission` fallbacks (see [migration.md](migration.md)). **Mutating `user.groups` is subject to fail-closed Discord sync** — see [discord-groups.md](discord-groups.md).
 
+### Setting a corporation's affiliation
+
+A pilot gets the first `AffiliationType`, highest `priority` first, whose lists match their primary character: the character itself, its corporation, its alliance or its faction. A `default` type matches everyone. Most corporations match through their alliance. A corporation outside those alliances (a new Associate corp, for example) is put on a type's own corporation list.
+
+The People Team (`corporations.affiliation.manage`) does that on the site (#3004): `GET /api/eveonline/corporations/corporations/{id}/affiliations` lists every type with how the corporation matches it (`via`: corporation, alliance, faction or default), the type its pilots get, its generated corporation groups and the last 20 changes. `PUT` and `DELETE .../affiliations/{affiliation_id}` put the corporation on a type's list or take it off, and record who did it in `CorporationAffiliationChange`. Pilots follow at the next `update_affiliations` run (every 30 minutes). Creating, deleting or reordering types, and the character, alliance and faction lists, stay in the Django admin for superusers.
+
 ### Tribe offboarding
 
 When affiliation changes, signals re-evaluate `tribes.apply` **per membership** (`tribe_group=`). Memberships (pending or active) the user can no longer apply to are inactivated (`tribes/helpers/offboarding.py`). A Celery task (`remove_tribe_members_without_permission`) runs the same per-group check as a safety net.
