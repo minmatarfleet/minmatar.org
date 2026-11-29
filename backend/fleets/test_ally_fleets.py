@@ -323,6 +323,13 @@ class ManageTests(AllyFleetTestBase):
         self.assertFalse(can_manage_invites(self.ally_fc, fleet))
         self.assertTrue(can_manage_invites(self.alliance_fc, fleet))
 
+    @patch("fleets.endpoints.fleet.post_fleet_pre_ping.send_discord_pre_ping")
+    def test_allied_fc_cannot_pre_ping(self, send, mock_queue):
+        fleet = self.ally_fleet()
+        response = self.call("post", f"/{fleet.id}/preping", self.ally_fc)
+        self.assertEqual(response.status_code, 400, response.content)
+        send.assert_not_called()
+
 
 class AudienceTests(AllyFleetTestBase):
     @patch("fleets.models.queue_channel_message")
