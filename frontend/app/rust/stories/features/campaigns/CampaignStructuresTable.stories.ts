@@ -16,8 +16,8 @@ export default {
         docs: {
             description: {
                 component: [
-                    'The structures under recon in a strategic campaign\'s theatre, on `/campaigns/<slug>/` (Structures tab): name and fit, system, type, owner, related alliance, side, status, reinforcement hour and timer or destruction time. Pilots with intel access also get Report structure and Add timer buttons that open their dialogs with the campaign preselected.',
-                    'Scenarios: a typical mix of friendly, hostile and destroyed structures, a single reinforced keep, a busy 14-row list, the empty state, a pilot who can add timers, and long names with unknown structure types.',
+                    'The structures under recon in a campaign\'s theatre, on `/campaigns/<slug>/` (Structures tab): search, Status / Owner / System filters, chips for a known reinforcement hour and a recorded fitting, sortable columns and pages of 15 (`campaign_table` over the rendered rows). Systems link to DOTLAN, owners to zKillboard with their logo, and each row\'s Actions menu opens its details or its fitting in the site modal. Managers get one Add structure button; timers live on the Timers tab.',
+                    'Scenarios: a typical mix of friendly, hostile and destroyed structures, a single reinforced keep, a busy 14-row list, the empty state, a manager\'s Add structure button, and long names with unknown structure types.',
                 ].join('\n\n'),
             },
         },
@@ -25,7 +25,8 @@ export default {
     argTypes: {
         structures: { control: 'object', description: 'Structures from `/api/campaigns/<slug>`.' },
         slug: { control: 'text', description: 'Campaign slug the report and timer dialogs preselect.' },
-        show_add_timer: { control: 'boolean', description: 'Show the Report structure and Add timer buttons (intel access).' },
+        show_add_timer: { control: 'boolean', description: 'Show the Add structure button (managers).' },
+        parties: { control: 'object', description: 'The campaign\'s sides: owners recorded by name link and show logos through them.' },
         tracking: { control: 'text', description: 'Optional summary line under the hint, e.g. "3 destroyed · 7 remaining".' },
     },
     args: { structures: structures_typical, slug: 'snuffed-out-sovereignty', show_add_timer: false, tracking: '' },
