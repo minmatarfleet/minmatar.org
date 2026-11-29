@@ -202,6 +202,21 @@ import { moon_choice_label } from '@helpers/universe_moon_label'
                                         />
                                     </div>
                                 )
+                                const report_drill_phone = can_report_drill && (
+                                    <div class="[ universe-drill-action universe-drill-action--phone ]">
+                                        <StructureReportDialog
+                                            label={t('universe.moons.report_drill')}
+                                            size="sm"
+                                            color="transparent"
+                                            styless
+                                            form_id={`moon-drill-phone-${moon.id}`}
+                                            type_id={METENOX_MOON_DRILL}
+                                            system_name={moon.system}
+                                            moon_id={moon.id}
+                                            moon_label={moon_choice_label(moon.system, moon.planet, moon.moon)}
+                                        />
+                                    </div>
+                                )
                                 return contents
                                     ? (
                                         <ExpandRow colspan={columns.length + 1} label={name_of(moon)}>
@@ -214,7 +229,7 @@ import { moon_choice_label } from '@helpers/universe_moon_label'
                                                     </span>
                                                 </StylessButton>
                                                 {moon.drill && <MoonDrillSummary name={drill_name(moon)} reported_at={moon.drill.reported_at} compact />}
-                                                {report_drill}
+                                                {report_drill_phone}
                                             </td>
                                             <td>
                                                 <span>{moon.rarity ? `R${moon.rarity}` : '—'}</span>
@@ -227,6 +242,7 @@ import { moon_choice_label } from '@helpers/universe_moon_label'
                                                         ? <span>{holder(moon)?.name}<small class="[ universe-small ]">{holder(moon)?.note}</small></span>
                                                         : <span class="[ universe-muted ]">{t('universe.moons.none_seen')}</span>
                                                 }
+                                                {report_drill}
                                             </td>
                                             <td class="[ is-wide ]">
                                                 <span class="[ universe-who ]">
@@ -385,6 +401,17 @@ import { moon_choice_label } from '@helpers/universe_moon_label'
 
     .universe-drill-action {
         margin-block-start: var(--space-2xs);
+    }
+
+    .universe-drill-action--phone {
+        display: none;
+    }
+
+    /* Same width ManageTable uses to hide .is-wide columns. */
+    @media (max-width: 48rem) {
+        .universe-drill-action--phone {
+            display: block;
+        }
     }
 
     .universe-moon-cell {
