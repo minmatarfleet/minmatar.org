@@ -1,0 +1,1105 @@
+---
+/**
+ * The Mumble Guide: how pilots join fleet voice on Mumble and which hotkeys
+ * they need, and how FCs run a fleet on it. Pilots and FCs share one header;
+ * a tab switches between the two guides.
+ */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { get_site_origin } from '@helpers/seo'
+import { pageProgressFromSections } from '@helpers/pageProgress'
+import { get_alliance_logo, get_corporation_logo } from '@helpers/eve_image'
+import { guides } from '@/data/guides'
+import { getGuideCoverImage, getGuideSeoImage } from '@/data/guides/covers'
+import { buildGuideJsonLd, getGuidePageSeo } from '@/data/guides/seo'
+
+import CapitalGuidePage from '@components/blocks/capital-guide/CapitalGuidePage.astro'
+import Button from '@components/blocks/Button.astro'
+import CollapsibleBlock from '@components/blocks/CollapsibleBlock.astro'
+import DataGrid from '@components/blocks/DataGrid.astro'
+import Grid from '@components/compositions/Grid.astro'
+import DialogButton from '@components/blocks/DialogButton.astro'
+import Markdown from '@components/blocks/Markdown.astro'
+import SectionTabs from '@components/blocks/SectionTabs.astro'
+import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
+
+const GUIDE_SLUG = 'mumble-guide'
+const VOICE_PATH = '/voice'
+const ALLIANCE_ID = 99011978
+const MINMATAR_REPUBLIC_ID = 500002
+/** The image server returns its default alliance logo for an unknown alliance. */
+const UNKNOWN_ALLIANCE_ID = 1
+const SCREENSHOTS = '/images/guides/mumble'
+
+const meta = guides.find((guide) => guide.slug === GUIDE_SLUG)!
+const site_origin = get_site_origin(Astro.url.origin)
+const seo = getGuidePageSeo({
+    guide: meta,
+    siteName: t('index.page_title'),
+    siteOrigin: site_origin,
+    translatePath,
+    t,
+    coverImage: getGuideSeoImage(meta),
+})
+const structured_data = buildGuideJsonLd({ guide: meta, siteName: t('index.page_title'), siteOrigin: site_origin, ...seo })
+const progress = pageProgressFromSections({
+    page_key: `guides/${GUIDE_SLUG}`,
+    page_title: meta.title,
+    sections: ['keys', 'setup', 'channels', 'trouble'],
+})
+
+const voice_href = translatePath(VOICE_PATH)
+const tabs = [
+    { id: 'pilots', label: t('mumble_guide.tab.pilots') },
+    { id: 'fcs', label: t('mumble_guide.tab.fcs') },
+]
+
+const access_rows = [
+    { logo: get_alliance_logo(ALLIANCE_ID, 64), label: t('mumble_guide.setup.access.members') },
+    { logo: get_corporation_logo(MINMATAR_REPUBLIC_ID, 64), label: t('mumble_guide.setup.access.friends'), text: t('mumble_guide.setup.access.friends_text') },
+    { logo: get_alliance_logo(UNKNOWN_ALLIANCE_ID, 64), label: t('mumble_guide.setup.access.others'), text: t('mumble_guide.setup.access.others_text') },
+]
+
+const launch_windows = [
+    { title: t('mumble_guide.setup.launch.audio'), action: t('mumble_guide.setup.launch.audio_do'), text: t('mumble_guide.setup.launch.audio_text'), key: false },
+    { title: t('mumble_guide.setup.launch.certificate'), action: t('mumble_guide.setup.launch.certificate_do'), text: t('mumble_guide.setup.launch.certificate_text'), key: true },
+    { title: t('mumble_guide.setup.launch.server'), action: t('mumble_guide.setup.launch.server_do'), text: t('mumble_guide.setup.launch.server_text'), key: false },
+]
+
+const channel_rows = [
+    [t('mumble_guide.channels.row.member'), t('mumble_guide.channels.row.member_text')],
+    [t('mumble_guide.channels.row.fleet'), t('mumble_guide.channels.row.fleet_text')],
+    [t('mumble_guide.channels.row.capitals'), t('mumble_guide.channels.row.capitals_text')],
+    [t('mumble_guide.channels.row.ally'), t('mumble_guide.channels.row.ally_text')],
+    [t('mumble_guide.channels.row.fc'), t('mumble_guide.channels.row.fc_text')],
+]
+
+const trouble = [
+    [t('mumble_guide.trouble.nothing'), t('mumble_guide.trouble.nothing_text')],
+    [t('mumble_guide.trouble.cancelled'), t('mumble_guide.trouble.cancelled_text')],
+    [t('mumble_guide.trouble.certificate'), t('mumble_guide.trouble.certificate_text')],
+    [t('mumble_guide.trouble.no_access'), t('mumble_guide.trouble.no_access_text')],
+    [t('mumble_guide.trouble.silent'), t('mumble_guide.trouble.silent_text')],
+    [t('mumble_guide.trouble.alt'), t('mumble_guide.trouble.alt_text')],
+]
+
+const lifecycle = (['starts', 'during', 'ends', 'then'] as const).map((step) => ({
+    label: t(`mumble_guide.fc.lifecycle.${step}`),
+    value: t(`mumble_guide.fc.lifecycle.${step}_value`),
+    hint: t(`mumble_guide.fc.lifecycle.${step}_hint`),
+}))
+
+const placement_rows = [
+    [t('mumble_guide.fc.who.you'), t('mumble_guide.fc.who.you_how'), 'Command'],
+    [t('mumble_guide.fc.who.co_fcs'), t('mumble_guide.fc.who.co_fcs_how'), 'Command'],
+    [t('mumble_guide.fc.who.logi'), t('mumble_guide.fc.who.logi_how'), 'Logistics'],
+    [t('mumble_guide.fc.who.wing'), t('mumble_guide.fc.who.wing_how'), t('mumble_guide.fc.who.wing_where')],
+    [t('mumble_guide.fc.who.everyone'), t('mumble_guide.fc.who.everyone_how'), 'Mainline'],
+    [t('mumble_guide.fc.who.capitals'), t('mumble_guide.fc.who.capitals_how'), t('mumble_guide.fc.who.capitals_where')],
+    [t('mumble_guide.fc.who.allies'), t('mumble_guide.fc.who.allies_how'), 'Mainline'],
+]
+
+const checklist = [
+    {
+        title: t('mumble_guide.fc.checklist.scheduling'),
+        items: [t('mumble_guide.fc.checklist.scheduling_1'), t('mumble_guide.fc.checklist.scheduling_2'), t('mumble_guide.fc.checklist.scheduling_3')],
+    },
+    {
+        title: t('mumble_guide.fc.checklist.form_up'),
+        items: [t('mumble_guide.fc.checklist.form_up_1'), t('mumble_guide.fc.checklist.form_up_2'), t('mumble_guide.fc.checklist.form_up_3')],
+    },
+    {
+        title: t('mumble_guide.fc.checklist.after'),
+        items: [t('mumble_guide.fc.checklist.after_1'), t('mumble_guide.fc.checklist.after_2')],
+    },
+]
+---
+
+<CapitalGuidePage
+    page_title={meta.title}
+    meta_title={seo.metaTitle}
+    meta_description={seo.metaDescription}
+    meta_image={seo.metaImage}
+    canonical_url={seo.canonicalUrl}
+    cover_image={getGuideCoverImage(meta)}
+    cover_alt=""
+    structured_data={structured_data}
+    progress={progress}
+    robots={meta.unlisted ? 'noindex, nofollow' : undefined}
+>
+    <div class="[ mumble-guide ]">
+        <div class="[ mumble-guide__start ]">
+            <p class="[ mumble-guide__lede ]">{t('mumble_guide.lede')}</p>
+            <div class="[ mumble-guide__actions ]">
+                <Button href={voice_href}>{t('mumble_guide.connect')}</Button>
+                <span class="[ mumble-guide__muted ]">{t('mumble_guide.connect_hint')}</span>
+            </div>
+        </div>
+
+        <SectionTabs tabs={tabs} aria_label={t('mumble_guide.tabs_label')} id_prefix="mumble-guide">
+            <SectionTabPanel id="pilots" id_prefix="mumble-guide" is_default={true}>
+                <div class="[ mumble-guide__panel ]">
+                    <Grid min_item_width="min(100%, 20rem)" class="[ mumble-guide__grid ]">
+                        <div class="[ mumble-guide__card ]">
+                            <h2 class="[ mumble-guide__card-title ]">{t('mumble_guide.returning.title')}</h2>
+                            <Markdown markdown={t('mumble_guide.returning.text')} inline={true} class="[ mumble-guide__text ]" />
+                            <p class="[ mumble-guide__muted ]">{t('mumble_guide.returning.hint')}</p>
+                        </div>
+                        <a class="[ mumble-guide__card mumble-guide__card--link ]" href="#mumble-setup">
+                            <h2 class="[ mumble-guide__card-title ]">{t('mumble_guide.first_time.title')}</h2>
+                            <p class="[ mumble-guide__text ]">{t('mumble_guide.first_time.text')}</p>
+                            <span class="[ mumble-guide__go ]">{t('mumble_guide.first_time.link')} <span aria-hidden="true">↓</span></span>
+                        </a>
+                    </Grid>
+
+                    <section id="keys" data-section-id="keys" class="[ mumble-guide__section ]" aria-labelledby="mumble-keys">
+                        <div class="[ mumble-guide__section-head ]">
+                            <h2 id="mumble-keys" class="[ mumble-guide__title ]">{t('mumble_guide.keys.title')}</h2>
+                            <p class="[ mumble-guide__text ]">{t('mumble_guide.keys.pilot_lead')}</p>
+                        </div>
+                        <div class="[ mumble-guide__keys ]">
+                            <div class="[ mumble-guide__key ]">
+                                <div class="[ mumble-guide__key-head ]"><span class="[ mumble-guide__key-number ]" aria-hidden="true">1</span><h3>{t('mumble_guide.keys.channel.title')}</h3></div>
+                                <p class="[ mumble-guide__key-who ]">{t('mumble_guide.keys.channel.who')}</p>
+                                <ol class="[ mumble-guide__key-steps ]">
+                                    <li><Markdown markdown={t('mumble_guide.keys.channel.step_1')} inline={true} inline_element="span" /></li>
+                                    <li><Markdown markdown={t('mumble_guide.keys.channel.step_2')} inline={true} inline_element="span" /></li>
+                                    <li><Markdown markdown={t('mumble_guide.keys.channel.step_3')} inline={true} inline_element="span" /></li>
+                                </ol>
+                                <p class="[ mumble-guide__muted mumble-guide__key-foot ]">{t('mumble_guide.keys.channel.note')}</p>
+                            </div>
+                            <div class="[ mumble-guide__key mumble-guide__key--optional ]">
+                                <div class="[ mumble-guide__key-head ]"><span class="[ mumble-guide__key-number ]" aria-hidden="true">2</span><h3>{t('mumble_guide.keys.fcs.title')}</h3></div>
+                                <p class="[ mumble-guide__key-who ]">{t('mumble_guide.keys.fcs.who')}</p>
+                                <ol class="[ mumble-guide__key-steps ]">
+                                    <li><Markdown markdown={t('mumble_guide.keys.add_shortcut')} inline={true} inline_element="span" /></li>
+                                    <li><Markdown markdown={t('mumble_guide.keys.channel_target')} inline={true} inline_element="span" /></li>
+                                    <li><Markdown markdown={t('mumble_guide.keys.fcs.step')} inline={true} inline_element="span" /></li>
+                                </ol>
+                                <div class="[ mumble-guide__key-foot ]">
+                                    <DialogButton size="sm" color="transparent" narrow={true} max_width="560px">
+                                        {t('mumble_guide.show_screenshot')}
+                                        <h3 slot="header">{t('mumble_guide.keys.fcs.title')}</h3>
+                                        <figure slot="dialog" class="[ mumble-guide__shot ]">
+                                            <img src={`${SCREENSHOTS}/whisper-fcs.png`} alt={t('mumble_guide.keys.fcs.alt')} width="443" height="720" loading="lazy" />
+                                            <figcaption>{t('mumble_guide.keys.fcs.caption')}</figcaption>
+                                        </figure>
+                                    </DialogButton>
+                                </div>
+                            </div>
+                            <div class="[ mumble-guide__key mumble-guide__key--optional ]">
+                                <div class="[ mumble-guide__key-head ]"><span class="[ mumble-guide__key-number ]" aria-hidden="true">2</span><h3>{t('mumble_guide.keys.capitals.title')}</h3></div>
+                                <p class="[ mumble-guide__key-who ]">{t('mumble_guide.keys.capitals.who')}</p>
+                                <ol class="[ mumble-guide__key-steps ]">
+                                    <li><Markdown markdown={t('mumble_guide.keys.add_shortcut')} inline={true} inline_element="span" /></li>
+                                    <li><Markdown markdown={t('mumble_guide.keys.channel_target')} inline={true} inline_element="span" /></li>
+                                    <li><Markdown markdown={t('mumble_guide.keys.capitals.parent')} inline={true} inline_element="span" /></li>
+                                    <li><Markdown markdown={t('mumble_guide.keys.capitals.group')} inline={true} inline_element="span" /></li>
+                                </ol>
+                            </div>
+                        </div>
+                        <Markdown markdown={t('mumble_guide.keys.pilot_footer')} inline={true} class="[ mumble-guide__muted ]" />
+                    </section>
+
+                    <section id="setup" data-section-id="setup" class="[ mumble-guide__section ]" aria-labelledby="mumble-setup">
+                        <div class="[ mumble-guide__section-head ]">
+                            <h2 id="mumble-setup" class="[ mumble-guide__title ]">{t('mumble_guide.setup.title')}</h2>
+                            <p class="[ mumble-guide__text ]">{t('mumble_guide.setup.lead')}</p>
+                        </div>
+                        <ol class="[ mumble-guide__steps ]">
+                            <li class="[ mumble-guide__step ]">
+                                <span class="[ mumble-guide__step-number ]" aria-hidden="true">01</span>
+                                <div class="[ mumble-guide__step-body ]">
+                                    <h3>{t('mumble_guide.setup.sign_in.title')}</h3>
+                                    <Markdown markdown={t('mumble_guide.setup.sign_in.text')} inline={true} class="[ mumble-guide__text ]" />
+                                    <p class="[ mumble-guide__muted ]">{t('mumble_guide.setup.sign_in.note')}</p>
+                                </div>
+                            </li>
+                            <li class="[ mumble-guide__step ]">
+                                <span class="[ mumble-guide__step-number ]" aria-hidden="true">02</span>
+                                <div class="[ mumble-guide__step-body ]">
+                                    <h3>{t('mumble_guide.setup.access.title')}</h3>
+                                    <p class="[ mumble-guide__text ]">{t('mumble_guide.setup.access.text')}</p>
+                                    <dl class="[ mumble-guide__access ]">
+                                        {access_rows.map((row, index) => (
+                                            <div>
+                                                <dt><img src={row.logo} alt="" width="44" height="44" loading="lazy" />{row.label}</dt>
+                                                <dd>
+                                                    {index === 0 ? (
+                                                        <>
+                                                            {t('mumble_guide.setup.access.members_before')}{' '}
+                                                            <span class="[ mumble-guide__tip ]" tabindex="0" data-tippy-content={t('mumble_guide.setup.access.open_channels_tip')}>{t('mumble_guide.setup.access.open_channels')}</span>.{' '}
+                                                            {t('mumble_guide.setup.access.members_after')}
+                                                        </>
+                                                    ) : row.text}
+                                                </dd>
+                                            </div>
+                                        ))}
+                                    </dl>
+                                    <p class="[ mumble-guide__muted ]">{t('mumble_guide.setup.access.waiting')}</p>
+                                </div>
+                            </li>
+                            <li class="[ mumble-guide__step ]">
+                                <span class="[ mumble-guide__step-number ]" aria-hidden="true">03</span>
+                                <div class="[ mumble-guide__step-body ]">
+                                    <h3>{t('mumble_guide.setup.install.title')}</h3>
+                                    <div class="[ mumble-guide__os ]">
+                                        <a class="[ mumble-guide__os-tile ]" href="https://www.mumble.info/downloads/" target="_blank" rel="noopener noreferrer">
+                                            <span class="[ mumble-guide__os-icon ]" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="8.5" height="8.5" /><rect x="12.5" y="3" width="8.5" height="8.5" /><rect x="3" y="12.5" width="8.5" height="8.5" /><rect x="12.5" y="12.5" width="8.5" height="8.5" /></svg></span>
+                                            <span class="[ mumble-guide__os-name ]">{t('mumble_guide.setup.install.windows')}</span>
+                                            <span class="[ mumble-guide__go ]">{t('mumble_guide.setup.install.download')} <span aria-hidden="true">→</span></span>
+                                        </a>
+                                        <a class="[ mumble-guide__os-tile ]" href="https://www.mumble.info/downloads/" target="_blank" rel="noopener noreferrer">
+                                            <span class="[ mumble-guide__os-icon ]" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M16.4 12.6c0-2.4 2-3.5 2-3.6-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9-.7 0-1.8-.8-3-.8-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.3 0 2.1-1.1 2.8-2.3.9-1.3 1.3-2.6 1.3-2.6s-2.5-1-2.5-3.7zM14.1 5.6c.6-.8 1.1-1.9 1-3-.9 0-2.1.6-2.7 1.4-.6.7-1.1 1.8-1 2.9 1 .1 2.1-.5 2.7-1.3z" /></svg></span>
+                                            <span class="[ mumble-guide__os-name ]">{t('mumble_guide.setup.install.macos')}</span>
+                                            <span class="[ mumble-guide__go ]">{t('mumble_guide.setup.install.download')} <span aria-hidden="true">→</span></span>
+                                        </a>
+                                        <a class="[ mumble-guide__os-tile ]" href="https://www.mumble.info/downloads/" target="_blank" rel="noopener noreferrer">
+                                            <span class="[ mumble-guide__os-icon ]" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2.5" y="4" width="19" height="16" /><path d="M6.5 9.5l3 2.5-3 2.5M11.5 15.5h5" /></svg></span>
+                                            <span class="[ mumble-guide__os-name ]">{t('mumble_guide.setup.install.linux')}</span>
+                                            <span class="[ mumble-guide__go ]">{t('mumble_guide.setup.install.instructions')} <span aria-hidden="true">→</span></span>
+                                        </a>
+                                        <a class="[ mumble-guide__os-tile ]" href="https://play.google.com/store/apps/details?id=se.lublin.mumla" target="_blank" rel="noopener noreferrer">
+                                            <span class="[ mumble-guide__os-icon ]" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4.5 17.5a7.5 7.5 0 0 1 15 0z" fill="currentColor" /><path d="M7 9.5L5.2 6.6M17 9.5l1.8-2.9" /></svg></span>
+                                            <span class="[ mumble-guide__os-name ]">{t('mumble_guide.setup.install.android')}</span>
+                                            <span class="[ mumble-guide__go ]">{t('mumble_guide.setup.install.get_app')} <span aria-hidden="true">→</span></span>
+                                        </a>
+                                    </div>
+                                    <p class="[ mumble-guide__muted ]">{t('mumble_guide.setup.install.ios')}</p>
+                                </div>
+                            </li>
+                            <li class="[ mumble-guide__step ]">
+                                <span class="[ mumble-guide__step-number ]" aria-hidden="true">04</span>
+                                <div class="[ mumble-guide__step-body ]">
+                                    <h3>{t('mumble_guide.setup.launch.title')}</h3>
+                                    <p class="[ mumble-guide__text ]">{t('mumble_guide.setup.launch.text')}</p>
+                                    <ol class="[ mumble-guide__windows ]">
+                                        {launch_windows.map((window, index) => (
+                                            <li class:list={['[ mumble-guide__window ]', { 'mumble-guide__window--key': window.key }]}>
+                                                <div class="[ mumble-guide__window-bar ]">
+                                                    <span>{window.title}</span>
+                                                    <span>{t('mumble_guide.setup.launch.of').replace('{n}', String(index + 1))}</span>
+                                                </div>
+                                                <div class="[ mumble-guide__window-body ]">
+                                                    <p class="[ mumble-guide__window-do ]">{window.action}</p>
+                                                    <Markdown markdown={window.text} inline={true} class="[ mumble-guide__small ]" />
+                                                </div>
+                                            </li>
+                                        ))}
+                                    </ol>
+                                </div>
+                            </li>
+                            <li class="[ mumble-guide__step ]">
+                                <span class="[ mumble-guide__step-number ]" aria-hidden="true">05</span>
+                                <div class="[ mumble-guide__step-body ]">
+                                    <h3>{t('mumble_guide.setup.connect.title')}</h3>
+                                    <Markdown markdown={t('mumble_guide.setup.connect.text')} inline={true} class="[ mumble-guide__text ]" />
+                                    <p class="[ mumble-guide__muted ]">{t('mumble_guide.setup.connect.note')}</p>
+                                </div>
+                            </li>
+                        </ol>
+                    </section>
+
+                    <Grid min_item_width="min(100%, 20rem)" class="[ mumble-guide__grid ]">
+                        <div class="[ mumble-guide__card ]">
+                            <h2 class="[ mumble-guide__card-title ]">{t('mumble_guide.placement.title')}</h2>
+                            <p class="[ mumble-guide__text ]">{t('mumble_guide.placement.text')}</p>
+                            <p class="[ mumble-guide__muted ]">{t('mumble_guide.placement.note')}</p>
+                        </div>
+                        <div class="[ mumble-guide__card ]">
+                            <h2 class="[ mumble-guide__card-title ]">{t('mumble_guide.devices.title')}</h2>
+                            <p class="[ mumble-guide__text ]">{t('mumble_guide.devices.text')}</p>
+                            <Markdown markdown={t('mumble_guide.devices.note')} inline={true} class="[ mumble-guide__muted ]" />
+                        </div>
+                    </Grid>
+
+                    <section id="channels" data-section-id="channels" class="[ mumble-guide__section ]" aria-labelledby="mumble-channels">
+                        <div class="[ mumble-guide__section-head ]">
+                            <h2 id="mumble-channels" class="[ mumble-guide__title ]">{t('mumble_guide.channels.title')}</h2>
+                            <p class="[ mumble-guide__text ]">{t('mumble_guide.channels.lead')}</p>
+                        </div>
+                        <Grid min_item_width="min(100%, 20rem)" class="[ mumble-guide__grid ]">
+                            <div class="[ mumble-guide__card mumble-guide__tree ]">
+                                <strong>Minmatar Fleet</strong>
+                                <ul>
+                                    <li>Lobby <span class="[ mumble-guide__muted ]">· {t('mumble_guide.channels.lobby_note')}</span></li>
+                                    <li>Open 1, Open 2 <span class="[ mumble-guide__muted ]">· {t('mumble_guide.channels.open_note')}</span></li>
+                                    <li>
+                                        <strong>Fleet 1</strong> <span class="[ mumble-guide__muted ]">· {t('mumble_guide.channels.fleet_1_note')}</span>
+                                        <ul>
+                                            <li>Command <span class="[ mumble-guide__muted ]">· {t('mumble_guide.channels.command_note')}</span></li>
+                                            <li>Mainline</li>
+                                            <li>Logistics</li>
+                                            <li>Auxiliary A, B, C</li>
+                                        </ul>
+                                    </li>
+                                    <li><strong>Fleet 2, Fleet 3</strong> <span class="[ mumble-guide__muted ]">· {t('mumble_guide.channels.restricted_note')}</span></li>
+                                </ul>
+                            </div>
+                            <DataGrid
+                                columns={[t('mumble_guide.channels.you_are'), t('mumble_guide.channels.you_enter')]}
+                                template="minmax(10rem, 1fr) minmax(12rem, 1.4fr)"
+                                min_width="24rem"
+                                stack={true}
+                                aria-label={t('mumble_guide.channels.table_caption')}
+                            >
+                                {channel_rows.map(([who, what]) => (
+                                    <div class="[ data-grid-row ]" role="row">
+                                        <span role="cell" data-label={t('mumble_guide.channels.you_are')} class="[ mumble-guide__cell-strong ]">{who}</span>
+                                        <span role="cell" data-label={t('mumble_guide.channels.you_enter')}>{what}</span>
+                                    </div>
+                                ))}
+                            </DataGrid>
+                        </Grid>
+                    </section>
+
+                    <section id="trouble" data-section-id="trouble" class="[ mumble-guide__section ]" aria-labelledby="mumble-trouble">
+                        <div class="[ mumble-guide__section-head ]">
+                            <h2 id="mumble-trouble" class="[ mumble-guide__title ]">{t('mumble_guide.trouble.title')}</h2>
+                            <p class="[ mumble-guide__text ]">{t('mumble_guide.trouble.lead')}</p>
+                        </div>
+                        <div class="[ mumble-guide__faqs ]">
+                            {trouble.map(([question, answer], index) => (
+                                <div class="[ mumble-guide__faq ]">
+                                    <CollapsibleBlock expanded={index === 0} padding_inline="0" gap="var(--space-xs)">
+                                        <span slot="head" class="[ mumble-guide__faq-question ]">{question}</span>
+                                        <Markdown markdown={answer} inline={true} class="[ mumble-guide__text mumble-guide__faq-answer ]" />
+                                    </CollapsibleBlock>
+                                </div>
+                            ))}
+                        </div>
+                        <div class="[ mumble-guide__card mumble-guide__help ]">
+                            <Markdown markdown={t('mumble_guide.trouble.help')} inline={true} class="[ mumble-guide__text ]" />
+                            <Button href={voice_href} color="transparent" size="sm">{t('mumble_guide.connect')}</Button>
+                        </div>
+                        <div class="[ mumble-guide__card mumble-guide__card--sunken ]">
+                            <h2 class="[ mumble-guide__card-title ]">{t('mumble_guide.privacy.title')}</h2>
+                            <Markdown markdown={t('mumble_guide.privacy.text')} inline={true} class="[ mumble-guide__small ]" />
+                        </div>
+                    </section>
+                </div>
+            </SectionTabPanel>
+
+            <SectionTabPanel id="fcs" id_prefix="mumble-guide">
+                <div class="[ mumble-guide__panel ]">
+                    <section class="[ mumble-guide__section ]" aria-labelledby="mumble-fc-keys">
+                        <div class="[ mumble-guide__section-head ]">
+                            <h2 id="mumble-fc-keys" class="[ mumble-guide__title ]">{t('mumble_guide.keys.title')}</h2>
+                            <p class="[ mumble-guide__text ]">{t('mumble_guide.keys.fc_lead')}</p>
+                        </div>
+                        <div class="[ mumble-guide__keys ]">
+                            <div class="[ mumble-guide__key ]">
+                                <div class="[ mumble-guide__key-head ]"><span class="[ mumble-guide__key-number ]" aria-hidden="true">1</span><h3>{t('mumble_guide.keys.command.title')}</h3></div>
+                                <p class="[ mumble-guide__key-who ]">{t('mumble_guide.keys.command.who')}</p>
+                                <ol class="[ mumble-guide__key-steps ]">
+                                    <li>{t('mumble_guide.keys.command.step_1')}</li>
+                                    <li>{t('mumble_guide.keys.command.step_2')}</li>
+                                </ol>
+                                <p class="[ mumble-guide__muted mumble-guide__key-foot ]">{t('mumble_guide.keys.command.note')}</p>
+                            </div>
+                            <div class="[ mumble-guide__key ]">
+                                <div class="[ mumble-guide__key-head ]"><span class="[ mumble-guide__key-number ]" aria-hidden="true">2</span><h3>{t('mumble_guide.keys.fleet.title')}</h3></div>
+                                <p class="[ mumble-guide__key-who ]">{t('mumble_guide.keys.fleet.who')}</p>
+                                <ol class="[ mumble-guide__key-steps ]">
+                                    <li><Markdown markdown={t('mumble_guide.keys.add_shortcut')} inline={true} inline_element="span" /></li>
+                                    <li><Markdown markdown={t('mumble_guide.keys.channel_target')} inline={true} inline_element="span" /></li>
+                                    <li><Markdown markdown={t('mumble_guide.keys.fleet.current')} inline={true} inline_element="span" /></li>
+                                    <li><Markdown markdown={t('mumble_guide.keys.fleet.subchannels')} inline={true} inline_element="span" /></li>
+                                </ol>
+                                <div class="[ mumble-guide__key-foot ]">
+                                    <DialogButton size="sm" color="transparent" narrow={true} max_width="560px">
+                                        {t('mumble_guide.show_screenshot')}
+                                        <h3 slot="header">{t('mumble_guide.keys.fleet.title')}</h3>
+                                        <figure slot="dialog" class="[ mumble-guide__shot ]">
+                                            <img src={`${SCREENSHOTS}/whisper-fleet.png`} alt={t('mumble_guide.keys.fleet.alt')} width="443" height="720" loading="lazy" />
+                                            <figcaption>{t('mumble_guide.keys.fleet.caption')}</figcaption>
+                                        </figure>
+                                    </DialogButton>
+                                </div>
+                            </div>
+                            <div class="[ mumble-guide__key mumble-guide__key--optional ]">
+                                <div class="[ mumble-guide__key-head ]"><span class="[ mumble-guide__key-number ]" aria-hidden="true">3</span><h3>{t('mumble_guide.keys.capitals.title')}</h3></div>
+                                <p class="[ mumble-guide__key-who ]">{t('mumble_guide.keys.fc_capitals.who')}</p>
+                                <ol class="[ mumble-guide__key-steps ]">
+                                    <li>{t('mumble_guide.keys.fc_capitals.step_1')}</li>
+                                    <li><Markdown markdown={t('mumble_guide.keys.fc_capitals.step_2')} inline={true} inline_element="span" /></li>
+                                </ol>
+                                <div class="[ mumble-guide__key-foot ]">
+                                    <DialogButton size="sm" color="transparent" narrow={true} max_width="560px">
+                                        {t('mumble_guide.show_screenshot')}
+                                        <h3 slot="header">{t('mumble_guide.keys.capitals.title')}</h3>
+                                        <figure slot="dialog" class="[ mumble-guide__shot ]">
+                                            <img src={`${SCREENSHOTS}/whisper-capitals.png`} alt={t('mumble_guide.keys.fc_capitals.alt')} width="516" height="767" loading="lazy" />
+                                            <figcaption>{t('mumble_guide.keys.fc_capitals.caption')}</figcaption>
+                                        </figure>
+                                    </DialogButton>
+                                </div>
+                            </div>
+                        </div>
+                        <p class="[ mumble-guide__muted ]">{t('mumble_guide.keys.fc_footer')}</p>
+                    </section>
+
+                    <section class="[ mumble-guide__section ]" aria-labelledby="mumble-fc-choose">
+                        <div class="[ mumble-guide__section-head ]">
+                            <h2 id="mumble-fc-choose" class="[ mumble-guide__title ]">{t('mumble_guide.fc.choose.title')}</h2>
+                            <Markdown markdown={t('mumble_guide.fc.choose.lead')} inline={true} class="[ mumble-guide__text ]" />
+                        </div>
+                        <Grid min_item_width="min(100%, 20rem)" class="[ mumble-guide__grid ]">
+                            <div class="[ mumble-guide__card mumble-guide__card--accent ]">
+                                <h3 class="[ mumble-guide__card-title ]">{t('mumble_guide.fc.choose.open')}</h3>
+                                <p class="[ mumble-guide__text ]">{t('mumble_guide.fc.choose.open_text')}</p>
+                                <p class="[ mumble-guide__muted ]">{t('mumble_guide.fc.choose.open_note')}</p>
+                            </div>
+                            <div class="[ mumble-guide__card ]">
+                                <h3 class="[ mumble-guide__card-title ]">{t('mumble_guide.fc.choose.restricted')}</h3>
+                                <p class="[ mumble-guide__text ]">{t('mumble_guide.fc.choose.restricted_text')}</p>
+                                <p class="[ mumble-guide__muted ]">{t('mumble_guide.fc.choose.restricted_note')}</p>
+                            </div>
+                        </Grid>
+                        <p class="[ mumble-guide__muted ]">{t('mumble_guide.fc.choose.motd')}</p>
+                    </section>
+
+                    <section class="[ mumble-guide__section ]" aria-labelledby="mumble-fc-lifecycle">
+                        <div class="[ mumble-guide__section-head ]">
+                            <h2 id="mumble-fc-lifecycle" class="[ mumble-guide__title ]">{t('mumble_guide.fc.lifecycle.title')}</h2>
+                            <p class="[ mumble-guide__text ]">{t('mumble_guide.fc.lifecycle.lead')}</p>
+                        </div>
+                        <ol class="[ mumble-guide__stats ]">
+                            {lifecycle.map((stat) => (
+                                <li>
+                                    <span class="[ mumble-guide__stat-label ]">{stat.label}</span>
+                                    <span class="[ mumble-guide__stat-value ]">{stat.value}</span>
+                                    <span class="[ mumble-guide__muted ]">{stat.hint}</span>
+                                </li>
+                            ))}
+                        </ol>
+                        <div class="[ mumble-guide__card mumble-guide__card--alert ]">
+                            <Markdown markdown={t('mumble_guide.fc.lifecycle.tracking')} inline={true} class="[ mumble-guide__text ]" />
+                        </div>
+                    </section>
+
+                    <section class="[ mumble-guide__section ]" aria-labelledby="mumble-fc-who">
+                        <div class="[ mumble-guide__section-head ]">
+                            <h2 id="mumble-fc-who" class="[ mumble-guide__title ]">{t('mumble_guide.fc.who.title')}</h2>
+                            <p class="[ mumble-guide__text ]">{t('mumble_guide.fc.who.lead')}</p>
+                        </div>
+                        <DataGrid
+                            columns={[t('mumble_guide.fc.who.pilot'), t('mumble_guide.fc.who.how'), t('mumble_guide.fc.who.starts_in')]}
+                            template="minmax(9rem, 0.8fr) minmax(14rem, 2fr) minmax(9rem, 1fr)"
+                            min_width="38rem"
+                            stack={true}
+                            aria-label={t('mumble_guide.fc.who.caption')}
+                        >
+                            {placement_rows.map(([who, how, where]) => (
+                                <div class="[ data-grid-row ]" role="row">
+                                    <span role="cell" data-label={t('mumble_guide.fc.who.pilot')} class="[ mumble-guide__cell-strong ]">{who}</span>
+                                    <span role="cell" data-label={t('mumble_guide.fc.who.how')}>{how}</span>
+                                    <span role="cell" data-label={t('mumble_guide.fc.who.starts_in')}>{where}</span>
+                                </div>
+                            ))}
+                        </DataGrid>
+                        <p class="[ mumble-guide__muted ]">{t('mumble_guide.fc.who.note')}</p>
+                    </section>
+
+                    <section class="[ mumble-guide__section ]" aria-labelledby="mumble-fc-settings">
+                        <div class="[ mumble-guide__section-head ]">
+                            <h2 id="mumble-fc-settings" class="[ mumble-guide__title ]">{t('mumble_guide.fc.settings.title')}</h2>
+                            <Markdown markdown={t('mumble_guide.fc.settings.lead')} inline={true} class="[ mumble-guide__text ]" />
+                        </div>
+                        <Grid min_item_width="min(100%, 16rem)" class="[ mumble-guide__grid ]">
+                            <div class="[ mumble-guide__card ]">
+                                <h3 class="[ mumble-guide__card-title ]">{t('mumble_guide.fc.settings.co_fcs')}</h3>
+                                <p class="[ mumble-guide__small ]">{t('mumble_guide.fc.settings.co_fcs_text')}</p>
+                            </div>
+                            <div class="[ mumble-guide__card ]">
+                                <h3 class="[ mumble-guide__card-title ]">{t('mumble_guide.fc.settings.wings')}</h3>
+                                <Markdown markdown={t('mumble_guide.fc.settings.wings_text')} inline={true} class="[ mumble-guide__small ]" />
+                            </div>
+                            <div class="[ mumble-guide__card ]">
+                                <h3 class="[ mumble-guide__card-title ]">{t('mumble_guide.fc.settings.kick')}</h3>
+                                <p class="[ mumble-guide__small ]">{t('mumble_guide.fc.settings.kick_text')}</p>
+                                <p class="[ mumble-guide__muted ]">{t('mumble_guide.fc.settings.ban')}</p>
+                            </div>
+                        </Grid>
+                    </section>
+
+                    <Grid min_item_width="min(100%, 20rem)" class="[ mumble-guide__grid ]">
+                        <div class="[ mumble-guide__card ]">
+                            <h2 class="[ mumble-guide__card-title ]">{t('mumble_guide.fc.allies.title')}</h2>
+                            <p class="[ mumble-guide__text ]">{t('mumble_guide.fc.allies.text')}</p>
+                            <p class="[ mumble-guide__muted ]">{t('mumble_guide.fc.allies.note')}</p>
+                        </div>
+                        <div class="[ mumble-guide__card ]">
+                            <h2 class="[ mumble-guide__card-title ]">{t('mumble_guide.fc.no_campaign.title')}</h2>
+                            <p class="[ mumble-guide__text ]">{t('mumble_guide.fc.no_campaign.text')}</p>
+                            <p class="[ mumble-guide__muted ]">{t('mumble_guide.fc.no_campaign.note')}</p>
+                        </div>
+                    </Grid>
+
+                    <section class="[ mumble-guide__card mumble-guide__checklist ]" aria-labelledby="mumble-fc-checklist">
+                        <h2 id="mumble-fc-checklist" class="[ mumble-guide__title ]">{t('mumble_guide.fc.checklist.title')}</h2>
+                        <Grid min_item_width="min(100%, 16rem)" class="[ mumble-guide__grid ]">
+                            {checklist.map((stage) => (
+                                <div>
+                                    <h3>{stage.title}</h3>
+                                    <ul>
+                                        {stage.items.map((item) => <li>{item}</li>)}
+                                    </ul>
+                                </div>
+                            ))}
+                        </Grid>
+                    </section>
+                </div>
+            </SectionTabPanel>
+        </SectionTabs>
+    </div>
+</CapitalGuidePage>
+
+<style lang="scss">
+    .mumble-guide {
+        container-type: inline-size;
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-xl);
+        padding-block: var(--space-l);
+    }
+
+    .mumble-guide__start {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--space-m);
+    }
+
+    .mumble-guide__lede {
+        margin: 0;
+        max-width: var(--max-text-width);
+        font-size: var(--step-1);
+        color: var(--foreground);
+    }
+
+    .mumble-guide__actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-m);
+    }
+
+    .mumble-guide__panel {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-xl);
+        padding-block-start: var(--space-l);
+    }
+
+    .mumble-guide__section {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-m);
+    }
+
+    .mumble-guide__section-head {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+    }
+
+    .mumble-guide__title {
+        margin: 0;
+        font-family: var(--heading-font);
+        font-size: var(--step-2);
+        letter-spacing: 0.04em;
+        color: var(--fleet-yellow);
+    }
+
+    .mumble-guide__text {
+        margin: 0;
+        max-width: var(--max-text-width);
+        font-size: var(--step-0);
+        line-height: 1.55;
+        color: var(--foreground);
+    }
+
+    .mumble-guide__small {
+        margin: 0;
+        font-size: var(--step--1);
+        line-height: 1.5;
+        color: var(--foreground);
+    }
+
+    .mumble-guide__muted {
+        margin: 0;
+        font-size: var(--step--1);
+        line-height: 1.5;
+        color: var(--faded);
+    }
+
+    .mumble-guide :global(code) {
+        padding: 0 var(--space-3xs);
+        border: 1px solid var(--border-color-hover);
+        background: var(--surface-sunken);
+        color: var(--highlight);
+    }
+
+    .mumble-guide__grid {
+        align-items: stretch;
+    }
+
+    .mumble-guide__card {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-xs);
+        padding: var(--space-m);
+        border: 1px solid var(--border-color-hover);
+        background: var(--component-background);
+        color: var(--foreground);
+        text-decoration: none;
+    }
+
+    .mumble-guide__card--sunken {
+        background: var(--surface-sunken);
+    }
+
+    .mumble-guide__card--accent {
+        border-color: var(--green);
+    }
+
+    .mumble-guide__card--alert {
+        border-color: var(--fleet-red);
+    }
+
+    .mumble-guide__card--link {
+        border-color: var(--fleet-red-700);
+        transition: var(--fast-transition);
+
+        &:hover,
+        &:focus-visible {
+            border-color: var(--fleet-yellow);
+            color: var(--foreground);
+        }
+    }
+
+    .mumble-guide__card-title {
+        margin: 0;
+        font-family: var(--heading-font);
+        font-size: var(--step-1);
+        letter-spacing: 0.03em;
+        color: var(--highlight);
+    }
+
+    .mumble-guide__go {
+        margin-top: auto;
+        font-size: var(--step--1);
+        font-weight: 600;
+        color: var(--highlight);
+    }
+
+    /* Hotkeys: one layout for every key. The one everyone needs has a solid gold edge; optional ones are dashed. */
+    .mumble-guide__keys {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+        gap: var(--space-s);
+        align-items: stretch;
+    }
+
+    .mumble-guide__key {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-xs);
+        padding: var(--space-m);
+        border: 1px solid var(--border-color-hover);
+        border-top: 2px solid var(--fleet-yellow);
+        background: var(--component-background);
+
+        h3 {
+            margin: 0;
+            font-family: var(--heading-font);
+            font-size: var(--step-1);
+            color: var(--highlight);
+        }
+    }
+
+    .mumble-guide__key--optional {
+        border-top: 2px dashed var(--neutral-500);
+    }
+
+    .mumble-guide__key-head {
+        display: flex;
+        align-items: baseline;
+        gap: var(--space-s);
+    }
+
+    .mumble-guide__key-number {
+        min-width: var(--space-m);
+        font-family: var(--heading-font);
+        font-size: var(--step-2);
+        line-height: 1;
+        color: var(--fleet-yellow);
+
+        .mumble-guide__key--optional & {
+            color: var(--faded);
+        }
+    }
+
+    .mumble-guide__key-who {
+        margin: 0;
+        font-size: var(--step-0);
+        line-height: 1.4;
+        color: var(--fleet-yellow);
+    }
+
+    .mumble-guide__key-steps {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3xs);
+        margin: 0;
+        padding-inline-start: 1.2em;
+        font-size: var(--step--1);
+        line-height: 1.5;
+        color: var(--foreground);
+    }
+
+    .mumble-guide__key-foot {
+        margin-top: auto;
+        padding-top: var(--space-2xs);
+    }
+
+    .mumble-guide__shot {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-xs);
+        margin: 0;
+
+        img {
+            display: block;
+            width: auto;
+            max-width: 100%;
+            height: auto;
+            max-height: 70vh;
+            margin-inline: auto;
+            border: 1px solid var(--border-color-hover);
+        }
+
+        figcaption {
+            font-size: var(--step--1);
+            color: var(--foreground);
+        }
+    }
+
+    /* First-time setup */
+    .mumble-guide__steps {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .mumble-guide__step {
+        display: flex;
+        gap: var(--space-m);
+        align-items: flex-start;
+        padding: var(--space-m);
+        border: 1px solid var(--border-color-hover);
+        background: var(--component-background);
+    }
+
+    .mumble-guide__step-number {
+        min-width: var(--space-xl);
+        font-family: var(--heading-font);
+        font-size: var(--step-2);
+        line-height: 1;
+        color: var(--fleet-red-text);
+    }
+
+    .mumble-guide__step-body {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        gap: var(--space-s);
+        min-width: 0;
+
+        h3 {
+            margin: 0;
+            font-family: var(--heading-font);
+            font-size: var(--step-1);
+            color: var(--highlight);
+        }
+    }
+
+    .mumble-guide__access {
+        display: flex;
+        flex-direction: column;
+        margin: 0;
+        border-top: 1px solid var(--border-color-hover);
+
+        div {
+            display: flex;
+            flex-wrap: wrap;
+            gap: var(--space-2xs) var(--space-m);
+            padding-block: var(--space-xs);
+            border-bottom: 1px solid var(--border-color-hover);
+        }
+
+        dt {
+            display: flex;
+            flex: 0 0 18rem;
+            align-items: center;
+            gap: var(--space-xs);
+            font-weight: 600;
+            color: var(--highlight);
+
+            img {
+                flex: none;
+                display: block;
+                width: var(--space-l);
+                height: var(--space-l);
+            }
+        }
+
+        dd {
+            flex: 1 1 20rem;
+            align-self: center;
+            margin: 0;
+            line-height: 1.5;
+        }
+    }
+
+    .mumble-guide__tip {
+        color: var(--highlight);
+        text-decoration: underline dotted;
+        text-underline-offset: 0.25em;
+        cursor: help;
+    }
+
+    .mumble-guide__os {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+        gap: var(--space-s);
+    }
+
+    .mumble-guide__os-tile {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+        min-height: 10rem;
+        padding: var(--space-s);
+        border: 1px solid var(--border-color-hover);
+        border-top: 2px solid var(--fleet-yellow);
+        background: var(--surface-sunken);
+        color: var(--foreground);
+        text-decoration: none;
+        transition: var(--fast-transition);
+
+        &:hover,
+        &:focus-visible {
+            border-color: var(--fleet-yellow);
+            background: color-mix(in srgb, var(--fleet-yellow) var(--tint-subtle), transparent);
+
+            .mumble-guide__go {
+                color: var(--fleet-yellow);
+            }
+        }
+    }
+
+    .mumble-guide__os-icon {
+        display: grid;
+        place-items: center;
+        width: var(--space-xl);
+        height: var(--space-xl);
+        margin-bottom: var(--space-3xs);
+        background: var(--neutral-800);
+        color: var(--fleet-yellow);
+    }
+
+    .mumble-guide__os-name {
+        font-family: var(--heading-font);
+        font-size: var(--step-1);
+        line-height: 1;
+        color: var(--highlight);
+    }
+
+    .mumble-guide__windows {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+        gap: var(--space-s);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .mumble-guide__window {
+        display: flex;
+        flex-direction: column;
+        border: 1px solid var(--border-color-hover);
+        background: var(--surface-sunken);
+    }
+
+    .mumble-guide__window-bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: var(--space-2xs);
+        padding: var(--space-2xs) var(--space-xs);
+        background: var(--neutral-800);
+        font-size: var(--step--1);
+        color: var(--highlight);
+
+        span:last-child {
+            font-family: var(--heading-font);
+            font-size: var(--step--2);
+            letter-spacing: 0.1em;
+            color: var(--faded);
+        }
+    }
+
+    .mumble-guide__window--key {
+        border-color: var(--fleet-red);
+
+        .mumble-guide__window-bar {
+            background: var(--fleet-red-800);
+
+            span:last-child {
+                color: var(--highlight);
+            }
+        }
+    }
+
+    .mumble-guide__window-body {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+        padding: var(--space-s);
+    }
+
+    .mumble-guide__window-do {
+        margin: 0;
+        font-family: var(--heading-font);
+        font-size: var(--step-1);
+        line-height: 1.1;
+        color: var(--highlight);
+    }
+
+    /* Channels */
+    .mumble-guide__tree {
+        font-size: var(--step--1);
+        line-height: 1.9;
+
+        > strong {
+            font-family: var(--heading-font);
+            font-size: var(--step-0);
+            font-weight: 400;
+            color: var(--highlight);
+        }
+
+        ul {
+            margin: 0 0 0 var(--space-3xs);
+            padding-left: var(--space-s);
+            list-style: none;
+            border-left: 1px solid var(--border-color-hover);
+        }
+
+        strong {
+            color: var(--highlight);
+        }
+    }
+
+    .mumble-guide__cell-strong {
+        color: var(--highlight);
+    }
+
+    /* Troubleshooting */
+    .mumble-guide__faqs {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+    }
+
+    .mumble-guide__faq {
+        padding: var(--space-xs) var(--space-s) var(--space-3xs);
+        border: 1px solid var(--border-color-hover);
+        background: var(--surface-sunken);
+    }
+
+    .mumble-guide__faq-question {
+        font-weight: 600;
+        color: var(--highlight);
+    }
+
+    .mumble-guide__faq-answer {
+        padding-block-start: var(--space-2xs);
+    }
+
+    .mumble-guide__help {
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    /* FCs */
+    .mumble-guide__stats {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+        gap: var(--space-s);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        li {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-3xs);
+            padding: var(--space-s);
+            border: 1px solid var(--border-color-hover);
+            background: var(--surface-sunken);
+        }
+    }
+
+    .mumble-guide__stat-label {
+        font-size: var(--step--1);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--fleet-yellow);
+    }
+
+    .mumble-guide__stat-value {
+        font-family: var(--heading-font);
+        font-size: var(--step-1);
+        color: var(--highlight);
+    }
+
+    .mumble-guide__checklist {
+        h3 {
+            margin: 0 0 var(--space-2xs);
+            font-size: var(--step-0);
+            color: var(--fleet-yellow);
+        }
+
+        ul {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-2xs);
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        li {
+            display: flex;
+            gap: var(--space-2xs);
+            line-height: 1.5;
+
+            &::before {
+                content: '';
+                flex: none;
+                width: 0.8em;
+                height: 0.8em;
+                margin-top: 0.35em;
+                border: 1px solid var(--fleet-yellow);
+            }
+        }
+    }
+</style>

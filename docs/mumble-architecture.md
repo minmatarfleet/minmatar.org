@@ -2,6 +2,8 @@
 
 Fleets talk on Discord by default. An FC can pick **Mumble** as a fleet's voice when scheduling; that fleet then gets a channel branch on one alliance Mumble server (`voice.minmatar.org`), and its MOTD links `my.minmatar.org/voice`. For a Discord option the FC picks a voice channel on that server instead (see [Discord voice channels](#discord-voice-channels)). Design and decisions: issue #3154. The old, removed stack is in [archive/mumble-removed-stack.md](archive/mumble-removed-stack.md).
 
+The pilot- and FC-facing how-to is the Mumble Guide at `/learning/guides/mumble-guide/` (`frontend/app/src/pages/learning/guides/mumble-guide/index.astro`, strings under `mumble_guide.*`). When access rules, placement, leases or the `/voice` steps change, update it too.
+
 **Django decides, the voice service obeys.** Every access rule lives in `backend/voice/access.py`. The voice service (`voice/`) only reads the records Django publishes to Redis and applies them to Murmur over Ice.
 
 ```mermaid
