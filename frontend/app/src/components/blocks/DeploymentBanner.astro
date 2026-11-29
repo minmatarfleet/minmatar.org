@@ -8,6 +8,8 @@
  * public sees the campaign and its button. Deployments that serve no
  * campaign show as stations alone. Renders nothing when there is nothing to
  * show. Hide keeps it closed in this browser until the deployment changes.
+ * The bar publishes its top edge as --bottom-bar-height, so a sticky SaveBar
+ * sits above it (as it does above the Enlist bar).
  */
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
@@ -52,18 +54,35 @@ import StylessButton from '@components/blocks/StylessButton.astro'
         class:list={['[ deployment-banner ]', Astro.props.class]}
         x-data={`{
             open: true,
+            published: '',
             init() {
                 try { this.open = localStorage.getItem('deployment_banner_hidden') !== ${JSON.stringify(signature)} } catch (e) {}
+                const place = () => this.publish()
+                this.$nextTick(place)
+                new ResizeObserver(place).observe(this.$refs.dock)
+                window.addEventListener('resize', place)
+            },
+            publish() {
+                if (!this.open) return this.clear()
+                this.published = (window.innerHeight - this.$refs.dock.getBoundingClientRect().top) + 'px'
+                document.documentElement.style.setProperty('--bottom-bar-height', this.published)
+            },
+            clear() {
+                const root = document.documentElement.style
+                if (this.published && root.getPropertyValue('--bottom-bar-height') === this.published) root.removeProperty('--bottom-bar-height')
+                this.published = ''
             },
             hide() {
                 this.open = false
+                this.clear()
                 try { localStorage.setItem('deployment_banner_hidden', ${JSON.stringify(signature)}) } catch (e) {}
             },
+            destroy() { this.clear() },
         }`}
         x-show="open"
     >
         <div class="[ deployment-banner__spacer ]" aria-hidden="true"></div>
-        <aside class="[ deployment-banner__dock ]" aria-label={t('deployment_banner.title')}>
+        <aside x-ref="dock" class="[ deployment-banner__dock ]" aria-label={t('deployment_banner.title')}>
             <p class="[ deployment-banner__label ]">
                 <span class="[ deployment-banner__dot ]" aria-hidden="true"></span>
                 {t('deployment_banner.title')}
