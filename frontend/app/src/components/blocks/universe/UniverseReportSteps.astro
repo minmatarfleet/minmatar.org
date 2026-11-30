@@ -115,7 +115,7 @@ if (picker_moons !== null) {
     shown.add('moon_number')
     if (step === 'match') shown.add('moon_add_mode')
 }
-const moon_picker_add = state.moon_add_mode || (state.moon_id === null && state.moon_planet !== '')
+const moon_picker_add = state.moon_add_mode
 const field_value = (key: string, value: string | number | boolean | null): string | number => {
     if (key === 'moon_locked' || key === 'moon_add_mode' || typeof value === 'boolean') return value ? '1' : ''
     return value ?? ''
@@ -210,14 +210,16 @@ import OptionCard from '@components/blocks/OptionCard.astro'
                         ))}
                         <option value="add" selected={moon_picker_add}>{t('universe.report.moon_add')}</option>
                     </Select>
-                    <div class="[ universe-report__moon-add ]" x-show="moon_add" x-cloak>
-                        <ManageField label={t('universe.report.moon_planet')} for="universe-report-moon-planet" hint={t('universe.report.moon_planet_hint')}>
-                            <Input id="universe-report-moon-planet" name="moon_planet" value={state.moon_planet} autocomplete="off" size="sm" />
-                        </ManageField>
-                        <ManageField label={t('universe.report.moon_number')} for="universe-report-moon-number" hint={t('universe.report.moon_number_hint')}>
-                            <Input id="universe-report-moon-number" name="moon_number" type="number" min="1" max="200" value={state.moon_number ?? ''} size="sm" />
-                        </ManageField>
-                    </div>
+                    <template x-if="moon_add">
+                        <div class="[ universe-report__moon-add ]">
+                            <ManageField label={t('universe.report.moon_planet')} for="universe-report-moon-planet" hint={t('universe.report.moon_planet_hint')}>
+                                <Input id="universe-report-moon-planet" name="moon_planet" value={state.moon_planet} autocomplete="off" size="sm" />
+                            </ManageField>
+                            <ManageField label={t('universe.report.moon_number')} for="universe-report-moon-number" hint={t('universe.report.moon_number_hint')}>
+                                <Input id="universe-report-moon-number" name="moon_number" type="number" min="1" max="200" value={state.moon_number ?? ''} size="sm" />
+                            </ManageField>
+                        </div>
+                    </template>
                 </ManageField>
             }
             <div class="[ manage-actions ]">

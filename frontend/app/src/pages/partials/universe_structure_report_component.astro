@@ -47,6 +47,10 @@ const state: UniverseReportState = {
     moon_number: number('moon_number'),
     moon_add_mode: raw_moon_id === 'add' || text('moon_add_mode') === '1',
 }
+if (!state.moon_add_mode) {
+    state.moon_planet = ''
+    state.moon_number = null
+}
 
 let step: UniverseReportStep = 'find'
 let candidates: UniverseStructure[] = []
@@ -120,8 +124,11 @@ try {
             reinforce_hour: state.reinforce_hour,
             fitting: state.fitting,
             moon_id: state.moon_id,
-            moon_planet: state.moon_id === null && state.moon_planet ? state.moon_planet : null,
-            moon_number: state.moon_id === null ? state.moon_number : null,
+            moon_planet:
+                state.moon_add_mode && state.moon_id === null && state.moon_planet
+                    ? state.moon_planet
+                    : null,
+            moon_number: state.moon_add_mode && state.moon_id === null ? state.moon_number : null,
         }
         await report_universe_structure(auth_token, report)
         const structure_type = state.type_id === null ? null : get_structure_type(state.type_id)

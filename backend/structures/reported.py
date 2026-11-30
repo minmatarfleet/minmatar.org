@@ -393,6 +393,23 @@ def _roman_to_int(roman: str) -> int:
     return total
 
 
+def _int_to_roman(number: int) -> str:
+    pairs = (
+        (40, "XL"),
+        (10, "X"),
+        (9, "IX"),
+        (5, "V"),
+        (4, "IV"),
+        (1, "I"),
+    )
+    roman = ""
+    for value, numeral in pairs:
+        while number >= value:
+            roman += numeral
+            number -= value
+    return roman
+
+
 def _normalize_moon_planet(planet: str) -> str:
     roman = (planet or "").strip().upper()
     if not roman or not _PLANET_ROMAN.fullmatch(roman):
@@ -401,15 +418,15 @@ def _normalize_moon_planet(planet: str) -> str:
         )
     try:
         number = _roman_to_int(roman)
-    except KeyError:
+    except KeyError as exc:
         raise ReportError(
             "Planet must be a Roman numeral from I to XL (for example VII)."
-        )
+        ) from exc
     if number < 1 or number > 40:
         raise ReportError(
             "Planet must be a Roman numeral from I to XL (for example VII)."
         )
-    return roman
+    return _int_to_roman(number)
 
 
 def _link_moon(structure: EveStructure, moon_id: int) -> None:
@@ -434,12 +451,29 @@ def _link_moon_from_report(
     planet = _normalize_moon_planet(planet)
     if moon_number < 1 or moon_number > 200:
         raise ReportError("The moon number is 1 to 200.")
-    moon, _ = EveMoon.objects.get_or_create(
-        system=structure.system_name.strip(),
+    system_key = structure.system_name.strip()
+    moon = EveMoon.objects.filter(
+        system__iexact=system_key,
         planet=planet,
         moon=moon_number,
-        defaults={"reported_by": user},
-    )
+    ).first()
+    if moon is None:
+        # pylint: disable=import-outside-toplevel
+        from eveuniverse.models import EveSolarSystem
+
+        system_name = system_key
+        if structure.system_id:
+            canonical = EveSolarSystem.objects.filter(
+                id=structure.system_id
+            ).first()
+            if canonical:
+                system_name = canonical.name
+        moon = EveMoon.objects.create(
+            system=system_name,
+            planet=planet,
+            moon=moon_number,
+            reported_by=user,
+        )
     if structure.moon_id != moon.id:
         structure.moon = moon
         structure.save(update_fields=["moon"])

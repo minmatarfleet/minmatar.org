@@ -18,6 +18,7 @@ import { get_gates, can } from '@helpers/gates'
 import { get_item_icon } from '@helpers/eve_image'
 import { get_universe_moons } from '@helpers/api.minmatar.org/universe'
 import { format_isk } from '@helpers/numbers'
+import { moon_drill_state } from '@helpers/universe_moon_drill'
 
 const { auth_token } = get_request_user(Astro)
 if (!auth_token) return HTTP_403_Forbidden()
@@ -184,10 +185,13 @@ import { moon_choice_label } from '@helpers/universe_moon_label'
                     : (
                         <ManageTable caption={t('universe.tab.moons')} columns={columns} expandable={contents} min_width="40rem">
                             {moons.map((moon) => {
+                                const drill_state = moon_drill_state(moon)
+                                const show_drill = drill_state === 'current'
+                                const show_report_drill = can_report_drill && drill_state !== 'current'
                                 const who = moon.reported_by?.character_id
                                     ? <CharacterPicture character_id={moon.reported_by.character_id} character_name={moon.reported_by.name} size={32} />
                                     : null
-                                const report_drill = can_report_drill && (
+                                const report_drill = show_report_drill && (
                                     <div class="[ universe-drill-action ]">
                                         <StructureReportDialog
                                             label={t('universe.moons.report_drill')}
@@ -202,7 +206,7 @@ import { moon_choice_label } from '@helpers/universe_moon_label'
                                         />
                                     </div>
                                 )
-                                const report_drill_phone = can_report_drill && (
+                                const report_drill_phone = show_report_drill && (
                                     <div class="[ universe-drill-action universe-drill-action--phone ]">
                                         <StructureReportDialog
                                             label={t('universe.moons.report_drill')}
@@ -228,7 +232,13 @@ import { moon_choice_label } from '@helpers/universe_moon_label'
                                                         <span class="[ manage-who__sub ]">{moon.system}</span>
                                                     </span>
                                                 </StylessButton>
-                                                {moon.drill && <MoonDrillSummary name={drill_name(moon)} reported_at={moon.drill.reported_at} compact />}
+                                                {show_drill && moon.drill && <MoonDrillSummary name={drill_name(moon)} reported_at={moon.drill.reported_at} compact />}
+                                                {drill_state === 'destroyed' && holder(moon) && (
+                                                    <span class="[ universe-muted ]">
+                                                        {holder(moon)?.name}
+                                                        <small class="[ universe-small ]">{holder(moon)?.note}</small>
+                                                    </span>
+                                                )}
                                                 {report_drill_phone}
                                             </td>
                                             <td>
@@ -236,7 +246,7 @@ import { moon_choice_label } from '@helpers/universe_moon_label'
                                                 <small class="[ universe-small ]">{quality(moon)}</small>
                                             </td>
                                             <td class="[ is-wide ]">
-                                                {moon.drill
+                                                {show_drill && moon.drill
                                                     ? <MoonDrillSummary name={drill_name(moon)} reported_at={moon.drill.reported_at} />
                                                     : holder(moon)
                                                         ? <span>{holder(moon)?.name}<small class="[ universe-small ]">{holder(moon)?.note}</small></span>

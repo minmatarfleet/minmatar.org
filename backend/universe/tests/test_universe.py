@@ -943,7 +943,10 @@ class MetenoxDrillTests(UniverseFixture):
 
     def test_report_reuses_an_existing_moon(self, _):
         existing = EveMoon.objects.create(
-            system="Amamake", planet="IX", moon=4, reported_by=self.pilots["member"]
+            system="Amamake",
+            planet="IX",
+            moon=4,
+            reported_by=self.pilots["member"],
         )
         before = EveMoon.objects.count()
         response = self._report(
@@ -956,6 +959,54 @@ class MetenoxDrillTests(UniverseFixture):
         self.assertEqual(EveMoon.objects.count(), before)
         row = EveStructure.objects.get(moon=existing)
         self.assertEqual(row.moon_id, existing.id)
+
+    def test_report_normalizes_planet_spacing_and_case(self, _):
+        before = EveMoon.objects.count()
+        response = self._report(
+            self.pilots["member"],
+            moon_id=None,
+            moon_planet=" vii ",
+            moon_number=7,
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(EveMoon.objects.count(), before + 1)
+        moon = EveMoon.objects.get(system="Amamake", planet="VII", moon=7)
+        row = EveStructure.objects.get(moon=moon)
+        self.assertEqual(row.moon_id, moon.id)
+
+    def test_report_reuses_canonical_planet_numeral(self, _):
+        existing = EveMoon.objects.create(
+            system="Amamake", planet="IV", moon=2, reported_by=self.pilots["member"]
+        )
+        before = EveMoon.objects.count()
+        response = self._report(
+            self.pilots["member"],
+            moon_id=None,
+            moon_planet="IIII",
+            moon_number=2,
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(EveMoon.objects.count(), before)
+        row = EveStructure.objects.get(moon=existing)
+        self.assertEqual(row.moon_id, existing.id)
+
+    def test_report_reuses_moon_when_system_case_differs(self, _):
+        existing = EveMoon.objects.create(
+            system="Amamake", planet="V", moon=1, reported_by=self.pilots["member"]
+        )
+        before = EveMoon.objects.count()
+        response = self._report(
+            self.pilots["member"],
+            system_name="amamake",
+            moon_id=None,
+            moon_planet="V",
+            moon_number=1,
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(EveMoon.objects.count(), before)
+        row = EveStructure.objects.get(moon=existing)
+        self.assertEqual(row.moon_id, existing.id)
+        self.assertEqual(row.system_name, "amamake")
 
     def test_bad_planet_is_rejected(self, _):
         before = EveStructure.objects.count()
@@ -982,19 +1033,19 @@ class MetenoxDrillTests(UniverseFixture):
         self.assertEqual(EveStructure.objects.count(), before)
 
     def test_other_types_ignore_planet_and_number(self, _):
+        before = EveMoon.objects.count()
         response = self._report(
             self.pilots["member"],
             type_id=35833,
             name="Amamake - Fortizar II",
-            moon_planet="VII",
-            moon_number=3,
+            moon_planet="X",
+            moon_number=99,
         )
         self.assertEqual(response.status_code, 200, response.content)
         row = EveStructure.objects.get(name="Amamake - Fortizar II")
         self.assertIsNone(row.moon_id)
-        self.assertFalse(
-            EveMoon.objects.filter(system="Amamake", planet="VII", moon=3).exists()
-        )
+        self.assertEqual(EveMoon.objects.count(), before)
+        self.assertFalse(EveMoon.objects.filter(planet="X", moon=99).exists())
 
     def test_reported_moon_stays_visible_when_unprofitable_hidden(self, _):
         response = self._report(
