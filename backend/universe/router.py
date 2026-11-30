@@ -724,15 +724,11 @@ def list_moons(
                     )
                 )
             )
-            losing = moons.filter(
-                monthly_net__lte=0, has_reported_drill=False
-            )
+            losing = moons.filter(monthly_net__lte=0, has_reported_drill=False)
             if rarity:
                 losing = losing.filter(rarity=rarity)
             unprofitable_hidden = losing.count()
-            moons = moons.exclude(
-                monthly_net__lte=0, has_reported_drill=False
-            )
+            moons = moons.exclude(monthly_net__lte=0, has_reported_drill=False)
         counts = dict(
             moons.order_by()
             .values_list("rarity")

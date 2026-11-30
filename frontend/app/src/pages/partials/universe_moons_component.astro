@@ -234,7 +234,7 @@ import { moon_choice_label } from '@helpers/universe_moon_label'
                                                 </StylessButton>
                                                 {show_drill && moon.drill && <MoonDrillSummary name={drill_name(moon)} reported_at={moon.drill.reported_at} compact />}
                                                 {drill_state === 'destroyed' && holder(moon) && (
-                                                    <span class="[ universe-muted ]">
+                                                    <span class="[ universe-muted universe-moon-holder--phone ]">
                                                         {holder(moon)?.name}
                                                         <small class="[ universe-small ]">{holder(moon)?.note}</small>
                                                     </span>
@@ -418,9 +418,14 @@ import { moon_choice_label } from '@helpers/universe_moon_label'
         margin-block-start: var(--space-2xs);
     }
 
+    .universe-moon-holder--phone {
+        display: none;
+    }
+
     /* Same width ManageTable uses to hide .is-wide columns. */
     @media (max-width: 48rem) {
-        .universe-drill-action--phone {
+        .universe-drill-action--phone,
+        .universe-moon-holder--phone {
             display: block;
         }
     }

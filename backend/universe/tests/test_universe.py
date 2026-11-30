@@ -976,7 +976,10 @@ class MetenoxDrillTests(UniverseFixture):
 
     def test_report_reuses_canonical_planet_numeral(self, _):
         existing = EveMoon.objects.create(
-            system="Amamake", planet="IV", moon=2, reported_by=self.pilots["member"]
+            system="Amamake",
+            planet="IV",
+            moon=2,
+            reported_by=self.pilots["member"],
         )
         before = EveMoon.objects.count()
         response = self._report(
@@ -992,7 +995,10 @@ class MetenoxDrillTests(UniverseFixture):
 
     def test_report_reuses_moon_when_system_case_differs(self, _):
         existing = EveMoon.objects.create(
-            system="Amamake", planet="V", moon=1, reported_by=self.pilots["member"]
+            system="Amamake",
+            planet="V",
+            moon=1,
+            reported_by=self.pilots["member"],
         )
         before = EveMoon.objects.count()
         response = self._report(
@@ -1094,6 +1100,24 @@ class MetenoxDrillTests(UniverseFixture):
             self.pilots["member"], structure_id=row.id, moon_id=other.id
         )
         self.assertEqual(response.status_code, 200, response.content)
+        row.refresh_from_db()
+        self.assertEqual(row.moon_id, self.moon.id)
+
+    def test_rereport_does_not_move_a_drill_when_planet_and_number_differ(
+        self, _
+    ):
+        EveMoon.objects.create(system="Amamake", planet="VIII", moon=2)
+        row = _drill(self.moon, name="Amamake - standing drill")
+        before = EveMoon.objects.count()
+        response = self._report(
+            self.pilots["member"],
+            structure_id=row.id,
+            moon_id=None,
+            moon_planet="VIII",
+            moon_number=2,
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(EveMoon.objects.count(), before)
         row.refresh_from_db()
         self.assertEqual(row.moon_id, self.moon.id)
 
