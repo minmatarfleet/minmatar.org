@@ -3,6 +3,11 @@ on:
   push:
     branches:
       - main
+env:
+  # The server's ECDSA host key (`ssh-keyscan -t ecdsa <host> | ssh-keygen -lf -`). The action's Go SSH client
+  # negotiates ECDSA before ED25519, so it checks this key, not the ED25519 one.
+  # The SSH steps refuse any other host key. Update it when the server is rebuilt or its keys rotate.
+  DEPLOY_HOST_FINGERPRINT: SHA256:b8fW9SWdOzFJrvTMl9GxebiJUTdERwNntGg5ebapIQE
 jobs:
   build:
     name: Deploy to production
@@ -19,6 +24,7 @@ jobs:
           host: ${{ secrets.UBUNTU_HOST }}
           username: ${{ secrets.UBUNTU_USERNAME }}
           key: ${{ secrets.UBUNTU_SSH_KEY }}
+          fingerprint: ${{ env.DEPLOY_HOST_FINGERPRINT }}
           # /usr/local/sbin/minmatar-deploy-gate on the server runs: cd, clear status, df, git pull, scripts/deploy.sh
           script: deploy
       # scripts/deploy.sh leaves a "DEPLOY_REASON: ..." line when it fails.
@@ -30,6 +36,7 @@ jobs:
           host: ${{ secrets.UBUNTU_HOST }}
           username: ${{ secrets.UBUNTU_USERNAME }}
           key: ${{ secrets.UBUNTU_SSH_KEY }}
+          fingerprint: ${{ env.DEPLOY_HOST_FINGERPRINT }}
           capture_stdout: true
           script: status
       - name: Extract the failure reason
