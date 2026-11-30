@@ -33,9 +33,14 @@ class Gate:
     superuser: bool
     custom: bool
     parity: str
+    or_feature: bool = False
 
-    def legacy_allows(self, permissions, is_superuser: bool) -> bool:
+    def legacy_allows(
+        self, permissions, is_superuser: bool, features=frozenset()
+    ) -> bool:
         if self.superuser and is_superuser:
+            return True
+        if self.or_feature and self.feature in features:
             return True
         return any(perm in permissions for perm in self.perms)
 
@@ -54,6 +59,7 @@ def load_gates(path: Path | str | None = None) -> list[Gate]:
                 superuser=bool(legacy.get("superuser", False)),
                 custom=bool(legacy.get("custom", False)),
                 parity=gate.get("parity", ""),
+                or_feature=bool(legacy.get("or_feature", False)),
             )
         )
     return gates

@@ -151,6 +151,12 @@ describe('gates manifest', () => {
         }
     })
 
+    it('or_feature gates open in legacy mode for the feature alone, and nothing sharing the permission', () => {
+        const chief = context({ features: ['structures.locations.manage'] })
+        expect(can(chief, 'structures.locations.manage')).toBe(true)
+        expect(can(chief, 'market.manage')).toBe(false)
+    })
+
     it('names a parity class on every gate that can differ from its feature', () => {
         for (const [key, gate] of Object.entries(GATES)) {
             if (key.endsWith('#strict')) expect(gate.parity, key).toBe('superuser_gain')

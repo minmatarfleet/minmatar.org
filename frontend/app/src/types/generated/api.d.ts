@@ -24890,8 +24890,12 @@ export interface components {
             audience_groups: string[];
             /** Audience Tribe Group Ids */
             audience_tribe_group_ids: number[];
+            /** Can Link Campaign */
+            can_link_campaign: boolean;
             /** Can Manage */
             can_manage: boolean;
+            /** Can Manage Market */
+            can_manage_market: boolean;
             /** Can View Assets */
             can_view_assets: boolean;
             /** Changes */
@@ -25052,6 +25056,8 @@ export interface components {
         LocationManage: {
             /** Attention */
             attention: components["schemas"]["LocationAttention"][];
+            /** Can Manage Market */
+            can_manage_market: boolean;
             /** Locations */
             locations: components["schemas"]["LocationManageRow"][];
             /** Submissions */

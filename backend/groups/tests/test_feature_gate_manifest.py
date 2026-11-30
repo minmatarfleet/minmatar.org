@@ -21,7 +21,12 @@ from groups.management.commands.sync_pilot_features import (
     Command as SyncCommand,
 )
 from groups.models import AffiliationType, PilotFeature, UserAffiliation
-from tribes.models import Tribe, TribeGroup, TribeGroupMembership
+from tribes.models import (
+    Tribe,
+    TribeGroup,
+    TribeGroupChief,
+    TribeGroupMembership,
+)
 
 PARITY_CLASSES = {"", "superuser_gain", "dead_ui", "custom"}
 
@@ -172,6 +177,30 @@ class GateParityAuditTestCase(TestCase):
         report = self._rows([member])
         self.assertEqual(report["content.manage"]["losses"], [])
         self.assertEqual(report["content.manage"]["gains"], [])
+
+    def test_or_feature_gate_counts_the_feature_as_legacy(self):
+        # A Freighters chief holds no permission, yet the site opens the
+        # structure manage screen in legacy mode: no gain on switching.
+        chief = User.objects.create_user(username="freighter_chief")
+        supply = Tribe.objects.create(name="Supply", slug="supply")
+        freighters = TribeGroup.objects.create(
+            tribe=supply,
+            name="Freighters",
+            code="supply.freighters",
+        )
+        TribeGroupChief.objects.create(
+            tribe_group=freighters, region="EU", user=chief
+        )
+        PilotFeature.objects.get(
+            code="structures.locations.manage"
+        ).tribe_groups.set([freighters])
+        clear_feature_cache()
+
+        report = self._rows([chief])
+
+        self.assertEqual(report["structures.locations.manage"]["gains"], [])
+        self.assertEqual(report["structures.locations.manage"]["losses"], [])
+        self.assertEqual(report["market.manage"]["gains"], [])
 
     def test_command_fails_on_unexpected_loss(self):
         holder = User.objects.create_user(username="holder")
