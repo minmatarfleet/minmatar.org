@@ -52,7 +52,10 @@ def _monitor(system_ids: set[int]) -> None:
         )
     }
     FeedMonitoredSystem.objects.filter(
-        solar_system_id__in=system_ids, is_active=False
+        solar_system_id__in=system_ids,
+        is_active=False,
+        source=FeedMonitoredSystem.Source.CAMPAIGN,
+        is_home=False,
     ).update(is_active=True)
     missing = system_ids - set(rows)
     if missing:

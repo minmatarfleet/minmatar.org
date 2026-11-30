@@ -915,9 +915,19 @@ def _theaters_in_range(
     for theater in theaters:
         if theater.anchor_system_id is None or theater.max_light_years is None:
             continue
-        distance_ly = light_years_between_systems(
-            int(theater.anchor_system_id), int(solar_system_id)
-        )
+        try:
+            distance_ly = light_years_between_systems(
+                int(theater.anchor_system_id), int(solar_system_id)
+            )
+        except Exception:
+            logger.exception(
+                "Capital watch skipped theater %s (campaign %s): bad "
+                "staging system %s",
+                theater.scope,
+                theater.campaign_id,
+                theater.anchor_system_id,
+            )
+            continue
         if distance_ly is None or distance_ly > theater.max_light_years:
             continue
         in_range.append((theater, distance_ly))

@@ -1,7 +1,8 @@
 """Ops theater helpers: constellation/region → solar system ids.
 
-Used for UI hints only (\"is this system in an ops area?\"). Kill ingest
-never expands areas into systems.
+Used for UI hints and by ``campaigns.services.deployments``, which expands a
+campaign's areas into the systems the feed monitors for its deployment. Kill
+ingest itself never expands areas into systems.
 """
 
 from __future__ import annotations

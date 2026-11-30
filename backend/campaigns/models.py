@@ -14,6 +14,7 @@ from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
+from eveuniverse.models import EveSolarSystem
 
 from campaigns.constants import (
     ADVANTAGE_DELTA_BY_SITE_KIND,
@@ -404,6 +405,18 @@ class Campaign(models.Model):
         super().clean()
         if self.slug in RESERVED_SLUGS:
             raise ValidationError({"slug": f"{self.slug} is reserved"})
+        if (
+            self.staging_system_id is not None
+            and not EveSolarSystem.objects.filter(
+                id=self.staging_system_id
+            ).exists()
+        ):
+            raise ValidationError(
+                {
+                    "staging_system_id": "No solar system has this id "
+                    f"({self.staging_system_id})."
+                }
+            )
 
     @property
     def is_live(self) -> bool:

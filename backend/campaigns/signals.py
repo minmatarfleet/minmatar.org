@@ -235,5 +235,15 @@ def campaign_deployment(sender, instance: Campaign, **kwargs):
     sender=CampaignSystem,
     dispatch_uid="campaigns_system_deployment",
 )
+@receiver(
+    post_save,
+    sender=CampaignStructure,
+    dispatch_uid="campaigns_structure_deployment",
+)
+@receiver(
+    post_delete,
+    sender=CampaignStructure,
+    dispatch_uid="campaigns_structure_deployment_deleted",
+)
 def theater_changed(sender, instance, **kwargs):
     _sync_deployment_after_commit(instance.campaign_id)

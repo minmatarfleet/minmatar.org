@@ -7,10 +7,17 @@ from __future__ import annotations
 from datetime import datetime, timezone as dt_tz
 from unittest.mock import MagicMock, patch
 
+from django.core.exceptions import ValidationError
 from django.test import Client, TestCase
 from django.utils import timezone
 
-from campaigns.models import AreaScope, CampaignArea, CampaignStatus
+from campaigns import tasks
+from campaigns.models import (
+    AreaScope,
+    CampaignArea,
+    CampaignStatus,
+    CampaignStructure,
+)
 from campaigns.services import deployments
 from campaigns.tests.helpers import KAMELA, make_campaign
 from feed.constants import (
@@ -20,6 +27,7 @@ from feed.constants import (
 )
 from feed.helpers.amarr_fleet_pings import maybe_notify_amarr_fleet
 from feed.helpers.capital_pings import maybe_notify_capital_kill
+from feed.helpers.system_distance import light_years_between_systems
 from feed.models import (
     FeedAmarrFleetAlert,
     FeedAmarrFleetPing,
@@ -285,6 +293,82 @@ class DeploymentTheaterTestCase(TestCase):
         maybe_notify_capital_kill(_capital_kill(1006, PROVI_NEAR))
         self.assertEqual(_posted_channels(client), [CAMPAIGN_INTEL])
 
+    @patch("feed.helpers.capital_pings.DiscordClient")
+    def test_bad_staging_system_skips_only_its_theater(self, client_cls):
+        client = client_cls.return_value = _discord_client()
+        bad = 99999999
+        self.campaign.staging_system_id = bad
+        self.campaign.save(update_fields=["staging_system_id"])
+
+        def distance(a, b):
+            if bad in (a, b):
+                raise RuntimeError("unknown system")
+            return light_years_between_systems(a, b)
+
+        with patch(
+            "feed.helpers.capital_pings.light_years_between_systems",
+            side_effect=distance,
+        ), self.assertLogs("feed.helpers.capital_pings", "ERROR"):
+            self.assertTrue(
+                maybe_notify_capital_kill(_capital_kill(1007, SHARED))
+            )
+        self.assertEqual(_posted_channels(client), [HOME_CAPITAL_CHANNEL])
+
+    def test_staging_system_must_exist(self):
+        self.campaign.staging_system_id = 99999999
+        with self.assertRaises(ValidationError) as caught:
+            self.campaign.clean()
+        self.assertIn("staging_system_id", caught.exception.message_dict)
+        self.campaign.staging_system_id = ASSAH
+        self.campaign.clean()
+        self.campaign.staging_system_id = None
+        self.campaign.clean()
+
+    def test_sync_only_revives_campaign_rows(self):
+        manual = FeedMonitoredSystem.objects.create(
+            solar_system_id=PROVI_NEAR + 1000,
+            name="Manual",
+            source=FeedMonitoredSystem.Source.MANUAL,
+            is_home=False,
+            is_active=False,
+        )
+        warzone = FeedMonitoredSystem.objects.create(
+            solar_system_id=PROVI_NEAR + 1001,
+            name="Warzone",
+            source=FeedMonitoredSystem.Source.FW_WARZONE,
+            is_home=True,
+            is_active=False,
+        )
+        own = FeedMonitoredSystem.objects.get(solar_system_id=PROVI_NEAR)
+        own.is_active = False
+        own.save(update_fields=["is_active"])
+        deployments._monitor(  # pylint: disable=protected-access
+            {manual.solar_system_id, warzone.solar_system_id, PROVI_NEAR}
+        )
+        manual.refresh_from_db()
+        warzone.refresh_from_db()
+        own.refresh_from_db()
+        self.assertFalse(manual.is_active)
+        self.assertFalse(warzone.is_active)
+        self.assertTrue(own.is_active)
+
+    def test_structure_changes_sync_the_deployment(self):
+        with patch(
+            "campaigns.signals.deployments.sync_deployment"
+        ) as sync, self.captureOnCommitCallbacks(execute=True):
+            structure = CampaignStructure.objects.create(
+                campaign=self.campaign,
+                name="Keepstar",
+                structure_type="keepstar",
+                solar_system_id=PROVI_NEAR,
+            )
+        sync.assert_called_once()
+        with patch(
+            "campaigns.signals.deployments.sync_deployment"
+        ) as sync, self.captureOnCommitCallbacks(execute=True):
+            structure.delete()
+        sync.assert_called_once()
+
     # --- Amarr fleet alerts -----------------------------------------------
 
     @patch("feed.helpers.amarr_fleet_pings.DiscordClient")
@@ -380,3 +464,19 @@ class DeploymentTheaterTestCase(TestCase):
         kinds = [item["kind"] for item in _build_recent()["items"]]
         self.assertEqual(len(kinds), 2)
         self.assertEqual(FeedEvent.objects.count(), 3)
+
+
+class SweepResilienceTestCase(TestCase):
+    def test_deployment_sync_error_does_not_stop_the_sweep(self):
+        with patch(
+            "campaigns.tasks.deployments.sync_all_deployments",
+            side_effect=RuntimeError("boom"),
+        ), patch(
+            "campaigns.tasks.attribution.sweep_recent",
+            return_value={"swept": 0},
+        ) as sweep, self.assertLogs(
+            "campaigns.tasks", "ERROR"
+        ):
+            result = tasks.sweep_campaign_killmails()
+        sweep.assert_called_once_with(hours=4)
+        self.assertEqual(result, {"swept": 0})

@@ -256,16 +256,19 @@ def build_warzone_briefing(*, now=None) -> WarzoneBriefing:
             )
         )
 
+    home_ids = frozenset(
+        row.solar_system_id for row in monitored if row.is_home
+    )
     systems_with_full_window = sum(
         1
-        for system_id in system_ids
+        for system_id in home_ids
         if system_id in baseline_by_system
         and baseline_by_system[system_id].captured_at
         <= window_start + timedelta(hours=1)
     )
     has_full_24h_window = (
-        len(system_ids) > 0
-        and systems_with_full_window / len(system_ids)
+        len(home_ids) > 0
+        and systems_with_full_window / len(home_ids)
         >= WARZONE_BRIEFING_FULL_WINDOW_RATIO
     )
 
