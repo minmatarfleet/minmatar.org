@@ -542,7 +542,7 @@ def render_skill_requirements(fitting) -> str:
                 r.optimal_level or "–",
                 r.bucket or "–",
                 ", ".join(
-                    f"{tier}: {'+'.join(src)}"
+                    f"{tier}: {'+'.join(src)}"  # pylint: disable=inconsistent-quotes
                     for tier, src in sorted(r.sources.items())
                 ),
                 ("changed by doctrine team. " if r.overridden else "")
@@ -1603,6 +1603,7 @@ class HasEscapeFrigatesPodFilter(admin.SimpleListFilter):
 
 @admin.register(EveFittingPod)
 class EveFittingPodAdmin(SafeDeleteAdmin):
+    raw_id_fields = ("escape_frigate_fittings",)
     list_display = (
         "highlight_deleted_field",
         "name",

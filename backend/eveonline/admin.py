@@ -434,6 +434,8 @@ class EveCorporationMediaInline(admin.TabularInline):
 
 @admin.register(EveCorporation)
 class EveCorporationAdmin(admin.ModelAdmin):
+    # Character pickers: thousands of rows (#3014).
+    raw_id_fields = ("directors", "recruiters", "stewards")
     list_display = (
         "name",
         "ticker",

@@ -32,8 +32,8 @@ class HelpRequestCategoryAdmin(admin.ModelAdmin):
         "tribe_group__name",
         "tribe_group__tribe__name",
     )
-    raw_id_fields = ("tribe_group",)
-    filter_horizontal = ("assignees",)
+    # filter_horizontal loaded every user into the page (#3014).
+    raw_id_fields = ("tribe_group", "assignees")
     ordering = ("sort_order", "title")
 
 
