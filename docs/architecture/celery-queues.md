@@ -4,21 +4,25 @@ How background work is split across queues and workers, the rules every task fol
 
 ## The queues
 
-| Queue | For | Prod service | Replicas | Warns after |
+| Queue | For | Prod service | Replicas × processes | Warns after |
 | --- | --- | --- | --- | --- |
-| `celery` (default) | Fast lane: critical, user-facing work that finishes in seconds | `celery` | 2 | 1 min |
-| `feed` | zKillboard feed: live poll, rollups, clusters, affiliations | `celery-feed` | 1 (4 processes) | 2 min |
-| `intel` | Intel affiliation database: sightings, zKill investigations | `celery-intel` | 1 | 30 min |
-| `fleets` | Fleet tracking, implants, NPSI calendars, fleet reports | `celery-fleets` | 1 | 2 min |
-| `campaigns` | FW campaigns: sweeps, polls, stats, lifecycle | `celery-campaigns` | 1 | 15 min |
-| `eveonline` | ESI sync for characters, corporations, structures, tokens, SDE | `celery-eveonline` | 4 | 30 min |
-| `notifications_esi` | Character notifications: minute poll, per-character fetches, structure pings | `celery-notifications-esi` | 1 | 5 min |
-| `market` | Market orders, contracts, prices, history, moon revenue | `celery-market` | 2 | 30 min |
-| `industry` | Industry orders and jobs, LP store, LP and item buyback | `celery-industry` | 1 | 30 min |
-| `community` | Discord, groups, tribes, applications, content, upkeep | `celery-community` | 1 | 30 min |
-| `voice` | Fleet voice on Mumble: grants, leases, published access records | `celery-voice` | 1 | 1 min |
+| `celery` (default) | Fast lane: critical, user-facing work that finishes in seconds | `celery` | 2 × 4 | 1 min |
+| `feed` | zKillboard feed: live poll, rollups, clusters, affiliations | `celery-feed` | 1 × 4 | 2 min |
+| `intel` | Intel affiliation database: sightings, zKill investigations | `celery-intel` | 1 × 2 | 30 min |
+| `fleets` | Fleet tracking, implants, NPSI calendars, fleet reports | `celery-fleets` | 1 × 4 | 2 min |
+| `campaigns` | FW campaigns: sweeps, polls, stats, lifecycle | `celery-campaigns` | 1 × 4 | 15 min |
+| `eveonline` | ESI sync for characters, corporations, structures, tokens, SDE | `celery-eveonline` | 4 × 4 | 30 min |
+| `notifications_esi` | Character notifications: minute poll, per-character fetches, structure pings | `celery-notifications-esi` | 1 × 4 | 5 min |
+| `market` | Market orders, contracts, prices, history, moon revenue | `celery-market` | 2 × 4 | 30 min |
+| `industry` | Industry orders and jobs, LP store, LP and item buyback | `celery-industry` | 1 × 2 | 30 min |
+| `community` | Discord, groups, tribes, applications, content, upkeep | `celery-community` | 1 × 4 | 30 min |
+| `voice` | Fleet voice on Mumble: grants, leases, published access records | `celery-voice` | 1 × 2 | 1 min |
 
-Worker services are defined in `docker-compose-prod.yml`. Each runs one process per host CPU unless the service sets `--concurrency`. Replicas were spread from the old layout so the total stays about the same. "Warns after" is the queue's `max_wait_seconds`: when its oldest message has waited longer, Sentry gets a warning (see [Monitoring](#monitoring)).
+Worker services are defined in `docker-compose-prod.yml`. Every one sets `--concurrency`: left unset, Celery starts one child per host CPU (12 on the production host), and each child loads the whole Django app (about 235 MB), so 16 workers held about 190 processes and 25 GB before running anything. To give a backed-up queue more room, raise its replicas or concurrency.
+
+Children don't live forever. `worker_max_memory_per_child` (`backend/app/celery.py`, 400 MB) replaces a child after its current task once it has grown past the limit; without it each child's heap grew all day until the next deploy. Each worker container also has a `mem_limit` of 3 GB as a hard backstop.
+
+"Warns after" is the queue's `max_wait_seconds`: when its oldest message has waited longer, Sentry gets a warning (see [Monitoring](#monitoring)).
 
 ## Routing
 
@@ -45,7 +49,7 @@ Today that is the Discord outbox, notification delivery, Discord threads for app
 Give a feature its own queue when it is a major area with its own volume or latency needs: its scheduled work would delay other features, or its work would wait behind theirs. Small features share a queue by domain (`community`).
 
 1. Add a `QueueSpec` to `QUEUES` and its prefixes to `ROUTES` in `backend/app/queues.py`. Pick `max_wait_seconds` (when Sentry should warn) and `dedupe_ttl_seconds` (how long a queued copy blocks the next one when the task has no `expires`).
-2. Add a worker service to `docker-compose-prod.yml` (`<<: *celery-worker`, `-Q <queue>`). Take replicas from another service rather than growing the total until the host's capacity is known.
+2. Add a worker service to `docker-compose-prod.yml` (`<<: *celery-worker`, `-Q <queue> --concurrency <n>`; start at 2–4). Take replicas from another service rather than growing the total until the host's capacity is known.
 3. Add the queue to the all-queues worker in `dev.sh` and in the root `README.md`.
 4. Add the queue to the table above.
 5. Deploy. `docker compose up -d` doesn't stop a service that was removed or renamed: run `docker compose -f docker-compose-prod.yml up -d --remove-orphans` once on the host.
