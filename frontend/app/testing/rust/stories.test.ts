@@ -3,9 +3,9 @@
 // into the page, and pass its play function against the rendered DOM with
 // Alpine running. Stories tagged `browser` skip the play step here (they need
 // htmx, layout or a real browser); `!test` skips the story entirely.
-import { describe, expect, test } from 'vitest'
+import { afterAll, describe, expect, test } from 'vitest'
 import { apply_decorators, render_story } from './render_story'
-import { mount_story } from './story_dom'
+import { clear_story_timers, mount_story } from './story_dom'
 
 type StoryModule = Record<string, any>
 
@@ -19,6 +19,9 @@ for (const [path, load] of Object.entries(loaders)) {
     if (!filter || filter.split(',').some((part) => path.includes(part.trim())))
         modules[path] = await load()
 }
+
+// A timer a story started must not fire after the window is gone.
+afterAll(() => clear_story_timers())
 
 const LEAKS = [/\bundefined\b/, /\[object Object\]/, /\bNaN\b/]
 
