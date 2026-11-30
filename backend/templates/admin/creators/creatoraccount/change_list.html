@@ -1,0 +1,42 @@
+{% extends "admin/change_list.html" %}
+
+{% block content %}
+{% if official_rows %}
+<div class="module" style="margin-bottom: 1.5em;">
+  <h2>Minmatar Fleet accounts</h2>
+  <p style="padding: 0 10px;">
+    The alliance's own channels. They belong to the <code>minmatar_fleet</code> service user, not a pilot,
+    and their videos and posts show as Minmatar Fleet. For YouTube and Twitch, sign in as the alliance account
+    when the provider asks.
+  </p>
+  <table style="width: 100%;">
+    <thead><tr><th>Provider</th><th>Linked</th><th></th></tr></thead>
+    <tbody>
+    {% for row in official_rows %}
+      <tr>
+        <td>{{ row.label }}</td>
+        <td>
+          {% if row.account %}
+            <a href="{% url 'admin:creators_creatoraccount_change' row.account.pk %}">{{ row.account.platform_username|default:row.account.platform_user_id }}</a>
+            {% if row.account.token_invalid %}(needs reconnecting){% endif %}
+          {% else %}
+            Not linked
+          {% endif %}
+        </td>
+        <td>
+          <form method="post" action="{% url 'admin:creators_creatoraccount_link_official' row.provider %}" style="display: flex; gap: 0.5em; align-items: center;">
+            {% csrf_token %}
+            {% if not row.oauth %}
+              <input type="text" name="username" value="{{ row.account.platform_username|default:official_reddit_username }}" aria-label="Reddit username" size="20">
+            {% endif %}
+            <input type="submit" value="{% if row.account %}Relink{% else %}Link{% endif %}">
+          </form>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{{ block.super }}
+{% endblock %}

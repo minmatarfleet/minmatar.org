@@ -11,8 +11,10 @@ from app.errors import ErrorResponse
 from audit.helpers import record_audit
 from authentication import AuthBearer
 from creators.models import CreatorAccount, CreatorAccountStatus, CreatorItem
+from creators.official import OFFICIAL_USERNAME
 from eveonline.helpers.characters.identity import primary_characters_for_users
 from groups.helpers.feature_access import require_feature
+from posts.authors import MINMATAR_FLEET_AUTHOR_NAME
 
 FEATURE_MODERATE = "creators.moderate"
 ITEM_VIEWS = ("all", "shown", "featured", "hidden")
@@ -63,13 +65,22 @@ class ModerationItemRequest(Schema):
     featured: bool | None = None
 
 
+def _owner_name(account, main) -> str:
+    if main:
+        return main.character_name or ""
+    # The alliance's own accounts have no pilot behind them.
+    if account.user.username == OFFICIAL_USERNAME:
+        return MINMATAR_FLEET_AUTHOR_NAME
+    return ""
+
+
 def _account_schema(account, mains=None) -> ModerationAccountSchema:
     if mains is None:
         mains = primary_characters_for_users([account.user_id])
     main = mains.get(account.user_id)
     return ModerationAccountSchema(
         character_id=int(main.character_id) if main else None,
-        character_name=(main.character_name or "") if main else "",
+        character_name=_owner_name(account, main),
         id=account.pk,
         user_id=account.user_id,
         username=account.user.username,

@@ -24,6 +24,7 @@ from creators.models import (
     CreatorItemKind,
     CreatorProvider,
 )
+from creators.official import OFFICIAL_USERNAME
 from creators.oauth import (
     OAuthError,
     TokenPayload,
@@ -98,10 +99,21 @@ def _upsert_account(
     if not platform_user_id:
         raise OAuthError("identity_failed", "Missing platform user id")
 
-    # Drop any other user holding this platform identity.
-    CreatorAccount.objects.filter(
+    others = CreatorAccount.objects.filter(
         provider=provider, platform_user_id=platform_user_id
-    ).exclude(user=user).delete()
+    ).exclude(user=user)
+    # The alliance's own account stays with the alliance: a member who also
+    # manages the channel can't move it to their profile.
+    if (
+        user.username != OFFICIAL_USERNAME
+        and others.filter(user__username=OFFICIAL_USERNAME).exists()
+    ):
+        raise OAuthError(
+            "identity_taken",
+            "This account is linked as Minmatar Fleet's own",
+        )
+    # Drop any other user holding this platform identity.
+    others.delete()
 
     account, _ = CreatorAccount.objects.update_or_create(
         user=user,
