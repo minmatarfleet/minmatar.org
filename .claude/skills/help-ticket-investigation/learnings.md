@@ -215,7 +215,7 @@ do not duplicate it — one clarifying clause at most.
 **Verdict:** clarify, plus needs-decision on the written question
 **Discord:** clarify posted after merge (directors can edit Settings; written question not re-asked)
 **PR:** skill-only
-**Symptom vs cause:** The academy recruitment page does not show which doctrine ships an applicant can fly, and other corps do. The automatic check is `CorporationRequirement` rows. The academy has none, so the Apply tab is interview topics only. Corps with `ships` rules show the check. Directors add rules under Settings. The written doctrine-ships question on the shared application form was left off the academy form on purpose.
+**Symptom vs cause:** The academy recruitment page does not show which doctrine ships an applicant can fly, and other corps do. The automatic check is `CorporationRequirement` rows. The academy has none, so the Apply tab is interview topics only. Corps with `ships` rules show the check. Directors add rules under Settings. The shared application form's doctrine section (ready ships from skills plus an optional comment since #3225) was left off the academy form on purpose.
 **Durable rule:** Compare `CorporationRequirement` rows before calling the skill check disabled. The written question is a separate, intentional academy-form gap.
 **Skill update:** added the L3ARN recruitment skill-check row, and the note to edit `.claude/skills/` then sync.
 

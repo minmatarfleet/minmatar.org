@@ -52,8 +52,8 @@ export interface ApplicationFormConfig {
     count_other_corporations: boolean;
     /** JS expression that is truthy when the roles answer is complete. */
     roles_ready: string;
-    /** Free-text answer that must not be blank (doctrines / goals). */
-    answer_field: string;
+    /** Free-text answer that must not be blank (L3ARN goals); null when none is required. */
+    answer_field: string | null;
     /** Confirmation checkboxes besides agree_tenets and confirm_auth_chars. */
     extra_confirmations: readonly string[];
     init_method: string;
@@ -131,6 +131,9 @@ export function applicationAlpineState(
     const clearFields = config.fields
         .map(([name, initial]) => `            this.${name} = ${CLEAR_VALUES[name] ?? initial};\n`)
         .join('');
+    const answerCheck = config.answer_field
+        ? `                && this.${config.answer_field}?.trim()\n`
+        : '';
     const confirmations = config.extra_confirmations
         .map((name) => `                && this.${name}\n`)
         .join('');
@@ -180,6 +183,18 @@ export function applicationAlpineState(
 
     return `{
 ${stateFields}        error: true,
+        // Fields the pilot has left: their message shows next to them (#3225).
+        touched: {},
+        // The main's name and alliance from the account, set by the
+        // application prefill partial; they fill a disclosure field when its
+        // box is ticked and it is still empty (#3225).
+        prefill: {},
+        touch(field) {
+            this.touched = { ...this.touched, [field]: true };
+        },
+        showMissing(field) {
+            return Boolean(this.touched[field]) && !String(this[field] ?? '').trim();
+        },
         detectActivityRegion() {
             try {
                 const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -293,8 +308,7 @@ ${corpsLength}            return (
                 && [${periodValues}].includes(this.activity_period)
                 && this.timezone
                 && ${config.roles_ready}
-                && this.${config.answer_field}?.trim()
-                && [${howFoundValues}].includes(this.how_found)
+${answerCheck}                && [${howFoundValues}].includes(this.how_found)
                 && (this.how_found !== 'other' || this.how_found_other?.trim())
                 && this.agree_tenets
 ${confirmations}                && this.confirm_auth_chars
@@ -317,12 +331,16 @@ ${draftRestore}            this.user_timezone = this.detectUserTimezone();
 ${persistMethod}        onExistingPlayerAltChange() {
             if (!this.is_existing_player_alt) {
                 this.main_character_name = '';
+            } else if (!this.main_character_name && this.prefill.main) {
+                this.main_character_name = this.prefill.main;
             }
             this.updateApplicationStatus();
         },
         onOtherAllianceMemberChange() {
             if (!this.is_other_alliance_member) {
                 this.other_alliance_affiliation = '';
+            } else if (!this.other_alliance_affiliation && this.prefill.alliance) {
+                this.other_alliance_affiliation = this.prefill.alliance;
             }
             this.updateApplicationStatus();
         },
@@ -361,7 +379,8 @@ export const CORPORATION_APPLICATION_FORM: ApplicationFormConfig = {
     description_fixed_overhead: CORPORATION_APPLICATION_DESCRIPTION_FIXED_OVERHEAD,
     count_other_corporations: false,
     roles_ready: `this.roles?.some((role) => [${quoted_list(L3ARN_APPLICATION_ROLES)}].includes(role))`,
-    answer_field: 'doctrines',
+    // The doctrine comment is optional: readiness comes from the site (#3225).
+    answer_field: null,
     extra_confirmations: [],
     init_method: 'initCorpApplicationForm',
     clear_method: 'clearCorpApplicationForm',

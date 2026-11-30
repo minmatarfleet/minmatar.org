@@ -43810,6 +43810,46 @@
         "title": "PreviousLocalSchema",
         "type": "object"
       },
+      "PrimaryCharacterResponse": {
+        "properties": {
+          "alliance_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alliance Id"
+          },
+          "alliance_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alliance Name"
+          },
+          "character_id": {
+            "title": "Character Id",
+            "type": "integer"
+          },
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "character_id",
+          "character_name"
+        ],
+        "title": "PrimaryCharacterResponse",
+        "type": "object"
+      },
       "ProductBuild": {
         "description": "One run of the product's blueprint or reaction at average prices.\n\nBase SDE quantities and time: no ME/TE, facility bonuses or job cost.\nThe planner covers those.",
         "properties": {
@@ -69625,7 +69665,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/BasicCharacterResponse"
+                  "$ref": "#/components/schemas/PrimaryCharacterResponse"
                 }
               }
             },

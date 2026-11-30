@@ -1,11 +1,12 @@
 ---
 import { i18n } from '@helpers/i18n'
-const { t } = i18n(Astro.url)
+const { t, translatePath } = i18n(Astro.url)
 
 import Flexblock from '@components/compositions/Flexblock.astro';
 import Input from '@components/blocks/Input.astro';
 import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
 import Markdown from '@components/blocks/Markdown.astro'
+import LazyPartial from '@components/blocks/LazyPartial.astro'
 
 import { L3ARN_APPLICATION_FIELD_LIMITS, L3ARN_FORM_PREFIX } from '@helpers/corporations/l3arn_application';
 import { corporationApplicationFieldName } from './field_names';
@@ -42,6 +43,7 @@ const dualCitizenHint = t('corporation_application_dual_citizen_hint').replace(
 
     
     <Flexblock class="[ w-full ]" gap='var(--space-xs)'>
+        <LazyPartial url={translatePath('/partials/corporation_application_prefill_component/?part=identity')} trigger="reveal" indicator={false} />
         <RadioCheckInput
             id={`${id_prefix}-existing-player-alt`}
             type="checkbox"
@@ -61,10 +63,18 @@ const dualCitizenHint = t('corporation_application_dual_citizen_hint').replace(
                 id={`${id_prefix}-main-character`}
                 name={fieldName('main_character_name')}
                 x-model="main_character_name"
+                x-on:blur="touch('main_character_name')"
+                aria-describedby={`${id_prefix}-main-character-missing`}
                 maxlength={L3ARN_APPLICATION_FIELD_LIMITS.main_character_name}
                 x-on:input="updateApplicationStatus()"
                 placeholder={t('l3arn_application_main_character_name')}
             />
+            <small
+                id={`${id_prefix}-main-character-missing`}
+                class="[ corp-app-missing ]"
+                x-show="showMissing('main_character_name')"
+                x-cloak
+            >{t('corporation_application_field_required')}</small>
         </Flexblock>
 
         <label class="choice-row" for={`${id_prefix}-other-alliance-member`}>
@@ -88,10 +98,18 @@ const dualCitizenHint = t('corporation_application_dual_citizen_hint').replace(
                 id={`${id_prefix}-other-alliance-affiliation`}
                 name={fieldName('other_alliance_affiliation')}
                 x-model="other_alliance_affiliation"
+                x-on:blur="touch('other_alliance_affiliation')"
+                aria-describedby={`${id_prefix}-other-alliance-affiliation-missing`}
                 maxlength={L3ARN_APPLICATION_FIELD_LIMITS.other_alliance_affiliation}
                 x-on:input="updateApplicationStatus()"
                 placeholder={t('l3arn_application_other_alliance_affiliation')}
             />
+            <small
+                id={`${id_prefix}-other-alliance-affiliation-missing`}
+                class="[ corp-app-missing ]"
+                x-show="showMissing('other_alliance_affiliation')"
+                x-cloak
+            >{t('corporation_application_field_required')}</small>
         </Flexblock>
     </Flexblock>
 </Flexblock>

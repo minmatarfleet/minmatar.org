@@ -57,6 +57,47 @@ describe('application Alpine state behaviour', () => {
         expect(payload.doctrines).toBe('Shield kites')
     })
 
+    it('corporation form: the doctrine comment is optional (#3225)', () => {
+        const form = state(corporationApplicationAlpineState(false))
+        fill(form, 'doctrines')
+        form.doctrines = ''
+        expect(form.answersReady()).toBe(true)
+    })
+
+    it('a left-empty field shows its message only after the pilot leaves it', () => {
+        const form = state(corporationApplicationAlpineState(false))
+        expect(form.showMissing('introduction')).toBe(false)
+        form.touch('introduction')
+        expect(form.showMissing('introduction')).toBe(true)
+        form.introduction = 'Hello'
+        expect(form.showMissing('introduction')).toBe(false)
+    })
+
+    it('ticking a disclosure box fills the field from the account, once and only when empty', () => {
+        const form = state(corporationApplicationAlpineState(false))
+        form.prefill = { main: 'Main Pilot', alliance: 'Other Alliance' }
+        form.is_existing_player_alt = true
+        form.onExistingPlayerAltChange()
+        expect(form.main_character_name).toBe('Main Pilot')
+        form.main_character_name = 'Typed Name'
+        form.onExistingPlayerAltChange()
+        expect(form.main_character_name).toBe('Typed Name')
+        form.is_existing_player_alt = false
+        form.onExistingPlayerAltChange()
+        expect(form.main_character_name).toBe('')
+
+        form.is_other_alliance_member = true
+        form.onOtherAllianceMemberChange()
+        expect(form.other_alliance_affiliation).toBe('Other Alliance')
+    })
+
+    it('without account data, ticking a box leaves the field empty', () => {
+        const form = state(corporationApplicationAlpineState(false))
+        form.is_existing_player_alt = true
+        form.onExistingPlayerAltChange()
+        expect(form.main_character_name).toBe('')
+    })
+
     it('L3ARN form: needs the omega confirmation and keeps a session draft', () => {
         const form = state(l3arnApplicationAlpineState(false))
         fill(form, 'goals')
