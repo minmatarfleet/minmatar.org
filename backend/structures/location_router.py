@@ -557,7 +557,11 @@ def list_locations(request):
     }
 
 
-def _changes(location) -> List[dict]:
+# The history entry that carries a campaign's name after these words.
+CAMPAIGN_LINKED = "linked the deployment to "
+
+
+def _changes(location, shows_campaign: bool) -> List[dict]:
     out = []
     for change in LocationChange.objects.filter(
         location=location
@@ -573,11 +577,14 @@ def _changes(location) -> List[dict]:
             if primary:
                 user_name = primary.character_name
                 character_id = primary.character_id
+        summary = change.summary
+        if not shows_campaign and summary.startswith(CAMPAIGN_LINKED):
+            summary = f"{CAMPAIGN_LINKED}a campaign"
         out.append(
             {
                 "id": change.id,
                 "kind": change.kind,
-                "summary": change.summary,
+                "summary": summary,
                 "details": change.details,
                 "created_at": change.created_at,
                 "user_name": user_name,
@@ -835,7 +842,8 @@ def get_location(request, location_id: int):
         return 404, {"detail": "Location not found."}
     card = _card(location, CardContext(user, [location]))
     manages = bool(user) and svc.can_manage(user)
-    links_campaign = manages and svc.can_link_campaign(user)
+    shows_campaign = bool(user) and svc.can_link_campaign(user)
+    links_campaign = manages and shows_campaign
     card.update(
         {
             "description": location.description,
@@ -852,7 +860,7 @@ def get_location(request, location_id: int):
                 for row in location.audience_groups.all()
                 if row.tribe_group_id
             ],
-            "changes": _changes(location),
+            "changes": _changes(location, shows_campaign),
             "can_manage": manages,
             "can_manage_market": manages and svc.can_manage_market(user),
             "can_link_campaign": links_campaign,
@@ -1073,7 +1081,7 @@ def _patch_campaign(location, user, sent: dict):
         user,
         "flags",
         (
-            f"linked the deployment to {campaign.name}"
+            f"{CAMPAIGN_LINKED}{campaign.name}"
             if campaign
             else "unlinked the deployment from its campaign"
         ),

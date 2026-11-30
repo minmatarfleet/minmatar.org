@@ -971,6 +971,32 @@ class FreighterChiefTestCase(TestCase):
         location.refresh_from_db()
         self.assertEqual(location.deployment_campaign_id, campaign.id)
 
+    def test_history_names_the_campaign_only_to_those_who_may_link_it(self):
+        # pylint: disable=import-outside-toplevel
+        from campaigns.tests.helpers import make_campaign
+
+        campaign = make_campaign()
+        location = self._location(audience=EveLocation.AUDIENCE_PUBLIC)
+        self._grant("change_evelocation", "eveonline")
+        linked = self._patch(location, deployment_campaign_id=campaign.id)
+
+        def summaries(response):
+            return [change["summary"] for change in response["changes"]]
+
+        named = f"linked the deployment to {campaign.name}"
+        self.assertIn(named, summaries(linked.json()))
+
+        self.user.user_permissions.clear()
+        self._seat()
+        signed_out = self.client.get(
+            f"/api/structures/locations/{location.location_id}"
+        ).json()
+        for detail in (self._detail(location), signed_out):
+            self.assertIn(
+                "linked the deployment to a campaign", summaries(detail)
+            )
+            self.assertNotIn(campaign.name, json.dumps(detail["changes"]))
+
     def test_chief_with_campaign_management_links_a_campaign(self):
         # pylint: disable=import-outside-toplevel
         from campaigns.tests.helpers import make_campaign
