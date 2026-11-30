@@ -17,7 +17,7 @@ export default {
             description: {
                 component: [
                     'The freight calculator\'s quote at `/market/freight/calculator/`, rendered on the server beside the form (`/partials/freight_quote_component`). The backend prices the cheaper of the lane\'s core route and a freeform quote; `kind` says which one won and `rate` whether the pilot pays the alliance or the public rate.',
-                    'The summary keeps one number per row: rate, route with security, distance and cynos, the PushX comparison and the collateral limit. Copy contract details puts the contract fields on the clipboard; Contract steps submits the calculator form to the step-by-step page. "How this is priced" holds the trip cost, the haul and the jumps.',
+                    'The summary keeps one number per row: rate, route with security, distance and cynos, the PushX comparison and the collateral limit. Copy contract details puts the contract fields on the clipboard; Contract steps submits the calculator form to the step-by-step page. How a price is built is explained in the page FAQ, not in the quote.',
                     'A haul the backend can\'t quote shows its error by `code`; with nothing picked yet the panel asks for both ends and the volume.',
                 ].join('\n\n'),
             },
@@ -41,9 +41,8 @@ export const Freeform = {
         await expect(canvas.getByText('10,000,000,000')).toBeVisible()
         await expect(canvas.getByRole('button', { name: 'Copy contract details' })).toBeVisible()
         await expect(canvas.getByRole('button', { name: 'Contract steps' })).toHaveAttribute('form', 'freight-calculator-form')
-        // The trip working sits behind "How this is priced".
-        await expect(canvas.getByText('How this is priced')).toBeVisible()
-        await expect(canvas.getByText('Fuel home')).not.toBeVisible()
+        // How a price is built lives in the FAQ, not in the quote.
+        await expect(canvas.queryByText('How this is priced')).toBeNull()
     },
 }
 
