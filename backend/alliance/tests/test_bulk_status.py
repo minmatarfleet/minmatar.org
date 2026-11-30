@@ -197,6 +197,55 @@ class BulkStatusTestCase(TestCase):
         self.assertEqual(response.json()["updated"], 1)
         self.assertEqual(self._status(own), "active")
 
+    def _assert_redacted(self, row):
+        self.assertEqual(row["outcome"], "denied")
+        self.assertIsNone(row["user_id"])
+        self.assertEqual(row["pilot"], "")
+
+    def test_denied_pilot_listed_twice_stays_redacted(self):
+        outside = self._pilot(
+            "outside", 4002, "Outside Pilot", OTHER_CORP_ID, "active"
+        )
+        EveCharacter.objects.create(
+            character_id=4003,
+            character_name="Outside Alt",
+            user=outside,
+            corporation_id=OTHER_CORP_ID,
+        )
+        response = self._post(
+            self.ceo, action="leave", names=["Outside Alt", "Outside Pilot"]
+        )
+        results = response.json()["results"]
+        self.assertEqual(len(results), 2)
+        for row in results:
+            # No "duplicate" row that would tie the alt to its main.
+            self._assert_redacted(row)
+
+    def test_denied_pilot_already_on_leave_stays_redacted(self):
+        outside = self._pilot(
+            "outside",
+            4002,
+            "Outside Pilot",
+            OTHER_CORP_ID,
+            UserCommunityStatus.STATUS_ON_LEAVE,
+        )
+        response = self._post(
+            self.ceo, action="leave", names=["Outside Pilot"]
+        )
+        # Not "skipped: Already on leave", which would reveal the status.
+        self._assert_redacted(response.json()["results"][0])
+        self.assertEqual(self._status(outside), "on_leave")
+
+    def test_username_matches_whatever_its_case(self):
+        trial = User.objects.create(username="NoCharacter")
+        UserCommunityStatus.objects.create(
+            user=trial, status=UserCommunityStatus.STATUS_TRIAL
+        )
+        response = self._post(
+            self.admin, action="promote", names=["nocharacter"]
+        )
+        self.assertEqual(response.json()["results"][0]["outcome"], "updated")
+
     def test_already_on_leave_is_skipped_and_history_kept(self):
         own = self._pilot("own", 4001, "Own Pilot", status="active")
         self._post(self.ceo, action="leave", user_ids=[own.pk])
@@ -234,7 +283,8 @@ class BulkStatusTestCase(TestCase):
         self.assertEqual(response.status_code, 200)
         outcomes = [row["outcome"] for row in response.json()["results"]]
         self.assertEqual(outcomes, ["failed", "updated"])
-        self.assertIn(
+        # The error goes to the log, not to the caller.
+        self.assertNotIn(
             "no DiscordUser", response.json()["results"][0]["detail"]
         )
         # The failed pilot's status change was rolled back.

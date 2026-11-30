@@ -19,6 +19,7 @@ from django.db.models import Q
 
 from alliance.helpers.status_change import (
     ACTIONS,
+    can_change_status,
     change_community_status,
     current_status,
 )
@@ -76,7 +77,10 @@ def _users_by_name(names: list[str]) -> dict[str, User]:
         found.setdefault(character.character_name.lower(), character.user)
     missing = [n for n in names if n.lower() not in found]
     if missing:
-        for user in User.objects.filter(username__in=missing):
+        usernames = User.objects.filter(
+            reduce(or_, (Q(username__iexact=n) for n in missing))
+        )
+        for user in usernames:
             found.setdefault(user.username.lower(), user)
     return found
 
@@ -119,6 +123,19 @@ def bulk_change_status(
                 BulkRow(entry, "not_found", detail="No pilot by that name")
             )
             continue
+        status = current_status(user)
+        if not can_change_status(actor, user, action, status):
+            # Checked before anything else, so a line naming a pilot the
+            # actor can't change echoes only what was sent: not the pilot's
+            # account, main, status or whether it repeats an earlier line.
+            rows.append(
+                BulkRow(
+                    entry,
+                    "denied",
+                    detail="Not allowed to change this member's community status",
+                )
+            )
+            continue
         pilot = pilots.get(user.pk, user.username)
         if user.pk in seen:
             # An alt and its main, or the same name twice.
@@ -134,7 +151,7 @@ def bulk_change_status(
             continue
         seen.add(user.pk)
         target = ACTIONS[action]
-        if current_status(user) == target:
+        if status == target:
             # Nothing to change. Going through anyway would rewrite the
             # reason on the pilot's last history row.
             rows.append(
@@ -153,7 +170,7 @@ def bulk_change_status(
             # doesn't cost the rest of the batch their result.
             with transaction.atomic():
                 result = change_community_status(actor, user, action, reason)
-        except Exception as exc:  # pylint: disable=broad-except
+        except Exception:  # pylint: disable=broad-except
             logger.exception(
                 "Bulk status %s failed for user %s", action, user.pk
             )
@@ -163,7 +180,7 @@ def bulk_change_status(
                     "failed",
                     user.pk,
                     pilot,
-                    f"Couldn't update: {exc}"[:200],
+                    "Couldn't update this pilot. Try again later.",
                 )
             )
             continue
