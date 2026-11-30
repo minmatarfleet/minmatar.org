@@ -21,6 +21,7 @@ export const FREIGHT_DEFAULT_DESTINATION_SYSTEM = 30002537
 
 export interface FreightCalculatorEnd {
     system_id:      number | null;
+    system_name:    string | null;
     location_id:    number | null;
     destinations:   FreightDestinations | null;
 }
@@ -36,13 +37,14 @@ export function first_open_destination(destinations: FreightDestinations | null)
     return destinations?.destinations.find((destination) => !destination.blocked)?.location_id ?? null
 }
 
-async function calculator_end(system_id: number | null, location_id: number | null, token?: ApiToken): Promise<FreightCalculatorEnd> {
+async function calculator_end(system_id: number | null, system_name: string | null, location_id: number | null, token?: ApiToken): Promise<FreightCalculatorEnd> {
     if (!system_id)
-        return { system_id: null, location_id: null, destinations: null }
+        return { system_id: null, system_name: null, location_id: null, destinations: null }
     const destinations = await get_freight_destinations(system_id, token)
     const known = destinations.destinations.some((destination) => destination.location_id === location_id)
     return {
         system_id,
+        system_name,
         location_id: known ? location_id : first_open_destination(destinations),
         destinations,
     }
@@ -55,18 +57,22 @@ async function calculator_end(system_id: number | null, location_id: number | nu
 export async function fetch_freight_calculator(token: ApiToken, to_location_id: number | null): Promise<FreightCalculatorData> {
     const systems = await get_freight_systems(token)
     const in_bank = (system_id: number) => systems.some((system) => system.solar_system_id === system_id)
+    const bank_name = (system_id: number | null) => systems.find((system) => system.solar_system_id === system_id)?.name ?? null
 
     let to_system: number | null = in_bank(FREIGHT_DEFAULT_DESTINATION_SYSTEM) ? FREIGHT_DEFAULT_DESTINATION_SYSTEM : null
+    let to_system_name: string | null = bank_name(to_system)
     if (to_location_id) {
         const [location] = await get_locations_by_ids([to_location_id])
-        if (location)
+        if (location) {
             to_system = location.solar_system_id
+            to_system_name = bank_name(to_system) ?? location.solar_system_name
+        }
     }
     const from_system = in_bank(FREIGHT_DEFAULT_ORIGIN.system_id) ? FREIGHT_DEFAULT_ORIGIN.system_id : null
 
     const [from, to] = await Promise.all([
-        calculator_end(from_system, FREIGHT_DEFAULT_ORIGIN.location_id, token),
-        calculator_end(to_system, to_location_id, token),
+        calculator_end(from_system, bank_name(from_system), FREIGHT_DEFAULT_ORIGIN.location_id, token),
+        calculator_end(to_system, to_system_name, to_location_id, token),
     ])
     return { systems, from, to }
 }

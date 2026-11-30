@@ -1,8 +1,9 @@
 ---
 /**
  * The station or structure end of a freight haul, for one picked system.
- * Structures come first; NPC stations of a blocked model stay in the list,
- * disabled, with the reason. A system outside the bank says so instead.
+ * Lists only where we deliver: structures first, then NPC stations, leaving
+ * out kickout station models (a line counts them). A system outside the bank,
+ * or one with nowhere to dock, says we don't deliver there.
  * Swapped in by `/partials/freight_stations_component` when the system
  * changes; the swap asks for a fresh quote.
  */
@@ -30,6 +31,9 @@ import Select from '@components/blocks/Select.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
 
 const id = `freight-${side}-location`
+// Only places a jump freighter can deliver to; kickout stations are left out.
+const open = destinations?.destinations.filter((destination) => !destination.blocked) ?? []
+const skipped = (destinations?.destinations.length ?? 0) - open.length
 const label = t('freight.calculator.station')
 ---
 
@@ -43,31 +47,28 @@ const label = t('freight.calculator.station')
                 <EmptyState title={t('freight.calculator.not_served')} hint={t('freight.calculator.not_served_hint')} />
             </Fragment>
         )
-        : destinations.destinations.length === 0
+        : open.length === 0
         ? (
             <Fragment>
                 <input type="hidden" name={`${side}_location`} value="" />
-                <EmptyState title={t('freight.calculator.no_stations')} />
+                <EmptyState title={t('freight.calculator.not_served')} hint={skipped > 0 ? t('freight.calculator.no_open_stations') : undefined} />
             </Fragment>
         )
         : (
             <Fragment>
                 <label for={id} class="[ visually-hidden ]">{label}</label>
                 <Select id={id} name={`${side}_location`} required>
-                    {destinations.destinations.map((destination) =>
-                        <option
-                            value={destination.location_id}
-                            selected={destination.location_id === selected}
-                            disabled={destination.blocked}
-                        >
-                            {destination.blocked
-                                ? t('freight.calculator.blocked_option')
-                                    .replace('~NAME', destination.name)
-                                    .replace('~REASON', destination.blocked_reason ?? '')
-                                : destination.name}
+                    {open.map((destination) =>
+                        <option value={destination.location_id} selected={destination.location_id === selected}>
+                            {destination.name}
                         </option>
                     )}
                 </Select>
+                {skipped > 0 &&
+                    <p class="[ freight-station__skipped ]">
+                        {(skipped === 1 ? t('freight.calculator.skipped_one') : t('freight.calculator.skipped_many')).replace('~COUNT', String(skipped))}
+                    </p>
+                }
             </Fragment>
         )
     }
@@ -82,3 +83,11 @@ const label = t('freight.calculator.station')
         ></div>
     }
 </div>
+
+<style lang="scss">
+    .freight-station__skipped {
+        margin: 0;
+        color: var(--faded);
+        font-size: var(--step--1);
+    }
+</style>
