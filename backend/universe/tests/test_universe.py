@@ -926,6 +926,93 @@ class MetenoxDrillTests(UniverseFixture):
         row = EveStructure.objects.get(name="Amamake - Fortizar")
         self.assertIsNone(row.moon_id)
 
+    def test_report_creates_a_moon_from_planet_and_number(self, _):
+        before = EveMoon.objects.count()
+        response = self._report(
+            self.pilots["member"],
+            moon_id=None,
+            moon_planet="VIII",
+            moon_number=12,
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(EveMoon.objects.count(), before + 1)
+        moon = EveMoon.objects.get(system="Amamake", planet="VIII", moon=12)
+        self.assertEqual(moon.reported_by, self.pilots["member"])
+        row = EveStructure.objects.get(moon=moon)
+        self.assertEqual(row.type_id, METENOX_MOON_DRILL)
+
+    def test_report_reuses_an_existing_moon(self, _):
+        existing = EveMoon.objects.create(
+            system="Amamake", planet="IX", moon=4, reported_by=self.pilots["member"]
+        )
+        before = EveMoon.objects.count()
+        response = self._report(
+            self.pilots["member"],
+            moon_id=None,
+            moon_planet="IX",
+            moon_number=4,
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(EveMoon.objects.count(), before)
+        row = EveStructure.objects.get(moon=existing)
+        self.assertEqual(row.moon_id, existing.id)
+
+    def test_bad_planet_is_rejected(self, _):
+        before = EveStructure.objects.count()
+        response = self._report(
+            self.pilots["member"],
+            moon_id=None,
+            moon_planet="XLI",
+            moon_number=1,
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("Roman numeral", response.json()["detail"])
+        self.assertEqual(EveStructure.objects.count(), before)
+
+    def test_bad_moon_number_is_rejected(self, _):
+        before = EveStructure.objects.count()
+        response = self._report(
+            self.pilots["member"],
+            moon_id=None,
+            moon_planet="VII",
+            moon_number=0,
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("1 to 200", response.json()["detail"])
+        self.assertEqual(EveStructure.objects.count(), before)
+
+    def test_other_types_ignore_planet_and_number(self, _):
+        response = self._report(
+            self.pilots["member"],
+            type_id=35833,
+            name="Amamake - Fortizar II",
+            moon_planet="VII",
+            moon_number=3,
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        row = EveStructure.objects.get(name="Amamake - Fortizar II")
+        self.assertIsNone(row.moon_id)
+        self.assertFalse(
+            EveMoon.objects.filter(system="Amamake", planet="VII", moon=3).exists()
+        )
+
+    def test_reported_moon_stays_visible_when_unprofitable_hidden(self, _):
+        response = self._report(
+            self.pilots["member"],
+            moon_id=None,
+            moon_planet="VI",
+            moon_number=5,
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        moon = EveMoon.objects.get(system="Amamake", planet="VI", moon=5)
+        moon.monthly_net = -1
+        moon.save()
+        director = self.pilots["director"]
+        body = self.get(
+            director, "/api/universe/moons?hide_unprofitable=true"
+        ).json()
+        self.assertIn(moon.id, [row["id"] for row in body["moons"]])
+
     def test_unknown_moon_is_rejected_and_stores_nothing(self, _):
         before = EveStructure.objects.count()
         response = self._report(self.pilots["member"], moon_id=999999)

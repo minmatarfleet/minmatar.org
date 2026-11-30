@@ -30,6 +30,11 @@ export interface UniverseReportState {
     moon_locked:                boolean;
     /** "Amamake VII-1", shown when the moon is locked. */
     moon_label:                 string;
+    /** When the pilot adds a moon we have not scanned yet. */
+    moon_planet:                string;
+    moon_number:                number | null;
+    /** The pilot chose Add moon in the picker. */
+    moon_add_mode:              boolean;
 }
 
 export type UniverseReportStep = 'find' | 'match' | 'owner' | 'fitting' | 'reinforce' | 'sent'
@@ -53,7 +58,8 @@ const { step, candidates = [], picked = null, moon_choices = null, error = null 
 const state: UniverseReportState = {
     system_name: '', type_id: null, name: '', structure_id: null, campaign_slug: '',
     corporation_name: '', fitting: '', reinforce_hour: null, moon_id: null,
-    moon_locked: false, moon_label: '',
+    moon_locked: false, moon_label: '', moon_planet: '', moon_number: null,
+    moon_add_mode: false,
     ...(Astro.props.state ?? {}),
 }
 const METENOX_MOON_DRILL = 81826
@@ -103,9 +109,15 @@ const pasted = Astro.props.selected_item || (state.system_name && state.name
     ? (state.name.toLowerCase().startsWith(state.system_name.toLowerCase()) ? state.name : `${state.system_name} - ${state.name}`)
     : '')
 const shown = new Set(VISIBLE[step])
-if (picker_moons && picker_moons.length > 0) shown.add('moon_id')
+if (picker_moons !== null) {
+    shown.add('moon_id')
+    shown.add('moon_planet')
+    shown.add('moon_number')
+    if (step === 'match') shown.add('moon_add_mode')
+}
+const moon_picker_add = state.moon_add_mode || (state.moon_id === null && state.moon_planet !== '')
 const field_value = (key: string, value: string | number | boolean | null): string | number => {
-    if (key === 'moon_locked' || typeof value === 'boolean') return value ? '1' : ''
+    if (key === 'moon_locked' || key === 'moon_add_mode' || typeof value === 'boolean') return value ? '1' : ''
     return value ?? ''
 }
 const carried = (Object.entries(state) as [string, string | number | boolean | null][])
@@ -162,7 +174,7 @@ import OptionCard from '@components/blocks/OptionCard.astro'
     }
 
     {step === 'match' &&
-        <div class="[ structure-add__body ]">
+        <div class="[ structure-add__body ]" x-data={`{ moon_add: ${moon_picker_add ? 'true' : 'false'} }`}>
             <span class="[ manage-field__label ]">{candidates.length ? t('universe.report.is_it_one') : t('universe.report.no_candidates')}</span>
             <fieldset class="[ universe-report__choices ]">
                 {candidates.map((structure, index) => (
@@ -183,17 +195,31 @@ import OptionCard from '@components/blocks/OptionCard.astro'
                 </OptionCard>
             </fieldset>
             {state.moon_locked && <p class="[ universe-report__moon-note ]">{t('universe.report.moon_locked').replace('~MOON', state.moon_label)}</p>}
-            {picker_moons && picker_moons.length > 0 &&
+            {picker_moons !== null &&
                 <ManageField label={t('universe.report.moon')} for="universe-report-moon" hint={t('universe.report.moon_hint')}>
-                    <Select id="universe-report-moon" name="moon_id" size="sm">
-                        <option value="" selected={state.moon_id === null}>{t('universe.report.moon_none')}</option>
+                    <input type="hidden" name="moon_add_mode" x-bind:value="moon_add ? '1' : ''" />
+                    <Select
+                        id="universe-report-moon"
+                        name="moon_id"
+                        size="sm"
+                        x-on:change="moon_add = $el.value === 'add'"
+                    >
+                        <option value="" selected={state.moon_id === null && !moon_picker_add}>{t('universe.report.moon_select')}</option>
                         {picker_moons.map((moon) => (
                             <option value={moon.id} selected={state.moon_id === moon.id}>{moon_choice_label(moon.system, moon.planet, moon.moon)}</option>
                         ))}
+                        <option value="add" selected={moon_picker_add}>{t('universe.report.moon_add')}</option>
                     </Select>
+                    <div class="[ universe-report__moon-add ]" x-show="moon_add" x-cloak>
+                        <ManageField label={t('universe.report.moon_planet')} for="universe-report-moon-planet" hint={t('universe.report.moon_planet_hint')}>
+                            <Input id="universe-report-moon-planet" name="moon_planet" value={state.moon_planet} autocomplete="off" size="sm" />
+                        </ManageField>
+                        <ManageField label={t('universe.report.moon_number')} for="universe-report-moon-number" hint={t('universe.report.moon_number_hint')}>
+                            <Input id="universe-report-moon-number" name="moon_number" type="number" min="1" max="200" value={state.moon_number ?? ''} size="sm" />
+                        </ManageField>
+                    </div>
                 </ManageField>
             }
-            {picker_moons && picker_moons.length === 0 && <p class="[ universe-report__moon-note ]">{t('universe.report.moon_none_in_system')}</p>}
             <div class="[ manage-actions ]">
                 <Button type="button" size="sm" color="fleet-red" {...move('owner', { prefill: '1' })}>{t('universe.report.next')}</Button>
                 <Button type="button" size="sm" color="transparent" {...move('find')}>{t('universe.report.back')}</Button>
@@ -283,5 +309,12 @@ import OptionCard from '@components/blocks/OptionCard.astro'
         margin: 0;
         color: var(--foreground);
         font-size: var(--step--1);
+    }
+
+    .universe-report__moon-add {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-xs);
+        margin-top: var(--space-xs);
     }
 </style>

@@ -135,6 +135,10 @@ class StructureReportRequest(Schema):
     # The moon this Metenox drill sits on, from Universe > Moons. Ignored
     # unless the structure is a Metenox Moon Drill.
     moon_id: Optional[int] = None
+    # When no scan exists yet: planet Roman numeral (for example VII) and
+    # moon number instead of moon_id.
+    moon_planet: Optional[str] = None
+    moon_number: Optional[int] = None
 
 
 class StructureReportResponse(Schema):
@@ -499,6 +503,8 @@ def report_structure(request, payload: StructureReportRequest):
             picked,
             visible,
             moon_id=payload.moon_id,
+            moon_planet=payload.moon_planet,
+            moon_number=payload.moon_number,
         )
     except ReportError as error:
         return 400, ErrorResponse(detail=str(error))
@@ -710,11 +716,23 @@ def list_moons(
     if contents:
         moons = moons.annotate(rarity=_moon_rarity())
         if hide_unprofitable:
-            losing = moons.filter(monthly_net__lte=0)
+            moons = moons.annotate(
+                has_reported_drill=Exists(
+                    EveStructure.objects.filter(
+                        moon_id=OuterRef("pk"),
+                        type_id=METENOX_MOON_DRILL,
+                    )
+                )
+            )
+            losing = moons.filter(
+                monthly_net__lte=0, has_reported_drill=False
+            )
             if rarity:
                 losing = losing.filter(rarity=rarity)
             unprofitable_hidden = losing.count()
-            moons = moons.exclude(monthly_net__lte=0)
+            moons = moons.exclude(
+                monthly_net__lte=0, has_reported_drill=False
+            )
         counts = dict(
             moons.order_by()
             .values_list("rarity")

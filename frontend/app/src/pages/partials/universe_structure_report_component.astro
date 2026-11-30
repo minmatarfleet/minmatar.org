@@ -30,6 +30,7 @@ const number = (name: string) => {
     return Number.isFinite(value) ? value : null
 }
 
+const raw_moon_id = text('moon_id')
 const state: UniverseReportState = {
     system_name: text('system_name'),
     type_id: number('type_id'),
@@ -39,9 +40,12 @@ const state: UniverseReportState = {
     corporation_name: text('corporation_name'),
     fitting: text('fitting'),
     reinforce_hour: number('reinforce_hour'),
-    moon_id: number('moon_id'),
+    moon_id: raw_moon_id === 'add' ? null : number('moon_id'),
     moon_locked: text('moon_locked') === '1',
     moon_label: text('moon_label'),
+    moon_planet: text('moon_planet'),
+    moon_number: number('moon_number'),
+    moon_add_mode: raw_moon_id === 'add' || text('moon_add_mode') === '1',
 }
 
 let step: UniverseReportStep = 'find'
@@ -116,6 +120,8 @@ try {
             reinforce_hour: state.reinforce_hour,
             fitting: state.fitting,
             moon_id: state.moon_id,
+            moon_planet: state.moon_id === null && state.moon_planet ? state.moon_planet : null,
+            moon_number: state.moon_id === null ? state.moon_number : null,
         }
         await report_universe_structure(auth_token, report)
         const structure_type = state.type_id === null ? null : get_structure_type(state.type_id)

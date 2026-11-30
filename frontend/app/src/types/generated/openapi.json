@@ -49806,6 +49806,28 @@
             ],
             "title": "Moon Id"
           },
+          "moon_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Moon Number"
+          },
+          "moon_planet": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Moon Planet"
+          },
           "name": {
             "default": "",
             "title": "Name",

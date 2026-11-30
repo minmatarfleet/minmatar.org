@@ -6,8 +6,12 @@ import { ui } from '@i18n/ui'
 const keys = [
     'universe.report.moon',
     'universe.report.moon_hint',
-    'universe.report.moon_none',
-    'universe.report.moon_none_in_system',
+    'universe.report.moon_select',
+    'universe.report.moon_add',
+    'universe.report.moon_planet',
+    'universe.report.moon_planet_hint',
+    'universe.report.moon_number',
+    'universe.report.moon_number_hint',
     'universe.report.moon_locked',
 ]
 

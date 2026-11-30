@@ -32035,6 +32035,10 @@ export interface components {
             fitting?: string;
             /** Moon Id */
             moon_id?: number | null;
+            /** Moon Number */
+            moon_number?: number | null;
+            /** Moon Planet */
+            moon_planet?: string | null;
             /**
              * Name
              * @default
