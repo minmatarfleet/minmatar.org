@@ -2211,12 +2211,11 @@ export const ui = {
         'mumble_guide.fc.checklist.after_1': "Fleet closed on the site",
         'mumble_guide.fc.checklist.after_2': "Voice ends 30 minutes later by itself",
         'friend.welcome.page_title': 'Welcome Honorary Rat',
-        'friend.welcome.leading_text': 'If you are seeing this page you must has come here to fight alongside Minmatar Fleet Alliance. You honor us with your prescence and we hope you have a good time with us.\nWe like the game!',
+        'friend.welcome.leading_text': "You're here to fly with Minmatar Fleet. Welcome aboard; we hope you have fun.",
         'friend.welcome.leading_text_sub': 'Requires joining [Minmatar Fleet Discord](https://discord.com/invite/3hZfahmkFx)',
 
         'friend.page_title': 'FL33T friend dashboard',
-        'friend.leading_text': 'Hi friend, lets get you set everything for you to partake on Minmatar Fleet Alliance operations. Start by linking your main character. This is a requirement before checking your roles are properly set in our Discord server. You may refresh discord roles to fix them in case they are incorrect.',
-
+        'friend.leading_text': "Link your main character first. Then check your Discord roles, and refresh them if they're wrong.",
         'market.page_title': 'Market',
         'market.leading_text': 'Freight, buyback, loyalty points, staging market ops, and fitting orders — services that keep the warzone supplied.',
         'market.meta_description': 'Minmatar Fleet Alliance staging supply: doctrine contract readiness, market operations, freight from Jita, and fitting orders.',
