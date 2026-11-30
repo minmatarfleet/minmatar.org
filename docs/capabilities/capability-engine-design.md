@@ -629,7 +629,7 @@ The account page's **Training** tab (`/account/#training`) is the first player v
 `GET /api/fittings/{id}/skill-plan` (public, `backend/capabilities/skill_plan.py`) gives a fit's plan from a new
 character, for the Fleet Roles guides' **View skill plan**. **Minimum** is every row at `max(required, fit, core)`,
 the hull's required skills with their prerequisites, and the core skillset (`EveSkillset` "Magic 14"); **Optimal**
-is the levels past Minimum up to each row's `optimal_level`. Both are ordered by `engine/plan.py` and carry EVE
+is the levels past Minimum up to each row's `optimal_level`. Both are ordered by `backend/capabilities/engine/plan.py` and carry EVE
 queue text. A doctrine fit reads its current `FittingRequirementSet`; any other fit runs `compute()` with no doctrine
 roles and no Proven pilots and is cached (keyed on the fit's version, the set, the SDE build and the skillset), never
 stored, so readiness and the Training tab only ever see doctrine fits.

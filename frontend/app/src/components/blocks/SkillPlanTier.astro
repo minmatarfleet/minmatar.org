@@ -12,6 +12,7 @@ import type { SkillPlanSkill, SkillPlanTier as Tier } from '@dtypes/api.minmatar
 import { SKILL_LEVEL_ROMAN } from '@helpers/skill_plan'
 import ClipboardButton from '@components/blocks/ClipboardButton.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
+import Grid from '@components/compositions/Grid.astro'
 
 interface Props {
     tier:               Tier;
@@ -49,7 +50,7 @@ const summary = t(kind === 'minimum' ? 'fitting_view.minimum_days' : 'fitting_vi
                 <p>{summary}</p>
                 <ClipboardButton id={`${id}-eve`} text={t('fitting_view.copy_plan')} source="fitting-view-skill-plan">{tier.eve_text}</ClipboardButton>
             </div>
-            <div class="[ skill-plan-tier__groups ]">
+            <Grid class="[ skill-plan-tier__groups ]" min_item_width="16rem" row_gap="var(--space-m)" column_gap="var(--space-l)">
                 {groups.map((group) => (
                     <section>
                         <h3>{group.title}</h3>
@@ -63,7 +64,7 @@ const summary = t(kind === 'minimum' ? 'fitting_view.minimum_days' : 'fitting_vi
                         </ul>
                     </section>
                 ))}
-            </div>
+            </Grid>
         </>
     )}
 </div>
@@ -88,11 +89,7 @@ const summary = t(kind === 'minimum' ? 'fitting_view.minimum_days' : 'fitting_vi
         }
     }
 
-    .skill-plan-tier__groups {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
-        gap: var(--space-m) var(--space-l);
-
+    .skill-plan-tier {
         h3 {
             margin: 0 0 var(--space-3xs);
             font-family: var(--button-font);

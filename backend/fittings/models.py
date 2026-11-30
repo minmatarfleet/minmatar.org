@@ -132,7 +132,7 @@ class EveFittingTag(models.Model):
         ordering = ["slug"]
 
     def __str__(self):
-        return self.label
+        return str(self.label)
 
 
 class EveFitting(MinmatarSoftDeleteModel):
@@ -479,7 +479,7 @@ class EveFittingPod(MinmatarSoftDeleteModel):
         ordering = ["priority", "name"]
 
     def __str__(self):
-        return self.name
+        return str(self.name)
 
     def clean(self):
         super().clean()
@@ -525,7 +525,7 @@ class EveFittingHistory(models.Model):
         ordering = ["-created_at"]
 
     def __str__(self):
-        vid = self.superseded_version_id or "—"
+        vid = str(self.superseded_version_id or "—")
         return f"{self.fitting.name} ({vid[:8]})"
 
 
@@ -851,7 +851,7 @@ class EveDoctrineHistory(models.Model):
         ordering = ["-created_at"]
 
     def __str__(self):
-        vid = self.superseded_version_id or "—"
+        vid = str(self.superseded_version_id or "—")
         return f"{self.doctrine.name} ({vid[:8]})"
 
 
