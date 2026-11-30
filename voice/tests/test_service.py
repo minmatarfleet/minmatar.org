@@ -6,6 +6,7 @@ record shape change fails here as well as there.
 """
 
 import concurrent.futures
+import gc
 import json
 import logging
 import os
@@ -14,15 +15,26 @@ import threading
 import unittest
 from pathlib import Path
 
-from tests.fakes import Broken, FakeMurmur, FakeRedis
+from tests.fakes import (
+    Broken,
+    FakeMurmur,
+    FakePool,
+    FakePubSub,
+    FakePubSubRedis,
+    FakeRedis,
+)
 from voice_auth import authenticator, config, layout as L
 from voice_auth.certs import CertWatcher
 from voice_auth.health import Health, Watchdog
 from voice_auth.main import (
     CALLBACK_ADAPTER,
+    LISTEN_POLL_SECONDS,
+    LISTEN_RETRY_SECONDS,
     SERVER_THREADS,
     TimedProxy,
+    _listen_for_changes,
     configure_properties,
+    listener_client,
 )
 from voice_auth.records import (
     CERT_KEY,
@@ -30,6 +42,7 @@ from voice_auth.records import (
     COMMANDS_KEY,
     IDENTITY_KEY,
     LEASES_KEY,
+    CHANGED_CHANNEL,
     RecordStore,
     Unavailable,
 )
@@ -570,3 +583,131 @@ class TimedProxyTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ChangeListenerTest(unittest.TestCase):
+    """_listen_for_changes, the thread that wakes the reconciler early.
+
+    In production it orphaned a PubSub every ~10 s; the garbage collector
+    then ran PubSub.__del__ inside ConnectionPool.get_connection() on the
+    main thread, which re-took the pool's non-reentrant lock and deadlocked.
+    """
+
+    def listen(self, script):
+        """Run the listener over FakePubSubs from script(pool, index, stop)
+        until one of them sets stop. Returns (redis, wake, sleeps)."""
+        stop, wake, sleeps = threading.Event(), threading.Event(), []
+        redis = FakePubSubRedis(lambda pool, i: script(pool, i, stop))
+        thread = threading.Thread(
+            target=_listen_for_changes,
+            args=(redis, wake, stop, sleeps.append),
+            daemon=True,
+        )
+        thread.start()
+        thread.join(5)
+        self.assertFalse(thread.is_alive(), "listener did not stop")
+        return redis, wake, sleeps
+
+    def test_closes_each_pubsub_when_polling_raises(self):
+        def script(pool, i, stop):
+            if i < 3:
+                return FakePubSub(pool, messages=[TimeoutError("read timed out")])
+            return FakePubSub(pool, on_idle=stop.set)
+
+        with self.assertLogs("voice_auth", "DEBUG") as logs:
+            redis, _, sleeps = self.listen(script)
+        self.assertEqual(len(redis.made), 4)
+        self.assertTrue(all(p.closed for p in redis.made))
+        self.assertEqual(redis.pool.in_use, 0)
+        self.assertEqual(sleeps, [LISTEN_RETRY_SECONDS] * 3)
+        warnings = [r for r in logs.records if r.levelno == logging.WARNING]
+        self.assertEqual(len(warnings), 1, "only the first failure in a row warns")
+        self.assertIn("reconnected", logs.output[-1])
+
+    def test_closes_the_pubsub_when_subscribe_raises(self):
+        def script(pool, i, stop):
+            if i == 0:
+                return FakePubSub(pool, fail_subscribe=ConnectionError("redis down"))
+            return FakePubSub(pool, on_idle=stop.set)
+
+        with self.assertLogs("voice_auth", "WARNING"):
+            redis, _, _ = self.listen(script)
+        self.assertTrue(all(p.closed for p in redis.made))
+        self.assertEqual(redis.pool.in_use, 0)
+
+    def test_a_message_wakes_the_loop(self):
+        def script(pool, i, stop):
+            message = {"type": "message", "channel": CHANGED_CHANNEL, "data": b"leases"}
+            return FakePubSub(pool, messages=[message], on_idle=stop.set)
+
+        redis, wake, _ = self.listen(script)
+        self.assertTrue(wake.is_set())
+        self.assertEqual(redis.made[0].channels, [CHANGED_CHANNEL])
+
+    def test_idle_time_keeps_one_subscription(self):
+        # An idle poll returns None; it must not raise and resubscribe.
+        def script(pool, i, stop):
+            return FakePubSub(pool, messages=[None] * 100, on_idle=stop.set)
+
+        redis, wake, sleeps = self.listen(script)
+        self.assertEqual(len(redis.made), 1)
+        self.assertEqual(redis.made[0].polls, 101)
+        self.assertFalse(wake.is_set())
+        self.assertEqual(sleeps, [])
+
+    def test_gc_inside_get_connection_does_not_deadlock(self):
+        """The production deadlock: a collection that runs while this thread
+        holds the pool lock finalizes every PubSub the listener left behind."""
+
+        def script(pool, i, stop):
+            if i < 5:
+                return FakePubSub(pool, messages=[TimeoutError("read timed out")])
+            return FakePubSub(pool, on_idle=stop.set)
+
+        gc.disable()
+        try:
+            with self.assertLogs("voice_auth", "DEBUG"):
+                redis, _, _ = self.listen(script)
+            redis.pool.wait = 0.2
+            del script
+            with redis.pool._lock:  # as inside get_connection()
+                redis.made.clear()
+                gc.collect()
+        finally:
+            gc.enable()
+        self.assertEqual(redis.pool.deadlocks, 0)
+
+    def test_the_deadlock_check_catches_an_orphaned_pubsub(self):
+        # The control for the test above: an unclosed, subscribed PubSub in
+        # a reference cycle (as an exception traceback leaves it) is what
+        # deadlocked production.
+        pool = FakePool(wait=0.2)
+        gc.disable()
+        try:
+            orphan = FakePubSub(pool)
+            orphan.subscribe(CHANGED_CHANNEL)
+            orphan.cycle = orphan
+            del orphan
+            with pool._lock:
+                gc.collect()
+        finally:
+            gc.enable()
+        self.assertEqual(pool.deadlocks, 1)
+
+    def test_listener_client_never_times_out_while_idle(self):
+        calls = []
+
+        class Redis:
+            @staticmethod
+            def from_url(url, **kwargs):
+                calls.append((url, kwargs))
+
+        class RedisLib:
+            pass
+
+        RedisLib.Redis = Redis
+        listener_client(RedisLib, "redis://r:6379/3")
+        url, kwargs = calls[0]
+        self.assertEqual(url, "redis://r:6379/3")
+        self.assertGreater(kwargs["socket_timeout"], LISTEN_POLL_SECONDS)
+        self.assertTrue(kwargs["health_check_interval"])
