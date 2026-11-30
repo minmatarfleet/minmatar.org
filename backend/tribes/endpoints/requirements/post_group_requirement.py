@@ -3,15 +3,16 @@
 from app.errors import ErrorResponse
 from authentication import AuthBearer
 from tribes.endpoints.requirements.common import (
+    inputs,
     load_group,
     requirements_payload,
 )
 from tribes.endpoints.requirements.schemas import (
+    RequirementIn,
     TribeGroupRequirementsResponse,
 )
-from tribes.endpoints.requirements.common import inputs
-from tribes.endpoints.requirements.schemas import RequirementIn
-from tribes.helpers.requirement_edit import RequirementError, add_requirement
+from tribes.endpoints.structure_errors import run
+from tribes.helpers.requirement_edit import add_requirement
 
 PATH = "/groups/{group_id}/requirements"
 METHOD = "post"
@@ -31,8 +32,9 @@ def post_group_requirement(request, group_id: int, payload: RequirementIn):
     group, refused = load_group(request, group_id)
     if refused:
         return refused
-    try:
-        add_requirement(group, *inputs(payload))
-    except RequirementError as exc:
-        return exc.status_code, {"detail": str(exc)}
+    error, _ = run(
+        lambda: add_requirement(group, *inputs(payload), request.user)
+    )
+    if error:
+        return error
     return requirements_payload(group)

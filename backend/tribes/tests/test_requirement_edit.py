@@ -7,7 +7,13 @@ from django.test import Client, TestCase
 from eveuniverse.models import EveCategory, EveGroup, EveType
 
 from eveonline.models import EveLocation
-from tribes.models import Tribe, TribeGroup, TribeGroupRequirement
+from audit.models import AuditEntry
+from tribes.models import (
+    Tribe,
+    TribeGroup,
+    TribeGroupChief,
+    TribeGroupRequirement,
+)
 from tribes.tests.test_chief_volunteers import (  # noqa: F401  # pylint: disable=unused-import
     _auth,
     _pilot,
@@ -135,20 +141,59 @@ class RequirementEditTestCase(TestCase):
         body = self._send("delete", url, self.chief).json()
         self.assertEqual(body["requirements"], [])
 
-    def test_plain_pilots_are_refused_and_nothing_changes(self):
+    def _assert_refused(self, user):
+        existing = TribeGroupRequirement.objects.create(tribe_group=self.group)
+        one = f"{self.base}/{existing.pk}"
         for method, url in (
             ("get", self.base),
             ("post", self.base),
+            ("put", one),
+            ("delete", one),
         ):
             with self.subTest(method=method):
                 response = self._send(
                     method,
                     url,
-                    self.pilot,
-                    self._body() if method == "post" else None,
+                    user,
+                    self._body() if method in ("post", "put") else None,
                 )
                 self.assertEqual(response.status_code, 403)
-        self.assertFalse(TribeGroupRequirement.objects.exists())
+        self.assertEqual(
+            list(TribeGroupRequirement.objects.values_list("pk", flat=True)),
+            [existing.pk],
+        )
+        self.assertFalse(existing.qualifying_skills.exists())
+
+    def test_plain_pilots_are_refused_and_nothing_changes(self):
+        self._assert_refused(self.pilot)
+
+    def test_a_chief_of_another_group_in_the_tribe_is_refused(self):
+        other = TribeGroup.objects.create(
+            tribe=self.tribe,
+            name="Carriers",
+            code="capitals-req.carriers",
+            group=Group.objects.create(name="Carriers"),
+        )
+        TribeGroupChief.objects.create(
+            tribe_group=other, region="EU", user=self.pilot
+        )
+        self._assert_refused(self.pilot)
+
+    def test_changes_are_audited(self):
+        self._send("post", self.base, self.chief, self._body())
+        requirement = TribeGroupRequirement.objects.get(tribe_group=self.group)
+        self._send("delete", f"{self.base}/{requirement.pk}", self.chief)
+        summaries = list(
+            AuditEntry.objects.filter(user=self.chief).values_list(
+                "summary", flat=True
+            )
+        )
+        self.assertTrue(
+            any(s.startswith("Added requirement") for s in summaries)
+        )
+        self.assertTrue(
+            any(s.startswith("Removed requirement") for s in summaries)
+        )
 
     def test_anonymous_is_refused(self):
         self.assertEqual(self._send("get", self.base, None).status_code, 401)

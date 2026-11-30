@@ -4250,7 +4250,7 @@ export const ui = {
         'tribes.requirements_edit.level': 'Level',
         'tribes.requirements_edit.add_skill': 'Add skill',
         'tribes.requirements_edit.ships': 'Ships',
-        'tribes.requirements_edit.ships_any': 'Owns any of',
+        'tribes.requirements_edit.staging': 'At staging: ~WHERE',
         'tribes.requirements_edit.ships_hint': 'Owning any one of these is enough. Leave empty for skills only.',
         'tribes.requirements_edit.ship': 'Ship',
         'tribes.requirements_edit.locations': 'Only at (leave empty for anywhere)',
