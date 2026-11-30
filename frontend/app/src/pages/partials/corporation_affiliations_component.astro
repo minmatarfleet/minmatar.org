@@ -6,7 +6,7 @@ import { i18n } from '@helpers/i18n'
 const { translatePath } = i18n(Astro.url)
 
 import { get_request_user } from '@helpers/request_user'
-import { HTTP_403_Forbidden } from '@helpers/http_responses'
+import { HTTP_403_Forbidden, is_htmx_request } from '@helpers/http_responses'
 import { can, get_gates } from '@helpers/gates'
 import { query_string } from '@helpers/string'
 import {
@@ -21,6 +21,9 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 const { auth_token } = get_request_user(Astro)
 if (!auth_token) return HTTP_403_Forbidden()
 if (!can(await get_gates(Astro), 'corporations.affiliation.manage')) return HTTP_403_Forbidden()
+// Changes come only from the section's own confirm dialog (htmx). The
+// middleware already refuses cross-site writes; this is a second check.
+if (Astro.request.method === 'POST' && !is_htmx_request(Astro.request)) return HTTP_403_Forbidden()
 
 const corporation_id = parseInt(Astro.url.searchParams.get('corporation_id') ?? '')
 if (!corporation_id) return HTTP_403_Forbidden()
@@ -40,8 +43,8 @@ try {
         data = await set_corporation_affiliation(auth_token, corporation_id, affiliation_id, action === 'add')
         save_failed = data === null
     }
+    // null (refused or not found) renders ErrorRefetch below.
     data ??= await get_corporation_affiliations(auth_token, corporation_id)
-    if (!data) return HTTP_403_Forbidden()
 } catch (error) {
     data_fetching_error = error
 }

@@ -129,6 +129,7 @@ const INLINE: Partial<Record<GateKey, Inline>> = {
     'characters.lookup': (is_superuser) => is_superuser,
     // PageFinder / PageBreadcrumbs: `if (user && user?.is_superuser)` showed every page.
     'site.all_pages': (is_superuser) => is_superuser,
+    'corporations.affiliation.manage': (is_superuser, user_permissions) => user_permissions.includes('groups.change_affiliationtype') || is_superuser,
 }
 
 const ALL_LEGACY_PERMISSIONS = [...new Set(Object.values(GATES).flatMap((gate) => gate.legacy.perms ?? []))]

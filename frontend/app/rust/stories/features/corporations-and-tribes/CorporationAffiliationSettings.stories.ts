@@ -71,3 +71,14 @@ export const SaveFailed = {
         await expect(canvas.getByRole('alert')).toHaveTextContent("Couldn't save the change. Try again.")
     },
 }
+
+export const NamesEscaped = {
+    name: 'Names are escaped in the confirm dialog',
+    args: { data: { ...corporation_affiliations, name: '<b>Bold & Co</b>' } },
+    play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+        const canvas = within(canvasElement)
+        // The dialog renders its content as HTML, so the name must arrive escaped.
+        const remove = canvas.getByRole('button', { name: 'Take off list' })
+        await expect(remove.getAttribute('data-confirm-content')).toContain('&lt;b&gt;Bold &amp; Co&lt;/b&gt; leaves the Associate list.')
+    },
+}

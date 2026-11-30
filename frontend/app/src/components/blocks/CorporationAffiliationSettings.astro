@@ -11,6 +11,7 @@ const { lang, t } = i18n(Astro.url)
 
 import type { CorporationAffiliations, CorporationAffiliationType } from '@dtypes/api.minmatar.org'
 import { format_date_time } from '@helpers/date'
+import { escape_html } from '@helpers/string'
 
 import Flexblock from '@components/compositions/Flexblock.astro'
 import SettingsGroup from '@components/blocks/SettingsGroup.astro'
@@ -53,9 +54,12 @@ const action_url = (row: CorporationAffiliationType) => {
     return `${url.pathname}${url.search}`
 }
 
+// The dialog renders its content as HTML (DialogBase x-html): escape names.
 const fill = (text: string, row: CorporationAffiliationType) => text
-    .replaceAll('~CORP', data.name)
-    .replaceAll('~TYPE', row.name)
+    .replaceAll('~CORP', escape_html(data.name))
+    .replaceAll('~TYPE', escape_html(row.name))
+
+const [pilots_get_before, pilots_get_after = ''] = t('corporations.affiliation.pilots_get').split('~TYPE')
 ---
 
 <div
@@ -67,8 +71,7 @@ const fill = (text: string, row: CorporationAffiliationType) => text
         <Flexblock gap="var(--space-3xs)">
             <h2>{t('corporations.affiliation.section')}</h2>
             <p>
-                {t('corporations.affiliation.pilots_get')}{' '}
-                <strong>{data.effective_affiliation ?? t('corporations.affiliation.none')}</strong>.
+                {pilots_get_before}<strong>{data.effective_affiliation ?? t('corporations.affiliation.none')}</strong>{pilots_get_after}
                 {' '}<small>{t('corporations.affiliation.lead')}</small>
             </p>
             {save_failed && <p class="[ corp-affiliations__error ]" role="alert">{t('corporations.affiliation.save_failed')}</p>}
@@ -116,11 +119,9 @@ const fill = (text: string, row: CorporationAffiliationType) => text
                 <EmptyState title={t('corporations.affiliation.history_none')} />
             ) : data.history.map((entry) => (
                 <SettingRow
-                    title={[
-                        entry.changed_by ?? t('corporations.affiliation.someone'),
-                        t(entry.action === 'added' ? 'corporations.affiliation.history_added' : 'corporations.affiliation.history_removed'),
-                        entry.affiliation_name,
-                    ].join(' ')}
+                    title={t(entry.action === 'added' ? 'corporations.affiliation.history_added' : 'corporations.affiliation.history_removed')
+                        .replace('~NAME', entry.changed_by ?? t('corporations.affiliation.someone'))
+                        .replace('~TYPE', entry.affiliation_name)}
                     description={format_date_time(lang, entry.changed_at)}
                 />
             ))}
