@@ -2,13 +2,13 @@
 
 from app.errors import ErrorResponse
 from authentication import AuthBearer
-from discord.client import DiscordError
 from tribes.endpoints.group_external_guild.common import load_group, payload
 from tribes.endpoints.group_external_guild.schemas import (
     ExternalGuildBindingIn,
     GroupExternalGuildResponse,
 )
-from tribes.helpers.external_guild_edit import ExternalGuildError, save_binding
+from tribes.endpoints.structure_errors import run
+from tribes.helpers.external_guild_edit import save_binding
 
 PATH = "/groups/{group_id}/external-guild"
 METHOD = "put"
@@ -39,16 +39,15 @@ def put_group_external_guild(
     role_id = _snowflake(payload_in.member_role_id)
     if not guild_id or not role_id:
         return 400, {"detail": "Pick a server and a role."}
-    try:
-        save_binding(
+    error, _ = run(
+        lambda: save_binding(
             group,
             guild_id=guild_id,
             member_role_id=role_id,
             alert_channel_id=_snowflake(payload_in.alert_channel_id),
             is_active=payload_in.is_active,
         )
-    except ExternalGuildError as exc:
-        return exc.status_code, {"detail": str(exc)}
-    except DiscordError:
-        return 502, {"detail": "Couldn't read the server's roles."}
+    )
+    if error:
+        return error
     return payload(request, group)

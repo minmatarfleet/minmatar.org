@@ -20492,6 +20492,11 @@ export interface components {
             live_seats: number;
             /** Member Role Id */
             member_role_id: string;
+            /**
+             * Stuck Seats
+             * @default 0
+             */
+            stuck_seats?: number;
         };
         /** FacilityDetailSchema */
         FacilityDetailSchema: {

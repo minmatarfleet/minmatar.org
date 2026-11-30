@@ -1,19 +1,27 @@
 """Shared by a group's external Discord server endpoints (#3001)."""
 
-from tribes.helpers import user_can_manage_group
 from tribes.helpers.external_guild_edit import available_guilds, live_seats
+from tribes.helpers.permissions import load_managed_group
 from tribes.helpers.structure import can_manage_structure
-from tribes.models import TribeExternalGuild, TribeGroup
+from tribes.models import (
+    TribeExternalGuild,
+    TribeExternalGuildSeat,
+    TribeGroup,
+)
 
 
 def load_group(request, group_id: int, *, edit: bool = False):
     """(group, None), or (None, (status, body)) for unknown or refused.
-    Chiefs may look; changing it is for the People Team."""
-    group = TribeGroup.objects.filter(pk=group_id).first()
-    if group is None:
-        return None, (404, {"detail": "Group not found."})
-    if not user_can_manage_group(request.user, group):
-        return None, (403, {"detail": "Only the group's chiefs can see this."})
+    Chiefs may look; changing it is for the People Team, who needn't lead
+    the group."""
+    group, refused = load_managed_group(
+        request.user,
+        group_id,
+        "Only the group's chiefs can see this.",
+        allow_structure=True,
+    )
+    if refused:
+        return None, refused
     if edit and not can_manage_structure(request.user):
         return None, (
             403,
@@ -48,6 +56,10 @@ def payload(request, group: TribeGroup) -> dict:
                 "alert_channel_name": channel.name if channel else None,
                 "is_active": binding.is_active,
                 "live_seats": live_seats(binding),
+                # Members the bot couldn't remove: the chiefs' task too.
+                "stuck_seats": binding.seats.filter(
+                    status=TribeExternalGuildSeat.STATUS_CLEANUP_FAILED
+                ).count(),
             }
             if binding
             else None

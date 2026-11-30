@@ -19876,6 +19876,11 @@
           "member_role_id": {
             "title": "Member Role Id",
             "type": "string"
+          },
+          "stuck_seats": {
+            "default": 0,
+            "title": "Stuck Seats",
+            "type": "integer"
           }
         },
         "required": [

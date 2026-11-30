@@ -31,8 +31,15 @@ logger = logging.getLogger(__name__)
 
 # Discord permission and error codes.
 KICK_MEMBERS = 1 << 1
+BAN_MEMBERS = 1 << 2
 ADMINISTRATOR = 1 << 3
+MANAGE_GUILD = 1 << 5
 MANAGE_ROLES = 1 << 28
+# A role carrying any of these is never handed out automatically: it would
+# make every holder a moderator of the server.
+MODERATION_PERMISSIONS = (
+    ADMINISTRATOR | MANAGE_GUILD | MANAGE_ROLES | BAN_MEMBERS | KICK_MEMBERS
+)
 MISSING_ACCESS = 50001
 MISSING_PERMISSIONS = 50013
 UNKNOWN_GUILD = 10004
@@ -288,6 +295,30 @@ def _catalog(guild: DiscordGuild, roles: list, member: dict):
         )
     rows.sort(key=lambda row: row["position"], reverse=True)
     return rows, can_manage
+
+
+def assignable_roles(guild: DiscordGuild, client) -> list[dict]:
+    """The roles the bot may give on this server, read live, stored nowhere:
+    below the bot's top role, not @everyone or managed, and granting no
+    moderation permission (MODERATION_PERMISSIONS). Raises what the read
+    raised. For callers whose server is one ``snapshot_guild_roles`` must
+    not touch (a tribe group's external server)."""
+    read = _read_roles(client)
+    if isinstance(read, BaseException):
+        raise read
+    if read is None:
+        raise requests.RequestException("Discord returned no roles")
+    member, roles = read
+    permissions = {
+        _role_id(role): _bits(role.get("permissions")) for role in roles
+    }
+    rows, _ = _catalog(guild, roles, member)
+    return [
+        {"id": int(row["id"]), "name": row["name"]}
+        for row in rows
+        if row["assignable"]
+        and not permissions.get(int(row["id"]), 0) & MODERATION_PERMISSIONS
+    ]
 
 
 def snapshot_guild_roles(guild: DiscordGuild, client=None) -> bool:

@@ -20,6 +20,7 @@ describe('tribe group settings sections', () => {
         expect(parse_settings_section('publishing')).toBe('publishing')
         expect(parse_settings_section('requirements')).toBe('requirements')
         expect(parse_settings_section('ranks')).toBe('ranks')
+        expect(parse_settings_section('external_guild')).toBe('external_guild')
         expect(parse_settings_section('about')).toBeNull()
         expect(parse_settings_section(null)).toBeNull()
     })

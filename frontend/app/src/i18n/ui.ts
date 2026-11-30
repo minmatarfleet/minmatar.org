@@ -4245,6 +4245,7 @@ export const ui = {
         'tribes.external_guild_edit.on': 'On',
         'tribes.external_guild_edit.off': 'Off',
         'tribes.external_guild_edit.seats': '~COUNT seats',
+        'tribes.external_guild_edit.stuck': '~COUNT the bot couldn\'t remove (in the chiefs\' tasks)',
         'tribes.external_guild_edit.save': 'Save',
         'tribes.external_guild_edit.saved': 'Server settings saved.',
         'tribes.external_guild_edit.no_servers': 'The bot is in no other server this group could use. Add the bot to the server first.',

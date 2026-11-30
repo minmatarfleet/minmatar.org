@@ -20,6 +20,8 @@ class ExternalGuildBindingOut(BaseModel):
     is_active: bool
     # Seats joining, present, being removed or failing removal.
     live_seats: int
+    # Members the bot couldn't remove (cleanup_failed).
+    stuck_seats: int = 0
 
 
 class GroupExternalGuildResponse(BaseModel):

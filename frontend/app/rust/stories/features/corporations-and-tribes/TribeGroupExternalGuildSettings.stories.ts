@@ -5,7 +5,7 @@ import {
     tribe_group_external_guild_options,
 } from '../../../fixtures/features/corporations-and-tribes'
 
-const PARTIAL = '/partials/tribe_group_external_guild_component/?tribe_id=3&group_id=7'
+const PARTIAL = '/partials/tribe_group_settings_component/?section=external_guild&tribe_id=3&group_id=7'
 
 export default {
     title: 'Features/Corporations and tribes/TribeGroupExternalGuildSettings',
@@ -32,7 +32,7 @@ export const Chief = {
         const canvas = within(canvasElement)
         await expect(canvas.getByText('Fishermen')).toBeVisible()
         await expect(canvas.getByText('#info-fl33t')).toBeVisible()
-        await expect(canvas.getByText('On · 12 seats')).toBeVisible()
+        await expect(canvas.getByText("On · 12 seats · 1 the bot couldn't remove (in the chiefs' tasks)")).toBeVisible()
         await expect(canvas.queryByRole('button', { name: 'Save' })).toBeNull()
     },
 }

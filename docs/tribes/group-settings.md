@@ -47,12 +47,12 @@ On the website each rank row is its own htmx form, the `ranks` section of `tribe
 
 A group can have a second Discord server (`TribeExternalGuild`, e.g. Pulse / Fishermen): its active members can join it from the site and get its member role there, and the bot removes the seats of members who leave the group (`tribes/helpers/external_guild.py`).
 
-The binding can hand out a role on another server, so **the People Team** (`tribes.structure.manage`) sets it; chiefs see it read-only (server, alerts channel, on or off, live seats). Seats (`TribeExternalGuildSeat`) are sync state and stay admin-only.
+The binding can hand out a role on another server, so **the People Team** (`tribes.structure.manage`) sets it, without having to lead the group (`load_managed_group(..., allow_structure=True)`); chiefs see it read-only (server, alerts channel, on or off, live seats, and seats the bot couldn't remove, which are also the chiefs' task). Seats (`TribeExternalGuildSeat`) are sync state and stay admin-only.
 
-- The server is one the bot is in (`DiscordGuild.is_active`), not the alliance's own, and not bound to another group.
-- The member role is one of that server's roles, read live from Discord (not `@everyone`, not a role another integration manages).
+- The server is one the bot is in (`DiscordGuild.is_active`), not the alliance's own, not bound to another group, and not a corporation's or tribe's own server (binding one would stop its role sync, `discord.guild_roles._protected`).
+- The member role is one the bot may give, read live from Discord (`discord.guild_roles.assignable_roles`): below the bot's top role, not `@everyone` or managed, and granting no moderation right (Administrator, Manage Server, Manage Roles, Ban or Kick Members).
 - The alerts channel, optional, is one of that server's text channels; without one the bot DMs the chief.
-- A binding is switched off, never deleted. Moving it to another server is refused while members still have seats on the current one: switch it off and wait for them to clear.
+- A binding is switched off, never deleted. A switched-off binding **drains**: the reconcile removes its seats. Moving it to another server, or giving it another member role, is refused while members still have seats (the bot only adds the member role, so a new role would leave the old one on everyone): switch it off and wait for the seats to clear. The bound server can always be switched off, even if the bot has left it.
 
 | Method | Path | Does |
 | --- | --- | --- |
@@ -60,7 +60,9 @@ The binding can hand out a role on another server, so **the People Team** (`trib
 | GET | `/api/tribes/groups/{id}/external-guild/options?guild_id=` | a server's roles and text channels (People Team) |
 | PUT | `/api/tribes/groups/{id}/external-guild` | `{guild_id, member_role_id, alert_channel_id?, is_active}` (People Team) |
 
-Snowflakes travel as strings. Code: `tribes/helpers/external_guild_edit.py`, `tribes/endpoints/group_external_guild/`.
+Snowflakes travel as strings. Code: `tribes/helpers/external_guild_edit.py`, `tribes/endpoints/group_external_guild/`. On the website it is the `external_guild` section of `tribe_group_settings_component` (`helpers/fetching/tribe_group_external_guild_section.ts`).
+
+The Fishermen binding is still seeded by `seed_fishermen_external_guild` (`FISHERMEN_*` in `external_guild.py`): it creates the binding only when the group has none and never changes one, so site edits stand. It can be removed once production's binding is confirmed.
 
 ## Shared by every Chiefs-tab section
 

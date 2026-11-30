@@ -393,6 +393,7 @@ export const tribe_group_external_guild: TribeGroupExternalGuild = {
         alert_channel_name: 'info-fl33t',
         is_active: true,
         live_seats: 12,
+        stuck_seats: 1,
     },
     guilds: [],
     can_edit: false,

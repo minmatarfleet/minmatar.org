@@ -7,6 +7,7 @@ import { HTTP_400_Bad_Request, HTTP_403_Forbidden, is_htmx_request } from '@help
 import { query_string } from '@helpers/string'
 import { requirements_section, type RequirementsSection } from '@helpers/fetching/tribe_group_requirements_section'
 import { ranks_section, type RanksSection } from '@helpers/fetching/tribe_group_ranks_section'
+import { external_guild_section, type ExternalGuildSection } from '@helpers/fetching/tribe_group_external_guild_section'
 import type { Tribe, TribeGroupPublishing } from '@dtypes/api.minmatar.org'
 import type { DiscordChannelUI } from '@dtypes/layout_components'
 import {
@@ -26,7 +27,7 @@ import {
 
 // no-error-refetch: a section save; a failed save or load shows in the form it swaps back.
 // One section of the group page's Chiefs tab (Discord, Publishing or
-// Requirements, Ranks). POST saves that section only, then renders it again with a
+// Requirements, Ranks, External guild). POST saves that section only, then renders it again with a
 // saved / error line. Requirements and Ranks: helpers/fetching/tribe_group_*_section.ts.
 const { auth_token } = get_request_user(Astro)
 if (!auth_token) return HTTP_403_Forbidden()
@@ -46,6 +47,7 @@ let saved: TribeGroupPublishing | null = null
 
 let requirements: RequirementsSection | null = null
 let ranks: RanksSection | null = null
+let external: ExternalGuildSection | null = null
 const SECTION_URL = translatePath(`/partials/tribe_group_settings_component/?${query_string({
     section: section,
     tribe_id: String(tribe_id),
@@ -57,6 +59,9 @@ if (section === 'requirements') {
 } else if (section === 'ranks') {
     ranks = await ranks_section(auth_token, group_id, Astro.request, params, t)
     if (ranks.bad_request) return HTTP_400_Bad_Request()
+} else if (section === 'external_guild') {
+    external = await external_guild_section(auth_token, group_id, Astro.request, params, t)
+    if (external.bad_request) return HTTP_400_Bad_Request()
 } else if (Astro.request.method === 'POST') {
     const form = await Astro.request.formData()
     try {
@@ -74,7 +79,7 @@ let group_name = ''
 let channels: DiscordChannelUI[] | null = null
 let roster: { character_id: number, character_name: string }[] = []
 
-if (section !== 'requirements' && section !== 'ranks') try {
+if (section !== 'requirements' && section !== 'ranks' && section !== 'external_guild') try {
     const [group, loaded_tribe, loaded_settings] = await Promise.all([
         get_tribe_group(tribe_id, group_id, auth_token),
         get_tribe(tribe_id),
@@ -102,11 +107,20 @@ if (section !== 'requirements' && section !== 'ranks') try {
 import TribeGroupDiscordSettings from '@components/blocks/TribeGroupDiscordSettings.astro'
 import TribeGroupRequirementsEditor from '@components/blocks/TribeGroupRequirementsEditor.astro'
 import TribeGroupRanksEditor from '@components/blocks/TribeGroupRanksEditor.astro'
+import TribeGroupExternalGuildSettings from '@components/blocks/TribeGroupExternalGuildSettings.astro'
+import TribeGroupExternalGuildPickers from '@components/blocks/TribeGroupExternalGuildPickers.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import TribeGroupPublishingSettings from '@components/blocks/TribeGroupPublishingSettings.astro'
 ---
 
-{ranks ? (
+{external ? (
+    external.pickers_only ?
+        <TribeGroupExternalGuildPickers options={external.options} />
+    : external.error || !external.data ?
+        <ErrorRefetch args={{ partial: SECTION_URL, error: external.error, delay: 0 }} />
+        :
+        <TribeGroupExternalGuildSettings data={external.data} options={external.options} partial_url={SECTION_URL} status={external.status} />
+) : ranks ? (
     ranks.error || !ranks.data ?
         <ErrorRefetch args={{ partial: SECTION_URL, error: ranks.error, delay: 0 }} />
         :

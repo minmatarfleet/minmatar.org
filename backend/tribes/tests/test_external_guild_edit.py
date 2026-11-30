@@ -11,8 +11,11 @@ from groups.helpers.feature_access import clear_feature_cache
 from groups.management.commands.sync_pilot_features import (
     Command as SyncFeatures,
 )
+from eveonline.models import EveCorporation
+from tribes.helpers.external_guild import reconcile_external_guilds
 from tribes.models import (
     Tribe,
+    TribeGroupChief,
     TribeExternalGuild,
     TribeExternalGuildSeat,
     TribeGroup,
@@ -23,10 +26,26 @@ from tribes.tests.test_chief_volunteers import (  # noqa: F401  # pylint: disabl
     setUpModule,
 )
 
+KICK_MEMBERS = str(1 << 1)
+MANAGE_ROLES = str(1 << 28)
 ROLES = [
-    {"id": "9500001", "name": "@everyone"},
-    {"id": "601", "name": "Minmatar Fleet Alliance"},
-    {"id": "602", "name": "Bot role", "managed": True},
+    {"id": "9500001", "name": "@everyone", "position": 0},
+    {"id": "601", "name": "Minmatar Fleet Alliance", "position": 2},
+    {"id": "602", "name": "Bot role", "managed": True, "position": 4},
+    {
+        "id": "603",
+        "name": "Moderators",
+        "position": 3,
+        "permissions": KICK_MEMBERS,
+    },
+    {"id": "604", "name": "Above the bot", "position": 11},
+    {
+        "id": "700",
+        "name": "MF Bot",
+        "managed": True,
+        "position": 10,
+        "permissions": MANAGE_ROLES,
+    },
 ]
 
 
@@ -73,7 +92,10 @@ class ExternalGuildEditTestCase(TestCase):
         )
         client = patch("tribes.helpers.external_guild_edit.DiscordClient")
         self.discord = client.start()
-        self.discord.for_guild.return_value.get_roles.return_value = ROLES
+        guild_client = self.discord.for_guild.return_value
+        guild_client.get_roles.return_value = ROLES
+        guild_client.get_current_user.return_value = {"id": "1"}
+        guild_client.get_user.return_value = {"roles": ["700"]}
         self.addCleanup(client.stop)
         self.url = f"/api/tribes/groups/{self.group.pk}/external-guild"
 
@@ -87,9 +109,7 @@ class ExternalGuildEditTestCase(TestCase):
         )
 
     def test_people_team_binds_the_group(self):
-        # The People Team pilot also needs to reach the group.
-        self.tribe.chief = self.people
-        self.tribe.save()
+        # The People Team pilot doesn't lead the group or the tribe.
         response = self._put(self.people, alert_channel_id="801")
         self.assertEqual(response.status_code, 200, response.content)
         binding = response.json()["binding"]
@@ -110,8 +130,6 @@ class ExternalGuildEditTestCase(TestCase):
     def test_options_list_roles_without_everyone_or_managed_and_text_channels(
         self,
     ):
-        self.tribe.chief = self.people
-        self.tribe.save()
         body = self.client.get(
             f"{self.url}/options?guild_id=9500001", **_auth(self.people)
         ).json()
@@ -138,8 +156,6 @@ class ExternalGuildEditTestCase(TestCase):
         )
 
     def test_bad_choices_are_refused(self):
-        self.tribe.chief = self.people
-        self.tribe.save()
         bound = TribeGroup.objects.create(
             tribe=self.tribe,
             name="Others",
@@ -149,6 +165,19 @@ class ExternalGuildEditTestCase(TestCase):
         TribeExternalGuild.objects.create(
             tribe_group=bound, guild=self.other_guild, member_role_id=1
         )
+        corp_guild = DiscordGuild.objects.create(guild_id=9800001, name="Corp")
+        EveCorporation.objects.create(
+            corporation_id=98700001, name="Corp", discord_guild=corp_guild
+        )
+        tribe_guild = DiscordGuild.objects.create(
+            guild_id=9800002, name="Tribe"
+        )
+        Tribe.objects.create(
+            name="Other tribe",
+            slug="other-tribe-ext",
+            group=Group.objects.create(name="Other tribe"),
+            discord_guild=tribe_guild,
+        )
         cases = {
             "the alliance's own server": {
                 "guild_id": str(self.primary.guild_id)
@@ -156,6 +185,10 @@ class ExternalGuildEditTestCase(TestCase):
             "bound to another group": {"guild_id": "9700001"},
             "a role not on the server": {"member_role_id": "999"},
             "a managed role": {"member_role_id": "602"},
+            "a role with moderation rights": {"member_role_id": "603"},
+            "a role above the bot's": {"member_role_id": "604"},
+            "a corporation's own server": {"guild_id": "9800001"},
+            "a tribe's own server": {"guild_id": "9800002"},
             "a channel not on the server": {"alert_channel_id": "999"},
         }
         for name, body in cases.items():
@@ -167,8 +200,6 @@ class ExternalGuildEditTestCase(TestCase):
         )
 
     def test_a_binding_with_live_seats_is_not_moved(self):
-        self.tribe.chief = self.people
-        self.tribe.save()
         binding = TribeExternalGuild.objects.create(
             tribe_group=self.group, guild=self.other_guild, member_role_id=1
         )
@@ -181,12 +212,88 @@ class ExternalGuildEditTestCase(TestCase):
         response = self._put(self.people)
         self.assertEqual(response.status_code, 400)
         self.assertIn("switch the binding off", response.json()["detail"])
-        # Switching it off on the same server is fine.
+        # Nor given another role while seated members hold this one.
+        response = self._put(
+            self.people, guild_id="9700001", member_role_id="601"
+        )
+        self.assertEqual(response.status_code, 400)
+        # Switching it off on the same server, same role, is fine, even when
+        # the bot can no longer read the server's roles.
+        self.discord.for_guild.return_value.get_roles.side_effect = (
+            RuntimeError("bot left")
+        )
         response = self._put(
             self.people,
             guild_id="9700001",
-            member_role_id="601",
+            member_role_id="1",
             is_active=False,
         )
         self.assertEqual(response.status_code, 200, response.content)
         self.assertFalse(response.json()["binding"]["is_active"])
+
+    def test_refused_callers(self):
+        other = TribeGroup.objects.create(
+            tribe=self.tribe,
+            name="Others",
+            code="pulse-ext.others",
+            group=Group.objects.create(name="Others"),
+        )
+        other_chief = _pilot("otherchief", 97004, "Other Chief")
+        TribeGroupChief.objects.create(
+            tribe_group=other, region="EU", user=other_chief
+        )
+        options = f"{self.url}/options?guild_id=9500001"
+        for name, user, method, url, status in (
+            ("pilot PUT", self.pilot, "put", self.url, 403),
+            ("pilot options", self.pilot, "get", options, 403),
+            ("chief options", self.chief, "get", options, 403),
+            ("chief of another group", other_chief, "get", self.url, 403),
+        ):
+            with self.subTest(name):
+                if method == "put":
+                    response = self._put(user)
+                else:
+                    response = self.client.get(url, **_auth(user))
+                self.assertEqual(response.status_code, status)
+        self.assertFalse(TribeExternalGuild.objects.exists())
+
+    def test_unknown_group_and_bad_ids(self):
+        unknown = "/api/tribes/groups/999999/external-guild"
+        self.assertEqual(
+            self.client.get(unknown, **_auth(self.people)).status_code, 404
+        )
+        response = self.client.get(
+            f"{self.url}/options?guild_id=abc", **_auth(self.people)
+        )
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(
+            self._put(self.people, guild_id="abc").status_code, 400
+        )
+
+    @patch("tribes.helpers.external_guild.client_for_binding")
+    def test_a_switched_off_binding_drains_then_moves(
+        self, client_for_binding
+    ):
+        binding = TribeExternalGuild.objects.create(
+            tribe_group=self.group,
+            guild=self.other_guild,
+            member_role_id=1,
+            is_active=False,
+        )
+        seat = TribeExternalGuildSeat.objects.create(
+            binding=binding,
+            user=self.pilot,
+            discord_user_id=123,
+            status=TribeExternalGuildSeat.STATUS_PRESENT,
+        )
+        self.assertEqual(self._put(self.people).status_code, 400)
+        stats = reconcile_external_guilds()
+        self.assertEqual(stats["draining"], 1)
+        client_for_binding.return_value.kick_guild_member.assert_called_once_with(
+            123
+        )
+        seat.refresh_from_db()
+        self.assertEqual(seat.status, TribeExternalGuildSeat.STATUS_REMOVED)
+        response = self._put(self.people)
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(response.json()["binding"]["guild_name"], "Fishermen")

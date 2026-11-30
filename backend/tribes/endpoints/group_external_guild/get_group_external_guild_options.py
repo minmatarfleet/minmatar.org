@@ -2,8 +2,8 @@
 
 from app.errors import ErrorResponse
 from authentication import AuthBearer
-from discord.client import DiscordError
 from tribes.endpoints.group_external_guild.common import load_group
+from tribes.endpoints.structure_errors import run
 from tribes.endpoints.group_external_guild.schemas import GuildOptionsResponse
 from tribes.helpers.external_guild_edit import (
     available_guilds,
@@ -36,10 +36,9 @@ def get_group_external_guild_options(request, group_id: int, guild_id: str):
     )
     if guild is None:
         return 404, {"detail": "Server not found."}
-    try:
-        roles = guild_roles(guild)
-    except DiscordError:
-        return 502, {"detail": f"Couldn't read the roles of {guild.name}."}
+    error, roles = run(lambda: guild_roles(guild))
+    if error:
+        return error
     return {
         "roles": [{"id": str(r["id"]), "name": r["name"]} for r in roles],
         "channels": [

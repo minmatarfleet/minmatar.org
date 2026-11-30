@@ -57,6 +57,17 @@ def expected_external_guild_nickname(eve_name: str) -> str:
     return format_discord_nickname(EXTERNAL_GUILD_NICK_PREFIX, name)
 
 
+# Seats that still hold (or may hold) a place on the server: a binding with
+# any can't move to another server or role. cleanup_failed seats are also
+# the chiefs' task (taskboard rule external_guild_cleanup).
+LIVE_SEATS = (
+    TribeExternalGuildSeat.STATUS_PENDING_JOIN,
+    TribeExternalGuildSeat.STATUS_PRESENT,
+    TribeExternalGuildSeat.STATUS_PENDING_REMOVE,
+    TribeExternalGuildSeat.STATUS_CLEANUP_FAILED,
+)
+
+
 def client_for_binding(binding: TribeExternalGuild) -> DiscordClient:
     return DiscordClient.for_guild(binding.guild.guild_id)
 
@@ -197,10 +208,9 @@ def _http_error_summary(exc: Exception) -> str:
     except ValueError:
         body = None
     if isinstance(body, dict) and (body.get("message") or body.get("code")):
-        return (
-            f"{response.status_code} {body.get('message', '')} "
-            f"(code {body.get('code')})"
-        ).strip()
+        message = body.get("message", "")
+        code = body.get("code")
+        return f"{response.status_code} {message} (code {code})".strip()
     return str(exc)
 
 
@@ -636,6 +646,27 @@ def reconcile_external_guilds() -> dict:
                 binding.pk,
                 exc,
             )
+    # A switched-off binding drains: nobody is entitled, so its seats are
+    # removed (and it can then move to another server or role).
+    draining = (
+        TribeExternalGuild.objects.filter(is_active=False)
+        .filter(seats__status__in=LIVE_SEATS)
+        .distinct()
+        .select_related("guild", "tribe_group")
+    )
+    for binding in draining:
+        stats["draining"] = stats.get("draining", 0) + 1
+        try:
+            result = _reconcile_seats(binding, set())
+            for key, value in result.items():
+                stats[key] = stats.get(key, 0) + value
+        except Exception as exc:  # pylint: disable=broad-except
+            stats["errors"] += 1
+            logger.exception(
+                "External guild drain failed for binding %s: %s",
+                binding.pk,
+                exc,
+            )
     return stats
 
 
@@ -734,11 +765,13 @@ def _reconcile_binding(binding: TribeExternalGuild) -> dict:
 
 def _alert_cleanup_failed(seat: TribeExternalGuildSeat) -> None:
     binding = seat.binding
+    nickname = seat.discord_nickname or "—"
+    eve_name = seat.eve_name or "—"
     message = (
         f"**External Discord cleanup failed** for **{binding.tribe_group}**\n"
         f"- Discord: `{seat.discord_username}` (`{seat.discord_user_id}`)\n"
-        f"- Nickname: `{seat.discord_nickname or '—'}`\n"
-        f"- EVE: `{seat.eve_name or '—'}`\n"
+        f"- Nickname: `{nickname}`\n"
+        f"- EVE: `{eve_name}`\n"
         f"- Error: `{seat.last_error[:500]}`"
     )
     client = DiscordClient()

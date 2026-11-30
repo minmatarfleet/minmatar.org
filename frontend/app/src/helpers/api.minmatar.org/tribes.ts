@@ -71,8 +71,7 @@ export async function save_group_external_guild(
     })
     if (response.ok)
         return { data: await response.json() as TribeGroupExternalGuild, error: null }
-    const detail = await response.json().catch(() => ({}))
-    return { data: null, error: String(detail?.detail ?? response.status) }
+    return { data: null, error: await response_error_message(response) }
 }
 
 /** A group's ranks, their Discord roles and holders (chiefs, #3001); null when refused. */

@@ -4,7 +4,7 @@
  * group's active members can join that server and get its member role; the
  * bot removes the seats of members who leave. Chiefs see the binding; the
  * People Team (`can_edit`) binds the group or changes it. Picking a server
- * reloads its roles and channels (`view=options` of the partial).
+ * reloads its roles and channels (`view=options` of `tribe_group_settings_component?section=external_guild`).
  */
 import { i18n } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
@@ -29,6 +29,11 @@ interface Props {
     status?:            { kind: 'success' | 'error', message: string } | null;
     [propName: string]: any;
 }
+
+const seat_line = (b: { live_seats: number, stuck_seats: number }) => [
+    t('tribes.external_guild_edit.seats').replace('~COUNT', String(b.live_seats)),
+    b.stuck_seats ? t('tribes.external_guild_edit.stuck').replace('~COUNT', String(b.stuck_seats)) : '',
+].filter(Boolean).join(' · ')
 
 const {
     data,
@@ -63,7 +68,7 @@ const guild_choices = [
         </Flexblock>
 
         {status && (
-            <p class:list={['[ tribe-external-guild__status ]', `tribe-external-guild__status--${status.kind}`]} role={status.kind === 'error' ? 'alert' : 'status'}>
+            <p class:list={['[ tribe-settings-section__status ]', { 'is-error': status.kind === 'error' }]} role={status.kind === 'error' ? 'alert' : 'status'}>
                 {status.message}
             </p>
         )}
@@ -79,7 +84,7 @@ const guild_choices = [
                         />
                         <SettingRow
                             title={t('tribes.external_guild_edit.state')}
-                            description={`${t(binding.is_active ? 'tribes.external_guild_edit.on' : 'tribes.external_guild_edit.off')} · ${t('tribes.external_guild_edit.seats').replace('~COUNT', String(binding.live_seats))}`}
+                            description={`${t(binding.is_active ? 'tribes.external_guild_edit.on' : 'tribes.external_guild_edit.off')} · ${seat_line(binding)}`}
                         />
                     </>
                 ) : (
@@ -121,7 +126,7 @@ const guild_choices = [
                                 channel_id={binding?.alert_channel_id ?? null}
                             />
                         </div>
-                        <SettingRow title={t('tribes.external_guild_edit.state')} description={binding ? t('tribes.external_guild_edit.seats').replace('~COUNT', String(binding.live_seats)) : undefined}>
+                        <SettingRow title={t('tribes.external_guild_edit.state')} description={binding ? seat_line(binding) : undefined}>
                             <RadioCheckInput type="checkbox" name="is_active" value="1" checked={binding ? binding.is_active : true} label={t('tribes.external_guild_edit.on')} />
                         </SettingRow>
                     </SettingsGroup>
@@ -135,11 +140,4 @@ const guild_choices = [
 </div>
 
 <style lang="scss">
-    .tribe-external-guild__status--success {
-        color: var(--green);
-    }
-
-    .tribe-external-guild__status--error {
-        color: var(--fleet-red);
-    }
 </style>

@@ -640,9 +640,9 @@ import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
                                 <SectionTabPanel id="chiefs" id_prefix="tribe-group" is_default={default_tribe_tab === 'chiefs'}>
                                     <Flexblock gap="var(--space-l)">
                                         <TribeGroupChiefSettings group={tribe_group} />
-                                        {tribe_group.can_manage &&
+                                        {(tribe_group.can_manage || can_manage_structure) &&
                                             <LazyPartial
-                                                url={translatePath(`/partials/tribe_group_external_guild_component/?tribe_id=${tribe_id}&group_id=${group_id}`)}
+                                                url={translatePath(`/partials/tribe_group_settings_component/?section=external_guild&tribe_id=${tribe_id}&group_id=${group_id}`)}
                                                 trigger="reveal"
                                             >
                                                 <small>{t('loading')}</small>
