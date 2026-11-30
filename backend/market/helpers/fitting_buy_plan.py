@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Iterable
 
 from eveuniverse.models import EveType
@@ -11,7 +11,7 @@ from eveuniverse.models import EveType
 from industry.helpers.plan_stock import parse_stock_paste
 from market.helpers.contract_match import eft_type_quantities_bulk
 from market.helpers.fitting_buy_allocations import (
-    allocated_variant_qtys,
+    allocation_split,
     cached_jita_item_fields,
     prune_invalid_allocations,
 )
@@ -39,6 +39,9 @@ class ShoppingPlan:
     unresolved_stock_names: list[str]
     line_boms: list[LineBom]
     type_names: dict[int, str]
+    # On-hand stock the BOM did not use (e.g. a variant of a short module).
+    # Shopping allocations draw on it before buying the variant in Jita.
+    spare_stock: dict[int, int] = field(default_factory=dict)
 
 
 def apply_type_swaps(
@@ -162,15 +165,19 @@ def build_shopping_plan(order: FittingBuyOrder) -> ShoppingPlan:
         unresolved_stock_names=list(stock_result.unresolved_names),
         line_boms=line_boms,
         type_names=type_names,
+        spare_stock={
+            tid: qty for tid, qty in stock_remaining.items() if qty > 0
+        },
     )
 
 
 def sync_order_items(order: FittingBuyOrder) -> ShoppingPlan:
     plan = build_shopping_plan(order)
     prune_invalid_allocations(order, plan)
-    variant_buy = allocated_variant_qtys(order, plan)
+    split = allocation_split(order, plan)
     bom_ids = set(plan.needed.keys())
-    keep_ids = bom_ids | set(variant_buy)
+    variant_ids = (set(split.buy) | set(split.variant_stock)) - bom_ids
+    keep_ids = bom_ids | variant_ids
     existing = {row.eve_type_id: row for row in order.items.all()}
     bom_row_dropped = any(
         type_id not in keep_ids and row.needed_qty > 0
@@ -210,7 +217,9 @@ def sync_order_items(order: FittingBuyOrder) -> ShoppingPlan:
             to_update.append(row)
             bom_changed = True
 
-    for type_id, buy_qty in variant_buy.items():
+    for type_id in sorted(variant_ids):
+        buy_qty = split.buy.get(type_id, 0)
+        stock_qty = split.variant_stock.get(type_id, 0)
         jita = cached_jita_item_fields(order, type_id, items_by_id=existing)
         row = existing.get(type_id)
         if row is None:
@@ -219,15 +228,19 @@ def sync_order_items(order: FittingBuyOrder) -> ShoppingPlan:
                     order=order,
                     eve_type_id=type_id,
                     needed_qty=0,
-                    stock_qty=0,
+                    stock_qty=stock_qty,
                     buy_qty=buy_qty,
                     **jita,
                 )
             )
             continue
-        if row.needed_qty != 0 or row.stock_qty != 0 or row.buy_qty != buy_qty:
+        if (
+            row.needed_qty != 0
+            or row.stock_qty != stock_qty
+            or row.buy_qty != buy_qty
+        ):
             row.needed_qty = 0
-            row.stock_qty = 0
+            row.stock_qty = stock_qty
             row.buy_qty = buy_qty
             if row.jita_sell_volume is None:
                 row.jita_sell_volume = jita["jita_sell_volume"]

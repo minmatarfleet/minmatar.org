@@ -1127,6 +1127,80 @@ class FittingBuyAllocationTestCase(TestCase):
             self.order.items.filter(eve_type_id=self.faction.id).exists()
         )
 
+    def test_split_uses_spare_on_hand_variant_before_jita(self):
+        # 6 faction on hand (not in the fit), 5 in Jita: up to 11 usable.
+        self.order.stock_paste = f"{self.faction.name}\t6"
+        self.order.save(update_fields=["stock_paste"])
+        sync_order_items(self.order)
+        detail = serialize_order_detail(self.order, self.owner)
+        short_item = next(
+            item
+            for item in detail["items"]
+            if item["type_id"] == self.preferred.id
+        )
+        alt_stock = {
+            alt["type_id"]: alt["stock_qty"]
+            for alt in short_item["alternates"]
+        }
+        self.assertEqual(alt_stock[self.faction.id], 6)
+        self.assertEqual(alt_stock[self.compact.id], 0)
+
+        set_allocations(
+            self.order,
+            preferred_type_id=self.preferred.id,
+            entries=[
+                {"type_id": self.preferred.id, "qty": 7},
+                {"type_id": self.compact.id, "qty": 2},
+                {"type_id": self.faction.id, "qty": 11},
+            ],
+        )
+        plan = build_shopping_plan(self.order)
+        buy = effective_buy_map(self.order, plan)
+        self.assertEqual(buy.get(self.preferred.id), 7)
+        self.assertEqual(buy.get(self.compact.id), 2)
+        self.assertEqual(buy.get(self.faction.id), 5)
+        faction_row = self.order.items.get(eve_type_id=self.faction.id)
+        self.assertEqual(faction_row.stock_qty, 6)
+        self.assertEqual(faction_row.buy_qty, 5)
+
+        detail = serialize_order_detail(self.order, self.owner)
+        self.assertIn(f"{self.faction.name} 5", detail["multibuy"])
+        self.assertFalse(detail["multibuy_blocked"])
+        faction_item = next(
+            item
+            for item in detail["items"]
+            if item["type_id"] == self.faction.id
+        )
+        self.assertEqual(faction_item["needed_qty"], 11)
+        self.assertEqual(faction_item["stock_qty"], 6)
+        self.assertEqual(faction_item["buy_qty"], 5)
+        self.assertFalse(faction_item["is_short"])
+
+    def test_split_fully_from_spare_stock_buys_nothing(self):
+        self.order.stock_paste = f"{self.faction.name}\t20"
+        self.order.save(update_fields=["stock_paste"])
+        sync_order_items(self.order)
+        set_allocations(
+            self.order,
+            preferred_type_id=self.preferred.id,
+            entries=[
+                {"type_id": self.preferred.id, "qty": 7},
+                {"type_id": self.faction.id, "qty": 13},
+            ],
+        )
+        plan = build_shopping_plan(self.order)
+        buy = effective_buy_map(self.order, plan)
+        self.assertNotIn(self.faction.id, buy)
+        detail = serialize_order_detail(self.order, self.owner)
+        self.assertNotIn(self.faction.name, detail["multibuy"])
+        faction_item = next(
+            item
+            for item in detail["items"]
+            if item["type_id"] == self.faction.id
+        )
+        self.assertEqual(faction_item["stock_qty"], 13)
+        self.assertEqual(faction_item["buy_qty"], 0)
+
     def test_variant_items_keep_landed_prices_across_sync(self):
         set_allocations(
             self.order,

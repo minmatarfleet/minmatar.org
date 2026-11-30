@@ -20281,6 +20281,11 @@
             ],
             "title": "Pg"
           },
+          "stock_qty": {
+            "default": 0,
+            "title": "Stock Qty",
+            "type": "integer"
+          },
           "type_id": {
             "title": "Type Id",
             "type": "integer"
