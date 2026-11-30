@@ -57,8 +57,6 @@ services:
         environment:
             # edge appends its own hop to X-Forwarded-For (app/client_ip.py).
             - EDGE_PROXY_HOPS=1
-        volumes:
-            - /var/run/docker.sock:/var/run/docker.sock
         healthcheck:
             test: ["CMD", "python3", "healthcheck.py"]
             interval: 5s
