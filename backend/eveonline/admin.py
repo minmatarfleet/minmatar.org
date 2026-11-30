@@ -233,7 +233,7 @@ class EveCharacterDiscordFilter(admin.SimpleListFilter):
 RESYNC_LIMIT = 200
 
 
-@admin.action(description="Re-sync from ESI")
+@admin.action(description="Re-sync from ESI", permissions=["change"])
 def resync_characters_action(modeladmin, request, queryset):
     """Queue each character's public data and ESI sections (#3014): the fix
     for a wrong mirrored row, instead of editing it."""

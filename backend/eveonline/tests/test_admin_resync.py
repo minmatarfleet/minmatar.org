@@ -4,7 +4,7 @@
 from unittest.mock import patch
 
 from django.contrib import admin
-from django.contrib.auth.models import User
+from django.contrib.auth.models import Permission, User
 from django.contrib.messages.storage.fallback import FallbackStorage
 from django.test import RequestFactory
 
@@ -78,4 +78,20 @@ class ResyncCharactersActionTest(TestCase):
         self.assertEqual(
             _message(request),
             "Queued an ESI re-sync for 3 character(s) (the first 3).",
+        )
+
+    def test_hidden_from_view_only_staff(self):
+        viewer = User.objects.create_user("viewer", is_staff=True)
+        viewer.user_permissions.add(
+            Permission.objects.get(codename="view_evecharacter")
+        )
+        request = RequestFactory().get("/admin/eveonline/evecharacter/")
+        request.user = viewer
+        model_admin = admin.site.get_model_admin(EveCharacter)
+        self.assertNotIn(
+            "resync_characters_action", model_admin.get_actions(request)
+        )
+        request.user = User(username="root", is_superuser=True, is_staff=True)
+        self.assertIn(
+            "resync_characters_action", model_admin.get_actions(request)
         )
