@@ -6107,7 +6107,7 @@ export const ui = {
         'freight.calculator.skipped_many': '~COUNT stations left out: they kick freighters out on undock.',
         'freight.calculator.no_open_stations': 'Every station here kicks freighters out on undock.',
         'freight.calculator.not_served': 'We don’t deliver there',
-        'freight.calculator.not_served_hint': 'Pick a system from the list, or ask the Freighters tribe to add it.',
+        'freight.calculator.not_served_hint': 'Ask the Freighters tribe to add it.',
 
         'freight.calculator.volume': 'Volume (m³)',
         'freight.calculator.collateral': 'Collateral (ISK)',
