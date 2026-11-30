@@ -56,6 +56,7 @@ Delivery status becomes `read` and `read_at` is set. Message ids are stored on `
 | `tribes.membership_requested` | Every timezone chief of the tribe group, when a pilot applies (Review button to the group's members page) | Discord (on), Web (off) |
 | `tribes.invited` | A pilot a chief invites to a tribe group (Open invite / Decline buttons) | Discord (on), Web (on) |
 | `tribes.invite_answered` | The inviter, when the pilot joins or declines | Discord (on), Web (off) |
+| `tribes.external_guild_cleanup_failed` | The group's chiefs, once, when the bot can't kick a pilot who left the group from its own Discord server (only when the binding has no alert channel, or posting there fails). The chiefs' `external_guild_cleanup` task stays open until the pilot is removed | Discord (on), Web (off) |
 
 ## Discord outside notifications
 
