@@ -1,6 +1,7 @@
 """Tests for fitting buy order planning and permissions."""
 
 from decimal import Decimal
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import jwt
@@ -39,6 +40,7 @@ from market.helpers.fitting_buy_allocations import (
     AllocationError,
     effective_buy_map,
     set_allocations,
+    spare_stock_for_split,
 )
 from market.helpers.fitting_buy_guide import shopping_landed_complete
 from market.helpers.fitting_buy_plan import (
@@ -1175,6 +1177,23 @@ class FittingBuyAllocationTestCase(TestCase):
         self.assertEqual(faction_item["stock_qty"], 6)
         self.assertEqual(faction_item["buy_qty"], 5)
         self.assertFalse(faction_item["is_short"])
+
+    def test_spare_stock_cap_follows_split_order(self):
+        """A lower preferred id takes shared spare stock first."""
+        low, high, variant = 100, 200, 300
+        order = FittingBuyOrder(
+            shopping_allocations={
+                str(low): [{"type_id": variant, "qty": 4}],
+                str(high): [{"type_id": variant, "qty": 4}],
+            }
+        )
+        plan = SimpleNamespace(
+            buy={low: 10, high: 10}, spare_stock={variant: 6}
+        )
+        self.assertEqual(spare_stock_for_split(order, plan, low), {variant: 6})
+        self.assertEqual(
+            spare_stock_for_split(order, plan, high), {variant: 2}
+        )
 
     def test_split_fully_from_spare_stock_buys_nothing(self):
         self.order.stock_paste = f"{self.faction.name}\t20"

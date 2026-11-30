@@ -150,18 +150,6 @@ def normalize_entries(entries: list[dict]) -> list[dict]:
     ]
 
 
-def allocated_variant_qtys(order: FittingBuyOrder, plan) -> dict[int, int]:
-    """Buy qty per allocated variant type (excludes the preferred type)."""
-    result: dict[int, int] = {}
-    for type_id, qty in effective_buy_map(order, plan).items():
-        if qty <= 0:
-            continue
-        if type_id in plan.needed:
-            continue
-        result[type_id] = qty
-    return result
-
-
 def cached_jita_item_fields(
     order: FittingBuyOrder,
     type_id: int,
@@ -210,14 +198,15 @@ def _valid_split_entries(
 
 
 def allocation_split(
-    order: FittingBuyOrder, plan, *, skip_preferred_id: int | None = None
+    order: FittingBuyOrder, plan, *, before_preferred_id: int | None = None
 ) -> AllocationSplit:
     """Apply splits to plan.buy, using spare on-hand stock before Jita.
 
     A split entry's qty is how many of that variant replace the preferred
     module. Spare stock of the variant (stock the BOM did not use) covers
     it first; only the rest goes on the Multibuy. Preferred types are
-    processed in id order so spare stock shared by two splits is stable.
+    processed in id order so spare stock shared by two splits is stable;
+    before_preferred_id stops before that id (earlier splits only).
     """
     buy = {tid: qty for tid, qty in plan.buy.items() if qty > 0}
     spare = dict(getattr(plan, "spare_stock", None) or {})
@@ -230,7 +219,10 @@ def allocation_split(
         except (TypeError, ValueError):
             continue
     for preferred_id in sorted(keys):
-        if preferred_id == skip_preferred_id:
+        if (
+            before_preferred_id is not None
+            and preferred_id >= before_preferred_id
+        ):
             continue
         original = buy.get(preferred_id, 0)
         entries = _valid_split_entries(
@@ -272,10 +264,13 @@ def spare_stock_for_split(
 ) -> dict[int, int]:
     """Spare on-hand stock one preferred type's split may use.
 
-    Plan spare stock less what other preferred types' splits already take.
+    Plan spare stock less what splits of lower preferred type ids take:
+    allocation_split runs in id order, so those take shared stock first.
     """
     spare = dict(getattr(plan, "spare_stock", None) or {})
-    others = allocation_split(order, plan, skip_preferred_id=preferred_type_id)
+    others = allocation_split(
+        order, plan, before_preferred_id=preferred_type_id
+    )
     for tid, used in others.variant_stock.items():
         left = spare.get(tid, 0) - used
         if left > 0:
