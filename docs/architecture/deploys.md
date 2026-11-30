@@ -2,7 +2,7 @@
 
 Merging to `main` deploys production (`.github/workflows/deployment.yml`): the runner SSHes to the host, runs `git pull` and then `scripts/deploy.sh`. The website and API stay up during a deploy.
 
-The runner only connects when the server presents the ECDSA host key pinned in `DEPLOY_HOST_FINGERPRINT` at the top of the workflow. If the server is rebuilt or its host keys change, deploys fail until you update it: `ssh-keyscan -t ecdsa <host> | ssh-keygen -lf -` prints the new value (ECDSA, because the action's Go SSH client negotiates it before ED25519) (check it against the server's own `ssh-keygen -lf /etc/ssh/ssh_host_ecdsa_key.pub`).
+The runner only connects when the server presents the ECDSA host key pinned in `DEPLOY_HOST_FINGERPRINT` at the top of the workflow. It is the ECDSA key, not the ED25519 one, because the action's Go SSH client negotiates ECDSA first. If the server is rebuilt or its host keys change, deploys fail until you update it: `ssh-keyscan -t ecdsa <host> | ssh-keygen -lf -` prints the new value; check it against `ssh-keygen -lf /etc/ssh/ssh_host_ecdsa_key.pub` on the server.
 
 ## How a deploy runs
 
