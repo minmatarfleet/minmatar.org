@@ -14,10 +14,13 @@ import { get_request_user } from '@helpers/request_user'
 import { HTTP_403_Forbidden } from '@helpers/http_responses'
 import { get_training_overview } from '@helpers/api.minmatar.org/training'
 import { get_primary_characters } from '@helpers/api.minmatar.org/characters'
-import { doctrine_readiness, type DoctrineReadinessRow } from '@helpers/corporations/doctrine_readiness'
+import { doctrine_readiness, skills_read, type DoctrineReadinessRow } from '@helpers/corporations/doctrine_readiness'
 
 import FlexInline from '@components/compositions/FlexInline.astro'
 import Tag from '@components/blocks/Tag.astro'
+
+// Minmatar Fleet and its Associates (backend eveonline/constants.py).
+const FL33T_ALLIANCE_IDS = [99011978, 99012009]
 
 const { auth_token } = get_request_user(Astro)
 if (!auth_token) return HTTP_403_Forbidden()
@@ -25,11 +28,16 @@ if (!auth_token) return HTTP_403_Forbidden()
 const part = Astro.url.searchParams.get('part')
 
 let rows: DoctrineReadinessRow[] | null = null
+// An L3ARN main's overview counts Academy fits only.
+let academy = false
 let prefill: { main: string, alliance: string } | null = null
 
 if (part === 'doctrines') {
     try {
-        rows = doctrine_readiness(await get_training_overview(auth_token))
+        const overview = await get_training_overview(auth_token)
+        // No skills read yet: say nothing rather than "none ready".
+        rows = skills_read(overview) ? doctrine_readiness(overview) : null
+        academy = Boolean(overview?.bring?.academy)
     } catch {
         rows = null
     }
@@ -38,7 +46,8 @@ if (part === 'doctrines') {
         const primary = await get_primary_characters(auth_token)
         prefill = {
             main: primary?.character_name ?? '',
-            alliance: primary?.alliance_name ?? '',
+            // A Minmatar Fleet main isn't "in another alliance": no pre-fill.
+            alliance: FL33T_ALLIANCE_IDS.includes(primary?.alliance_id ?? 0) ? '' : primary?.alliance_name ?? '',
         }
     } catch {
         prefill = null
@@ -49,7 +58,7 @@ if (part === 'doctrines') {
 {part === 'doctrines' && rows !== null && (
     rows.length > 0 ? (
         <div class="[ corp-app-readiness ]">
-            <small>{t('corporation_application_doctrines_ready')}</small>
+            <small>{t(academy ? 'corporation_application_doctrines_ready_academy' : 'corporation_application_doctrines_ready')}</small>
             <FlexInline gap="var(--space-3xs)">
                 {rows.map((row) => <Tag text={`${row.name} · ${row.ready}`} />)}
             </FlexInline>

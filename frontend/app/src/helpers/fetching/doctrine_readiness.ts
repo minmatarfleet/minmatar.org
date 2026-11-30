@@ -1,15 +1,18 @@
 import { get_training_overview } from '@helpers/api.minmatar.org/training'
-import { doctrine_readiness, format_doctrine_readiness } from '@helpers/corporations/doctrine_readiness'
+import { doctrine_readiness_line, skills_read } from '@helpers/corporations/doctrine_readiness'
 
 /**
  * The applicant's ready doctrine ships as one line for their corporation
- * application (#3225), read with their own token at submit. '' when the
- * training overview can't be read: the application still goes through.
+ * application (#3225), read with their own token at submit. null when the
+ * training overview can't be read or no skills have been read yet, so
+ * recruiters see "not available" rather than "none yet"; the application
+ * still goes through.
  */
-export async function applicant_doctrine_readiness(access_token: string): Promise<string> {
+export async function applicant_doctrine_readiness(access_token: string): Promise<string | null> {
     try {
-        return format_doctrine_readiness(doctrine_readiness(await get_training_overview(access_token)))
+        const overview = await get_training_overview(access_token)
+        return skills_read(overview) ? doctrine_readiness_line(overview) : null
     } catch {
-        return ''
+        return null
     }
 }

@@ -6379,6 +6379,7 @@ export const ui = {
         'corporation_application_intro': 'This corporation uses a short questionnaire so recruiters can review your application right away.',
         'corporation_application_doctrines': 'Doctrine ships',
         'corporation_application_doctrines_ready': 'Recruiters see what your characters can fly, from their skills:',
+        'corporation_application_doctrines_ready_academy': 'Recruiters see which Academy fits your characters can fly:',
         'corporation_application_doctrines_none': 'Recruiters see what your characters can fly, from their skills. None are ready yet.',
         'corporation_application_doctrines_train': 'See what to train',
         'corporation_application_doctrines_comment': 'Anything to add? (optional)',

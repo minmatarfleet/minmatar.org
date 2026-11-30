@@ -65,7 +65,7 @@ export interface CorporationApplicationAnswers {
      * (format_doctrine_readiness). Set by the server at submit, never read
      * from the form (#3225).
      */
-    doctrine_readiness?: string;
+    doctrine_readiness?: string | null;
     how_found: string;
     how_found_other: string;
     is_existing_player_alt: boolean;
@@ -181,10 +181,13 @@ export function isCorporationApplicationComplete(
 export function formatCorporationApplicationDoctrines(
     answers: Pick<CorporationApplicationAnswers, 'doctrines' | 'doctrine_readiness'>,
 ): string[] {
-    const readiness = trim(answers.doctrine_readiness ?? '').slice(0, DOCTRINE_READINESS_MAX_LENGTH);
+    // null: the training overview couldn't be read (not the same as none ready).
+    const readiness = answers.doctrine_readiness === null
+        ? 'not available'
+        : trim(answers.doctrine_readiness ?? '').slice(0, DOCTRINE_READINESS_MAX_LENGTH) || 'none yet';
     const comment = trim(answers.doctrines);
     return [
-        `- Doctrine ships ready: ${readiness || 'none yet'}`,
+        `- Doctrine ships ready: ${readiness}`,
         ...(comment ? [`- About doctrines: ${comment}`] : []),
     ];
 }
@@ -359,7 +362,7 @@ export function corporationAnswersFromPayload(
 
 export function descriptionFromCorporationFormData(
     formData: FormData,
-    doctrine_readiness = '',
+    doctrine_readiness: string | null = '',
 ): string {
     const answers = { ...corporationAnswersFromFormData(formData), doctrine_readiness };
 
@@ -386,7 +389,7 @@ export function descriptionFromCorporationFormData(
 
 export function descriptionFromCorporationPayload(
     value: unknown,
-    doctrine_readiness = '',
+    doctrine_readiness: string | null = '',
 ): string {
     const answers = { ...corporationAnswersFromPayload(value), doctrine_readiness };
 

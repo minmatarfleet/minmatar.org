@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 
 import {
+    formatCorporationApplicationDoctrines,
     areCorporationApplicationFieldsWithinLimits,
     CORPORATION_APPLICATION_DESCRIPTION_FIXED_OVERHEAD,
     CORPORATION_APPLICATION_DESCRIPTION_MAX_LENGTH,
@@ -206,6 +207,13 @@ test('descriptionFromCorporationFormData reads corp_app_ fields', () => {
     expect(descriptionFromCorporationFormData(formData)).toContain(
         'Doctrine ships ready: none yet',
     );
+});
+
+test('readiness that could not be read says not available, not none yet', () => {
+    const lines = formatCorporationApplicationDoctrines({ doctrines: '', doctrine_readiness: null });
+    expect(lines[0]).toBe('- Doctrine ships ready: not available');
+    expect(formatCorporationApplicationDoctrines({ doctrines: '', doctrine_readiness: '' })[0])
+        .toBe('- Doctrine ships ready: none yet');
 });
 
 test('corporationAnswersFromPayload resolves timezone from activity', () => {
