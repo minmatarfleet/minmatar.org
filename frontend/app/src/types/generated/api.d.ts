@@ -123,6 +123,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/alliance/health/timezone-roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Health Timezone Roles */
+        get: operations["alliance_endpoints_health_get_timezone_roles_get_health_timezone_roles"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/alliance/health/trials": {
         parameters: {
             query?: never;
@@ -23493,6 +23510,34 @@ export interface components {
             /** User Id */
             user_id: number;
         };
+        /** HealthTimezoneRole */
+        HealthTimezoneRole: {
+            /** Code */
+            code: string;
+            /** Description */
+            description: string;
+            /** Discord Role */
+            discord_role?: string | null;
+            /** Expected */
+            expected: number;
+            /**
+             * Extra
+             * @default 0
+             */
+            extra?: number;
+            /** Holders */
+            holders: number;
+            /**
+             * Missing
+             * @default 0
+             */
+            missing?: number;
+        };
+        /** HealthTimezoneRolesResponse */
+        HealthTimezoneRolesResponse: {
+            /** Roles */
+            roles: components["schemas"]["HealthTimezoneRole"][];
+        };
         /** HealthTrialsResponse */
         HealthTrialsResponse: {
             /**
@@ -36568,6 +36613,35 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    alliance_endpoints_health_get_timezone_roles_get_health_timezone_roles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HealthTimezoneRolesResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -783,3 +783,23 @@ def leave_csv_lines(
         reason = p.reason.replace('"', "'")[:255]
         lines.append(f'{p.username},{status},"{reason}"')
     return "\n".join(lines) + "\n"
+
+
+class HealthTimezoneRole(BaseModel):
+    code: str
+    description: str
+    # The Discord role's name, once the group has one.
+    discord_role: str | None = None
+    # Pilots who hold the bracket's group (and so its Discord role) now.
+    holders: int
+    # Eligible pilots whose brackets include it: what the 6-hourly
+    # reconcile works towards.
+    expected: int
+    # Expected pilots who don't hold it yet, and holders who shouldn't:
+    # equal counts can still be out of step (one left, another joined).
+    missing: int = 0
+    extra: int = 0
+
+
+class HealthTimezoneRolesResponse(BaseModel):
+    roles: list[HealthTimezoneRole]
