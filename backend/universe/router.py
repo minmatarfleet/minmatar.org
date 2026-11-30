@@ -775,59 +775,9 @@ def list_moons(
             reported_by=_pilot(refs, moon.reported_by_id),
             last_scanned_at=latest.reported_at if latest else None,
         )
-        if contents:
-            row.rarity = moon.rarity or None
-            row.monthly_revenue = moon.monthly_revenue
-            row.monthly_net = moon.monthly_net
-            if moon.profit.get("output"):
-                row.profit = MoonProfit(**moon.profit)
-            row.metenox_kills = [
-                MoonMetenoxKill(
-                    killmail_id=k.killmail_id,
-                    killed_at=k.killed_at,
-                    owner_corporation_id=k.owner_corporation_id,
-                    owner_corporation_name=k.owner_corporation_name,
-                    owner_alliance_id=k.owner_alliance_id,
-                    owner_alliance_name=k.owner_alliance_name,
-                    killer_id=k.killer_id,
-                    killer_name=k.killer_name,
-                    attacker_count=k.attacker_count,
-                )
-                for k in moon.kill_rows
-            ]
-            row.ores = [
-                MoonOre(ore=o.ore, yield_percent=float(o.yield_percent))
-                for o in moon.ores
-            ]
-            row.scans = [
-                MoonScanRef(
-                    reported_at=s.reported_at,
-                    reported_by=_pilot(refs, s.reported_by_id),
-                    revenue=s.revenue,
-                )
-                for s in moon.scan_rows
-            ]
-            row.drill = _moon_drill(moon)
-        elif latest and latest.reported_by_id == request.user.id:
-            rarity = _rarity_from_ores(o.ore for o in moon.ores)
-            row.rarity = rarity or None
-            row.monthly_revenue = moon.monthly_revenue
-            row.monthly_net = moon.monthly_net
-            if moon.profit.get("output"):
-                row.profit = MoonProfit(**moon.profit)
-            row.ores = [
-                MoonOre(ore=o.ore, yield_percent=float(o.yield_percent))
-                for o in moon.ores
-            ]
-            row.scans = [
-                MoonScanRef(
-                    reported_at=s.reported_at,
-                    reported_by=_pilot(refs, s.reported_by_id),
-                    revenue=s.revenue,
-                )
-                for s in moon.scan_rows
-                if s.reported_by_id == request.user.id
-            ]
+        _fill_list_moon_row_contents(
+            row, moon, latest, contents, request.user.id, refs
+        )
         rows.append(row)
     return UniverseMoonList(
         moons=rows,
@@ -839,6 +789,63 @@ def list_moons(
         rarity_counts=rarity_counts,
         unprofitable_hidden=unprofitable_hidden,
     )
+
+
+def _fill_list_moon_row_contents(row, moon, latest, contents, viewer_id, refs):
+    """Ores, ISK and drill on one list row when the caller may see them."""
+    if contents:
+        row.rarity = moon.rarity or None
+        row.monthly_revenue = moon.monthly_revenue
+        row.monthly_net = moon.monthly_net
+        if moon.profit.get("output"):
+            row.profit = MoonProfit(**moon.profit)
+        row.metenox_kills = [
+            MoonMetenoxKill(
+                killmail_id=k.killmail_id,
+                killed_at=k.killed_at,
+                owner_corporation_id=k.owner_corporation_id,
+                owner_corporation_name=k.owner_corporation_name,
+                owner_alliance_id=k.owner_alliance_id,
+                owner_alliance_name=k.owner_alliance_name,
+                killer_id=k.killer_id,
+                killer_name=k.killer_name,
+                attacker_count=k.attacker_count,
+            )
+            for k in moon.kill_rows
+        ]
+        row.ores = [
+            MoonOre(ore=o.ore, yield_percent=float(o.yield_percent))
+            for o in moon.ores
+        ]
+        row.scans = [
+            MoonScanRef(
+                reported_at=s.reported_at,
+                reported_by=_pilot(refs, s.reported_by_id),
+                revenue=s.revenue,
+            )
+            for s in moon.scan_rows
+        ]
+        row.drill = _moon_drill(moon)
+    elif latest and latest.reported_by_id == viewer_id:
+        rarity = _rarity_from_ores(o.ore for o in moon.ores)
+        row.rarity = rarity or None
+        row.monthly_revenue = moon.monthly_revenue
+        row.monthly_net = moon.monthly_net
+        if moon.profit.get("output"):
+            row.profit = MoonProfit(**moon.profit)
+        row.ores = [
+            MoonOre(ore=o.ore, yield_percent=float(o.yield_percent))
+            for o in moon.ores
+        ]
+        row.scans = [
+            MoonScanRef(
+                reported_at=s.reported_at,
+                reported_by=_pilot(refs, s.reported_by_id),
+                revenue=s.revenue,
+            )
+            for s in moon.scan_rows
+            if s.reported_by_id == viewer_id
+        ]
 
 
 def _moon_prefetches(contents: bool):
