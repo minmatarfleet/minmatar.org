@@ -17,7 +17,15 @@ from groups.helpers.feature_access import can_use_feature
 FEATURE = "freight.manage"
 
 # An empty editor box sends null. These are the only fields that should clear.
-NULLABLE_FIELDS = frozenset({"max_m3", "max_collateral"})
+NULLABLE_FIELDS = frozenset(
+    {
+        "max_m3",
+        "max_collateral",
+        "alliance_isk_per_m3",
+        "alliance_collateral_modifier",
+        "alliance_free_collateral",
+    }
+)
 
 FIELDS = (
     "route_type",
@@ -31,6 +39,11 @@ FIELDS = (
     "days_to_complete",
     "active",
     "shadow_contracts",
+    "is_core",
+    "alliance_isk_per_m3",
+    "alliance_collateral_modifier",
+    "alliance_free_collateral",
+    "min_fee_millions",
 )
 
 
@@ -72,6 +85,11 @@ class ManageRoute(BaseModel):
     days_to_complete: int
     active: bool
     shadow_contracts: bool
+    is_core: bool = True
+    alliance_isk_per_m3: Optional[int] = None
+    alliance_collateral_modifier: Optional[float] = None
+    alliance_free_collateral: Optional[int] = None
+    min_fee_millions: float = 0
     # Fixed route with an XL fee that its max volume never reaches.
     fee_never_applies: bool = False
     quote: Optional[RouteQuote] = None
@@ -96,6 +114,11 @@ class RouteCreateRequest(BaseModel):
     days_to_complete: int = Field(default=3, ge=1)
     active: bool = True
     shadow_contracts: bool = False
+    is_core: bool = True
+    alliance_isk_per_m3: Optional[int] = Field(default=None, ge=0)
+    alliance_collateral_modifier: Optional[float] = Field(default=None, ge=0)
+    alliance_free_collateral: Optional[int] = Field(default=None, ge=0)
+    min_fee_millions: float = Field(default=0, ge=0)
 
 
 class RouteQuoteRequest(BaseModel):
@@ -108,6 +131,7 @@ class RouteQuoteRequest(BaseModel):
     xl_fee_millions: float = Field(default=0, ge=0)
     max_m3: Optional[int] = Field(default=None, ge=0)
     max_collateral: Optional[int] = Field(default=None, ge=0)
+    min_fee_millions: float = Field(default=0, ge=0)
 
 
 class RoutePatchRequest(BaseModel):
@@ -122,6 +146,11 @@ class RoutePatchRequest(BaseModel):
     days_to_complete: Optional[int] = Field(default=None, ge=1)
     active: Optional[bool] = None
     shadow_contracts: Optional[bool] = None
+    is_core: Optional[bool] = None
+    alliance_isk_per_m3: Optional[int] = Field(default=None, ge=0)
+    alliance_collateral_modifier: Optional[float] = Field(default=None, ge=0)
+    alliance_free_collateral: Optional[int] = Field(default=None, ge=0)
+    min_fee_millions: Optional[float] = Field(default=None, ge=0)
 
 
 def _location(location) -> Optional[RouteLocation]:
@@ -160,6 +189,11 @@ def route_schema(route: EveFreightRoute) -> ManageRoute:
         days_to_complete=route.days_to_complete,
         active=route.active,
         shadow_contracts=route.shadow_contracts,
+        is_core=route.is_core,
+        alliance_isk_per_m3=route.alliance_isk_per_m3,
+        alliance_collateral_modifier=route.alliance_collateral_modifier,
+        alliance_free_collateral=route.alliance_free_collateral,
+        min_fee_millions=route.min_fee_millions,
         fee_never_applies=xl_fee_never_applies(route),
         quote=quote_schema(route),
     )

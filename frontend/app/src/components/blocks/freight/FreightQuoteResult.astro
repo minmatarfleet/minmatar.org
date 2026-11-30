@@ -1,0 +1,282 @@
+---
+/**
+ * A freight quote, rendered on the server beside the calculator form.
+ *
+ * - `quote`: the price, one number per row (rate, route, distance, PushX),
+ *   Copy contract details, Contract steps, and "How this is priced" with the
+ *   trip's cost and the jumps.
+ * - `error`: why this haul can't be quoted, by the backend's `code`.
+ * - neither: what to fill in first.
+ */
+import type { FreightQuote, FreightQuoteError } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    quote?:     FreightQuote | null;
+    error?:     FreightQuoteError | null;
+    /** The calculator form the Contract steps button submits. */
+    form_id?:   string;
+}
+
+const {
+    quote = null,
+    error = null,
+    form_id = 'freight-calculator-form',
+} = Astro.props
+
+import { i18n, t_key } from '@helpers/i18n'
+const { t, lang } = i18n(Astro.url)
+
+import { number_name, number_thousand_separator } from '@helpers/numbers'
+
+import Flexblock from '@components/compositions/Flexblock.astro'
+import FlexInline from '@components/compositions/FlexInline.astro'
+import Button from '@components/blocks/Button.astro'
+import ClipboardButton from '@components/blocks/ClipboardButton.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import Tag from '@components/blocks/Tag.astro'
+import SecurityStatus from '@components/blocks/sde/SecurityStatus.astro'
+
+const isk = (value: number) => number_thousand_separator(Math.round(value))
+
+// The route as the freighter flies it: start, each landing, then the hub
+// behind its highsec gates.
+const stops = quote
+    ? [
+        { name: quote.origin.solar_system_name || quote.origin.name, security: null as number | null },
+        ...quote.path.map((leg) => ({ name: leg.to_system_name, security: leg.security ?? null })),
+        ...(quote.path.length === 0 || quote.highsec_gates > 0
+            ? [{ name: quote.destination.solar_system_name || quote.destination.name, security: null }]
+            : []),
+    ]
+    : []
+
+const b = quote?.breakdown
+const trip_cost = b ? b.fuel_out + b.fuel_back + b.cynos + b.highsec + b.hauler_pay : 0
+const min_fee_applies = quote ? (b?.volume_cost ?? 0) > quote.isk_per_m3 * quote.m3 : false
+const contract_text = quote
+    ? [
+        `${t('courier')} · ${t('private')} · Minmatar Fleet Logistics`,
+        `${t('ship_to')}: ${quote.destination.name}`,
+        `${t('reward')}: ${quote.reward}`,
+        `${t('collateral')}: ${quote.collateral}`,
+        `${t('expiration')}: ${quote.expiration_days} ${t('days')} · ${t('days_to_complete')}: ${quote.days_to_complete}`,
+    ].join('\n')
+    : ''
+const QUOTE_ERROR_CODES = ['unknown_location', 'same_system', 'system_not_served', 'station_blocked', 'too_large', 'collateral_over_cap', 'no_path']
+const error_title = error
+    ? (QUOTE_ERROR_CODES.includes(error.code) ? t(t_key('freight.quote.error_', error.code)) : error.detail)
+    : ''
+---
+
+{error
+    ? <EmptyState title={error_title} hint={error.code === 'station_blocked' ? error.detail : undefined} />
+    : !quote
+    ? <EmptyState title={t('freight.quote.prompt')} />
+    : (
+    <Flexblock gap="var(--space-m)" class="[ freight-quote ]">
+        <FlexInline justification="space-between">
+            <h2>{t('freight.quote.title')}</h2>
+            <FlexInline gap="var(--space-3xs)">
+                <Tag variant="outline" color="fleet-yellow" text={quote.kind === 'core' ? t('freight.quote.kind_core') : t('freight.quote.kind_freeform')} />
+                <Tag variant="outline" color="fleet-yellow" text={quote.rate === 'alliance' ? t('freight.quote.rate_alliance') : t('freight.quote.rate_public')} />
+            </FlexInline>
+        </FlexInline>
+
+        <p class="[ freight-quote__reward ]">
+            <span data-tippy-content={number_name(quote.reward, lang)}>{isk(quote.reward)}</span>
+            <small>{t('freight.quote.reward')}</small>
+        </p>
+
+        <dl class="[ freight-quote__rows ]">
+            {quote.isk_per_m3 > 0 &&
+                <div>
+                    <dt>{t('freight.quote.rate')}</dt>
+                    <dd>{t('freight.quote.rate_value').replace('~RATE', isk(quote.isk_per_m3))}</dd>
+                </div>
+            }
+            <div>
+                <dt>{t('freight.quote.route')}</dt>
+                <dd>
+                    <span class="[ freight-quote__route ]">
+                        {stops.map((stop, index) =>
+                            <Fragment>
+                                {index > 0 && <span aria-hidden="true"> → </span>}
+                                <span class="[ freight-quote__stop ]">
+                                    {stop.name}
+                                    {stop.security !== null && <SecurityStatus security={stop.security} variant="outline" />}
+                                </span>
+                            </Fragment>
+                        )}
+                    </span>
+                </dd>
+            </div>
+            {quote.cynos > 0 &&
+                <div>
+                    <dt>{t('freight.quote.distance')}</dt>
+                    <dd>{t('freight.quote.distance_value').replace('~LY', String(quote.total_ly)).replace('~CYNOS', String(quote.cynos))}</dd>
+                </div>
+            }
+            {quote.pushx_estimate != null && quote.savings_pct != null &&
+                <div>
+                    <dt>{t('freight.quote.pushx')}</dt>
+                    <dd>
+                        {t('freight.quote.pushx_value').replace('~ISK', isk(quote.pushx_estimate))}
+                        {' · '}
+                        <span class="[ freight-quote__saving ]">{t('freight.quote.saving').replace('~PCT', String(Math.round(quote.savings_pct)))}</span>
+                    </dd>
+                </div>
+            }
+            <div>
+                <dt>{t('freight.quote.max_collateral')}</dt>
+                <dd>{quote.max_collateral == null ? t('freight.quote.no_limit') : isk(quote.max_collateral)}</dd>
+            </div>
+        </dl>
+
+        <FlexInline gap="var(--space-xs)">
+            <ClipboardButton id="freight-contract-details" size="sm" color="fleet-red" text={t('freight.quote.copy')}>{contract_text}</ClipboardButton>
+            <Button type="submit" form={form_id} size="sm" color="transparent">{t('freight.quote.steps')}</Button>
+        </FlexInline>
+        <pre class="[ freight-quote__contract ]">{contract_text}</pre>
+
+        <details class="[ freight-quote__how ]">
+            <summary>{t('freight.quote.how')}</summary>
+            <Flexblock gap="var(--space-m)">
+                {quote.kind === 'freeform' && b &&
+                    <div class="[ freight-quote__block ]">
+                        <p class="[ freight-quote__group ]">{t('freight.quote.trip')}</p>
+                        <dl class="[ freight-quote__rows ]">
+                        <div><dt>{t('freight.quote.fuel_out')}</dt><dd>{isk(b.fuel_out)}</dd></div>
+                        {b.fuel_back > 0 && <div><dt>{t('freight.quote.fuel_back')}</dt><dd>{isk(b.fuel_back)}</dd></div>}
+                        <div><dt>{t('freight.quote.cynos').replace('~COUNT', String(quote.cynos))}</dt><dd>{isk(b.cynos)}</dd></div>
+                        {b.highsec > 0 && <div><dt>{t('freight.quote.highsec').replace('~COUNT', String(quote.highsec_gates))}</dt><dd>{isk(b.highsec)}</dd></div>}
+                        <div><dt>{t('freight.quote.hauler_pay')}</dt><dd>{isk(b.hauler_pay)}</dd></div>
+                        <div class="[ is-total ]">
+                            <dt>{t('freight.quote.trip_rate').replace('~ISK', isk(trip_cost)).replace('~M3', isk(quote.max_m3 ?? 0))}</dt>
+                            <dd>{t('freight.quote.rate_value').replace('~RATE', isk(quote.isk_per_m3))}</dd>
+                        </div>
+                    </dl>
+                </div>
+                }
+                {quote.kind === 'core' && <p class="[ freight-quote__note ]">{t('freight.quote.core_note')}</p>}
+                {b &&
+                    <div class="[ freight-quote__block ]">
+                        <p class="[ freight-quote__group ]">{t('freight.quote.haul')}</p>
+                        <dl class="[ freight-quote__rows ]">
+                        <div>
+                            <dt>{min_fee_applies
+                                ? t('freight.quote.min_fee')
+                                : t('freight.quote.volume_line').replace('~M3', isk(quote.m3)).replace('~RATE', isk(quote.isk_per_m3))}</dt>
+                            <dd>{isk(b.volume_cost)}</dd>
+                        </div>
+                        <div><dt>{t('freight.quote.collateral_line')}</dt><dd>{isk(b.collateral)}</dd></div>
+                        <div class="[ is-total ]"><dt>{t('reward')}</dt><dd>{isk(quote.reward)}</dd></div>
+                    </dl>
+                </div>
+                }
+                {quote.path.length > 0 &&
+                    <div class="[ freight-quote__block ]">
+                        <p class="[ freight-quote__group ]">{t('freight.quote.jumps')}</p>
+                        <dl class="[ freight-quote__rows ]">
+                        {quote.path.map((leg) =>
+                            <div>
+                                <dt>{leg.from_system_name} → {leg.to_system_name}</dt>
+                                <dd>{t('freight.quote.ly').replace('~LY', String(leg.ly))}</dd>
+                            </div>
+                        )}
+                    </dl>
+                </div>
+                }
+            </Flexblock>
+        </details>
+    </Flexblock>
+    )
+}
+
+<style lang="scss">
+    .freight-quote__reward {
+        font-family: var(--heading-font);
+        font-size: var(--step-4);
+        margin: 0;
+        line-height: 1;
+
+        small {
+            font-size: var(--step-0);
+            color: var(--faded);
+            margin-inline-start: var(--space-2xs);
+        }
+    }
+
+    .freight-quote__rows {
+        display: flex;
+        flex-direction: column;
+        margin: 0;
+
+        div {
+            display: flex;
+            justify-content: space-between;
+            gap: var(--space-s);
+            padding-block: var(--space-2xs);
+            border-block-end: 1px solid var(--border-color);
+        }
+
+        dt {
+            color: var(--faded);
+        }
+
+        dd {
+            margin: 0;
+            text-align: end;
+        }
+
+        .is-total dt,
+        .is-total dd {
+            color: var(--highlight);
+        }
+    }
+
+    .freight-quote__block {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3xs);
+    }
+
+    .freight-quote__group {
+        font-family: var(--heading-font);
+        margin: 0;
+    }
+
+    .freight-quote__saving {
+        color: var(--green);
+    }
+
+    .freight-quote__contract {
+        margin: 0;
+        padding: var(--space-s);
+        background: var(--surface-sunken);
+        border: 1px solid var(--border-color);
+        font-size: var(--step--1);
+        white-space: pre-wrap;
+    }
+
+    .freight-quote__how summary {
+        cursor: pointer;
+        color: var(--highlight);
+    }
+
+    .freight-quote__note {
+        color: var(--faded);
+        margin: 0;
+    }
+
+    .freight-quote__stop {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-3xs);
+        white-space: nowrap;
+    }
+
+    .freight-quote__route {
+        display: block;
+        text-align: end;
+    }
+</style>

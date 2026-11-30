@@ -1,0 +1,39 @@
+---
+/**
+ * The calculator: the form beside the quote it prices (FreightQuoteResult),
+ * stacked on a phone. The quote panel is the htmx target `#freight-quote`.
+ */
+import type { FreightCalculatorData } from '@helpers/fetching/freights'
+
+interface Props {
+    data:       FreightCalculatorData;
+    signed_in:  boolean;
+}
+
+const {
+    data,
+    signed_in,
+} = Astro.props
+
+import Grid from '@components/compositions/Grid.astro'
+import ComponentBlock from '@components/blocks/ComponentBlock.astro'
+import FreightCalculator from '@components/blocks/freight/FreightCalculator.astro'
+import FreightQuoteResult from '@components/blocks/freight/FreightQuoteResult.astro'
+---
+
+<Grid min_item_width="min(100%, 24rem)" column_gap="var(--space-m)" row_gap="var(--space-m)" class="[ freight-panels ]">
+    <ComponentBlock>
+        <FreightCalculator systems={data.systems} from={data.from} to={data.to} signed_in={signed_in} />
+    </ComponentBlock>
+    <ComponentBlock>
+        <div id="freight-quote" aria-live="polite">
+            <FreightQuoteResult />
+        </div>
+    </ComponentBlock>
+</Grid>
+
+<style lang="scss">
+    .freight-panels {
+        align-items: start;
+    }
+</style>

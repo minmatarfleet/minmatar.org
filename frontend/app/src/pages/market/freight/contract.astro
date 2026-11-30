@@ -2,23 +2,19 @@
 import { i18n } from '@helpers/i18n'
 const { lang, t, translatePath } = i18n(Astro.url)
 
-import { get_route_cost } from '@helpers/api.minmatar.org/freights'
-import { fetch_freight_routes } from '@helpers/fetching/freights'
+import { get_freight_quote } from '@helpers/api.minmatar.org/freights'
+import { parse_isk } from '@helpers/market_settings'
 import { get_request_user } from '@helpers/request_user'
-import type { FreightRoutesData } from '@dtypes/layout_components'
 
-let freight_routes_data:FreightRoutesData
 let data_fetching_error: Error | false = false
 
 let cost:number = 0
-let route:string = ''
 let contract_size:number = 0
 let collateral:number = 0
 let origin:string = ''
 let destination:string = ''
 let expiration_days:number = 3
 let days_to_complete:number = 3
-const DEFAULT_MAX_M3 = 350000
 
 if (Astro.request.method !== "POST")
     return Astro.redirect(translatePath('/market/freight/calculator'))
@@ -27,43 +23,32 @@ const { auth_token } = get_request_user(Astro)
 Astro.response.headers.set('Cache-Control', 'private, no-store')
 
 try {
-    freight_routes_data = await fetch_freight_routes(auth_token)
-    
     const data = await Astro.request.formData();
-    
-    route = data.get("route") as string
-    contract_size = parseInt((data.get("contract_size") as string).replaceAll(',', ''), 10) || 0
+    // The calculator posts both ends; an old form posts route=<origin>-<destination>.
+    const [route_origin, route_destination] = String(data.get('route') ?? '').split('-')
+    const origin_id = parseInt(String(data.get('from_location') ?? route_origin ?? '')) || 0
+    const destination_id = parseInt(String(data.get('to_location') ?? route_destination ?? '')) || 0
 
-    const details = freight_routes_data.route_details[route]
-    const max_m3 = details?.max_m3 ?? DEFAULT_MAX_M3
-    const max_collateral = details?.max_collateral ?? null
-
-    if (isNaN(contract_size) || contract_size < 0 || (max_m3 != null && contract_size > max_m3))
+    contract_size = parse_isk(String(data.get('m3') ?? data.get('contract_size') ?? '')) ?? NaN
+    if (!Number.isFinite(contract_size) || contract_size <= 0)
         throw new Error(t('invalid_contract_size'), { cause: 400 })
 
-    collateral = parseInt((data.get("collateral") as string).replaceAll(',', ''), 10) || 0
-
-    if (
-        isNaN(collateral)
-        || collateral < 0
-        || (max_collateral != null && collateral > max_collateral)
-    )
+    collateral = parse_isk(String(data.get('collateral') ?? '')) ?? 0
+    if (!Number.isFinite(collateral) || collateral < 0)
         throw new Error(t('invalid_collateral'), { cause: 400 })
-    
-    const route_id = freight_routes_data.route_translation[route]
-    if (typeof route_id !== 'number')
-        throw new Error(t('freight.calculator.route_unavailable'), { cause: 404 })
 
-    const route_cost = await get_route_cost(route_id, contract_size, collateral, auth_token)
+    if (!origin_id || !destination_id)
+        throw new Error(t('freight.quote.prompt'), { cause: 400 })
 
-    cost = route_cost.cost
-    origin = freight_routes_data.stations[route][0]
-    destination = freight_routes_data.stations[route][1]
+    const result = await get_freight_quote(origin_id, destination_id, contract_size, collateral, auth_token)
+    if (result.error)
+        throw new Error(result.error.detail, { cause: 400 })
 
-    if (details) {
-        expiration_days = details.expiration_days
-        days_to_complete = details.days_to_complete
-    }
+    cost = result.quote.reward
+    origin = result.quote.origin.name
+    destination = result.quote.destination.name
+    expiration_days = result.quote.expiration_days
+    days_to_complete = result.quote.days_to_complete
 } catch (error) {
     data_fetching_error = error
 }

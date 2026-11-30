@@ -1,0 +1,44 @@
+---
+/**
+ * The freight calculator's quote panel (FreightQuoteResult), priced by the
+ * backend: the cheaper of the lane's core route and freeform.
+ * Query (the calculator form): from_location, to_location, m3, collateral.
+ * Amounts take "100k", "3b" or "3,000,000,000".
+ */
+import { get_freight_quote, type FreightQuoteResult as QuoteResult } from '@helpers/api.minmatar.org/freights'
+import { parse_isk } from '@helpers/market_settings'
+import { get_request_user } from '@helpers/request_user'
+
+const { auth_token } = get_request_user(Astro)
+Astro.response.headers.set('Cache-Control', 'private, no-store')
+
+const params = Astro.url.searchParams
+const origin = parseInt(params.get('from_location') ?? '') || 0
+const destination = parseInt(params.get('to_location') ?? '') || 0
+const m3 = parse_isk(params.get('m3'))
+const collateral = parse_isk(params.get('collateral')) ?? 0
+
+const ready = origin > 0 && destination > 0 && m3 !== null && Number.isFinite(m3) && m3 > 0 && Number.isFinite(collateral) && collateral >= 0
+
+let result: QuoteResult | null = null
+let fetch_error: Error | false = false
+if (ready) {
+    try {
+        result = await get_freight_quote(origin, destination, m3 as number, collateral, auth_token)
+    } catch (error) {
+        fetch_error = error as Error
+    }
+}
+
+import { i18n } from '@helpers/i18n'
+const { translatePath } = i18n(Astro.url)
+const SELF_URL = `${translatePath('/partials/freight_quote_component')}?${params.toString()}`
+
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import FreightQuoteResult from '@components/blocks/freight/FreightQuoteResult.astro'
+---
+
+{fetch_error
+    ? <ErrorRefetch args={{ partial: SELF_URL, error: fetch_error, delay: 0, target: '#freight-quote' }} />
+    : <FreightQuoteResult quote={result?.quote ?? null} error={result?.error ?? null} />
+}

@@ -37,3 +37,87 @@ class FreightContractsStatsResponse(BaseModel):
     average_delivery_seconds: Optional[int] = None
     active_haulers_count: int
     window_days: int = 30
+
+
+class FreightSystemResponse(BaseModel):
+    """A system in the delivery bank."""
+
+    solar_system_id: int
+    name: str
+    security: Optional[float] = None
+    region_name: str
+    is_hub: bool
+    is_highsec: bool
+
+
+class FreightDestinationResponse(BaseModel):
+    """A station or structure a contract can start or end at."""
+
+    location_id: int
+    name: str
+    is_structure: bool
+    station_type_name: str
+    blocked: bool
+    blocked_reason: Optional[str] = None
+
+
+class FreightDestinationsResponse(BaseModel):
+    solar_system_id: int
+    served: bool
+    destinations: list[FreightDestinationResponse]
+
+
+class FreightQuotePlace(BaseModel):
+    location_id: int
+    name: str
+    solar_system_id: int
+    solar_system_name: str
+
+
+class FreightQuoteLeg(BaseModel):
+    from_system_id: int
+    from_system_name: str
+    to_system_id: int
+    to_system_name: str
+    security: Optional[float] = None
+    ly: float
+
+
+class FreightQuoteBreakdown(BaseModel):
+    fuel_out: int = 0
+    fuel_back: int = 0
+    cynos: int = 0
+    highsec: int = 0
+    hauler_pay: int = 0
+    volume_cost: int = 0
+    collateral: int = 0
+
+
+class FreightQuoteResponse(BaseModel):
+    """A priced haul: the core route on the lane, else a freeform quote."""
+
+    kind: str
+    rate: str
+    route_id: Optional[int] = None
+    origin: FreightQuotePlace
+    destination: FreightQuotePlace
+    m3: int
+    collateral: int
+    reward: int
+    isk_per_m3: int
+    total_ly: float
+    cynos: int
+    highsec_gates: int
+    path: list[FreightQuoteLeg]
+    breakdown: FreightQuoteBreakdown
+    pushx_estimate: Optional[int] = None
+    savings_pct: Optional[float] = None
+    max_m3: Optional[int] = None
+    max_collateral: Optional[int] = None
+    expiration_days: int
+    days_to_complete: int
+
+
+class FreightQuoteErrorResponse(BaseModel):
+    code: str
+    detail: str

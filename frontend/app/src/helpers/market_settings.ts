@@ -168,6 +168,11 @@ export interface FreightPricingInput {
     xl_fee_millions: number
     max_m3: number | null
     max_collateral: number | null
+    min_fee_millions: number
+    /** Empty boxes send null: the public rate, or the pricing settings value. */
+    alliance_isk_per_m3: number | null
+    alliance_free_collateral: number | null
+    alliance_collateral_modifier: number | null
 }
 
 /**
@@ -177,7 +182,7 @@ export interface FreightPricingInput {
 export function read_freight_pricing(form: FormData): { pricing: FreightPricingInput } | { invalid: string } {
     const text = (name: string) => String(form.get(name) ?? '')
     const amounts: Record<string, number | null> = {}
-    for (const name of ['isk_per_m3', 'fixed_fee', 'xl_fee', 'max_m3', 'max_collateral']) {
+    for (const name of ['isk_per_m3', 'fixed_fee', 'xl_fee', 'max_m3', 'max_collateral', 'min_fee', 'alliance_isk_per_m3', 'alliance_free_collateral']) {
         const value = parse_isk(text(name))
         if (Number.isNaN(value))
             return { invalid: name }
@@ -187,6 +192,10 @@ export function read_freight_pricing(form: FormData): { pricing: FreightPricingI
     const share = percent === '' ? 0 : percent_to_share(percent)
     if (share === null)
         return { invalid: 'collateral_percent' }
+    const alliance_percent = text('alliance_collateral_percent').trim()
+    const alliance_share = alliance_percent === '' ? null : percent_to_share(alliance_percent)
+    if (alliance_percent !== '' && alliance_share === null)
+        return { invalid: 'alliance_collateral_percent' }
     return {
         pricing: {
             route_type: text('route_type') === 'fixed' ? 'fixed' : 'rate',
@@ -196,6 +205,10 @@ export function read_freight_pricing(form: FormData): { pricing: FreightPricingI
             xl_fee_millions: (amounts.xl_fee ?? 0) / 1e6,
             max_m3: amounts.max_m3,
             max_collateral: amounts.max_collateral,
+            min_fee_millions: (amounts.min_fee ?? 0) / 1e6,
+            alliance_isk_per_m3: amounts.alliance_isk_per_m3,
+            alliance_free_collateral: amounts.alliance_free_collateral,
+            alliance_collateral_modifier: alliance_share,
         },
     }
 }
@@ -223,4 +236,67 @@ export function buyback_summaries(settings: BuybackEditorSettings, t: Translate)
 export function buyback_items_by_pay(items: BuybackEditorItem[]): BuybackEditorItem[] {
     return [...items].sort((a, b) =>
         (b.pays_rate ?? -1) - (a.pays_rate ?? -1) || a.name.localeCompare(b.name))
+}
+
+/** Freight pricing boxes: skill levels, M ISK fees, % rates, ISK amounts. */
+const FREIGHT_PRICING_LEVELS = ['jfc_level', 'jf_level', 'jdc_level'] as const
+const FREIGHT_PRICING_MILLIONS = ['cyno_fee_millions', 'highsec_gate_fee_millions', 'hauler_pay_millions', 'min_fee_millions'] as const
+const FREIGHT_PRICING_PERCENT = [
+    'alliance_core_collateral_modifier',
+    'alliance_freeform_collateral_modifier',
+    'public_collateral_modifier',
+    'highsec_collateral_modifier',
+    'pushx_target_discount',
+] as const
+const FREIGHT_PRICING_AMOUNTS = ['base_fuel_per_ly', 'capacity_m3', 'alliance_core_free_collateral'] as const
+/** Empty means no limit. */
+const FREIGHT_PRICING_CAPS = ['public_max_collateral', 'alliance_max_collateral'] as const
+
+export type FreightPricingSettingsInput = Record<string, number | boolean | null>
+
+/**
+ * Read the freight Pricing form into a settings patch. Levels are 0-5, fees
+ * are millions ("7.5"), rates are percentages ("0.5"), amounts take "5b".
+ * Names the first box that is not a value instead.
+ */
+export function read_freight_pricing_settings(form: FormData): { patch: FreightPricingSettingsInput } | { invalid: string } {
+    const text = (name: string) => String(form.get(name) ?? '').trim()
+    const patch: FreightPricingSettingsInput = {}
+    for (const name of FREIGHT_PRICING_LEVELS) {
+        const value = parseInt(text(name))
+        if (!(value >= 0 && value <= 5))
+            return { invalid: name }
+        patch[name] = value
+    }
+    for (const name of FREIGHT_PRICING_MILLIONS) {
+        const value = parseFloat(text(name).replace(',', '.'))
+        if (!(value >= 0))
+            return { invalid: name }
+        patch[name] = value
+    }
+    for (const name of FREIGHT_PRICING_PERCENT) {
+        const value = percent_to_share(text(name))
+        if (value === null || value < 0 || value > 1)
+            return { invalid: name }
+        patch[name] = value
+    }
+    for (const name of FREIGHT_PRICING_AMOUNTS) {
+        const value = parse_isk(text(name))
+        if (value === null || Number.isNaN(value) || value < 0)
+            return { invalid: name }
+        patch[name] = value
+    }
+    for (const name of FREIGHT_PRICING_CAPS) {
+        const value = parse_isk(text(name))
+        if (Number.isNaN(value))
+            return { invalid: name }
+        patch[name] = value
+    }
+    patch.charge_return_leg = form.get('charge_return_leg') === 'on'
+    return { patch }
+}
+
+/** Pasted system names: one per line or comma separated, blanks dropped. */
+export function freight_system_names(text: string): string[] {
+    return text.split(/[\n,]/).map((name) => name.trim()).filter(Boolean)
 }

@@ -1,0 +1,84 @@
+---
+/**
+ * The station or structure end of a freight haul, for one picked system.
+ * Structures come first; NPC stations of a blocked model stay in the list,
+ * disabled, with the reason. A system outside the bank says so instead.
+ * Swapped in by `/partials/freight_stations_component` when the system
+ * changes; the swap asks for a fresh quote.
+ */
+import type { FreightDestinations } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    side:           'from' | 'to';
+    destinations:   FreightDestinations | null;
+    selected?:      number | null;
+    /** Ask for a new quote once this picker is in the page (after a swap). */
+    refresh_quote?: string | null;
+}
+
+const {
+    side,
+    destinations,
+    selected = null,
+    refresh_quote = null,
+} = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import Select from '@components/blocks/Select.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+
+const id = `freight-${side}-location`
+const label = t('freight.calculator.station')
+---
+
+<div id={`freight-${side}-stations`} class="[ freight-station ]">
+    {destinations === null
+        ? <input type="hidden" name={`${side}_location`} value="" />
+        : !destinations.served
+        ? (
+            <Fragment>
+                <input type="hidden" name={`${side}_location`} value="" />
+                <EmptyState title={t('freight.calculator.not_served')} hint={t('freight.calculator.not_served_hint')} />
+            </Fragment>
+        )
+        : destinations.destinations.length === 0
+        ? (
+            <Fragment>
+                <input type="hidden" name={`${side}_location`} value="" />
+                <EmptyState title={t('freight.calculator.no_stations')} />
+            </Fragment>
+        )
+        : (
+            <Fragment>
+                <label for={id} class="[ visually-hidden ]">{label}</label>
+                <Select id={id} name={`${side}_location`} required>
+                    {destinations.destinations.map((destination) =>
+                        <option
+                            value={destination.location_id}
+                            selected={destination.location_id === selected}
+                            disabled={destination.blocked}
+                        >
+                            {destination.blocked
+                                ? t('freight.calculator.blocked_option')
+                                    .replace('~NAME', destination.name)
+                                    .replace('~REASON', destination.blocked_reason ?? '')
+                                : destination.name}
+                        </option>
+                    )}
+                </Select>
+            </Fragment>
+        )
+    }
+    {refresh_quote &&
+        <div
+            hidden
+            hx-get={refresh_quote}
+            hx-trigger="load"
+            hx-include="#freight-calculator-form"
+            hx-target="#freight-quote"
+            hx-swap="innerHTML"
+        ></div>
+    }
+</div>

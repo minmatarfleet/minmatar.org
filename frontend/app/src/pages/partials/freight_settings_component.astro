@@ -1,0 +1,488 @@
+---
+/**
+ * Freight settings sections (pages/market/freight/routes.astro, SettingsLayout).
+ *
+ * part=routes    core routes: Add route + the route editor (freight_routes_component)
+ * part=pricing   the freeform pricing settings (GET); POST saves the form
+ * part=systems   the delivery system bank (GET); POST action=add adds pasted names,
+ *                action=remove&id= removes one
+ * part=blocked   blocked NPC station models (GET); POST action=block adds or
+ *                re-blocks one by name, action=unblock&id= unblocks one
+ */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type {
+    FreightAddSystemsResult,
+    FreightBlockedStationType,
+    FreightManageSystem,
+    FreightPricingSettings,
+} from '@dtypes/api.minmatar.org'
+import {
+    add_freight_systems,
+    block_freight_station_type,
+    get_freight_blocked_station_types,
+    get_freight_manage_systems,
+    get_freight_pricing,
+    patch_freight_pricing,
+    remove_freight_system,
+    unblock_freight_station_type,
+} from '@helpers/api.minmatar.org/freight_routes'
+import { get_gates, can } from '@helpers/gates'
+import { HTTP_403_Forbidden } from '@helpers/http_responses'
+import { error_text, form_int, form_text } from '@helpers/manage_forms'
+import {
+    freight_system_names,
+    isk_input_text,
+    read_freight_pricing_settings,
+    share_to_percent,
+} from '@helpers/market_settings'
+import { number_thousand_separator } from '@helpers/numbers'
+import { get_request_user } from '@helpers/request_user'
+import { query_string } from '@helpers/string'
+
+const { auth_token } = get_request_user(Astro)
+if (!auth_token) return HTTP_403_Forbidden()
+if (!can(await get_gates(Astro), 'freight.manage')) return HTTP_403_Forbidden()
+
+const params = Astro.url.searchParams
+const requested = params.get('part') ?? 'routes'
+const part = ['routes', 'pricing', 'systems', 'blocked'].includes(requested) ? requested : 'routes'
+const is_post = Astro.request.method === 'POST'
+const form = is_post ? await Astro.request.formData() : new FormData()
+const failed = t('manage.kit.confirm_failed')
+const self_url = (values: Record<string, string> = {}) => translatePath(`/partials/freight_settings_component/?${query_string({ part, ...values })}`)
+const routes_url = (values: Record<string, string>) => translatePath(`/partials/freight_routes_component/?${query_string(values)}`)
+const action = form_text(form, 'action') || params.get('action') || ''
+const target_id = form_int(form, 'id') ?? (parseInt(params.get('id') ?? '') || 0)
+
+let error: string | undefined
+let saved = false
+let add_result: FreightAddSystemsResult | null = null
+
+// Box names in the Pricing form, for "~FIELD is not an amount".
+const pricing_labels: Record<string, string> = {
+    jfc_level: t('manage.freight.jfc_level'),
+    jf_level: t('manage.freight.jf_level'),
+    jdc_level: t('manage.freight.jdc'),
+    base_fuel_per_ly: t('manage.freight.base_fuel'),
+    capacity_m3: t('manage.freight.capacity'),
+    cyno_fee_millions: t('manage.freight.cyno_fee'),
+    highsec_gate_fee_millions: t('manage.freight.gate_fee'),
+    hauler_pay_millions: t('manage.freight.hauler_pay'),
+    min_fee_millions: t('manage.freight.min_fee'),
+    alliance_core_free_collateral: t('manage.freight.alliance_core'),
+    alliance_core_collateral_modifier: t('manage.freight.alliance_core'),
+    alliance_freeform_collateral_modifier: t('manage.freight.alliance_freeform'),
+    public_collateral_modifier: t('manage.freight.public_collateral'),
+    highsec_collateral_modifier: t('manage.freight.highsec_collateral'),
+    public_max_collateral: t('manage.freight.limit_public'),
+    alliance_max_collateral: t('manage.freight.limit_alliance'),
+    pushx_target_discount: t('manage.freight.pushx'),
+}
+
+if (is_post) {
+    try {
+        if (part === 'pricing') {
+            const read = read_freight_pricing_settings(form)
+            if ('invalid' in read)
+                error = t('manage.freight.not_an_amount').replace('~FIELD', pricing_labels[read.invalid] ?? read.invalid)
+            else {
+                await patch_freight_pricing(auth_token, read.patch)
+                saved = true
+            }
+        } else if (part === 'systems' && action === 'add') {
+            add_result = await add_freight_systems(auth_token, freight_system_names(form_text(form, 'names')))
+        } else if (part === 'systems' && action === 'remove' && target_id) {
+            await remove_freight_system(auth_token, target_id)
+        } else if (part === 'blocked' && action === 'block') {
+            await block_freight_station_type(auth_token, form_text(form, 'name'), form_text(form, 'note'))
+        } else if (part === 'blocked' && action === 'unblock' && target_id) {
+            await unblock_freight_station_type(auth_token, target_id)
+        }
+    } catch (caught) {
+        error = error_text(caught, failed)
+    }
+}
+
+let pricing: FreightPricingSettings | null = null
+let systems: FreightManageSystem[] = []
+let blocked: FreightBlockedStationType[] = []
+let fetching_error: Error | false = false
+try {
+    if (part === 'pricing')
+        pricing = await get_freight_pricing(auth_token)
+    if (part === 'systems')
+        systems = (await get_freight_manage_systems(auth_token)) ?? []
+    if (part === 'blocked')
+        blocked = (await get_freight_blocked_station_types(auth_token)) ?? []
+} catch (caught) {
+    fetching_error = caught as Error
+}
+
+const ROMAN = ['0', 'I', 'II', 'III', 'IV', 'V']
+const millions = (value: number | undefined) => value == null ? '' : String(Number(value.toFixed(2)))
+const source_label: Record<string, string> = {
+    warzone: t('manage.freight.source_warzone'),
+    hub: t('manage.freight.source_hub'),
+    manual: t('manage.freight.source_manual'),
+}
+const gate_exits = new Set(systems.map((system) => system.gate_exit_system_id).filter(Boolean))
+const names = (rows: { name: string }[]) => rows.map((row) => row.name).join(', ')
+const confirm = (title: string, content: string, values: Record<string, string>, target: string) => `show_confirm_dialog(${JSON.stringify({
+    title,
+    content,
+    hx: { method: 'post', url: self_url(values), target, swap: 'outerHTML' },
+})})`
+
+import Flexblock from '@components/compositions/Flexblock.astro'
+import FlexInline from '@components/compositions/FlexInline.astro'
+import Button from '@components/blocks/Button.astro'
+import DialogButton from '@components/blocks/DialogButton.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import Input from '@components/blocks/Input.astro'
+import LazyPartial from '@components/blocks/LazyPartial.astro'
+import SaveBar from '@components/blocks/SaveBar.astro'
+import Select from '@components/blocks/Select.astro'
+import SettingRow from '@components/blocks/SettingRow.astro'
+import SettingsGroup from '@components/blocks/SettingsGroup.astro'
+import Switch from '@components/blocks/Switch.astro'
+import Tag from '@components/blocks/Tag.astro'
+import Textarea from '@components/blocks/Textarea.astro'
+import SecurityStatus from '@components/blocks/sde/SecurityStatus.astro'
+import EntityPicker from '@components/blocks/manage/EntityPicker.astro'
+import ManageSwitch from '@components/blocks/manage/ManageSwitch.astro'
+import FreightPricingFields from '@components/blocks/market_settings/FreightPricingFields.astro'
+---
+
+{fetching_error !== false
+    ? <ErrorRefetch args={{ partial: self_url(), error: fetching_error, delay: parseInt(params.get('delay') ?? '0') || 0 }} />
+    : part === 'routes'
+    ? (
+        <Flexblock gap="var(--space-m)">
+            <FlexInline justification="space-between">
+                <h2>{t('manage.freight.section_routes')}</h2>
+                <DialogButton color="fleet-red" size="sm" max_width="40rem">
+                    {t('freight.routes.add_button')}
+                    <form
+                        slot="dialog"
+                        class="[ manage-form ]"
+                        hx-post={routes_url({ part: 'list' })}
+                        hx-target="#freight-list-root"
+                        hx-select="#freight-list-root"
+                        hx-swap="outerHTML"
+                        hx-include="#freight-filters"
+                        x-data="{ submitting: false }"
+                        {...{
+                            // Only this form's own request: the picker's searches bubble up too.
+                            'x-on:htmx:before-request': 'if ($event.target === $el) submitting = true',
+                            'x-on:htmx:after-request': `if ($event.target !== $el) return; submitting = false; if ($event.detail.successful) { $el.reset(); close_dialog() } else $refs.error.textContent = $event.detail.xhr.responseText.replace(/<[^>]*>/g, '').trim() || ${JSON.stringify(failed)}`,
+                        }}
+                    >
+                        <input type="hidden" name="action" value="add_route" />
+                        <h3>{t('freight.routes.add_button')}</h3>
+                        <p class="[ manage-muted ]">{t('manage.freight.one_direction')}</p>
+                        <div class="[ manage-fields ]">
+                            <EntityPicker id="freight-add-origin" kind="location" name="origin_location_id" label={t('freight.routes.origin')} required={true} />
+                            <EntityPicker id="freight-add-destination" kind="location" name="destination_location_id" label={t('freight.routes.destination')} required={true} />
+                        </div>
+                        <FreightPricingFields key="freight-add" />
+                        <ManageSwitch name="is_core" label={t('manage.freight.core_route')} checked={true} aria-describedby="freight-add-core-hint" />
+                        <p id="freight-add-core-hint" class="[ manage-muted ]">{t('manage.freight.core_hint')}</p>
+                        <ManageSwitch name="shadow_contracts" label={t('manage.freight.shadow_contracts')} aria-describedby="freight-add-shadow-hint" />
+                        <p id="freight-add-shadow-hint" class="[ manage-muted ]">{t('manage.freight.shadow_hint')}</p>
+                        <p class="[ manage-field__error ]" role="alert" x-ref="error"></p>
+                        <FlexInline justification="flex-end">
+                            <Button type="button" size="sm" color="transparent" x-on:click="close_dialog()">{t('cancel')}</Button>
+                            <Button type="submit" size="sm" color="fleet-red" x-bind:disabled="submitting">{t('freight.routes.add_button')}</Button>
+                        </FlexInline>
+                    </form>
+                </DialogButton>
+            </FlexInline>
+            <p class="[ manage-muted ]">{t('freight.routes.leading_text')}</p>
+            <LazyPartial url={routes_url({ part: 'list' })} swap="outerHTML">
+                <p class="[ manage-muted ]">{t('loading')}</p>
+            </LazyPartial>
+        </Flexblock>
+    )
+    : part === 'pricing'
+    ? (pricing === null
+        ? <EmptyState title={t('manage.freight.not_found')} />
+        : (
+        <form
+            id="freight-pricing"
+            class="[ freight-settings ]"
+            hx-post={self_url()}
+            hx-target="#freight-pricing"
+            hx-select="#freight-pricing"
+            hx-swap="outerHTML"
+        >
+            <h2>{t('manage.freight.section_pricing')}</h2>
+            <p class="[ manage-muted ]">{t('manage.freight.pricing_lead')}</p>
+
+            <SettingsGroup title={t('manage.freight.group_jump')}>
+                <SettingRow title={t('manage.freight.skills')} description={t('manage.freight.skills_hint').replace('~FUEL', number_thousand_separator(pricing.fuel_per_ly))}>
+                    <FlexInline gap="var(--space-3xs)">
+                        <label for="freight-jfc" class="[ visually-hidden ]">{t('manage.freight.jfc_level')}</label>
+                        <Select id="freight-jfc" name="jfc_level" size="sm" width="6rem">
+                            {ROMAN.map((label, level) => <option value={level} selected={level === pricing!.jfc_level}>{label}</option>)}
+                        </Select>
+                        <label for="freight-jf" class="[ visually-hidden ]">{t('manage.freight.jf_level')}</label>
+                        <Select id="freight-jf" name="jf_level" size="sm" width="6rem">
+                            {ROMAN.map((label, level) => <option value={level} selected={level === pricing!.jf_level}>{label}</option>)}
+                        </Select>
+                    </FlexInline>
+                </SettingRow>
+                <SettingRow title={t('manage.freight.jdc')} description={t('manage.freight.jdc_hint').replace('~RANGE', String(pricing.jump_range_ly))} for="freight-jdc">
+                    <Select id="freight-jdc" name="jdc_level" size="sm" width="6rem">
+                        {ROMAN.map((label, level) => <option value={level} selected={level === pricing!.jdc_level}>{label}</option>)}
+                    </Select>
+                </SettingRow>
+                <SettingRow title={t('manage.freight.base_fuel')} for="freight-base-fuel">
+                    <Input id="freight-base-fuel" name="base_fuel_per_ly" size="sm" width="10rem" inputmode="numeric" value={number_thousand_separator(pricing.base_fuel_per_ly)} />
+                </SettingRow>
+                <SettingRow title={t('manage.freight.isotope')} description={t('manage.freight.isotope_hint')}>
+                    <span class="[ freight-settings__value ]">{t('manage.freight.isotope_value').replace('~ISK', number_thousand_separator(Math.round(pricing.isotope_price)))}</span>
+                </SettingRow>
+                <SettingRow title={t('manage.freight.capacity')} for="freight-capacity">
+                    <Input id="freight-capacity" name="capacity_m3" size="sm" width="10rem" inputmode="numeric" value={number_thousand_separator(pricing.capacity_m3)} />
+                </SettingRow>
+            </SettingsGroup>
+
+            <SettingsGroup title={t('manage.freight.group_fees')}>
+                <SettingRow title={t('manage.freight.cyno_fee')} description={t('manage.freight.cyno_hint')} for="freight-cyno">
+                    <div class="[ market-unit-field ]">
+                        <Input id="freight-cyno" name="cyno_fee_millions" size="sm" width="8rem" inputmode="decimal" value={millions(pricing.cyno_fee_millions)} />
+                        <span class="[ market-unit ]" aria-hidden="true">{t('manage.freight.unit_m_isk')}</span>
+                    </div>
+                </SettingRow>
+                <SettingRow title={t('manage.freight.gate_fee')} description={t('manage.freight.gate_hint')} for="freight-gate">
+                    <div class="[ market-unit-field ]">
+                        <Input id="freight-gate" name="highsec_gate_fee_millions" size="sm" width="8rem" inputmode="decimal" value={millions(pricing.highsec_gate_fee_millions)} />
+                        <span class="[ market-unit ]" aria-hidden="true">{t('manage.freight.unit_m_isk')}</span>
+                    </div>
+                </SettingRow>
+                <SettingRow title={t('manage.freight.hauler_pay')} description={t('manage.freight.hauler_hint')} for="freight-hauler">
+                    <div class="[ market-unit-field ]">
+                        <Input id="freight-hauler" name="hauler_pay_millions" size="sm" width="8rem" inputmode="decimal" value={millions(pricing.hauler_pay_millions)} />
+                        <span class="[ market-unit ]" aria-hidden="true">{t('manage.freight.unit_m_isk')}</span>
+                    </div>
+                </SettingRow>
+                <SettingRow title={t('manage.freight.min_fee')} description={t('manage.freight.pricing_min_fee_hint')} for="freight-min-fee">
+                    <div class="[ market-unit-field ]">
+                        <Input id="freight-min-fee" name="min_fee_millions" size="sm" width="8rem" inputmode="decimal" value={millions(pricing.min_fee_millions)} />
+                        <span class="[ market-unit ]" aria-hidden="true">{t('manage.freight.unit_m_isk')}</span>
+                    </div>
+                </SettingRow>
+                <SettingRow title={t('manage.freight.return_leg')} description={t('manage.freight.return_leg_hint')} for="freight-return-leg">
+                    <Switch id="freight-return-leg" name="charge_return_leg" checked={pricing.charge_return_leg} />
+                </SettingRow>
+            </SettingsGroup>
+
+            <SettingsGroup title={t('manage.freight.group_collateral')}>
+                <SettingRow title={t('manage.freight.alliance_core')} description={t('manage.freight.alliance_core_hint')}>
+                    <FlexInline gap="var(--space-3xs)">
+                        <label for="freight-alliance-free" class="[ visually-hidden ]">{t('manage.freight.alliance_free_collateral')}</label>
+                        <Input id="freight-alliance-free" name="alliance_core_free_collateral" size="sm" width="8rem" value={isk_input_text(pricing.alliance_core_free_collateral)} />
+                        <label for="freight-alliance-core" class="[ visually-hidden ]">{t('manage.freight.alliance_collateral_fee')}</label>
+                        <div class="[ market-unit-field ]">
+                            <Input id="freight-alliance-core" name="alliance_core_collateral_modifier" size="sm" width="6rem" inputmode="decimal" value={share_to_percent(pricing.alliance_core_collateral_modifier)} />
+                            <span class="[ market-unit ]" aria-hidden="true">%</span>
+                        </div>
+                    </FlexInline>
+                </SettingRow>
+                <SettingRow title={t('manage.freight.alliance_freeform')} for="freight-alliance-freeform">
+                    <div class="[ market-unit-field ]">
+                        <Input id="freight-alliance-freeform" name="alliance_freeform_collateral_modifier" size="sm" width="6rem" inputmode="decimal" value={share_to_percent(pricing.alliance_freeform_collateral_modifier)} />
+                        <span class="[ market-unit ]" aria-hidden="true">%</span>
+                    </div>
+                </SettingRow>
+                <SettingRow title={t('manage.freight.public_collateral')} for="freight-public">
+                    <div class="[ market-unit-field ]">
+                        <Input id="freight-public" name="public_collateral_modifier" size="sm" width="6rem" inputmode="decimal" value={share_to_percent(pricing.public_collateral_modifier)} />
+                        <span class="[ market-unit ]" aria-hidden="true">%</span>
+                    </div>
+                </SettingRow>
+                <SettingRow title={t('manage.freight.highsec_collateral')} description={t('manage.freight.highsec_collateral_hint')} for="freight-highsec">
+                    <div class="[ market-unit-field ]">
+                        <Input id="freight-highsec" name="highsec_collateral_modifier" size="sm" width="6rem" inputmode="decimal" value={share_to_percent(pricing.highsec_collateral_modifier)} />
+                        <span class="[ market-unit ]" aria-hidden="true">%</span>
+                    </div>
+                </SettingRow>
+                <SettingRow title={t('manage.freight.limit_public')} description={t('manage.freight.empty_no_cap')} for="freight-limit-public">
+                    <Input id="freight-limit-public" name="public_max_collateral" size="sm" width="8rem" value={isk_input_text(pricing.public_max_collateral)} />
+                </SettingRow>
+                <SettingRow title={t('manage.freight.limit_alliance')} description={t('manage.freight.empty_no_cap')} for="freight-limit-alliance">
+                    <Input id="freight-limit-alliance" name="alliance_max_collateral" size="sm" width="8rem" value={isk_input_text(pricing.alliance_max_collateral)} />
+                </SettingRow>
+                <SettingRow title={t('manage.freight.pushx')} description={t('manage.freight.pushx_hint')} for="freight-pushx">
+                    <div class="[ market-unit-field ]">
+                        <Input id="freight-pushx" name="pushx_target_discount" size="sm" width="6rem" inputmode="decimal" value={share_to_percent(pricing.pushx_target_discount)} />
+                        <span class="[ market-unit ]" aria-hidden="true">%</span>
+                    </div>
+                </SettingRow>
+            </SettingsGroup>
+
+            {saved && <p class="[ manage-saved ]" role="status">{t('manage.freight.pricing_saved')}</p>}
+            {error && <p class="[ manage-field__error ]" role="alert">{error}</p>}
+            <SaveBar shown={!!error} save_label={t('manage.freight.save_pricing')} />
+        </form>
+    ))
+    : part === 'systems'
+    ? (
+        <div id="freight-systems" class="[ freight-settings ]">
+            <h2>{t('manage.freight.section_systems')}</h2>
+            <p class="[ manage-muted ]">{t('manage.freight.systems_lead')}</p>
+
+            <SettingsGroup title={t('manage.freight.add_systems')}>
+                <form
+                    class="[ freight-settings__add ]"
+                    hx-post={self_url()}
+                    hx-target="#freight-systems"
+                    hx-select="#freight-systems"
+                    hx-swap="outerHTML"
+                >
+                    <input type="hidden" name="action" value="add" />
+                    <label for="freight-add-names">{t('manage.freight.add_systems_hint')}</label>
+                    <Textarea id="freight-add-names" name="names" rows="3" required></Textarea>
+                    <FlexInline justification="flex-end">
+                        <Button type="submit" size="sm">{t('manage.freight.add_systems')}</Button>
+                    </FlexInline>
+                    {add_result &&
+                        <ul class="[ freight-settings__result ]" role="status">
+                            {add_result.added.length > 0 && <li>{t('manage.freight.added').replace('~NAMES', names(add_result.added))}</li>}
+                            {add_result.already.length > 0 && <li>{t('manage.freight.already').replace('~NAMES', names(add_result.already))}</li>}
+                            {add_result.unknown.length > 0 && <li class="[ manage-field__error ]">{t('manage.freight.unknown').replace('~NAMES', add_result.unknown.join(', '))}</li>}
+                        </ul>
+                    }
+                    {error && <p class="[ manage-field__error ]" role="alert">{error}</p>}
+                </form>
+            </SettingsGroup>
+
+            {systems.length === 0
+                ? <EmptyState title={t('manage.freight.systems_empty')} />
+                : (
+                    <SettingsGroup title={t('manage.freight.section_systems')}>
+                        {systems.map((system) =>
+                            <SettingRow
+                                title={system.name}
+                                description={system.has_position ? system.region_name : t('manage.freight.no_position')}
+                            >
+                                <FlexInline gap="var(--space-2xs)" justification="flex-end">
+                                    {system.security != null && <SecurityStatus security={system.security} system_id={system.solar_system_id} variant="outline" />}
+                                    <Tag variant="outline" color="fleet-yellow" text={source_label[system.source] ?? system.source} />
+                                    {gate_exits.has(system.solar_system_id) && <Tag variant="outline" color="alliance-blue" text={t('manage.freight.gate_exit')} />}
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        color="transparent"
+                                        aria-label={t('manage.freight.remove_for').replace('~NAME', system.name)}
+                                        x-data
+                                        x-on:click={confirm(
+                                            t('manage.freight.remove_title').replace('~NAME', system.name),
+                                            t('manage.freight.remove_text').replace('~NAME', system.name),
+                                            { action: 'remove', id: String(system.solar_system_id) },
+                                            '#freight-systems',
+                                        )}
+                                    >{t('manage.freight.remove')}</Button>
+                                </FlexInline>
+                            </SettingRow>
+                        )}
+                    </SettingsGroup>
+                )
+            }
+        </div>
+    )
+    : (
+        <div id="freight-blocked" class="[ freight-settings ]">
+            <h2>{t('manage.freight.section_blocked')}</h2>
+            <p class="[ manage-muted ]">{t('manage.freight.blocked_lead')}</p>
+
+            {blocked.length === 0
+                ? <EmptyState title={t('manage.freight.blocked_empty')} />
+                : (
+                    <SettingsGroup>
+                        {blocked.map((row) =>
+                            <SettingRow title={row.name} description={row.note}>
+                                <FlexInline gap="var(--space-2xs)" justification="flex-end">
+                                    <Tag variant="outline" color={row.active ? 'fleet-red' : 'green'} text={row.active ? t('manage.freight.blocked') : t('manage.freight.unblocked')} />
+                                    {row.active
+                                        ? (
+                                            <Button
+                                                type="button"
+                                                size="sm"
+                                                color="transparent"
+                                                aria-label={t('manage.freight.unblock_for').replace('~NAME', row.name)}
+                                                x-data
+                                                x-on:click={confirm(
+                                                    t('manage.freight.unblock_title').replace('~NAME', row.name),
+                                                    t('manage.freight.unblock_text').replace('~NAME', row.name),
+                                                    { action: 'unblock', id: String(row.id) },
+                                                    '#freight-blocked',
+                                                )}
+                                            >{t('manage.freight.unblock')}</Button>
+                                        )
+                                        : (
+                                            <form hx-post={self_url()} hx-target="#freight-blocked" hx-select="#freight-blocked" hx-swap="outerHTML">
+                                                <input type="hidden" name="action" value="block" />
+                                                <input type="hidden" name="name" value={row.name} />
+                                                <input type="hidden" name="note" value={row.note} />
+                                                <Button type="submit" size="sm" color="transparent" aria-label={t('manage.freight.block_for').replace('~NAME', row.name)}>{t('manage.freight.block')}</Button>
+                                            </form>
+                                        )
+                                    }
+                                </FlexInline>
+                            </SettingRow>
+                        )}
+                    </SettingsGroup>
+                )
+            }
+
+            <SettingsGroup title={t('manage.freight.block_model')}>
+                <form
+                    class="[ freight-settings__add ]"
+                    hx-post={self_url()}
+                    hx-target="#freight-blocked"
+                    hx-select="#freight-blocked"
+                    hx-swap="outerHTML"
+                >
+                    <input type="hidden" name="action" value="block" />
+                    <SettingRow title={t('manage.freight.model_name')} for="freight-block-name" wide={true}>
+                        <Input id="freight-block-name" name="name" size="sm" required />
+                    </SettingRow>
+                    <SettingRow title={t('manage.freight.model_note')} for="freight-block-note" wide={true}>
+                        <Input id="freight-block-note" name="note" size="sm" />
+                    </SettingRow>
+                    <FlexInline justification="flex-end">
+                        <Button type="submit" size="sm">{t('manage.freight.block')}</Button>
+                    </FlexInline>
+                    {error && <p class="[ manage-field__error ]" role="alert">{error}</p>}
+                </form>
+            </SettingsGroup>
+        </div>
+    )
+}
+
+<style lang="scss">
+    .freight-settings {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-m);
+    }
+
+    .freight-settings__add {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+    }
+
+    .freight-settings__result {
+        margin: 0;
+        padding-inline-start: var(--space-s);
+    }
+
+    .freight-settings__value {
+        color: var(--highlight);
+    }
+</style>

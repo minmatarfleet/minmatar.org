@@ -1,0 +1,129 @@
+---
+/**
+ * The freight calculator's form: From and To as a system, then a station or
+ * structure in it, the volume and the collateral. htmx does the rest: a new
+ * system swaps its station picker in (which then asks for a quote), and any
+ * other change re-renders the quote
+ * (`/partials/freight_quote_component`) beside the form. Submitting (the
+ * quote's Contract steps) opens the step-by-step contract page.
+ */
+import type { FreightSystem } from '@dtypes/api.minmatar.org'
+import type { FreightCalculatorEnd } from '@helpers/fetching/freights'
+
+interface Props {
+    systems:    FreightSystem[];
+    from:       FreightCalculatorEnd;
+    to:         FreightCalculatorEnd;
+    signed_in:  boolean;
+}
+
+const {
+    systems,
+    from,
+    to,
+    signed_in,
+} = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { format_security } from '@helpers/sde/display'
+import { login_url } from '@helpers/http_responses'
+import { query_string } from '@helpers/string'
+
+import Flexblock from '@components/compositions/Flexblock.astro'
+import Input from '@components/blocks/Input.astro'
+import Select from '@components/blocks/Select.astro'
+import FreightStationPicker from '@components/blocks/freight/FreightStationPicker.astro'
+
+const quote_url = translatePath('/partials/freight_quote_component')
+const stations_url = (side: string) => translatePath(`/partials/freight_stations_component?${query_string({ side })}`)
+const system_label = (system: FreightSystem) =>
+    system.security == null ? system.name : `${system.name} · ${format_security(system.security)}`
+const sides = [
+    { side: 'from' as const, legend: t('freight.calculator.from'), end: from },
+    { side: 'to' as const, legend: t('freight.calculator.to'), end: to },
+]
+---
+
+<form
+    id="freight-calculator-form"
+    class="[ freight-calculator ]"
+    method="POST"
+    action={translatePath('/market/freight/contract')}
+    hx-get={quote_url}
+    hx-trigger="change[!target.name.endsWith('_system')], input[!target.name.endsWith('_system')] delay:500ms"
+    hx-target="#freight-quote"
+    hx-swap="innerHTML"
+    hx-sync="this:replace"
+>
+    <Flexblock gap="var(--space-m)">
+        <h2>{t('freight.calculator.get_quote')}</h2>
+
+        {sides.map(({ side, legend, end }) =>
+            <fieldset class="[ freight-calculator__end ]">
+                <legend>{legend}</legend>
+                <label for={`freight-${side}-system`} class="[ visually-hidden ]">{t('freight.calculator.system')}</label>
+                <Select
+                    id={`freight-${side}-system`}
+                    name={`${side}_system`}
+                    hx-get={stations_url(side)}
+                    hx-trigger="change"
+                    hx-target={`#freight-${side}-stations`}
+                    hx-swap="outerHTML"
+                    hx-include="this"
+                    required
+                >
+                    <option value="" selected={!end.system_id}>{t('freight.calculator.pick_system')}</option>
+                    {end.system_id && !systems.some((system) => system.solar_system_id === end.system_id) &&
+                        <option value={end.system_id} selected>{t('freight.calculator.other_system')}</option>
+                    }
+                    {systems.map((system) =>
+                        <option value={system.solar_system_id} selected={system.solar_system_id === end.system_id}>
+                            {system_label(system)}
+                        </option>
+                    )}
+                </Select>
+                <FreightStationPicker side={side} destinations={end.destinations} selected={end.location_id} />
+            </fieldset>
+        )}
+
+        <Flexblock gap="var(--space-3xs)">
+            <label for="freight-m3">{t('freight.calculator.volume')}</label>
+            <Input id="freight-m3" name="m3" type="text" inputmode="decimal" placeholder={t('freight.volume_placeholder')} required />
+        </Flexblock>
+
+        <Flexblock gap="var(--space-3xs)">
+            <label for="freight-collateral">{t('freight.calculator.collateral')}</label>
+            <Input id="freight-collateral" name="collateral" type="text" inputmode="decimal" placeholder={t('freight.calculator.collateral_placeholder')} />
+        </Flexblock>
+
+        {!signed_in &&
+            <p class="[ freight-calculator__hint ]">
+                {t('freight.calculator.alliance_hint')}
+                {' '}<a href={login_url(Astro)}>{t('freight.calculator.sign_in')}</a>
+            </p>
+        }
+    </Flexblock>
+</form>
+
+<style lang="scss">
+    .freight-calculator__end {
+        border: 0;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3xs);
+
+        legend {
+            margin-block-end: var(--space-3xs);
+        }
+    }
+
+    .freight-calculator__hint {
+        color: var(--faded);
+        font-size: var(--step--1);
+        margin: 0;
+    }
+</style>

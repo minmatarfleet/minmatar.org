@@ -1,7 +1,7 @@
-import type { FreightRoutesData } from '@dtypes/layout_components'
-import type { FreightContract } from '@dtypes/api.minmatar.org'
+import type { FreightContract, FreightDestinations, FreightSystem } from '@dtypes/api.minmatar.org'
 
-import { get_routes, get_contracts } from '@helpers/api.minmatar.org/freights'
+import { get_contracts, get_freight_destinations, get_freight_systems } from '@helpers/api.minmatar.org/freights'
+import { get_locations_by_ids } from '@helpers/api.minmatar.org/locations'
 import type { ApiToken } from '@helpers/api.minmatar.org/client'
 
 const STATUS_SORT_ORDER: Record<string, number> = {
@@ -14,34 +14,61 @@ export function freight_route_label(start: string, end: string): string {
     return `${start} → ${end}`
 }
 
-export async function fetch_freight_routes(token?: ApiToken) {
-    const api_freight_routes = await get_routes(token)
-    const freight_routes_data: FreightRoutesData = {
-        routes: [],
-        route_translation: {},
-        stations: {},
-        route_details: {},
-    }
+/** Jita 4-4, where most hauls start. */
+export const FREIGHT_DEFAULT_ORIGIN = { system_id: 30000142, location_id: 60003760 }
+/** Amamake, home: the default end when the page isn't told one. */
+export const FREIGHT_DEFAULT_DESTINATION_SYSTEM = 30002537
 
-    for (const api_freight_route of api_freight_routes) {
-        const normal_route_id = `${api_freight_route.orgin.location_id}-${api_freight_route.destination.location_id}`
-        freight_routes_data.route_translation[normal_route_id] = api_freight_route.route_id
-        freight_routes_data.routes.push({
-            label: `${api_freight_route.orgin.short_name} → ${api_freight_route.destination.short_name}`,
-            value: normal_route_id
-        })
-        freight_routes_data.stations[normal_route_id] = [api_freight_route.orgin.name, api_freight_route.destination.name]
-        freight_routes_data.route_details[normal_route_id] = {
-            expiration_days: api_freight_route.expiration_days,
-            days_to_complete: api_freight_route.days_to_complete,
-            collateral_modifier: api_freight_route.collateral_modifier ?? 0,
-            route_type: api_freight_route.route_type ?? 'rate',
-            max_m3: api_freight_route.max_m3 ?? 350000,
-            max_collateral: api_freight_route.max_collateral ?? null,
-        }
-    }
+export interface FreightCalculatorEnd {
+    system_id:      number | null;
+    location_id:    number | null;
+    destinations:   FreightDestinations | null;
+}
 
-    return freight_routes_data
+export interface FreightCalculatorData {
+    systems:    FreightSystem[];
+    from:       FreightCalculatorEnd;
+    to:         FreightCalculatorEnd;
+}
+
+/** The first station or structure a jump freighter can dock at. */
+export function first_open_destination(destinations: FreightDestinations | null): number | null {
+    return destinations?.destinations.find((destination) => !destination.blocked)?.location_id ?? null
+}
+
+async function calculator_end(system_id: number | null, location_id: number | null, token?: ApiToken): Promise<FreightCalculatorEnd> {
+    if (!system_id)
+        return { system_id: null, location_id: null, destinations: null }
+    const destinations = await get_freight_destinations(system_id, token)
+    const known = destinations.destinations.some((destination) => destination.location_id === location_id)
+    return {
+        system_id,
+        location_id: known ? location_id : first_open_destination(destinations),
+        destinations,
+    }
+}
+
+/**
+ * What the calculator opens with: the bank, Jita 4-4 as the start, and the
+ * end from `?to=<location_id>` (the structure page's Send freight) or Amamake.
+ */
+export async function fetch_freight_calculator(token: ApiToken, to_location_id: number | null): Promise<FreightCalculatorData> {
+    const systems = await get_freight_systems(token)
+    const in_bank = (system_id: number) => systems.some((system) => system.solar_system_id === system_id)
+
+    let to_system: number | null = in_bank(FREIGHT_DEFAULT_DESTINATION_SYSTEM) ? FREIGHT_DEFAULT_DESTINATION_SYSTEM : null
+    if (to_location_id) {
+        const [location] = await get_locations_by_ids([to_location_id])
+        if (location)
+            to_system = location.solar_system_id
+    }
+    const from_system = in_bank(FREIGHT_DEFAULT_ORIGIN.system_id) ? FREIGHT_DEFAULT_ORIGIN.system_id : null
+
+    const [from, to] = await Promise.all([
+        calculator_end(from_system, FREIGHT_DEFAULT_ORIGIN.location_id, token),
+        calculator_end(to_system, to_location_id, token),
+    ])
+    return { systems, from, to }
 }
 
 export async function fetch_freight_contracts(history: boolean = false, token?: ApiToken): Promise<FreightContract[]> {

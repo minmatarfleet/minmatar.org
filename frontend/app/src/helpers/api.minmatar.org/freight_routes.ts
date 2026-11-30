@@ -1,5 +1,10 @@
 import type {
+    FreightAddSystemsResult,
+    FreightBlockedStationType,
     FreightManageRoute,
+    FreightManageSystem,
+    FreightPricingPatch,
+    FreightPricingSettings,
     FreightManageRoutes,
     FreightRouteCreate,
     FreightRoutePatch,
@@ -7,7 +12,8 @@ import type {
 import { api_request } from '@helpers/api.minmatar.org/client'
 import type { FreightPricingInput, FreightRouteQuote } from '@helpers/market_settings'
 
-const API_ENDPOINT = `${import.meta.env.API_URL}/api/freight/manage/routes`
+const MANAGE_ENDPOINT = `${import.meta.env.API_URL}/api/freight/manage`
+const API_ENDPOINT = `${MANAGE_ENDPOINT}/routes`
 
 /** Every route, retired ones included, or null when the user may not edit them. */
 export async function get_freight_manage_routes(access_token: string) {
@@ -36,5 +42,59 @@ export async function quote_freight_route(access_token: string, payload: Freight
         method: 'POST',
         token: access_token,
         body: payload,
+    })
+}
+
+/** The freeform pricing settings, or null when the user may not edit them. */
+export async function get_freight_pricing(access_token: string) {
+    return await api_request<FreightPricingSettings>(`${MANAGE_ENDPOINT}/pricing`, { token: access_token, allow: [403] })
+}
+
+export async function patch_freight_pricing(access_token: string, payload: FreightPricingPatch) {
+    return await api_request<FreightPricingSettings>(`${MANAGE_ENDPOINT}/pricing`, {
+        method: 'PATCH',
+        token: access_token,
+        body: payload,
+    })
+}
+
+/** The delivery system bank, or null when the user may not edit it. */
+export async function get_freight_manage_systems(access_token: string) {
+    return await api_request<FreightManageSystem[]>(`${MANAGE_ENDPOINT}/systems`, { token: access_token, allow: [403] })
+}
+
+/** Add pasted system names; unknown names come back instead of failing. */
+export async function add_freight_systems(access_token: string, names: string[]) {
+    return await api_request<FreightAddSystemsResult>(`${MANAGE_ENDPOINT}/systems`, {
+        method: 'POST',
+        token: access_token,
+        body: { names },
+    })
+}
+
+export async function remove_freight_system(access_token: string, solar_system_id: number) {
+    return await api_request<null>(`${MANAGE_ENDPOINT}/systems/${solar_system_id}`, {
+        method: 'DELETE',
+        token: access_token,
+    })
+}
+
+/** Blocked NPC station models, unblocked ones included, or null without access. */
+export async function get_freight_blocked_station_types(access_token: string) {
+    return await api_request<FreightBlockedStationType[]>(`${MANAGE_ENDPOINT}/blocked-station-types`, { token: access_token, allow: [403] })
+}
+
+export async function block_freight_station_type(access_token: string, name: string, note: string = '') {
+    return await api_request<FreightBlockedStationType>(`${MANAGE_ENDPOINT}/blocked-station-types`, {
+        method: 'POST',
+        token: access_token,
+        body: { name, note },
+    })
+}
+
+export async function unblock_freight_station_type(access_token: string, blocked_id: number) {
+    return await api_request<FreightBlockedStationType>(`${MANAGE_ENDPOINT}/blocked-station-types/${blocked_id}`, {
+        method: 'DELETE',
+        token: access_token,
     })
 }

@@ -7,7 +7,7 @@ from django.test import TestCase
 from eveuniverse.models import EveCategory, EveGroup, EveType
 
 from eveonline.models import EveLocation
-from freight.models import EveFreightRoute
+from freight.models import EveFreightRoute, FreightSystem
 from industry.helpers.build_planner import BuildPlan, JobBucket, JobPlan
 from industry.helpers.cost_breakdown import build_plan_cost_breakdown
 from industry.helpers.facility_profiles import (
@@ -156,7 +156,24 @@ class FreightCostsTestCase(TestCase):
         self.assertIn("Jita", est.route_label)
         self.assertIn("Amamake", est.route_label)
 
-    def test_estimate_freight_cost_no_route(self):
+    def test_estimate_freight_cost_falls_back_to_freeform(self):
+        # Basgerin has no core route but is in the delivery bank: the
+        # alliance freeform quote prices it (minimum fee + 0.5% collateral).
+        est = estimate_freight_cost(
+            facility_key="basgerin",
+            volume_m3=100.0,
+            collateral_isk=5_000_000,
+        )
+        self.assertTrue(est.has_route)
+        self.assertIsNone(est.route_id)
+        self.assertEqual(est.route_label, "Freeform")
+        self.assertEqual(est.freight_isk, 15_000_000 + 25_000)
+        self.assertEqual(est.billable_m3, 100)
+
+    def test_estimate_freight_cost_no_route_outside_the_bank(self):
+        FreightSystem.objects.filter(
+            solar_system_id=BASGERIN_SYSTEM_ID
+        ).delete()
         est = estimate_freight_cost(
             facility_key="basgerin",
             volume_m3=100.0,
@@ -195,7 +212,25 @@ class FreightCostsTestCase(TestCase):
         self.assertIn("freight", keys)
 
     @patch("industry.helpers.cost_breakdown.jita_sell_prices_by_type_id")
+    def test_build_plan_includes_freeform_freight_without_route(
+        self, get_prices
+    ):
+        get_prices.return_value = {34: 5}
+        plan = _empty_plan(
+            facility_key="basgerin",
+            leaf={34: ("Tritanium", 1000)},
+        )
+        breakdown = build_plan_cost_breakdown(plan)
+        self.assertEqual(breakdown.freight_isk, 15_000_025)
+        self.assertIsNone(breakdown.freight_route_id)
+        keys = [item.key for item in breakdown.line_items]
+        self.assertIn("freight", keys)
+
+    @patch("industry.helpers.cost_breakdown.jita_sell_prices_by_type_id")
     def test_build_plan_omits_freight_line_without_route(self, get_prices):
+        FreightSystem.objects.filter(
+            solar_system_id=BASGERIN_SYSTEM_ID
+        ).delete()
         get_prices.return_value = {34: 5}
         plan = _empty_plan(
             facility_key="basgerin",

@@ -4,6 +4,8 @@ import type {
     BuybackContract,
     FreightContract,
     FreightManageRoute,
+    FreightQuote,
+    FreightQuoteError,
     Product,
     ProductBuild,
     ProductBuildMaterial,
@@ -11,7 +13,7 @@ import type {
     ProductOrderLine,
     ProductRunningJob,
 } from '@dtypes/api.minmatar.org'
-import type { CargoItem, FreightRoutesData, IndustryOrderUI, OrderLocation } from '@dtypes/layout_components'
+import type { CargoItem, IndustryOrderUI, OrderLocation } from '@dtypes/layout_components'
 import { EVE } from '../../stories/_controls'
 
 // Dates are relative to "now" so deadlines and claim windows stay in the state the story is about.
@@ -59,6 +61,11 @@ export const public_freight_route: FreightManageRoute = {
     days_to_complete: 3,
     active: true,
     shadow_contracts: false,
+    is_core: true,
+    alliance_isk_per_m3: 250,
+    alliance_collateral_modifier: null,
+    alliance_free_collateral: null,
+    min_fee_millions: 25,
     fee_never_applies: false,
     quote: null,
 }
@@ -67,28 +74,68 @@ export const shadow_freight_route: FreightManageRoute = {
     shadow_contracts: true,
 }
 
-export const freight_calculator_route_key = `${freight_origin.location_id}-${freight_destination.location_id}`
-export const freight_calculator_routes: FreightRoutesData = {
-    routes: [{ label: 'Jita → Amamake', value: freight_calculator_route_key }],
-    route_translation: { [freight_calculator_route_key]: public_freight_route.route_id },
-    stations: { [freight_calculator_route_key]: [freight_origin.name, freight_destination.name] },
-    route_details: {
-        [freight_calculator_route_key]: {
-            route_type: 'rate',
-            collateral_modifier: 0,
-            expiration_days: 3,
-            days_to_complete: 3,
-            max_m3: 350_000,
-            max_collateral: null,
-        },
+// Freight quotes (FreightQuoteResult): the issue's numbers, helium at 730 ISK.
+const jita_place = { location_id: 60003760, name: freight_origin.name, solar_system_id: 30000142, solar_system_name: 'Jita' }
+export const freeform_freight_quote: FreightQuote = {
+    kind: 'freeform',
+    rate: 'public',
+    route_id: null,
+    origin: jita_place,
+    destination: { location_id: 1055209321122, name: 'Gukarla - Hydra Freeport', solar_system_id: 30002102, solar_system_name: 'Gukarla' },
+    m3: 100_000,
+    collateral: 3_000_000_000,
+    reward: 55_100_000,
+    isk_per_m3: 251,
+    total_ly: 12.26,
+    cynos: 2,
+    highsec_gates: 0,
+    path: [
+        { from_system_id: 30000142, from_system_name: 'Jita', to_system_id: 30002723, to_system_name: 'Otou', security: 0.33, ly: 6.36 },
+        { from_system_id: 30002723, from_system_name: 'Otou', to_system_id: 30002102, to_system_name: 'Gukarla', security: 0.1, ly: 5.9 },
+    ],
+    breakdown: {
+        fuel_out: 32_200_000,
+        fuel_back: 15_500_000,
+        cynos: 15_000_000,
+        highsec: 0,
+        hauler_pay: 25_000_000,
+        volume_cost: 25_100_000,
+        collateral: 30_000_000,
     },
+    pushx_estimate: 400_000_000,
+    savings_pct: 86.2,
+    max_m3: 350_000,
+    max_collateral: 10_000_000_000,
+    expiration_days: 3,
+    days_to_complete: 3,
 }
-export const no_freight_calculator_routes: FreightRoutesData = {
-    routes: [],
-    route_translation: {},
-    stations: {},
-    route_details: {},
+export const core_freight_quote: FreightQuote = {
+    ...freeform_freight_quote,
+    kind: 'core',
+    rate: 'alliance',
+    route_id: public_freight_route.route_id,
+    destination: { location_id: freight_destination.location_id, name: freight_destination.name, solar_system_id: 30002537, solar_system_name: 'Amamake' },
+    reward: 25_000_000,
+    isk_per_m3: 250,
+    total_ly: 12.75,
+    path: [
+        { from_system_id: 30000142, from_system_name: 'Jita', to_system_id: 30002056, to_system_name: 'Resbroko', security: 0.44, ly: 8.43 },
+        { from_system_id: 30002056, from_system_name: 'Resbroko', to_system_id: 30002537, to_system_name: 'Amamake', security: 0.44, ly: 4.32 },
+    ],
+    breakdown: { fuel_out: 0, fuel_back: 0, cynos: 0, highsec: 0, hauler_pay: 0, volume_cost: 25_000_000, collateral: 0 },
+    pushx_estimate: 400_000_000,
+    savings_pct: 93.8,
+    max_collateral: null,
 }
+export const not_served_freight_error: FreightQuoteError = {
+    code: 'system_not_served',
+    detail: 'We don\'t deliver there.',
+}
+export const blocked_station_freight_error: FreightQuoteError = {
+    code: 'station_blocked',
+    detail: 'Jump freighters can\'t dock at Amamake VI - Brutor Tribe Treasury (Minmatar Station: Kickout, horizontal).',
+}
+
 
 // ---------------------------------------------------------------------------
 // Product build (one run at Jita prices): ProductBuildCost, ProductBuildMaterials
