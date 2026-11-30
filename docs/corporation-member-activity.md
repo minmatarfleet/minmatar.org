@@ -32,3 +32,15 @@ Each character's and corporation's standing toward the Minmatar Republic is stor
 
 The Members tab shows it per character in the opened row (red below 0, yellow at 0, green above; "—" until it was read) and has a **Negative standing** filter for people with any character below 0. The Alliance health Corporations table has a Minmatar standing column, read live rather than from the snapshot.
 
+## On the website
+
+The CEO and directors pick the view under the corporation page's **Settings › Members view** (PvP, Mining or Both; `corporation_activity_focus_component`). The page passes the focus to the Members table partial (`focus=` on `corporation_members_table_component`), which picks its columns with `member_columns()` (`helpers/corporations/detail.ts`):
+
+| Focus | Columns after Pilot and Status |
+| --- | --- |
+| PvP | In corp, Fleets (13 wk), Last fleet, Kills, Voice, Timezone (unchanged) |
+| Mining | In corp, Mined (13 wk) in m³, Last mined, Buyback (ISK, contracts under it), Mining fleets, Voice, Timezone; opens sorted by Mined |
+| Both | the PvP columns with Last active instead of Last fleet, plus Last mined and Buyback |
+
+A pilot whose characters can't share their mining ledger shows **No mining access** in Last mined instead of a date, and the **No mining access** attention chip (Mining and Both only) lists them.
+

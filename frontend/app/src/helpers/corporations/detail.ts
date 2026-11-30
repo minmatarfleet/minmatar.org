@@ -14,7 +14,7 @@ export function corporation_path(corporation_id: number, name?: string | null): 
 // The detail page header's apply control; other Apply buttons on the page point here.
 export const CORPORATION_APPLY_ID = 'corporation-apply'
 
-export const MEMBER_SORTS = ['fleets', 'kills', 'voice', 'timezone', 'name', 'status', 'joined', 'last'] as const
+export const MEMBER_SORTS = ['fleets', 'kills', 'voice', 'timezone', 'name', 'status', 'joined', 'last', 'mined', 'buyback', 'last_mined', 'last_active'] as const
 export type MemberSortMetric = typeof MEMBER_SORTS[number]
 export const MEMBER_SORT_DIRECTIONS = ['asc', 'desc'] as const
 export type MemberSortDirection = typeof MEMBER_SORT_DIRECTIONS[number]
@@ -30,7 +30,34 @@ export const MEMBER_SORT_DEFAULT_DIRECTION: Record<MemberSortMetric, MemberSortD
     status: 'asc',
     joined: 'desc',
     last: 'desc',
+    mined: 'desc',
+    buyback: 'desc',
+    last_mined: 'desc',
+    last_active: 'desc',
 }
+
+// What the Members tab measures (#3266): the corporation's activity_focus.
+export type MemberActivityFocus = 'pvp' | 'mining' | 'both'
+
+export type MemberColumn =
+    | 'joined' | 'fleets' | 'last' | 'kills' | 'voice' | 'timezone'
+    | 'mined' | 'last_mined' | 'buyback' | 'mining_fleets' | 'last_active'
+
+/** The columns after Pilot and Status, for the corporation's focus. */
+export function member_columns(focus: MemberActivityFocus): MemberColumn[] {
+    switch (focus) {
+        case 'mining':
+            return ['joined', 'mined', 'last_mined', 'buyback', 'mining_fleets', 'voice', 'timezone']
+        case 'both':
+            return ['joined', 'fleets', 'last_active', 'kills', 'last_mined', 'buyback', 'voice', 'timezone']
+        default:
+            return ['joined', 'fleets', 'last', 'kills', 'voice', 'timezone']
+    }
+}
+
+/** The sort a focus opens on. */
+export const member_default_sort = (focus: MemberActivityFocus): MemberSortMetric =>
+    focus === 'mining' ? 'mined' : 'fleets'
 
 // Trials first: they're the ones leadership acts on.
 const STATUS_SORT_RANK: Record<string, number> = { trial: 0, active: 1, on_leave: 2 }
@@ -94,12 +121,28 @@ export interface CorporationMemberRow {
     trial_reason: string | null
     // The main's standing toward the Minmatar Republic (alts carry their own).
     minmatar_standing?: number | null
+
+    // Mining and buyback (#3266), per person.
+    mined_m3_90d: number
+    weekly_mined_m3: number[]
+    mining_days_90d: number
+    mining_fleets_90d: number
+    last_mined_at: string | null
+    // Some character's token can read the mining ledger.
+    mining_scope: boolean
+    buyback_contracts_90d: number
+    buyback_isk_90d: number
+    buyback_m3_90d: number
+    last_buyback_at: string | null
+    last_active_at: string | null
 }
 
 // Who to look at (views) and what needs doing (attention). Views and
 // attention filters are one choice: picking one replaces the other.
 export const MEMBER_VIEWS = ['all', 'flying', 'quiet', 'new'] as const
 export const MEMBER_ATTENTION_VIEWS = ['ready', 'unlinked', 'esi', 'standing'] as const
+
+export const MEMBER_ATTENTION_VIEWS = ['ready', 'unlinked', 'esi', 'no_mining'] as const
 export type MemberView = typeof MEMBER_VIEWS[number] | typeof MEMBER_ATTENTION_VIEWS[number]
 export const FLYING_MIN_FLEETS = 3
 export const NEW_MEMBER_DAYS = 90
@@ -223,6 +266,18 @@ function collapse_group(group: CorporationMemberDetails[]): CorporationMemberRow
         has_alliance_history: group.some((member) => Boolean(member.has_alliance_history)),
         trial_reason: group.find((member) => member.trial_reason)?.trial_reason ?? null,
         minmatar_standing: main.minmatar_standing ?? null,
+        // Already per person, repeated on each character (older payloads lack them).
+        mined_m3_90d: Math.max(0, ...group.map((member) => member.mined_m3_90d ?? 0)),
+        weekly_mined_m3: group.find((member) => member.weekly_mined_m3?.length)?.weekly_mined_m3 ?? [],
+        mining_days_90d: Math.max(0, ...group.map((member) => member.mining_days_90d ?? 0)),
+        mining_fleets_90d: Math.max(0, ...group.map((member) => member.mining_fleets_90d ?? 0)),
+        last_mined_at: latest(group.map((member) => member.last_mined_at)),
+        mining_scope: group.some((member) => Boolean(member.mining_scope)),
+        buyback_contracts_90d: Math.max(0, ...group.map((member) => member.buyback_contracts_90d ?? 0)),
+        buyback_isk_90d: Math.max(0, ...group.map((member) => member.buyback_isk_90d ?? 0)),
+        buyback_m3_90d: Math.max(0, ...group.map((member) => member.buyback_m3_90d ?? 0)),
+        last_buyback_at: latest(group.map((member) => member.last_buyback_at)),
+        last_active_at: latest(group.map((member) => member.last_active_at)),
     }
 }
 
@@ -300,6 +355,9 @@ export function corporation_member_in_view(
             return row.readd_count > 0 || row.esi_suspended || row.alts.some((alt) => alt.esi_suspended)
         case 'standing':
             return (corporation_member_lowest_standing(row) ?? 0) < 0
+
+        case 'no_mining':
+            return row.linked && !row.mining_scope
         default: {
             const unexpected: never = view
             return unexpected
@@ -417,6 +475,10 @@ function sort_value(row: CorporationMemberRow, metric: MemberSortMetric): number
         case 'status': return row.community_status ? STATUS_SORT_RANK[row.community_status] ?? 3 : null
         case 'joined': return tenure_value(row)
         case 'last': return last_fleet_time(row)
+        case 'mined': return row.mined_m3_90d
+        case 'buyback': return row.buyback_isk_90d
+        case 'last_mined': return row.last_mined_at ? Date.parse(row.last_mined_at) : null
+        case 'last_active': return row.last_active_at ? Date.parse(row.last_active_at) : null
         default: {
             const unexpected: never = metric
             return unexpected
@@ -434,6 +496,10 @@ const SORT_TIEBREAKS: Record<MemberSortMetric, MemberSortMetric[]> = {
     status: ['fleets'],
     joined: [],
     last: [],
+    mined: ['buyback'],
+    buyback: ['mined'],
+    last_mined: [],
+    last_active: [],
 }
 
 function compare_values(a: number | string, b: number | string): number {
@@ -503,9 +569,9 @@ export interface MemberRosterParams extends MemberFilters {
 }
 
 // One parser for the table partial and the CSV export, so both filter alike.
-export function parse_member_params(params: URLSearchParams): MemberRosterParams {
+export function parse_member_params(params: URLSearchParams, focus: MemberActivityFocus = 'pvp'): MemberRosterParams {
     const views = [...MEMBER_VIEWS, ...MEMBER_ATTENTION_VIEWS] as const
-    const sort = member_filter_value(params.get('sort'), MEMBER_SORTS) ?? 'fleets'
+    const sort = member_filter_value(params.get('sort'), MEMBER_SORTS) ?? member_default_sort(focus)
     return {
         query: (params.get('q') ?? '').trim().slice(0, 80),
         timezone: member_filter_value(params.get('tz'), MEMBER_TIMEZONE_FILTERS),

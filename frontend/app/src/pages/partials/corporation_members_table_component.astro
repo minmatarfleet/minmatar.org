@@ -23,6 +23,7 @@ import {
     group_corporation_members,
     paginate_corporation_member_rows,
     parse_member_params,
+    member_columns,
 } from '@helpers/corporations/detail'
 import type {
     CorporationMemberRow,
@@ -30,11 +31,15 @@ import type {
     MemberRosterParams,
     MemberSortMetric,
     MemberView,
+    MemberActivityFocus,
+    MemberColumn,
 } from '@helpers/corporations/detail'
 import { month_year, short_date } from '@helpers/corporations/about'
 import { readd_label } from '@helpers/esi_health'
 import { query_string } from '@helpers/string'
 import { format_standing, standing_tone } from '@helpers/standings'
+
+import { format_isk } from '@helpers/numbers'
 
 import Input from '@components/blocks/Input.astro'
 import Select from '@components/blocks/Select.astro'
@@ -45,6 +50,7 @@ import HtmxPager from '@components/blocks/HtmxPager.astro'
 import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
 import TimezoneTags from '@components/blocks/TimezoneTags.astro'
+import Tag from '@components/blocks/Tag.astro'
 import LazyPartial from '@components/blocks/LazyPartial.astro'
 import DialogButton from '@components/blocks/DialogButton.astro'
 import XFadeScroll from '@components/compositions/XFadeScroll.astro'
@@ -60,7 +66,11 @@ if (!auth_token) return HTTP_403_Forbidden()
 const corporation_id = parseInt(Astro.url.searchParams.get('corporation_id') ?? '')
 if (!corporation_id) return HTTP_403_Forbidden()
 
-const params = parse_member_params(Astro.url.searchParams)
+// What the Members tab measures (#3266), from the page (the corporation's activity_focus).
+const FOCUSES: MemberActivityFocus[] = ['pvp', 'mining', 'both']
+const focus: MemberActivityFocus = FOCUSES.find((value) => value === Astro.url.searchParams.get('focus')) ?? 'pvp'
+const columns = member_columns(focus)
+const params = parse_member_params(Astro.url.searchParams, focus)
 let members_result: Awaited<ReturnType<typeof get_corporation_members>> = null
 let fetch_members_error: Error | false = false
 try {
@@ -87,6 +97,7 @@ function count_with(overrides: Partial<MemberRosterParams>) {
 function partial_url(overrides: Record<string, string> = {}) {
     return translatePath(`/partials/corporation_members_table_component/?${query_string({
         corporation_id: String(corporation_id),
+        ...(focus === 'pvp' ? {} : { focus }),
         ...overrides,
     })}`)
 }
@@ -111,6 +122,8 @@ function view_label(view: MemberView): string {
         case 'unlinked': return t('corporations.members.view_unlinked')
         case 'esi': return t('corporations.members.view_esi')
         case 'standing': return t('corporations.members.view_standing')
+
+        case 'no_mining': return t('corporations.members.view_no_mining')
         default: return view
     }
 }
@@ -192,6 +205,12 @@ function lowest_standing_text(row: CorporationMemberRow): string | null {
     const name = [{ character_name: row.character_name, minmatar_standing: row.minmatar_standing }, ...row.alts]
         .find((character) => character.minmatar_standing === lowest)?.character_name ?? row.character_name
     return t('corporations.members.lowest_standing').replace('{name}', name).replace('{value}', format_standing(lowest))
+
+// 175 → "175", 12345.6 → "12k", 2_400_000 → "2.4M" (m³).
+function format_m3(m3: number): string {
+    if (m3 >= 1_000_000) return `${+(m3 / 1_000_000).toFixed(1)}M`
+    if (m3 >= 10_000) return `${Math.round(m3 / 1_000)}k`
+    return Math.round(m3).toLocaleString('en-US')
 }
 
 function bars(weeks: number[]) {
@@ -208,6 +227,10 @@ function sort_label(sort: MemberSortMetric): string {
         case 'status': return t('corporations.members.sort_status')
         case 'joined': return t('corporations.members.sort_joined')
         case 'last': return t('corporations.members.sort_last')
+        case 'mined': return t('corporations.members.sort_mined')
+        case 'buyback': return t('corporations.members.sort_buyback')
+        case 'last_mined': return t('corporations.members.sort_last_mined')
+        case 'last_active': return t('corporations.members.sort_last_active')
         default: return t('corporations.members.sort_fleets')
     }
 }
@@ -237,10 +260,25 @@ const sorted_by_label = params.direction === MEMBER_SORT_DEFAULT_DIRECTION[param
     : t('corporations.members.sort_reversed').replace('~SORT', sort_label(params.sort))
 
 interface SortHeader {
-    key: MemberSortMetric
+    // null: the column doesn't sort.
+    key: MemberSortMetric | null
     label: string
     short_label?: string
     css: string
+}
+
+const COLUMN_HEADERS: Record<MemberColumn, SortHeader> = {
+    joined: { key: 'joined', label: t('corporations.members.in_corp'), css: 'col-joined' },
+    fleets: { key: 'fleets', label: t('corporations.members.fleets_weeks'), short_label: t('corporations.detail.fleets'), css: 'col-fleets' },
+    last: { key: 'last', label: t('corporations.members.last_fleet'), css: 'col-last' },
+    kills: { key: 'kills', label: t('corporations.members.kills'), css: 'col-kills is-numeric' },
+    voice: { key: 'voice', label: t('corporations.members.voice'), css: 'col-voice is-numeric' },
+    timezone: { key: 'timezone', label: t('corporations.detail.timezone'), css: 'col-prime' },
+    mined: { key: 'mined', label: t('corporations.members.mined_weeks'), short_label: t('corporations.members.mined'), css: 'col-fleets' },
+    last_mined: { key: 'last_mined', label: t('corporations.members.last_mined'), css: 'col-last' },
+    buyback: { key: 'buyback', label: t('corporations.members.buyback'), css: 'col-kills is-numeric' },
+    mining_fleets: { key: null, label: t('corporations.members.mining_fleets'), css: 'col-voice is-numeric' },
+    last_active: { key: 'last_active', label: t('corporations.members.last_active'), css: 'col-last' },
 }
 
 // Clicking the sorted column reverses it; another column starts in its own
@@ -248,12 +286,7 @@ interface SortHeader {
 const sort_headers: SortHeader[] = [
     { key: 'name', label: t('corporations.members.pilot'), css: 'col-pilot' },
     { key: 'status', label: t('corporations.members.status'), css: 'col-status' },
-    { key: 'joined', label: t('corporations.members.in_corp'), css: 'col-joined' },
-    { key: 'fleets', label: t('corporations.members.fleets_weeks'), short_label: t('corporations.detail.fleets'), css: 'col-fleets' },
-    { key: 'last', label: t('corporations.members.last_fleet'), css: 'col-last' },
-    { key: 'kills', label: t('corporations.members.kills'), css: 'col-kills is-numeric' },
-    { key: 'voice', label: t('corporations.members.voice'), css: 'col-voice is-numeric' },
-    { key: 'timezone', label: t('corporations.detail.timezone'), css: 'col-prime' },
+    ...columns.map((column) => COLUMN_HEADERS[column]),
 ]
 
 function next_direction(key: MemberSortMetric) {
@@ -313,7 +346,7 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
             <fieldset id="cm-attention" class="cm-attention">
                 <legend class="cm-eyebrow">{t('corporations.members.needs_attention')}</legend>
                 <ChipGroup wrap={true} role="none">
-                    {MEMBER_ATTENTION_VIEWS.map((view) => (
+                    {MEMBER_ATTENTION_VIEWS.filter((view) => view !== 'no_mining' || focus !== 'pvp').map((view) => (
                         <FilterChip
                             type="radio"
                             name="view"
@@ -404,7 +437,9 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
                                     x-on:change="toggle_all($event.target.checked)"
                                 />
                             </th>
-                            {sort_headers.map((header) => (
+                            {sort_headers.map((header) => header.key === null ? (
+                                <th scope="col" class={header.css}><span class="cm-sort cm-sort--static">{header.label}</span></th>
+                            ) : (
                                 <th scope="col" class={header.css} aria-sort={aria_sort(header.key)}>
                                     <StylessButton
                                         type="button"
@@ -433,7 +468,7 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
                                     x-on:change="toggle_all($event.target.checked)"
                                 />
                             </th>
-                            <th scope="col" colspan="9">
+                            <th scope="col" colspan={columns.length + 3}>
                                 <span class="cm-bulk-row">
                                     <span x-text={`${JSON.stringify(selected_template)}.replace('~COUNT', picked.length)`}></span>
                                     <span class="cm-bulk-actions">
@@ -457,10 +492,17 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
                         const characters = corporation_member_characters(member)
                         const attention = corporation_member_attention(member)
                         const weeks = bars(member.weekly_fleets)
+                        const mined_weeks = bars(member.weekly_mined_m3)
                         const alts = alts_label(member)
                         const lowest_standing = params.view === 'standing' ? lowest_standing_text(member) : null
                         const last = last_fleet_label(member.last_fleet_at)
                         const last_stale = (days_since(member.last_fleet_at, now) ?? 999) > 14
+                        const last_mined = last_fleet_label(member.last_mined_at)
+                        const last_mined_stale = (days_since(member.last_mined_at, now) ?? 999) > 14
+                        const last_active = last_fleet_label(member.last_active_at)
+                        const last_active_stale = (days_since(member.last_active_at, now) ?? 999) > 14
+                        // The mobile line shows what this corporation measures.
+                        const mobile_last = focus === 'mining' ? last_mined : focus === 'both' ? last_active : last
                         const details_label = t('corporations.members.details').replace('~NAME', primary.character_name)
                         const character_count = 1 + (member.hidden_character_count || characters.length)
                         return (
@@ -490,6 +532,9 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
                                                     }
                                                     {!lowest_standing && !attention &&
                                                         <span class="cm-mobile-meta cm-muted">{tenure_label(member.corp_joined_at)} · {last}</span>
+
+                                                    {!attention &&
+                                                        <span class="cm-mobile-meta cm-muted">{tenure_label(member.corp_joined_at)} · {mobile_last}</span>
                                                     }
                                                 </span>
                                             </span>
@@ -510,29 +555,69 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
                                     <td class="col-status">
                                         <span class="cm-status" data-status={member.community_status ?? 'none'}>{status_label(member.community_status)}</span>
                                     </td>
-                                    <td class="col-joined">
-                                        <span class="cm-joined">
-                                            <span class="cm-strong">{tenure_label(member.corp_joined_at)}</span>
-                                            <span class="cm-muted">{month_year(member.corp_joined_at, lang)}</span>
-                                        </span>
-                                    </td>
-                                    <td class="col-fleets">
-                                        <span class="cm-fleets">
-                                            <span class="cm-number">{member.fleets_90d}</span>
-                                            <span class="cm-spark" aria-hidden="true">
-                                                {weeks.map((bar) => <span style={`height: ${bar.height}%`}></span>)}
-                                            </span>
-                                        </span>
-                                    </td>
-                                    <td class:list={['col-last', { 'is-stale': last_stale }]}>{last}</td>
-                                    <td class="col-kills is-numeric"><span class="cm-number">{member.kills_90d}</span></td>
-                                    <td class="col-voice is-numeric">{member.linked ? `${member.voice_hours_90d}h` : '—'}</td>
-                                    <td class="col-prime">
-                                        {member.linked
-                                            ? <TimezoneTags timezone={member.timezone} />
-                                            : <span class="cm-muted">—</span>
+                                    {columns.map((column) => {
+                                        switch (column) {
+                                            case 'joined': return (
+                                                <td class="col-joined">
+                                                    <span class="cm-joined">
+                                                        <span class="cm-strong">{tenure_label(member.corp_joined_at)}</span>
+                                                        <span class="cm-muted">{month_year(member.corp_joined_at, lang)}</span>
+                                                    </span>
+                                                </td>
+                                            )
+                                            case 'fleets': return (
+                                                <td class="col-fleets">
+                                                    <span class="cm-fleets">
+                                                        <span class="cm-number">{member.fleets_90d}</span>
+                                                        <span class="cm-spark" aria-hidden="true">
+                                                            {weeks.map((bar) => <span style={`height: ${bar.height}%`}></span>)}
+                                                        </span>
+                                                    </span>
+                                                </td>
+                                            )
+                                            case 'last': return <td class:list={['col-last', { 'is-stale': last_stale }]}>{last}</td>
+                                            case 'kills': return <td class="col-kills is-numeric"><span class="cm-number">{member.kills_90d}</span></td>
+                                            case 'voice': return <td class="col-voice is-numeric">{member.linked ? `${member.voice_hours_90d}h` : '—'}</td>
+                                            case 'timezone': return (
+                                                <td class="col-prime">
+                                                    {member.linked
+                                                        ? <TimezoneTags timezone={member.timezone} />
+                                                        : <span class="cm-muted">—</span>
+                                                    }
+                                                </td>
+                                            )
+                                            case 'mined': return (
+                                                <td class="col-fleets">
+                                                    <span class="cm-fleets">
+                                                        <span class="cm-number">{t('corporations.members.m3').replace('~M3', format_m3(member.mined_m3_90d))}</span>
+                                                        <span class="cm-spark" aria-hidden="true">
+                                                            {mined_weeks.map((bar) => <span style={`height: ${bar.height}%`}></span>)}
+                                                        </span>
+                                                    </span>
+                                                </td>
+                                            )
+                                            case 'last_mined': return (
+                                                <td class:list={['col-last', { 'is-stale': member.mining_scope && last_mined_stale }]}>
+                                                    {member.linked && !member.mining_scope
+                                                        ? <Tag text={t('corporations.members.no_mining_access')} color="fleet-yellow" narrow={true} />
+                                                        : last_mined}
+                                                </td>
+                                            )
+                                            case 'buyback': return (
+                                                <td class="col-kills is-numeric">
+                                                    <span class="cm-buyback">
+                                                        <span class="cm-number">{member.buyback_isk_90d > 0 ? format_isk(member.buyback_isk_90d) : '0'}</span>
+                                                        {member.buyback_contracts_90d > 0 &&
+                                                            <span class="cm-muted">{t(member.buyback_contracts_90d === 1 ? 'corporations.members.contracts_one' : 'corporations.members.contracts').replace('~COUNT', String(member.buyback_contracts_90d))}</span>
+                                                        }
+                                                    </span>
+                                                </td>
+                                            )
+                                            case 'mining_fleets': return <td class="col-voice is-numeric"><span class="cm-number">{member.mining_fleets_90d}</span></td>
+                                            case 'last_active': return <td class:list={['col-last', { 'is-stale': last_active_stale }]}>{last_active}</td>
+                                            default: return null
                                         }
-                                    </td>
+                                    })}
                                     <td class="col-chevron">
                                         <StylessButton type="button" class="cm-chevron" x-on:click="open = !open" x-bind:aria-expanded="open" aria-label={details_label}>
                                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
@@ -540,7 +625,7 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
                                     </td>
                                 </tr>
                                 <tr class="cm-detail" x-show="open" x-cloak>
-                                    <td colspan="10">
+                                    <td colspan={columns.length + 4}>
                                         <div class="cm-detail__body">
                                             <LazyPartial
                                                 class="cm-insights"
@@ -873,6 +958,13 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
                 color: var(--highlight);
             }
         }
+    }
+
+    // Looks like the sort buttons beside it, without being one.
+    .cm-sort--static {
+        cursor: default;
+        text-transform: none;
+        letter-spacing: normal;
     }
 
     th[aria-sort] .cm-sort {
@@ -1274,5 +1366,12 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
         .cm-detail__grid {
             grid-template-columns: minmax(0, 1fr);
         }
+    }
+
+    .cm-buyback {
+        display: inline-flex;
+        flex-direction: column;
+        align-items: flex-end;
+        line-height: 1.2;
     }
 </style>

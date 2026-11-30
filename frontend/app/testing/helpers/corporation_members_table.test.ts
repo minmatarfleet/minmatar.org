@@ -13,6 +13,7 @@ import {
     group_corporation_members,
     paginate_corporation_member_rows,
     sort_corporation_member_rows,
+    member_columns,
 } from '@helpers/corporations/detail'
 
 function member(overrides: Partial<CorporationMemberDetails> & Pick<CorporationMemberDetails, 'character_id' | 'character_name'>): CorporationMemberDetails {
@@ -59,6 +60,19 @@ function member(overrides: Partial<CorporationMemberDetails> & Pick<CorporationM
         has_alliance_history: false,
         characters_hidden: false,
         hidden_character_count: 0,
+        last_mined_at: null,
+        mined_m3_90d: 0,
+        weekly_mined_m3: [],
+        mining_days_90d: 0,
+        mining_fleets_90d: 0,
+        last_mining_fleet_at: null,
+        mining_scope: false,
+        buyback_contracts_90d: 0,
+        buyback_isk_90d: 0,
+        buyback_m3_90d: 0,
+        weekly_buyback_isk: [],
+        last_buyback_at: null,
+        last_active_at: null,
         ...overrides,
     }
 }
@@ -371,6 +385,59 @@ describe('Minmatar standing with the main outside the corporation', () => {
         expect(row.primary?.character_name).toBe('Main Elsewhere')
         const in_corp = corporation_member_characters(row).find((character) => character.character_id === 7)
         expect(in_corp?.minmatar_standing).toBe(-2)
+
+describe('mining and buyback on the Members tab (#3266)', () => {
+    const miner = (id: number, name: string, extra: Partial<CorporationMemberDetails>) =>
+        member({ character_id: id, character_name: name, user_name: name.toLowerCase(), ...extra })
+
+    it('keeps the PvP columns as they were, and swaps in mining columns for mining corporations', () => {
+        expect(member_columns('pvp')).toEqual(['joined', 'fleets', 'last', 'kills', 'voice', 'timezone'])
+        expect(member_columns('mining')).toContain('mined')
+        expect(member_columns('mining')).not.toContain('kills')
+        expect(member_columns('both')).toContain('kills')
+        expect(member_columns('both')).toContain('buyback')
+        expect(member_columns('both')).toContain('last_active')
+        expect(member_columns('both')).not.toContain('last')
+    })
+
+    it('sorts by buyback ISK, most first', () => {
+        const rows = group_corporation_members([
+            miner(1, 'Small', { buyback_isk_90d: 20_000_000 }),
+            miner(2, 'Big', { buyback_isk_90d: 50_000_000 }),
+        ])
+        expect(sort_corporation_member_rows(rows, 'buyback').map((row) => row.character_name)).toEqual(['Big', 'Small'])
+    })
+
+    it('puts pilots who never mined last when sorting by last mined', () => {
+        const rows = group_corporation_members([
+            miner(1, 'Never', { last_mined_at: null }),
+            miner(2, 'Recent', { last_mined_at: '2026-09-20' }),
+            miner(3, 'Older', { last_mined_at: '2026-08-01' }),
+        ])
+        const names = (dir: 'asc' | 'desc') => sort_corporation_member_rows(rows, 'last_mined', dir).map((row) => row.character_name)
+        expect(names('desc')).toEqual(['Recent', 'Older', 'Never'])
+        expect(names('asc')).toEqual(['Older', 'Recent', 'Never'])
+    })
+
+    it('opens a mining corporation sorted by mined, and filters pilots without mining access', () => {
+        expect(parse_member_params(new URLSearchParams(), 'mining').sort).toBe('mined')
+        expect(parse_member_params(new URLSearchParams()).sort).toBe('fleets')
+        const [scoped, blind] = group_corporation_members([
+            miner(1, 'Scoped', { mining_scope: true }),
+            miner(2, 'Blind', { mining_scope: false }),
+        ])
+        expect(corporation_member_in_view(scoped, 'no_mining')).toBe(false)
+        expect(corporation_member_in_view(blind, 'no_mining')).toBe(true)
+    })
+
+    it('folds the person values of alts', () => {
+        const [row] = group_corporation_members([
+            miner(1, 'Main', { primary_character_id: 1, mined_m3_90d: 175, mining_scope: false, last_mined_at: '2026-09-18' }),
+            miner(2, 'Alt', { primary_character_id: 1, user_name: 'main', mined_m3_90d: 175, mining_scope: true, last_mined_at: '2026-09-11' }),
+        ])
+        expect(row.mined_m3_90d).toBe(175)
+        expect(row.mining_scope).toBe(true)
+        expect(row.last_mined_at).toBe('2026-09-18')
     })
 })
 
