@@ -28,6 +28,15 @@ Issue:
 
 Result:
 
+## Usability review
+
+<!-- Required when the pull request changes frontend/app/src/. Run the usability-review skill (.claude/skills/usability-review/SKILL.md) on the final diff: at 390px and desktop, for each screen it changes. Fix what it finds and paste its result. -->
+
+- [ ] No changes under frontend/app/src/
+- [ ] Ran the usability review on the final diff
+
+Result:
+
 ## Backend review
 
 <!-- Required when the pull request changes backend/ or bot/. Run the backend-review skill (.claude/skills/backend-review/SKILL.md) on the final diff, fix what it finds, and paste its result. -->

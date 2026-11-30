@@ -15,6 +15,9 @@ Every pull request description follows `.github/pull_request_template.md`, inclu
   (`gh issue list --search`), and don't write `Closes` for an issue the pull request only partly does.
 - **Website changes** (`frontend/app/`): run the `frontend-review` skill (`.claude/skills/frontend-review/SKILL.md`)
   on the final diff, fix what it finds, and paste its result under "Frontend review".
+- **Screens pilots see** (`frontend/app/src/`): also run the `usability-review` skill
+  (`.claude/skills/usability-review/SKILL.md`) on the same diff, at 390px and desktop, and paste its result under
+  "Usability review".
 - **Backend changes** (`backend/`, `bot/`): run the `backend-review` skill (`.claude/skills/backend-review/SKILL.md`)
   the same way, under "Backend review".
 - **Shared Rust components and tokens**: adding to `frontend/app/rust/library.ts`, changing a component listed
