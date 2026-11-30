@@ -756,6 +756,101 @@ class MoonApiTests(UniverseFixture):
         self.assertEqual(body["total"], 2)
         self.assertEqual(body["rarity_counts"], [])
 
+    def test_member_sees_own_scan_not_other_moons(self, _):
+        member = self.pilots["member"]
+        other = self.pilots["sibling_member"]
+        scan = EveMoonScan.objects.get(moon=self.moon)
+        scan.reported_by = member
+        scan.save(update_fields=["reported_by"])
+        self.moon.monthly_net = 2_600_000_000
+        self.moon.profit = {
+            "output": [
+                {
+                    "name": "Xenotime",
+                    "units": 1,
+                    "price": 1.0,
+                    "isk": 1,
+                }
+            ],
+            "fuel": [],
+            "priced_at": None,
+        }
+        self.moon.save()
+        stripped = EveMoon.objects.create(
+            system="Teonusude",
+            planet="I",
+            moon=9,
+            monthly_revenue=500_000_000,
+        )
+        EveMoonDistribution.objects.create(
+            moon=stripped, ore="Cinnabar", yield_percent=0.2
+        )
+        EveMoonScan.objects.create(
+            moon=stripped,
+            raw_text="Cinnabar\t0.2",
+            reported_by=other,
+        )
+        body = self.get(member, "/api/universe/moons").json()
+        self.assertFalse(body["can_view_contents"])
+        by_moon = {row["moon"]: row for row in body["moons"]}
+        own = by_moon[1]
+        self.assertEqual(own["rarity"], 64)
+        self.assertEqual(own["monthly_revenue"], 3_000_000_000)
+        self.assertEqual(own["monthly_net"], 2_600_000_000)
+        self.assertIsNotNone(own["profit"])
+        self.assertEqual(len(own["ores"]), 1)
+        self.assertEqual(own["ores"][0]["ore"], "Xenotime")
+        self.assertEqual(len(own["scans"]), 1)
+        self.assertIsNone(own["drill"])
+        self.assertIsNone(own["metenox_kills"])
+        other_row = by_moon[9]
+        self.assertIsNone(other_row["ores"])
+        self.assertIsNone(other_row["rarity"])
+
+    def test_add_moon_without_scan_hides_contents(self, _):
+        member = self.pilots["member"]
+        moon = EveMoon.objects.create(
+            system="Amamake",
+            planet="VIII",
+            moon=3,
+            reported_by=member,
+        )
+        body = self.get(member, "/api/universe/moons?q=VIII").json()
+        row = body["moons"][0]
+        self.assertEqual(row["id"], moon.id)
+        self.assertIsNone(row["ores"])
+        self.assertIsNone(row["rarity"])
+
+    def test_newer_scan_by_other_strips_own_contents(self, _):
+        member = self.pilots["member"]
+        other = self.pilots["sibling_member"]
+        scan = EveMoonScan.objects.get(moon=self.moon)
+        scan.reported_by = member
+        scan.save(update_fields=["reported_by"])
+        EveMoonScan.objects.create(
+            moon=self.moon,
+            raw_text="Xenotime\t0.31",
+            reported_by=other,
+        )
+        body = self.get(member, "/api/universe/moons").json()
+        moon = body["moons"][0]
+        self.assertIsNone(moon["ores"])
+        self.assertIsNone(moon["rarity"])
+
+    def test_own_scan_does_not_enable_contents_filters(self, _):
+        member = self.pilots["member"]
+        scan = EveMoonScan.objects.get(moon=self.moon)
+        scan.reported_by = member
+        scan.save(update_fields=["reported_by"])
+        body = self.get(
+            member,
+            "/api/universe/moons?q=xenotime&rarity=64&hide_unprofitable=1",
+        ).json()
+        self.assertFalse(body["can_view_contents"])
+        self.assertEqual(body["total"], 0)
+        self.assertEqual(body["rarity_counts"], [])
+        self.assertEqual(body["unprofitable_hidden"], 0)
+
     def test_net_orders_and_hides_unprofitable_moons(self, _):
         self.moon.monthly_net = 2_600_000_000
         self.moon.save()

@@ -808,6 +808,26 @@ def list_moons(
                 for s in moon.scan_rows
             ]
             row.drill = _moon_drill(moon)
+        elif latest and latest.reported_by_id == request.user.id:
+            rarity = _rarity_from_ores(o.ore for o in moon.ores)
+            row.rarity = rarity or None
+            row.monthly_revenue = moon.monthly_revenue
+            row.monthly_net = moon.monthly_net
+            if moon.profit.get("output"):
+                row.profit = MoonProfit(**moon.profit)
+            row.ores = [
+                MoonOre(ore=o.ore, yield_percent=float(o.yield_percent))
+                for o in moon.ores
+            ]
+            row.scans = [
+                MoonScanRef(
+                    reported_at=s.reported_at,
+                    reported_by=_pilot(refs, s.reported_by_id),
+                    revenue=s.revenue,
+                )
+                for s in moon.scan_rows
+                if s.reported_by_id == request.user.id
+            ]
         rows.append(row)
     return UniverseMoonList(
         moons=rows,
@@ -873,6 +893,12 @@ def _moon_drill(moon) -> Optional[MoonDrill]:
         alliance_name=_alliance_name(drill),
         reported_at=drill.reported_at,
     )
+
+
+def _rarity_from_ores(ore_names) -> int:
+    """Rarest ore class on a moon from ore names (0 when none match)."""
+    values = [ORE_RARITY.get(name, 0) for name in ore_names]
+    return max(values) if values else 0
 
 
 def _moon_rarity():

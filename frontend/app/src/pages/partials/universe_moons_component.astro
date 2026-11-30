@@ -121,6 +121,14 @@ const columns = contents
         { label: t('universe.moons.col.reported'), align: 'num' as const },
     ]
 
+const pilot_tabs = [
+    { id: 'profit', label: t('universe.moons.tab.profit') },
+    { id: 'scans', label: t('universe.moons.tab.scans') },
+]
+const any_own_contents = !contents && moons.some(
+    (moon) => (moon.ores?.length ?? 0) > 0 || (moon.scans?.length ?? 0) > 0,
+)
+
 import Flexblock from '@components/compositions/Flexblock.astro'
 import FlexInline from '@components/compositions/FlexInline.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
@@ -183,8 +191,11 @@ import { moon_choice_label } from '@helpers/universe_moon_label'
                 {moons.length === 0
                     ? <EmptyState title={query || rarity_param !== 'all' ? t('universe.moons.no_match') : t('universe.moons.empty')} />
                     : (
-                        <ManageTable caption={t('universe.tab.moons')} columns={columns} expandable={contents} min_width="40rem">
+                        <ManageTable caption={t('universe.tab.moons')} columns={columns} expandable={contents || any_own_contents} min_width="40rem">
                             {moons.map((moon) => {
+                                const own_contents = !contents && (
+                                    (moon.ores?.length ?? 0) > 0 || (moon.scans?.length ?? 0) > 0
+                                )
                                 const drill_state = moon_drill_state(moon)
                                 const show_drill = drill_state === 'current'
                                 const show_report_drill = can_report_drill && drill_state !== 'current'
@@ -303,24 +314,76 @@ import { moon_choice_label } from '@helpers/universe_moon_label'
                                             </div>
                                         </ExpandRow>
                                     )
-                                    : (
-                                        <tbody>
-                                            <tr class="[ manage-row ]">
+                                    : own_contents
+                                        ? (
+                                            <ExpandRow colspan={columns.length + 1} label={name_of(moon)}>
                                                 <td class="[ universe-moon-cell ]">
-                                                    <span class="[ manage-who ]">
+                                                    <StylessButton type="button" class="[ manage-who ]" x-on:click="open = !open">
                                                         <img src={MOON_ICON} alt="" width="40" height="40" loading="lazy" />
                                                         <span class="[ manage-who__text ]">
                                                             <span class="[ manage-who__name ]">{name_of(moon)}</span>
                                                             <span class="[ manage-who__sub ]">{moon.system}</span>
                                                         </span>
-                                                    </span>
+                                                    </StylessButton>
                                                     {report_drill}
                                                 </td>
                                                 <td class="[ is-wide ]"><span class="[ universe-who ]">{who}{moon.reported_by?.name ?? '—'}</span></td>
                                                 <td class="[ num ]">{moon.last_scanned_at ? <LocalTime eve_time={new Date(moon.last_scanned_at)} format="datetime" /> : '—'}</td>
-                                            </tr>
-                                        </tbody>
-                                    )
+                                                <div slot="detail">
+                                                    <SectionTabs tabs={pilot_tabs} aria_label={t('universe.moons.details').replace('~NAME', name_of(moon))} id_prefix={`moon-${moon.id}`} sync_hash={false} variant="pills">
+                                                        <SectionTabPanel id="profit" id_prefix={`moon-${moon.id}`} is_default>
+                                                            <MoonProfitTable profit={moon.profit} net={moon.monthly_net} />
+                                                        </SectionTabPanel>
+                                                        <SectionTabPanel id="scans" id_prefix={`moon-${moon.id}`}>
+                                                            <div class="[ universe-moon-detail ]">
+                                                                <Flexblock gap="var(--space-2xs)">
+                                                                    <h4>{t('universe.moons.latest_scan')}</h4>
+                                                                    <dl class="[ universe-ores ]">
+                                                                        {(moon.ores ?? []).map((ore) => (
+                                                                            <Fragment><dt>{ore.ore}</dt><dd>{Math.round(ore.yield_percent * 100)}%</dd></Fragment>
+                                                                        ))}
+                                                                    </dl>
+                                                                </Flexblock>
+                                                                <Flexblock gap="var(--space-2xs)">
+                                                                    <h4>{t('universe.moons.scans')}</h4>
+                                                                    <ul class="[ universe-scans ]">
+                                                                        {(moon.scans ?? []).map((scan) => (
+                                                                            <li>
+                                                                                <LocalTime eve_time={new Date(scan.reported_at)} format="datetime" />
+                                                                                <span class="[ universe-who ]">
+                                                                                    {scan.reported_by?.character_id && <CharacterPicture character_id={scan.reported_by.character_id} character_name={scan.reported_by.name} size={32} />}
+                                                                                    {scan.reported_by?.name}
+                                                                                </span>
+                                                                                <span>{isk(scan.revenue)}</span>
+                                                                            </li>
+                                                                        ))}
+                                                                    </ul>
+                                                                </Flexblock>
+                                                            </div>
+                                                        </SectionTabPanel>
+                                                    </SectionTabs>
+                                                </div>
+                                            </ExpandRow>
+                                        )
+                                        : (
+                                            <tbody>
+                                                <tr class="[ manage-row ]">
+                                                    <td class="[ universe-moon-cell ]">
+                                                        <span class="[ manage-who ]">
+                                                            <img src={MOON_ICON} alt="" width="40" height="40" loading="lazy" />
+                                                            <span class="[ manage-who__text ]">
+                                                                <span class="[ manage-who__name ]">{name_of(moon)}</span>
+                                                                <span class="[ manage-who__sub ]">{moon.system}</span>
+                                                            </span>
+                                                        </span>
+                                                        {report_drill}
+                                                    </td>
+                                                    <td class="[ is-wide ]"><span class="[ universe-who ]">{who}{moon.reported_by?.name ?? '—'}</span></td>
+                                                    <td class="[ num ]">{moon.last_scanned_at ? <LocalTime eve_time={new Date(moon.last_scanned_at)} format="datetime" /> : '—'}</td>
+                                                    {any_own_contents && <td class="[ manage-row__chevron act ]" />}
+                                                </tr>
+                                            </tbody>
+                                        )
                             })}
                         </ManageTable>
                     )
