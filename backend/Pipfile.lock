@@ -1,7 +1,7 @@
 {
     "_meta": {
         "hash": {
-            "sha256": "4104f27b31924ebccb027e7f86c52a0dad4b89be22afb0f12d98f48d48846e97"
+            "sha256": "860172eeeb8b200a86f9ca61c332cf6f4854ddea075e4f1c0ce92c057bb9cb87"
         },
         "pipfile-spec": 6,
         "requires": {
@@ -909,15 +909,6 @@
             ],
             "markers": "python_version >= '3.10'",
             "version": "==2.8.0"
-        },
-        "docker": {
-            "hashes": [
-                "sha256:a3f45fdeb9165e2d25d9a1d02ddf3bc70fb572cf5ebbf9b58558c22caf29b71f",
-                "sha256:cebb93773d334f778e023a7ee352a8d6e13ab1bd3b863a4d4a59dec897df43ac"
-            ],
-            "index": "pypi",
-            "markers": "python_version >= '3.8'",
-            "version": "==7.2.0"
         },
         "ecdsa": {
             "hashes": [
