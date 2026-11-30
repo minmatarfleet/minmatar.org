@@ -27,6 +27,7 @@ from campaigns.models import (
 from campaigns.services import (
     attribution,
     awards,
+    deployments,
     esi_gate,
     fleets,
     frontlines,
@@ -79,6 +80,7 @@ def sweep_campaign_killmails(hours: int = 4) -> dict:
     deep pass below covers the two days the plan asks for, where a character
     changing hands or a late enlistment can still change an outcome.
     """
+    deployments.sync_all_deployments()
     return attribution.sweep_recent(hours=hours)
 
 

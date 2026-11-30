@@ -29,7 +29,7 @@ from campaigns.models import (
     SystemRole,
 )
 from eveonline.models import EveAlliance, EveCorporation
-from feed.models import FeedMonitoredSystem
+from feed.models import FeedDeploymentSystem, FeedMonitoredSystem
 
 logger = logging.getLogger(__name__)
 
@@ -149,6 +149,7 @@ def ensure_feed_monitoring(
             "name": system_name,
             "source": FeedMonitoredSystem.Source.CAMPAIGN,
             "is_active": True,
+            "is_home": False,
         },
     )
     if not created and not monitored.is_active:
@@ -621,18 +622,27 @@ def mark_destroyed(
 
 
 def deactivate_unused_campaign_monitors(solar_system_id: int) -> None:
-    """Turn off campaign-sourced feed rows no live campaign still needs."""
-    still_needed = CampaignSystem.objects.filter(
-        solar_system_id=solar_system_id,
-        retired_at__isnull=True,
-        campaign__status__in=COUNTING_STATUSES,
-    ).exists()
+    """Turn off campaign-sourced feed rows no live campaign still needs.
+
+    A Home row stays on, and so does a system still in a deployment.
+    """
+    still_needed = (
+        CampaignSystem.objects.filter(
+            solar_system_id=solar_system_id,
+            retired_at__isnull=True,
+            campaign__status__in=COUNTING_STATUSES,
+        ).exists()
+        or FeedDeploymentSystem.objects.filter(
+            solar_system_id=solar_system_id
+        ).exists()
+    )
     if still_needed:
         return
 
     updated = FeedMonitoredSystem.objects.filter(
         solar_system_id=solar_system_id,
         source=FeedMonitoredSystem.Source.CAMPAIGN,
+        is_home=False,
         is_active=True,
     ).update(is_active=False)
     if updated:

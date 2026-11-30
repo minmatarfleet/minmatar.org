@@ -281,6 +281,23 @@ class Campaign(models.Model):
         null=True, blank=True
     )
     voice_channel_ids = models.JSONField(default=list, blank=True)
+    # Deployment capital watch: capital kills in the campaign's theater
+    # within this range of the staging system go to the coordination intel
+    # channel. Off until a staging system is set.
+    staging_system_id = models.BigIntegerField(
+        null=True,
+        blank=True,
+        help_text="Solar system id the deployment stages from, e.g. Assah. "
+        "Capital kills in the campaign's systems and areas within the "
+        "capital watch range of it are posted to the coordination intel "
+        "channel.",
+    )
+    capital_watch_light_years = models.FloatField(
+        default=8.0,
+        db_default=8.0,
+        help_text="Capital watch range from the staging system, in "
+        "light-years.",
+    )
     default_fleet_audience = models.ForeignKey(
         "fleets.EveFleetAudience",
         on_delete=models.SET_NULL,

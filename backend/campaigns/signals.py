@@ -12,6 +12,9 @@ And keeps the campaign's Discord current (``services.discord_posts``): fleet
 and timer changes refresh the boards, a campaign fleet starting pings, and a
 coordinator or role holder who signs in late gets their invite DM.
 
+And keeps the campaign's deployment theater in the feed current
+(``services.deployments``) when its status, systems or areas change.
+
 And cancels an allied FC's pending fleets once they can't host them: their
 FC role is removed (the Discord sync included) or the campaign is over
 (``fleets.helpers.ally_fleets.cancel_orphaned_ally_fleets``).
@@ -28,12 +31,13 @@ from django.dispatch import receiver
 from campaigns.helpers import ensure_default_arc, fill_system_name_from_feed
 from campaigns.models import (
     Campaign,
+    CampaignArea,
     CampaignRole,
     CampaignRoleMember,
     CampaignStructure,
     CampaignSystem,
 )
-from campaigns.services import coordinators, discord_posts, roles
+from campaigns.services import coordinators, deployments, discord_posts, roles
 from campaigns.services import structures as structure_service
 from eveonline.models import EveCharacter
 from fleets.helpers.ally_fleets import (
@@ -200,3 +204,36 @@ def role_member_removed(sender, instance: CampaignRoleMember, **kwargs):
 def campaign_closed(sender, instance: Campaign, created, **kwargs):
     if not created and instance.status not in OPEN_STATUSES:
         _cancel_orphaned_after_commit(instance.id)
+
+
+def _sync_deployment_after_commit(campaign_id: int) -> None:
+    def run():
+        campaign = Campaign.objects.filter(id=campaign_id).first()
+        if campaign is not None:
+            deployments.sync_deployment(campaign)
+
+    # robust: a failed sync must not fail the save; the 10-minute sweep
+    # retries it.
+    transaction.on_commit(run, robust=True)
+
+
+@receiver(post_save, sender=Campaign, dispatch_uid="campaigns_deployment")
+def campaign_deployment(sender, instance: Campaign, **kwargs):
+    _sync_deployment_after_commit(instance.id)
+
+
+@receiver(
+    post_save, sender=CampaignArea, dispatch_uid="campaigns_area_deployment"
+)
+@receiver(
+    post_delete,
+    sender=CampaignArea,
+    dispatch_uid="campaigns_area_deployment_deleted",
+)
+@receiver(
+    post_save,
+    sender=CampaignSystem,
+    dispatch_uid="campaigns_system_deployment",
+)
+def theater_changed(sender, instance, **kwargs):
+    _sync_deployment_after_commit(instance.campaign_id)

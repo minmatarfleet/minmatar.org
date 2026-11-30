@@ -217,6 +217,7 @@ Doctrines attach with `CampaignDoctrine` and bring their fittings in as
 | Fact | Path | Notes |
 | --- | --- | --- |
 | Kills and losses | zKill stream → `feed.helpers.ingest` → `services.attribution` | The hook runs on every ingest path. `sweep_campaign_killmails` re-attributes the last 48 hours every 10 minutes. Systems added via structure attach get `FeedMonitoredSystem` with `source=campaign`. |
+| Deployment theater | `services.deployments` → `feed.FeedDeploymentSystem` | Every system in a live campaign's theater (systems, structures, areas) is ingested by the feed. Amarr fleet pings there, and capital kills within `capital_watch_light_years` of `staging_system_id` (set in admin under "Discord and fleets"), go to the coordination intel channel only. See `docs/architecture/feed-and-rollups.md`. |
 | Structure recon / timers | `services.structures.attach_*` · `EveStructureTimer.campaign` | Attaching a structure adds its system to the theater. Timer create (API) and saving a timer with a campaign in Django admin both call `attach_timer`. |
 | Structure find-and-report week target | `plan.propose_week` · metric `structures_reported` | Strategic campaigns on ops systems (`is_fw_objective=False`) only; progress = structures created in that system this campaign week. |
 | Ops areas (constellation / region) | `CampaignArea` | Guidance only; never FW objectives; never pull kill attribution. |
