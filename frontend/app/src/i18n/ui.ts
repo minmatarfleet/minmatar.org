@@ -6005,7 +6005,7 @@ export const ui = {
         'alliance.health.restore_confirm_title': 'Take off leave?',
         'alliance.health.restore_confirm': 'Set community status to active for',
         'alliance.health.tz_roles.title': 'Timezone roles',
-        'alliance.health.tz_roles.caption': 'The site gives pilots these Discord roles from when they fly, every 6 hours. Nothing to set by hand.',
+        'alliance.health.tz_roles.caption': 'The site gives these roles from when pilots fly, every 6 hours.',
         'alliance.health.tz_roles.col.role': 'Role',
         'alliance.health.tz_roles.col.hours': 'Hours',
         'alliance.health.tz_roles.col.holders': 'Have it',
