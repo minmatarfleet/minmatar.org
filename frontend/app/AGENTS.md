@@ -28,3 +28,9 @@ Full methodology: **`../../docs/frontend-design.md`** (read it before editing UI
 
 ## Verify
 From this directory: `npm run check` and `npm run test` (which includes every Rust story as a test). Don't finish until `npm run check` passes. Look at UI changes in Storybook with `npm run rust`.
+
+## Reviews
+
+Before a pull request, run both on the final diff and paste their results into the template: `frontend-review`
+(`.claude/skills/frontend-review/SKILL.md`, how it's built) and `usability-review`
+(`.claude/skills/usability-review/SKILL.md`, whether it's easy to use; required when `src/` changes).

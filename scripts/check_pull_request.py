@@ -9,6 +9,9 @@ fails when a control that applies is missing:
   refers to ("Refs #123"), or ticks "No issue for this change" and says why.
 - Frontend review: a change under `frontend/app/` needs "Ran the frontend
   review on the final diff" ticked and the frontend-review skill's result.
+- Usability review: a change under `frontend/app/src/` (what pilots see)
+  needs "Ran the usability review on the final diff" ticked and the
+  usability-review skill's result.
 - Backend review: a change under `backend/` or `bot/` needs "Ran the backend
   review on the final diff" ticked and the backend-review skill's result.
 - Rust component library: adding to `frontend/app/rust/library.ts`, changing
@@ -39,6 +42,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 FRONTEND_PREFIXES = ("frontend/app/",)
+# What pilots see: pages, partials, components, copy, styles (#3227).
+USABILITY_PREFIXES = ("frontend/app/src/",)
 BACKEND_PREFIXES = ("backend/", "bot/")
 RUST_LIBRARY = "frontend/app/rust/library.ts"
 COMPONENTS = "frontend/app/src/components/"
@@ -80,6 +85,7 @@ MIN_REASON = 10
 LABELS = {
     "issue": ["Issue"],
     "frontend review": ["Result"],
+    "usability review": ["Result"],
     "backend review": ["Result"],
     "rust component library": [
         "Components / tokens",
@@ -226,6 +232,15 @@ def check(
         none_box="No website changes",
         ran_box="Ran the frontend review on the final diff",
         skill=".claude/skills/frontend-review/SKILL.md",
+    )
+    _review(
+        errors,
+        found["usability review"],
+        area="usability",
+        touched=[p for p in changed if p.startswith(USABILITY_PREFIXES)],
+        none_box="No changes under frontend/app/src/",
+        ran_box="Ran the usability review on the final diff",
+        skill=".claude/skills/usability-review/SKILL.md",
     )
     _review(
         errors,
