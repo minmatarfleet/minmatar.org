@@ -32,6 +32,9 @@ class VoiceIdentity(models.Model):
         max_length=16, blank=True, default=""
     )
     alliance_ticker = models.CharField(max_length=16, blank=True, default="")
+    # Last hourly ESI ticker attempt, so ids ESI cannot answer (closed
+    # alliances) are retried daily and never starve newer identities.
+    ticker_checked_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

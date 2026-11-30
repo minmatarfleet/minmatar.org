@@ -16,6 +16,7 @@ record rebuild fills in the ones still missing.
 from __future__ import annotations
 
 import logging
+from datetime import timedelta
 
 from eveonline.client import EsiClient
 from eveonline.models import EveAlliance, EveCorporation
@@ -24,6 +25,8 @@ logger = logging.getLogger(__name__)
 
 # ESI lookups per hourly fill, so a backlog never floods ESI.
 FILL_BATCH = 100
+# An identity ESI could not answer for (closed alliance) waits this long.
+RETRY_AFTER = timedelta(hours=24)
 
 
 def known_alliance_ticker(alliance_id) -> str:
@@ -103,24 +106,35 @@ def fill_missing_tickers(limit: int = FILL_BATCH) -> int:
     """Look up tickers for identities that still have none. Returns how
     many identities changed."""
     # pylint: disable=import-outside-toplevel
-    from django.db.models import Q
+    from django.db.models import F, Q
+    from django.utils import timezone
 
     from voice.models import VoiceIdentity
 
-    missing = VoiceIdentity.objects.filter(
-        Q(alliance_id__isnull=False, alliance_ticker="")
-        | Q(
-            alliance_id__isnull=True,
-            corporation_id__isnull=False,
-            corporation_ticker="",
+    now = timezone.now()
+    missing = (
+        VoiceIdentity.objects.filter(
+            Q(alliance_id__isnull=False, alliance_ticker="")
+            | Q(corporation_id__isnull=False, corporation_ticker="")
         )
-    ).order_by("-updated_at")[:limit]
+        .filter(
+            Q(ticker_checked_at__isnull=True)
+            | Q(ticker_checked_at__lt=now - RETRY_AFTER)
+        )
+        .order_by(F("ticker_checked_at").asc(nulls_first=True), "id")[:limit]
+    )
     updated = 0
-    for identity in missing:
-        if refresh_identity_tickers(identity, look_up=True):
-            identity.save(
-                update_fields=["alliance_ticker", "corporation_ticker"]
-            )
+    for identity in list(missing):
+        changed = refresh_identity_tickers(identity, look_up=True)
+        identity.ticker_checked_at = now
+        identity.save(
+            update_fields=[
+                "alliance_ticker",
+                "corporation_ticker",
+                "ticker_checked_at",
+            ]
+        )
+        if changed:
             updated += 1
     return updated
 

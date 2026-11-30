@@ -1,8 +1,11 @@
 """The [TICKER] in front of Mumble names: alliance first, corporation
 otherwise, never an ESI call while Murmur waits."""
 
+from datetime import timedelta
 from types import SimpleNamespace
 from unittest.mock import patch
+
+from django.utils import timezone
 
 from eveonline.models import EveAlliance, EveCharacter, EveCorporation
 from voice.access import voice_record
@@ -167,3 +170,73 @@ class TickerLookupTest(VoiceTestCase):
             )
         self.assertEqual(identity.alliance_ticker, "")
         self.assertEqual(voice_record(91234576).display_name, "Unlucky")
+
+
+class FillBatchTest(VoiceTestCase):
+    def _identity(self, character_id, **kwargs):
+        return VoiceIdentity.objects.create(
+            character_id=character_id,
+            character_name=f"Pilot {character_id}",
+            **kwargs,
+        )
+
+    def test_failing_identity_does_not_starve_a_newer_one(self):
+        dead = self._identity(
+            91234580, corporation_id=98000020, alliance_id=99000020
+        )
+        fresh = self._identity(
+            91234581, corporation_id=98000021, alliance_id=99000021
+        )
+
+        def alliance(entity_id):
+            if entity_id == 99000020:
+                return SimpleNamespace(success=lambda: False)
+            return _esi("LIVE")
+
+        with patch("voice.tickers.EsiClient") as esi:
+            esi.return_value.get_alliance.side_effect = alliance
+            esi.return_value.get_corporation.return_value = _esi("CORP")
+            # Batch of one: the dead alliance takes the slot first run.
+            VoiceIdentity.objects.filter(pk=fresh.pk).update(
+                ticker_checked_at=timezone.now() - timedelta(hours=1)
+            )
+            fill_missing_tickers(limit=1)
+            dead.refresh_from_db()
+            self.assertIsNotNone(dead.ticker_checked_at)
+            self.assertEqual(dead.alliance_ticker, "")
+            VoiceIdentity.objects.filter(pk=fresh.pk).update(
+                ticker_checked_at=None
+            )
+            # Next run skips the dead one (checked < 24h ago).
+            self.assertEqual(fill_missing_tickers(limit=1), 1)
+        fresh.refresh_from_db()
+        self.assertEqual(fresh.alliance_ticker, "LIVE")
+
+    def test_failed_lookup_is_retried_after_a_day(self):
+        dead = self._identity(
+            91234582, corporation_id=98000022, alliance_id=99000022
+        )
+        VoiceIdentity.objects.filter(pk=dead.pk).update(
+            ticker_checked_at=timezone.now() - timedelta(hours=25)
+        )
+        with patch("voice.tickers.EsiClient") as esi:
+            esi.return_value.get_alliance.return_value = _esi("BACK")
+            esi.return_value.get_corporation.return_value = _esi("BCORP")
+            self.assertEqual(fill_missing_tickers(), 1)
+        dead.refresh_from_db()
+        self.assertEqual(dead.alliance_ticker, "BACK")
+
+    def test_corporation_ticker_filled_for_an_allianced_pilot(self):
+        identity = self._identity(
+            91234583,
+            corporation_id=98000023,
+            alliance_id=99000023,
+            alliance_ticker="HAVE",
+        )
+        with patch("voice.tickers.EsiClient") as esi:
+            esi.return_value.get_corporation.return_value = _esi("CORPX")
+            self.assertEqual(fill_missing_tickers(), 1)
+            esi.return_value.get_alliance.assert_not_called()
+        identity.refresh_from_db()
+        self.assertEqual(identity.corporation_ticker, "CORPX")
+        self.assertEqual(identity.alliance_ticker, "HAVE")
