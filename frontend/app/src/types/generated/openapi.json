@@ -30826,8 +30826,16 @@
             "title": "Audience Tribe Group Ids",
             "type": "array"
           },
+          "can_link_campaign": {
+            "title": "Can Link Campaign",
+            "type": "boolean"
+          },
           "can_manage": {
             "title": "Can Manage",
+            "type": "boolean"
+          },
+          "can_manage_market": {
+            "title": "Can Manage Market",
             "type": "boolean"
           },
           "can_view_assets": {
@@ -31133,6 +31141,8 @@
           "audience_tribe_group_ids",
           "changes",
           "can_manage",
+          "can_manage_market",
+          "can_link_campaign",
           "can_view_assets"
         ],
         "title": "LocationDetail",
@@ -31330,6 +31340,10 @@
             "title": "Attention",
             "type": "array"
           },
+          "can_manage_market": {
+            "title": "Can Manage Market",
+            "type": "boolean"
+          },
           "locations": {
             "items": {
               "$ref": "#/components/schemas/LocationManageRow"
@@ -31348,7 +31362,8 @@
         "required": [
           "submissions",
           "attention",
-          "locations"
+          "locations",
+          "can_manage_market"
         ],
         "title": "LocationManage",
         "type": "object"

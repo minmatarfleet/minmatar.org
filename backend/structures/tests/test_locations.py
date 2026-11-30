@@ -719,6 +719,46 @@ class FreighterChiefTestCase(TestCase):
             "/api/structures/locations/manage/overview", **self._auth()
         )
 
+    def _location(self, **fields):
+        return EveLocation.objects.create(
+            location_id=1035466617946,
+            location_name="Amamake - Police Weapons Facility",
+            solar_system_id=30002537,
+            solar_system_name="Amamake",
+            short_name="Police",
+            is_structure=True,
+            **fields,
+        )
+
+    def _detail(self, location):
+        return self.client.get(
+            f"/api/structures/locations/{location.location_id}",
+            **self._auth(),
+        ).json()
+
+    def _patch(self, location, **body):
+        return self.client.patch(
+            f"/api/structures/locations/{location.location_id}",
+            data=json.dumps(body),
+            content_type="application/json",
+            **self._auth(),
+        )
+
+    def _retire(self, location):
+        return self.client.post(
+            f"/api/structures/locations/{location.location_id}/retire",
+            data=json.dumps({"reason": "Unanchoring"}),
+            content_type="application/json",
+            **self._auth(),
+        )
+
+    def _grant(self, codename, app_label):
+        self.user.user_permissions.add(
+            Permission.objects.get(
+                codename=codename, content_type__app_label=app_label
+            )
+        )
+
     @patch("structures.locations._solar_system_id", return_value=30002537)
     def test_group_chief_approves_and_turns_freight_on(self, system):
         self._seat()
@@ -787,6 +827,18 @@ class FreighterChiefTestCase(TestCase):
 
         self.assertEqual(self._overview().status_code, 403)
 
+    def test_chief_of_another_tribe_cannot_manage(self):
+        pulse = Tribe.objects.create(name="Pulse", slug="pulse")
+        Tribe.objects.filter(pk=pulse.pk).update(chief=self.user)
+        group = TribeGroup.objects.create(
+            tribe=pulse, name="Thinkspeak", code="pulse.thinkspeak"
+        )
+        TribeGroupChief.objects.create(
+            tribe_group=group, region="EU", user=self.user
+        )
+
+        self.assertEqual(self._overview().status_code, 403)
+
     def test_chief_on_leave_cannot_manage(self):
         self._seat()
         self._go_on_leave()
@@ -816,3 +868,133 @@ class FreighterChiefTestCase(TestCase):
             get_user_permissions(self.user.id),
         )
         self.assertFalse(can_use_feature(self.user, "market.manage"))
+
+    def test_chief_cannot_add_a_market_hub(self):
+        self._seat()
+        location = self._location()
+
+        response = self._patch(
+            location, market_active=True, prices_active=True
+        )
+
+        self.assertEqual(response.status_code, 403)
+        location.refresh_from_db()
+        self.assertFalse(location.market_active)
+        self.assertFalse(location.prices_active)
+
+    def test_chief_cannot_switch_price_tracking_off(self):
+        self._seat()
+        location = self._location(market_active=True, prices_active=True)
+
+        response = self._patch(
+            location, prices_active=False, description="Dock here"
+        )
+
+        self.assertEqual(response.status_code, 403)
+        location.refresh_from_db()
+        self.assertTrue(location.prices_active)
+        # Nothing else in a refused change is saved.
+        self.assertEqual(location.description, "")
+
+    def test_chief_edits_a_market_hub_leaving_its_switches(self):
+        self._seat()
+        location = self._location(market_active=True, prices_active=True)
+
+        response = self._patch(
+            location,
+            market_active=True,
+            prices_active=True,
+            description="Dock here",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(response.json()["can_manage_market"])
+
+    def test_chief_cannot_retire_a_market_hub(self):
+        self._seat()
+        location = self._location(prices_active=True)
+
+        self.assertEqual(self._retire(location).status_code, 403)
+        self.assertFalse(self._overview().json()["can_manage_market"])
+
+        location.refresh_from_db()
+        self.assertTrue(location.prices_active)
+        self.assertTrue(EveLocation.objects.filter(pk=location.pk).exists())
+
+    def test_chief_retires_a_structure_without_a_market(self):
+        self._seat()
+        location = self._location(freight_active=True)
+
+        self.assertEqual(self._retire(location).status_code, 200)
+
+    def test_chief_in_the_market_group_changes_market_hubs(self):
+        self._seat()
+        market = TribeGroup.objects.create(
+            tribe=self.group.tribe, name="Market", code="supply.market"
+        )
+        call_command("sync_pilot_features", stdout=StringIO())
+        clear_feature_cache()
+        TribeGroupMembership.objects.create(
+            user=self.user,
+            tribe_group=market,
+            status=TribeGroupMembership.STATUS_ACTIVE,
+        )
+        location = self._location()
+
+        response = self._patch(location, market_active=True)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.json()["can_manage_market"])
+
+    def test_chief_cannot_see_or_change_the_campaign_link(self):
+        # pylint: disable=import-outside-toplevel
+        from campaigns.tests.helpers import make_campaign
+
+        self._seat()
+        campaign = make_campaign()
+        location = self._location(deployment_campaign=campaign)
+
+        detail = self._detail(location)
+        self.assertTrue(detail["can_manage"])
+        self.assertFalse(detail["can_link_campaign"])
+        self.assertIsNone(detail["deployment_campaign"])
+
+        real = self._patch(location, deployment_campaign_id=campaign.id)
+        made_up = self._patch(location, deployment_campaign_id=999999)
+        clear = self._patch(location, clear_deployment_campaign=True)
+
+        self.assertEqual(
+            [r.status_code for r in (real, made_up, clear)], [403, 403, 403]
+        )
+        # A real campaign and a made-up one answer alike.
+        self.assertEqual(real.json(), made_up.json())
+        location.refresh_from_db()
+        self.assertEqual(location.deployment_campaign_id, campaign.id)
+
+    def test_chief_with_campaign_management_links_a_campaign(self):
+        # pylint: disable=import-outside-toplevel
+        from campaigns.tests.helpers import make_campaign
+
+        self._seat()
+        self._grant("change_campaign", "campaigns")
+        campaign = make_campaign()
+        location = self._location()
+
+        response = self._patch(location, deployment_campaign_id=campaign.id)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.json()["deployment_campaign"]["id"], campaign.id
+        )
+
+    def test_permission_holder_keeps_market_and_campaign_rights(self):
+        self._grant("change_evelocation", "eveonline")
+        location = self._location()
+
+        detail = self._detail(location)
+
+        self.assertTrue(detail["can_manage_market"])
+        self.assertTrue(detail["can_link_campaign"])
+        self.assertEqual(
+            self._patch(location, market_active=True).status_code, 200
+        )

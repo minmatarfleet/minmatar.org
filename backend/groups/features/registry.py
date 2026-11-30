@@ -130,8 +130,9 @@ FEATURE_DEFINITIONS: dict[str, FeatureDefinition] = {
         scope=FeatureScope.TRIBE_CHIEF,
         description=(
             "Approve structures pilots add to the structure browser and "
-            "edit a location's audience, tags and site settings. Held by "
-            "the Freighters chiefs and that tribe's chief."
+            "edit a location's audience, tags and site settings; market "
+            "hubs and campaign links need their own access. Held by the "
+            "Freighters chiefs and that tribe's chief."
         ),
         legacy_permission="eveonline.change_evelocation",
         staff_permission="eveonline.change_evelocation",

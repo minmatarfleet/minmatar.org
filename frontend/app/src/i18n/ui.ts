@@ -496,6 +496,7 @@ export const ui = {
         'structures.retire': "Retire",
         'structures.retire_confirm': "Retire ~NAME? It leaves the site and its freight routes stop. Past fleets, orders and history keep it, and approving it again adds it back.",
         'structures.retire_blocked': "Move staging or the price baseline somewhere else first.",
+        'structures.retire_blocked_market': "This is a market hub. Someone who manages market hubs has to retire it.",
         'structures.retired': "Retired ~NAME.",
         'neocom.fleet_logo_alt': 'Minmatar Fleet',
         'neocom.fitting': 'Fitting',

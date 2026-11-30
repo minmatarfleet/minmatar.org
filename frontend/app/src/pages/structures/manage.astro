@@ -29,6 +29,12 @@ const breadcrumbs = [
 const REVIEW = translatePath('/partials/structures_review_component/')
 const RETIRE = translatePath('/partials/structures_retire_component/')
 const tick = (on: boolean) => on ? t('structures.on') : '—'
+/** Why a row can't be retired, as the API would refuse it. */
+const retire_blocked = (row: StructureLocationManage['locations'][number]) => {
+    if (row.staging || row.price_baseline) return t('structures.retire_blocked')
+    if (!overview?.can_manage_market && (row.market || row.prices)) return t('structures.retire_blocked_market')
+    return undefined
+}
 
 import Viewport from '@layouts/Viewport.astro'
 import PageLanding from '@components/page/PageLanding.astro'
@@ -126,8 +132,8 @@ import ManageTable from '@components/blocks/manage/ManageTable.astro'
                                         hx-confirm={t('structures.retire_confirm').replace('~NAME', row.short_name)}
                                         hx-target={`#structure-location-${row.location_id}`}
                                         hx-swap="outerHTML"
-                                        disabled={row.staging || row.price_baseline}
-                                        title={row.staging || row.price_baseline ? t('structures.retire_blocked') : undefined}
+                                        disabled={retire_blocked(row) !== undefined}
+                                        title={retire_blocked(row)}
                                     >{t('structures.retire')}</Button>
                                 </td>
                             </tr>
