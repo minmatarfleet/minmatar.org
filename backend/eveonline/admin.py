@@ -240,17 +240,19 @@ def resync_characters_action(modeladmin, request, queryset):
     # pylint: disable-next=import-outside-toplevel
     from eveonline.tasks.characters import update_character
 
-    ids = list(queryset.values_list("character_id", flat=True)[:RESYNC_LIMIT])
+    ids = list(
+        queryset.values_list("character_id", flat=True)[: RESYNC_LIMIT + 1]
+    )
+    truncated = len(ids) > RESYNC_LIMIT
+    ids = ids[:RESYNC_LIMIT]
     for character_id in ids:
-        update_character.delay(character_id)
+        # The fan-out may already hold a queued copy for hours; skip its
+        # dedupe so the admin's re-sync runs now (the task is safe to repeat).
+        update_character.apply_async(args=[character_id], dedupe=False)
     modeladmin.message_user(
         request,
         f"Queued an ESI re-sync for {len(ids)} character(s)"
-        + (
-            f" (the first {RESYNC_LIMIT})."
-            if len(ids) == RESYNC_LIMIT
-            else "."
-        ),
+        + (f" (the first {RESYNC_LIMIT})." if truncated else "."),
         messages.SUCCESS,
     )
 
