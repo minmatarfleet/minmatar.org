@@ -9,13 +9,13 @@ import type {
     TribeGroupPublishingPatch,
 } from '@dtypes/api.minmatar.org'
 
-export type TribeGroupSettingsSection = 'discord' | 'publishing' | 'requirements'
+export type TribeGroupSettingsSection = 'discord' | 'publishing' | 'requirements' | 'ranks'
 
 export const PUBLISHING_KINDS: PublishingKind[] = ['post', 'fleet', 'event']
 export const PUBLISHING_POLICIES: PublishingPolicy[] = ['chiefs', 'chosen', 'members']
 
 export function parse_settings_section(value: string | null | undefined): TribeGroupSettingsSection | null {
-    return value === 'discord' || value === 'publishing' || value === 'requirements' ? value : null
+    return value === 'discord' || value === 'publishing' || value === 'requirements' || value === 'ranks' ? value : null
 }
 
 interface FormValues {

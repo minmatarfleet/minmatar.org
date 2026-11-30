@@ -66,8 +66,7 @@ export async function save_group_rank(
     })
     if (response.ok)
         return { data: await response.json() as TribeGroupRanks, error: null }
-    const detail = await response.json().catch(() => ({}))
-    return { data: null, error: String(detail?.detail ?? response.status) }
+    return { data: null, error: await response_error_message(response) }
 }
 
 const API_ENDPOINT = `${import.meta.env.API_URL}/api/tribes`

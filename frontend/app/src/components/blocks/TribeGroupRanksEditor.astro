@@ -58,7 +58,7 @@ const htmx = (params: Record<string, string>) => ({
         </Flexblock>
 
         {status && (
-            <p class:list={['[ tribe-ranks__status ]', `tribe-ranks__status--${status.kind}`]} role={status.kind === 'error' ? 'alert' : 'status'}>
+            <p class:list={['[ tribe-settings-section__status ]', { 'is-error': status.kind === 'error' }]} role={status.kind === 'error' ? 'alert' : 'status'}>
                 {status.message}
             </p>
         )}
@@ -67,12 +67,16 @@ const htmx = (params: Record<string, string>) => ({
             <EmptyState title={t('tribes.ranks_edit.empty')} />
         ) : (
             <SettingsGroup title={t('tribes.ranks_edit.list')}>
-                {data.ranks.map((rank) => (
+                {data.ranks.map((rank) => {
+                    // A rank with a Discord role is renamed and removed by the
+                    // People Team only (it changes the live role).
+                    const role_locked = rank.discord_role !== null && !data.can_link_roles
+                    return (
                     <form class="[ tribe-ranks__row ]" {...htmx({ op: 'save', rank: String(rank.id) })}>
                         <FlexInline gap="var(--space-s)" class="[ tribe-ranks__line ]">
                             <div class="[ tribe-ranks__name ]">
                                 <label for={`rank-name-${rank.id}`}>{t('tribes.ranks_edit.name')}</label>
-                                <Input id={`rank-name-${rank.id}`} name="name" value={rank.name} maxlength="128" required />
+                                <Input id={`rank-name-${rank.id}`} name="name" value={rank.name} maxlength="128" required readonly={role_locked} />
                             </div>
                             <div class="[ tribe-ranks__order ]">
                                 <label for={`rank-order-${rank.id}`}>{t('tribes.ranks_edit.order')}</label>
@@ -89,7 +93,7 @@ const htmx = (params: Record<string, string>) => ({
                                 />
                             )}
                             <Button type="submit" size="sm" color="transparent" narrow={true}>{t('tribes.ranks_edit.save')}</Button>
-                            <Button
+                            {!role_locked && <Button
                                 type="button"
                                 size="sm"
                                 color="transparent"
@@ -104,7 +108,7 @@ const htmx = (params: Record<string, string>) => ({
                                 })`}
                             >
                                 {t('tribes.ranks_edit.remove')}
-                            </Button>
+                            </Button>}
                         </FlexInline>
                         <small class="[ tribe-ranks__meta ]">
                             {[
@@ -113,8 +117,10 @@ const htmx = (params: Record<string, string>) => ({
                                 rank.discord_role ? t('tribes.ranks_edit.role').replace('~ROLE', rank.discord_role) : t('tribes.ranks_edit.no_role'),
                             ].join(' · ')}
                         </small>
+                        {role_locked && <small class="[ tribe-ranks__meta ]">{t('tribes.ranks_edit.role_locked')}</small>}
                     </form>
-                ))}
+                    )
+                })}
             </SettingsGroup>
         )}
 
@@ -139,13 +145,6 @@ const htmx = (params: Record<string, string>) => ({
 </div>
 
 <style lang="scss">
-    .tribe-ranks__status--success {
-        color: var(--green);
-    }
-
-    .tribe-ranks__status--error {
-        color: var(--fleet-red);
-    }
 
     .tribe-ranks__line {
         align-items: flex-end;
@@ -160,7 +159,7 @@ const htmx = (params: Record<string, string>) => ({
     }
 
     .tribe-ranks__row {
-        border-block-end: 1px solid var(--hairline);
+        border-block-end: 1px solid var(--border-color);
         padding-block: var(--space-2xs);
     }
 

@@ -2,15 +2,16 @@
 
 from typing import List, Optional
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+
+from tribes.endpoints.groups.schemas import TribeGroupRankSchema
+from tribes.helpers.rank_edit import SORT_ORDER_MAX
 
 
-class RankOut(BaseModel):
-    id: int
-    name: str
-    # Stable key within the group; set once.
-    code: str
-    sort_order: int
+class RankOut(TribeGroupRankSchema):
+    """The group page's rank (id, code, name, sort_order) and what the
+    Chiefs tab shows with it."""
+
     # The Discord role (auth group) the rank's holders get, if any.
     discord_role: Optional[str] = None
     # Active members holding the rank.
@@ -26,11 +27,11 @@ class TribeGroupRanksResponse(BaseModel):
 class RankIn(BaseModel):
     name: str
     code: str = ""
-    sort_order: Optional[int] = None
+    sort_order: Optional[int] = Field(default=None, ge=0, le=SORT_ORDER_MAX)
     discord_role: bool = False
 
 
 class RankPatch(BaseModel):
     name: Optional[str] = None
-    sort_order: Optional[int] = None
+    sort_order: Optional[int] = Field(default=None, ge=0, le=SORT_ORDER_MAX)
     discord_role: Optional[bool] = None

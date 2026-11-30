@@ -6,11 +6,13 @@ from unittest.mock import patch
 from django.contrib.auth.models import Group
 from django.test import Client, TestCase
 
+from audit.models import AuditEntry
 from groups.helpers.feature_access import clear_feature_cache
 from groups.management.commands.sync_pilot_features import (
     Command as SyncFeatures,
 )
 from tribes.models import (
+    TribeGroupChief,
     Tribe,
     TribeGroup,
     TribeGroupMembership,
@@ -112,8 +114,7 @@ class RankEditTestCase(TestCase):
         self.assertFalse(TribeGroupRank.objects.exists())
 
     def test_people_team_links_a_role_and_holders_get_it(self):
-        self.tribe.chief = self.people
-        self.tribe.save()
+        # The People Team pilot doesn't lead the group or the tribe.
         rank = TribeGroupRank.objects.create(
             tribe_group=self.group, name="Strategic FC", code="strategic"
         )
@@ -173,21 +174,111 @@ class RankEditTestCase(TestCase):
             rank=rank,
         )
         self.pilot.groups.add(role)
-        self._send("delete", f"{self.base}/{rank.pk}", self.chief)
+        url = f"{self.base}/{rank.pk}"
+        # A chief can't: removing it takes the Discord role off the holders.
+        self.assertEqual(
+            self._send("delete", url, self.chief).status_code, 403
+        )
+        self.assertTrue(self.pilot.groups.filter(pk=role.pk).exists())
+        self.assertEqual(
+            self._send("delete", url, self.people).status_code, 200
+        )
         self.assertFalse(self.pilot.groups.filter(pk=role.pk).exists())
         membership.refresh_from_db()
         self.assertIsNone(membership.rank_id)
         self.assertEqual(membership.status, TribeGroupMembership.STATUS_ACTIVE)
 
-    def test_plain_pilots_and_anonymous_are_refused(self):
+    def _every_verb(self, user, status):
+        rank = TribeGroupRank.objects.create(
+            tribe_group=self.group, name="Kept", code="kept"
+        )
+        one = f"{self.base}/{rank.pk}"
+        for method, url, body in (
+            ("get", self.base, None),
+            ("post", self.base, {"name": "X"}),
+            ("patch", one, {"name": "Renamed"}),
+            ("delete", one, None),
+        ):
+            with self.subTest(method=method):
+                response = self._send(method, url, user, body)
+                self.assertEqual(response.status_code, status)
         self.assertEqual(
-            self._send("get", self.base, self.pilot).status_code, 403
+            list(TribeGroupRank.objects.values_list("name", flat=True)),
+            ["Kept"],
+        )
+
+    def test_plain_pilots_are_refused(self):
+        self._every_verb(self.pilot, 403)
+
+    def test_anonymous_is_refused(self):
+        self._every_verb(None, 401)
+
+    def test_a_chief_of_another_group_in_the_tribe_is_refused(self):
+        other = TribeGroup.objects.create(
+            tribe=self.tribe,
+            name="Logi",
+            code="pulse-ranks.logi",
+            group=Group.objects.create(name="Logi"),
+        )
+        TribeGroupChief.objects.create(
+            tribe_group=other, region="EU", user=self.pilot
+        )
+        self._every_verb(self.pilot, 403)
+
+    def test_another_groups_rank_is_not_found_and_unchanged(self):
+        other = TribeGroup.objects.create(
+            tribe=self.tribe,
+            name="Logi",
+            code="pulse-ranks.logi",
+            group=Group.objects.create(name="Logi"),
+        )
+        foreign = TribeGroupRank.objects.create(
+            tribe_group=other, name="Lead", code="lead"
+        )
+        url = f"{self.base}/{foreign.pk}"
+        self.assertEqual(
+            self._send("patch", url, self.chief, {"name": "Mine"}).status_code,
+            404,
         )
         self.assertEqual(
+            self._send("delete", url, self.chief).status_code, 404
+        )
+        foreign.refresh_from_db()
+        self.assertEqual(foreign.name, "Lead")
+
+    def test_a_chief_cannot_rename_a_rank_with_a_discord_role(self):
+        rank = TribeGroupRank.objects.create(
+            tribe_group=self.group,
+            name="Strategic",
+            code="strategic",
+            group=Group.objects.create(name="FCs Strategic"),
+        )
+        url = f"{self.base}/{rank.pk}"
+        self.assertEqual(
             self._send(
-                "post", self.base, self.pilot, {"name": "X"}
+                "patch", url, self.chief, {"name": "Other"}
             ).status_code,
             403,
         )
-        self.assertEqual(self._send("get", self.base, None).status_code, 401)
+        # Reordering it is still the chief's.
+        self.assertEqual(
+            self._send(
+                "patch", url, self.chief, {"sort_order": 5}
+            ).status_code,
+            200,
+        )
+
+    def test_order_is_bounded(self):
+        response = self._send(
+            "post", self.base, self.chief, {"name": "X", "sort_order": 2**33}
+        )
+        self.assertIn(response.status_code, (400, 422))
         self.assertFalse(TribeGroupRank.objects.exists())
+
+    def test_changes_are_audited(self):
+        self._send("post", self.base, self.chief, {"name": "Strategic FC"})
+        self.assertTrue(
+            AuditEntry.objects.filter(
+                user=self.chief, summary__startswith="Added rank Strategic FC"
+            ).exists()
+        )

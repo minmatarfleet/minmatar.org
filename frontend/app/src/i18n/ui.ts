@@ -4246,6 +4246,7 @@ export const ui = {
         'tribes.ranks_edit.holders': '~COUNT holding it',
         'tribes.ranks_edit.role': 'Role ~ROLE',
         'tribes.ranks_edit.no_role': 'No Discord role',
+        'tribes.ranks_edit.role_locked': 'Has a Discord role: the People Team renames or removes it.',
         'tribes.ranks_edit.new_name': 'New rank',
         'tribes.ranks_edit.new_code': 'Code (optional)',
         'tribes.ranks_edit.add': 'Add rank',

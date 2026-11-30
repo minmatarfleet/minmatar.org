@@ -2,7 +2,7 @@ import { expect, within } from 'storybook/test'
 import TribeGroupRanksEditor from '@components/blocks/TribeGroupRanksEditor.astro'
 import { tribe_group_ranks } from '../../../fixtures/features/corporations-and-tribes'
 
-const PARTIAL = '/partials/tribe_group_ranks_component/?tribe_id=3&group_id=7'
+const PARTIAL = '/partials/tribe_group_settings_component/?section=ranks&tribe_id=3&group_id=7'
 
 export default {
     title: 'Features/Corporations and tribes/TribeGroupRanksEditor',
@@ -10,7 +10,7 @@ export default {
     parameters: {
         docs: {
             description: {
-                component: 'A tribe group\'s ranks on its Chiefs tab, for its chiefs (#3001): name and order each rank, add one, remove one (asks first and says how many members hold it). Giving a rank its own Discord role is for the People Team (`can_link_roles`); chiefs see the role read-only. Each row is its own htmx form posting to `tribe_group_ranks_component`.',
+                component: 'A tribe group\'s ranks on its Chiefs tab, for its chiefs (#3001): name and order each rank, add one, remove one (asks first and says how many members hold it). Anything that touches a rank\'s Discord role (giving or taking it, renaming or removing a rank that has one) is for the People Team (`can_link_roles`); chiefs see the role read-only. Each row is its own htmx form posting to `tribe_group_settings_component?section=ranks`.',
             },
         },
     },
@@ -29,7 +29,12 @@ export const Chief = {
         await expect(canvas.getAllByRole('textbox', { name: 'Name' })[0]).toHaveValue('Strategic FC')
         await expect(canvas.getByText(/Code strategic · 4 holding it · Role Fleet Commanders Strategic FC/)).toBeVisible()
         await expect(canvas.queryByRole('checkbox', { name: 'Discord role' })).toBeNull()
-        const remove = canvas.getAllByRole('button', { name: 'Remove' })[1]
+        // The rank with a Discord role is the People Team's to rename or remove.
+        await expect(canvas.getAllByRole('textbox', { name: 'Name' })[0]).toHaveAttribute('readonly')
+        await expect(canvas.getByText('Has a Discord role: the People Team renames or removes it.')).toBeVisible()
+        const removes = canvas.getAllByRole('button', { name: 'Remove' })
+        await expect(removes).toHaveLength(1)
+        const remove = removes[0]
         await expect(remove).toHaveAttribute('data-confirm-content', '9 members holding it keep their membership without a rank, and lose its Discord role if it has one.')
         await expect(canvas.getByRole('button', { name: 'Add rank' })).toBeVisible()
     },
