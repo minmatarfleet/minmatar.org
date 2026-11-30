@@ -25,6 +25,13 @@ class VoiceIdentity(models.Model):
     # Public affiliation at sign-in, for campaign allies without an account.
     corporation_id = models.BigIntegerField(null=True, blank=True)
     alliance_id = models.BigIntegerField(null=True, blank=True)
+    # Tickers for the ids above, looked up from ESI when the site has no
+    # row for the corporation or alliance (allies, guests). Only shown on
+    # Mumble: logins key on the identity id, never on the name.
+    corporation_ticker = models.CharField(
+        max_length=16, blank=True, default=""
+    )
+    alliance_ticker = models.CharField(max_length=16, blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

@@ -21,6 +21,7 @@ from ninja.security import HttpBearer
 from eveonline.helpers.characters import user_primary_character
 from users.jwt_auth import decode_audience_jwt, decode_user_jwt, encode_jwt
 from voice.models import VoiceAuditEvent, VoiceGrant, VoiceIdentity
+from voice.tickers import refresh_identity_tickers
 
 logger = logging.getLogger(__name__)
 
@@ -52,9 +53,16 @@ def upsert_identity(
     owner_hash: str = "",
     corporation_id: int | None = None,
     alliance_id: int | None = None,
+    *,
+    look_up_tickers: bool = False,
 ) -> VoiceIdentity:
     """Create or refresh the identity. A new owner hash means the character
-    changed hands: its certificates and stored grants are revoked."""
+    changed hands: its certificates and stored grants are revoked.
+
+    ``look_up_tickers`` asks ESI for tickers the site has no row for (guest
+    sign-in, which already waits on ESI); otherwise the hourly rebuild
+    fills them in.
+    """
     identity, created = VoiceIdentity.objects.get_or_create(
         character_id=int(character_id),
         defaults={
@@ -65,6 +73,10 @@ def upsert_identity(
         },
     )
     if created:
+        if refresh_identity_tickers(identity, look_up=look_up_tickers):
+            identity.save(
+                update_fields=["alliance_ticker", "corporation_ticker"]
+            )
         return identity
     if (
         owner_hash
@@ -80,8 +92,16 @@ def upsert_identity(
     if owner_hash:
         identity.owner_hash = owner_hash
     if corporation_id:
+        if (
+            identity.corporation_id != corporation_id
+            or identity.alliance_id != alliance_id
+        ):
+            # New affiliation: the stored tickers belong to the old one.
+            identity.corporation_ticker = ""
+            identity.alliance_ticker = ""
         identity.corporation_id = corporation_id
         identity.alliance_id = alliance_id
+    refresh_identity_tickers(identity, look_up=look_up_tickers)
     identity.save()
     return identity
 
