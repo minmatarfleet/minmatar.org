@@ -49,6 +49,7 @@ def voice_sso_complete(request, token):
             owner_hash=token.character_owner_hash or "",
             corporation_id=corporation_id,
             alliance_id=alliance_id,
+            look_up_tickers=True,
         )
     except Exception:  # pylint: disable=broad-exception-caught
         logger.exception("Voice sign-in failed")

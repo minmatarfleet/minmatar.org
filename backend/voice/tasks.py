@@ -15,7 +15,7 @@ from django.utils import timezone
 
 from app.celery import app
 from fleets.models import EveFleet, EveFleetInstance
-from voice import grants, leases, publisher, store
+from voice import grants, leases, publisher, store, tickers
 from voice.models import VoiceChannelLease, VoiceGrant, VoiceIdentity
 
 logger = logging.getLogger(__name__)
@@ -81,7 +81,13 @@ def expire_grants():
 
 @app.task(expires=60 * 60)
 def rebuild_records():
-    """Hourly: republish everything, so drift never lasts."""
+    """Hourly: fill in missing Mumble name tickers, then republish
+    everything, so drift never lasts."""
+    try:
+        tickers.fill_missing_tickers()
+    except Exception:  # pylint: disable=broad-exception-caught
+        # Names are cosmetic: never let them stop the access rebuild.
+        logger.exception("Voice: filling Mumble name tickers failed")
     return publisher.rebuild_all()
 
 
