@@ -240,7 +240,6 @@ export async function save_corporation_discord_roles(
     return await response.json() as CorporationDiscordSettings
 }
 
-/** Queue a fresh read of the server's roles. The form keeps the roles it already has. */
 /** Queue a refresh of the corporation from ESI (CEO and directors). Throws when it isn't queued. */
 export async function refresh_corporation(access_token: string, corporation_id: number) {
     const response = await api_response(
@@ -251,6 +250,7 @@ export async function refresh_corporation(access_token: string, corporation_id: 
     return await response.json() as CorporationRefresh
 }
 
+/** Queue a fresh read of the server's roles. The form keeps the roles it already has. */
 export async function refresh_corporation_discord_roles(access_token: string, corporation_id: number) {
     const response = await api_response(
         `${API_ENDPOINT}/corporations/${corporation_id}/discord/roles/refresh`,

@@ -11,6 +11,7 @@ import type { ui } from '@i18n/ui'
 
 import Flexblock from '@components/compositions/Flexblock.astro'
 import FlexInline from '@components/compositions/FlexInline.astro'
+import ManageFlash from '@components/blocks/ManageFlash.astro'
 import Button from '@components/blocks/Button.astro'
 import SettingsGroup from '@components/blocks/SettingsGroup.astro'
 import SettingRow from '@components/blocks/SettingRow.astro'
@@ -52,14 +53,7 @@ if (Astro.request.method === 'POST') {
                 <h2>{t('corporations.refresh.section')}</h2>
             </FlexInline>
 
-            {flash &&
-                <p
-                    class:list={['[ corp-refresh__flash ]', { 'is-error': flash.kind === 'error' }]}
-                    role={flash.kind === 'error' ? 'alert' : 'status'}
-                >
-                    {t(flash.key)}
-                </p>
-            }
+            <ManageFlash flash={flash ? { kind: flash.kind, message: t(flash.key) } : null} />
 
             <SettingsGroup>
                 <SettingRow title={t('corporations.refresh.title')} description={t('corporations.refresh.help')}>
@@ -72,15 +66,3 @@ if (Astro.request.method === 'POST') {
     </form>
 </div>
 
-<style lang="scss">
-    .corp-refresh__flash {
-        padding: var(--space-xs) var(--space-s);
-        border-left: solid var(--space-3xs) var(--green);
-        background-color: var(--component-background);
-        color: var(--highlight);
-
-        &.is-error {
-            border-left-color: var(--fleet-red);
-        }
-    }
-</style>
