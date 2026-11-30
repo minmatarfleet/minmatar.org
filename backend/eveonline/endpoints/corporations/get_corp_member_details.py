@@ -136,7 +136,7 @@ def member_details(
     members: list[EveCharacter],
     reveal_characters: bool = True,
     stats: dict | None = None,
-    reveal_economics: bool = True,
+    reveal_economics: bool = False,
 ) -> list[CorporationMemberDetails]:
     """Roster rows. Fleets, kills and voice come from the cached stats (see
     stats_cache); they read as zero until the first refresh. Timezones come
