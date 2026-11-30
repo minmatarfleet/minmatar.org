@@ -1,0 +1,253 @@
+"""Fitting skill plans (Minimum / Optimal) and the fleet role hook."""
+
+from django.core.cache import cache
+from eveuniverse.models import EveCategory, EveGroup, EveType
+
+from app.test import TestCase
+from capabilities import services
+from capabilities.engine.requirements import Requirements, Row
+from capabilities.models import FittingRequirementSet
+from capabilities.skill_plan import (
+    GROUP_CORE_SKILLSET,
+    GROUP_FIT,
+    GROUP_FLY,
+    build_plan,
+    core_skillset_targets,
+)
+from capabilities.tests.helpers import (
+    fixture_eft,
+    fixture_sde,
+    store_fixture_snapshot,
+)
+from eveonline.models import EveSkillset
+from fittings.fleet_role import FleetRole
+from fittings.forms import EveFittingAdminForm
+from fittings.models import EveDoctrine, EveDoctrineFitting, EveFitting
+
+SDE = fixture_sde()
+BIFROST = 37480
+GUARDIAN = 11987
+
+
+def make_fit(name, ship_id, fleet_role=None):
+    eft = fixture_eft(name)
+    return EveFitting.objects.create(
+        name=EveFitting.fitting_name_from_eft(eft),
+        ship_id=ship_id,
+        description="",
+        eft_format=eft,
+        fleet_role=fleet_role,
+    )
+
+
+class BuildPlanTestCase(TestCase):
+    """The pure tier builder."""
+
+    def test_minimum_and_optimal_split(self):
+        req = Requirements(
+            capability="Tackle",
+            tank_layers=[],
+            rows={
+                1: Row(skill=1, name="Hull", required_level=3),
+                2: Row(skill=2, name="Module", fit_level=2, optimal_level=4),
+                3: Row(skill=3, name="Support", core_level=3, optimal_level=5),
+            },
+            alternatives={},
+            alternative_requirements={},
+        )
+        names = {1: "Hull", 2: "Module", 3: "Support", 4: "Core"}
+        plan = build_plan(
+            req,
+            fly={1: 3},
+            core_skillset={4: 2},
+            ranks={},
+            prereqs={},
+            names=names,
+        )
+        minimum = {s["skill_id"]: s for s in plan["minimum"]["skills"]}
+        self.assertEqual(3, minimum[1]["level"])
+        self.assertEqual(GROUP_FLY, minimum[1]["group"])
+        self.assertEqual(GROUP_FIT, minimum[2]["group"])
+        self.assertEqual(GROUP_CORE_SKILLSET, minimum[4]["group"])
+        optimal = {
+            s["skill_id"]: s["level"] for s in plan["optimal"]["skills"]
+        }
+        # Optimal is only the levels past Minimum.
+        self.assertEqual({2: 4, 3: 5}, optimal)
+        self.assertEqual(
+            "Module III\nModule IV",
+            "\n".join(plan["optimal"]["eve_text"].splitlines()[:2]),
+        )
+
+    def test_core_skillset_lines(self):
+        skillset = EveSkillset(
+            name="Magic 14",
+            skills="CPU Management 4\nCPU Management 5\nUnknown Skill 3",
+            total_skill_points=0,
+        )
+        self.assertEqual(
+            {3426: 5},
+            core_skillset_targets(skillset, {"cpu management": 3426}),
+        )
+
+
+class FittingSkillPlanEndpointTestCase(TestCase):
+    def setUp(self):
+        super().setUp()
+        cache.clear()
+        store_fixture_snapshot()
+
+    def test_role_fit_outside_doctrines(self):
+        fitting = make_fit("mjfg_bifrost", BIFROST, FleetRole.FLEET_DISRUPTION)
+        response = self.client.get(f"/api/fittings/{fitting.id}/skill-plan")
+        self.assertEqual(200, response.status_code, response.content)
+        data = response.json()
+        self.assertEqual("fleet-disruption", data["fleet_role"])
+        minimum = data["minimum"]
+        self.assertGreater(len(minimum["skills"]), 0)
+        self.assertGreater(minimum["days"], 0)
+        hull_skills = SDE.required_skills(BIFROST)
+        flown = {
+            s["skill_id"]: s
+            for s in minimum["skills"]
+            if s["group"] == GROUP_FLY
+        }
+        for skill, level in hull_skills.items():
+            self.assertGreaterEqual(flown[skill]["level"], level)
+        # A role fit is rated on demand: no stored set, so readiness and
+        # the Training tab never see it.
+        self.assertFalse(
+            FittingRequirementSet.objects.filter(fitting=fitting).exists()
+        )
+        steps = len(minimum["eve_text"].splitlines())
+        self.assertGreaterEqual(steps, len(minimum["skills"]))
+
+    def test_core_skillset_joins_minimum(self):
+        EveSkillset.objects.create(
+            name="Magic 14",
+            skills="CPU Management 5\nPower Grid Management 5",
+            total_skill_points=0,
+        )
+        fitting = make_fit("mjfg_bifrost", BIFROST)
+        data = self.client.get(f"/api/fittings/{fitting.id}/skill-plan").json()
+        self.assertEqual("Magic 14", data["core_skillset"])
+        levels = {s["name"]: s["level"] for s in data["minimum"]["skills"]}
+        self.assertEqual(5, levels["CPU Management"])
+        self.assertEqual(5, levels["Power Grid Management"])
+
+    def test_doctrine_fit_reads_stored_set(self):
+        fitting = make_fit("guardian", GUARDIAN)
+        doctrine = EveDoctrine.objects.create(
+            name="Armor", type="strategic", description=""
+        )
+        EveDoctrineFitting.objects.create(
+            doctrine=doctrine, fitting=fitting, role="support"
+        )
+        rs = services.recompute_fitting(fitting.id)
+        self.assertIsNotNone(rs)
+        data = self.client.get(f"/api/fittings/{fitting.id}/skill-plan").json()
+        stored = {
+            row.skill_id: max(
+                row.required_level, row.fit_level, row.core_level
+            )
+            for row in rs.rows.all()
+        }
+        minimum = {
+            s["skill_id"]: s["level"] for s in data["minimum"]["skills"]
+        }
+        for skill, level in stored.items():
+            if level:
+                self.assertGreaterEqual(minimum[skill], level)
+
+    def test_override_refreshes_a_cached_role_fit_plan(self):
+        fitting = make_fit("mjfg_bifrost", BIFROST, FleetRole.FLEET_DISRUPTION)
+        url = f"/api/fittings/{fitting.id}/skill-plan"
+        before = self.client.get(url).json()
+        category, _ = EveCategory.objects.get_or_create(
+            id=16, defaults={"name": "Skill", "published": True}
+        )
+        group, _ = EveGroup.objects.get_or_create(
+            id=1210,
+            defaults={
+                "name": "Targeting",
+                "published": True,
+                "eve_category": category,
+            },
+        )
+        skill = EveType.objects.create(
+            id=SDE.resolve("Signature Analysis"),
+            name="Signature Analysis",
+            published=True,
+            eve_group=group,
+        )
+        fitting.skill_overrides.create(
+            skill=skill, action="set_level", tier="core", level=5
+        )
+        after = self.client.get(url).json()
+        levels = {s["name"]: s["level"] for s in after["minimum"]["skills"]}
+        self.assertEqual(5, levels["Signature Analysis"])
+        self.assertNotEqual(before["minimum"], after["minimum"])
+
+    def test_not_found(self):
+        response = self.client.get("/api/fittings/999999/skill-plan")
+        self.assertEqual(404, response.status_code)
+
+
+class NoSdeTestCase(TestCase):
+    def test_no_snapshot_is_404(self):
+        cache.clear()
+        fitting = make_fit("mjfg_bifrost", BIFROST)
+        response = self.client.get(f"/api/fittings/{fitting.id}/skill-plan")
+        self.assertEqual(404, response.status_code)
+
+
+class FleetRoleHookTestCase(TestCase):
+    def test_fitting_api_returns_fleet_role(self):
+        fitting = make_fit("mjfg_bifrost", BIFROST, FleetRole.FLEET_DISRUPTION)
+        data = self.client.get(f"/api/fittings/{fitting.id}").json()
+        self.assertEqual("fleet-disruption", data["fleet_role"])
+        listed = {
+            row["id"]: row for row in self.client.get("/api/fittings/").json()
+        }
+        self.assertEqual("fleet-disruption", listed[fitting.id]["fleet_role"])
+
+    def test_one_fit_per_hull_in_a_role(self):
+        holder = make_fit("mjfg_bifrost", BIFROST, FleetRole.FLEET_DISRUPTION)
+        other = EveFitting.objects.create(
+            name="[FL33T] Other Bifrost",
+            ship_id=BIFROST,
+            description="",
+            eft_format="[Bifrost, [FL33T] Other Bifrost]\n",
+        )
+        form = EveFittingAdminForm(
+            data={
+                "eft_format": other.eft_format,
+                "description": "",
+                "fleet_role": FleetRole.FLEET_DISRUPTION,
+                "capability": "",
+            },
+            instance=other,
+        )
+        form.is_valid()
+        self.assertIn("fleet_role", form.errors)
+        self.assertIn(holder.name, str(form.errors["fleet_role"]))
+
+    def test_same_hull_in_two_roles(self):
+        make_fit("mjfg_bifrost", BIFROST, FleetRole.FLEET_DISRUPTION)
+        other = EveFitting.objects.create(
+            name="[FL33T] Links Bifrost",
+            ship_id=BIFROST,
+            description="",
+            eft_format="[Bifrost, [FL33T] Links Bifrost]\n",
+        )
+        form = EveFittingAdminForm(
+            data={
+                "eft_format": other.eft_format,
+                "description": "",
+                "fleet_role": FleetRole.FLEET_SUPPORT,
+                "capability": "",
+            },
+            instance=other,
+        )
+        form.is_valid()
+        self.assertNotIn("fleet_role", form.errors)

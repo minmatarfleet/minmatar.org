@@ -694,6 +694,22 @@ Opens a page in the page's `ContentViewer`.
 - Slots: `default`
 - Stories (6): `frontend/app/rust/stories/components/overlays/ContentViewerLink.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-overlays-contentviewerlink--docs: A post, A guide, A report, from its href, Our values, from its href, Any other page: a plain link, A plain click opens the viewer, a ctrl click does not
 
+### FittingView
+
+Shows a fitting, or its skill plan, without leaving the page.
+
+- Import: `import FittingView from '@components/blocks/FittingView.astro'`
+- Stories (4): `frontend/app/rust/stories/components/overlays/FittingView.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-overlays-fittingview--docs: Closed until a link opens it, Opens with the fit, the role line and a link to the fitting page, Close button empties and closes it, Loads a fit through htmx
+
+### FittingViewLink
+
+A button that opens a fitting, or its skill plan, in the page's `FittingView`.
+
+- Import: `import FittingViewLink from '@components/blocks/FittingViewLink.astro'`
+- Props: `fitting_id: number`, `fitting_name: string`, `view?: FittingViewTab = 'fitting'`, `subtitle?: string = ''`, `color?: ButtonColors = 'fleet-red'`, `size?: ButtonSizes = 'sm'`, `outline?: boolean = false`
+- Slots: `default`
+- Stories (3): `frontend/app/rust/stories/components/overlays/FittingViewLink.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-overlays-fittingviewlink--docs: View fitting, View skill plan, A plain click opens the view; a ctrl-click is a link
+
 ### Tippy
 
 A tooltip trigger.
@@ -1028,6 +1044,7 @@ Not reusable components: the site's feature blocks rendered from typed fixtures,
 - **Ships/FittingSlot**: `frontend/app/rust/stories/features/ships/FittingSlot.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Tech2Module, Faction Module, Officer Module, Empty Low Slot, Tooltip Loads Module
 - **Ships/KillmailBreakdown**: `frontend/app/rust/stories/features/ships/KillmailBreakdown.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Candidate Fleets, No Candidate Fleet, Wrong Program, Ship Not Eligible
 - **Ships/SkillItem**: `frontend/app/rust/stories/features/ships/SkillItem.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Nothing Trained, Partly Trained, Level One
+- **Ships/SkillPlanTier**: `frontend/app/rust/stories/features/ships/SkillPlanTier.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Minimum, Optimal, Optimal adds nothing
 - **Ships/SkillsetMissingSkills**: `frontend/app/rust/stories/features/ships/SkillsetMissingSkills.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Partly Trained, Repeated Skills, Fully Trained, Character Picker
 - **Ships/SkillsetsList**: `frontend/app/rust/stories/features/ships/SkillsetsList.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Full Catalog, Filter By Category, Filter Chips Report Their State, Only New Player Skillsets, No Skillsets
 - **Ships/TrainingBring**: `frontend/app/rust/stories/features/ships/TrainingBring.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: One Seat, Multiple Seats, Cells Open The Role, No Doctrines

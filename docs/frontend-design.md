@@ -190,6 +190,7 @@ Reach for these before building a variant of your own (all in `src/components/bl
 | `FilterChip` + `ChipGroup` | Filter chips over rendered content (`aria-pressed`) or filtered-view links (`aria-current`). |
 | `CorporationBadge` / `AllianceBadge` | Entity logo + name; the default slot renders at every size. |
 | `ContentViewer` + `ContentViewerLink` | Opening a page in a modal without leaving the one you are on. See below. |
+| `FittingView` + `FittingViewLink` | Opening a fitting, or its Minimum / Optimal skill plan, in a modal (the Fleet Roles ship cards' View fitting and View skill plan). One `FittingView` per page; the link is a `Button` to the fitting page. |
 | `SettingsLayout` + `SettingsGroup` + `SettingRow` + `SaveBar` | Every settings page. See below. |
 
 ### Settings pages

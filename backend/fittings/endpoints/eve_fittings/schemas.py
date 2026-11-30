@@ -3,6 +3,7 @@ from typing import List
 
 from pydantic import BaseModel, field_validator
 
+from fittings.fleet_role import FleetRole
 from fittings.known_fitting import KnownFitting
 from fittings.models import FittingTag
 
@@ -32,6 +33,7 @@ class FittingResponse(BaseModel):
     recommended_pod: str
     latest_version: str
     known_key: str | None = None
+    fleet_role: FleetRole | None = None
     tags: List[str]
     refits: List[RefitResponse]
 

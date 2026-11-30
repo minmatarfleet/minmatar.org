@@ -3724,6 +3724,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/fittings/{fitting_id}/skill-plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Skill plan for a fitting
+         * @description Minimum (fly and fit it, core support skills, the alliance core skillset) and Optimal (the further levels worth training), in an order EVE accepts, from a new character.
+         */
+        get: operations["fittings_endpoints_eve_fittings_get_fitting_skill_plan_get_fitting_skill_plan"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/fleets": {
         parameters: {
             query?: never;
@@ -21049,6 +21069,7 @@ export interface components {
             description: string;
             /** Eft Format */
             eft_format: string;
+            fleet_role?: components["schemas"]["FleetRole"] | null;
             /** Id */
             id: number;
             /** Known Key */
@@ -21072,6 +21093,23 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /**
+         * FittingSkillPlanResponse
+         * @description A fit's skill plan from a new character.
+         */
+        FittingSkillPlanResponse: {
+            /** Core Skillset */
+            core_skillset?: string | null;
+            /** Fitting Id */
+            fitting_id: number;
+            /** Fitting Name */
+            fitting_name: string;
+            fleet_role?: components["schemas"]["FleetRole"] | null;
+            minimum: components["schemas"]["SkillPlanTier"];
+            optimal: components["schemas"]["SkillPlanTier"];
+            /** Ship Id */
+            ship_id: number;
         };
         /** FlagClearResponse */
         FlagClearResponse: {
@@ -22357,6 +22395,11 @@ export interface components {
             /** Title */
             title: string;
         };
+        /**
+         * FleetRole
+         * @enum {string}
+         */
+        FleetRole: "damage" | "remote-repair" | "fleet-support" | "capacitor-warfare" | "electronic-warfare" | "fleet-disruption";
         /** FleetVoiceChannelResponse */
         FleetVoiceChannelResponse: {
             /** Category */
@@ -32557,6 +32600,29 @@ export interface components {
             site_kind: string;
             /** System */
             system: string;
+        };
+        /** SkillPlanSkill */
+        SkillPlanSkill: {
+            /**
+             * Group
+             * @enum {string}
+             */
+            group: "fly" | "fit" | "core_skillset" | "support" | "prerequisite";
+            /** Level */
+            level: number;
+            /** Name */
+            name: string;
+            /** Skill Id */
+            skill_id: number;
+        };
+        /** SkillPlanTier */
+        SkillPlanTier: {
+            /** Days */
+            days: number;
+            /** Eve Text */
+            eve_text: string;
+            /** Skills */
+            skills: components["schemas"]["SkillPlanSkill"][];
         };
         /** SplitSide */
         SplitSide: {
@@ -45286,6 +45352,37 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    fittings_endpoints_eve_fittings_get_fitting_skill_plan_get_fitting_skill_plan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fitting_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FittingSkillPlanResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

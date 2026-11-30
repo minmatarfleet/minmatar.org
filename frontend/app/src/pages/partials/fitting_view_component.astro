@@ -1,0 +1,105 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+/**
+ * FittingView's body: one fitting's slots (Fitting tab) and its Minimum /
+ * Optimal skill plans (Skill plan tab). Asked for by a FittingViewLink as
+ * `?fitting_id=<id>&view=fitting|skills`; `view` picks the open tab. Public,
+ * like the fitting pages.
+ */
+import type { Fitting, FittingSkillPlan } from '@dtypes/api.minmatar.org'
+import type { FittingGroup } from '@dtypes/layout_components'
+import { get_fitting_by_id, get_fitting_skill_plan } from '@helpers/api.minmatar.org/ships'
+import { fitting_render_groups } from '@helpers/fitting_render_groups'
+import { query_string } from '@helpers/string'
+
+const fitting_id = parseInt(Astro.url.searchParams.get('fitting_id') ?? '0') || 0
+const view = Astro.url.searchParams.get('view') === 'skills' ? 'skills' : 'fitting'
+const PARTIAL = `${translatePath('/partials/fitting_view_component/')}?${query_string({ fitting_id, view })}`
+
+let fitting: Fitting | null = null
+let plan: FittingSkillPlan | null = null
+let fetch_error: Error | null = null
+let fitting_groups: FittingGroup[] = []
+
+if (fitting_id > 0) {
+    const [fitting_result, plan_result] = await Promise.allSettled([
+        get_fitting_by_id(fitting_id),
+        get_fitting_skill_plan(fitting_id),
+    ])
+    if (fitting_result.status === 'fulfilled') {
+        fitting = fitting_result.value
+        fitting_groups = await fitting_render_groups(fitting, t)
+    } else {
+        // A missing fit is a message, not a retry.
+        if (fitting_result.reason?.cause !== 404) fetch_error = fitting_result.reason
+    }
+    if (plan_result.status === 'fulfilled') plan = plan_result.value
+    else console.log(`Skill plan unavailable for ${fitting_id}: ${plan_result.reason?.message}`)
+}
+
+const id_prefix = `fitting-view-${fitting_id}`
+const tabs = [
+    { id: 'fitting', label: t('fitting_view.tab_fitting') },
+    { id: 'skills', label: t('fitting_view.tab_skills') },
+]
+const plan_tabs = [
+    { id: 'minimum', label: t('fitting_view.minimum') },
+    { id: 'optimal', label: t('fitting_view.optimal') },
+]
+
+import SectionTabs from '@components/blocks/SectionTabs.astro'
+import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
+import Fit from '@components/blocks/Fit.astro'
+import ClipboardButton from '@components/blocks/ClipboardButton.astro'
+import SkillPlanTier from '@components/blocks/SkillPlanTier.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+---
+
+<div class="[ fitting-view-content ]" data-view={view}>
+    {fetch_error ? (
+        <ErrorRefetch args={{ partial: PARTIAL, error: fetch_error, delay: 0, target: '#fitting-view-body' }} />
+    ) : !fitting ? (
+        <EmptyState title={t('fitting_view.not_found')} />
+    ) : (
+        <SectionTabs tabs={tabs} aria_label={t('fitting_view.tabs')} id_prefix={id_prefix} default_tab={view} sync_hash={false}>
+            <SectionTabPanel id="fitting" id_prefix={id_prefix} is_default={view === 'fitting'}>
+                <div class="[ fitting-view-content__fit ]">
+                    <div class="[ fitting-view-content__actions ]">
+                        <ClipboardButton id={`${id_prefix}-eft`} text={t('fitting_view.copy_fit')} source="fitting-view">{fitting.eft_format}</ClipboardButton>
+                    </div>
+                    <Fit fitting_groups={fitting_groups} />
+                </div>
+            </SectionTabPanel>
+            <SectionTabPanel id="skills" id_prefix={id_prefix} is_default={view === 'skills'}>
+                {plan ? (
+                    <SectionTabs tabs={plan_tabs} aria_label={t('fitting_view.plans')} id_prefix={`${id_prefix}-plan`} sync_hash={false} variant="compact">
+                        <SectionTabPanel id="minimum" id_prefix={`${id_prefix}-plan`} is_default>
+                            <SkillPlanTier tier={plan.minimum} kind="minimum" id={`${id_prefix}-minimum`} core_skillset={plan.core_skillset} />
+                        </SectionTabPanel>
+                        <SectionTabPanel id="optimal" id_prefix={`${id_prefix}-plan`}>
+                            <SkillPlanTier tier={plan.optimal} kind="optimal" id={`${id_prefix}-optimal`} core_skillset={plan.core_skillset} />
+                        </SectionTabPanel>
+                    </SectionTabs>
+                ) : (
+                    <EmptyState title={t('fitting_view.no_plan')} hint={t('fitting_view.no_plan_hint')} />
+                )}
+            </SectionTabPanel>
+        </SectionTabs>
+    )}
+</div>
+
+<style lang="scss">
+    .fitting-view-content__fit {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+    }
+
+    .fitting-view-content__actions {
+        display: flex;
+        justify-content: flex-end;
+    }
+</style>

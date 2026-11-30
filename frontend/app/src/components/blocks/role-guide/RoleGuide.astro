@@ -17,6 +17,7 @@ import RoleLadder from '@components/blocks/role-guide/RoleLadder.astro'
 import RoleDrills from '@components/blocks/role-guide/RoleDrills.astro'
 import RoleLesson from '@components/blocks/role-guide/RoleLesson.astro'
 import RoleResourceCard from '@components/blocks/role-guide/RoleResourceCard.astro'
+import FittingView from '@components/blocks/FittingView.astro'
 
 export type RoleGuideSection = { id: string; title: string }
 
@@ -40,6 +41,8 @@ const title_of = (id: string) => sections.find((section) => section.id === id)?.
 
 <GuideShell title={guide.name} subtitle={subtitle} masthead={false} class="role-guide-shell">
     <div class="[ role-guide ]">
+        <!-- The ship cards' View fitting / View skill plan open here. -->
+        <FittingView />
         <p class="[ role-guide__lede ]">{guide.lede}</p>
 
         <GuideContentsLayout sections={sections}>
