@@ -14,7 +14,7 @@ import type {
     CharacterBasic,
     SkillsetMissingSkillUI,
 } from '@dtypes/layout_components'
-import type { SummaryCharacter, TrainingBring, TrainingCharacterSummary, TrainingOverview } from '@dtypes/api.minmatar.org'
+import type { SkillPlanSkill, SkillPlanTier as SkillPlanTierData, SummaryCharacter, TrainingBring, TrainingCharacterSummary, TrainingOverview } from '@dtypes/api.minmatar.org'
 
 // ---------------------------------------------------------------------------------------------------------------
 // Fittings
@@ -822,3 +822,42 @@ export const skill_logi_i = { skill_name: 'Logistics Cruisers', skill_level: 1 }
 
 /** An unfilled slot: FittingCustom pushes null for it, and FittingSlot draws the slot-type placeholder instead of a module. */
 export const fitting_slot_empty = null
+
+// ---------------------------------------------------------------------------------------------------------------
+// Skill plans (FittingView's Skill plan tab: SkillPlanTier)
+// ---------------------------------------------------------------------------------------------------------------
+
+const plan_skill = (skill_id: number, name: string, level: number, group: SkillPlanSkill['group']): SkillPlanSkill => ({ skill_id, name, level, group })
+
+/** Minimum for an Exequror Navy Issue tackle fit: fly it, fit it, Magic 14 and support. */
+export const skill_plan_minimum: SkillPlanTierData = {
+    days: 41.6,
+    skills: [
+        plan_skill(3327, 'Spaceship Command', 3, 'fly'),
+        plan_skill(3332, 'Gallente Cruiser', 3, 'fly'),
+        plan_skill(3394, 'Hull Upgrades', 4, 'fit'),
+        plan_skill(3423, 'Capacitor Emission Systems', 3, 'fit'),
+        plan_skill(3435, 'Propulsion Jamming', 4, 'fit'),
+        plan_skill(3426, 'CPU Management', 5, 'core_skillset'),
+        plan_skill(3413, 'Power Grid Management', 5, 'core_skillset'),
+        plan_skill(3418, 'Capacitor Management', 4, 'core_skillset'),
+        plan_skill(3392, 'Mechanics', 4, 'support'),
+        plan_skill(33078, 'Armor Layering', 3, 'support'),
+    ],
+    eve_text: ['Spaceship Command I', 'Spaceship Command II', 'Spaceship Command III', 'Gallente Cruiser I', 'Gallente Cruiser II', 'Gallente Cruiser III'].join('\n'),
+}
+
+/** The further levels worth training after Minimum. */
+export const skill_plan_optimal: SkillPlanTierData = {
+    days: 96.2,
+    skills: [
+        plan_skill(3332, 'Gallente Cruiser', 5, 'fly'),
+        plan_skill(3423, 'Capacitor Emission Systems', 5, 'fit'),
+        plan_skill(3435, 'Propulsion Jamming', 5, 'fit'),
+        plan_skill(33078, 'Armor Layering', 5, 'support'),
+    ],
+    eve_text: ['Gallente Cruiser IV', 'Gallente Cruiser V'].join('\n'),
+}
+
+/** Optimal adds nothing: Minimum already covers every level worth training. */
+export const skill_plan_empty: SkillPlanTierData = { days: 0, skills: [], eve_text: '' }

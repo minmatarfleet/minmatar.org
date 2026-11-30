@@ -3,7 +3,8 @@
 import { i18n, t_key } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
-import type { RoleShip } from '@helpers/fleet_role_ships'
+import type { RoleFit, RoleShip } from '@helpers/fleet_role_ships'
+import RoleShipFitActions from '@components/blocks/role-guide/RoleShipFitActions.astro'
 import type { TrainingHullReadiness, TrainingRoleHullUsage } from '@dtypes/api.minmatar.org'
 import { get_item_icon } from '@helpers/eve_image'
 import { doctrine_path, fitting_path } from '@helpers/ship_paths'
@@ -16,10 +17,14 @@ interface Props {
     job?: string
     /** Show the hull as a ship for the role only: no doctrines or doctrine fit. */
     jobs_only?: boolean
+    /** The fit the card's View fitting / View skill plan buttons open. */
+    fit?: RoleFit
+    /** The guide's name, for the line under the fit's title. */
+    role_name?: string
     [propName: string]: any
 }
 
-const { ship, usage, readiness, job, jobs_only = false, ...attributes } = Astro.props
+const { ship, usage, readiness, job, jobs_only = false, fit, role_name = '', ...attributes } = Astro.props
 delete attributes.class
 
 function state(row?: TrainingHullReadiness) {
@@ -32,6 +37,7 @@ function state(row?: TrainingHullReadiness) {
 const per_month = (value: number) => value >= 10 ? String(Math.round(value)) : value.toFixed(1).replace(/\.0$/, '')
 const status = state(readiness)
 const doctrines = [...new Map(ship.fits.map((fit) => [fit.doctrine_id, fit])).values()]
+const subtitle = [role_name, job].filter(Boolean).join(' · ')
 ---
 
 <li class:list={['[ role-ship ]', Astro.props.class]} {...attributes}>
@@ -82,6 +88,7 @@ const doctrines = [...new Map(ship.fits.map((fit) => [fit.doctrine_id, fit])).va
             )}
         </div>
     )}
+    <RoleShipFitActions fit={fit} subtitle={subtitle} />
 </li>
 
 <style lang="scss">

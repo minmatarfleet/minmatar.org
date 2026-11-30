@@ -833,9 +833,16 @@ export interface Fitting {
     recommended_pod:    string;
     latest_version:     string;
     known_key:          KnownFittingKey | null;
+    /** The Fleet Roles guide whose ship card for this hull opens this fit. */
+    fleet_role:         ApiResponse<'FittingResponse'>['fleet_role'];
     refits:             Refit[];
     tags:               FittingTagSlug[];
 }
+
+/** A fit's Minimum and Optimal skill plans from a new character. */
+export type FittingSkillPlan = ApiResponse<'FittingSkillPlanResponse'>
+export type SkillPlanTier = ApiResponse<'SkillPlanTier'>
+export type SkillPlanSkill = ApiResponse<'SkillPlanSkill'>
 
 export type DoctrineTypes = 'shield' | 'armor' | 'armorshield'
 

@@ -41,7 +41,7 @@ export const RUST_LIBRARY = {
     ],
     'Components/Overlays': [
         'blocks/Dialog', 'blocks/DialogBase', 'blocks/DialogButton', 'blocks/AlertDialog', 'blocks/ConfirmDialog', 'blocks/Modal',
-        'blocks/ContentViewer', 'blocks/ContentViewerLink', 'blocks/Tippy',
+        'blocks/ContentViewer', 'blocks/ContentViewerLink', 'blocks/FittingView', 'blocks/FittingViewLink', 'blocks/Tippy',
     ],
     'EVE': [
         'blocks/Picture', 'blocks/CharacterPicture', 'blocks/CorporationPicture', 'blocks/ItemPicture',

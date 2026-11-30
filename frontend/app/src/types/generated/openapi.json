@@ -21514,6 +21514,16 @@
             "title": "Eft Format",
             "type": "string"
           },
+          "fleet_role": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FleetRole"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "id": {
             "title": "Id",
             "type": "integer"
@@ -21584,6 +21594,59 @@
           "refits"
         ],
         "title": "FittingResponse",
+        "type": "object"
+      },
+      "FittingSkillPlanResponse": {
+        "description": "A fit's skill plan from a new character.",
+        "properties": {
+          "core_skillset": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Core Skillset"
+          },
+          "fitting_id": {
+            "title": "Fitting Id",
+            "type": "integer"
+          },
+          "fitting_name": {
+            "title": "Fitting Name",
+            "type": "string"
+          },
+          "fleet_role": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FleetRole"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "minimum": {
+            "$ref": "#/components/schemas/SkillPlanTier"
+          },
+          "optimal": {
+            "$ref": "#/components/schemas/SkillPlanTier"
+          },
+          "ship_id": {
+            "title": "Ship Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "fitting_id",
+          "fitting_name",
+          "ship_id",
+          "minimum",
+          "optimal"
+        ],
+        "title": "FittingSkillPlanResponse",
         "type": "object"
       },
       "FlagClearResponse": {
@@ -24895,6 +24958,18 @@
         ],
         "title": "FleetPublicKillsResponse",
         "type": "object"
+      },
+      "FleetRole": {
+        "enum": [
+          "damage",
+          "remote-repair",
+          "fleet-support",
+          "capacitor-warfare",
+          "electronic-warfare",
+          "fleet-disruption"
+        ],
+        "title": "FleetRole",
+        "type": "string"
       },
       "FleetVoiceChannelResponse": {
         "properties": {
@@ -50402,6 +50477,67 @@
         "title": "SiteOut",
         "type": "object"
       },
+      "SkillPlanSkill": {
+        "properties": {
+          "group": {
+            "enum": [
+              "fly",
+              "fit",
+              "core_skillset",
+              "support",
+              "prerequisite"
+            ],
+            "title": "Group",
+            "type": "string"
+          },
+          "level": {
+            "title": "Level",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "skill_id": {
+            "title": "Skill Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "skill_id",
+          "name",
+          "level",
+          "group"
+        ],
+        "title": "SkillPlanSkill",
+        "type": "object"
+      },
+      "SkillPlanTier": {
+        "properties": {
+          "days": {
+            "title": "Days",
+            "type": "number"
+          },
+          "eve_text": {
+            "title": "Eve Text",
+            "type": "string"
+          },
+          "skills": {
+            "items": {
+              "$ref": "#/components/schemas/SkillPlanSkill"
+            },
+            "title": "Skills",
+            "type": "array"
+          }
+        },
+        "required": [
+          "days",
+          "skills",
+          "eve_text"
+        ],
+        "title": "SkillPlanTier",
+        "type": "object"
+      },
       "SplitSide": {
         "properties": {
           "bars": {
@@ -73022,6 +73158,49 @@
           }
         ],
         "summary": "Post Fitting Change Request",
+        "tags": [
+          "Ships"
+        ]
+      }
+    },
+    "/api/fittings/{fitting_id}/skill-plan": {
+      "get": {
+        "description": "Minimum (fly and fit it, core support skills, the alliance core skillset) and Optimal (the further levels worth training), in an order EVE accepts, from a new character.",
+        "operationId": "fittings_endpoints_eve_fittings_get_fitting_skill_plan_get_fitting_skill_plan",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fitting_id",
+            "required": true,
+            "schema": {
+              "title": "Fitting Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FittingSkillPlanResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "summary": "Skill plan for a fitting",
         "tags": [
           "Ships"
         ]

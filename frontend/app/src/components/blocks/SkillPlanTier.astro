@@ -1,0 +1,126 @@
+---
+import { i18n, t_key } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+/**
+ * One tier of a fit's skill plan (Minimum or Optimal): the days it takes,
+ * each skill once at the level the plan takes it to, grouped by why it is
+ * there (fly it, fit it, core skills, support), and "Copy to EVE" with every
+ * level in an order EVE's skill queue accepts. Shown in the FittingView.
+ */
+import type { SkillPlanSkill, SkillPlanTier as Tier } from '@dtypes/api.minmatar.org'
+import { SKILL_LEVEL_ROMAN } from '@helpers/skill_plan'
+import ClipboardButton from '@components/blocks/ClipboardButton.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+
+interface Props {
+    tier:               Tier;
+    /** `minimum` or `optimal`: the days line and the copy button's id. */
+    kind:               'minimum' | 'optimal';
+    /** Unique per page, for the copy button. */
+    id:                 string;
+    /** The core skillset's name (Magic 14) for its group heading. */
+    core_skillset?:     string | null;
+    [propName: string]: any;
+}
+
+const { tier, kind, id, core_skillset, ...attributes } = Astro.props
+delete attributes.class
+
+const GROUP_ORDER: SkillPlanSkill['group'][] = ['fly', 'fit', 'core_skillset', 'support', 'prerequisite']
+const groups = GROUP_ORDER
+    .map((group) => ({
+        group,
+        title: group === 'core_skillset' && core_skillset ? core_skillset : t(t_key('fitting_view.group.', group)),
+        skills: tier.skills.filter((skill) => skill.group === group),
+    }))
+    .filter((group) => group.skills.length > 0)
+
+const days = Math.max(1, Math.ceil(tier.days)).toString()
+const summary = t(kind === 'minimum' ? 'fitting_view.minimum_days' : 'fitting_view.optimal_days').replace('{days}', days)
+---
+
+<div class:list={['[ skill-plan-tier ]', Astro.props.class]} {...attributes}>
+    {tier.skills.length === 0 ? (
+        <EmptyState title={t('fitting_view.optimal_done')} />
+    ) : (
+        <>
+            <div class="[ skill-plan-tier__head ]">
+                <p>{summary}</p>
+                <ClipboardButton id={`${id}-eve`} text={t('fitting_view.copy_plan')} source="fitting-view-skill-plan">{tier.eve_text}</ClipboardButton>
+            </div>
+            <div class="[ skill-plan-tier__groups ]">
+                {groups.map((group) => (
+                    <section>
+                        <h3>{group.title}</h3>
+                        <ul>
+                            {group.skills.map((skill) => (
+                                <li>
+                                    <span>{skill.name}</span>
+                                    <span class="[ skill-plan-tier__level ]">{SKILL_LEVEL_ROMAN[skill.level] ?? skill.level}</span>
+                                </li>
+                            ))}
+                        </ul>
+                    </section>
+                ))}
+            </div>
+        </>
+    )}
+</div>
+
+<style lang="scss">
+    .skill-plan-tier {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+    }
+
+    .skill-plan-tier__head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-xs);
+
+        p {
+            margin: 0;
+            color: var(--highlight);
+        }
+    }
+
+    .skill-plan-tier__groups {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+        gap: var(--space-m) var(--space-l);
+
+        h3 {
+            margin: 0 0 var(--space-3xs);
+            font-family: var(--button-font);
+            font-size: var(--step--1);
+            font-weight: 600;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--faded);
+        }
+
+        ul {
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        li {
+            display: flex;
+            justify-content: space-between;
+            gap: var(--space-xs);
+            padding: var(--space-3xs) 0;
+            border-bottom: 1px solid var(--border-color);
+        }
+    }
+
+    .skill-plan-tier__level {
+        flex: none;
+        color: var(--highlight);
+        font-variant-numeric: tabular-nums;
+    }
+</style>

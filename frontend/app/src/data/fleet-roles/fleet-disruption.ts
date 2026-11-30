@@ -20,11 +20,12 @@ export const fleet_disruption: FleetRoleGuide = {
     why_video: { youtube_id: 'ynAhyO2_BJ0', title: 'How to Control a Grid in EVE', source: 'Zip Slings · 2021' },
     ladder: [],
     ships_from_doctrines: 'listed',
-    // Stabber Fleet Issue, Bifrost, Heretic, Nestor.
-    ships_only: [17713, 37480, 22452, 33472],
+    // Exequror Navy Issue, Bifrost, Magus (instead of a Bifrost), Heretic, Nestor.
+    ships_only: [29344, 37480, 37483, 22452, 33472],
     ship_jobs: {
-        17713: 'Anchor tackle',
+        29344: 'Anchor tackle',
         37480: 'Booshing',
+        37483: 'Booshing, instead of a Bifrost',
         22452: 'Bubbles',
         33472: 'Firewalls',
     },
@@ -112,8 +113,8 @@ export const fleet_disruption: FleetRoleGuide = {
             ],
             lists: [
                 {
-                    title: 'Stabber Fleet Issue',
-                    type_id: 17713,
+                    title: 'Exequror Navy Issue',
+                    type_id: 29344,
                     items: [
                         'Burn to the anchor as soon as the FC calls it. Spiral in so their guns can’t track you.',
                         'Point it, then web it. A scram also stops its microwarpdrive and micro jump drive.',

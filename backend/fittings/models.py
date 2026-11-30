@@ -9,6 +9,7 @@ from app.models import MinmatarSoftDeleteModel
 from eveonline.models import EveLocation
 from eveuniverse.models import EveType
 from fittings.eft import parse_eft_header
+from fittings.fleet_role import FleetRole
 from fittings.known_fitting import KnownFitting
 
 
@@ -157,6 +158,19 @@ class EveFitting(MinmatarSoftDeleteModel):
         help_text="Optional system meaning, e.g. guide.fw-cruiser.omen-kite-pulse.",
     )
 
+    # The Fleet Roles guide whose ship card for this hull opens this fit.
+    # Not versioned with EFT content, like known_key.
+    fleet_role = models.CharField(
+        max_length=32,
+        choices=FleetRole.choices,
+        blank=True,
+        null=True,
+        help_text=(
+            "Shows this fit on that Fleet Roles guide's card for its hull "
+            "(View fitting, View skill plan). One fit per hull in each role."
+        ),
+    )
+
     # fitting info
     eft_format = models.TextField()
     latest_version = models.CharField(max_length=255, blank=True)
@@ -195,6 +209,12 @@ class EveFitting(MinmatarSoftDeleteModel):
                 condition=models.Q(deleted__isnull=True)
                 & models.Q(known_key__isnull=False),
                 name="unique_evefitting_known_key_not_deleted",
+            ),
+            models.UniqueConstraint(
+                fields=["fleet_role", "ship_id"],
+                condition=models.Q(deleted__isnull=True)
+                & models.Q(fleet_role__isnull=False),
+                name="unique_evefitting_fleet_role_ship_not_deleted",
             ),
         ]
 

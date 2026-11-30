@@ -12,6 +12,8 @@ import type { TrainingHullReadiness } from '@dtypes/api.minmatar.org'
 import { get_item_icon } from '@helpers/eve_image'
 import { doctrine_path, fitting_path } from '@helpers/ship_paths'
 import XFadeScroll from '@components/compositions/XFadeScroll.astro'
+import type { RoleFit } from '@helpers/fleet_role_ships'
+import RoleShipFitActions from '@components/blocks/role-guide/RoleShipFitActions.astro'
 
 /** One doctrine a hull is flown in, and the slot it fills there. */
 export type HullDoctrine = {
@@ -26,10 +28,12 @@ interface Props {
     doctrines?: Record<number, HullDoctrine[]>
     /** null: not logged in. undefined: still loading (the page's own render). */
     readiness?: TrainingHullReadiness[] | null
+    /** The fit each rung's View fitting / View skill plan buttons open; the page's own render has none. */
+    fits?: Record<number, RoleFit>
     [propName: string]: any
 }
 
-const { guide, readiness, doctrines, ...attributes } = Astro.props
+const { guide, readiness, doctrines, fits = {}, ...attributes } = Astro.props
 delete attributes.class
 
 const SLOT_ORDER = ['primary', 'secondary', 'support', 'utility'] as const
@@ -102,6 +106,7 @@ function state(type_id: number) {
                                 {t('fleet_roles.doctrine_fit')}
                             </a>
                         )}
+                        <RoleShipFitActions fit={fits[rung.ship_type_id]} subtitle={`${guide.name} · ${rung.name}`} stacked={true} />
                     </div>
                 </li>
             )

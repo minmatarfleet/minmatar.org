@@ -23,13 +23,12 @@ export const fleet_support: FleetRoleGuide = {
     why_video: { youtube_id: 'ynAhyO2_BJ0', title: 'How to Control a Grid in EVE', source: 'Zip Slings · 2021' },
     ladder: [],
     ships_from_doctrines: 'listed',
-    // Devoter, Huginn, Loki, Barghest, Vindicator.
-    ships_only: [12017, 11961, 29990, 33820, 17740],
+    // Devoter, Huginn, Loki, Vindicator.
+    ships_only: [12017, 11961, 29990, 17740],
     ship_jobs: {
         12017: 'Defensive bubbles and tackle',
         11961: 'Webs and painters',
         29990: 'Webs',
-        33820: 'Scrams',
         17740: 'Webs',
     },
     lessons: [
@@ -78,7 +77,7 @@ export const fleet_support: FleetRoleGuide = {
         {
             id: 'heavy-tackle',
             title: 'Heavy tackle',
-            summary: 'The Devoter and the Barghest: tackle that holds anything.',
+            summary: 'The Devoter: tackle that holds anything.',
             format: 'read',
             body: [
                 'Some targets fight back hard or try to jump away. Heavy tackle holds them anyway.',
@@ -91,13 +90,6 @@ export const fleet_support: FleetRoleGuide = {
                         'With a focused script, its field generator is a point nothing can break. Warp core stabilisers don’t help, and the scramble script stops micro jump drives and boosh.',
                         'In null-sec, its bubble on our fleet makes ships warping in land at the edge, not on top of us.',
                         'With the bubble up it can’t be repaired. Turn it on when the FC calls it.',
-                    ],
-                },
-                {
-                    title: 'Barghest',
-                    type_id: 33820,
-                    items: [
-                        'A battleship with long scrams: it holds a target and turns off its microwarpdrive from further out.',
                     ],
                 },
             ],

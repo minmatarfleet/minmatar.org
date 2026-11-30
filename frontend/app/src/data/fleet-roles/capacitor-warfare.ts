@@ -23,8 +23,6 @@ export const capacitor_warfare: FleetRoleGuide = {
     ladder: [
         { rung: 1, ship_type_id: 643, name: 'Armageddon', hull_class: 'Battleship', job: 'Battleship neuts with bonused range, and drones.' },
         { rung: 2, ship_type_id: 17922, name: 'Ashimmu', hull_class: 'Cruiser', job: 'A fast neut and nos cruiser whose nos drains at any capacitor level.' },
-        { rung: 2, ship_type_id: 20125, name: 'Curse', hull_class: 'Combat Recon Ship', job: 'Neuts from far out of their guns’ reach.' },
-        { rung: 2, ship_type_id: 29986, name: 'Legion', hull_class: 'Strategic Cruiser', job: 'Neuts on a heavy tank, with the right subsystem.' },
         { rung: 3, ship_type_id: 17920, name: 'Bhaalgorn', hull_class: 'Battleship', job: 'The heaviest drain in the doctrine.' },
     ],
     lessons: [
