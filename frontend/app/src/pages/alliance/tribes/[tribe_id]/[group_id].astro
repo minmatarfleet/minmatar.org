@@ -639,7 +639,7 @@ import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
                                         <TribeGroupChiefSettings group={tribe_group} />
                                         {tribe_group.can_manage &&
                                             <LazyPartial
-                                                url={translatePath(`/partials/tribe_group_requirements_component/?tribe_id=${tribe_id}&group_id=${group_id}`)}
+                                                url={translatePath(`/partials/tribe_group_settings_component/?section=requirements&tribe_id=${tribe_id}&group_id=${group_id}`)}
                                                 trigger="reveal"
                                             >
                                                 <small>{t('loading')}</small>

@@ -18,8 +18,12 @@ The API (chiefs only, 403 otherwise):
 | PUT | `/api/tribes/groups/{id}/requirements/{requirement_id}` | replace its skills and ships |
 | DELETE | `/api/tribes/groups/{id}/requirements/{requirement_id}` | remove it |
 
-Each returns the group's requirements. A change is refused (400, with the reason) without any skill or ship, with a type that isn't a skill or ship, a level outside 1 to 5, a type listed twice, a location that isn't staging, or more than 20 requirements, 20 skills or 50 ships. Missing `EveType` rows load from ESI (`ensure_eve_types`). Code: `tribes/helpers/requirement_edit.py`, `tribes/endpoints/requirements/`.
+Each returns the group's requirements. A change is refused (400, with the reason) without any skill or ship, with a type that isn't a skill or ship, a level outside 1 to 5, a type listed twice, a location that isn't staging, or more than 20 requirements, 20 skills or 50 ships. Missing `EveType` rows load from ESI (`ensure_eve_types`). Code: `tribes/helpers/requirement_edit.py`, `tribes/endpoints/requirements/`. Each change writes an audit entry.
 
 Changes apply to new applications; current members stay.
 
-On the website the editor is a plain htmx form (`tribe_group_requirements_component`, `TribeGroupRequirementsEditor`): adding or removing a row posts the form back and the partial renders it again (`helpers/tribe_group_requirements.ts`).
+On the website the editor is a plain htmx form, the `requirements` section of `tribe_group_settings_component` (`helpers/fetching/tribe_group_requirements_section.ts`, `TribeGroupRequirementsEditor`): adding or removing a row posts the form back and the section renders again (`helpers/tribe_group_requirements.ts`). The list shows each requirement the way the group page does (`TribalGroupRequirements`).
+
+## Shared by every Chiefs-tab section
+
+Each section of the tab is a `section=` of `tribe_group_settings_component`, with the shared saved/error line (`tribe-settings-section__status`). The partial takes only htmx POSTs. The endpoints load the group with `tribes.helpers.permissions.load_managed_group` (404 unknown, 403 for anyone `user_can_manage_group` refuses), raise `StructureError` for a refused change and turn it into a response with `tribes/endpoints/structure_errors.run`.

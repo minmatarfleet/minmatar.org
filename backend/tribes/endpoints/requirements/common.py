@@ -2,7 +2,7 @@
 
 from tribes.endpoints.groups.serializers import serialize_requirements
 from tribes.endpoints.requirements.schemas import RequirementIn
-from tribes.helpers import user_can_manage_group
+from tribes.helpers.permissions import load_managed_group
 from tribes.helpers.requirement_edit import (
     ShipInput,
     SkillInput,
@@ -13,15 +13,11 @@ from tribes.models import TribeGroup
 
 def load_group(request, group_id: int):
     """(group, None), or (None, (status, body)) for unknown or refused."""
-    group = TribeGroup.objects.filter(pk=group_id).first()
-    if group is None:
-        return None, (404, {"detail": "Group not found."})
-    if not user_can_manage_group(request.user, group):
-        return None, (
-            403,
-            {"detail": "Only the group's chiefs can change its requirements."},
-        )
-    return group, None
+    return load_managed_group(
+        request.user,
+        group_id,
+        "Only the group's chiefs can change its requirements.",
+    )
 
 
 def inputs(payload: RequirementIn):

@@ -20,6 +20,7 @@ import SettingRow from '@components/blocks/SettingRow.astro'
 import Button from '@components/blocks/Button.astro'
 import Select from '@components/blocks/Select.astro'
 import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
+import TribalGroupRequirements from '@components/blocks/TribalGroupRequirements.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
 import TypeSearch from '@components/blocks/sde/TypeSearch.astro'
 
@@ -56,14 +57,12 @@ const url = (params: Record<string, string>) => {
 
 const location_names = new Map(data.locations.map((loc) => [loc.location_id, loc.name]))
 
-const describe = (requirement: TribeGroupRequirement) => {
-    const skills = requirement.qualifying_skills.map((s) => `${s.skill_name || s.skill_type_id} ${ROMAN[s.minimum_level] ?? s.minimum_level}`)
-    const ships = requirement.asset_types.map((a) => {
-        const where = a.location_ids.map((id) => location_names.get(id) ?? id).join(', ')
-        return where ? `${a.type_name || a.type_id} (${where})` : `${a.type_name || a.type_id}`
-    })
-    return { skills, ships }
-}
+// The ships and skills render with TribalGroupRequirements, as on the
+// group page; only the staging locations are said in words.
+const staging = (requirement: TribeGroupRequirement) => requirement.asset_types
+    .filter((a) => a.location_ids.length)
+    .map((a) => `${a.type_name || a.type_id}: ${a.location_ids.map((id) => location_names.get(id) ?? id).join(', ')}`)
+    .join(' · ')
 
 const editing_key = editing ? (editing.id === null ? 'new' : String(editing.id)) : ''
 const selected = (type_id: number | null) => type_id && editing
@@ -79,7 +78,7 @@ const selected = (type_id: number | null) => type_id && editing
         </Flexblock>
 
         {status && (
-            <p class:list={['[ tribe-requirements__status ]', `tribe-requirements__status--${status.kind}`]} role={status.kind === 'error' ? 'alert' : 'status'}>
+            <p class:list={['[ tribe-settings-section__status ]', { 'is-error': status.kind === 'error' }]} role={status.kind === 'error' ? 'alert' : 'status'}>
                 {status.message}
             </p>
         )}
@@ -190,14 +189,12 @@ const selected = (type_id: number | null) => type_id && editing
                 ) : (
                     <SettingsGroup title={t('tribes.requirements_edit.list')}>
                         {data.requirements.map((requirement, index) => {
-                            const { skills, ships } = describe(requirement)
+                            const where = staging(requirement)
                             return (
+                                <Flexblock gap="var(--space-2xs)" class="[ tribe-requirements__item ]">
                                 <SettingRow
                                     title={t('tribes.requirements_edit.option').replace('~N', String(index + 1))}
-                                    description={[
-                                        skills.length ? `${t('tribes.requirements_edit.skills')}: ${skills.join(', ')}` : '',
-                                        ships.length ? `${t('tribes.requirements_edit.ships_any')}: ${ships.join(', ')}` : '',
-                                    ].filter(Boolean).join(' · ')}
+                                    description={where ? t('tribes.requirements_edit.staging').replace('~WHERE', where) : undefined}
                                 >
                                     <Button
                                         size="sm"
@@ -226,6 +223,8 @@ const selected = (type_id: number | null) => type_id && editing
                                         {t('tribes.requirements_edit.remove')}
                                     </Button>
                                 </SettingRow>
+                                <TribalGroupRequirements requirement={requirement} />
+                                </Flexblock>
                             )
                         })}
                     </SettingsGroup>
@@ -246,14 +245,6 @@ const selected = (type_id: number | null) => type_id && editing
 </div>
 
 <style lang="scss">
-    .tribe-requirements__status--success {
-        color: var(--green);
-    }
-
-    .tribe-requirements__status--error {
-        color: var(--fleet-red);
-    }
-
     .tribe-requirements__type {
         flex: 1 1 calc(var(--space-3xl) * 4);
     }
@@ -263,7 +254,7 @@ const selected = (type_id: number | null) => type_id && editing
     }
 
     .tribe-requirements__row {
-        border-block-end: 1px solid var(--hairline);
+        border-block-end: 1px solid var(--border-color);
         padding-block: var(--space-2xs);
     }
 

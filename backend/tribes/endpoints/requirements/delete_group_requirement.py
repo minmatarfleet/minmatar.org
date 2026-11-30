@@ -32,5 +32,5 @@ def delete_group_requirement(request, group_id: int, requirement_id: int):
     requirement = group.requirements.filter(pk=requirement_id).first()
     if requirement is None:
         return 404, {"detail": "Requirement not found."}
-    remove_requirement(requirement)
+    remove_requirement(requirement, request.user)
     return requirements_payload(group)

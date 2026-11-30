@@ -18,6 +18,7 @@ describe('tribe group settings sections', () => {
     it('only knows the Discord and Publishing sections', () => {
         expect(parse_settings_section('discord')).toBe('discord')
         expect(parse_settings_section('publishing')).toBe('publishing')
+        expect(parse_settings_section('requirements')).toBe('requirements')
         expect(parse_settings_section('about')).toBeNull()
         expect(parse_settings_section(null)).toBeNull()
     })

@@ -5,7 +5,7 @@ import {
     tribe_group_requirements_empty,
 } from '../../../fixtures/features/corporations-and-tribes'
 
-const PARTIAL = '/partials/tribe_group_requirements_component/?tribe_id=3&group_id=7'
+const PARTIAL = '/partials/tribe_group_settings_component/?section=requirements&tribe_id=3&group_id=7'
 
 export default {
     title: 'Features/Corporations and tribes/TribeGroupRequirementsEditor',
@@ -15,7 +15,7 @@ export default {
             description: {
                 component: [
                     'A tribe group\'s qualification requirements on its Settings tab, for its chiefs (#3001). A pilot qualifies by meeting any one requirement; inside one, every skill at its level and any one of its ships (optionally at a staging location).',
-                    'The editor is a plain htmx form: adding or removing a row posts it back and the partial `tribe_group_requirements_component` renders it again (`helpers/tribe_group_requirements.ts`). Removing a requirement asks first and names the consequence.',
+                    'The editor is a plain htmx form: adding or removing a row posts it back and the partial `tribe_group_settings_component?section=requirements` renders it again (`helpers/tribe_group_requirements.ts`). Removing a requirement asks first and names the consequence.',
                 ].join('\n\n'),
             },
         },
@@ -33,9 +33,10 @@ export const List = {
     play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
         const canvas = within(canvasElement)
         await expect(canvas.getByText('Option 1')).toBeVisible()
-        await expect(canvas.getByText(/Minmatar Dreadnought IV, Capital Ships III/)).toBeVisible()
-        await expect(canvas.getByText(/Naglfar \(Amamake - Staging\)/)).toBeVisible()
-        await expect(canvas.getByText(/Owns any of: Naglfar Fleet Issue$/)).toBeVisible()
+        // Skills and ships render as on the group page (TribalGroupRequirements).
+        await expect(canvas.getByText('Minmatar Dreadnought IV')).toBeVisible()
+        await expect(canvasElement.querySelector('[data-tippy-content="Naglfar Fleet Issue"]')).not.toBeNull()
+        await expect(canvas.getByText('At staging: Naglfar: Amamake - Staging')).toBeVisible()
         const remove = canvas.getAllByRole('button', { name: 'Remove' })[0]
         await expect(remove).toHaveAttribute('data-confirm-title', 'Remove option 1?')
         await expect(remove.getAttribute('data-post-url')).toContain('op=delete')

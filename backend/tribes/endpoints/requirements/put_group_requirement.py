@@ -3,18 +3,16 @@
 from app.errors import ErrorResponse
 from authentication import AuthBearer
 from tribes.endpoints.requirements.common import (
+    inputs,
     load_group,
     requirements_payload,
 )
 from tribes.endpoints.requirements.schemas import (
+    RequirementIn,
     TribeGroupRequirementsResponse,
 )
-from tribes.endpoints.requirements.common import inputs
-from tribes.endpoints.requirements.schemas import RequirementIn
-from tribes.helpers.requirement_edit import (
-    RequirementError,
-    replace_requirement,
-)
+from tribes.endpoints.structure_errors import run
+from tribes.helpers.requirement_edit import replace_requirement
 
 PATH = "/groups/{group_id}/requirements/{requirement_id}"
 METHOD = "put"
@@ -39,8 +37,11 @@ def put_group_requirement(
     requirement = group.requirements.filter(pk=requirement_id).first()
     if requirement is None:
         return 404, {"detail": "Requirement not found."}
-    try:
-        replace_requirement(requirement, *inputs(payload))
-    except RequirementError as exc:
-        return exc.status_code, {"detail": str(exc)}
+    error, _ = run(
+        lambda: replace_requirement(
+            requirement, *inputs(payload), request.user
+        )
+    )
+    if error:
+        return error
     return requirements_payload(group)

@@ -33,7 +33,7 @@ import type {
     TribeStructurePatch,
 } from '@dtypes/api.minmatar.org'
 import { query_string } from '@helpers/string'
-import { api_request, api_response } from '@helpers/api.minmatar.org/client'
+import { api_request, api_response, response_error_message } from '@helpers/api.minmatar.org/client'
 
 const API_ENDPOINT = `${import.meta.env.API_URL}/api/tribes`
 
@@ -427,8 +427,7 @@ export async function save_group_requirement(
     })
     if (response.ok)
         return { data: await response.json() as TribeGroupRequirements, error: null }
-    const detail = await response.json().catch(() => ({}))
-    return { data: null, error: String(detail?.detail ?? response.status) }
+    return { data: null, error: await response_error_message(response) }
 }
 
 /** Groups the viewer may post, schedule fleets or create events as. */
