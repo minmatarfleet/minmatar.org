@@ -1,3 +1,4 @@
+from app.admin_readonly import ReadOnlyAdminMixin
 from django import forms
 from django.contrib import admin, messages
 from django.core.exceptions import PermissionDenied
@@ -542,7 +543,7 @@ def render_skill_requirements(fitting) -> str:
                 r.optimal_level or "–",
                 r.bucket or "–",
                 ", ".join(
-                    f"{tier}: {'+'.join(src)}"
+                    f"{tier}: {'+'.join(src)}"  # pylint: disable=inconsistent-quotes
                     for tier, src in sorted(r.sources.items())
                 ),
                 ("changed by doctrine team. " if r.overridden else "")
@@ -1001,7 +1002,7 @@ EveFittingAdmin.highlight_deleted_field.short_description = "Name"
 
 
 @admin.register(EveFittingHistory)
-class EveFittingHistoryAdmin(admin.ModelAdmin):
+class EveFittingHistoryAdmin(ReadOnlyAdminMixin, admin.ModelAdmin):
     """Read-only audit of previous fitting versions."""
 
     list_display = (
@@ -1420,7 +1421,7 @@ class EveFittingChangeRequestAdmin(ChangeRequestAdminMixin, admin.ModelAdmin):
 
 
 @admin.register(EveDoctrineHistory)
-class EveDoctrineHistoryAdmin(admin.ModelAdmin):
+class EveDoctrineHistoryAdmin(ReadOnlyAdminMixin, admin.ModelAdmin):
     list_display = (
         "doctrine",
         "version_display",

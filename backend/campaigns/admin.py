@@ -7,6 +7,7 @@ The campaign change form uses django-admin-tabs so operators work through
 focused tabs (story, theaters, structures) instead of one long page.
 """
 
+from app.admin_readonly import ReadOnlyAdminMixin
 from django.contrib import admin, messages
 from django.core.exceptions import PermissionDenied
 from django.http import HttpResponseRedirect
@@ -601,12 +602,12 @@ class CampaignAdmin(TabbedModelAdmin, admin.ModelAdmin):
             self.message_user(
                 request,
                 (
-                    f"No faction-warfare reading for {', '.join(missing)}. "
+                    f"No faction-warfare reading for {', '.join(missing)}. "  # pylint: disable=inconsistent-quotes
                     "Those theater systems are unchanged."
                 ),
                 messages.WARNING,
             )
-        elif result["snapshots"] == 0:
+        elif result["snapshots"] == 0:  # pylint: disable=inconsistent-quotes
             self.message_user(
                 request,
                 (
@@ -620,10 +621,10 @@ class CampaignAdmin(TabbedModelAdmin, admin.ModelAdmin):
             request,
             (
                 f"Refreshed {campaign.name}: "
-                f"{result['killmails_attributed']} killmail(s), "
-                f"{result['snapshots']} faction-warfare snapshot(s), "
-                f"{result['advantage']} advantage reading(s), "
-                f"{result['stats']} scoreboard row(s)."
+                f"{result['killmails_attributed']} killmail(s), "  # pylint: disable=inconsistent-quotes
+                f"{result['snapshots']} faction-warfare snapshot(s), "  # pylint: disable=inconsistent-quotes
+                f"{result['advantage']} advantage reading(s), "  # pylint: disable=inconsistent-quotes
+                f"{result['stats']} scoreboard row(s)."  # pylint: disable=inconsistent-quotes
             ),
             messages.SUCCESS,
         )
@@ -1196,7 +1197,7 @@ class CampaignKillmailParticipantInline(admin.TabularInline):
 
 
 @admin.register(CampaignKillmail)
-class CampaignKillmailAdmin(admin.ModelAdmin):
+class CampaignKillmailAdmin(ReadOnlyAdminMixin, admin.ModelAdmin):
     list_display = (
         "killmail_id",
         "campaign",
@@ -1216,7 +1217,7 @@ class CampaignKillmailAdmin(admin.ModelAdmin):
 
 
 @admin.register(CampaignKillmailParticipant)
-class CampaignKillmailParticipantAdmin(admin.ModelAdmin):
+class CampaignKillmailParticipantAdmin(ReadOnlyAdminMixin, admin.ModelAdmin):
     list_display = (
         "killmail",
         "user",
@@ -1229,7 +1230,7 @@ class CampaignKillmailParticipantAdmin(admin.ModelAdmin):
 
 
 @admin.register(CampaignSiteCompletion)
-class CampaignSiteCompletionAdmin(admin.ModelAdmin):
+class CampaignSiteCompletionAdmin(ReadOnlyAdminMixin, admin.ModelAdmin):
     list_display = (
         "occurred_at",
         "campaign",
@@ -1252,7 +1253,7 @@ class CampaignSiteCompletionAdmin(admin.ModelAdmin):
 
 
 @admin.register(CampaignComplexCompletion)
-class CampaignComplexCompletionAdmin(admin.ModelAdmin):
+class CampaignComplexCompletionAdmin(ReadOnlyAdminMixin, admin.ModelAdmin):
     list_display = (
         "completed_at",
         "campaign_system",
@@ -1266,7 +1267,7 @@ class CampaignComplexCompletionAdmin(admin.ModelAdmin):
 
 
 @admin.register(CampaignSystemSnapshot)
-class CampaignSystemSnapshotAdmin(admin.ModelAdmin):
+class CampaignSystemSnapshotAdmin(ReadOnlyAdminMixin, admin.ModelAdmin):
     list_display = (
         "campaign_system",
         "captured_at",
@@ -1280,7 +1281,7 @@ class CampaignSystemSnapshotAdmin(admin.ModelAdmin):
 
 
 @admin.register(CampaignAdvantageReading)
-class CampaignAdvantageReadingAdmin(admin.ModelAdmin):
+class CampaignAdvantageReadingAdmin(ReadOnlyAdminMixin, admin.ModelAdmin):
     list_display = (
         "campaign_system",
         "reported_at",
@@ -1296,7 +1297,7 @@ class CampaignAdvantageReadingAdmin(admin.ModelAdmin):
 
 
 @admin.register(CampaignAdvantageState)
-class CampaignAdvantageStateAdmin(admin.ModelAdmin):
+class CampaignAdvantageStateAdmin(ReadOnlyAdminMixin, admin.ModelAdmin):
     list_display = (
         "campaign_system",
         "our_pct",
@@ -1310,7 +1311,7 @@ class CampaignAdvantageStateAdmin(admin.ModelAdmin):
 
 
 @admin.register(CampaignParticipantDay)
-class CampaignParticipantDayAdmin(admin.ModelAdmin):
+class CampaignParticipantDayAdmin(ReadOnlyAdminMixin, admin.ModelAdmin):
     list_display = (
         "day",
         "user",
@@ -1328,7 +1329,7 @@ class CampaignParticipantDayAdmin(admin.ModelAdmin):
 
 
 @admin.register(CampaignParticipantStat)
-class CampaignParticipantStatAdmin(admin.ModelAdmin):
+class CampaignParticipantStatAdmin(ReadOnlyAdminMixin, admin.ModelAdmin):
     list_display = (
         "user",
         "campaign",
@@ -1342,7 +1343,7 @@ class CampaignParticipantStatAdmin(admin.ModelAdmin):
 
 
 @admin.register(CampaignEvent)
-class CampaignEventAdmin(admin.ModelAdmin):
+class CampaignEventAdmin(ReadOnlyAdminMixin, admin.ModelAdmin):
     list_display = (
         "occurred_at",
         "campaign",

@@ -1,3 +1,4 @@
+from app.admin_readonly import ReadOnlyAdminMixin
 import csv
 import io
 
@@ -301,7 +302,7 @@ class UserCommunityStatusAdmin(admin.ModelAdmin):
 
 
 @admin.register(UserCommunityStatusHistory)
-class UserCommunityStatusHistoryAdmin(admin.ModelAdmin):
+class UserCommunityStatusHistoryAdmin(ReadOnlyAdminMixin, admin.ModelAdmin):
     list_display = (
         "user",
         "from_status",

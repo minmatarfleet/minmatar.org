@@ -1,10 +1,11 @@
+from app.admin_readonly import ReadOnlyAdminMixin
 from django.contrib import admin
 
 from audit.models import AuditEntry
 
 
 @admin.register(AuditEntry)
-class AuditEntryAdmin(admin.ModelAdmin):
+class AuditEntryAdmin(ReadOnlyAdminMixin, admin.ModelAdmin):
     """Admin screen for AuditEntry entity"""
 
     list_display = (

@@ -1,3 +1,4 @@
+from app.admin_readonly import ReadOnlyAdminMixin
 from django.contrib import admin
 
 from tribes.helpers.executor import executor_user_id
@@ -78,13 +79,13 @@ class SurveyResponseAdmin(SuperuserOnlyAdmin):
 
 
 @admin.register(SurveyChangelogEntry)
-class SurveyChangelogEntryAdmin(admin.ModelAdmin):
+class SurveyChangelogEntryAdmin(ReadOnlyAdminMixin, admin.ModelAdmin):
     list_display = ("heading", "campaign", "published", "sort_order")
     list_filter = ("published", "campaign")
 
 
 @admin.register(SurveyQuestionAggregate)
-class SurveyQuestionAggregateAdmin(SuperuserOnlyAdmin):
+class SurveyQuestionAggregateAdmin(ReadOnlyAdminMixin, SuperuserOnlyAdmin):
     list_display = ("campaign", "question_key", "segment_key", "n", "mean")
     list_filter = ("campaign", "segment_key")
     search_fields = ("question_key",)

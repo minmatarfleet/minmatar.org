@@ -1,3 +1,4 @@
+from app.admin_readonly import ReadOnlyAdminMixin
 from django.contrib import admin
 from django.contrib import messages
 from django.db.models import Count, Sum
@@ -180,7 +181,7 @@ class EveMarketContractExpectationAdmin(admin.ModelAdmin):
 
 
 @admin.register(EveMarketContract)
-class EveMarketContractAdmin(admin.ModelAdmin):
+class EveMarketContractAdmin(ReadOnlyAdminMixin, admin.ModelAdmin):
     """Market contracts (item exchange), synced from ESI."""
 
     list_display = (
@@ -245,7 +246,7 @@ class EveMarketContractAdmin(admin.ModelAdmin):
 
 
 @admin.register(EveMarketContractError)
-class EveMarketContractErrorAdmin(admin.ModelAdmin):
+class EveMarketContractErrorAdmin(ReadOnlyAdminMixin, admin.ModelAdmin):
     """Contract parse/validation errors (e.g. unknown fitting or location)."""
 
     list_display = ("title", "issuer", "location", "quantity", "updated_at")
@@ -580,7 +581,7 @@ class EveMarketItemLocationPriceAdmin(admin.ModelAdmin):
 
 
 @admin.register(EveMarketOrderBookSync)
-class EveMarketOrderBookSyncAdmin(admin.ModelAdmin):
+class EveMarketOrderBookSyncAdmin(ReadOnlyAdminMixin, admin.ModelAdmin):
     """Per-location order-book sync watermark (read-mostly)."""
 
     list_display = ("location", "last_synced_at")
@@ -601,7 +602,7 @@ class EveMarketOrderBookSyncAdmin(admin.ModelAdmin):
 
 
 @admin.register(EveMarketInferredSale)
-class EveMarketInferredSaleAdmin(admin.ModelAdmin):
+class EveMarketInferredSaleAdmin(ReadOnlyAdminMixin, admin.ModelAdmin):
     """Inferred sell fills from successive structure order-book snapshots."""
 
     list_display = (
@@ -647,7 +648,7 @@ class EveMarketInferredSaleAdmin(admin.ModelAdmin):
 
 
 @admin.register(EveMarketItemOrder)
-class EveMarketItemOrderAdmin(admin.ModelAdmin):
+class EveMarketItemOrderAdmin(ReadOnlyAdminMixin, admin.ModelAdmin):
     """Sell orders at structures, synced from ESI for item seeding."""
 
     list_display = (
@@ -749,7 +750,7 @@ class EveMarketItemOrderAdmin(admin.ModelAdmin):
 
 
 @admin.register(EveMarketItemTransaction)
-class EveMarketItemTransactionAdmin(admin.ModelAdmin):
+class EveMarketItemTransactionAdmin(ReadOnlyAdminMixin, admin.ModelAdmin):
     """Market transactions (for future use)."""
 
     list_display = (
@@ -778,7 +779,7 @@ class EveMarketItemTransactionAdmin(admin.ModelAdmin):
 
 
 @admin.register(EveMarketItemHistory)
-class EveMarketItemHistoryAdmin(admin.ModelAdmin):
+class EveMarketItemHistoryAdmin(ReadOnlyAdminMixin, admin.ModelAdmin):
     """Daily region market history (raw). For trends by item, use Sell orders → open an order → see trends."""
 
     list_display = (
@@ -891,7 +892,7 @@ class FittingBuyOrderItemAdmin(admin.ModelAdmin):
 
 
 @admin.register(FittingBuyJitaCheck)
-class FittingBuyJitaCheckAdmin(admin.ModelAdmin):
+class FittingBuyJitaCheckAdmin(ReadOnlyAdminMixin, admin.ModelAdmin):
     list_display = (
         "id",
         "order",

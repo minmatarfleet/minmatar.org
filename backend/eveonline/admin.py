@@ -1,3 +1,4 @@
+from app.admin_readonly import ReadOnlyAdminMixin
 from django.contrib import admin
 from django.contrib import messages
 from django import forms
@@ -266,7 +267,7 @@ class EveCharacterAdmin(admin.ModelAdmin):
 
 
 @admin.register(EveCharacterAsset)
-class EveCharacterAssetAdmin(admin.ModelAdmin):
+class EveCharacterAssetAdmin(ReadOnlyAdminMixin, admin.ModelAdmin):
     list_display = (
         "id",
         "character__character_name",
@@ -279,7 +280,7 @@ class EveCharacterAssetAdmin(admin.ModelAdmin):
 
 
 @admin.register(EveCharacterSkill)
-class EveCharacterSkillAdmin(admin.ModelAdmin):
+class EveCharacterSkillAdmin(ReadOnlyAdminMixin, admin.ModelAdmin):
     list_display = (
         "character__character_name",
         "skill_name",
@@ -295,7 +296,7 @@ class EveTagAdmin(admin.ModelAdmin):
 
 
 @admin.register(EveCharacterContract)
-class EveCharacterContractAdmin(admin.ModelAdmin):
+class EveCharacterContractAdmin(ReadOnlyAdminMixin, admin.ModelAdmin):
     list_display = (
         "contract_id",
         "character",
@@ -313,7 +314,7 @@ class EveCharacterContractAdmin(admin.ModelAdmin):
 
 
 @admin.register(EveCharacterIndustryJob)
-class EveCharacterIndustryJobAdmin(admin.ModelAdmin):
+class EveCharacterIndustryJobAdmin(ReadOnlyAdminMixin, admin.ModelAdmin):
     list_display = (
         "job_id",
         "character",
@@ -332,7 +333,7 @@ class EveCharacterIndustryJobAdmin(admin.ModelAdmin):
 
 
 @admin.register(EveCharacterBlueprint)
-class EveCharacterBlueprintAdmin(admin.ModelAdmin):
+class EveCharacterBlueprintAdmin(ReadOnlyAdminMixin, admin.ModelAdmin):
     list_display = (
         "item_id",
         "character",
@@ -352,7 +353,7 @@ class EveCharacterBlueprintAdmin(admin.ModelAdmin):
 
 
 @admin.register(EveCharacterClone)
-class EveCharacterCloneAdmin(admin.ModelAdmin):
+class EveCharacterCloneAdmin(ReadOnlyAdminMixin, admin.ModelAdmin):
     list_display = (
         "character",
         "name",
@@ -378,7 +379,7 @@ class EveCharacterPlanetOutputInline(admin.TabularInline):
 
 
 @admin.register(EveCharacterPlanet)
-class EveCharacterPlanetAdmin(admin.ModelAdmin):
+class EveCharacterPlanetAdmin(ReadOnlyAdminMixin, admin.ModelAdmin):
     list_display = (
         "character",
         "planet_id",
@@ -554,7 +555,7 @@ class EveCorporationAdmin(admin.ModelAdmin):
 
 
 @admin.register(EveCorporationContract)
-class EveCorporationContractAdmin(admin.ModelAdmin):
+class EveCorporationContractAdmin(ReadOnlyAdminMixin, admin.ModelAdmin):
     list_display = (
         "contract_id",
         "corporation",
@@ -572,7 +573,7 @@ class EveCorporationContractAdmin(admin.ModelAdmin):
 
 
 @admin.register(EveCorporationIndustryJob)
-class EveCorporationIndustryJobAdmin(admin.ModelAdmin):
+class EveCorporationIndustryJobAdmin(ReadOnlyAdminMixin, admin.ModelAdmin):
     list_display = (
         "job_id",
         "corporation",
@@ -591,7 +592,9 @@ class EveCorporationIndustryJobAdmin(admin.ModelAdmin):
 
 
 @admin.register(EveCorporationWalletJournalEntry)
-class EveCorporationWalletJournalEntryAdmin(admin.ModelAdmin):
+class EveCorporationWalletJournalEntryAdmin(
+    ReadOnlyAdminMixin, admin.ModelAdmin
+):
     list_display = (
         "ref_id",
         "corporation",
@@ -618,7 +621,7 @@ class EveCorporationProjectContributorInline(admin.TabularInline):
 
 
 @admin.register(EveCorporationProject)
-class EveCorporationProjectAdmin(admin.ModelAdmin):
+class EveCorporationProjectAdmin(ReadOnlyAdminMixin, admin.ModelAdmin):
     list_display = (
         "name",
         "corporation",
@@ -637,7 +640,7 @@ class EveCorporationProjectAdmin(admin.ModelAdmin):
 
 
 @admin.register(EveCorporationBlueprint)
-class EveCorporationBlueprintAdmin(admin.ModelAdmin):
+class EveCorporationBlueprintAdmin(ReadOnlyAdminMixin, admin.ModelAdmin):
     list_display = (
         "item_id",
         "corporation",
@@ -1110,7 +1113,7 @@ class FwPayoutEventCodeAdmin(admin.ModelAdmin):
 
 
 @admin.register(EveCharacterFwLpPayout)
-class EveCharacterFwLpPayoutAdmin(admin.ModelAdmin):
+class EveCharacterFwLpPayoutAdmin(ReadOnlyAdminMixin, admin.ModelAdmin):
     list_display = (
         "occurred_at",
         "character",

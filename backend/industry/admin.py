@@ -1,3 +1,4 @@
+from app.admin_readonly import ReadOnlyAdminMixin
 import logging
 
 from django import forms
@@ -486,7 +487,9 @@ class IndustryLoyaltyPointAccountAdmin(admin.ModelAdmin):
 
 
 @admin.register(IndustryLoyaltyPointPriceHistory)
-class IndustryLoyaltyPointPriceHistoryAdmin(admin.ModelAdmin):
+class IndustryLoyaltyPointPriceHistoryAdmin(
+    ReadOnlyAdminMixin, admin.ModelAdmin
+):
     list_display = (
         "changed_at",
         "loyalty_point",

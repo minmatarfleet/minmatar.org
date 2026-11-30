@@ -1,3 +1,4 @@
+from app.admin_readonly import ReadOnlyAdminMixin
 from django.contrib import admin
 
 from notifications.models import (
@@ -27,7 +28,7 @@ class NotificationTopicSubscriptionAdmin(admin.ModelAdmin):
 
 
 @admin.register(NotificationDelivery)
-class NotificationDeliveryAdmin(admin.ModelAdmin):
+class NotificationDeliveryAdmin(ReadOnlyAdminMixin, admin.ModelAdmin):
     list_display = (
         "id",
         "user",

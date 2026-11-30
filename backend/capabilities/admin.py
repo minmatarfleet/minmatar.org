@@ -1,6 +1,7 @@
 """Admin views to sanity-check computed capabilities. Everything is read-only:
 the Celery tasks own these tables. Corrections go on the fitting page."""
 
+from app.admin_readonly import ReadOnlyAdminMixin
 from django.contrib import admin
 from django.urls import reverse
 from django.utils.html import format_html
@@ -31,7 +32,7 @@ class ReadOnlyAdmin(admin.ModelAdmin):
 
 
 @admin.register(SdeSnapshot)
-class SdeSnapshotAdmin(ReadOnlyAdmin):
+class SdeSnapshotAdmin(ReadOnlyAdminMixin, ReadOnlyAdmin):
     list_display = ("build", "release_date", "is_current", "size", "loaded_at")
     fields = (
         "build",
@@ -45,7 +46,7 @@ class SdeSnapshotAdmin(ReadOnlyAdmin):
 
 
 @admin.register(FittingRequirementSet)
-class FittingRequirementSetAdmin(ReadOnlyAdmin):
+class FittingRequirementSetAdmin(ReadOnlyAdminMixin, ReadOnlyAdmin):
     list_display = (
         "fitting",
         "capability",
@@ -117,7 +118,7 @@ class FittingRequirementSetAdmin(ReadOnlyAdmin):
 
 
 @admin.register(CharacterFittingReadiness)
-class CharacterFittingReadinessAdmin(ReadOnlyAdmin):
+class CharacterFittingReadinessAdmin(ReadOnlyAdminMixin, ReadOnlyAdmin):
     list_display = (
         "character",
         "fitting",
@@ -138,7 +139,7 @@ class CharacterFittingReadinessAdmin(ReadOnlyAdmin):
 
 
 @admin.register(CharacterCapability)
-class CharacterCapabilityAdmin(ReadOnlyAdmin):
+class CharacterCapabilityAdmin(ReadOnlyAdminMixin, ReadOnlyAdmin):
     list_display = (
         "character",
         "capability",

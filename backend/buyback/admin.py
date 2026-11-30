@@ -1,3 +1,4 @@
+from app.admin_readonly import ReadOnlyAdminMixin
 from django.contrib import admin
 
 from .models import (
@@ -124,7 +125,7 @@ class BuybackAcceptedItemAdmin(admin.ModelAdmin):
 
 
 @admin.register(BuybackLedgerEntry)
-class BuybackLedgerEntryAdmin(admin.ModelAdmin):
+class BuybackLedgerEntryAdmin(ReadOnlyAdminMixin, admin.ModelAdmin):
     list_display = (
         "occurred_at",
         "reason",
@@ -141,7 +142,7 @@ class BuybackLedgerEntryAdmin(admin.ModelAdmin):
 
 
 @admin.register(BuybackHangarSnapshot)
-class BuybackHangarSnapshotAdmin(admin.ModelAdmin):
+class BuybackHangarSnapshotAdmin(ReadOnlyAdminMixin, admin.ModelAdmin):
     list_display = ("taken_at", "created_at")
     readonly_fields = ("taken_at", "quantities", "created_at")
 

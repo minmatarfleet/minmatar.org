@@ -1,3 +1,4 @@
+from app.admin_readonly import ReadOnlyAdminMixin
 from django.contrib import admin
 from django.urls import path, reverse
 
@@ -265,7 +266,7 @@ class TribeGroupMembershipCharacterAdmin(admin.ModelAdmin):
 
 
 @admin.register(TribeGroupMembershipHistory)
-class TribeGroupMembershipHistoryAdmin(admin.ModelAdmin):
+class TribeGroupMembershipHistoryAdmin(ReadOnlyAdminMixin, admin.ModelAdmin):
     list_display = (
         "membership",
         "from_status",
@@ -287,7 +288,9 @@ class TribeGroupMembershipHistoryAdmin(admin.ModelAdmin):
 
 
 @admin.register(TribeGroupMembershipCharacterHistory)
-class TribeGroupMembershipCharacterHistoryAdmin(admin.ModelAdmin):
+class TribeGroupMembershipCharacterHistoryAdmin(
+    ReadOnlyAdminMixin, admin.ModelAdmin
+):
     list_display = (
         "membership",
         "character",
