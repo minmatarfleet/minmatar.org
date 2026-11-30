@@ -733,6 +733,16 @@
         "title": "ActiveSurveySchema",
         "type": "object"
       },
+      "ActivityFocus": {
+        "description": "What the Members tab measures (#3266): PvP fleets (the default),\nthe mining ledger and buyback contracts, or both. The API schemas\nuse this type too, so the choices are written once.",
+        "enum": [
+          "pvp",
+          "mining",
+          "both"
+        ],
+        "title": "ActivityFocus",
+        "type": "string"
+      },
       "ActivityRecordResponse": {
         "properties": {
           "ids": {
@@ -9047,13 +9057,7 @@
       "CorporationActivityFocus": {
         "properties": {
           "activity_focus": {
-            "enum": [
-              "pvp",
-              "mining",
-              "both"
-            ],
-            "title": "Activity Focus",
-            "type": "string"
+            "$ref": "#/components/schemas/ActivityFocus"
           }
         },
         "required": [
@@ -9065,13 +9069,7 @@
       "CorporationActivityFocusUpdate": {
         "properties": {
           "activity_focus": {
-            "enum": [
-              "pvp",
-              "mining",
-              "both"
-            ],
-            "title": "Activity Focus",
-            "type": "string"
+            "$ref": "#/components/schemas/ActivityFocus"
           }
         },
         "required": [
@@ -10790,14 +10788,12 @@
       "CorporationMemberAccess": {
         "properties": {
           "activity_focus": {
-            "default": "pvp",
-            "enum": [
-              "pvp",
-              "mining",
-              "both"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ActivityFocus"
+              }
             ],
-            "title": "Activity Focus",
-            "type": "string"
+            "default": "pvp"
           },
           "can_edit_settings": {
             "default": false,
@@ -10816,6 +10812,11 @@
           "can_view_departures": {
             "default": false,
             "title": "Can View Departures",
+            "type": "boolean"
+          },
+          "can_view_economics": {
+            "default": false,
+            "title": "Can View Economics",
             "type": "boolean"
           },
           "can_view_graduation": {
@@ -10843,19 +10844,37 @@
       "CorporationMemberDetails": {
         "properties": {
           "buyback_contracts_90d": {
-            "default": 0,
-            "title": "Buyback Contracts 90D",
-            "type": "integer"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buyback Contracts 90D"
           },
           "buyback_isk_90d": {
-            "default": 0,
-            "title": "Buyback Isk 90D",
-            "type": "integer"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buyback Isk 90D"
           },
           "buyback_m3_90d": {
-            "default": 0,
-            "title": "Buyback M3 90D",
-            "type": "number"
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buyback M3 90D"
           },
           "character_id": {
             "title": "Character Id",
@@ -10978,19 +10997,37 @@
             "title": "Last Mining Fleet At"
           },
           "mined_m3_90d": {
-            "default": 0,
-            "title": "Mined M3 90D",
-            "type": "number"
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mined M3 90D"
           },
           "mining_days_90d": {
-            "default": 0,
-            "title": "Mining Days 90D",
-            "type": "integer"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mining Days 90D"
           },
           "mining_fleets_90d": {
-            "default": 0,
-            "title": "Mining Fleets 90D",
-            "type": "integer"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mining Fleets 90D"
           },
           "mining_scope": {
             "default": false,
@@ -11127,12 +11164,18 @@
             "type": "number"
           },
           "weekly_buyback_isk": {
-            "default": [],
-            "items": {
-              "type": "integer"
-            },
-            "title": "Weekly Buyback Isk",
-            "type": "array"
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weekly Buyback Isk"
           },
           "weekly_fleets": {
             "default": [],
@@ -11143,12 +11186,18 @@
             "type": "array"
           },
           "weekly_mined_m3": {
-            "default": [],
-            "items": {
-              "type": "number"
-            },
-            "title": "Weekly Mined M3",
-            "type": "array"
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weekly Mined M3"
           }
         },
         "required": [

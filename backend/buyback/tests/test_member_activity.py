@@ -92,8 +92,14 @@ class BuybackFactsTestCase(TestCase):
         )
 
     def _line(self, contract_id, eve_type, quantity, days_ago):
+        # Like contracts_ledger: an in_contract line's counterparty is the
+        # contract's issuer.
+        issuer = EveCorporationContract.objects.get(
+            contract_id=contract_id
+        ).issuer_id
         BuybackLedgerEntry.objects.create(
             reason=BuybackLedgerEntry.Reason.IN_CONTRACT,
+            counterparty_id=issuer,
             eve_type=eve_type,
             quantity=quantity,
             occurred_at=NOW - timedelta(days=days_ago),

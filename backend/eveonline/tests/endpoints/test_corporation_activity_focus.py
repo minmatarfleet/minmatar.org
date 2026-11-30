@@ -72,3 +72,29 @@ class CorporationActivityFocusTestCase(TestCase):
         self.assertEqual(
             422, self._put(self.director_user, "carebear").status_code
         )
+
+    def test_another_corporations_director_is_refused(self):
+        other = EveCorporation.objects.create(
+            corporation_id=98726199, name="Other Corp"
+        )
+        other_user = User.objects.create(username="otherdirector")
+        other.directors.add(
+            EveCharacter.objects.create(
+                character_id=2099,
+                character_name="Other Director",
+                user=other_user,
+            )
+        )
+        self.assertEqual(403, self._put(other_user, "mining").status_code)
+        self.corporation.refresh_from_db()
+        self.assertEqual("pvp", self.corporation.activity_focus)
+
+    def test_anonymous_is_refused(self):
+        response = self.client.put(
+            f"{BASE}/activity_focus",
+            data=json.dumps({"activity_focus": "mining"}),
+            content_type="application/json",
+        )
+        self.assertEqual(401, response.status_code)
+        self.corporation.refresh_from_db()
+        self.assertEqual("pvp", self.corporation.activity_focus)

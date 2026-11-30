@@ -364,8 +364,9 @@ class CorporationAboutTestCase(TestCase):
         response = self._members()
         self.assertEqual(200, response.status_code)
         row = next(r for r in response.json() if r["character_id"] == 702)
-        self.assertEqual(0, row["mined_m3_90d"])
-        self.assertEqual(0, row["buyback_isk_90d"])
+        # Not computed yet: unknown, not zero.
+        self.assertIsNone(row["mined_m3_90d"])
+        self.assertIsNone(row["buyback_isk_90d"])
         self.assertFalse(row["mining_scope"])
         self.assertIsNone(row["last_active_at"])
 

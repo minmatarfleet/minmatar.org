@@ -43,13 +43,21 @@ class EveCorporation(models.Model):
         db_default=False,
         help_text="Track pilots who leave, ask the CEO why, and survey those who left on their own.",
     )
-    # What the Members tab measures (#3266): PvP fleets (the default), the
-    # mining ledger and buyback contracts, or both.
+
+    class ActivityFocus(models.TextChoices):
+        """What the Members tab measures (#3266): PvP fleets (the default),
+        the mining ledger and buyback contracts, or both. The API schemas
+        use this type too, so the choices are written once."""
+
+        PVP = "pvp", "PvP"
+        MINING = "mining", "Mining"
+        BOTH = "both", "Both"
+
     activity_focus = models.CharField(
         max_length=8,
-        choices=[("pvp", "PvP"), ("mining", "Mining"), ("both", "Both")],
-        default="pvp",
-        db_default="pvp",
+        choices=ActivityFocus.choices,
+        default=ActivityFocus.PVP,
+        db_default=ActivityFocus.PVP,
     )
     generate_corporation_groups = models.BooleanField(
         default=False,

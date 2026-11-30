@@ -7,8 +7,8 @@ from esi.models import Scope, Token
 from eveuniverse.models import EveCategory, EveGroup, EveType
 
 from app.test import TestCase
+from eveonline.character_sync import SCOPE_MINING
 from eveonline.helpers.corporations.mining_activity import (
-    MINING_SCOPE,
     mining_facts,
     ore_m3,
     ore_types,
@@ -70,7 +70,9 @@ class MiningFactsTestCase(TestCase):
         token = None
         if scope:
             token = Token.objects.create(character_id=character_id)
-            token.scopes.add(Scope.objects.get_or_create(name=MINING_SCOPE)[0])
+            token.scopes.add(
+                Scope.objects.get_or_create(name=SCOPE_MINING[0])[0]
+            )
         return EveCharacter.objects.create(
             character_id=character_id,
             character_name=f"Pilot {character_id}",

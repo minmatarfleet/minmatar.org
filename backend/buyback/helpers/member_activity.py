@@ -16,8 +16,13 @@ from datetime import datetime, timedelta
 from django.db.models import Max
 from django.utils import timezone
 
+from buyback.helpers.classify import CATEGORY_ASTEROID
 from buyback.models import BuybackContract, BuybackLedgerEntry
-from eveonline.helpers.corporations.about import WEEKS, _iso, _owners
+from eveonline.helpers.corporations.about import (
+    WEEKS,
+    iso_or_none,
+    person_owners,
+)
 from eveonline.helpers.corporations.mining_activity import (
     ACTIVITY_DAYS,
     ore_m3,
@@ -25,18 +30,21 @@ from eveonline.helpers.corporations.mining_activity import (
 )
 from eveonline.models import EveCharacter
 
-ASTEROID_CATEGORY_ID = 25
 
-
-def _contract_m3(contract_ids: set[int], since: datetime) -> dict[int, float]:
-    """contract_id -> m³ of ore in it."""
+def _contract_m3(
+    contract_ids: set[int], issuer_ids: list[int], since: datetime
+) -> dict[int, float]:
+    """contract_id -> m³ of ore in it. An in_contract line's counterparty
+    is the contract's issuer (contracts_ledger), so the query reads only
+    these issuers' lines, not the whole alliance ledger."""
     if not contract_ids:
         return {}
     lines = list(
         BuybackLedgerEntry.objects.filter(
             reason=BuybackLedgerEntry.Reason.IN_CONTRACT,
+            counterparty_id__in=issuer_ids,
             occurred_at__gte=since - timedelta(days=1),
-            eve_type__eve_group__eve_category_id=ASTEROID_CATEGORY_ID,
+            eve_type__eve_group__eve_category_id=CATEGORY_ASTEROID,
         ).values_list("source_id", "eve_type_id", "quantity")
     )
     types = ore_types({type_id for _, type_id, _ in lines})
@@ -56,7 +64,7 @@ def buyback_facts(
     13 weeks (oldest first)."""
     now = now or timezone.now()
     ids = [c.character_id for c in characters]
-    owners = _owners(characters)
+    owners = person_owners(characters)
     cutoff = now - timedelta(days=ACTIVITY_DAYS)
     week_start = now - timedelta(weeks=WEEKS)
     finished = BuybackContract.objects.finished().filter(issuer_id__in=ids)
@@ -65,7 +73,9 @@ def buyback_facts(
             date_completed__gte=min(cutoff, week_start)
         ).values_list("contract_id", "issuer_id", "price", "date_completed")
     )
-    m3 = _contract_m3({c for c, _, _, _ in recent}, min(cutoff, week_start))
+    m3 = _contract_m3(
+        {c for c, _, _, _ in recent}, ids, min(cutoff, week_start)
+    )
     count: dict[int, int] = defaultdict(int)
     isk: dict[int, int] = defaultdict(int)
     volume: dict[int, float] = defaultdict(float)
@@ -99,6 +109,6 @@ def buyback_facts(
             "weekly_buyback_isk": (
                 list(weeks[owner]) if owner in weeks else [0] * WEEKS
             ),
-            "last_buyback_at": _iso(last.get(owner)),
+            "last_buyback_at": iso_or_none(last.get(owner)),
         }
     return facts

@@ -20,6 +20,7 @@ from eveonline.helpers.corporations.permissions import (
     can_view_corporation_members,
     can_view_corporation_projects,
     can_view_member_characters,
+    can_view_member_economics,
 )
 from eveonline.helpers.corporations.profile import load_corporation
 from eveonline.helpers.corporations.stats_cache import corporation_stats
@@ -60,6 +61,7 @@ def get_corp_member_details(request, corporation_id: int):
             request.user, corporation
         ),
         stats=corporation_stats(corporation.corporation_id),
+        reveal_economics=can_view_member_economics(request.user, corporation),
     )
     if can_lead(request.user, corporation):
         with_history = members_with_history(members)
@@ -100,6 +102,9 @@ def get_corp_member_access(request, corporation_id: int):
         "can_view_graduation": can_view_academy_graduation(
             request.user, corporation
         ),
+        "can_view_economics": can_view_member_economics(
+            request.user, corporation
+        ),
         "activity_focus": corporation.activity_focus,
     }
 
@@ -131,6 +136,7 @@ def member_details(
     members: list[EveCharacter],
     reveal_characters: bool = True,
     stats: dict | None = None,
+    reveal_economics: bool = True,
 ) -> list[CorporationMemberDetails]:
     """Roster rows. Fleets, kills and voice come from the cached stats (see
     stats_cache); they read as zero until the first refresh. Timezones come
@@ -149,6 +155,14 @@ def member_details(
     # Missing on a stats cache stored before #3266: the fields default.
     mining = stats.get("mining_facts") or {}
     buyback = stats.get("buyback_facts") or {}
+    if not reveal_economics:
+        # Per-pilot ISK and ore stay with the CEO and directors; the fields
+        # read null. mining_scope is about the token, not the figures.
+        mining = {
+            character_id: {"mining_scope": row.get("mining_scope", False)}
+            for character_id, row in mining.items()
+        }
+        buyback = {}
     tribes = _tribe_groups_by_user(user_ids)
     history = _status_history_by_user(user_ids)
     # The review is a daily snapshot; someone promoted since is no longer

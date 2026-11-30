@@ -17,7 +17,13 @@ from django.db.models import Max
 from django.utils import timezone
 from eveuniverse.models import EveType
 
-from eveonline.helpers.corporations.about import WEEKS, _iso, _owners
+from eveonline.character_sync import SCOPE_MINING
+from eveonline.helpers.corporations.about import (
+    WEEKS,
+    iso_or_none,
+    person_owners,
+)
+from eveonline.helpers.corporations.kills import ACTIVITY_DAYS
 from eveonline.models import EveCharacter, EveCharacterMiningEntry
 from fleets.helpers.private_visibility import private_hidden_q
 from fleets.models import EveFleetInstanceMember
@@ -25,8 +31,6 @@ from industry.helpers.compressed_ore import base_ore_name
 
 logger = logging.getLogger(__name__)
 
-ACTIVITY_DAYS = 90
-MINING_SCOPE = "esi-industry.read_character_mining.v1"
 _FLEET = "eve_fleet_instance__eve_fleet__"
 
 
@@ -68,7 +72,7 @@ def _scoped_owners(characters, owners) -> set[int]:
     scoped = set(
         EveCharacter.objects.filter(
             character_id__in=[c.character_id for c in characters],
-            token__scopes__name=MINING_SCOPE,
+            token__scopes__name=SCOPE_MINING[0],
             esi_deleted=False,
             esi_suspended=False,
         ).values_list("character_id", flat=True)
@@ -84,7 +88,7 @@ def mining_facts(
     now = now or timezone.now()
     today = now.date()
     ids = [c.character_id for c in characters]
-    owners = _owners(characters)
+    owners = person_owners(characters)
     by_pk = {c.pk: c.character_id for c in characters}
     week_start = today - timedelta(weeks=WEEKS)
     cutoff = today - timedelta(days=ACTIVITY_DAYS)
@@ -143,7 +147,7 @@ def mining_facts(
     for character_id in ids:
         owner = owners[character_id]
         facts[character_id] = {
-            "last_mined_at": _iso(last_mined[owner]),
+            "last_mined_at": iso_or_none(last_mined[owner]),
             "mined_m3_90d": round(total.get(owner, 0.0), 1),
             "weekly_mined_m3": (
                 [round(v, 1) for v in weeks[owner]]
@@ -152,7 +156,7 @@ def mining_facts(
             ),
             "mining_days_90d": len(days.get(owner, ())),
             "mining_fleets_90d": len(fleets.get(owner, ())),
-            "last_mining_fleet_at": _iso(last_fleet.get(owner)),
+            "last_mining_fleet_at": iso_or_none(last_fleet.get(owner)),
             "mining_scope": owner in scoped,
         }
     return facts

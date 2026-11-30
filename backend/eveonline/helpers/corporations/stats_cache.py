@@ -12,6 +12,7 @@ from __future__ import annotations
 import logging
 
 from app.cache import CachedRollup
+from buyback.helpers.member_activity import buyback_facts
 from eveonline.helpers.corporations.about import (
     corporation_about,
     member_facts,
@@ -66,8 +67,6 @@ def compute_corporation_stats(
     if kills is None:
         kills = RecentKills([c.character_id for c in characters])
     user_ids = list({c.user_id for c in characters if c.user_id})
-    # pylint: disable-next=import-outside-toplevel
-    from buyback.helpers.member_activity import buyback_facts
 
     return {
         "about": corporation_about(

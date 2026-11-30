@@ -12684,6 +12684,14 @@ export interface components {
              */
             has_responded?: boolean;
         };
+        /**
+         * ActivityFocus
+         * @description What the Members tab measures (#3266): PvP fleets (the default),
+         *     the mining ledger and buyback contracts, or both. The API schemas
+         *     use this type too, so the choices are written once.
+         * @enum {string}
+         */
+        ActivityFocus: "pvp" | "mining" | "both";
         /** ActivityRecordResponse */
         ActivityRecordResponse: {
             /** Ids */
@@ -16281,19 +16289,11 @@ export interface components {
         };
         /** CorporationActivityFocus */
         CorporationActivityFocus: {
-            /**
-             * Activity Focus
-             * @enum {string}
-             */
-            activity_focus: "pvp" | "mining" | "both";
+            activity_focus: components["schemas"]["ActivityFocus"];
         };
         /** CorporationActivityFocusUpdate */
         CorporationActivityFocusUpdate: {
-            /**
-             * Activity Focus
-             * @enum {string}
-             */
-            activity_focus: "pvp" | "mining" | "both";
+            activity_focus: components["schemas"]["ActivityFocus"];
         };
         /** CorporationAdminResponse */
         CorporationAdminResponse: {
@@ -16913,12 +16913,8 @@ export interface components {
         };
         /** CorporationMemberAccess */
         CorporationMemberAccess: {
-            /**
-             * Activity Focus
-             * @default pvp
-             * @enum {string}
-             */
-            activity_focus?: "pvp" | "mining" | "both";
+            /** @default pvp */
+            activity_focus?: components["schemas"]["ActivityFocus"];
             /**
              * Can Edit Settings
              * @default false
@@ -16937,6 +16933,11 @@ export interface components {
              */
             can_view_departures?: boolean;
             /**
+             * Can View Economics
+             * @default false
+             */
+            can_view_economics?: boolean;
+            /**
              * Can View Graduation
              * @default false
              */
@@ -16951,21 +16952,12 @@ export interface components {
         };
         /** CorporationMemberDetails */
         CorporationMemberDetails: {
-            /**
-             * Buyback Contracts 90D
-             * @default 0
-             */
-            buyback_contracts_90d?: number;
-            /**
-             * Buyback Isk 90D
-             * @default 0
-             */
-            buyback_isk_90d?: number;
-            /**
-             * Buyback M3 90D
-             * @default 0
-             */
-            buyback_m3_90d?: number;
+            /** Buyback Contracts 90D */
+            buyback_contracts_90d?: number | null;
+            /** Buyback Isk 90D */
+            buyback_isk_90d?: number | null;
+            /** Buyback M3 90D */
+            buyback_m3_90d?: number | null;
             /** Character Id */
             character_id: number;
             /** Character Name */
@@ -17019,21 +17011,12 @@ export interface components {
             last_mined_at?: string | null;
             /** Last Mining Fleet At */
             last_mining_fleet_at?: string | null;
-            /**
-             * Mined M3 90D
-             * @default 0
-             */
-            mined_m3_90d?: number;
-            /**
-             * Mining Days 90D
-             * @default 0
-             */
-            mining_days_90d?: number;
-            /**
-             * Mining Fleets 90D
-             * @default 0
-             */
-            mining_fleets_90d?: number;
+            /** Mined M3 90D */
+            mined_m3_90d?: number | null;
+            /** Mining Days 90D */
+            mining_days_90d?: number | null;
+            /** Mining Fleets 90D */
+            mining_fleets_90d?: number | null;
             /**
              * Mining Scope
              * @default false
@@ -17091,21 +17074,15 @@ export interface components {
              * @default 0
              */
             voice_hours_90d?: number;
-            /**
-             * Weekly Buyback Isk
-             * @default []
-             */
-            weekly_buyback_isk?: number[];
+            /** Weekly Buyback Isk */
+            weekly_buyback_isk?: number[] | null;
             /**
              * Weekly Fleets
              * @default []
              */
             weekly_fleets?: number[];
-            /**
-             * Weekly Mined M3
-             * @default []
-             */
-            weekly_mined_m3?: number[];
+            /** Weekly Mined M3 */
+            weekly_mined_m3?: number[] | null;
         };
         /** CorporationMemberPromoteResponse */
         CorporationMemberPromoteResponse: {
