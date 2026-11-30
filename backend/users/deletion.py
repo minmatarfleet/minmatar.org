@@ -10,14 +10,14 @@ from __future__ import annotations
 import logging
 from datetime import timedelta
 
-from django.contrib.auth.models import User
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from audit.models import AuditEntry
 from discord.models import DiscordRole, DiscordUser
 from eveonline.models import EveCharacter
 from srp.models import EveFleetShipReimbursement
+from users.helpers import offboard_user
 from users.models import AccountDeletion
 
 logger = logging.getLogger(__name__)
@@ -31,12 +31,16 @@ def pending(user) -> AccountDeletion | None:
 
 def schedule(user) -> AccountDeletion:
     """Schedule the account's deletion; asking again keeps the first date."""
-    deletion, created = AccountDeletion.objects.get_or_create(
-        user=user,
-        defaults={
-            "delete_after": timezone.now() + timedelta(days=DELETION_DAYS)
-        },
-    )
+    try:
+        deletion, created = AccountDeletion.objects.get_or_create(
+            user=user,
+            defaults={
+                "delete_after": timezone.now() + timedelta(days=DELETION_DAYS)
+            },
+        )
+    except IntegrityError:
+        # A double submit: the other request created it first.
+        return AccountDeletion.objects.get(user=user)
     if created:
         AuditEntry.objects.create(
             user=user,
@@ -78,21 +82,41 @@ def summary(user) -> dict:
     }
 
 
+def due_deletions(now) -> list[AccountDeletion]:
+    return list(
+        AccountDeletion.objects.filter(delete_after__lte=now).select_related(
+            "user"
+        )
+    )
+
+
 def delete_due(now=None) -> int:
     """Delete every account whose window has passed. Returns how many."""
     now = now or timezone.now()
     count = 0
-    for deletion in AccountDeletion.objects.filter(
-        delete_after__lte=now
-    ).select_related("user"):
+    for deletion in due_deletions(now):
         user = deletion.user
         try:
             with transaction.atomic():
+                # Re-check under a lock: a pilot who pressed "Keep my
+                # account" after the list was read is not deleted.
+                if not (
+                    AccountDeletion.objects.select_for_update()
+                    .filter(pk=deletion.pk, delete_after__lte=now)
+                    .exists()
+                ):
+                    continue
                 AuditEntry.objects.create(
                     category="user_deleted",
                     summary=f"User self-deleted: {user.username}"[:255],
                 )
-                User.objects.filter(pk=user.pk).first().delete()
+                # offboard_user skips the per-group Discord role sync the
+                # cascade would fire and drops legacy Mumble access, like
+                # every other account removal. The DiscordUser pre_delete
+                # signal still strips the pilot's Discord roles inside this
+                # transaction: if a later cascade fails, the rows roll back
+                # but the roles stay removed. Accepted: the pilot asked to go.
+                offboard_user(user.pk)
             count += 1
         except Exception:  # pylint: disable=broad-except
             # One account failing (a Discord sync refusing, say) mustn't stop

@@ -1,8 +1,10 @@
 """Delete an account after a recovery window (#3225)."""
 
 from datetime import timedelta
+from unittest.mock import patch
 
 from django.contrib.auth.models import User
+from django.db import IntegrityError
 from django.test import Client
 from django.utils import timezone
 
@@ -107,3 +109,34 @@ class AccountDeletionTestCase(TestCase):
             deletion.delete_due(timezone.now() + timedelta(days=30)), 0
         )
         self.assertTrue(User.objects.filter(pk=self.user.pk).exists())
+
+    def test_keep_pressed_during_the_run_wins(self):
+        deletion.schedule(self.user)
+        AccountDeletion.objects.filter(user=self.user).update(
+            delete_after=timezone.now() - timedelta(minutes=1)
+        )
+        # The run read its list, then the pilot pressed "Keep my account".
+        stale = deletion.due_deletions(timezone.now())
+        deletion.cancel(self.user)
+        with patch("users.deletion.due_deletions", return_value=stale):
+            self.assertEqual(deletion.delete_due(), 0)
+        self.assertTrue(User.objects.filter(pk=self.user.pk).exists())
+
+    def test_the_sweep_goes_through_offboard_user(self):
+        deletion.schedule(self.user)
+        AccountDeletion.objects.filter(user=self.user).update(
+            delete_after=timezone.now() - timedelta(minutes=1)
+        )
+        with patch(
+            "users.deletion.offboard_user", wraps=deletion.offboard_user
+        ) as offboard:
+            self.assertEqual(deletion.delete_due(), 1)
+        offboard.assert_called_once_with(self.user.pk)
+
+    def test_a_double_submit_returns_the_first_row(self):
+        first = deletion.schedule(self.user)
+        with patch(
+            "users.deletion.AccountDeletion.objects.get_or_create",
+            side_effect=IntegrityError,
+        ):
+            self.assertEqual(deletion.schedule(self.user), first)
