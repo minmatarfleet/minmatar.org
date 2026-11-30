@@ -9,6 +9,7 @@ from fleets.endpoints.schemas import (
     FleetPingPreviewRequest,
     FleetPingPreviewResponse,
 )
+from fleets.helpers.ally_fleets import resolve_host_campaign
 from fleets.helpers.fleet_location import resolve_scheduled_fleet_location
 from fleets.helpers.schedule_fleet import resolve_host_group
 from fleets.helpers.start_ping import build_start_ping
@@ -33,7 +34,8 @@ ROUTE_SPEC = {
         "code as the real ping (a group fleet: the group's channel and "
         "role). channel_name is null when there is no channel to ping. "
         "Needs fleets.create, or, with host_group_id, the group's fleet "
-        "publishing right."
+        "publishing right, or, with host_campaign_id, a campaign role that "
+        "edits fleets (the campaign's ally fleet audience)."
     ),
 }
 
@@ -52,9 +54,49 @@ def _preview_voice(payload):
     return ping_voice(EveFleet(**voice))
 
 
+def _ally_fleet_preview(request, payload: FleetPingPreviewRequest):
+    """An allied fleet's start ping as the campaign's Discord channels and
+    the allies' servers get it (``campaign_ping_payload``). channel_name is
+    the alliance channel it also pings, if the campaign picked one;
+    has_channel is false when it would ping nowhere at all."""
+    # pylint: disable-next=import-outside-toplevel
+    from campaigns.services import discord_posts
+
+    campaign = resolve_host_campaign(request.user, payload.host_campaign_id)
+    if isinstance(campaign, tuple):
+        return campaign
+    location = resolve_scheduled_fleet_location(payload.location_id)
+    fleet_type = payload.type.value
+    ping = discord_posts.campaign_ping_payload(
+        campaign,
+        fleet_id=0,
+        fleet_type=FLEET_TYPE_LABELS.get(fleet_type, fleet_type),
+        location_name=(
+            None if isinstance(location, tuple) else location.location_name
+        ),
+        fc=user_primary_character(request.user),
+        alt=None,
+        description=payload.description,
+        voice=_preview_voice(payload),
+        relay=True,
+    )
+    audience = campaign.ally_fleet_audience
+    channel = audience.discord_channel_id if audience else None
+    return FleetPingPreviewResponse(
+        channel_name=audience.discord_channel_name if channel else None,
+        has_channel=bool(
+            channel
+            or discord_posts.destinations(campaign, discord_posts.FLEETS)
+        ),
+        payload=ping,
+    )
+
+
 def post_ping_preview(request, payload: FleetPingPreviewRequest):
     host_group = None
     audience = None
+    if payload.host_campaign_id:
+        return _ally_fleet_preview(request, payload)
     if payload.host_group_id:
         host_group = resolve_host_group(request.user, payload.host_group_id)
         if isinstance(host_group, tuple):

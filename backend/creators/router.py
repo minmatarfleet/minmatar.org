@@ -260,18 +260,23 @@ def connect_provider(
     if not redirect_url:
         return 400, {"detail": "redirect_url_required"}
 
+    try:
+        return redirect(begin_oauth(request, provider, user, redirect_url))
+    except OAuthError as exc:
+        return 400, {"detail": exc.code}
+
+
+def begin_oauth(request, provider: str, user, redirect_url: str) -> str:
+    """Remember who the connect is for and return the provider's
+    authorize URL. The callback links the account to ``user``, which is the
+    official service user when a superuser connects from the admin."""
     state = secrets.token_urlsafe(24)
     request.session[SESSION_REDIRECT_KEY] = redirect_url
     request.session[SESSION_STATE_KEY] = state
     request.session[SESSION_PROVIDER_KEY] = provider
     request.session[SESSION_USER_KEY] = user.id
     request.session.modified = True
-
-    try:
-        url = authorize_url(provider, state)
-    except OAuthError as exc:
-        return 400, {"detail": exc.code}
-    return redirect(url)
+    return authorize_url(provider, state)
 
 
 @router.get(

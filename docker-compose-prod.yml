@@ -45,6 +45,8 @@ services:
                     - app
 
     app:
+        # Come back after a Docker restart or a reboot.
+        restart: always
         build:
             context: ./backend/.
             dockerfile: Dockerfile
@@ -79,6 +81,8 @@ services:
             - traefik.http.services.app.loadbalancer.server.port=8000
 
     bot:
+        # Come back after a Docker restart or a reboot.
+        restart: always
         build:
             context: ./bot/.
             dockerfile: Dockerfile
@@ -158,6 +162,8 @@ services:
         command: celery -A app worker -l info -Q community
 
     frontend:
+        # Come back after a Docker restart or a reboot.
+        restart: always
         build:
             context: ./frontend/
             dockerfile: Dockerfile
@@ -294,15 +300,20 @@ services:
             - default
 
     redis:
+        # Come back after a Docker restart or a reboot.
+        restart: always
         image: redis:6.0.9-alpine
         volumes:
             - "redis:/var/lib/redis"
             - "redis:/data"
 
     metabase:
+        # Come back after a Docker restart or a reboot.
+        restart: always
         image: metabase/metabase:latest
+        # Only the host's nginx reaches Metabase (metabase.minmatar.org).
         ports:
-        - 3000:3000
+            - "127.0.0.1:3000:3000"
         env_file:
             - .env
 

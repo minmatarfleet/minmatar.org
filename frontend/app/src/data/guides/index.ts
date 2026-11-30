@@ -575,6 +575,18 @@ export const guides: GuideMeta[] = [
             entity: 'alliance',
         }],
     },
+    {
+        slug: "mumble-guide",
+        title: "Mumble Guide",
+        excerpt: "Join fleet voice on Mumble in five minutes, set up the hotkeys that matter, and run a fleet on it as an FC.",
+        category: "Utility",
+        author: "Minmatar Fleet",
+        authors: [{
+            name: "Minmatar Fleet",
+            id: 99011978,
+            entity: 'alliance',
+        }],
+    },
 ]
 
 export function getGuideBySlug(slug: string): (GuideMeta & { module: GuideModule }) | undefined {

@@ -45,6 +45,8 @@ export interface TribeCharacterRef {
 
 export type DiscordNickname = ApiResponse<'DiscordNicknameSchema'>
 export type DiscordNicknamePatch = ApiRequest<'DiscordNicknamePatchSchema'>
+export type CampaignStructureOwnerCheck = ApiResponse<'StructureOwnerCheckOut'>
+export type CampaignStructureOwnerCheckRequest = ApiRequest<'StructureOwnerCheckRequest'>
 export type TimezoneTag = ApiResponse<'TimezoneTag'>
 export type TribeQualifyingAssetType = ApiResponse<'QualifyingAssetTypeSchema'>
 export type FittingBuyCustomFitCheck = ApiResponse<'CustomFitCheckResponse'>
@@ -597,6 +599,12 @@ export type TribeDiscordMappingUpdate = ApiRequest<'TribeDiscordMappingUpdate'>
 export type CorporationDiscordInvitePreview = ApiResponse<'CorporationDiscordInvitePreview'>
 export type CorporationPageText = ApiResponse<'CorporationPageText'>
 export type CorporationPageTextUpdate = ApiRequest<'CorporationPageTextUpdate'>
+export type AcademyGraduationPipeline = ApiResponse<'AcademyGraduationPipeline'>
+export type AcademyGraduationPilot = ApiResponse<'AcademyGraduationPilot'>
+export type AcademyGraduate = ApiResponse<'AcademyGraduate'>
+export type AcademyGraduationCorporation = ApiResponse<'AcademyGraduationCorporation'>
+export type AcademyGraduationReview = ApiResponse<'AcademyGraduationReviewOut'>
+export type AcademyGraduationReviewRequest = ApiRequest<'AcademyGraduationReviewRequest'>
 export type CorporationDiscordInviteRequest = ApiRequest<'CorporationDiscordInviteRequest'>
 
 export interface CorporationPublicSummary {
@@ -658,40 +666,7 @@ export type Corporation = ApiResponse<'CorporationResponse'>
 
 export type CorporationInfo = ApiResponse<'CorporationInfoResponse'>
 
-export interface CorporationMemberDetails {
-    character_id:           number;
-    character_name:         string;
-    user_name?:             string | null;
-    primary_character_id?:  number | null;
-    primary_character_name?: string | null;
-    registered:             boolean;
-    exempt:                 boolean;
-    esi_suspended:          boolean;
-    // The owner has to log in again; absent from older APIs.
-    needs_readd?:           boolean;
-    token_count:            number;
-    token_level:            string;
-    fleets_90d:             number;
-    kills_90d:              number;
-    voice_hours_90d:        number;
-    timezone?:              TimezoneTag | null;
-    community_status?:      string | null;
-    corp_joined_at?:        string | null;
-    last_fleet_at?:         string | null;
-    /** Distinct fleets for the person (alts folded), repeated on each of their characters. */
-    person_fleets_90d?:     number | null;
-    /** The person's distinct fleets per week, oldest first, ending this week. */
-    weekly_fleets?:         number[];
-    top_hull_id?:           number | null;
-    top_hull_name?:         string | null;
-    tribe_groups?:          string[];
-    status_history?:        { to_status: string; changed_at: string }[];
-    /** The latest alliance health trial review would approve them. */
-    trial_ready?:           boolean;
-    trial_reason?:          string | null;
-    characters_hidden?:     boolean;
-    hidden_character_count?: number;
-}
+export type CorporationMemberDetails = ApiResponse<'CorporationMemberDetails'>
 
 export type CharacterCorp = ApiResponse<'CorporationMemberResponse'>
 
@@ -1018,6 +993,8 @@ export interface CampaignStructureAttachRequest {
     timer_at?:              string | null;
     timer_state?:           StructureState | null;
     selected_item_window?:  string;
+    /** The reporter saw the owner is not an enemy and still wants it on the campaign. */
+    confirm_not_enemy?:     boolean;
 }
 
 export type VerifyStructureTimerRequest = ApiRequest<'EveStructureTimerVerificationRequest'>
@@ -2789,8 +2766,14 @@ export interface CampaignDetail {
     /** This viewer gets only the Upcoming Campaign view. */
     redacted:                   boolean;
     viewer_role:                'manager' | 'coordinator' | 'member';
+    /** The post pinned first in the Overview's news, if any. */
+    pinned_post_id?:            number | null;
+    /** Managers and Thinkspeak (campaigns.content): attach, detach and pin posts. */
+    can_manage_content?:        boolean;
     /** Campaign roles this viewer holds: coordinator, fc, diplomat, recon. */
     viewer_roles?:              string[];
+    /** This viewer reads the campaign because they are on its Ally side. */
+    viewer_ally?:               boolean;
     /** What this viewer may change: sides, structures, timers, fleets, roles. */
     can_edit?:                  string[];
     coordination_ready:         boolean;
@@ -3289,6 +3272,8 @@ export type CampaignDiscordLink = ApiResponse<'CampaignDiscordLinkOut'>
 export type CampaignDiscordLinkPatch = ApiRequest<'CampaignDiscordLinkRequest'>
 export type CampaignCoordinator = ApiResponse<'CampaignCoordinatorOut'>
 export type CampaignRoles = ApiResponse<'CampaignRolesOut'>
+export type CampaignContent = ApiResponse<'CampaignContentOut'>
+export type CampaignPeople = ApiResponse<'CampaignPeopleOut'>
 export type CampaignRole = ApiResponse<'CampaignRoleOut'>
 export type CampaignRoleMember = ApiResponse<'CampaignRoleMemberOut'>
 export type DiscordRoleOption = ApiResponse<'DiscordRoleOption'>
@@ -3420,3 +3405,10 @@ export type VoiceConnect = ApiResponse<'VoiceConnectResponse'>
 export type VoiceCertificate = ApiResponse<'VoiceCertificateResponse'>
 export type VoiceFleet = ApiResponse<'VoiceFleetResponse'>
 export type FleetVoiceOption = ApiResponse<'FleetVoiceOptionResponse'>
+/** A campaign an allied FC schedules fleets for (docs/campaigns/ally-fleets.md). */
+export type FleetCampaignHost = ApiResponse<'FleetCampaignHostResponse'>
+export type DepartureGroup = ApiResponse<'DepartureGroupResponse'>
+export type DepartureAnswer = ApiRequest<'DepartureAnswerRequest'>
+export type HistoryEntry = ApiResponse<'HistoryEntryResponse'>
+export type FlaggedJoin = ApiResponse<'FlaggedJoinResponse'>
+export type ExitSurveyForm = ApiResponse<'ExitSurveyFormResponse'>

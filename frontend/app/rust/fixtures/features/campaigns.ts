@@ -1,6 +1,7 @@
 // Fixtures for the Campaigns feature blocks (Features/Campaigns/*).
 // Typed with the API types, so `npm run check` fails when the API changes and a fixture no longer fits.
 import type {
+    CampaignPeople,
     CampaignDetail,
     CampaignFitting,
     CampaignLeaderboardRow,
@@ -17,6 +18,7 @@ import type {
     CampaignStructure,
     CampaignSystemSummary,
     CampaignTotals,
+    Stagings,
 } from '@dtypes/api.minmatar.org'
 import type { CampaignStat } from '@components/blocks/CampaignStatBar.astro'
 import type { SystemCardInfo } from '@dtypes/layout_components'
@@ -453,18 +455,26 @@ export const stat_bar_stats: CampaignStat[] = [
 ]
 
 // Campaign roles (Roles tab, CampaignRolesPanel): Coordinator, FC, Diplomat and Recon from the coordination Discord.
-const role_member = (id: number, fields: Partial<CampaignRoleMember>): CampaignRoleMember => ({
-    id,
-    source: 'discord',
-    discord_user_id: String(1_000 + id),
-    discord_name: '',
-    character_id: null,
-    character_name: '',
-    corporation_name: '',
-    alliance_name: '',
-    signed_in: true,
-    ...fields,
-})
+// On the server when Discord gave them the role; can be messaged when signed in.
+const role_member = (id: number, fields: Partial<CampaignRoleMember>): CampaignRoleMember => {
+    const source = fields.source ?? 'discord'
+    const signed_in = fields.signed_in ?? true
+    return {
+        id,
+        source,
+        discord_user_id: String(1_000 + id),
+        discord_name: '',
+        character_id: null,
+        character_name: '',
+        corporation_name: '',
+        alliance_name: '',
+        signed_in,
+        on_server: source === 'discord',
+        can_invite: signed_in,
+        invited_at: null,
+        ...fields,
+    }
+}
 const READS: Record<string, string[]> = {
     coordinator: ['fittings', 'fleets', 'sides', 'structures', 'timers'],
     fc: ['fittings', 'fleets', 'structures', 'timers'],
@@ -500,7 +510,7 @@ export const campaign_roles_typical: CampaignRole[] = [
     campaign_role('fc', 'FC', [
         role_member(3, { character_id: 1338057886, character_name: 'Henri Gray', corporation_name: 'Minmatar Fleet Associates', alliance_name: 'Minmatar Fleet Alliance' }),
         role_member(4, { discord_name: 'allied-fc', signed_in: false }),
-        role_member(5, { source: 'site', discord_user_id: null, character_id: 93475128, character_name: 'Arvid Holm', corporation_name: 'Tribal Liberation Force', signed_in: false }),
+        role_member(5, { source: 'site', discord_user_id: null, character_id: 93475128, character_name: 'Arvid Holm', corporation_name: 'Tribal Liberation Force', signed_in: false, can_invite: true }),
     ]),
     campaign_role('diplomat', 'Diplomat', [
         role_member(6, { character_id: 90000001, character_name: 'Sanna Rek', corporation_name: 'Republic Diplomatic Corps' }),
@@ -545,7 +555,7 @@ export const campaign_coordinator_roles: CampaignRole[] = [
         role_member(13, { discord_user_id: '707', discord_name: '[FL33T] Khermes', character_id: 90146672, character_name: 'Khermes', ...FL33T }),
     ]),
     campaign_role('diplomat', 'Diplomat', [
-        role_member(14, { source: 'site', discord_user_id: null, character_id: 2113754774, character_name: 'Mudaro Rogers', ...COA, signed_in: false }),
+        role_member(14, { source: 'site', discord_user_id: null, character_id: 2113754774, character_name: 'Mudaro Rogers', ...COA, signed_in: false, can_invite: true }),
     ], { discord_role_id: null, discord_role_name: '' }),
     campaign_role('recon', 'Recon', []),
     campaign_role('it', 'IT', [
@@ -594,3 +604,57 @@ export const campaign_coordination_no_server: CampaignRoleSuggestions = { availa
 export const campaign_legacy_coordinators: CampaignCoordinator[] = [
     { id: 1, character_id: 1532073385, character_name: 'Broseph Rap', corporation_name: 'The Dark Tribe', alliance_name: 'Minmatar Fleet Alliance', signed_in: true, discord_servers: [] },
 ]
+
+// DeploymentBanner: what /api/structures/locations/stagings answers.
+const forward_station = {
+    location_id: 60003760,
+    name: 'Jita IV - Moon 4 - Caldari Navy Assembly Plant',
+    short_name: 'Jita IV - Moon 4',
+    solar_system_name: 'Jita',
+    type_id: 1529,
+}
+
+/** An alliance or campaign member: the station and the campaign. */
+export const deployment_member: Stagings = {
+    home: null,
+    deployments: [forward_station],
+    campaigns: [{ slug: 'jita-push', name: 'Jita Push', locations: [forward_station] }],
+}
+
+/** Everyone else: the campaign, never the station. */
+export const deployment_public: Stagings = {
+    home: null,
+    deployments: [],
+    campaigns: [{ slug: 'jita-push', name: 'Jita Push', locations: [] }],
+}
+
+/** A deployment that serves no campaign. */
+export const deployment_without_campaign: Stagings = {
+    home: null,
+    deployments: [forward_station],
+    campaigns: [],
+}
+
+
+/** The People tab as a campaign member sees it: coordinators, FCs and diplomats. */
+export const people_member: CampaignPeople = {
+    is_member: true,
+    groups: [
+        { kind: 'coordinator', label: 'Coordinators', people: [
+            { character_id: 2116680063, character_name: 'BearThatCares', corporation_name: 'Rattini Tribe', alliance_name: 'Minmatar Fleet Alliance' },
+        ] },
+        { kind: 'fc', label: 'Fleet commanders', people: [
+            { character_id: 2119123456, character_name: 'Kaa Volkov', corporation_name: 'Sebiestor Field Sappers', alliance_name: 'Minmatar Fleet Alliance' },
+            { character_id: 2119987654, character_name: 'Rhea Tarn', corporation_name: 'Wizards & Warlocks', alliance_name: 'Minmatar Fleet Alliance' },
+        ] },
+        { kind: 'diplomat', label: 'Diplomats', people: [
+            { character_id: null, character_name: 'smoothtalker', corporation_name: '', alliance_name: '' },
+        ] },
+    ],
+}
+
+/** The People tab for someone outside the campaign: diplomats only. */
+export const people_public: CampaignPeople = {
+    is_member: false,
+    groups: [people_member.groups[2]],
+}

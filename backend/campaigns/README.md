@@ -63,6 +63,17 @@ Inviting a coordinator DMs the character's owner (notification type
 character nobody owns yet gets it when someone signs in with it
 (`CampaignCoordinator.invite_notified_at`).
 
+## Deployment
+
+A deployment location (`EveLocation.deployment_active`) can serve a campaign
+(`EveLocation.deployment_campaign`, set on the structure's Settings tab or in
+the location admin). While the campaign is scheduled, active or paused, the
+deployment bar floating at the foot of every page names it with View campaign
+(`/api/structures/locations/stagings`, `campaigns`). The station itself goes
+only to alliance members and the campaign's members (enlisted, managers,
+coordinators); everyone else gets the campaign without it. An undisclosed
+campaign is left off for anyone it is undisclosed to.
+
 ## Campaign roles
 
 Five roles, Coordinator, FC, Diplomat, Recon and IT (`CampaignRole`), mirror
@@ -79,7 +90,7 @@ A role holder sees an undisclosed campaign (viewer role `coordinator`) and:
 | Role | Reads | Changes |
 | --- | --- | --- |
 | Coordinator | sides, structures, timers, fleets, fittings | sides, structures, timers, who holds roles, their own Discord server |
-| FC | structures, timers, fleets, fittings | campaign fleets, private ones included |
+| FC | structures, timers, fleets, fittings | campaign fleets, private ones included; without `fleets.create`, schedules allied fleets ([docs/campaigns/ally-fleets.md](../../docs/campaigns/ally-fleets.md)) |
 | Diplomat | sides | sides |
 | Recon | structures, timers | structures, timers |
 | IT | nothing | their own Discord server |
@@ -96,7 +107,16 @@ stay with managers. Adding someone by character makes a pending `site` row
 that already counts on the site; once its owner links Discord and is on the
 server, the sync gives them the Discord role. Removing someone takes the
 Discord role away too. The owner of an added character gets a DM naming
-the role. Invited coordinators (`CampaignCoordinator`) keep working
+the role; when they aren't on the coordination server it carries a link to
+join it (`services/role_invites.py`: one week-long invite per server, made
+by the bot in the system channel or the first channel @everyone sees, and
+shared for six days). A character nobody owns yet gets the DM when its owner
+signs in (the `EveCharacter` signal, rows with no `invited_at`). Each holder
+row has an "Invite to Discord" button when they aren't on the server and
+"Re-invite" when they are (`POST /{slug}/roles/{kind}/members/{id}/invite`):
+both send the DM again, the first with a fresh join link. The roster's
+`on_server` reads the role sync's cached member list, never Discord.
+Invited coordinators (`CampaignCoordinator`) keep working
 unchanged, with `coordinator_scopes`; new invites always carry a role.
 
 ### Inviting from the coordination Discord
@@ -120,7 +140,11 @@ invites that member (`POST /{slug}/roles/{kind}/members` with
 mapped to a Discord role they get it there at once and the row is a
 `discord` one; otherwise it is a `site` row tied to their Discord id. A
 sync keeps the invited character on a `discord` row until its holder links
-Discord. Our alliance server is never listed.
+Discord. A holder with no linked account and no invited character gets the
+same guess the invite list makes from their nickname (`[FRONT] Aiel
+Bladesire` is Aiel Bladesire), with portrait and alliance on the People tab;
+a guess whose character wears another ticker than the nickname is left out.
+Our alliance server is never listed.
 
 A private fleet can count towards an undisclosed campaign only, and only
 someone who may see the campaign can attach a fleet to it. The fleet list's
@@ -139,7 +163,7 @@ linked server (`CampaignDiscordLink.<slot>_channel_id`). The code is
 | `intel` | One embed per new structure and per new timer: type render, owner logo, side colour, corp/alliance, status, reinforce hour, fitting, recorded by | none | `attach_structure` creates a row; `attach_timer` links a timer for the first time (one timer line, no structure line) |
 | `timers` | One timerboard message: upcoming timers by Enemy / Friendly / Other | none | Edited in place on timer changes and every 15 minutes |
 | `schedule` | One fleet schedule message in the alliance #schedule format (by formup, emoji, EVE + local time, FC), with forming-now fleets marked | none | Edited in place on fleet changes and every 15 minutes |
-| `fleets` | The alliance start ping (`fleets.notifications`) with the campaign as audience | `@everyone` | A campaign fleet's status turns `active` (it started) |
+| `fleets` | The alliance start ping (`fleets.notifications`) with the campaign as audience and the fleet's voice (a link on a linked server) | `@everyone` | A campaign fleet's status turns `active` (it started) |
 
 - A linked server gets only what coordinators may see
   (`coordinator_scopes`): `structures` for structure intel, `timers` for
@@ -158,9 +182,19 @@ linked server (`CampaignDiscordLink.<slot>_channel_id`). The code is
 ### Reporting from Discord
 
 `/campaign-timer` and `/campaign-structure` (bot `app/campaign_reports`)
-open a modal for the selected item window paste and post it to
-`POST /api/campaigns/discord/report` (`services/discord_reports.py`). They
-are global commands, so they work on the coordination server and every
+open a pop-up form with the website's fields and post it to
+`POST /api/campaigns/discord/report` (`services/discord_reports.py`):
+
+- `/campaign-timer` is the website's Add a timer: type and state
+  dropdowns, the Selected Item paste and the owning corporation; the
+  timer's alliance is looked up from the corporation (`owner_alliance_name`).
+- `/campaign-structure` is the website's Report a structure: type
+  dropdown, the Selected Item paste, owning corporation, the fitting
+  (ship scan) and a reinforcement hour dropdown. It lands on the campaign
+  only; the website's form also reports to Structures, which needs its
+  pick-a-match step.
+
+They are global commands, so they work on the coordination server and every
 linked server; elsewhere the API answers that the server runs no campaign.
 
 - The server picks the campaign: scheduled, active and paused campaigns
@@ -183,6 +217,7 @@ Doctrines attach with `CampaignDoctrine` and bring their fittings in as
 | Fact | Path | Notes |
 | --- | --- | --- |
 | Kills and losses | zKill stream → `feed.helpers.ingest` → `services.attribution` | The hook runs on every ingest path. `sweep_campaign_killmails` re-attributes the last 48 hours every 10 minutes. Systems added via structure attach get `FeedMonitoredSystem` with `source=campaign`. |
+| Deployment theater | `services.deployments` → `feed.FeedDeploymentSystem` | Every system in a live campaign's theater (systems, structures, areas) is ingested by the feed. Amarr fleet pings there, and capital kills within `capital_watch_light_years` of `staging_system_id` (set in admin under "Discord and fleets"), go to the coordination intel channel only. See `docs/architecture/feed-and-rollups.md`. |
 | Structure recon / timers | `services.structures.attach_*` · `EveStructureTimer.campaign` | Attaching a structure adds its system to the theater. Timer create (API) and saving a timer with a campaign in Django admin both call `attach_timer`. |
 | Structure find-and-report week target | `plan.propose_week` · metric `structures_reported` | Strategic campaigns on ops systems (`is_fw_objective=False`) only; progress = structures created in that system this campaign week. |
 | Ops areas (constellation / region) | `CampaignArea` | Guidance only; never FW objectives; never pull kill attribution. |
@@ -248,7 +283,18 @@ How the feed records killmails and hands them to campaigns: [docs/architecture/f
 - **Every read is gated on the campaign's visibility.** The roster endpoint
   names pilots and the coverage chart shows when the alliance is *not* online, so
   only a campaign explicitly marked `public` is readable without the
-  `campaigns.view` feature.
+  `campaigns.view` feature, except by its allies (below). Anyone else may
+  still open a disclosed campaign's page: the detail answers with its name,
+  tagline, kind and dates (`serializers.public_detail`, `redacted` but not
+  `undisclosed`) and nothing else, until public tracking is added.
+- **Allies read the campaign as members do.** A pilot whose character,
+  corporation or alliance is on the campaign's Ally side (`CampaignParty`,
+  side `ally`; faction parties do not count) passes the `campaigns.view`
+  check for that campaign only (`disclosure.is_ally`). The detail says so
+  with `viewer_ally`, and the website's campaign pages and partials let them
+  in through `can_view_campaign` (`frontend/app/src/helpers/campaign_access.ts`).
+  While the campaign is undisclosed they get nothing: only managers and
+  coordinators see it.
 - **Being in the alliance is not being in the campaign.** Reporting
   advantage, taking the standing fleet and forming a gang all require an
   active enlistment in that campaign, and are refused once it has ended.

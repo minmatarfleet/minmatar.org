@@ -137,6 +137,19 @@ def campaign_ids(user) -> set[int]:
     )
 
 
+def campaign_ids_editing(user, area: str) -> set[int]:
+    """Campaigns where ``user`` holds a role that edits ``area``."""
+    user = _user(user)
+    if user is None:
+        return set()
+    kinds = [kind for kind, areas in EDITS.items() if area in areas]
+    return set(
+        CampaignRoleMember.objects.filter(
+            _member_q(user), role__kind__in=kinds
+        ).values_list("role__campaign_id", flat=True)
+    )
+
+
 def reads(user, campaign: Campaign) -> set[str]:
     found: set[str] = set()
     for kind in kinds_for(user, campaign):
@@ -241,6 +254,34 @@ def _profiles(discord_ids: set[int]) -> dict[int, dict]:
     return out
 
 
+def _guesses(on_server: dict[int, dict], discord_ids: set[int]) -> dict:
+    """The character behind each unlinked role holder, guessed from their
+    server nickname (``[TICKER] Name`` and the like, see
+    ``role_suggestions.match_members``). Only guesses good enough to invite
+    on: a nickname wearing another ticker than the character is a name twin.
+    A failed lookup leaves them as names; the next sync tries again."""
+    if not discord_ids:
+        return {}
+    # pylint: disable-next=import-outside-toplevel
+    from campaigns.services import role_suggestions
+
+    try:
+        rows = role_suggestions.match_members(
+            [on_server[discord_id] for discord_id in discord_ids]
+        )
+    except Exception:  # pylint: disable=broad-exception-caught
+        logger.warning(
+            "Could not guess role holders' characters", exc_info=True
+        )
+        return {}
+    return {
+        row["discord_user_id"]: row
+        for row in rows
+        if row["match"] != role_suggestions.LINKED
+        and role_suggestions.trusted(row)
+    }
+
+
 def _discord_id_for(user) -> int | None:
     return getattr(getattr(user, "discord_user", None), "id", None)
 
@@ -283,6 +324,16 @@ def sync(campaign: Campaign) -> dict:
     for role_id, discord_ids in granted.items():
         holders.setdefault(role_id, set()).update(discord_ids)
     profiles = _profiles(set(on_server))
+    guesses = _guesses(
+        on_server,
+        {
+            discord_id
+            for discord_ids in holders.values()
+            for discord_id in discord_ids
+            if discord_id in on_server
+            and not profiles.get(discord_id, {}).get("character_id")
+        },
+    )
 
     counts = {}
     now = timezone.now()
@@ -293,6 +344,14 @@ def sync(campaign: Campaign) -> dict:
             counts[role.kind] = None
             continue
         wanted = holders.get(role.discord_role_id, set())
+        # Rows that already have a character (invited as one) keep it.
+        has_character = set(
+            role.members.filter(
+                source=CampaignRoleMember.Source.DISCORD,
+                discord_user_id__in=wanted,
+                character_id__isnull=False,
+            ).values_list("discord_user_id", flat=True)
+        )
         with transaction.atomic():
             role.members.filter(
                 source=CampaignRoleMember.Source.DISCORD
@@ -305,7 +364,14 @@ def sync(campaign: Campaign) -> dict:
                     "user": profile.get("user"),
                 }
                 # Someone not linked keeps the character they were invited
-                # as (``add`` from a suggestion) until they link Discord.
+                # as (``add`` from a suggestion) until they link Discord;
+                # without one, their nickname's best guess stands in.
+                if (
+                    not profile.get("character_id")
+                    and discord_id not in has_character
+                    and discord_id in guesses
+                ):
+                    profile = guesses[discord_id]
                 if profile.get("character_id"):
                     defaults.update(
                         {
@@ -476,10 +542,23 @@ def add_discord_member(
     return member
 
 
-def notify(member: CampaignRoleMember) -> bool:
-    """DM the character's owner that they hold the role. Nobody to tell
-    until someone on the site owns the character."""
+def _holder_discord_id(member: CampaignRoleMember, user) -> int | None:
+    return member.discord_user_id or _discord_id_for(user)
+
+
+def notify(
+    member: CampaignRoleMember, *, again: bool = False, link: str | None = None
+) -> bool:
+    """DM the character's owner that they hold the role, with a link to
+    join the coordination server when they aren't on it. Nobody to tell
+    until someone on the site owns the character (the character signal
+    tries again then).
+
+    ``again`` is "Invite to Discord" / "Re-invite": it sends even if an
+    invite went out before. ``link`` is a join link already made.
+    """
     # pylint: disable=import-outside-toplevel
+    from campaigns.services import role_invites
     from campaigns.services.coordinators import _inviter_name
     from campaigns.services.discord_posts import (
         POSTING_STATUSES,
@@ -494,6 +573,19 @@ def notify(member: CampaignRoleMember) -> bool:
     user = member.user or _owner(member.character_id)
     if user is None or campaign.status not in POSTING_STATUSES:
         return False
+    if link is None and member.source != CampaignRoleMember.Source.DISCORD:
+        if not role_invites.is_on_server(
+            campaign, _holder_discord_id(member, user)
+        ):
+            link = role_invites.join_url(campaign)
+    now = timezone.now()
+    key = (
+        f"{CAMPAIGN_COORDINATOR_INVITED_KEY}:role:{member.role_id}:"
+        f"{member.character_id or member.discord_user_id}"
+    )
+    if again:
+        # One per minute: a double click sends one DM.
+        key += f":{now:%Y%m%d%H%M}"
     notify_user(
         user,
         CAMPAIGN_COORDINATOR_INVITED_KEY,
@@ -503,13 +595,66 @@ def notify(member: CampaignRoleMember) -> bool:
             "inviter": _inviter_name(member.added_by),
             "url": campaign_url(campaign),
             "role": member.role.kind,
+            "join_url": link or "",
         },
-        idempotency_key=(
-            f"{CAMPAIGN_COORDINATOR_INVITED_KEY}:role:{member.role_id}:"
-            f"{member.character_id}"
-        ),
+        idempotency_key=key,
     )
+    member.invited_at = now
+    fields = ["invited_at"]
+    # A site row is the character's owner's; a discord row's user is
+    # whoever linked that Discord account, which the sync sets.
+    if (
+        member.user_id is None
+        and member.source == CampaignRoleMember.Source.SITE
+    ):
+        member.user = user
+        fields.append("user")
+    member.save(update_fields=fields)
     return True
+
+
+def invite(member: CampaignRoleMember) -> bool:
+    """Send the role DM again, from "Invite to Discord" / "Re-invite".
+    Returns whether it carried a join link."""
+    # pylint: disable=import-outside-toplevel
+    from campaigns.services import role_invites
+    from campaigns.services.discord_posts import POSTING_STATUSES
+
+    campaign = member.role.campaign
+    if campaign.status not in POSTING_STATUSES:
+        raise RoleError("The campaign is over.")
+    user = member.user or _owner(member.character_id)
+    if user is None:
+        raise RoleError(
+            "Nobody on the site owns that character yet, so there's no one "
+            "to message. They get the invite when they sign in."
+        )
+    link = ""
+    if member.source != CampaignRoleMember.Source.DISCORD and (
+        not role_invites.is_on_server(
+            campaign, _holder_discord_id(member, user)
+        )
+    ):
+        link = role_invites.join_url(campaign) or ""
+        if not link:
+            raise RoleError(
+                "Discord would not make an invite. Check the bot can create "
+                "invites on the coordination server."
+            )
+    notify(member, again=True, link=link)
+    return bool(link)
+
+
+def notify_pending(character) -> int:
+    """Send the role DMs a newly owned character was waiting for."""
+    # Only rows added on the site: holders the sync found on Discord were
+    # given the role there and never get the DM.
+    pending = CampaignRoleMember.objects.filter(
+        source=CampaignRoleMember.Source.SITE,
+        character_id=character.character_id,
+        invited_at__isnull=True,
+    ).select_related("role__campaign", "added_by")
+    return sum(1 for member in pending if notify(member))
 
 
 def remove_member(member: CampaignRoleMember) -> None:

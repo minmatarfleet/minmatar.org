@@ -204,13 +204,13 @@ def _build_recent() -> dict:
     items += [
         capital_item(alert)
         for alert in FeedCapitalAlert.objects.filter(
-            last_activity_at__gte=since
+            last_activity_at__gte=since, campaign_id__isnull=True
         ).defer("discord_messages")[:MAX_ITEMS]
     ]
     items += [
         fleet_item(alert)
         for alert in FeedAmarrFleetAlert.objects.filter(
-            last_activity_at__gte=since
+            last_activity_at__gte=since, campaign_id__isnull=True
         ).defer("discord_messages", "roster")[:MAX_ITEMS]
     ]
     items.sort(key=lambda item: item["occurred_at"], reverse=True)

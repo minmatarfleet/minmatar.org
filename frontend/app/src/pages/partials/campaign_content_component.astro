@@ -1,0 +1,144 @@
+---
+/**
+ * Manage a campaign's news (the Overview's featured posts and cards):
+ * attach a published post, take one off, pin one first. For managers and
+ * the campaigns.content feature (Thinkspeak); the API checks every step.
+ * A change reloads the page so the Overview shows it at once.
+ */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { CampaignContent } from '@dtypes/api.minmatar.org'
+import { HTTP_403_Forbidden } from '@helpers/http_responses'
+import { get_request_user } from '@helpers/request_user'
+import { change_campaign, get_campaign_content } from '@helpers/api.minmatar.org/campaigns'
+import { form_text } from '@helpers/manage_forms'
+import { query_string } from '@helpers/string'
+import { refusal_text } from '@helpers/campaign_manage'
+
+const { auth_token, user } = get_request_user(Astro)
+if (!user || !auth_token) return HTTP_403_Forbidden()
+
+const slug = Astro.url.searchParams.get('slug') ?? ''
+if (!/^[a-z0-9-]+$/.test(slug)) return HTTP_403_Forbidden()
+
+const PART_URL = translatePath(`/partials/campaign_content_component?${query_string({ slug })}`)
+
+let error_message = ''
+if (Astro.request.method === 'POST') {
+    const form = await Astro.request.formData()
+    const op = form_text(form, 'op')
+    const post_id = parseInt(form_text(form, 'post_id'))
+    try {
+        if (op === 'attach' && post_id) await change_campaign(slug, auth_token, 'POST', '/content', { post_id })
+        else if (op === 'detach' && post_id) await change_campaign(slug, auth_token, 'DELETE', `/content/${post_id}`)
+        else if (op === 'pin' && post_id) await change_campaign(slug, auth_token, 'PUT', '/content/pin', { post_id })
+        else if (op === 'unpin') await change_campaign(slug, auth_token, 'PUT', '/content/pin', { post_id: null })
+        // The Overview reads the posts on page load: reload it to show the change.
+        Astro.response.headers.set('HX-Refresh', 'true')
+    } catch (error) {
+        error_message = refusal_text(error, t('campaigns.action_failed'))
+    }
+}
+
+let content: CampaignContent | null = null
+let fetch_error: Error | false = false
+try {
+    content = await get_campaign_content(slug, auth_token)
+} catch (error) {
+    fetch_error = error as Error
+}
+
+const date = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+
+import Flexblock from '@components/compositions/Flexblock.astro'
+import FlexInline from '@components/compositions/FlexInline.astro'
+import Button from '@components/blocks/Button.astro'
+import Select from '@components/blocks/Select.astro'
+import Tag from '@components/blocks/Tag.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import SettingsGroup from '@components/blocks/SettingsGroup.astro'
+import SettingRow from '@components/blocks/SettingRow.astro'
+---
+
+<div id="campaign-content" class="[ campaign-content ]">
+    {fetch_error || !content ?
+        <ErrorRefetch args={{ partial: PART_URL, error: fetch_error || new Error(t('campaigns.action_failed')), delay: 0, target: '#campaign-content' }} />
+        :
+        <Flexblock gap='var(--space-m)'>
+            <Flexblock gap='var(--space-3xs)'>
+                <h3>{t('campaigns.content.title')}</h3>
+                <small class="[ campaign-content__muted ]">{t('campaigns.content.hint')}</small>
+            </Flexblock>
+
+            {error_message && <p class="[ manage-field__error ]" role="alert">{error_message}</p>}
+
+            <SettingsGroup title={t('campaigns.content.attached')}>
+                {content.attached.length === 0 ?
+                    <EmptyState title={t('campaigns.content.none')} />
+                    : content.attached.map((post) =>
+                        <SettingRow title={post.title} description={date(post.date_posted)}>
+                            <FlexInline gap='var(--space-3xs)' class="[ items-center ]">
+                                {post.post_id === content.pinned_post_id && <Tag text={t('campaigns.content.pinned')} color="fleet-yellow" />}
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    color="transparent"
+                                    hx-post={PART_URL}
+                                    hx-vals={JSON.stringify(post.post_id === content.pinned_post_id ? { op: 'unpin' } : { op: 'pin', post_id: post.post_id })}
+                                    hx-target="#campaign-content"
+                                    hx-swap="outerHTML"
+                                >
+                                    {post.post_id === content.pinned_post_id ? t('campaigns.content.unpin') : t('campaigns.content.pin')}
+                                </Button>
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    color="transparent"
+                                    hx-post={PART_URL}
+                                    hx-vals={JSON.stringify({ op: 'detach', post_id: post.post_id })}
+                                    hx-target="#campaign-content"
+                                    hx-swap="outerHTML"
+                                >
+                                    {t('campaigns.content.remove')}
+                                </Button>
+                            </FlexInline>
+                        </SettingRow>
+                    )
+                }
+            </SettingsGroup>
+
+            <form hx-post={PART_URL} hx-target="#campaign-content" hx-swap="outerHTML">
+                <input type="hidden" name="op" value="attach" />
+                <SettingsGroup title={t('campaigns.content.attach')}>
+                    <SettingRow title={t('campaigns.content.attach_post')} description={t('campaigns.content.attach_hint')} for="campaign-content-post" wide={true}>
+                        <FlexInline gap='var(--space-2xs)' class="[ items-center ]">
+                            <Select id="campaign-content-post" size="sm" name="post_id" required>
+                                <option value="">{t('campaigns.content.pick')}</option>
+                                {content.candidates.map((post) => <option value={String(post.post_id)}>{post.title} · {date(post.date_posted)}</option>)}
+                            </Select>
+                            <Button type="submit" size="sm" color="green">{t('campaigns.content.attach_button')}</Button>
+                        </FlexInline>
+                    </SettingRow>
+                </SettingsGroup>
+            </form>
+        </Flexblock>
+    }
+</div>
+
+<style lang="scss">
+    h3 {
+        font-family: var(--heading-font);
+        font-size: var(--step-1);
+        color: var(--highlight);
+    }
+
+    .campaign-content {
+        padding: var(--space-m);
+    }
+
+    .campaign-content__muted {
+        color: var(--faded);
+    }
+</style>

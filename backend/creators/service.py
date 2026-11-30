@@ -11,6 +11,7 @@ from django.db import transaction
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
+from creators.announce import announce_new_items
 from creators.clients.reddit import (
     list_user_submitted,
     normalize_reddit_username,
@@ -23,6 +24,7 @@ from creators.models import (
     CreatorItemKind,
     CreatorProvider,
 )
+from creators.official import OFFICIAL_USERNAME
 from creators.oauth import (
     OAuthError,
     TokenPayload,
@@ -97,10 +99,21 @@ def _upsert_account(
     if not platform_user_id:
         raise OAuthError("identity_failed", "Missing platform user id")
 
-    # Drop any other user holding this platform identity.
-    CreatorAccount.objects.filter(
+    others = CreatorAccount.objects.filter(
         provider=provider, platform_user_id=platform_user_id
-    ).exclude(user=user).delete()
+    ).exclude(user=user)
+    # The alliance's own account stays with the alliance: a member who also
+    # manages the channel can't move it to their profile.
+    if (
+        user.username != OFFICIAL_USERNAME
+        and others.filter(user__username=OFFICIAL_USERNAME).exists()
+    ):
+        raise OAuthError(
+            "identity_taken",
+            "This account is linked as Minmatar Fleet's own",
+        )
+    # Drop any other user holding this platform identity.
+    others.delete()
 
     account, _ = CreatorAccount.objects.update_or_create(
         user=user,
@@ -304,6 +317,9 @@ def sync_twitch_videos(account: CreatorAccount) -> int:
         external_id = str(video.get("id") or "")
         if not external_id:
             continue
+        published_at = _parse_ts(video.get("published_at"))
+        if account.is_before_import_start(published_at):
+            continue
         CreatorItem.objects.update_or_create(
             provider=CreatorProvider.TWITCH,
             external_id=external_id,
@@ -313,12 +329,13 @@ def sync_twitch_videos(account: CreatorAccount) -> int:
                 "title": (video.get("title") or "")[:512],
                 "url": video.get("url") or "",
                 "thumbnail_url": _twitch_thumbnail(video.get("thumbnail_url")),
-                "published_at": _parse_ts(video.get("published_at")),
+                "published_at": published_at,
             },
         )
         count += 1
     account.last_synced_at = timezone.now()
     account.save(update_fields=["last_synced_at", "updated_at"])
+    announce_new_items(account)
     return count
 
 
@@ -358,6 +375,11 @@ def sync_youtube_videos(account: CreatorAccount) -> int:
                 provider=CreatorProvider.YOUTUBE, external_id=video_id
             ).delete()
             continue
+        published_at = _parse_ts(
+            content.get("videoPublishedAt") or snippet.get("publishedAt")
+        )
+        if account.is_before_import_start(published_at):
+            continue
         thumbs = snippet.get("thumbnails") or {}
         thumb = (
             thumbs.get("high")
@@ -374,15 +396,13 @@ def sync_youtube_videos(account: CreatorAccount) -> int:
                 "title": (snippet.get("title") or "")[:512],
                 "url": f"https://www.youtube.com/watch?v={video_id}",
                 "thumbnail_url": thumb,
-                "published_at": _parse_ts(
-                    content.get("videoPublishedAt")
-                    or snippet.get("publishedAt")
-                ),
+                "published_at": published_at,
             },
         )
         count += 1
     account.last_synced_at = timezone.now()
     account.save(update_fields=["last_synced_at", "updated_at"])
+    announce_new_items(account)
     return count
 
 
@@ -403,6 +423,8 @@ def sync_reddit_posts(account: CreatorAccount) -> int:
                 )
             except (TypeError, ValueError, OSError):
                 published_at = None
+        if account.is_before_import_start(published_at):
+            continue
         CreatorItem.objects.update_or_create(
             provider=CreatorProvider.REDDIT,
             external_id=external_id,
@@ -418,6 +440,7 @@ def sync_reddit_posts(account: CreatorAccount) -> int:
         count += 1
     account.last_synced_at = timezone.now()
     account.save(update_fields=["last_synced_at", "updated_at"])
+    announce_new_items(account)
     return count
 
 

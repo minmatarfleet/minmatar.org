@@ -266,6 +266,20 @@ def redacted_detail(campaign: Campaign, user=None) -> dict:
     }
 
 
+def public_detail(campaign: Campaign, user=None) -> dict:
+    """The page for someone outside the campaign and the alliance: its
+    name, dates and status, and nothing the alliance keeps to itself."""
+    return {
+        **redacted_detail(campaign, user),
+        "slug": campaign.slug,
+        "name": campaign.name,
+        "undisclosed": False,
+        "tagline": campaign.tagline,
+        "kind": campaign.kind,
+        "end_at": campaign.end_at,
+    }
+
+
 def area_out(area) -> dict:
     return {
         "id": area.id,

@@ -79,5 +79,41 @@
     "overflow_x_scroll": {},
     "direct_tippy": {},
     "hand_rolled_pager": {},
-    "local_semantic_colour": {}
+    "local_semantic_colour": {},
+    "unused_i18n_key": {
+        "src/i18n/ui.ts": 1494
+    },
+    "native_confirm": {
+        "src/components/blocks/CampaignCoordinatorsPanel.astro": 1,
+        "src/components/blocks/CampaignRolesPanel.astro": 1,
+        "src/components/blocks/FleetFightsEdit.astro": 1,
+        "src/components/blocks/FleetShipRow.astro": 1,
+        "src/components/blocks/FleetShipTargetLine.astro": 1,
+        "src/components/blocks/IntelBlocSettings.astro": 1,
+        "src/components/blocks/LoyaltyOrderTracker.astro": 1,
+        "src/components/blocks/TrainingCharacterRow.astro": 1,
+        "src/components/blocks/TrainingCharacterView.astro": 1,
+        "src/components/blocks/TribeChiefSwap.astro": 1,
+        "src/pages/partials/corporation_graduation_component.astro": 1,
+        "src/pages/partials/corporation_member_insights_component.astro": 2,
+        "src/pages/partials/fleet_add_ships_modal_component.astro": 1,
+        "src/pages/partials/mentors_admin_component.astro": 1,
+        "src/pages/partials/tribe_chief_swap_component.astro": 1,
+        "src/pages/structures/manage.astro": 1
+    },
+    "vague_error_copy": {
+        "src/i18n/ui.ts": 95
+    },
+    "proceed_copy": {
+        "src/i18n/ui.ts": 24
+    },
+    "are_you_sure_copy": {
+        "src/i18n/ui.ts": 2
+    },
+    "happy_talk": {
+        "src/i18n/ui.ts": 6
+    },
+    "long_lead": {
+        "src/i18n/ui.ts": 48
+    }
 }

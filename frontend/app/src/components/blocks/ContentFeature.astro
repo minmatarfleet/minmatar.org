@@ -1,0 +1,243 @@
+---
+/**
+ * A featured-content column, as the homepage's "Latest" draws it: one big
+ * lead (image, kicker, title) that rotates through `items` every `seconds`
+ * with a fill bar, and the rest listed as "up next" rows in the order they
+ * come round. Hover or focus holds it still; reduced motion stops it. Each
+ * item opens in the page's ContentViewer when it can (`post_id`, or an href
+ * the viewer shows), else it is a plain link.
+ *
+ * Runs on `landing_rotator` (components/partials/LandingAlpine, loaded in
+ * the head scripts so it exists after a soft navigation).
+ */
+import type { ContentFeatureItem } from '@dtypes/layout_components'
+
+interface Props {
+    items:      ContentFeatureItem[];
+    /** The column's heading, also its accessible name. */
+    heading:    string;
+    /** A link at the end of the heading row, e.g. to the full news list. */
+    link?:      { href: string; label: string } | null;
+    /** How long each lead stays. */
+    seconds?:   number;
+    [propName: string]: any;
+}
+
+const {
+    items,
+    heading,
+    link = null,
+    seconds = 7,
+    ...attributes
+} = Astro.props
+
+delete attributes.class
+
+import ContentViewerLink from '@components/blocks/ContentViewerLink.astro'
+---
+
+{items.length > 0 &&
+    <aside
+        class:list={['[ content-feature ]', Astro.props.class]}
+        aria-label={heading}
+        x-data={`landing_rotator(${items.length}, ${seconds * 1000})`}
+        x-on:mouseenter="pause(true)"
+        x-on:mouseleave="pause(false)"
+        x-on:focusin="pause(true)"
+        x-on:focusout="pause(false)"
+        {...attributes}
+    >
+        <div class="[ content-feature__header ]">
+            <h2>{heading}</h2>
+            {link && <a href={link.href}>{link.label}</a>}
+        </div>
+        {/* Every lead is rendered, stacked in one cell; the current one shows. */}
+        <div class="[ content-feature__leads ]">
+            {items.map((item, i) =>
+                <ContentViewerLink
+                    class:list={['content-feature__lead', { 'is-current': i === 0 }]}
+                    href={item.href}
+                    post={item.post_id}
+                    title={item.title}
+                    x-bind:class={`{ 'is-current': index === ${i} }`}
+                    x-bind:tabindex={`index === ${i} ? null : -1`}
+                    x-bind:aria-hidden={`index === ${i} ? null : 'true'`}
+                    tabindex={i === 0 ? undefined : -1}
+                    aria-hidden={i === 0 ? undefined : 'true'}
+                >
+                    <img src={item.image} alt="" loading={i === 0 ? 'eager' : 'lazy'} />
+                    <span class="[ content-feature__lead-copy ]">
+                        <span class="[ content-feature__kicker ]">{item.kicker}</span>
+                        <span class="[ content-feature__lead-title ]">{item.title}</span>
+                    </span>
+                </ContentViewerLink>
+            )}
+        </div>
+        <span class="[ content-feature__bar ]" aria-hidden="true" x-show="!still && count > 1"><span x-ref="bar"></span></span>
+        {/* Up next: the rest, in the order they come round. */}
+        {items.map((item, i) =>
+            <ContentViewerLink
+                class="content-feature__row"
+                href={item.href}
+                post={item.post_id}
+                title={item.title}
+                x-show={`after(${i}) !== 0`}
+                x-bind:style={`{ order: after(${i}) }`}
+                style={i === 0 ? 'display: none;' : `order: ${i}`}
+            >
+                <img src={item.thumb ?? item.image} alt="" loading="lazy" />
+                <span>
+                    <span class="[ content-feature__kicker ]">{item.kicker}</span>
+                    <span class="[ content-feature__row-title ]">{item.title}</span>
+                </span>
+            </ContentViewerLink>
+        )}
+    </aside>
+}
+
+<style lang="scss">
+    .content-feature {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-xs);
+    }
+
+    .content-feature__header {
+        order: -3;
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+
+        h2 {
+            margin: 0;
+            font-size: var(--step--1);
+            font-weight: 600;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: var(--highlight);
+        }
+    }
+
+    // One cell for every lead, so a change never moves anything; the current
+    // one fades in over the last.
+    .content-feature__leads {
+        display: grid;
+        order: -2;
+
+        > :global(*) {
+            grid-area: 1 / 1;
+        }
+    }
+
+    .content-feature__bar {
+        display: block;
+        order: -1;
+        block-size: 2px;
+        margin-top: calc(var(--space-xs) * -1);
+        background: var(--border-color-hover);
+
+        span {
+            display: block;
+            block-size: 100%;
+            background: var(--fleet-yellow);
+            transform: scaleX(0);
+            transform-origin: left;
+        }
+    }
+
+    :global(.content-feature__lead) {
+        position: relative;
+        display: flex;
+        align-items: flex-end;
+        height: 15rem;
+        overflow: hidden;
+        text-decoration: none;
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity var(--slow-transition), visibility 0s linear 1s;
+
+        &.is-current {
+            opacity: 1;
+            visibility: visible;
+            transition: opacity var(--slow-transition), visibility 0s;
+        }
+
+        img {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        &::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(180deg, transparent 20%, var(--background) 100%);
+        }
+    }
+
+    .content-feature__lead-copy {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+        padding: var(--space-s) var(--space-m);
+    }
+
+    .content-feature__kicker {
+        font-size: var(--step--2);
+        font-weight: 600;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--fleet-yellow);
+    }
+
+    .content-feature__lead-title {
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        font-family: var(--heading-font);
+        font-size: var(--step-1);
+        line-height: 1.1;
+        color: var(--highlight);
+    }
+
+    :global(.content-feature__row) {
+        display: grid;
+        grid-template-columns: 7rem minmax(0, 1fr);
+        gap: var(--space-s);
+        align-items: center;
+        padding: var(--space-xs);
+        background: var(--component-background);
+        border: 1px solid var(--border-color);
+        text-decoration: none;
+
+        img {
+            width: 7rem;
+            aspect-ratio: 16 / 9;
+            object-fit: cover;
+        }
+
+        > span {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-3xs);
+        }
+    }
+
+    // Two lines at most, so every pair of up-next rows is the same height.
+    .content-feature__row-title {
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        font-size: var(--step--1);
+        font-weight: 600;
+        line-height: 1.35;
+        color: var(--highlight);
+    }
+</style>

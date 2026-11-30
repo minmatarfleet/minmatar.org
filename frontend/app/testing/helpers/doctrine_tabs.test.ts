@@ -6,16 +6,18 @@ const location = (location_id: number, short_name: string) => ({
   name: `${short_name} Station`,
   short_name,
   solar_system_name: short_name,
+  type_id: null,
 });
 
 const stagings = {
   home: location(1, "Home"),
   deployments: [location(2, "Forward"), location(3, "Outpost")],
+  campaigns: [],
 };
 
 test("no tabs without a deployment or a home", () => {
-  expect(doctrine_tabs({ home: location(1, "Home"), deployments: [] })).toEqual([]);
-  expect(doctrine_tabs({ home: null, deployments: [location(2, "Forward")] })).toEqual([]);
+  expect(doctrine_tabs({ home: location(1, "Home"), deployments: [], campaigns: [] })).toEqual([]);
+  expect(doctrine_tabs({ home: null, deployments: [location(2, "Forward")], campaigns: [] })).toEqual([]);
 });
 
 test("Home and Deployed tabs cover the right locations", () => {

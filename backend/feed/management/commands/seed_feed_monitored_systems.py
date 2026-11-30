@@ -39,6 +39,7 @@ def seed_from_fixture() -> int:
                 "name": row["name"],
                 "source": FeedMonitoredSystem.Source.FW_WARZONE,
                 "is_active": True,
+                "is_home": True,
             },
         )
         if created:
@@ -98,6 +99,7 @@ def seed_from_esi() -> int:
                 "name": system_data.get("name", f"System {system_id}"),
                 "source": FeedMonitoredSystem.Source.FW_WARZONE,
                 "is_active": True,
+                "is_home": True,
             },
         )
         if created:

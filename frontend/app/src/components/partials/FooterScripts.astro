@@ -155,6 +155,14 @@ const DISABLED_CCPWGL = is_disabled_ccpwgl()
                 || document.getElementById('content')
             if (root)
                 htmx.process(root)
+            // The deployment bar's slot sits outside that root too. Arriving from
+            // a page without the bar (a campaign page) leaves a new slot whose
+            // `load` never fires. Process it only while it has not loaded:
+            // once loaded its attributes changed, and processing it again would
+            // fetch it a second time. A slot still loading (htmx-request) is left
+            // alone for the same reason.
+            document.querySelectorAll('.deployment-banner-slot[aria-busy="true"]:not(.htmx-request)')
+                .forEach((slot) => htmx.process(slot))
             // The character and fitting finders sit outside that root and
             // search through htmx; each navigation renders them afresh.
             document.querySelectorAll('.characters-finder, .fittings-finder')

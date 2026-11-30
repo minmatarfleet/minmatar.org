@@ -15,6 +15,13 @@ from eveonline.helpers.corporations.applications import (
 )
 from eveonline.models import EveCharacter, EveCorporation
 
+from exits.endpoints.schemas import FlaggedApplicantResponse
+from exits.tasks import alert_application
+from exits.helpers.acceptance import (
+    flagged_response,
+    flags_blocking,
+    record_acceptance,
+)
 from .l3arn import (
     is_l3arn_corporation,
     validate_application_description,
@@ -27,7 +34,11 @@ from .models import (
     open_application_for_user,
 )
 from .prime_time import apply_application_prime_time
-from .requirements.services import apply_blockers, blocked_detail
+from .requirements.services import (
+    apply_blockers,
+    blocked_detail,
+    refresh_stale_skills,
+)
 from .requirements_router import router as requirements_router
 from .tasks import notify_application_transferred_task
 
@@ -58,6 +69,8 @@ class CorporationApplicationDetailResponse(CorporationApplicationResponse):
 
 class CorporationApplicationRequest(BaseModel):
     description: str
+    # Apply although a required rule isn't met (the recruiter is warned).
+    override_requirements: bool = False
 
 
 class TransferCorporationApplicationRequest(BaseModel):
@@ -149,11 +162,15 @@ def create_corporation_application(
     if not corporation:
         return 404, {"detail": "Corporation not found."}
 
-    # A corp with required rules only takes applicants who meet them.
-    # Rules we can't check yet never block.
+    # A corp with required rules only takes applicants who meet them,
+    # unless they choose to apply anyway; the recruiter then sees the unmet
+    # rules on the application and in its Discord thread. Rules we can't
+    # check yet never block.
     blockers = apply_blockers(corporation, request.user.id)
     if blockers:
-        return 400, {"detail": blocked_detail(blockers)}
+        refresh_stale_skills(request.user.id)
+        if not payload.override_requirements:
+            return 400, {"detail": blocked_detail(blockers)}
 
     if is_l3arn_corporation(corporation):
         validation_error = validate_l3arn_application_description(
@@ -182,9 +199,14 @@ def create_corporation_application(
         apply_application_prime_time(request.user, payload.description)
 
     logger.info(
-        "Application to %s submitted by %s",
+        "Application to %s submitted by %s%s",
         corporation.name,
         request.user.username,
+        (
+            f" without meeting {len(blockers)} required rule(s)"
+            if blockers
+            else ""
+        ),
     )
 
     return 200, {
@@ -247,10 +269,14 @@ def get_corporation_application_by_id(
         200: CorporationApplicationResponse,
         400: ErrorResponse,
         403: ErrorResponse,
+        409: FlaggedApplicantResponse,
     },
 )
 def accept_corporation_application(
-    request, corporation_id: int, application_id: int
+    request,
+    corporation_id: int,
+    application_id: int,
+    confirm_flags: bool = False,
 ):
     if not _may_review(request.user, corporation_id):
         return 403, {
@@ -263,9 +289,16 @@ def accept_corporation_application(
         return 400, {
             "detail": f"This application is already {application.status}."
         }
+    # A pilot another alliance CEO marked can't rejoin needs a confirmation,
+    # and the confirmation is recorded (#3198).
+    flags = flags_blocking(application)
+    if flags and not confirm_flags:
+        return 409, flagged_response(application)
     application.status = "accepted"
     application.processed_by = request.user
     application.save()
+    if flags:
+        record_acceptance(application, flags, request.user)
 
     logger.info(
         "Application for %s accepted by %s",
@@ -367,6 +400,9 @@ def transfer_corporation_application(
     previous_corporation_id = application.corporation_id
     application.corporation_id = target_corporation_id
     application.save()
+    # A transfer is a new application for the receiving corporation's
+    # recruiters: they get their own alliance history alert (#3198).
+    transaction.on_commit(lambda: alert_application.delay(application.pk))
 
     transferred_by_username = request.user.username
     transaction.on_commit(

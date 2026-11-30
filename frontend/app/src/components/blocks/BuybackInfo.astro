@@ -48,13 +48,14 @@ function used_in_tip_html(
     return lines.join('<br>')
 }
 
-const CATEGORY_ORDER = ['ore', 'p1', 'p2', 'p3', 'p4'] as const
+const CATEGORY_ORDER = ['ore', 'p1', 'p2', 'p3', 'p4', 'ice'] as const
 const CATEGORY_LABELS: Record<(typeof CATEGORY_ORDER)[number], string> = {
     ore: t('buyback.info.group.ore'),
     p1: t('buyback.info.group.p1'),
     p2: t('buyback.info.group.p2'),
     p3: t('buyback.info.group.p3'),
     p4: t('buyback.info.group.p4'),
+    ice: t('buyback.info.group.ice'),
 }
 
 const accepted_items = settings.accepted_items ?? []

@@ -43,6 +43,10 @@ class TribeGroupPublishingSchema(BaseModel):
     fleets_enabled: bool = True
     events_enabled: bool = True
     track_mining_by_default: bool = False
+    # Freight posts: only the freight group can turn them on.
+    freight_notifications_available: bool = False
+    freight_contract_alerts: bool = False
+    freight_daily_summary: bool = False
     # Discord ids are strings: they don't fit a JavaScript number.
     discord_channel_id: Optional[str] = None
     effective_discord_channel_id: Optional[str] = None
@@ -64,6 +68,9 @@ class TribeGroupPublishingPatch(BaseModel):
     fleets_enabled: Optional[bool] = None
     events_enabled: Optional[bool] = None
     track_mining_by_default: Optional[bool] = None
+    # The freight group only (freight_notifications_available).
+    freight_contract_alerts: Optional[bool] = None
+    freight_daily_summary: Optional[bool] = None
     # null clears the group's channel (the tribe's channel is used). A
     # string of digits is accepted (Discord ids don't fit a JS number).
     discord_channel_id: Optional[int] = None

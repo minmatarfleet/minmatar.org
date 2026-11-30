@@ -16,8 +16,11 @@ if (!session || Astro.request.method !== 'POST')
     return HTTP_404_Not_Found()
 
 let url: string | null = null
+let expires_minutes = 10
 try {
-    url = (await post_voice_connect(session.token))?.url ?? null
+    const link = await post_voice_connect(session.token)
+    url = link?.url ?? null
+    if (link?.expires_in_seconds) expires_minutes = Math.round(link.expires_in_seconds / 60)
 } catch (error) {
     console.log(`Voice connect failed: ${error.message}`)
 }
@@ -26,7 +29,6 @@ const STATUS_PARTIAL_URL = translatePath('/partials/voice_status_component/')
 const WATCH_URL = `${translatePath('/partials/voice_connected_component/')}?since=${encodeURIComponent(new Date().toISOString())}`
 const swap_flow = (view: string) => ({ 'hx-get': `${STATUS_PARTIAL_URL}?view=${view}`, 'hx-target': '#voice-flow', 'hx-swap': 'outerHTML' })
 
-import Flexblock from '@components/compositions/Flexblock.astro'
 import FlexInline from '@components/compositions/FlexInline.astro'
 import Button from '@components/blocks/Button.astro'
 import Markdown from '@components/blocks/Markdown.astro'
@@ -34,22 +36,17 @@ import Markdown from '@components/blocks/Markdown.astro'
 
 {url
     ? <div class="[ voice-opening ]" x-data x-init="window.location.href = $el.dataset.url" data-url={url}>
-        <Flexblock gap="var(--space-s)">
-            <small role="status" class="[ voice-live ]">{t('voice.opening.waiting')}</small>
-            <h3>{t('voice.opening.title')}</h3>
+        <div class="[ voice-opening-stack ]">
+            <small role="status" class="[ voice-live ]">{t('voice.opening.title')}</small>
             <Markdown markdown={t('voice.opening.text')} />
-            <FlexInline>
-                <Button href={url} size="sm" color="green">{t('voice.opening.open')}</Button>
+            <Markdown class="[ voice-hint ]" markdown={t('voice.opening.password')} />
+            <FlexInline gap="var(--space-xs)">
+                <Button href={url} size="sm" outline={true}>{t('voice.opening.open')}</Button>
+                <Button size="sm" outline={true} {...swap_flow('keys')}>{t('voice.opening.yes')}</Button>
+                <Button size="sm" outline={true} {...swap_flow('trouble')}>{t('voice.opening.no')}</Button>
             </FlexInline>
-            <Flexblock gap="var(--space-2xs)">
-                <strong>{t('voice.opening.question')}</strong>
-                <FlexInline gap="var(--space-xs)">
-                    <Button size="sm" outline={true} {...swap_flow('keys')}>{t('voice.opening.yes')}</Button>
-                    <Button size="sm" outline={true} {...swap_flow('trouble')}>{t('voice.opening.no')}</Button>
-                </FlexInline>
-            </Flexblock>
-            <small class="[ voice-note ]">{t('voice.opening.expires')}</small>
-        </Flexblock>
+            <small class="[ voice-note ]">{t('voice.opening.expires').replace('{minutes}', String(expires_minutes))}</small>
+        </div>
         <div hx-get={WATCH_URL} hx-trigger="load delay:5s" hx-swap="outerHTML"></div>
     </div>
     : <p role="alert">{t('voice.connect.failed')}</p>
@@ -57,13 +54,25 @@ import Markdown from '@components/blocks/Markdown.astro'
 
 <style lang="scss">
     .voice-opening {
-        padding: var(--space-m);
+        padding: var(--space-s);
         border: 1px solid var(--border-color-hover);
         background: var(--surface-sunken);
     }
 
+    // A plain column, not Flexblock: Flexblock's global style is re-injected with every
+    // swap and shifts the fleet card above by a few pixels.
+    .voice-opening-stack {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-xs);
+    }
+
     .voice-note {
         color: var(--faded);
+    }
+
+    .voice-hint {
+        color: var(--fleet-yellow);
     }
 
     .voice-live::before {

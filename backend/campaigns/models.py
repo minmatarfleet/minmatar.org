@@ -14,6 +14,7 @@ from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
+from eveuniverse.models import EveSolarSystem
 
 from campaigns.constants import (
     ADVANTAGE_DELTA_BY_SITE_KIND,
@@ -242,6 +243,22 @@ class Campaign(models.Model):
         help_text="What invited coordinators can see: any of "
         "sides, structures, timers, fleets, fittings.",
     )
+    # Fleets an allied FC (campaign FC role, no fleets.create) schedules for
+    # this campaign (EveFleet.ally_fleet). docs/campaigns/ally-fleets.md.
+    ally_fleet_audience = models.ForeignKey(
+        "fleets.EveFleetAudience",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+        help_text="The alliance channel an allied FC's fleets are scheduled "
+        "in and ping. Empty: only the campaign's own Discord channels.",
+    )
+    ally_fleet_srp = models.BooleanField(
+        default=False,
+        db_default=False,
+        help_text="Our pilots may file SRP for losses on an allied FC's fleet.",
+    )
 
     created_by = models.ForeignKey(
         User, on_delete=models.SET_NULL, null=True, blank=True
@@ -265,6 +282,23 @@ class Campaign(models.Model):
         null=True, blank=True
     )
     voice_channel_ids = models.JSONField(default=list, blank=True)
+    # Deployment capital watch: capital kills in the campaign's theater
+    # within this range of the staging system go to the coordination intel
+    # channel. Off until a staging system is set.
+    staging_system_id = models.BigIntegerField(
+        null=True,
+        blank=True,
+        help_text="Solar system id the deployment stages from, e.g. Assah. "
+        "Capital kills in the campaign's systems and areas within the "
+        "capital watch range of it are posted to the coordination intel "
+        "channel.",
+    )
+    capital_watch_light_years = models.FloatField(
+        default=8.0,
+        db_default=8.0,
+        help_text="Capital watch range from the staging system, in "
+        "light-years.",
+    )
     default_fleet_audience = models.ForeignKey(
         "fleets.EveFleetAudience",
         on_delete=models.SET_NULL,
@@ -279,6 +313,15 @@ class Campaign(models.Model):
     )
     order_pool = models.JSONField(default=dict, blank=True)
 
+    # The post that stays first in the Overview's news, whatever its date.
+    # Must be one of the campaign's own posts (``EvePost.campaign``).
+    pinned_post = models.ForeignKey(
+        "posts.EvePost",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
     commander_order_text = models.CharField(
         max_length=280, blank=True, default=""
     )
@@ -362,6 +405,18 @@ class Campaign(models.Model):
         super().clean()
         if self.slug in RESERVED_SLUGS:
             raise ValidationError({"slug": f"{self.slug} is reserved"})
+        if (
+            self.staging_system_id is not None
+            and not EveSolarSystem.objects.filter(
+                id=self.staging_system_id
+            ).exists()
+        ):
+            raise ValidationError(
+                {
+                    "staging_system_id": "No solar system has this id "
+                    f"({self.staging_system_id})."
+                }
+            )
 
     @property
     def is_live(self) -> bool:
@@ -1822,6 +1877,10 @@ class CampaignRoleMember(models.Model):
         related_name="+",
     )
     created_at = models.DateTimeField(auto_now_add=True)
+    # When the invite DM last went out (on adding them, or "Invite to
+    # Discord" / "Re-invite"). Null until someone on the site owns the
+    # character, which the character signal then catches up on.
+    invited_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ["character_name", "discord_name"]

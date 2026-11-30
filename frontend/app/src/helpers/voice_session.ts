@@ -60,8 +60,9 @@ export const VOICE_RETURNING_COOKIE = 'voice_returning'
 export const VOICE_RETURNING_DAYS = 365
 /** What /voice/login does after the EVE sign-in ("connect": open Mumble straight away). */
 export const VOICE_LOGIN_THEN_COOKIE = 'voice_login_then'
-/** How long after Connect the page watches for the pilot to reach the server. */
-export const CONNECT_WATCH_SECONDS = 150
+/** How long after Connect the page watches for the pilot to reach the server:
+ * the one-time link lasts 10 minutes (TOKEN_TTL in backend/voice/connect.py), plus slack. */
+export const CONNECT_WATCH_SECONDS = 660
 
 export type VoiceDevice = 'windows' | 'macos' | 'linux' | 'android' | 'ios'
 export const VOICE_DEVICES: VoiceDevice[] = ['windows', 'macos', 'linux', 'android', 'ios']

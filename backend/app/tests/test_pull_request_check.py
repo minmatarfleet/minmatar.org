@@ -39,6 +39,12 @@ BACKEND_RESULT = """Backend review (backend-review skill) on abc1234:
 - Open: none
 - Checks: tests passed (fleets), black/flake8/pylint clean"""
 
+USABILITY_RESULT = """Usability review (usability-review skill) on abc1234:
+- Three-second line: the fleet list says which fleets you can join now
+- Fixed: cut the lead from 31 to 12 words
+- Open: none
+- Words: 3 strings changed, 58 -> 27 words"""
+
 
 def _tick(text, phrase):
     return text.replace(f"- [ ] {phrase}", f"- [x] {phrase}", 1)
@@ -49,9 +55,16 @@ def _fill(text, section, label, value):
     return head + sep + tail.replace(f"{label}:", f"{label}: {value}", 1)
 
 
-def body(issue="Closes #3200", no_issue=False, **reviews):
+def body(issue="Closes #3200", no_issue=False, usability="ran", **reviews):
     """A description from the real template: issue and reviews."""
     text = _reviews_body(**reviews)
+    if usability == "none":
+        text = _tick(text, "No changes under frontend/app/src/")
+    elif usability == "ran":
+        text = _tick(text, "Ran the usability review on the final diff")
+        text = _fill(
+            text, "Usability review", "Result", "\n\n" + USABILITY_RESULT
+        )
     if no_issue:
         text = _tick(text, "No issue for this change")
     text = _fill(text, "Issue", "Issue", issue)
@@ -134,6 +147,8 @@ class PullRequestCheckTest(unittest.TestCase):
         for phrase in (
             "No website changes",
             "Ran the frontend review on the final diff",
+            "No changes under frontend/app/src/",
+            "Ran the usability review on the final diff",
             "No backend changes",
             "Ran the backend review on the final diff",
             "No shared component or token changed",
@@ -184,6 +199,34 @@ class PullRequestCheckTest(unittest.TestCase):
         )
         self.assertEqual(len(errors), 1)
         self.assertIn('"Result:"', errors[0])
+
+    def test_a_change_pilots_see_needs_the_usability_review(self):
+        changed = ["frontend/app/src/pages/index.astro"]
+        errors, _ = self.run_check(
+            body(frontend="ran", usability="none"), changed
+        )
+        self.assertTrue(
+            any(
+                '"No changes under frontend/app/src/" is ticked' in e
+                for e in errors
+            )
+        )
+        self.assertTrue(any("usability-review/SKILL.md" in e for e in errors))
+        errors, _ = self.run_check(
+            body(frontend="ran", usability="missing"), changed
+        )
+        self.assertTrue(any("Usability review" in e for e in errors))
+        self.assertEqual(
+            self.run_check(body(frontend="ran", usability="ran"), changed)[0],
+            [],
+        )
+
+    def test_stories_and_tests_outside_src_need_no_usability_review(self):
+        changed = ["frontend/app/rust/stories/x.stories.ts"]
+        errors, _ = self.run_check(
+            body(frontend="ran", usability="none"), changed
+        )
+        self.assertEqual(errors, [])
 
     def test_backend_and_bot_changes_need_the_backend_review(self):
         for path in ("backend/fleets/models.py", "bot/main.py"):

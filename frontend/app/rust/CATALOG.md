@@ -327,6 +327,22 @@ A small square count bubble for a menu item or tab: unread alerts, open orders, 
 - Slots: `default`
 - Stories (9): `frontend/app/rust/stories/components/data-display/NotificationBadge.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-data-display-notificationbadge--docs: Default, Alliance Blue, Militia Purple, Green, Yellow (red text), Custom Text Color, Large number (compact), Zero, Slot Override
 
+### ContentFeature
+
+A featured-content column, as the homepage's "Latest" draws it and the campaign Overview reuses it: one big lead (image, kicker, title) that rotates through `items` every `seconds` with a fill bar, and the rest as "up next" rows in the order they come round.
+
+- Import: `import ContentFeature from '@components/blocks/ContentFeature.astro'`
+- Props: `items: ContentFeatureItem[]`, `heading: string`, `link?: { href: string; label: string } | null = null`, `seconds?: number = 7`
+- Stories (4): `frontend/app/rust/stories/components/data-display/ContentFeature.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-data-display-contentfeature--docs: Default, Posts open in the ContentViewer, No heading link, Nothing to feature renders nothing
+
+### ContentNewsGrid
+
+A grid of post cards, as the homepage's news section draws it and the campaign Overview reuses it: a 16:10 thumbnail, the post's first tag as a kicker, the title and the date.
+
+- Import: `import ContentNewsGrid from '@components/blocks/ContentNewsGrid.astro'`
+- Props: `posts: PostListUI[]`, `fallback_image?: string = '/images/series-cover.jpg'`
+- Stories (4): `frontend/app/rust/stories/components/data-display/ContentNewsGrid.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-data-display-contentnewsgrid--docs: Default, Fallback image and YouTube thumbnails, Cards open in the ContentViewer, No posts renders nothing
+
 ### DebugTag
 
 A coloured strip that wraps an unexpected-error message in a partial, such as "no order found" when the API returned something the page cannot explain.
@@ -917,13 +933,15 @@ Not reusable components: the site's feature blocks rendered from typed fixtures,
 - **Campaigns/CampaignCorporationBoard**: `frontend/app/rust/stories/features/campaigns/CampaignCorporationBoard.stories.ts`, fixtures `frontend/app/rust/fixtures/features/campaigns`. Scenarios: Typical, Single Corporation, Fcs Rolling7, Empty, Switching Period Requests Partial
 - **Campaigns/CampaignCorporationStats**: `frontend/app/rust/stories/features/campaigns/CampaignCorporationStats.stories.ts`, fixtures `frontend/app/rust/fixtures/features/campaigns`. Scenarios: Typical, Pilots Without APrimary, Single Corporation, Empty
 - **Campaigns/CampaignEnlistBar**: `frontend/app/rust/stories/features/campaigns/CampaignEnlistBar.stories.ts`, fixtures `frontend/app/rust/fixtures/features/campaigns`. Scenarios: Not Enlisted, Enlisted With Rank, Enlisted No Kills Yet, Short Board Without Marquee, Empty Board, One Pilot One Kill
-- **Campaigns/CampaignFittings**: `frontend/app/rust/stories/features/campaigns/CampaignFittings.stories.ts`, fixtures `frontend/app/rust/fixtures/features/campaigns`. Scenarios: Typical, Single Fit, No Fits, Edge Cases
 - **Campaigns/CampaignLeaderboard**: `frontend/app/rust/stories/features/campaigns/CampaignLeaderboard.stories.ts`, fixtures `frontend/app/rust/fixtures/features/campaigns`. Scenarios: Busy, Search Filters Rows, Search With No Match, Single Pilot, Podium, Advantage All Time, Empty, Edge Cases, Switching Metric Requests Partial
+- **Campaigns/CampaignPanelSkeleton**: `frontend/app/rust/stories/features/campaigns/CampaignPanelSkeleton.stories.ts`. Scenarios: Default, Six
+- **Campaigns/CampaignPeoplePanel**: `frontend/app/rust/stories/features/campaigns/CampaignPeoplePanel.stories.ts`, fixtures `frontend/app/rust/fixtures/features/campaigns`. Scenarios: Member, Outsider, Empty Group
 - **Campaigns/CampaignRolesPanel**: `frontend/app/rust/stories/features/campaigns/CampaignRolesPanel.stories.ts`, fixtures `frontend/app/rust/fixtures/features/campaigns`. Scenarios: Read Only, Coordinator, Manager, Not Synced, Action Error
 - **Campaigns/CampaignSites**: `frontend/app/rust/stories/features/campaigns/CampaignSites.stories.ts`, fixtures `frontend/app/rust/fixtures/features/campaigns`. Scenarios: First Page, Middle Page, Last Page, Single Page, Empty
 - **Campaigns/CampaignSitesTable**: `frontend/app/rust/stories/features/campaigns/CampaignSitesTable.stories.ts`, fixtures `frontend/app/rust/fixtures/features/campaigns`. Scenarios: Typical, Busy, Empty, Edge Cases
 - **Campaigns/CampaignStatBar**: `frontend/app/rust/stories/features/campaigns/CampaignStatBar.stories.ts`, fixtures `frontend/app/rust/fixtures/features/campaigns`. Scenarios: Boxed, Inline, Single Stat, Long Labels And Values, No Stats
 - **Campaigns/CampaignStructuresTable**: `frontend/app/rust/stories/features/campaigns/CampaignStructuresTable.stories.ts`, fixtures `frontend/app/rust/fixtures/features/campaigns`. Scenarios: Typical, With Intel Buttons, Single Reinforced, Busy, Empty, Edge Cases
+- **Campaigns/DeploymentBanner**: `frontend/app/rust/stories/features/campaigns/DeploymentBanner.stories.ts`, fixtures `frontend/app/rust/fixtures/features/campaigns`. Scenarios: Member, Public, Without Campaign, Nothing
 - **Campaigns/SystemCard**: `frontend/app/rust/stories/features/campaigns/SystemCard.stories.ts`, fixtures `frontend/app/rust/fixtures/features/campaigns`. Scenarios: Home System, Neighbouring System, Far System No Moons, No Progress, Complete
 - **Content/ChangeDiff**: `frontend/app/rust/stories/features/content/ChangeDiff.stories.ts`, fixtures `frontend/app/rust/fixtures/features/content`. Scenarios: Rename, Context Lines, Fit Change, Several Fields, No Changes
 - **Content/ChangeRequestCard**: `frontend/app/rust/stories/features/content/ChangeRequestCard.stories.ts`, fixtures `frontend/app/rust/fixtures/features/content`. Scenarios: Reviewer View, Submitter Can Cancel, Read Only, Approved, No Diff And Unknown Submitter
@@ -938,10 +956,15 @@ Not reusable components: the site's feature blocks rendered from typed fixtures,
 - **Content/PropagandaGrid**: `frontend/app/rust/stories/features/content/PropagandaGrid.stories.ts`, fixtures `frontend/app/rust/fixtures/features/content`. Scenarios: Public, Busy, Editing Own Posts, Empty
 - **Content/PropagandaPostCard**: `frontend/app/rust/stories/features/content/PropagandaPostCard.stories.ts`, fixtures `frontend/app/rust/fixtures/features/content`. Scenarios: Public Card, Group Post, Alliance Post, Editing Own Draft, Editing Published, Editing Trashed, Editing Members Only Group Post, Editing Someone Elses Post
 - **Content/RedditRotationPanel**: `frontend/app/rust/stories/features/content/RedditRotationPanel.stories.ts`, fixtures `frontend/app/rust/fixtures/features/content`. Scenarios: Draft And Published, Published Month Statuses, Empty Draft Month, No Months, Error And Notice
+- **Corporations and tribes/ApplicationAllianceHistory**: `frontend/app/rust/stories/features/corporations-and-tribes/ApplicationAllianceHistory.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporations-and-tribes`. Scenarios: Flagged, Inactive Kick Only, Left on their own (no note)
+- **Corporations and tribes/ButtonCorpApply**: `frontend/app/rust/stories/features/corporations-and-tribes/ButtonCorpApply.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporations-and-tribes`. Scenarios: Default, Requirements Blocked
 - **Corporations and tribes/CorporationApplicationItem**: `frontend/app/rust/stories/features/corporations-and-tribes/CorporationApplicationItem.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporations-and-tribes`. Scenarios: Pending Application, From Npc University, Pilot Gone Deny Only
+- **Corporations and tribes/CorporationDepartures**: `frontend/app/rust/stories/features/corporations-and-tribes/CorporationDepartures.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporations-and-tribes`. Scenarios: Open, Answered, All Answered, With Alts, No Departures, A flagged pilot joined
 - **Corporations and tribes/CorporationItem**: `frontend/app/rust/stories/features/corporations-and-tribes/CorporationItem.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporations-and-tribes`. Scenarios: Open For Applications, Joined, Linked To Page, Trial Corporation, No Alliance Long Name, Applications Disabled
 - **Corporations and tribes/CorporationLeadershipSummary**: `frontend/app/rust/stories/features/corporations-and-tribes/CorporationLeadershipSummary.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporations-and-tribes`. Scenarios: Full Team, Ceo Only, Directors Only, No Leadership
 - **Corporations and tribes/CorporationsList**: `frontend/app/rust/stories/features/corporations-and-tribes/CorporationsList.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporations-and-tribes`. Scenarios: Typical, Busy, Member Of One, Empty
+- **Corporations and tribes/ExitSurveyForm**: `frontend/app/rust/stories/features/corporations-and-tribes/ExitSurveyForm.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporations-and-tribes`. Scenarios: Exit, Alliance Move, Answers refused (a rating missing)
+- **Corporations and tribes/ExitSurveyGone**: `frontend/app/rust/stories/features/corporations-and-tribes/ExitSurveyGone.stories.ts`. Scenarios: Expired, Load Error, Sits in a bordered panel
 - **Corporations and tribes/MembershipItem**: `frontend/app/rust/stories/features/corporations-and-tribes/MembershipItem.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporations-and-tribes`. Scenarios: With Alts, No Alts, No Rank Long Name
 - **Corporations and tribes/TrialProgressBar**: `frontend/app/rust/stories/features/corporations-and-tribes/TrialProgressBar.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporations-and-tribes`. Scenarios: On Pace, Behind Pace, Past The Scale, Alliance Average, No Average Yet, Compact
 - **Corporations and tribes/TribeEventRow**: `frontend/app/rust/stories/features/corporations-and-tribes/TribeEventRow.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporations-and-tribes`. Scenarios: Scheduled, Editable By Leader, Cancelled, Completed, No Date Not On Discord
@@ -971,6 +994,8 @@ Not reusable components: the site's feature blocks rendered from typed fixtures,
 - **Industry/BuybackContractsTable**: `frontend/app/rust/stories/features/industry/BuybackContractsTable.stories.ts`, fixtures `frontend/app/rust/fixtures/features/industry`. Scenarios: Mixed Statuses, Description Link And Blank, Empty, History
 - **Industry/CargoHold**: `frontend/app/rust/stories/features/industry/CargoHold.stories.ts`, fixtures `frontend/app/rust/fixtures/features/industry`. Scenarios: Fleet Fit Cargo, Expands On Click, Single Stack, Without Amounts
 - **Industry/FreightContractsTable**: `frontend/app/rust/stories/features/industry/FreightContractsTable.stories.ts`, fixtures `frontend/app/rust/fixtures/features/industry`. Scenarios: Mixed Statuses, Not Taken Until Accepted, Empty, History
+- **Industry/FreightForm**: `frontend/app/rust/stories/features/industry/FreightForm.stories.ts`, fixtures `frontend/app/rust/fixtures/features/industry`. Scenarios: Available Route, No Available Routes
+- **Industry/FreightRouteRow**: `frontend/app/rust/stories/features/industry/FreightRouteRow.stories.ts`, fixtures `frontend/app/rust/fixtures/features/industry`. Scenarios: Public Route, Shadow Route
 - **Industry/OrderItem**: `frontend/app/rust/stories/features/industry/OrderItem.stories.ts`, fixtures `frontend/app/rust/fixtures/features/industry`. Scenarios: Unclaimed, In Progress, Overdue, Fulfilled, Claiming Window, Long Names And Many Items
 - **Industry/OrdersTable**: `frontend/app/rust/stories/features/industry/OrdersTable.stories.ts`, fixtures `frontend/app/rust/fixtures/features/industry`. Scenarios: Busy Station, Single Order, Empty Station, Station Links, History
 - **Industry/ProductBuildCost**: `frontend/app/rust/stories/features/industry/ProductBuildCost.stories.ts`, fixtures `frontend/app/rust/fixtures/features/industry`. Scenarios: Profitable, Single Hull, Loss Making, Missing Prices, With Invention, Batch Product

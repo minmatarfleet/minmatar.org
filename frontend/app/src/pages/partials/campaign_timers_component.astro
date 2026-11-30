@@ -5,7 +5,8 @@ const { t, translatePath } = i18n(Astro.url)
 
 import { HTTP_403_Forbidden } from '@helpers/http_responses'
 import { get_request_user } from '@helpers/request_user'
-import { get_gates, can } from '@helpers/gates'
+import { get_gates } from '@helpers/gates'
+import { can_view_campaign } from '@helpers/campaign_access'
 import type { CampaignTimer } from '@dtypes/api.minmatar.org'
 import { get_campaign_timers } from '@helpers/api.minmatar.org/campaigns'
 
@@ -13,7 +14,8 @@ const { auth_token, user } = get_request_user(Astro)
 if (!user) return HTTP_403_Forbidden()
 
 const gates = await get_gates(Astro)
-if (!can(gates, 'campaigns.view')) return HTTP_403_Forbidden()
+if (!await can_view_campaign(gates, Astro.url.searchParams.get('slug'), auth_token as string))
+    return HTTP_403_Forbidden()
 
 const slug = Astro.url.searchParams.get('slug') ?? ''
 if (!/^[a-z0-9-]+$/.test(slug)) return HTTP_403_Forbidden()
@@ -59,7 +61,7 @@ import CampaignTimersTable from '@components/blocks/CampaignTimersTable.astro'
                 </Flexblock>
                 <TimerAddDialog campaign_slug={slug} color="green" label={t('campaigns.structures.add_timer')} />
             </FlexInline>
-            <CampaignTimersTable timers={timers} />
+            <CampaignTimersTable timers={timers} controls={true} />
         </Flexblock>
     }
 </div>

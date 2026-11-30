@@ -80,6 +80,22 @@ CELERYBEAT_MARKET = [
 # Characters
 CELERYBEAT_CHARACTERS = [
     (
+        "[Exits] Send exit surveys",
+        {
+            "task": "surveys.tasks.send_exit_surveys",
+            "schedule": crontab(minute="*/15"),
+            "options": {"expire_seconds": 15 * 60},
+        },
+    ),
+    (
+        "[Exits] Confirm departures",
+        {
+            "task": "exits.tasks.confirm_departures",
+            "schedule": crontab(minute="*/15"),
+            "options": {"expire_seconds": 15 * 60},
+        },
+    ),
+    (
         "[Characters] Update Affiliations",
         {
             "task": "eveonline.tasks.affiliations.update_character_affilliations",
@@ -151,6 +167,14 @@ CELERYBEAT_CORPORATIONS = [
             "task": "eveonline.tasks.corporations.sync_freight_contracts",
             "schedule": crontab(minute="*/10"),
             "options": {"expire_seconds": 10 * 60},
+        },
+    ),
+    (
+        "[Corporations] Freight daily contract summary",
+        {
+            "task": "freight.tasks.post_daily_freight_summary",
+            # 18:00 EVE time: EU evening, US afternoon.
+            "schedule": crontab(minute=0, hour=18),
         },
     ),
     (

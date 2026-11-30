@@ -10,7 +10,20 @@ Only killmails in an active `FeedMonitoredSystem` are kept. `source` says why a 
 | --- | --- |
 | `fw_warzone` | `seed_feed_monitored_systems` (the Amarr–Minmatar warzone) |
 | `manual` | An admin, in Django admin |
-| `campaign` | A campaign growing its theater (`backend/campaigns/services/structures.py`) |
+| `campaign` | A campaign growing its theater (`backend/campaigns/services/structures.py`, `deployments.py`). These rows are deployment-only (`is_home=False`) |
+
+## Home and Deployment theaters
+
+Every watched system is **Home** (`FeedMonitoredSystem.is_home`), in one or more **campaign deployments** (`FeedDeploymentSystem`), or both. `feed/helpers/theaters.py` decides where an alert goes:
+
+| Theater | Systems | Capital pings | Amarr fleet pings | Public feed and desktop Intel |
+| --- | --- | --- | --- | --- |
+| Home | The warzone, manual rows | Within 8 LY of Amamake, to `receive_capital_pings` channels | To `receive_amarr_fleet_pings` channels | Shown |
+| Deployment | A scheduled, active or paused campaign's systems, structure systems and constellation/region areas | Within `Campaign.capital_watch_light_years` of `Campaign.staging_system_id`, to the campaign's coordination intel channel | To the campaign's coordination intel channel | Hidden |
+
+A system in both gets one alert in each place: the ping tables dedupe on `(killmail_id or cluster_key, scope)`, where `scope` is `home` or `campaign:<id>`, and the alert rows carry `campaign_id` (null for Home). Deployment alerts never go to coordinators' linked servers. A deployment without a staging system gets Amarr fleet pings but no capital pings.
+
+`campaigns.services.deployments.sync_deployment` keeps a campaign's rows current: on save of the campaign, its systems or areas, and every 10 minutes from `campaigns.tasks.sweep_campaign_killmails`, which also clears campaigns that ended. Systems it adds to the feed are `is_home=False`; when the last deployment lets go of one, `deactivate_unused_campaign_monitors` turns it off. Home rows are never turned off by a deployment.
 
 `feed/helpers/monitored_systems.py` caches the active ids per process for 5 minutes (`CACHE_TTL_SECONDS`). Saving or deleting a row clears the cache in that process (`feed/apps.py`); other workers pick the change up within 5 minutes.
 
@@ -60,5 +73,5 @@ Thresholds live in `DEFAULT_ROLLUP_CONFIG` (`feed/constants.py`) and can be over
 | Campaigns (`backend/campaigns/`) | Ingest hook, `FeedKillmail`, `FeedMonitoredSystem` (see `backend/campaigns/README.md`) |
 | Feed page and warzone briefing | `GET /api/feed/`, `GET /api/feed/warzone` (`feed/router.py`) |
 | Fleet results and history | `fleet_kills` events via `FeedEventFleetLink` |
-| Desktop Intel window | `FeedCapitalAlert` and `FeedAmarrFleetAlert` (`intel/services/recent.py`); pilot affiliations from `FeedCharacterAffiliation` (`intel/services/local.py`) |
-| Discord | Capital kill pings and Amarr fleet pings, to channels flagged `receive_capital_pings` and the Amarr fleet channel |
+| Desktop Intel window | Home `FeedCapitalAlert` and `FeedAmarrFleetAlert` rows (`intel/services/recent.py`); pilot affiliations from `FeedCharacterAffiliation` (`intel/services/local.py`) |
+| Discord | Capital kill pings and Amarr fleet pings: Home to channels flagged `receive_capital_pings` and the Amarr fleet channel, deployments to the campaign's coordination intel channel (see [Home and Deployment theaters](#home-and-deployment-theaters)) |

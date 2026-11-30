@@ -472,6 +472,13 @@ class CampaignSettingsTab(AdminTab, admin.ModelAdmin):
                     "discord_channel_id",
                     "voice_channel_ids",
                     "default_fleet_audience",
+                    "staging_system_id",
+                    "capital_watch_light_years",
+                ),
+                "description": (
+                    "Set a staging system to post capital kills in the "
+                    "campaign's systems and areas within the capital watch "
+                    "range of it to the coordination intel channel."
                 ),
             },
         ),

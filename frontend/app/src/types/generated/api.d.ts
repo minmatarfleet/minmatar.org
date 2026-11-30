@@ -899,8 +899,8 @@ export interface paths {
          * List Campaigns
          * @description Live campaigns first, then upcoming, then finished.
          *
-         *     A viewer without the feature still sees campaigns marked public, and
-         *     nothing else.
+         *     A viewer without the feature still sees campaigns marked public, the
+         *     ones they coordinate, and the disclosed ones they are an ally on.
          */
         get: operations["campaigns_endpoints_public_list_campaigns"];
         put?: never;
@@ -1235,6 +1235,70 @@ export interface paths {
          */
         post: operations["campaigns_endpoints_post_order_publish_publish_commander_order"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/campaigns/{slug}/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Content
+         * @description The campaign's posts, the pin, and posts that could be attached.
+         */
+        get: operations["campaigns_endpoints_get_content_get_content"];
+        put?: never;
+        /**
+         * Attach Content
+         * @description Attach a published post to the campaign.
+         */
+        post: operations["campaigns_endpoints_post_content_attach_content"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/campaigns/{slug}/content/pin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Pin Content
+         * @description Pin one of the campaign's posts first, or unpin with no post.
+         */
+        put: operations["campaigns_endpoints_put_content_pin_pin_content"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/campaigns/{slug}/content/{post_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Detach Content
+         * @description Take a post off the campaign; a pinned one is unpinned too.
+         */
+        delete: operations["campaigns_endpoints_delete_content_detach_content"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1643,6 +1707,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/campaigns/{slug}/people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get People
+         * @description Coordinators and FCs for members; diplomats for everyone.
+         */
+        get: operations["campaigns_endpoints_get_people_get_people"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/campaigns/{slug}/projects": {
         parameters: {
             query?: never;
@@ -1807,6 +1891,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/campaigns/{slug}/roles/{kind}/members/{member_id}/invite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Invite Role Member
+         * @description Send the role DM again: with a link to join the coordination
+         *     Discord when they aren't on it ("Invite to Discord"), else as a
+         *     reminder ("Re-invite").
+         */
+        post: operations["campaigns_endpoints_post_role_member_invite_invite_role_member"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/campaigns/{slug}/roster": {
         parameters: {
             query?: never;
@@ -1883,6 +1989,27 @@ export interface paths {
          * @description Add a structure under recon. Grows the theater to its system.
          */
         post: operations["campaigns_endpoints_manage_attach_structure"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/campaigns/{slug}/structures/owner-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check Structure Owner
+         * @description Whether a structure's owner is one of the campaign's enemies, asked
+         *     before a report is added to the campaign.
+         */
+        post: operations["campaigns_endpoints_post_structure_owner_check_check_structure_owner"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2892,6 +3019,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/eveonline/corporations/corporations/{corporation_id}/affiliations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A corporation's affiliation types (corporations.affiliation.manage) */
+        get: operations["eveonline_endpoints_corporations_get_corporation_affiliations_get_corporation_affiliations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/eveonline/corporations/corporations/{corporation_id}/affiliations/{affiliation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put a corporation on an affiliation type's list (corporations.affiliation.manage) */
+        put: operations["eveonline_endpoints_corporations_put_corporation_affiliation_put_corporation_affiliation"];
+        post?: never;
+        /** Take a corporation off an affiliation type's list (corporations.affiliation.manage) */
+        delete: operations["eveonline_endpoints_corporations_delete_corporation_affiliation_delete_corporation_affiliation"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/eveonline/corporations/corporations/{corporation_id}/applications/open": {
         parameters: {
             query?: never;
@@ -3075,6 +3237,40 @@ export interface paths {
         put?: never;
         /** Approve a held pass that would remove all roles from many people at once (CEO and directors) */
         post: operations["eveonline_endpoints_corporations_post_corporation_discord_roles_strip_approve_post_corporation_discord_roles_strip_approve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/eveonline/corporations/corporations/{corporation_id}/graduation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The Academy's graduation pipeline (Academy leadership only) */
+        get: operations["eveonline_endpoints_corporations_get_corporation_graduation_get_corporation_graduation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/eveonline/corporations/corporations/{corporation_id}/graduation/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record a graduation decision for an Academy pilot */
+        post: operations["eveonline_endpoints_corporations_post_corporation_graduation_review_post_corporation_graduation_review"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3307,6 +3503,142 @@ export interface paths {
         patch: operations["eveonline_endpoints_characters_players_patch_current_patch_current_player"];
         trace?: never;
     };
+    "/api/exits/applications/{application_id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** An applicant's alliance history (the corporation's recruiters only) */
+        get: operations["exits_endpoints_get_application_history_get_application_history"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/exits/corporations/{corporation_id}/departures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pilots who left a tracked corporation (CEO only) */
+        get: operations["exits_endpoints_get_departures_get_departures"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/exits/corporations/{corporation_id}/departures/answers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Say why pilots left, for one row or many (CEO only) */
+        post: operations["exits_endpoints_post_departure_answers_post_departure_answers"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/exits/corporations/{corporation_id}/flagged-joins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pilots marked can't rejoin who joined this corporation (CEO only) */
+        get: operations["exits_endpoints_get_flagged_joins_get_flagged_joins"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/exits/corporations/{corporation_id}/members/{character_id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A member's alliance history (the corporation's CEO and directors) */
+        get: operations["exits_endpoints_get_member_history_get_member_history"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/exits/flagged-joins/{join_id}/keep": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Keep a flagged pilot, with a note (CEO only) */
+        post: operations["exits_endpoints_post_flagged_join_keep_post_flagged_join_keep"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/exits/flagged-joins/{join_id}/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Say a flagged pilot will be removed in game (CEO only) */
+        post: operations["exits_endpoints_post_flagged_join_remove_post_flagged_join_remove"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/exits/flags/{flag_id}/clear": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Clear a can't-rejoin flag (the setting corporation's CEO) */
+        post: operations["exits_endpoints_post_flag_clear_post_flag_clear"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/feed/": {
         parameters: {
             query?: never;
@@ -3403,7 +3735,7 @@ export interface paths {
         put?: never;
         /**
          * Create Fleet
-         * @description Create a new fleet, type/location/audience is from other endpoints. Must have fleets.add_evefleet permission, or, with host_group_id, be able to schedule fleets for that tribe group.
+         * @description Create a new fleet, type/location/audience is from other endpoints. Must have fleets.add_evefleet permission, or, with host_group_id, be able to schedule fleets for that tribe group, or, with host_campaign_id, hold a campaign role that edits fleets.
          */
         post: operations["fleets_endpoints_catalog_post_create_fleet_create_fleet"];
         delete?: never;
@@ -3421,6 +3753,26 @@ export interface paths {
         };
         /** Get Fleet Audiences */
         get: operations["fleets_endpoints_reference_get_fleet_audiences_get_fleet_audiences"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fleets/campaign-hosts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Fleet Campaign Hosts
+         * @description Campaigns the pilot may schedule allied fleets for: a campaign role that edits fleets (FC) and no fleets.create. Empty for alliance FCs, who attach the campaign to an alliance fleet instead. docs/campaigns/ally-fleets.md.
+         */
+        get: operations["fleets_endpoints_reference_get_fleet_campaign_hosts_get_fleet_campaign_hosts"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3838,7 +4190,7 @@ export interface paths {
         put?: never;
         /**
          * Post Ping Preview
-         * @description The Discord start ping for these fleet details, built by the same code as the real ping (a group fleet: the group's channel and role). channel_name is null when there is no channel to ping. Needs fleets.create, or, with host_group_id, the group's fleet publishing right.
+         * @description The Discord start ping for these fleet details, built by the same code as the real ping (a group fleet: the group's channel and role). channel_name is null when there is no channel to ping. Needs fleets.create, or, with host_group_id, the group's fleet publishing right, or, with host_campaign_id, a campaign role that edits fleets (the campaign's ally fleet audience).
          */
         post: operations["fleets_endpoints_catalog_post_ping_preview_post_ping_preview"];
         delete?: never;
@@ -3940,7 +4292,7 @@ export interface paths {
         };
         /**
          * Get Fleet Types
-         * @description The fleet types the fleet form offers. Needs fleets.create, or the right to schedule fleets for a tribe group, which gets only the group fleet types (non-strategic, training, NPSI).
+         * @description The fleet types the fleet form offers. Needs fleets.create, or the right to schedule fleets for a tribe group, which gets the group fleet types (non-strategic, training, NPSI), or for a campaign as an allied FC (strategic, non-strategic, training).
          */
         get: operations["fleets_endpoints_reference_get_fleet_types_get_fleet_types"];
         put?: never;
@@ -4708,7 +5060,7 @@ export interface paths {
         };
         /**
          * Get Fleet My Srp
-         * @description Ship losses by the caller's characters while in this fleet, on hulls that have an SRP program. Uncovered hulls and capsules are left out. filed is true once a reimbursement exists for the killmail.
+         * @description Ship losses by the caller's characters while in this fleet, on hulls that have an SRP program. Uncovered hulls and capsules are left out, and so is an allied FC's fleet its campaign doesn't cover (docs/campaigns/ally-fleets.md). filed is true once a reimbursement exists for the killmail.
          */
         get: operations["fleets_endpoints_fleet_get_fleet_my_srp_get_fleet_my_srp"];
         put?: never;
@@ -9113,7 +9465,7 @@ export interface paths {
         };
         /**
          * Get Stagings
-         * @description The home staging and the deployment locations this user may see.
+         * @description The home staging, the deployment locations this user may see, and the live campaigns the deployments serve. A deployment linked to a campaign shows only to alliance members and the campaign's members; everyone else gets the campaign without its locations.
          */
         get: operations["structures_endpoints_get_stagings_get_stagings"];
         put?: never;
@@ -9422,6 +9774,24 @@ export interface paths {
         get: operations["surveys_endpoints_member_get_active"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/surveys/exit/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** An exit or alliance move survey, from its link (no login) */
+        get: operations["surveys_endpoints_get_exit_survey_get_exit_survey"];
+        put?: never;
+        /** Answer an exit or alliance move survey (no login, once) */
+        post: operations["surveys_endpoints_post_exit_survey_post_exit_survey"];
         delete?: never;
         options?: never;
         head?: never;
@@ -11825,7 +12195,7 @@ export interface paths {
         put?: never;
         /**
          * Mint a one-time Mumble link
-         * @description Returns a mumble:// link carrying a one-time password that expires in 2 minutes. The first connection binds the Mumble certificate.
+         * @description Returns a mumble:// link carrying a one-time password that expires in 10 minutes. The first connection binds the Mumble certificate.
          */
         post: operations["voice_endpoints_post_connect_post_connect"];
         delete?: never;
@@ -11960,6 +12330,157 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AcademyGraduate */
+        AcademyGraduate: {
+            /** Character Id */
+            character_id: number;
+            /** Character Name */
+            character_name: string;
+            /** Corporation Id */
+            corporation_id: number;
+            /** Days In Academy */
+            days_in_academy: number;
+            /**
+             * Graduated At
+             * Format: date-time
+             */
+            graduated_at: string;
+            /** Ticker */
+            ticker: string;
+        };
+        /**
+         * AcademyGraduationBar
+         * @description The bar a pilot meets to be ready to graduate: past review_after_days
+         *     in the Academy and any one of these over the last 90 days.
+         */
+        AcademyGraduationBar: {
+            /** Fleets */
+            fleets: number;
+            /** Kills */
+            kills: number;
+            /** Review After Days */
+            review_after_days: number;
+            /** Voice Hours */
+            voice_hours: number;
+            /** Voice Kills */
+            voice_kills: number;
+        };
+        /** AcademyGraduationCorporation */
+        AcademyGraduationCorporation: {
+            /** Corporation Id */
+            corporation_id: number;
+            /** Name */
+            name: string;
+            /** Ticker */
+            ticker: string;
+        };
+        /** AcademyGraduationPilot */
+        AcademyGraduationPilot: {
+            /** Character Id */
+            character_id: number;
+            /** Character Name */
+            character_name: string;
+            /** Days In Academy */
+            days_in_academy: number;
+            /** Fleets 30D */
+            fleets_30d: number;
+            /** Fleets 90D */
+            fleets_90d: number;
+            /** Inactive */
+            inactive: boolean;
+            /** Join Estimated */
+            join_estimated: boolean;
+            /** Joined At */
+            joined_at?: string | null;
+            /** Kills 30D */
+            kills_30d: number;
+            /** Kills 90D */
+            kills_90d: number;
+            /** Large Gang Kills */
+            large_gang_kills: number;
+            last_review?: components["schemas"]["AcademyGraduationReviewOut"] | null;
+            /** Medium Gang Kills */
+            medium_gang_kills: number;
+            /** Prime Time */
+            prime_time?: string | null;
+            /** Ready */
+            ready: boolean;
+            /** Skill Points */
+            skill_points?: number | null;
+            /** Small Gang Kills */
+            small_gang_kills: number;
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "training" | "due" | "kept" | "graduating" | "released";
+            /** Suggestions */
+            suggestions: components["schemas"]["AcademyGraduationSuggestion"][];
+            /** User Id */
+            user_id: number;
+            /** Voice Hours 90D */
+            voice_hours_90d: number;
+        };
+        /** AcademyGraduationPipeline */
+        AcademyGraduationPipeline: {
+            bar: components["schemas"]["AcademyGraduationBar"];
+            /** Can Review */
+            can_review: boolean;
+            /** Corporations */
+            corporations: components["schemas"]["AcademyGraduationCorporation"][];
+            /** Graduates */
+            graduates: components["schemas"]["AcademyGraduate"][];
+            /** Pilots */
+            pilots: components["schemas"]["AcademyGraduationPilot"][];
+        };
+        /** AcademyGraduationReviewOut */
+        AcademyGraduationReviewOut: {
+            /** Corporation Ids */
+            corporation_ids: number[];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "graduate" | "keep" | "release";
+            /** Note */
+            note: string;
+            /** Reviewed By */
+            reviewed_by?: string | null;
+        };
+        /** AcademyGraduationReviewRequest */
+        AcademyGraduationReviewRequest: {
+            /** Character Id */
+            character_id: number;
+            /**
+             * Corporation Ids
+             * @default []
+             */
+            corporation_ids?: number[];
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "graduate" | "keep" | "release";
+            /**
+             * Note
+             * @default
+             */
+            note?: string;
+        };
+        /** AcademyGraduationSuggestion */
+        AcademyGraduationSuggestion: {
+            /** Corporation Id */
+            corporation_id: number;
+            /** Reason */
+            reason: string;
+            /** Ticker */
+            ticker: string;
+        };
         /** AcceptInvitationRequest */
         AcceptInvitationRequest: {
             /** Character Ids */
@@ -12287,6 +12808,11 @@ export interface components {
             preferred_met: number;
             /** Preferred Total */
             preferred_total: number;
+            /**
+             * Required Blocking
+             * @default 0
+             */
+            required_blocking?: number;
             /** Required Met */
             required_met: number;
             /** Required Total */
@@ -13359,6 +13885,43 @@ export interface components {
             status: components["schemas"]["ChoiceOut"][];
         };
         /**
+         * CampaignContentOut
+         * @description A campaign's posts and what can still be attached, for curators.
+         */
+        CampaignContentOut: {
+            /**
+             * Attached
+             * @default []
+             */
+            attached?: components["schemas"]["CampaignContentPost"][];
+            /**
+             * Candidates
+             * @default []
+             */
+            candidates?: components["schemas"]["CampaignContentPost"][];
+            /** Pinned Post Id */
+            pinned_post_id?: number | null;
+        };
+        /** CampaignContentPost */
+        CampaignContentPost: {
+            /**
+             * Date Posted
+             * Format: date-time
+             */
+            date_posted: string;
+            /** Post Id */
+            post_id: number;
+            /** State */
+            state: string;
+            /** Title */
+            title: string;
+        };
+        /** CampaignContentRequest */
+        CampaignContentRequest: {
+            /** Post Id */
+            post_id: number;
+        };
+        /**
          * CampaignCoordinationOut
          * @description The campaign's coordination Discord (admins only).
          */
@@ -13597,6 +14160,11 @@ export interface components {
              */
             can_edit?: string[];
             /**
+             * Can Manage Content
+             * @default false
+             */
+            can_manage_content?: boolean;
+            /**
              * Characters Included
              * @default 0
              */
@@ -13680,6 +14248,8 @@ export interface components {
             parties?: components["schemas"]["CampaignPartyOut"][];
             /** Paused At */
             paused_at?: string | null;
+            /** Pinned Post Id */
+            pinned_post_id?: number | null;
             /**
              * Redacted
              * @default false
@@ -13729,6 +14299,11 @@ export interface components {
              * @default false
              */
             undisclosed?: boolean;
+            /**
+             * Viewer Ally
+             * @default false
+             */
+            viewer_ally?: boolean;
             /**
              * Viewer Role
              * @default member
@@ -14274,6 +14849,10 @@ export interface components {
         };
         /** CampaignPatchRequest */
         CampaignPatchRequest: {
+            /** Ally Fleet Audience Id */
+            ally_fleet_audience_id?: number | null;
+            /** Ally Fleet Srp */
+            ally_fleet_srp?: boolean | null;
             /** Coordinator Scopes */
             coordinator_scopes?: string[] | null;
             /** Description Md */
@@ -14291,6 +14870,57 @@ export interface components {
             tagline?: string | null;
             /** Undisclosed */
             undisclosed?: boolean | null;
+        };
+        /** CampaignPeopleGroup */
+        CampaignPeopleGroup: {
+            /** Kind */
+            kind: string;
+            /** Label */
+            label: string;
+            /**
+             * People
+             * @default []
+             */
+            people?: components["schemas"]["CampaignPerson"][];
+        };
+        /**
+         * CampaignPeopleOut
+         * @description Who runs the campaign. Diplomats are listed for anyone who can read
+         *     the campaign; coordinators and FCs only for its members.
+         */
+        CampaignPeopleOut: {
+            /**
+             * Groups
+             * @default []
+             */
+            groups?: components["schemas"]["CampaignPeopleGroup"][];
+            /**
+             * Is Member
+             * @default false
+             */
+            is_member?: boolean;
+        };
+        /** CampaignPerson */
+        CampaignPerson: {
+            /**
+             * Alliance Name
+             * @default
+             */
+            alliance_name?: string;
+            /** Character Id */
+            character_id?: number | null;
+            /** Character Name */
+            character_name: string;
+            /**
+             * Corporation Name
+             * @default
+             */
+            corporation_name?: string;
+        };
+        /** CampaignPinRequest */
+        CampaignPinRequest: {
+            /** Post Id */
+            post_id?: number | null;
         };
         /** CampaignRoleAdd */
         CampaignRoleAdd: {
@@ -14314,6 +14944,11 @@ export interface components {
              * @default
              */
             alliance_name?: string;
+            /**
+             * Can Invite
+             * @default false
+             */
+            can_invite?: boolean;
             /** Character Id */
             character_id?: number | null;
             /**
@@ -14335,6 +14970,13 @@ export interface components {
             discord_user_id?: string | null;
             /** Id */
             id: number;
+            /** Invited At */
+            invited_at?: string | null;
+            /**
+             * On Server
+             * @default false
+             */
+            on_server?: boolean;
             /**
              * Signed In
              * @default false
@@ -14499,6 +15141,13 @@ export interface components {
         };
         /** CampaignSettingsOut */
         CampaignSettingsOut: {
+            /** Ally Fleet Audience Id */
+            ally_fleet_audience_id?: number | null;
+            /**
+             * Ally Fleet Srp
+             * @default false
+             */
+            ally_fleet_srp?: boolean;
             /** Areas */
             areas: components["schemas"]["CampaignAreaOut"][];
             /** Commander Order Is Draft */
@@ -15589,6 +16238,58 @@ export interface components {
              */
             stewards?: components["schemas"]["CorporationRoleCharacterResponse"][];
         };
+        /** CorporationAffiliationChangeOut */
+        CorporationAffiliationChangeOut: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "added" | "removed";
+            /** Affiliation Name */
+            affiliation_name: string;
+            /**
+             * Changed At
+             * Format: date-time
+             */
+            changed_at: string;
+            /** Changed By */
+            changed_by?: string | null;
+        };
+        /** CorporationAffiliationTypeOut */
+        CorporationAffiliationTypeOut: {
+            /** Affiliation Id */
+            affiliation_id: number;
+            /** Description */
+            description?: string | null;
+            /** Listed */
+            listed: boolean;
+            /** Name */
+            name: string;
+            /** Priority */
+            priority: number;
+            /** Via */
+            via: ("corporation" | "alliance" | "faction" | "default") | null;
+        };
+        /** CorporationAffiliations */
+        CorporationAffiliations: {
+            /** Affiliations */
+            affiliations: components["schemas"]["CorporationAffiliationTypeOut"][];
+            /** Corporation Groups */
+            corporation_groups: components["schemas"]["CorporationGroupOut"][];
+            /** Corporation Id */
+            corporation_id: number;
+            /** Effective Affiliation */
+            effective_affiliation?: string | null;
+            /** Generate Corporation Groups */
+            generate_corporation_groups: boolean;
+            /** History */
+            history: components["schemas"]["CorporationAffiliationChangeOut"][];
+            /** Name */
+            name: string;
+            /** Ticker */
+            ticker?: string | null;
+            type: components["schemas"]["CorporationType"];
+        };
         /** CorporationApplicationCharacterResponse */
         CorporationApplicationCharacterResponse: {
             /** Character Id */
@@ -15641,6 +16342,11 @@ export interface components {
         CorporationApplicationRequest: {
             /** Description */
             description: string;
+            /**
+             * Override Requirements
+             * @default false
+             */
+            override_requirements?: boolean;
         };
         /** CorporationApplicationResponse */
         CorporationApplicationResponse: {
@@ -15837,6 +16543,13 @@ export interface components {
              * @default
              */
             url?: string;
+        };
+        /** CorporationGroupOut */
+        CorporationGroupOut: {
+            /** Group Type */
+            group_type?: string | null;
+            /** Name */
+            name: string;
         };
         /** CorporationHealthResponse */
         CorporationHealthResponse: {
@@ -16070,6 +16783,16 @@ export interface components {
             can_manage_projects?: boolean;
             /** Can View Characters */
             can_view_characters: boolean;
+            /**
+             * Can View Departures
+             * @default false
+             */
+            can_view_departures?: boolean;
+            /**
+             * Can View Graduation
+             * @default false
+             */
+            can_view_graduation?: boolean;
             /** Can View Members */
             can_view_members: boolean;
             /**
@@ -16108,6 +16831,11 @@ export interface components {
              * @default 0
              */
             fleets_90d?: number;
+            /**
+             * Has Alliance History
+             * @default false
+             */
+            has_alliance_history?: boolean;
             /**
              * Hidden Character Count
              * @default 0
@@ -16784,6 +17512,8 @@ export interface components {
              * @default true
              */
             hide_volunteers?: boolean;
+            /** Host Campaign Id */
+            host_campaign_id?: number | null;
             /** Host Group Id */
             host_group_id?: number | null;
             /**
@@ -17347,6 +18077,73 @@ export interface components {
             /** Message */
             message: string;
         };
+        /** DepartureAnswerRequest */
+        DepartureAnswerRequest: {
+            /** Can Rejoin */
+            can_rejoin?: boolean | null;
+            /** Departure Ids */
+            departure_ids: number[];
+            /**
+             * Note
+             * @default
+             */
+            note?: string;
+            /** Reason */
+            reason: string;
+        };
+        /**
+         * DepartureGroupResponse
+         * @description One person who left: a character, with alts that left with them.
+         */
+        DepartureGroupResponse: {
+            /** Alt Names */
+            alt_names: string[];
+            /** Can Rejoin */
+            can_rejoin: boolean | null;
+            /** Character Id */
+            character_id: number;
+            /** Character Name */
+            character_name: string;
+            /** Departure Ids */
+            departure_ids: number[];
+            /** Destination Corporation Id */
+            destination_corporation_id: number | null;
+            /** Destination Is Npc */
+            destination_is_npc: boolean;
+            /** Destination Name */
+            destination_name: string | null;
+            /**
+             * First Missing At
+             * Format: date-time
+             */
+            first_missing_at: string;
+            /** Flag Id */
+            flag_id: number | null;
+            /** Kind */
+            kind: string;
+            /** Months In Corporation */
+            months_in_corporation: number | null;
+            /** Note */
+            note: string;
+            /** Reason */
+            reason: string;
+            /** Registered */
+            registered: boolean;
+            /** Survey Sent At */
+            survey_sent_at: string | null;
+        };
+        /** DeploymentCampaign */
+        DeploymentCampaign: {
+            /**
+             * Locations
+             * @default []
+             */
+            locations?: components["schemas"]["StagingLocation"][];
+            /** Name */
+            name: string;
+            /** Slug */
+            slug: string;
+        };
         /** DesktopSettingsPatchSchema */
         DesktopSettingsPatchSchema: {
             /** Values */
@@ -17674,6 +18471,11 @@ export interface components {
             corporation_name?: string;
             /** Discord User Id */
             discord_user_id: number;
+            /**
+             * Fitting
+             * @default
+             */
+            fitting?: string;
             /** Guild Id */
             guild_id: number;
             /** Kind */
@@ -18334,6 +19136,11 @@ export interface components {
             aar_forum_url?: string | null;
             /** Aar Link */
             aar_link?: string | null;
+            /**
+             * Ally Fleet
+             * @default false
+             */
+            ally_fleet?: boolean;
             /** Audience */
             audience?: string | null;
             /** Campaign Id */
@@ -18429,6 +19236,11 @@ export interface components {
             aar_forum_url?: string | null;
             /** Aar Link */
             aar_link?: string | null;
+            /**
+             * Ally Fleet
+             * @default false
+             */
+            ally_fleet?: boolean;
             /** Audience */
             audience?: string | null;
             /** Campaign Id */
@@ -18440,6 +19252,11 @@ export interface components {
              * @default false
              */
             can_copy?: boolean;
+            /**
+             * Can Manage
+             * @default false
+             */
+            can_manage?: boolean;
             /**
              * Can Manage Invites
              * @default false
@@ -18510,6 +19327,11 @@ export interface components {
             open_to_alliance?: boolean;
             /** Roam Report Url */
             roam_report_url?: string | null;
+            /**
+             * Srp Covered
+             * @default true
+             */
+            srp_covered?: boolean;
             /** Start Time */
             start_time?: string | null;
             /** Status */
@@ -18862,6 +19684,11 @@ export interface components {
             aar_forum_url?: string | null;
             /** Aar Link */
             aar_link?: string | null;
+            /**
+             * Ally Fleet
+             * @default false
+             */
+            ally_fleet?: boolean;
             /** Audience */
             audience?: string | null;
             /** Campaign Id */
@@ -19526,6 +20353,48 @@ export interface components {
          * @enum {string}
          */
         EventWhereKind: "voice" | "place";
+        /**
+         * ExitSurveyFormResponse
+         * @description The no-login exit or alliance move survey behind a mailed link (#3198).
+         */
+        ExitSurveyFormResponse: {
+            /** Blocks */
+            blocks: components["schemas"]["BlockSchema"][];
+            /** Character Name */
+            character_name: string;
+            /** Corporation Id */
+            corporation_id: number;
+            /** Corporation Name */
+            corporation_name: string;
+            /** Definition Key */
+            definition_key: string;
+            /** Kind */
+            kind: string;
+            /** Member From */
+            member_from?: string | null;
+            /**
+             * Member To
+             * Format: date-time
+             */
+            member_to: string;
+            /** New Corporation Name */
+            new_corporation_name?: string | null;
+            /** Title */
+            title: string;
+        };
+        /** ExitSurveySubmitRequest */
+        ExitSurveySubmitRequest: {
+            /**
+             * Answers
+             * @default []
+             */
+            answers?: components["schemas"]["AnswerInput"][];
+        };
+        /** ExitSurveySubmitResponse */
+        ExitSurveySubmitResponse: {
+            /** Ok */
+            ok: boolean;
+        };
         /** FacilityDetailSchema */
         FacilityDetailSchema: {
             cost_indices: components["schemas"]["CostIndicesSchema"];
@@ -19697,6 +20566,11 @@ export interface components {
             jita_sell_volume?: number | null;
             /** Pg */
             pg?: number | null;
+            /**
+             * Stock Qty
+             * @default 0
+             */
+            stock_qty?: number;
             /** Type Id */
             type_id: number;
             /** Type Name */
@@ -20259,6 +21133,56 @@ export interface components {
              */
             updated_at: string;
         };
+        /** FlagClearResponse */
+        FlagClearResponse: {
+            /** Cleared */
+            cleared: boolean;
+        };
+        /**
+         * FlaggedApplicantResponse
+         * @description 409 from accept: the applicant has can't-rejoin flags to confirm.
+         */
+        FlaggedApplicantResponse: {
+            /** Detail */
+            detail: string;
+            /** Flags */
+            flags: components["schemas"]["HistoryEntryResponse"][];
+        };
+        /** FlaggedJoinKeepRequest */
+        FlaggedJoinKeepRequest: {
+            /** Note */
+            note: string;
+        };
+        /**
+         * FlaggedJoinResponse
+         * @description A pilot marked can't rejoin who joined this corporation.
+         */
+        FlaggedJoinResponse: {
+            /** Character Id */
+            character_id: number;
+            /** Character Name */
+            character_name: string;
+            /** Flags */
+            flags: components["schemas"]["HistoryEntryResponse"][];
+            /** Id */
+            id: number;
+            /** Removal Expected */
+            removal_expected: boolean;
+            /**
+             * Seen At
+             * Format: date-time
+             */
+            seen_at: string;
+        };
+        /** FlaggedJoinResultResponse */
+        FlaggedJoinResultResponse: {
+            /** Id */
+            id: number;
+            /** Outcome */
+            outcome: string;
+            /** Removal Expected */
+            removal_expected: boolean;
+        };
         /** FleetBattleActivity */
         FleetBattleActivity: {
             /** Isk */
@@ -20529,6 +21453,22 @@ export interface components {
              * Format: date-time
              */
             start: string;
+        };
+        /** FleetCampaignHostResponse */
+        FleetCampaignHostResponse: {
+            /** Audience Name */
+            audience_name?: string | null;
+            /**
+             * Cover Image Url
+             * @default
+             */
+            cover_image_url?: string;
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Slug */
+            slug: string;
         };
         /** FleetFightChart */
         FleetFightChart: {
@@ -21367,6 +22307,8 @@ export interface components {
              * @default
              */
             description?: string;
+            /** Host Campaign Id */
+            host_campaign_id?: number | null;
             /** Host Group Id */
             host_group_id?: number | null;
             /** Location Id */
@@ -22554,6 +23496,33 @@ export interface components {
             taken: boolean;
             /** Tribe Name */
             tribe_name: string;
+        };
+        /**
+         * HistoryEntryResponse
+         * @description What a CEO said when this pilot (or an alt) left their corporation.
+         */
+        HistoryEntryResponse: {
+            /** Answered By Name */
+            answered_by_name: string;
+            /** Can Rejoin */
+            can_rejoin: boolean | null;
+            /** Corporation Id */
+            corporation_id: number;
+            /** Corporation Name */
+            corporation_name: string;
+            /** Departure Id */
+            departure_id: number;
+            /** Flag Active */
+            flag_active: boolean;
+            /**
+             * Left At
+             * Format: date-time
+             */
+            left_at: string;
+            /** Note */
+            note: string;
+            /** Reason */
+            reason: string;
         };
         /** HoldingItem */
         HoldingItem: {
@@ -23814,6 +24783,15 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** LocationCampaign */
+        LocationCampaign: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Slug */
+            slug: string;
+        };
         /** LocationCard */
         LocationCard: {
             /** Audience */
@@ -23937,6 +24915,7 @@ export interface components {
             changes: components["schemas"]["LocationChangeEntry"][];
             /** Deployment */
             deployment: boolean;
+            deployment_campaign?: components["schemas"]["LocationCampaign"] | null;
             /** Description */
             description: string;
             /**
@@ -24235,12 +25214,19 @@ export interface components {
             /** Audience Tribe Group Ids */
             audience_tribe_group_ids?: number[] | null;
             /**
+             * Clear Deployment Campaign
+             * @default false
+             */
+            clear_deployment_campaign?: boolean;
+            /**
              * Clear Reinforce Hour
              * @default false
              */
             clear_reinforce_hour?: boolean;
             /** Deployment Active */
             deployment_active?: boolean | null;
+            /** Deployment Campaign Id */
+            deployment_campaign_id?: number | null;
             /** Description */
             description?: string | null;
             /** Dock Access Names */
@@ -25172,6 +26158,8 @@ export interface components {
             route_id: number;
             /** Route Type */
             route_type: string;
+            /** Shadow Contracts */
+            shadow_contracts: boolean;
             /** Xl Fee Millions */
             xl_fee_millions: number;
         };
@@ -30747,6 +31735,11 @@ export interface components {
              */
             route_type?: string;
             /**
+             * Shadow Contracts
+             * @default false
+             */
+            shadow_contracts?: boolean;
+            /**
              * Xl Fee Millions
              * @default 0
              */
@@ -30781,6 +31774,8 @@ export interface components {
             max_m3?: number | null;
             /** Route Type */
             route_type?: string | null;
+            /** Shadow Contracts */
+            shadow_contracts?: boolean | null;
             /** Xl Fee Millions */
             xl_fee_millions?: number | null;
         };
@@ -31796,9 +32791,16 @@ export interface components {
             short_name: string;
             /** Solar System Name */
             solar_system_name: string;
+            /** Type Id */
+            type_id?: number | null;
         };
         /** Stagings */
         Stagings: {
+            /**
+             * Campaigns
+             * @default []
+             */
+            campaigns?: components["schemas"]["DeploymentCampaign"][];
             /**
              * Deployments
              * @default []
@@ -31931,6 +32933,11 @@ export interface components {
              * @default
              */
             alliance_name?: string;
+            /**
+             * Confirm Not Enemy
+             * @default false
+             */
+            confirm_not_enemy?: boolean;
             /** Corporation Id */
             corporation_id?: number | null;
             /**
@@ -32005,6 +33012,45 @@ export interface components {
             timestamp: string;
             /** Type */
             type: string;
+        };
+        /** StructureOwnerCheckOut */
+        StructureOwnerCheckOut: {
+            /** Campaign Name */
+            campaign_name: string;
+            /** In Theater */
+            in_theater: boolean;
+            /** Needs Confirm */
+            needs_confirm: boolean;
+            /** Owner Name */
+            owner_name: string;
+            /** Side */
+            side: string;
+            /** Ticker */
+            ticker: string;
+        };
+        /** StructureOwnerCheckRequest */
+        StructureOwnerCheckRequest: {
+            /** Alliance Id */
+            alliance_id?: number | null;
+            /**
+             * Alliance Name
+             * @default
+             */
+            alliance_name?: string;
+            /** Corporation Id */
+            corporation_id?: number | null;
+            /**
+             * Corporation Name
+             * @default
+             */
+            corporation_name?: string;
+            /** Solar System Id */
+            solar_system_id?: number | null;
+            /**
+             * System Name
+             * @default
+             */
+            system_name?: string;
         };
         /**
          * StructurePatchRequest
@@ -33525,6 +34571,10 @@ export interface components {
             fleet_publisher_character_ids?: number[] | null;
             /** Fleets Enabled */
             fleets_enabled?: boolean | null;
+            /** Freight Contract Alerts */
+            freight_contract_alerts?: boolean | null;
+            /** Freight Daily Summary */
+            freight_daily_summary?: boolean | null;
             post_policy?: components["schemas"]["PublishingPolicy"] | null;
             /** Post Publisher Character Ids */
             post_publisher_character_ids?: number[] | null;
@@ -33561,6 +34611,21 @@ export interface components {
              * @default true
              */
             fleets_enabled?: boolean;
+            /**
+             * Freight Contract Alerts
+             * @default false
+             */
+            freight_contract_alerts?: boolean;
+            /**
+             * Freight Daily Summary
+             * @default false
+             */
+            freight_daily_summary?: boolean;
+            /**
+             * Freight Notifications Available
+             * @default false
+             */
+            freight_notifications_available?: boolean;
             /** Group Id */
             group_id: number;
             post_policy: components["schemas"]["PublishingPolicy"];
@@ -35633,7 +36698,9 @@ export interface operations {
     };
     applications_router_accept_corporation_application: {
         parameters: {
-            query?: never;
+            query?: {
+                confirm_flags?: boolean;
+            };
             header?: never;
             path: {
                 corporation_id: number;
@@ -35668,6 +36735,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FlaggedApplicantResponse"];
                 };
             };
         };
@@ -37971,6 +39047,203 @@ export interface operations {
             };
         };
     };
+    campaigns_endpoints_get_content_get_content: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignContentOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    campaigns_endpoints_post_content_attach_content: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CampaignContentRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignContentOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    campaigns_endpoints_put_content_pin_pin_content: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CampaignPinRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignContentOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    campaigns_endpoints_delete_content_detach_content: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                post_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignContentOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     campaigns_endpoints_get_coordination_get_coordination: {
         parameters: {
             query?: {
@@ -38964,6 +40237,44 @@ export interface operations {
             };
         };
     };
+    campaigns_endpoints_get_people_get_people: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignPeopleOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     campaigns_endpoints_projects_get_campaign_projects: {
         parameters: {
             query?: never;
@@ -39380,6 +40691,55 @@ export interface operations {
             };
         };
     };
+    campaigns_endpoints_post_role_member_invite_invite_role_member: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                kind: string;
+                member_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignRolesOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     campaigns_endpoints_public_get_roster: {
         parameters: {
             query?: never;
@@ -39575,6 +40935,48 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
+            };
+        };
+    };
+    campaigns_endpoints_post_structure_owner_check_check_structure_owner: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StructureOwnerCheckRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StructureOwnerCheckOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -42013,6 +43415,128 @@ export interface operations {
             };
         };
     };
+    eveonline_endpoints_corporations_get_corporation_affiliations_get_corporation_affiliations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                corporation_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorporationAffiliations"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    eveonline_endpoints_corporations_put_corporation_affiliation_put_corporation_affiliation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                corporation_id: number;
+                affiliation_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorporationAffiliations"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    eveonline_endpoints_corporations_delete_corporation_affiliation_delete_corporation_affiliation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                corporation_id: number;
+                affiliation_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorporationAffiliations"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     eveonline_endpoints_corporations_get_corporation_applications_open_get_open_corporation_applications: {
         parameters: {
             query?: never;
@@ -42603,6 +44127,99 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CorporationDiscordSettings"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    eveonline_endpoints_corporations_get_corporation_graduation_get_corporation_graduation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                corporation_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcademyGraduationPipeline"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    eveonline_endpoints_corporations_post_corporation_graduation_review_post_corporation_graduation_review: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                corporation_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcademyGraduationReviewRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcademyGraduationReviewOut"];
                 };
             };
             /** @description Bad Request */
@@ -43231,6 +44848,400 @@ export interface operations {
             };
         };
     };
+    exits_endpoints_get_application_history_get_application_history: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HistoryEntryResponse"][];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    exits_endpoints_get_departures_get_departures: {
+        parameters: {
+            query?: {
+                state?: string;
+            };
+            header?: never;
+            path: {
+                corporation_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DepartureGroupResponse"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    exits_endpoints_post_departure_answers_post_departure_answers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                corporation_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DepartureAnswerRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DepartureGroupResponse"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    exits_endpoints_get_flagged_joins_get_flagged_joins: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                corporation_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FlaggedJoinResponse"][];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    exits_endpoints_get_member_history_get_member_history: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                corporation_id: number;
+                character_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HistoryEntryResponse"][];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    exits_endpoints_post_flagged_join_keep_post_flagged_join_keep: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                join_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FlaggedJoinKeepRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FlaggedJoinResultResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    exits_endpoints_post_flagged_join_remove_post_flagged_join_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                join_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FlaggedJoinResultResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    exits_endpoints_post_flag_clear_post_flag_clear: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flag_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FlagClearResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     feed_router_list_feed: {
         parameters: {
             query?: {
@@ -43455,6 +45466,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    fleets_endpoints_reference_get_fleet_campaign_hosts_get_fleet_campaign_hosts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FleetCampaignHostResponse"][];
                 };
             };
         };
@@ -58036,6 +60067,99 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ActiveSurveySchema"];
+                };
+            };
+        };
+    };
+    surveys_endpoints_get_exit_survey_get_exit_survey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExitSurveyFormResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Gone */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    surveys_endpoints_post_exit_survey_post_exit_survey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExitSurveySubmitRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExitSurveySubmitResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Gone */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };

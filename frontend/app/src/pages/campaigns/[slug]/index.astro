@@ -1,7 +1,6 @@
 ---
 import { i18n } from '@helpers/i18n'
 const { t, lang, translatePath } = i18n(Astro.url)
-import { eve_day_short } from '@helpers/date'
 
 import { HTTP_403_Forbidden, HTTP_404_Not_Found, login_redirect } from '@helpers/http_responses'
 
@@ -40,19 +39,19 @@ import PageActions from '@components/page/PageActions.astro'
 import FlexInline from '@components/compositions/FlexInline.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
 import Button from '@components/blocks/Button.astro'
-import CampaignCountdown from '@components/blocks/CampaignCountdown.astro'
-import Markdown from '@components/blocks/Markdown.astro'
+import TextGroup from '@components/blocks/TextGroup.astro'
+import TimeAlternator from '@components/blocks/TimeAlternator.astro'
+import LocalTimeGroup from '@components/blocks/LocalTimeGroup.astro'
+import Countdown from '@components/blocks/Countdown.astro'
+import ContentViewer from '@components/blocks/ContentViewer.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import CampaignDetailBody from '@components/blocks/CampaignDetail.astro'
 import CampaignEnlistBar from '@components/blocks/CampaignEnlistBar.astro'
-import DeploymentStrip from '@components/blocks/DeploymentStrip.astro'
 import Tag from '@components/blocks/Tag.astro'
-import CampaignSides from '@components/blocks/CampaignSides.astro'
 import CampaignComingSoon from '@components/blocks/CampaignComingSoon.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
 
 const { auth_token, user } = get_request_user(Astro)
-
-if (!user) return login_redirect(Astro)
 
 const gates = await get_gates(Astro)
 
@@ -68,7 +67,7 @@ const token_error_message = token_error === 'wrong_character' || token_error ===
 // The You tab sends a character through the ESI sign-in and comes back here
 // with its id; including it now finishes the "Add to campaign" click.
 const include_id = parseInt(Astro.url.searchParams.get('include') ?? '')
-if (Number.isFinite(include_id) && include_id > 0) {
+if (user && Number.isFinite(include_id) && include_id > 0) {
     try {
         await include_campaign_character(slug, auth_token as string, include_id)
     } catch (error) {
@@ -82,28 +81,31 @@ let campaign:CampaignDetail | null = null
 let fetch_campaign_error:Error | false = false
 
 try {
-    campaign = await get_campaign(slug, auth_token as string)
+    campaign = await get_campaign(slug, auth_token || false)
 } catch (error) {
     if (error?.cause === 404)
         return HTTP_404_Not_Found()
+    // An undisclosed campaign: signing in may be all it takes.
+    if (error?.cause === 403)
+        return user ? HTTP_403_Forbidden() : login_redirect(Astro)
 
     fetch_campaign_error = error
 }
 
-// Coordinators from outside the alliance have no campaigns gate; the API
-// says who they are for this campaign.
+// Anyone may open a campaign: without the campaigns gate the API answers
+// with its name and dates only (redacted, not undisclosed). Coordinators and
+// allies from outside the alliance have no gate; the API says who they are.
 const viewer_role = campaign?.viewer_role ?? 'member'
-if (!can_view_campaigns && viewer_role !== 'coordinator')
-    return HTTP_403_Forbidden()
 
 /** Per-object rights come from the API: managers of this campaign. */
 const can_manage_campaign = viewer_role === 'manager'
 const is_coordinator = viewer_role === 'coordinator'
 const is_redacted = campaign?.redacted ?? false
+/** The public page: a disclosed campaign seen from outside the alliance and the campaign. */
+const is_public_view = is_redacted && !(campaign?.undisclosed ?? false)
 const before_start = campaign !== null && new Date(campaign.start_at).getTime() > Date.now()
-const weeks = campaign
-    ? Math.max(1, Math.round((new Date(campaign.end_at).getTime() - new Date(campaign.start_at).getTime()) / (7 * 86_400_000)))
-    : 0
+/** Before the start the header counts to the start, then to the end. */
+const header_time = campaign ? (before_start ? campaign.start_at : campaign.end_at) : ''
 
 let week:CampaignWeek | null = null
 let fleets:CampaignFleet[] = []
@@ -137,8 +139,8 @@ if (campaign && !is_redacted) {
     corporation_board = results[7].status === 'fulfilled' ? results[7].value : []
 }
 
-/** Enlisting only makes sense while the campaign can still be joined; coordinators are not in the alliance. */
-const show_enlist_bar = campaign !== null && !is_coordinator && (campaign.status === 'active' || campaign.status === 'paused' || campaign.status === 'scheduled')
+/** Enlisting only makes sense while the campaign can still be joined; coordinators and allies are not in the alliance and cannot enlist. Strategic campaigns have no enlistment. */
+const show_enlist_bar = campaign !== null && campaign.kind !== 'strategic' && can_view_campaigns && !is_coordinator && !campaign.viewer_ally && (campaign.status === 'active' || campaign.status === 'paused' || campaign.status === 'scheduled')
 
 const CAMPAIGN_DETAIL_PARTIAL_URL = translatePath(`/partials/campaign_detail_component?slug=${slug}`)
 
@@ -152,6 +154,7 @@ const breadcrumbs = [
 
 <Viewport
     title={page_title}
+    deployment_banner={false}
     meta_description={campaign ? campaign.tagline : t('campaigns.meta_description')}
     components={{
         alert_dialog: true,
@@ -182,25 +185,23 @@ const breadcrumbs = [
                 {campaign?.tagline && (
                     <p class="[ campaign-header-tagline ]">{campaign.tagline}</p>
                 )}
-                {campaign?.description_md && (
-                    <Markdown markdown={campaign.description_md} inline={true} inline_element='p' class="[ campaign-header-description ]" />
-                )}
             </Flexblock>
             <PageActions class="[ !items-end ]">
                 {campaign && (
-                    <Flexblock gap='var(--space-3xs)' class="[ campaign-header-countdown ]">
-                        <small class="[ campaign-header-countdown-label ]">{before_start ? t('campaigns.starts_in') : t('campaigns.ends_in')}</small>
-                        <CampaignCountdown
-                            id={1}
-                            date={new Date(before_start ? campaign.start_at : campaign.end_at)}
-                            expired_text={t('campaigns.ended')}
-                        />
-                        {before_start && !is_redacted &&
-                            <small class="[ campaign-header-runs ]">
-                                {t('campaigns.runs_until').replace('{weeks}', String(weeks)).replace('{date}', eve_day_short(lang, campaign.end_at))}
-                            </small>
-                        }
-                    </Flexblock>
+                    // The same time block as a fleet: EVE time, then local time and the countdown taking turns.
+                    <FlexInline gap='var(--space-m)' class="[ campaign-header-time items-start ]">
+                        <TextGroup title={before_start ? t('campaigns.starts') : t('campaigns.ends')} class="[ sentence-cap ]">
+                            {new Date(header_time).toLocaleDateString(lang, JSON.parse(import.meta.env.DATETIME_FORMAT))}
+                        </TextGroup>
+                        <TimeAlternator>
+                            <div slot="time">
+                                <LocalTimeGroup eve_time={new Date(header_time)} />
+                            </div>
+                            <div slot="countdown" class="[ -ml-2.5 ]">
+                                <Countdown date={header_time} id={campaign.id} tag='countdown-campaign' expired_text={t('campaigns.ended')} />
+                            </div>
+                        </TimeAlternator>
+                    </FlexInline>
                 )}
                 {can_manage_campaign && campaign?.kind === 'faction_warfare' && (
                     <Button
@@ -214,13 +215,10 @@ const breadcrumbs = [
             </PageActions>
         </FlexInline>
 
-        {campaign && !is_redacted && (campaign.parties?.length ?? 0) > 0 &&
-            <CampaignSides parties={campaign.parties} all_href={can_manage_campaign ? '?section=sides#settings' : null} class="[ campaign-header-sides ]" />
-        }
-
-        <DeploymentStrip />
-
-        {campaign && is_redacted ?
+        {campaign && is_public_view ?
+            <EmptyState title={t('campaigns.public_title')} hint={t('campaigns.public_hint')} />
+            :
+        campaign && is_redacted ?
             <CampaignComingSoon />
             :
         fetch_campaign_error || !campaign ?
@@ -249,7 +247,9 @@ const breadcrumbs = [
         }
     </PageWide>
 
-    {show_enlist_bar && campaign &&
+    <ContentViewer />
+
+    {show_enlist_bar && campaign && user &&
         <CampaignEnlistBar campaign={campaign} leaderboard={leaderboard} user_id={user.user_id} />
     }
 
@@ -270,60 +270,9 @@ const breadcrumbs = [
         max-width: 60ch;
     }
 
-    .campaign-header-runs {
-        color: var(--faded);
-    }
-
-    :global(.campaign-header-sides) {
-        padding-block-start: var(--space-s);
-        border-block-start: 1px solid var(--border-color);
-    }
-
-    .campaign-header-title :global(.campaign-header-description) {
-        color: var(--foreground);
-        max-width: 60ch;
-    }
-
-    .campaign-header-countdown {
-        text-align: right;
-    }
-
-    .campaign-header-countdown-label {
-        text-transform: uppercase;
-        letter-spacing: 0.05em;
-        color: var(--foreground);
-    }
-
-    @media screen and (max-width: 767px) {
-        .campaign-header-countdown {
-            text-align: left;
-        }
-    }
-
-    /* Phones: the countdown sits in the bottom action bar, so keep it to one or
-       two short lines ("Ends in 14 days · Oct 31") instead of a 3-line block. */
+    /* Phones: the time block sits in the bottom action bar; keep the countdown on one line. */
     @media (max-width: 48rem) {
-        .campaign-header-countdown :global(.campaign-countdown) {
-            display: contents;
-        }
-
-        .campaign-header-countdown {
-            flex-direction: row;
-            flex-wrap: wrap;
-            align-items: baseline;
-            column-gap: var(--space-2xs);
-            row-gap: 0;
-            /* Take the row's free space so the admin cog stays beside it, not on a second row. */
-            flex: 999 1 0;
-            min-width: 0;
-        }
-
-        .campaign-header-countdown :global(.campaign-countdown-text) {
-            font-size: var(--step-0);
-            white-space: normal;
-        }
-
-        .campaign-header-countdown :global(.countdown) {
+        .campaign-header-time :global(.countdown) {
             font-size: var(--step-0);
             letter-spacing: 0.1em;
             text-indent: 0;

@@ -133,9 +133,9 @@ class EveMoonYieldTestCase(TestCase):
         alone_s = calc_metanox_yield([sylvite])
 
         for product in ("Pyerite", "Mexallon"):
-            self.assertEqual(
-                both[product], alone_b[product] + alone_s[product]
-            )
+            self.assertNotIn(product, both)
+            self.assertNotIn(product, alone_b)
+            self.assertNotIn(product, alone_s)
         # Products only one ore makes are unchanged.
         self.assertEqual(both["Hydrocarbons"], alone_b["Hydrocarbons"])
         self.assertEqual(
@@ -164,7 +164,8 @@ class EveMoonYieldTestCase(TestCase):
 
         updated_moon = EveMoon.objects.get(id=moon.id)
 
-        self.assertGreater(updated_moon.monthly_revenue, 500000000)
+        # Bitumens → Hydrocarbons only: 0.5413627028 × 12 × 65 × 100 × 24 × 30.
+        self.assertEqual(updated_moon.monthly_revenue, 30_402_929)
 
 
 class MoonProductPricesTestCase(TestCase):
@@ -274,8 +275,8 @@ class MoonProductPricesTestCase(TestCase):
         )
         update_moon_revenues()
         moon.refresh_from_db()
-        # 0.5 × 12 portions/h × (65×400 + 6000×17 + 400×60) × 24 × 30
-        self.assertEqual(moon.monthly_revenue, 656_640_000)
+        # 0.5 × 12 portions/h × 65 × 400 ISK × 24 × 30 — moon materials only
+        self.assertEqual(moon.monthly_revenue, 112_320_000)
 
     def test_yield_table_matches_compressed_ore_fallback(self):
         """The two hand-typed moon yield tables must not drift apart."""

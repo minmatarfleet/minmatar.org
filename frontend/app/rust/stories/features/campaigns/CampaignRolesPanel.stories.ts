@@ -20,7 +20,7 @@ export default {
             description: {
                 component: [
                     'The Roles tab of `/campaigns/<slug>/`: the campaign roles (Coordinator, FC, Diplomat, Recon, and IT, the tech person from an allied alliance who connects their Discord server) held on the coordination Discord, with a member count each. A row opens to its holders: portrait, corporation, alliance and Discord name, tagged "Not signed in" (Discord only) or "Gets the role once they link Discord" (added on the site).',
-                    'Managers and Coordinators add someone with a character Combobox and remove them; managers also pick the Discord role behind each campaign role. FCs, Diplomats and Recon read it only. Every action posts to `part_url` (`campaign_roles_component`) and swaps the panel.',
+                    'Managers and Coordinators add someone with a character Combobox and remove them. A holder someone on the site owns gets "Invite to Discord" (a DM with a link to join the coordination server) when they are not on it, else "Re-invite" (the role DM again); managers also pick the Discord role behind each campaign role. FCs, Diplomats and Recon read it only. Every action posts to `part_url` (`campaign_roles_component`) and swaps the panel.',
                 ].join('\n\n'),
             },
         },
@@ -45,6 +45,7 @@ export const ReadOnly = {
         await expect(canvas.getByText('Gets the role once they link Discord')).toBeVisible()
         await expect(canvas.queryByRole('button', { name: 'Sync now' })).toBeNull()
         await expect(canvas.queryByRole('button', { name: /^Remove / })).toBeNull()
+        await expect(canvas.queryByRole('button', { name: /^(DM|Send) / })).toBeNull()
         await expect(canvas.queryByRole('combobox')).toBeNull()
     },
 }
@@ -55,6 +56,10 @@ export const Coordinator = {
         const canvas = within(canvasElement)
         await expect(canvas.getByRole('button', { name: 'Sync now' })).toBeVisible()
         await expect(canvas.getByRole('button', { name: 'Remove Henri Gray' })).toBeVisible()
+        // Off the coordination server: a join link. On it: the DM again. Nobody on the site to message: neither.
+        await expect(canvas.getByRole('button', { name: 'DM Arvid Holm a link to join the coordination Discord' })).toHaveTextContent('Invite to Discord')
+        await expect(canvas.getByRole('button', { name: 'Send Henri Gray their role DM again' })).toHaveTextContent('Re-invite')
+        await expect(canvas.queryByRole('button', { name: /allied-fc (a link|their role)/ })).toBeNull()
         const fc = row(canvasElement, 'fc')
         // Each role's picker has its own id, so its label names it.
         await expect(fc.getByRole('combobox', { name: 'Add a FC by character name' })).toHaveAttribute('id', 'campaign-role-add-fc-input')

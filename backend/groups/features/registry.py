@@ -242,6 +242,16 @@ FEATURE_DEFINITIONS: dict[str, FeatureDefinition] = {
         ),
         default_tribe_group_codes=_tribe_codes("pulse.thinkspeak"),
     ),
+    "campaigns.content": FeatureDefinition(
+        code="campaigns.content",
+        label="Curate campaign news",
+        scope=FeatureScope.TRIBE_MEMBERSHIP,
+        description=(
+            "Attach posts to a campaign, take them off and pin one to the "
+            "top of its Overview."
+        ),
+        default_tribe_group_codes=_tribe_codes("pulse.thinkspeak"),
+    ),
     "industry.order.submit": FeatureDefinition(
         code="industry.order.submit",
         label="Submit industry orders",
@@ -401,6 +411,17 @@ FEATURE_DEFINITIONS: dict[str, FeatureDefinition] = {
         ),
         default_auth_group_names=_aff("People Team"),
         legacy_permission="tribes.change_tribe",
+    ),
+    "corporations.affiliation.manage": FeatureDefinition(
+        code="corporations.affiliation.manage",
+        label="Set corporation affiliations",
+        scope=FeatureScope.AUTH_GROUP,
+        description=(
+            "Put a corporation on an affiliation type (Alliance, Associate, "
+            "Militia...) or take it off, with a history entry."
+        ),
+        default_auth_group_names=_aff("People Team"),
+        legacy_permission="groups.change_affiliationtype",
     ),
     "fittings.doctrine.approve": FeatureDefinition(
         code="fittings.doctrine.approve",

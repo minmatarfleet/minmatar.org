@@ -372,6 +372,22 @@ class StructureApiTests(UniverseFixture):
         self.assertEqual(row.corporation, self.corp)
         self.assertIsNone(row.esi_structure_id)
 
+    def test_cyno_beacon_and_jammer_are_reportable(self, _):
+        for type_id, name in (
+            (35840, "Upwell Cyno Beacon - Pharolux Cyno Beacon"),
+            (37534, "Tenebrex Cyno Jammer"),
+        ):
+            response = self.send(
+                self.pilots["member"],
+                "post",
+                "/api/universe/structures/report",
+                {"system_name": "TU-O0T", "type_id": type_id, "name": name},
+            )
+            self.assertEqual(response.status_code, 200, response.content)
+            self.assertTrue(
+                EveStructure.objects.filter(type_id=type_id).exists()
+            )
+
     def test_jump_gate_in_an_unloaded_system_is_found_through_esi(self, _):
         """Most of null-sec is not in the local universe table until
         something loads it; a jump gate there must still be reportable."""

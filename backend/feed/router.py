@@ -11,6 +11,7 @@ from feed.constants import (
     FEED_DEFAULT_PAGE_LIMIT,
     FEED_MAX_HISTORY_DAYS,
 )
+from feed.helpers.theaters import deployment_only_system_ids
 from feed.helpers.warzone_briefing import (
     WarzoneSystemRow,
     build_warzone_briefing,
@@ -128,6 +129,14 @@ def list_feed(
         .exclude(kind="militia_joins")
         .filter(Q(expires_at__isnull=True) | Q(expires_at__gte=now))
     )
+    # The feed is the Home theater: systems watched only for a campaign
+    # deployment stay out of it.
+    deployment_only = deployment_only_system_ids()
+    if deployment_only:
+        qs = qs.exclude(
+            Q(payload__has_key="system_id")
+            & Q(payload__system_id__in=deployment_only)
+        )
     hidden_fleet_ids = members_only_fleet_ids(since=window_start)
     if hidden_fleet_ids:
         qs = qs.exclude(

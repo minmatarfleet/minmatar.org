@@ -49,6 +49,7 @@ Unless noted, features deny community statuses `on_leave` and `alumni` on the sc
 | `posts.edit` | `affiliation` | `posts.change_evepost` | Alliance (author check in endpoint) |
 | `posts.delete` | `affiliation` | `posts.delete_evepost` | Alliance (author check in endpoint) |
 | `creators.connect` | `tribe_membership` | — | Thinkspeak (`pulse.thinkspeak`) |
+| `campaigns.content` | `tribe_membership` | — | Thinkspeak (`pulse.thinkspeak`) |
 | `posts.tags.manage` | `tribe_membership` | `posts.change_evetag` | Thinkspeak (`pulse.thinkspeak`) |
 | `reddit.approvals.manage` | `tribe_membership` | `reddit.change_redditpostchangerequest` | Thinkspeak (`pulse.thinkspeak`) |
 | `fleets.npsi_sources.manage` | `tribe_membership` | `fleets.change_npsieventsource` | Fleet Commanders (`pulse.fleet-commanders`) |
@@ -66,7 +67,9 @@ Unless noted, features deny community statuses `on_leave` and `alumni` on the sc
 | `industry.loyalty.settings` | `tribe_membership` | `industry.change_industryloyaltypoint` | LP buyback tribe group (`supply.loyalty-points`): LP corps, pricing, accounts, contacts |
 | `market.manage` | `tribe_membership` | `eveonline.change_evelocation` | Market tribe group (`supply.market`): hubs and stocking expectations |
 | `buyback.manage` | `tribe_membership` | `buyback.change_evebuybacksettings` | Mining tribe group (`supply.mining`): buyback rates, location, accepted items |
-| `freight.manage` | `tribe_chief` | `freight.change_evefreightroute` | Freighters tribe group (`supply.freighters`): every timezone chief of the group and that tribe's chief manage routes and pricing |
+| `freight.manage` | `tribe_chief` | `freight.change_evefreightroute` | Freighters tribe group (`supply.freighters`). Every timezone chief of the group and that tribe's chief manage freight routes, pricing, and visibility. |
+
+In Freight Routes, managers can enable **Shadow contracts** for one direction. The calculator and contract listings show those routes and contracts to signed-in Alliance members and site superusers. A shadow toggle applies to every route and existing contract with the same origin and destination. Retire a shadow route to stop new quotes and keep its contract history private. The public homepage excludes shadow contracts from its freight count and volume.
 
 ## Campaigns
 
@@ -109,6 +112,7 @@ Unless noted, features deny community statuses `on_leave` and `alumni` on the sc
 | `alliance.health` | `staff` | `alliance.view_alliancehealth` | staff permission (no `on_leave` deny) |
 | `alliance.health.executor` | `auth_group` | — | People Team auth group (every corporation on the health board, change any member's community status) |
 | `tribes.structure.manage` | `auth_group` | `tribes.change_tribe` | People Team auth group (create, rename and archive tribes and groups, change any chief; see [tribes/tribe-structure.md](../tribes/tribe-structure.md)) |
+| `corporations.affiliation.manage` | `auth_group` | `groups.change_affiliationtype` | People Team auth group (put a corporation on an affiliation type or take it off, with history; see [authorization.md](authorization.md#setting-a-corporations-affiliation)) |
 | `surveys.manage` | `staff` | `surveys.change_surveycampaign` | staff permission (no `on_leave` deny); response content stays superuser-only |
 | `tasks.manage` | `staff` | `taskboard.change_taskrulesetting` | staff permission (no `on_leave` deny); automatic task settings and the weekly DM |
 

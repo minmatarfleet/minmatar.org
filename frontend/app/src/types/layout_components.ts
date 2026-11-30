@@ -279,6 +279,10 @@ export interface CorporationObject {
     timezones?:             string[] | null;
     requirements?:          string[] | null;
     open_application_corporation_name?: string;
+    /** The viewer fails a required recruitment rule (they can still apply anyway). */
+    requirements_blocked?: boolean;
+    /** The required rules the viewer doesn't meet, as shown on the Apply tab. */
+    requirements_unmet?: string[];
 }
 
 export interface CorporationBasic {
@@ -618,8 +622,14 @@ export interface FleetUI {
     host_group?:            TribeGroupRefUI | null;
     open_to_alliance?:      boolean;
     on_schedule?:           boolean;
+    /** Scheduled by an allied FC for its campaign (docs/campaigns/ally-fleets.md). */
+    ally_fleet?:       boolean;
     /** The viewer may copy this fleet to a new date (from the API). */
     can_copy?:              boolean;
+    /** The viewer may edit and cancel it (from the API: group and campaign managers too). */
+    can_manage?:            boolean;
+    /** False for an allied fleet its campaign doesn't cover for SRP. */
+    srp_covered?:           boolean;
     /** A private fleet (docs/fleets/private-fleets.md). */
     invite_only?:           boolean;
     declassified_at?:       string | null;
@@ -748,6 +758,18 @@ export interface PlanetMoonsUI {
     type_id:    number;
     scanned:    number;
     moons?:     MoonUI[];
+}
+
+/** One item of a ContentFeature: a post, a report or any page the ContentViewer can show. */
+export interface ContentFeatureItem {
+    kicker:             string;
+    title:              string;
+    href:               string;
+    image:              string;
+    /** A smaller image for the up-next row; falls back to `image`. */
+    thumb?:             string;
+    /** Opens this post in the ContentViewer. */
+    post_id?:           number;
 }
 
 export interface PostListUI {

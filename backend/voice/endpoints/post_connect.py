@@ -14,7 +14,7 @@ from voice.publisher import publish_character
     summary="Mint a one-time Mumble link",
     description=(
         "Returns a mumble:// link carrying a one-time password that expires "
-        "in 2 minutes. The first connection binds the Mumble certificate."
+        "in 10 minutes. The first connection binds the Mumble certificate."
     ),
     auth=VoiceAuth(),
     response={

@@ -118,7 +118,8 @@ class UserCommunityStatusHistory(models.Model):
         verbose_name_plural = "User community status histories"
 
     def __str__(self):
-        return f"{self.user} {self.from_status or '?'} → {self.to_status} at {self.changed_at}"
+        from_status = self.from_status or "?"
+        return f"{self.user} {from_status} → {self.to_status} at {self.changed_at}"
 
 
 class UserAffiliation(models.Model):
@@ -209,3 +210,52 @@ class PilotFeature(models.Model):
 
     def __str__(self):
         return str(self.label or self.code)
+
+
+class CorporationAffiliationChange(models.Model):
+    """A corporation put on, or taken off, an affiliation type's list
+    from the site (#3004)."""
+
+    ACTION_ADDED = "added"
+    ACTION_REMOVED = "removed"
+    ACTION_CHOICES = [
+        (ACTION_ADDED, "Added"),
+        (ACTION_REMOVED, "Removed"),
+    ]
+
+    corporation = models.ForeignKey(
+        EveCorporation, on_delete=models.CASCADE, related_name="+"
+    )
+    affiliation = models.ForeignKey(
+        AffiliationType,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    # Kept so the entry still reads after the type is deleted.
+    affiliation_name = models.CharField(max_length=150)
+    action = models.CharField(max_length=16, choices=ACTION_CHOICES)
+    changed_by = models.ForeignKey(
+        "auth.User",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    changed_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-changed_at", "-id"]
+        indexes = [
+            models.Index(
+                fields=["corporation", "-changed_at"],
+                name="groups_corpaff_corp_at_idx",
+            )
+        ]
+
+    def __str__(self):
+        return (
+            f"{self.corporation} {self.action} {self.affiliation_name} "
+            f"at {self.changed_at}"
+        )

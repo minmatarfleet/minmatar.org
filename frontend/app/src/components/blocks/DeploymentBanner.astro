@@ -1,0 +1,177 @@
+---
+/**
+ * The alliance deployment bar: a compact toolbar that floats above the foot
+ * of every page, with the deployment staging (the full station name) and
+ * the campaign it serves, with View campaign. On phones it becomes a small
+ * card: the red band with Hide, the station, then the campaign row.
+ *
+ * A campaign's stations come only to alliance members and the campaign's
+ * own members (the API leaves `locations` empty for everyone else), so the
+ * public sees the campaign and its button. Deployments that serve no
+ * campaign show as stations alone. Renders nothing when there is nothing to
+ * show. Hide keeps it closed in this browser until the deployment changes.
+ *
+ * It floats above the page's action bar where that is pinned to the foot of
+ * the screen. The bar publishes its top edge as --bottom-bar-height, so a sticky SaveBar
+ * sits above it (as it does above the Enlist bar), and sizes a spacer at the
+ * end of the page so the last row scrolls clear of it. ClientRouter resets
+ * the <html> attributes on every navigation, which drops the published
+ * value, so the bar publishes it again after each swap.
+ *
+ * Its styles are global (styles/components/_deployment-banner.scss): the
+ * persisted bar outlives the stylesheet its partial injects.
+ */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { Stagings, StagingLocation } from '@dtypes/api.minmatar.org'
+import { get_type_render } from '@helpers/eve_image'
+
+interface Props {
+    stagings:   Stagings;
+    [propName: string]: any;
+}
+
+const { stagings, ...attributes } = Astro.props
+delete attributes.class
+
+type Segment = { location: StagingLocation | null, campaign: { slug: string, name: string } | null }
+
+const in_campaign = new Set(stagings.campaigns.flatMap((campaign) => campaign.locations.map((location) => location.location_id)))
+const segments: Segment[] = [
+    ...stagings.campaigns.map((campaign) => ({
+        location: campaign.locations[0] ?? null,
+        campaign: { slug: campaign.slug, name: campaign.name },
+    })),
+    ...stagings.deployments
+        .filter((location) => !in_campaign.has(location.location_id))
+        .map((location) => ({ location, campaign: null })),
+]
+
+/** Changes whenever a deployment or its campaign does, so Hide lasts until then. */
+const signature = segments
+    .map((segment) => `${segment.campaign?.slug ?? ''}:${segment.location?.location_id ?? ''}`)
+    .join('|')
+
+import Picture from '@components/blocks/Picture.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+---
+
+{segments.length > 0 &&
+    <div
+        {...attributes}
+        class:list={['[ deployment-banner ]', Astro.props.class]}
+        x-data={`{
+            open: false,
+            published: '',
+            place: null,
+            observer: null,
+            init() {
+                let hidden = null
+                try { hidden = localStorage.getItem('deployment_banner_hidden') } catch (e) {}
+                this.open = hidden !== ${JSON.stringify(signature)}
+                this.place = () => this.publish()
+                this.$nextTick(this.place)
+                this.observer = new ResizeObserver(this.place)
+                this.observer.observe(this.$refs.dock)
+                window.addEventListener('resize', this.place)
+                document.addEventListener('astro:after-swap', this.place)
+            },
+            publish() {
+                if (!this.open || !this.$refs.dock) return this.clear()
+                this.$refs.dock.style.setProperty('--dock-lift', this.lift() + 'px')
+                this.published = Math.ceil(window.innerHeight - this.$refs.dock.getBoundingClientRect().top) + 'px'
+                document.documentElement.style.setProperty('--bottom-bar-height', this.published)
+            },
+            /* The page's action bar is pinned to the foot of the screen up to 1279px, but publishes its height only on phones. */
+            lift() {
+                const bar = document.querySelector('.subheader-bar')
+                if (!bar) return 0
+                const style = getComputedStyle(bar)
+                return style.position === 'fixed' && style.display !== 'none' ? bar.offsetHeight : 0
+            },
+            clear() {
+                const root = document.documentElement.style
+                if (this.published && root.getPropertyValue('--bottom-bar-height') === this.published) root.removeProperty('--bottom-bar-height')
+                this.published = ''
+            },
+            hide() {
+                this.open = false
+                this.clear()
+                try { localStorage.setItem('deployment_banner_hidden', ${JSON.stringify(signature)}) } catch (e) {}
+            },
+            destroy() {
+                this.observer?.disconnect()
+                window.removeEventListener('resize', this.place)
+                document.removeEventListener('astro:after-swap', this.place)
+                this.clear()
+            },
+        }`}
+        x-show="open"
+        x-cloak
+    >
+        <div
+            class="[ deployment-banner__spacer ]"
+            aria-hidden="true"
+            x-bind:style="published && { blockSize: published }"
+        ></div>
+        <aside x-ref="dock" class="[ deployment-banner__dock ]" aria-label={t('deployment_banner.title')}>
+            <p class="[ deployment-banner__label ]">
+                <span class="[ deployment-banner__dot ]" aria-hidden="true"></span>
+                {t('deployment_banner.title')}
+            </p>
+            <ul class="[ deployment-banner__segments ]" role="list">
+                {segments.map((segment) =>
+                    <li class="[ deployment-banner__segment ]">
+                        {segment.location &&
+                            <a
+                                class="[ deployment-banner__location ]"
+                                href={translatePath(`/structures/${segment.location.location_id}/`)}
+                                title={segment.location.name}
+                            >
+                                {segment.location.type_id &&
+                                    <Picture
+                                        src={get_type_render(segment.location.type_id, 64)}
+                                        alt=""
+                                        size={64}
+                                        class="[ deployment-banner__render ]"
+                                    />
+                                }
+                                <span class="[ deployment-banner__text ]">
+                                    <small>{t('deployment_banner.deployed')}</small>
+                                    <b>{segment.location.name}</b>
+                                </span>
+                                <svg class="[ deployment-banner__chevron ]" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+                            </a>
+                        }
+                        {segment.campaign &&
+                            <a
+                                class="[ deployment-banner__campaign ]"
+                                href={translatePath(`/campaigns/${segment.campaign.slug}/`)}
+                            >
+                                <span class="[ deployment-banner__text ]">
+                                    <small>{t('deployment_banner.campaign')}</small>
+                                    <b>{segment.campaign.name}</b>
+                                </span>
+                                {/* One link per campaign: on desktop its call to action looks like a small button, on phones a text link. */}
+                                <span class="[ deployment-banner__cta ]">
+                                    {t('deployment_banner.view_campaign')}
+                                    <svg class="[ deployment-banner__chevron ]" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+                                </span>
+                            </a>
+                        }
+                    </li>
+                )}
+            </ul>
+            <StylessButton
+                type="button"
+                class="[ deployment-banner__hide ]"
+                aria-label={t('deployment_banner.hide')}
+                data-tippy-content={t('deployment_banner.hide')}
+                x-on:click="hide()"
+            >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+            </StylessButton>
+        </aside>
+    </div>
+}

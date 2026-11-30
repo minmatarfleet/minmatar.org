@@ -5,6 +5,10 @@ invite. Everyone else sees an Upcoming Campaign with its start time and an
 Enlist button: no name, no slug, no sides, no end date. The redaction is
 done here, in the API, so nothing the page leaves out is still in the JSON.
 
+Pilots of an alliance or corporation on a campaign's Ally side read a
+disclosed campaign as alliance members do. While it is undisclosed they are
+treated like anyone else: only managers and coordinators see it.
+
 A campaign is reached by its slug or by its ``public_key``. While it is
 undisclosed, the slug only resolves for people who may see it, since the
 slug is made from the name.
@@ -50,6 +54,52 @@ def coordinated_ids(user) -> set[int]:
     # Holders of a campaign role (Coordinator, FC, Diplomat, Recon) see it
     # like an invited coordinator does.
     return by_invite | roles.campaign_ids(user)
+
+
+def allied_ids(user) -> set[int]:
+    """Disclosed campaigns whose Ally side lists one of the user's
+    characters, their corporation or their alliance.
+
+    Faction parties do not count: an allied militia would open the campaign
+    to everyone in it.
+    """
+    user = _user(user)
+    if user is None:
+        return set()
+    from eveonline.models import EveCharacter  # pylint: disable=C0415
+    from campaigns.models import (  # pylint: disable=C0415
+        CampaignParty,
+        PartySide,
+    )
+
+    characters = list(
+        EveCharacter.objects.filter(user=user).values_list(
+            "character_id", "corporation_id", "alliance_id"
+        )
+    )
+    if not characters:
+        return set()
+    character_ids = {row[0] for row in characters}
+    corporation_ids = {row[1] for row in characters if row[1]}
+    alliance_ids = {row[2] for row in characters if row[2]}
+    return set(
+        CampaignParty.objects.filter(
+            side=PartySide.ALLY, campaign__undisclosed=False
+        )
+        .filter(
+            Q(character_id__in=character_ids)
+            | Q(corporation_id__in=corporation_ids)
+            | Q(alliance_id__in=alliance_ids)
+        )
+        .values_list("campaign_id", flat=True)
+    )
+
+
+def is_ally(user, campaign: Campaign) -> bool:
+    """Reads this campaign as an alliance member does, as an ally."""
+    if campaign.undisclosed:
+        return False
+    return campaign.id in allied_ids(user)
 
 
 def is_manager(user, campaign: Campaign) -> bool:

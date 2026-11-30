@@ -17,13 +17,13 @@ const ALL_TODAY: CampaignFeatures = {
 describe('campaign tabs', () => {
     it('keeps the tabs an existing faction warfare campaign shows today', () => {
         expect(campaign_tabs({ kind: 'faction_warfare', features: ALL_TODAY, has_systems: true, can_manage: false }))
-            .toEqual(['systems', 'fleets', 'activity', 'pilots', 'projects', 'you'])
+            .toEqual(['overview', 'systems', 'fleets', 'people', 'activity', 'pilots', 'projects', 'you'])
     })
 
     it('keeps the tabs an existing strategic campaign shows today', () => {
         const features = { ...ALL_TODAY, structures: true }
         expect(campaign_tabs({ kind: 'strategic', features, has_systems: false, can_manage: true }))
-            .toEqual(['structures', 'fleets', 'activity', 'pilots', 'projects', 'you', 'roles', 'settings'])
+            .toEqual(['overview', 'structures', 'fleets', 'people', 'activity', 'pilots', 'projects', 'settings'])
     })
 
     it('gives the strategic preset its structure campaign tabs', () => {
@@ -38,7 +38,7 @@ describe('campaign tabs', () => {
             projects: false,
         }
         expect(campaign_tabs({ kind: 'strategic', features, has_systems: true, can_manage: true }))
-            .toEqual(['structures', 'timers', 'fleets', 'destruction', 'you', 'roles', 'settings'])
+            .toEqual(['overview', 'structures', 'timers', 'fleets', 'people', 'destruction', 'settings'])
         expect(features_on(features)).toBe(4)
     })
 
@@ -46,6 +46,14 @@ describe('campaign tabs', () => {
         const features = { ...ALL_TODAY, destruction: true }
         expect(campaign_tabs({ kind: 'faction_warfare', features, has_systems: true, can_manage: false }))
             .toContain('activity')
+    })
+
+    it('gives role holders a Roles tab and managers Roles inside Settings', () => {
+        const features = { ...ALL_TODAY }
+        expect(campaign_tabs({ kind: 'strategic', features, has_systems: false, can_manage: false, has_roles: true }))
+            .toContain('roles')
+        expect(campaign_tabs({ kind: 'strategic', features, has_systems: false, can_manage: true, has_roles: true }))
+            .not.toContain('roles')
     })
 })
 
@@ -80,5 +88,21 @@ describe('campaign roles tab', () => {
 
     it('hides Roles from plain members', () => {
         expect(campaign_tabs({ kind: 'strategic', features: features as never, has_systems: false, can_manage: false })).not.toContain('roles')
+    })
+})
+
+describe('campaign ally view', () => {
+    const features = { structures: true, timers: false, fleets: false, theater: false, destruction: false, pilots: false, projects: false }
+
+    it('has no You tab for a pilot who reads the campaign only as an ally', () => {
+        expect(campaign_tabs({ kind: 'faction_warfare', features: features as never, has_systems: false, can_manage: false, is_ally: true }))
+            .not.toContain('you')
+        expect(campaign_tabs({ kind: 'faction_warfare', features: features as never, has_systems: false, can_manage: false }))
+            .toContain('you')
+    })
+
+    it('has no You tab on a strategic campaign, which has no enlistment', () => {
+        expect(campaign_tabs({ kind: 'strategic', features: features as never, has_systems: false, can_manage: false }))
+            .not.toContain('you')
     })
 })

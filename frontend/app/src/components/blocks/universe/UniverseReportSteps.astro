@@ -11,7 +11,7 @@
 import { i18n, t_key } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
-import type { UniverseMoonChoice, UniverseStructure } from '@dtypes/api.minmatar.org'
+import type { CampaignStructureOwnerCheck, UniverseMoonChoice, UniverseStructure } from '@dtypes/api.minmatar.org'
 import { get_item_icon } from '@helpers/eve_image'
 import { moon_choice_label } from '@helpers/universe_moon_label'
 
@@ -52,9 +52,18 @@ interface Props {
     error?:         string | null;
     /** The Selected Item text as pasted, kept when it could not be read. */
     selected_item?: string;
+    /** Whose structure it is, seen from the campaign, on the last step of a campaign report. */
+    owner_check?:   CampaignStructureOwnerCheck | null;
+    /** The sent report was added to the campaign too. */
+    sent_to_campaign?: boolean;
 }
 
-const { step, candidates = [], picked = null, moon_choices = null, error = null } = Astro.props
+const { step, candidates = [], picked = null, moon_choices = null, error = null, owner_check = null, sent_to_campaign = false } = Astro.props
+const owner_warning = owner_check?.needs_confirm
+    ? t(owner_check.side === 'friendly' ? 'universe.report.owner_friendly' : 'universe.report.owner_neutral')
+        .replace('~OWNER', owner_check.owner_name)
+        .replace('~CAMPAIGN', owner_check.campaign_name)
+    : null
 const state: UniverseReportState = {
     system_name: '', type_id: null, name: '', structure_id: null, campaign_slug: '',
     corporation_name: '', fitting: '', reinforce_hour: null, moon_id: null,
@@ -70,7 +79,8 @@ const REPORTABLE_TYPES: [number, string][] = [
     [35832, 'Astrahus'], [35833, 'Fortizar'], [35834, 'Keepstar'],
     [35825, 'Raitaru'], [35826, 'Azbel'], [35827, 'Sotiyo'],
     [35835, 'Athanor'], [35836, 'Tatara'],
-    [35841, 'Ansiblex Jump Gate'], [81826, 'Metenox Moon Drill'],
+    [35841, 'Ansiblex Jump Gate'], [35840, 'Pharolux Cyno Beacon'],
+    [37534, 'Tenebrex Cyno Jammer'], [81826, 'Metenox Moon Drill'],
 ]
 const type_name = REPORTABLE_TYPES.find(([id]) => id === state.type_id)?.[1] ?? ''
 
@@ -132,6 +142,7 @@ import ManageField from '@components/blocks/manage/ManageField.astro'
 import StructureSteps from '@components/blocks/structures/StructureSteps.astro'
 import StructureHowTo from '@components/blocks/structures/StructureHowTo.astro'
 import OptionCard from '@components/blocks/OptionCard.astro'
+import Flexblock from '@components/compositions/Flexblock.astro'
 ---
 
 <StructureSteps title={t('universe.report.title')} steps_label={t('universe.report.steps')} steps={steps} current={current}>
@@ -266,10 +277,22 @@ import OptionCard from '@components/blocks/OptionCard.astro'
                     ))}
                 </Select>
             </ManageField>
-            <div class="[ manage-actions ]">
-                <Button type="button" size="sm" color="fleet-red" {...move('send')} hx-disabled-elt="this">{t('universe.report.send')}</Button>
-                <Button type="button" size="sm" color="transparent" {...move('fitting')}>{t('universe.report.back')}</Button>
-            </div>
+            {owner_warning ?
+                <Flexblock gap="var(--space-3xs)" class="[ universe-report__owner-warning ]" role="alert">
+                    <b>{owner_warning}</b>
+                    <small>{t('universe.report.owner_consequence')}</small>
+                </Flexblock>
+                <div class="[ manage-actions ]">
+                    <Button type="button" size="sm" color="fleet-red" {...move('send', { campaign: 'skip' })} hx-disabled-elt="this">{t('universe.report.send_without_campaign')}</Button>
+                    <Button type="button" size="sm" color="transparent" {...move('send', { campaign: 'confirm' })} hx-disabled-elt="this">{t('universe.report.add_anyway')}</Button>
+                    <Button type="button" size="sm" color="transparent" {...move('fitting')}>{t('universe.report.back')}</Button>
+                </div>
+            :
+                <div class="[ manage-actions ]">
+                    <Button type="button" size="sm" color="fleet-red" {...move('send')} hx-disabled-elt="this">{t('universe.report.send')}</Button>
+                    <Button type="button" size="sm" color="transparent" {...move('fitting')}>{t('universe.report.back')}</Button>
+                </div>
+            }
         </div>
     }
 
@@ -278,7 +301,7 @@ import OptionCard from '@components/blocks/OptionCard.astro'
             {state.campaign_slug && <input type="hidden" name="campaign_slug" value={state.campaign_slug} />}
             <div class="[ structure-add__sent ]">
                 <h3>{t('universe.report.sent_title')}</h3>
-                <p>{state.campaign_slug ? t('universe.report.sent_body_campaign') : t('universe.report.sent_body')}</p>
+                <p>{sent_to_campaign ? t('universe.report.sent_body_campaign') : t('universe.report.sent_body')}</p>
             </div>
             <div class="[ manage-actions ]">
                 <Button type="button" size="sm" color="fleet-red" x-on:click="close_dialog()">{t('universe.report.done')}</Button>
@@ -289,6 +312,14 @@ import OptionCard from '@components/blocks/OptionCard.astro'
 </StructureSteps>
 
 <style lang="scss" is:global>
+    .universe-report__owner-warning {
+        padding: var(--space-2xs) var(--space-xs);
+        border-inline-start: 3px solid var(--fleet-yellow);
+        background-color: color-mix(in srgb, var(--fleet-yellow) var(--tint-subtle), transparent);
+
+        b { color: var(--highlight); }
+    }
+
     .universe-report__choices {
         display: flex;
         flex-direction: column;

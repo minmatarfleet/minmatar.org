@@ -16,6 +16,7 @@ from campaigns.models import (
     CampaignStatus,
 )
 from campaigns.services import disclosure
+from campaigns.services import role_suggestions
 from campaigns.services import roles as role_service
 from campaigns.tests.helpers import auth_headers, grant, make_campaign
 from discord.models import DiscordUser
@@ -78,11 +79,54 @@ class RolesTestCase(TestCase):
             id=111, discord_tag="pilot", user=self.pilot
         )
 
-    def _sync(self, members, roles=None):
+    def _sync(self, members, roles=None, eve=None):
         client = _fake_client(members, roles)
-        with patch.object(role_service, "_client", return_value=client):
+        with patch.object(
+            role_service, "_client", return_value=client
+        ), patch.object(role_suggestions, "_in_eve", return_value=eve or {}):
             counts = role_service.sync(self.campaign)
         return client, counts
+
+    def test_unlinked_holder_is_matched_by_nickname(self):
+        EveCharacter.objects.create(
+            character_id=4002, character_name="Aiel Bladesire"
+        )
+        affiliation = {
+            4002: {"corporation_name": "", "alliance_name": ""},
+            4003: {"corporation_name": "", "alliance_name": "Cryonic Origin"},
+        }
+        with patch.object(
+            role_suggestions, "_affiliations", return_value=affiliation
+        ):
+            self._sync(
+                [
+                    _member(333, FC_ROLE, nick="[FRONT] Aiel Bladesire"),
+                    _member(444, FC_ROLE, nick="[COA] Skora Vel"),
+                ],
+                eve={"skora vel": (4003, "Skora Vel")},
+            )
+        holders = {
+            row.discord_user_id: row
+            for row in CampaignRoleMember.objects.filter(role__kind="fc")
+        }
+        self.assertEqual(holders[333].character_id, 4002)
+        self.assertEqual(holders[333].character_name, "Aiel Bladesire")
+        self.assertIsNone(holders[333].user)
+        self.assertEqual(holders[444].character_id, 4003)
+        self.assertEqual(holders[444].alliance_name, "Cryonic Origin")
+
+    def test_nickname_guess_never_replaces_the_invited_character(self):
+        EveCharacter.objects.create(
+            character_id=4002, character_name="Aiel Bladesire"
+        )
+        self._sync([_member(333, FC_ROLE, nick="[FRONT] Aiel Bladesire")])
+        fc = CampaignRoleMember.objects.get(role__kind="fc")
+        fc.character_id = 4999
+        fc.character_name = "Invited Alt"
+        fc.save()
+        self._sync([_member(333, FC_ROLE, nick="[FRONT] Aiel Bladesire")])
+        fc.refresh_from_db()
+        self.assertEqual(fc.character_id, 4999)
 
     def test_sync_matches_roles_by_name_and_mirrors_holders(self):
         _, counts = self._sync(

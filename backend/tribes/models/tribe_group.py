@@ -143,6 +143,22 @@ class TribeGroup(models.Model):
         ),
     )
 
+    # Freight program posts (freight/helpers/discord_posts.py). Only the
+    # freight group (FREIGHT_TRIBE_GROUP_CODE) can turn them on.
+    freight_contract_alerts = models.BooleanField(
+        default=False,
+        help_text=(
+            "Post each new courier contract to the group's Discord channel."
+        ),
+    )
+    freight_daily_summary = models.BooleanField(
+        default=False,
+        help_text=(
+            "Post a daily list of outstanding and in-progress courier "
+            "contracts to the group's Discord channel."
+        ),
+    )
+
     @property
     def effective_discord_channel_id(self) -> int | None:
         """The group's channel, or its tribe's when the group has none."""

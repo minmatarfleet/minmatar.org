@@ -25,6 +25,86 @@ After appending, **fold any new durable rule into [SKILL.md](SKILL.md)**
 (Known failure classes or the workflow). If the rule already lives there,
 do not duplicate it — one clarifying clause at most.
 
+## 2026-11-29 — "Undisclosed Character" on the homepage live feed
+
+**Category:** pulse.technology
+**Verdict:** clarify
+**Discord:** clarify reply with the auto-close line
+**PR:** skill only
+**Symptom vs cause:** A pilot with tokens and roles set up saw their mining show as "Undisclosed Character" on the live feed and asked whether that is intended outside high sec. It is: `_mining_events` in `alliance/helpers/landing_pulse.py` names the owner's main only for high-sec mining; anything else (or an unplaced system) is undisclosed, default portrait, ore still counted. Production data was not reachable this run, and none was needed.
+**Durable rule:** "Undisclosed Character" on a mining line is the opsec rule, not a broken token or missing role. Kills, losses and sites never take that label.
+**Skill update:** added the live-feed undisclosed row.
+
+## 2026-11-29 — Ice on the buyback allowlist still rejected
+
+**Category:** pulse.technology
+**Verdict:** bug
+**Discord:** outcome 2 with the PR URL
+**PR:** fix + skill
+**Symptom vs cause:** An ice type was added and active on the buyback manage screen, but appraisal still listed it under Not accepted with "Ice is not accepted". `classify_eve_type` returned EXCLUDED for the Ice group (465) after the allowlist check had already passed, so the allowlist could never turn ice on. The manage screen also filed ice as Ore, since the Ice group sits in the Asteroid category.
+**Durable rule:** A buyback reject reason other than "Item type is not accepted for buyback" comes from the classifier, after the allowlist passed. Grep the reason string before checking settings.
+**Skill update:** added the hardcoded-group-exclusion row.
+
+## 2026-11-28 — Morning triage: "fix didn't work" before the fix merged
+
+**Category:** pulse.technology (four tickets)
+**Verdict:** clarify / auto-closed ×3
+**Discord:** one follow-up reply with the auto-close line; three tickets auto-closed after 24 hours with no reply
+**PR:** skill only
+**Symptom vs cause:** The LP buyback claim reporter claimed another order and saw no thread post again. The claim was made before the fix PR merged, so it was the same bug. The migration in that PR reposts the missing Awaiting LP post for orders still waiting on LP. Separately, the frozen-skills issue was closed by a change that re-syncs stale skills when a requirement check blocks a pilot and lets them apply anyway.
+**Durable rule:** Compare a "still broken" report with the fix PR's merge time before investigating again. Re-read a SKILL.md row that says "filed, do not re-file" when its issue is closed: the behaviour may have changed.
+**Skill update:** rewrote the frozen-skills row for the re-sync and Apply anyway; added the merged-vs-reported check under the Discord reply rules.
+
+## 2026-11-27 — Morning triage: frozen skill points, two follow-ups
+
+**Category:** pulse.technology (three tickets)
+**Verdict:** bug (issue) / clarify / clarify
+**Discord:** replies with the auto-close line
+**PR:** skill only
+**Symptom vs cause:** (1) A former academy pilot saw their old skill points and could not pass a corp's SP requirement. Character sync skips accounts with no character in a tracked alliance, so skills froze when they left; the requirement check reads stored skills. Filed as a bug with three options. (2) The chief getting cleanup-failed DMs fixed the bot's role; the next per-seat retry (within a day) kicks and the DMs stop. (3) The freight-route ticket got a reply from the freight team saying they are adding the route; confirmed nothing is needed in code.
+**Durable rule:** Before trusting stored ESI data for a pilot outside the alliance, check the sync scope: it may not have refreshed since they left. A human reply after the auto-close notice resets the ticket, even when it only confirms someone else is handling it.
+**Skill update:** added the frozen-skills row and the reply-after-notice rule.
+
+## 2026-11-27 — LP buyback claims not shown in the order thread
+
+**Category:** pulse.technology
+**Verdict:** bug
+**Discord:** fix + PR URL in the thread
+**PR:** fix+skill
+**Symptom vs cause:** A Conversion Team member claimed orders on the site and the order threads never showed the claim. New order threads were still being created, so the fast-lane worker was running. `claim_order` queued its Discord task inside the transaction; a worker that ran before commit read the order as still `open` and posted nothing. Production data was not reachable this run, so the specific orders were not checked.
+**Durable rule:** Any `.delay()` whose task reads the row just written must run in `transaction.on_commit`. When threads appear but follow-up posts don't, look for a task queued before commit.
+**Skill update:** added the LP claim row.
+
+## 2026-11-26 — Morning triage: cleanup DMs, paused Water, freight stop
+
+**Category:** pulse.technology (three tickets)
+**Verdict:** needs-decision (issue) / clarify / clarify
+**Discord:** replies with the auto-close line
+**PR:** skill only
+**Symptom vs cause:** (1) A chief kept getting "External Discord cleanup failed" DMs: permission-denied kicks re-alert once a day per stuck seat, and with no alert channel they go straight to chiefs by DM, outside the notification system. Filed as a feature (task plus a notifications-tab setting). (2) Water refused on the buyback: deliberate oversupply pause. (3) No freight route from a system: the location is not an active freight stop; routes and stops are settings for freight managers.
+**Durable rule:** The cleanup-alert row said "alert once"; the code re-alerts per retry window. Read the retry path before telling a chief the DMs will stop on their own. A maintainer comment in the thread is context for the issue, not an instruction to implement.
+**Skill update:** corrected the cleanup DM row; added the freight stop row.
+
+## 2026-11-26 — Rejoined the academy, no corp role and a `[?]` nickname
+
+**Category:** pulse.technology
+**Verdict:** bug
+**Discord:** reply with PR link
+**PR:** fix+skill
+**Symptom vs cause:** A pilot back in a corp they had left for an NPC corp long ago got no corp Discord role after refreshing. Public ESI affiliation had the corp; the cached corporation history still ended on the NPC corp. A guard added on 2026-09-09 preferred history over ESI when ESI matched the previous history row, so it stored the NPC corp and the nickname showed `[?]`.
+**Durable rule:** Affiliation (15-minute refresh) is the source of truth for the current corporation; corporation history is cached about a day and only serves join dates and tenure. The guard was removed. The 2026-09-09 "history over stale ESI" rule below is superseded: that bounce is explained by an alt in the old corp or corp groups not being recomputed.
+**Skill update:** rewrote the previous-ticker, rejoin and Trial rows.
+
+## 2026-11-25 — Report who owns a Metenox drill on a moon
+
+**Category:** pulse.technology
+**Verdict:** needs-decision (user feedback issue)
+**Discord:** issue link in the thread
+**PR:** skill-only
+**Symptom vs cause:** A pilot asked for a "report a drill" action on `/universe/#moons` that records the owning corporation and alliance. `EveMoon` has contents, scans and `MetenoxKill` history but no current owner. The structure report already takes a Metenox Moon Drill (`REPORTABLE_TYPES` 81826) with an owner, but a reported `EveStructure` has a solar system and no moon, so the moons tab cannot show it.
+**Durable rule:** Before calling a "report X" request new, check whether the structure report already accepts that type. The gap is often the link to the thing the pilot was looking at, not the report itself.
+**Skill update:** added the moon-drill row. This run also auto-closed four tickets whose 24-hour notice had no reply.
+
 ## 2026-11-24 — Mentor feature requests, plus "at least an hour" on Change time
 
 **Category:** pulse.technology
@@ -764,7 +844,7 @@ corp; bulk ESI affiliation still returned the old corp and overwrote
 `corporation_id`. Corp-group sync then re-applied the old ticker.
 Refresh-Discord-roles used to mirror `user.groups` without a per-user
 corp-group recompute. `DiscordRole.name` can lag a Django group rename.
-**Durable rule:** History over stale ESI. Dump primary `corporation_id`,
+**Durable rule:** (Superseded 2026-11-26: ESI affiliation wins, history lags.) Dump primary `corporation_id`,
 latest two `corporation_history` rows, `user.groups` `Corp *`, and
 `DiscordRole.name`. Local Discord client is the dev guild.
 **Skill update:** failure-class row + “fix means PR from origin/main.”

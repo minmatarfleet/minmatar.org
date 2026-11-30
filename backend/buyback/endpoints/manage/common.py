@@ -80,8 +80,10 @@ class TypeRow(BaseModel):
     name: str
 
 
-# EVE inventory ids: the Asteroid category, and the planetary commodity tiers.
+# EVE inventory ids: the Asteroid category, the Ice group inside it, and the
+# planetary commodity tiers.
 ASTEROID_CATEGORY_ID = 25
+ICE_GROUP_ID = 465
 PLANETARY_GROUP_CATEGORIES = {
     1042: BuybackAcceptedItem.Category.P1,  # Basic Commodities
     1034: BuybackAcceptedItem.Category.P2,  # Refined Commodities
@@ -97,6 +99,8 @@ def infer_category(eve_type) -> Optional[str]:
         return None
     if group.id in PLANETARY_GROUP_CATEGORIES:
         return PLANETARY_GROUP_CATEGORIES[group.id]
+    if group.id == ICE_GROUP_ID:
+        return BuybackAcceptedItem.Category.ICE
     if group.eve_category_id == ASTEROID_CATEGORY_ID:
         return BuybackAcceptedItem.Category.ORE
     return None

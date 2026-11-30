@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from decimal import Decimal
 
 from eveuniverse.models import EveType
@@ -149,18 +150,6 @@ def normalize_entries(entries: list[dict]) -> list[dict]:
     ]
 
 
-def allocated_variant_qtys(order: FittingBuyOrder, plan) -> dict[int, int]:
-    """Buy qty per allocated variant type (excludes the preferred type)."""
-    result: dict[int, int] = {}
-    for type_id, qty in effective_buy_map(order, plan).items():
-        if qty <= 0:
-            continue
-        if type_id in plan.needed:
-            continue
-        result[type_id] = qty
-    return result
-
-
 def cached_jita_item_fields(
     order: FittingBuyOrder,
     type_id: int,
@@ -177,41 +166,118 @@ def cached_jita_item_fields(
     }
 
 
-def effective_buy_map(order: FittingBuyOrder, plan) -> dict[int, int]:
+@dataclass(frozen=True)
+class AllocationSplit:
     """plan.buy with shopping_allocations applied.
 
-    Variant qtys come from the split; any remainder stays on the preferred type.
+    buy: what to buy in Jita per type.
+    variant_stock: per variant, units taken from spare on-hand stock.
+    """
+
+    buy: dict[int, int]
+    variant_stock: dict[int, int]
+
+
+def _valid_split_entries(
+    raw_entries, preferred_id: int, original: int
+) -> list[dict] | None:
+    if original <= 0:
+        return None
+    try:
+        entries = normalize_entries(raw_entries or [])
+    except AllocationError:
+        return None
+    if not entries:
+        return None
+    variant_total = sum(
+        entry["qty"] for entry in entries if entry["type_id"] != preferred_id
+    )
+    if variant_total > original:
+        return None
+    return entries
+
+
+def allocation_split(
+    order: FittingBuyOrder, plan, *, before_preferred_id: int | None = None
+) -> AllocationSplit:
+    """Apply splits to plan.buy, using spare on-hand stock before Jita.
+
+    A split entry's qty is how many of that variant replace the preferred
+    module. Spare stock of the variant (stock the BOM did not use) covers
+    it first; only the rest goes on the Multibuy. Preferred types are
+    processed in id order so spare stock shared by two splits is stable;
+    before_preferred_id stops before that id (earlier splits only).
     """
     buy = {tid: qty for tid, qty in plan.buy.items() if qty > 0}
+    spare = dict(getattr(plan, "spare_stock", None) or {})
+    variant_stock: dict[int, int] = {}
     allocations = order.shopping_allocations or {}
-    for preferred_key, raw_entries in allocations.items():
-        preferred_id = int(preferred_key)
-        original = buy.get(preferred_id, 0)
-        if original <= 0:
-            continue
+    keys = []
+    for preferred_key in allocations:
         try:
-            entries = normalize_entries(raw_entries or [])
-        except AllocationError:
+            keys.append(int(preferred_key))
+        except (TypeError, ValueError):
             continue
-        if not entries:
+    for preferred_id in sorted(keys):
+        if (
+            before_preferred_id is not None
+            and preferred_id >= before_preferred_id
+        ):
             continue
-        variant_total = sum(
-            entry["qty"]
-            for entry in entries
-            if entry["type_id"] != preferred_id
+        original = buy.get(preferred_id, 0)
+        entries = _valid_split_entries(
+            allocations.get(str(preferred_id)), preferred_id, original
         )
-        if variant_total > original:
+        if entries is None:
             continue
         buy.pop(preferred_id, None)
+        variant_total = 0
         for entry in entries:
             tid = entry["type_id"]
             if tid == preferred_id:
                 continue
-            buy[tid] = buy.get(tid, 0) + entry["qty"]
+            qty = entry["qty"]
+            variant_total += qty
+            from_stock = min(qty, spare.get(tid, 0))
+            if from_stock:
+                spare[tid] -= from_stock
+                variant_stock[tid] = variant_stock.get(tid, 0) + from_stock
+            if qty - from_stock > 0:
+                buy[tid] = buy.get(tid, 0) + qty - from_stock
         preferred_qty = original - variant_total
         if preferred_qty > 0:
             buy[preferred_id] = preferred_qty
-    return buy
+    return AllocationSplit(buy=buy, variant_stock=variant_stock)
+
+
+def effective_buy_map(order: FittingBuyOrder, plan) -> dict[int, int]:
+    """plan.buy with shopping_allocations applied (what to buy in Jita).
+
+    Variant qtys come from the split, less spare on-hand stock of that
+    variant; any remainder stays on the preferred type.
+    """
+    return allocation_split(order, plan).buy
+
+
+def spare_stock_for_split(
+    order: FittingBuyOrder, plan, preferred_type_id: int
+) -> dict[int, int]:
+    """Spare on-hand stock one preferred type's split may use.
+
+    Plan spare stock less what splits of lower preferred type ids take:
+    allocation_split runs in id order, so those take shared stock first.
+    """
+    spare = dict(getattr(plan, "spare_stock", None) or {})
+    others = allocation_split(
+        order, plan, before_preferred_id=preferred_type_id
+    )
+    for tid, used in others.variant_stock.items():
+        left = spare.get(tid, 0) - used
+        if left > 0:
+            spare[tid] = left
+        else:
+            spare.pop(tid, None)
+    return spare
 
 
 def prune_invalid_allocations(order: FittingBuyOrder, plan) -> bool:
@@ -254,8 +320,14 @@ def set_allocations(
 
     Empty entries clears the split (Multibuy goes back to all-preferred).
     Non-empty entries may total less than buy_qty; remainder stays preferred.
-    Sum after Jita clamps cannot exceed buy_qty.
+    Each variant is capped at spare on-hand stock plus Jita depth; the sum
+    after those clamps cannot exceed buy_qty.
     """
+    # Circular: fitting_buy_plan imports this module.
+    from market.helpers.fitting_buy_plan import (  # pylint: disable=import-outside-toplevel
+        build_shopping_plan,
+    )
+
     item = (
         FittingBuyOrderItem.objects.filter(
             order=order, eve_type_id=preferred_type_id
@@ -287,6 +359,9 @@ def set_allocations(
             order, items_by_id=items_by_id
         ),
     )
+    spare = spare_stock_for_split(
+        order, build_shopping_plan(order), preferred_type_id
+    )
     clamped: list[dict] = []
     for entry in normalized:
         type_id = entry["type_id"]
@@ -296,7 +371,10 @@ def set_allocations(
                 "That type is not a matching variant of the short module."
             )
         volume = cached_jita_volume(order, type_id, items_by_id=items_by_id)
-        if volume is not None and qty > volume:
+        if type_id != preferred_type_id:
+            if volume is not None and qty > volume + spare.get(type_id, 0):
+                qty = volume + spare.get(type_id, 0)
+        elif volume is not None and qty > volume:
             qty = volume
         if qty > 0:
             clamped.append({"type_id": type_id, "qty": qty})
@@ -310,7 +388,7 @@ def set_allocations(
     total = sum(entry["qty"] for entry in clamped)
     if total > item.buy_qty:
         raise AllocationError(
-            f"Split cannot exceed {item.buy_qty} (got {total} after Jita depth limits)."
+            f"Split cannot exceed {item.buy_qty} (got {total} after on-hand and Jita depth limits)."
         )
 
     allocations[key] = clamped

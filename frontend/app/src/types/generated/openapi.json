@@ -1,6 +1,397 @@
 {
   "components": {
     "schemas": {
+      "AcademyGraduate": {
+        "properties": {
+          "character_id": {
+            "title": "Character Id",
+            "type": "integer"
+          },
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          },
+          "corporation_id": {
+            "title": "Corporation Id",
+            "type": "integer"
+          },
+          "days_in_academy": {
+            "title": "Days In Academy",
+            "type": "integer"
+          },
+          "graduated_at": {
+            "format": "date-time",
+            "title": "Graduated At",
+            "type": "string"
+          },
+          "ticker": {
+            "title": "Ticker",
+            "type": "string"
+          }
+        },
+        "required": [
+          "character_id",
+          "character_name",
+          "corporation_id",
+          "ticker",
+          "graduated_at",
+          "days_in_academy"
+        ],
+        "title": "AcademyGraduate",
+        "type": "object"
+      },
+      "AcademyGraduationBar": {
+        "description": "The bar a pilot meets to be ready to graduate: past review_after_days\nin the Academy and any one of these over the last 90 days.",
+        "properties": {
+          "fleets": {
+            "title": "Fleets",
+            "type": "integer"
+          },
+          "kills": {
+            "title": "Kills",
+            "type": "integer"
+          },
+          "review_after_days": {
+            "title": "Review After Days",
+            "type": "integer"
+          },
+          "voice_hours": {
+            "title": "Voice Hours",
+            "type": "integer"
+          },
+          "voice_kills": {
+            "title": "Voice Kills",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "review_after_days",
+          "fleets",
+          "kills",
+          "voice_hours",
+          "voice_kills"
+        ],
+        "title": "AcademyGraduationBar",
+        "type": "object"
+      },
+      "AcademyGraduationCorporation": {
+        "properties": {
+          "corporation_id": {
+            "title": "Corporation Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "ticker": {
+            "title": "Ticker",
+            "type": "string"
+          }
+        },
+        "required": [
+          "corporation_id",
+          "name",
+          "ticker"
+        ],
+        "title": "AcademyGraduationCorporation",
+        "type": "object"
+      },
+      "AcademyGraduationPilot": {
+        "properties": {
+          "character_id": {
+            "title": "Character Id",
+            "type": "integer"
+          },
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          },
+          "days_in_academy": {
+            "title": "Days In Academy",
+            "type": "integer"
+          },
+          "fleets_30d": {
+            "title": "Fleets 30D",
+            "type": "integer"
+          },
+          "fleets_90d": {
+            "title": "Fleets 90D",
+            "type": "integer"
+          },
+          "inactive": {
+            "title": "Inactive",
+            "type": "boolean"
+          },
+          "join_estimated": {
+            "title": "Join Estimated",
+            "type": "boolean"
+          },
+          "joined_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Joined At"
+          },
+          "kills_30d": {
+            "title": "Kills 30D",
+            "type": "integer"
+          },
+          "kills_90d": {
+            "title": "Kills 90D",
+            "type": "integer"
+          },
+          "large_gang_kills": {
+            "title": "Large Gang Kills",
+            "type": "integer"
+          },
+          "last_review": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AcademyGraduationReviewOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "medium_gang_kills": {
+            "title": "Medium Gang Kills",
+            "type": "integer"
+          },
+          "prime_time": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prime Time"
+          },
+          "ready": {
+            "title": "Ready",
+            "type": "boolean"
+          },
+          "skill_points": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skill Points"
+          },
+          "small_gang_kills": {
+            "title": "Small Gang Kills",
+            "type": "integer"
+          },
+          "stage": {
+            "enum": [
+              "training",
+              "due",
+              "kept",
+              "graduating",
+              "released"
+            ],
+            "title": "Stage",
+            "type": "string"
+          },
+          "suggestions": {
+            "items": {
+              "$ref": "#/components/schemas/AcademyGraduationSuggestion"
+            },
+            "title": "Suggestions",
+            "type": "array"
+          },
+          "user_id": {
+            "title": "User Id",
+            "type": "integer"
+          },
+          "voice_hours_90d": {
+            "title": "Voice Hours 90D",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "user_id",
+          "character_id",
+          "character_name",
+          "join_estimated",
+          "days_in_academy",
+          "fleets_90d",
+          "fleets_30d",
+          "kills_90d",
+          "kills_30d",
+          "small_gang_kills",
+          "medium_gang_kills",
+          "large_gang_kills",
+          "voice_hours_90d",
+          "ready",
+          "inactive",
+          "stage",
+          "suggestions"
+        ],
+        "title": "AcademyGraduationPilot",
+        "type": "object"
+      },
+      "AcademyGraduationPipeline": {
+        "properties": {
+          "bar": {
+            "$ref": "#/components/schemas/AcademyGraduationBar"
+          },
+          "can_review": {
+            "title": "Can Review",
+            "type": "boolean"
+          },
+          "corporations": {
+            "items": {
+              "$ref": "#/components/schemas/AcademyGraduationCorporation"
+            },
+            "title": "Corporations",
+            "type": "array"
+          },
+          "graduates": {
+            "items": {
+              "$ref": "#/components/schemas/AcademyGraduate"
+            },
+            "title": "Graduates",
+            "type": "array"
+          },
+          "pilots": {
+            "items": {
+              "$ref": "#/components/schemas/AcademyGraduationPilot"
+            },
+            "title": "Pilots",
+            "type": "array"
+          }
+        },
+        "required": [
+          "bar",
+          "can_review",
+          "pilots",
+          "graduates",
+          "corporations"
+        ],
+        "title": "AcademyGraduationPipeline",
+        "type": "object"
+      },
+      "AcademyGraduationReviewOut": {
+        "properties": {
+          "corporation_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Corporation Ids",
+            "type": "array"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "decision": {
+            "enum": [
+              "graduate",
+              "keep",
+              "release"
+            ],
+            "title": "Decision",
+            "type": "string"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "reviewed_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed By"
+          }
+        },
+        "required": [
+          "decision",
+          "corporation_ids",
+          "note",
+          "created_at"
+        ],
+        "title": "AcademyGraduationReviewOut",
+        "type": "object"
+      },
+      "AcademyGraduationReviewRequest": {
+        "properties": {
+          "character_id": {
+            "title": "Character Id",
+            "type": "integer"
+          },
+          "corporation_ids": {
+            "default": [],
+            "items": {
+              "type": "integer"
+            },
+            "title": "Corporation Ids",
+            "type": "array"
+          },
+          "decision": {
+            "enum": [
+              "graduate",
+              "keep",
+              "release"
+            ],
+            "title": "Decision",
+            "type": "string"
+          },
+          "note": {
+            "default": "",
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "character_id",
+          "decision"
+        ],
+        "title": "AcademyGraduationReviewRequest",
+        "type": "object"
+      },
+      "AcademyGraduationSuggestion": {
+        "properties": {
+          "corporation_id": {
+            "title": "Corporation Id",
+            "type": "integer"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "ticker": {
+            "title": "Ticker",
+            "type": "string"
+          }
+        },
+        "required": [
+          "corporation_id",
+          "ticker",
+          "reason"
+        ],
+        "title": "AcademyGraduationSuggestion",
+        "type": "object"
+      },
       "AcceptInvitationRequest": {
         "properties": {
           "character_ids": {
@@ -841,6 +1232,11 @@
           },
           "preferred_total": {
             "title": "Preferred Total",
+            "type": "integer"
+          },
+          "required_blocking": {
+            "default": 0,
+            "title": "Required Blocking",
             "type": "integer"
           },
           "required_met": {
@@ -3748,6 +4144,82 @@
         "title": "CampaignChoicesOut",
         "type": "object"
       },
+      "CampaignContentOut": {
+        "description": "A campaign's posts and what can still be attached, for curators.",
+        "properties": {
+          "attached": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CampaignContentPost"
+            },
+            "title": "Attached",
+            "type": "array"
+          },
+          "candidates": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CampaignContentPost"
+            },
+            "title": "Candidates",
+            "type": "array"
+          },
+          "pinned_post_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pinned Post Id"
+          }
+        },
+        "title": "CampaignContentOut",
+        "type": "object"
+      },
+      "CampaignContentPost": {
+        "properties": {
+          "date_posted": {
+            "format": "date-time",
+            "title": "Date Posted",
+            "type": "string"
+          },
+          "post_id": {
+            "title": "Post Id",
+            "type": "integer"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "post_id",
+          "title",
+          "state",
+          "date_posted"
+        ],
+        "title": "CampaignContentPost",
+        "type": "object"
+      },
+      "CampaignContentRequest": {
+        "properties": {
+          "post_id": {
+            "title": "Post Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "post_id"
+        ],
+        "title": "CampaignContentRequest",
+        "type": "object"
+      },
       "CampaignCoordinationOut": {
         "description": "The campaign's coordination Discord (admins only).",
         "properties": {
@@ -4203,6 +4675,11 @@
             "title": "Can Edit",
             "type": "array"
           },
+          "can_manage_content": {
+            "default": false,
+            "title": "Can Manage Content",
+            "type": "boolean"
+          },
           "characters_included": {
             "default": 0,
             "title": "Characters Included",
@@ -4314,6 +4791,17 @@
             ],
             "title": "Paused At"
           },
+          "pinned_post_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pinned Post Id"
+          },
           "redacted": {
             "default": false,
             "title": "Redacted",
@@ -4384,6 +4872,11 @@
           "undisclosed": {
             "default": false,
             "title": "Undisclosed",
+            "type": "boolean"
+          },
+          "viewer_ally": {
+            "default": false,
+            "title": "Viewer Ally",
             "type": "boolean"
           },
           "viewer_role": {
@@ -5511,6 +6004,28 @@
       },
       "CampaignPatchRequest": {
         "properties": {
+          "ally_fleet_audience_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ally Fleet Audience Id"
+          },
+          "ally_fleet_srp": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ally Fleet Srp"
+          },
           "coordinator_scopes": {
             "anyOf": [
               {
@@ -5621,6 +6136,103 @@
         "title": "CampaignPatchRequest",
         "type": "object"
       },
+      "CampaignPeopleGroup": {
+        "properties": {
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "people": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CampaignPerson"
+            },
+            "title": "People",
+            "type": "array"
+          }
+        },
+        "required": [
+          "kind",
+          "label"
+        ],
+        "title": "CampaignPeopleGroup",
+        "type": "object"
+      },
+      "CampaignPeopleOut": {
+        "description": "Who runs the campaign. Diplomats are listed for anyone who can read\nthe campaign; coordinators and FCs only for its members.",
+        "properties": {
+          "groups": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CampaignPeopleGroup"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
+          "is_member": {
+            "default": false,
+            "title": "Is Member",
+            "type": "boolean"
+          }
+        },
+        "title": "CampaignPeopleOut",
+        "type": "object"
+      },
+      "CampaignPerson": {
+        "properties": {
+          "alliance_name": {
+            "default": "",
+            "title": "Alliance Name",
+            "type": "string"
+          },
+          "character_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Character Id"
+          },
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          },
+          "corporation_name": {
+            "default": "",
+            "title": "Corporation Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "character_name"
+        ],
+        "title": "CampaignPerson",
+        "type": "object"
+      },
+      "CampaignPinRequest": {
+        "properties": {
+          "post_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Post Id"
+          }
+        },
+        "title": "CampaignPinRequest",
+        "type": "object"
+      },
       "CampaignRoleAdd": {
         "properties": {
           "character_name": {
@@ -5668,6 +6280,11 @@
             "title": "Alliance Name",
             "type": "string"
           },
+          "can_invite": {
+            "default": false,
+            "title": "Can Invite",
+            "type": "boolean"
+          },
           "character_id": {
             "anyOf": [
               {
@@ -5708,6 +6325,23 @@
           "id": {
             "title": "Id",
             "type": "integer"
+          },
+          "invited_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invited At"
+          },
+          "on_server": {
+            "default": false,
+            "title": "On Server",
+            "type": "boolean"
           },
           "signed_in": {
             "default": false,
@@ -6009,6 +6643,22 @@
       },
       "CampaignSettingsOut": {
         "properties": {
+          "ally_fleet_audience_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ally Fleet Audience Id"
+          },
+          "ally_fleet_srp": {
+            "default": false,
+            "title": "Ally Fleet Srp",
+            "type": "boolean"
+          },
           "areas": {
             "items": {
               "$ref": "#/components/schemas/CampaignAreaOut"
@@ -8508,6 +9158,175 @@
         "title": "CorporationAdminResponse",
         "type": "object"
       },
+      "CorporationAffiliationChangeOut": {
+        "properties": {
+          "action": {
+            "enum": [
+              "added",
+              "removed"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "affiliation_name": {
+            "title": "Affiliation Name",
+            "type": "string"
+          },
+          "changed_at": {
+            "format": "date-time",
+            "title": "Changed At",
+            "type": "string"
+          },
+          "changed_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Changed By"
+          }
+        },
+        "required": [
+          "affiliation_name",
+          "action",
+          "changed_at"
+        ],
+        "title": "CorporationAffiliationChangeOut",
+        "type": "object"
+      },
+      "CorporationAffiliationTypeOut": {
+        "properties": {
+          "affiliation_id": {
+            "title": "Affiliation Id",
+            "type": "integer"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "listed": {
+            "title": "Listed",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "priority": {
+            "title": "Priority",
+            "type": "integer"
+          },
+          "via": {
+            "anyOf": [
+              {
+                "enum": [
+                  "corporation",
+                  "alliance",
+                  "faction",
+                  "default"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Via"
+          }
+        },
+        "required": [
+          "affiliation_id",
+          "name",
+          "priority",
+          "listed",
+          "via"
+        ],
+        "title": "CorporationAffiliationTypeOut",
+        "type": "object"
+      },
+      "CorporationAffiliations": {
+        "properties": {
+          "affiliations": {
+            "items": {
+              "$ref": "#/components/schemas/CorporationAffiliationTypeOut"
+            },
+            "title": "Affiliations",
+            "type": "array"
+          },
+          "corporation_groups": {
+            "items": {
+              "$ref": "#/components/schemas/CorporationGroupOut"
+            },
+            "title": "Corporation Groups",
+            "type": "array"
+          },
+          "corporation_id": {
+            "title": "Corporation Id",
+            "type": "integer"
+          },
+          "effective_affiliation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective Affiliation"
+          },
+          "generate_corporation_groups": {
+            "title": "Generate Corporation Groups",
+            "type": "boolean"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/CorporationAffiliationChangeOut"
+            },
+            "title": "History",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "ticker": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ticker"
+          },
+          "type": {
+            "$ref": "#/components/schemas/CorporationType"
+          }
+        },
+        "required": [
+          "corporation_id",
+          "name",
+          "type",
+          "affiliations",
+          "generate_corporation_groups",
+          "corporation_groups",
+          "history"
+        ],
+        "title": "CorporationAffiliations",
+        "type": "object"
+      },
       "CorporationApplicationCharacterResponse": {
         "properties": {
           "character_id": {
@@ -8640,6 +9459,11 @@
           "description": {
             "title": "Description",
             "type": "string"
+          },
+          "override_requirements": {
+            "default": false,
+            "title": "Override Requirements",
+            "type": "boolean"
           }
         },
         "required": [
@@ -9126,6 +9950,30 @@
           }
         },
         "title": "CorporationForumPostUpdate",
+        "type": "object"
+      },
+      "CorporationGroupOut": {
+        "properties": {
+          "group_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Type"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "CorporationGroupOut",
         "type": "object"
       },
       "CorporationHealthResponse": {
@@ -9774,6 +10622,16 @@
             "title": "Can View Characters",
             "type": "boolean"
           },
+          "can_view_departures": {
+            "default": false,
+            "title": "Can View Departures",
+            "type": "boolean"
+          },
+          "can_view_graduation": {
+            "default": false,
+            "title": "Can View Graduation",
+            "type": "boolean"
+          },
           "can_view_members": {
             "title": "Can View Members",
             "type": "boolean"
@@ -9842,6 +10700,11 @@
             "default": 0,
             "title": "Fleets 90D",
             "type": "integer"
+          },
+          "has_alliance_history": {
+            "default": false,
+            "title": "Has Alliance History",
+            "type": "boolean"
           },
           "hidden_character_count": {
             "default": 0,
@@ -11661,6 +12524,17 @@
             "title": "Hide Volunteers",
             "type": "boolean"
           },
+          "host_campaign_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Host Campaign Id"
+          },
           "host_group_id": {
             "anyOf": [
               {
@@ -12932,6 +13806,208 @@
         "title": "DeleteStatus",
         "type": "object"
       },
+      "DepartureAnswerRequest": {
+        "properties": {
+          "can_rejoin": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Can Rejoin"
+          },
+          "departure_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Departure Ids",
+            "type": "array"
+          },
+          "note": {
+            "default": "",
+            "title": "Note",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "departure_ids",
+          "reason"
+        ],
+        "title": "DepartureAnswerRequest",
+        "type": "object"
+      },
+      "DepartureGroupResponse": {
+        "description": "One person who left: a character, with alts that left with them.",
+        "properties": {
+          "alt_names": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Alt Names",
+            "type": "array"
+          },
+          "can_rejoin": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Can Rejoin"
+          },
+          "character_id": {
+            "title": "Character Id",
+            "type": "integer"
+          },
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          },
+          "departure_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Departure Ids",
+            "type": "array"
+          },
+          "destination_corporation_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Destination Corporation Id"
+          },
+          "destination_is_npc": {
+            "title": "Destination Is Npc",
+            "type": "boolean"
+          },
+          "destination_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Destination Name"
+          },
+          "first_missing_at": {
+            "format": "date-time",
+            "title": "First Missing At",
+            "type": "string"
+          },
+          "flag_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Flag Id"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "months_in_corporation": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Months In Corporation"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "registered": {
+            "title": "Registered",
+            "type": "boolean"
+          },
+          "survey_sent_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Survey Sent At"
+          }
+        },
+        "required": [
+          "departure_ids",
+          "character_id",
+          "character_name",
+          "alt_names",
+          "registered",
+          "months_in_corporation",
+          "first_missing_at",
+          "destination_corporation_id",
+          "destination_name",
+          "kind",
+          "destination_is_npc",
+          "reason",
+          "can_rejoin",
+          "note",
+          "flag_id",
+          "survey_sent_at"
+        ],
+        "title": "DepartureGroupResponse",
+        "type": "object"
+      },
+      "DeploymentCampaign": {
+        "properties": {
+          "locations": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/StagingLocation"
+            },
+            "title": "Locations",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "name"
+        ],
+        "title": "DeploymentCampaign",
+        "type": "object"
+      },
       "DesktopSettingsPatchSchema": {
         "properties": {
           "values": {
@@ -13686,6 +14762,12 @@
           "discord_user_id": {
             "title": "Discord User Id",
             "type": "integer"
+          },
+          "fitting": {
+            "default": "",
+            "maxLength": 4000,
+            "title": "Fitting",
+            "type": "string"
           },
           "guild_id": {
             "title": "Guild Id",
@@ -15330,6 +16412,11 @@
             ],
             "title": "Aar Link"
           },
+          "ally_fleet": {
+            "default": false,
+            "title": "Ally Fleet",
+            "type": "boolean"
+          },
           "audience": {
             "anyOf": [
               {
@@ -15630,6 +16717,11 @@
             ],
             "title": "Aar Link"
           },
+          "ally_fleet": {
+            "default": false,
+            "title": "Ally Fleet",
+            "type": "boolean"
+          },
           "audience": {
             "anyOf": [
               {
@@ -15666,6 +16758,11 @@
           "can_copy": {
             "default": false,
             "title": "Can Copy",
+            "type": "boolean"
+          },
+          "can_manage": {
+            "default": false,
+            "title": "Can Manage",
             "type": "boolean"
           },
           "can_manage_invites": {
@@ -15872,6 +16969,11 @@
               }
             ],
             "title": "Roam Report Url"
+          },
+          "srp_covered": {
+            "default": true,
+            "title": "Srp Covered",
+            "type": "boolean"
           },
           "start_time": {
             "anyOf": [
@@ -16765,6 +17867,11 @@
               }
             ],
             "title": "Aar Link"
+          },
+          "ally_fleet": {
+            "default": false,
+            "title": "Ally Fleet",
+            "type": "boolean"
           },
           "audience": {
             "anyOf": [
@@ -18589,6 +19696,109 @@
         "title": "EventWhereKind",
         "type": "string"
       },
+      "ExitSurveyFormResponse": {
+        "description": "The no-login exit or alliance move survey behind a mailed link (#3198).",
+        "properties": {
+          "blocks": {
+            "items": {
+              "$ref": "#/components/schemas/BlockSchema"
+            },
+            "title": "Blocks",
+            "type": "array"
+          },
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          },
+          "corporation_id": {
+            "title": "Corporation Id",
+            "type": "integer"
+          },
+          "corporation_name": {
+            "title": "Corporation Name",
+            "type": "string"
+          },
+          "definition_key": {
+            "title": "Definition Key",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "member_from": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Member From"
+          },
+          "member_to": {
+            "format": "date-time",
+            "title": "Member To",
+            "type": "string"
+          },
+          "new_corporation_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "New Corporation Name"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "definition_key",
+          "title",
+          "corporation_id",
+          "corporation_name",
+          "character_name",
+          "member_to",
+          "kind",
+          "blocks"
+        ],
+        "title": "ExitSurveyFormResponse",
+        "type": "object"
+      },
+      "ExitSurveySubmitRequest": {
+        "properties": {
+          "answers": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/AnswerInput"
+            },
+            "title": "Answers",
+            "type": "array"
+          }
+        },
+        "title": "ExitSurveySubmitRequest",
+        "type": "object"
+      },
+      "ExitSurveySubmitResponse": {
+        "properties": {
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "title": "ExitSurveySubmitResponse",
+        "type": "object"
+      },
       "FacilityDetailSchema": {
         "properties": {
           "cost_indices": {
@@ -19070,6 +20280,11 @@
               }
             ],
             "title": "Pg"
+          },
+          "stock_qty": {
+            "default": 0,
+            "title": "Stock Qty",
+            "type": "integer"
           },
           "type_id": {
             "title": "Type Id",
@@ -20371,6 +21586,120 @@
         "title": "FittingResponse",
         "type": "object"
       },
+      "FlagClearResponse": {
+        "properties": {
+          "cleared": {
+            "title": "Cleared",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "cleared"
+        ],
+        "title": "FlagClearResponse",
+        "type": "object"
+      },
+      "FlaggedApplicantResponse": {
+        "description": "409 from accept: the applicant has can't-rejoin flags to confirm.",
+        "properties": {
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "flags": {
+            "items": {
+              "$ref": "#/components/schemas/HistoryEntryResponse"
+            },
+            "title": "Flags",
+            "type": "array"
+          }
+        },
+        "required": [
+          "detail",
+          "flags"
+        ],
+        "title": "FlaggedApplicantResponse",
+        "type": "object"
+      },
+      "FlaggedJoinKeepRequest": {
+        "properties": {
+          "note": {
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "note"
+        ],
+        "title": "FlaggedJoinKeepRequest",
+        "type": "object"
+      },
+      "FlaggedJoinResponse": {
+        "description": "A pilot marked can't rejoin who joined this corporation.",
+        "properties": {
+          "character_id": {
+            "title": "Character Id",
+            "type": "integer"
+          },
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          },
+          "flags": {
+            "items": {
+              "$ref": "#/components/schemas/HistoryEntryResponse"
+            },
+            "title": "Flags",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "removal_expected": {
+            "title": "Removal Expected",
+            "type": "boolean"
+          },
+          "seen_at": {
+            "format": "date-time",
+            "title": "Seen At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "character_id",
+          "character_name",
+          "seen_at",
+          "removal_expected",
+          "flags"
+        ],
+        "title": "FlaggedJoinResponse",
+        "type": "object"
+      },
+      "FlaggedJoinResultResponse": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "outcome": {
+            "title": "Outcome",
+            "type": "string"
+          },
+          "removal_expected": {
+            "title": "Removal Expected",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "outcome",
+          "removal_expected"
+        ],
+        "title": "FlaggedJoinResultResponse",
+        "type": "object"
+      },
       "FleetBattleActivity": {
         "properties": {
           "isk": {
@@ -21048,6 +22377,45 @@
           "end"
         ],
         "title": "FleetBattleWindow",
+        "type": "object"
+      },
+      "FleetCampaignHostResponse": {
+        "properties": {
+          "audience_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Audience Name"
+          },
+          "cover_image_url": {
+            "default": "",
+            "title": "Cover Image Url",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "slug"
+        ],
+        "title": "FleetCampaignHostResponse",
         "type": "object"
       },
       "FleetFightChart": {
@@ -23186,6 +24554,17 @@
             "default": "",
             "title": "Description",
             "type": "string"
+          },
+          "host_campaign_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Host Campaign Id"
           },
           "host_group_id": {
             "anyOf": [
@@ -26232,6 +27611,68 @@
           "taken"
         ],
         "title": "HelpTribeGroupOption",
+        "type": "object"
+      },
+      "HistoryEntryResponse": {
+        "description": "What a CEO said when this pilot (or an alt) left their corporation.",
+        "properties": {
+          "answered_by_name": {
+            "title": "Answered By Name",
+            "type": "string"
+          },
+          "can_rejoin": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Can Rejoin"
+          },
+          "corporation_id": {
+            "title": "Corporation Id",
+            "type": "integer"
+          },
+          "corporation_name": {
+            "title": "Corporation Name",
+            "type": "string"
+          },
+          "departure_id": {
+            "title": "Departure Id",
+            "type": "integer"
+          },
+          "flag_active": {
+            "title": "Flag Active",
+            "type": "boolean"
+          },
+          "left_at": {
+            "format": "date-time",
+            "title": "Left At",
+            "type": "string"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "departure_id",
+          "corporation_id",
+          "corporation_name",
+          "left_at",
+          "reason",
+          "can_rejoin",
+          "note",
+          "answered_by_name",
+          "flag_active"
+        ],
+        "title": "HistoryEntryResponse",
         "type": "object"
       },
       "HoldingItem": {
@@ -29407,6 +30848,29 @@
         "title": "LocationAttention",
         "type": "object"
       },
+      "LocationCampaign": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "name"
+        ],
+        "title": "LocationCampaign",
+        "type": "object"
+      },
       "LocationCard": {
         "properties": {
           "audience": {
@@ -29767,6 +31231,16 @@
           "deployment": {
             "title": "Deployment",
             "type": "boolean"
+          },
+          "deployment_campaign": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LocationCampaign"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "description": {
             "title": "Description",
@@ -30620,6 +32094,11 @@
             ],
             "title": "Audience Tribe Group Ids"
           },
+          "clear_deployment_campaign": {
+            "default": false,
+            "title": "Clear Deployment Campaign",
+            "type": "boolean"
+          },
           "clear_reinforce_hour": {
             "default": false,
             "title": "Clear Reinforce Hour",
@@ -30635,6 +32114,17 @@
               }
             ],
             "title": "Deployment Active"
+          },
+          "deployment_campaign_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deployment Campaign Id"
           },
           "description": {
             "anyOf": [
@@ -32978,6 +34468,10 @@
             "title": "Route Type",
             "type": "string"
           },
+          "shadow_contracts": {
+            "title": "Shadow Contracts",
+            "type": "boolean"
+          },
           "xl_fee_millions": {
             "title": "Xl Fee Millions",
             "type": "number"
@@ -32996,7 +34490,8 @@
           "max_collateral",
           "expiration_days",
           "days_to_complete",
-          "active"
+          "active",
+          "shadow_contracts"
         ],
         "title": "ManageRoute",
         "type": "object"
@@ -46547,6 +48042,11 @@
             "title": "Route Type",
             "type": "string"
           },
+          "shadow_contracts": {
+            "default": false,
+            "title": "Shadow Contracts",
+            "type": "boolean"
+          },
           "xl_fee_millions": {
             "default": 0,
             "minimum": 0,
@@ -46691,6 +48191,17 @@
               }
             ],
             "title": "Route Type"
+          },
+          "shadow_contracts": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shadow Contracts"
           },
           "xl_fee_millions": {
             "anyOf": [
@@ -49303,6 +50814,17 @@
           "solar_system_name": {
             "title": "Solar System Name",
             "type": "string"
+          },
+          "type_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type Id"
           }
         },
         "required": [
@@ -49316,6 +50838,14 @@
       },
       "Stagings": {
         "properties": {
+          "campaigns": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/DeploymentCampaign"
+            },
+            "title": "Campaigns",
+            "type": "array"
+          },
           "deployments": {
             "default": [],
             "items": {
@@ -49559,6 +51089,11 @@
             "title": "Alliance Name",
             "type": "string"
           },
+          "confirm_not_enemy": {
+            "default": false,
+            "title": "Confirm Not Enemy",
+            "type": "boolean"
+          },
           "corporation_id": {
             "anyOf": [
               {
@@ -49747,6 +51282,101 @@
           "timestamp"
         ],
         "title": "StructureNotificationResponse",
+        "type": "object"
+      },
+      "StructureOwnerCheckOut": {
+        "properties": {
+          "campaign_name": {
+            "title": "Campaign Name",
+            "type": "string"
+          },
+          "in_theater": {
+            "title": "In Theater",
+            "type": "boolean"
+          },
+          "needs_confirm": {
+            "title": "Needs Confirm",
+            "type": "boolean"
+          },
+          "owner_name": {
+            "title": "Owner Name",
+            "type": "string"
+          },
+          "side": {
+            "title": "Side",
+            "type": "string"
+          },
+          "ticker": {
+            "title": "Ticker",
+            "type": "string"
+          }
+        },
+        "required": [
+          "side",
+          "campaign_name",
+          "owner_name",
+          "ticker",
+          "in_theater",
+          "needs_confirm"
+        ],
+        "title": "StructureOwnerCheckOut",
+        "type": "object"
+      },
+      "StructureOwnerCheckRequest": {
+        "properties": {
+          "alliance_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alliance Id"
+          },
+          "alliance_name": {
+            "default": "",
+            "maxLength": 255,
+            "title": "Alliance Name",
+            "type": "string"
+          },
+          "corporation_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corporation Id"
+          },
+          "corporation_name": {
+            "default": "",
+            "maxLength": 255,
+            "title": "Corporation Name",
+            "type": "string"
+          },
+          "solar_system_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Solar System Id"
+          },
+          "system_name": {
+            "default": "",
+            "maxLength": 128,
+            "title": "System Name",
+            "type": "string"
+          }
+        },
+        "title": "StructureOwnerCheckRequest",
         "type": "object"
       },
       "StructurePatchRequest": {
@@ -53583,6 +55213,28 @@
             ],
             "title": "Fleets Enabled"
           },
+          "freight_contract_alerts": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Freight Contract Alerts"
+          },
+          "freight_daily_summary": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Freight Daily Summary"
+          },
           "post_policy": {
             "anyOf": [
               {
@@ -53704,6 +55356,21 @@
           "fleets_enabled": {
             "default": true,
             "title": "Fleets Enabled",
+            "type": "boolean"
+          },
+          "freight_contract_alerts": {
+            "default": false,
+            "title": "Freight Contract Alerts",
+            "type": "boolean"
+          },
+          "freight_daily_summary": {
+            "default": false,
+            "title": "Freight Daily Summary",
+            "type": "boolean"
+          },
+          "freight_notifications_available": {
+            "default": false,
+            "title": "Freight Notifications Available",
             "type": "boolean"
           },
           "group_id": {
@@ -58266,6 +59933,16 @@
               "title": "Application Id",
               "type": "integer"
             }
+          },
+          {
+            "in": "query",
+            "name": "confirm_flags",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Confirm Flags",
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -58298,6 +59975,16 @@
               }
             },
             "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlaggedApplicantResponse"
+                }
+              }
+            },
+            "description": "Conflict"
           }
         },
         "security": [
@@ -60758,7 +62445,7 @@
     },
     "/api/campaigns": {
       "get": {
-        "description": "Live campaigns first, then upcoming, then finished.\n\nA viewer without the feature still sees campaigns marked public, and\nnothing else.",
+        "description": "Live campaigns first, then upcoming, then finished.\n\nA viewer without the feature still sees campaigns marked public, the\nones they coordinate, and the disclosed ones they are an ally on.",
         "operationId": "campaigns_endpoints_public_list_campaigns",
         "parameters": [
           {
@@ -61792,6 +63479,277 @@
           }
         ],
         "summary": "Publish Commander Order",
+        "tags": [
+          "Campaigns"
+        ]
+      }
+    },
+    "/api/campaigns/{slug}/content": {
+      "get": {
+        "description": "The campaign's posts, the pin, and posts that could be attached.",
+        "operationId": "campaigns_endpoints_get_content_get_content",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignContentOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Get Content",
+        "tags": [
+          "Campaigns"
+        ]
+      },
+      "post": {
+        "description": "Attach a published post to the campaign.",
+        "operationId": "campaigns_endpoints_post_content_attach_content",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CampaignContentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignContentOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Attach Content",
+        "tags": [
+          "Campaigns"
+        ]
+      }
+    },
+    "/api/campaigns/{slug}/content/pin": {
+      "put": {
+        "description": "Pin one of the campaign's posts first, or unpin with no post.",
+        "operationId": "campaigns_endpoints_put_content_pin_pin_content",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CampaignPinRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignContentOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Pin Content",
+        "tags": [
+          "Campaigns"
+        ]
+      }
+    },
+    "/api/campaigns/{slug}/content/{post_id}": {
+      "delete": {
+        "description": "Take a post off the campaign; a pinned one is unpinned too.",
+        "operationId": "campaigns_endpoints_delete_content_detach_content",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "post_id",
+            "required": true,
+            "schema": {
+              "title": "Post Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignContentOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Detach Content",
         "tags": [
           "Campaigns"
         ]
@@ -63361,6 +65319,57 @@
         ]
       }
     },
+    "/api/campaigns/{slug}/people": {
+      "get": {
+        "description": "Coordinators and FCs for members; diplomats for everyone.",
+        "operationId": "campaigns_endpoints_get_people_get_people",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignPeopleOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Get People",
+        "tags": [
+          "Campaigns"
+        ]
+      }
+    },
     "/api/campaigns/{slug}/projects": {
       "get": {
         "description": "Every attached project, finished ones included, with contributors.",
@@ -63945,6 +65954,85 @@
         ]
       }
     },
+    "/api/campaigns/{slug}/roles/{kind}/members/{member_id}/invite": {
+      "post": {
+        "description": "Send the role DM again: with a link to join the coordination\nDiscord when they aren't on it (\"Invite to Discord\"), else as a\nreminder (\"Re-invite\").",
+        "operationId": "campaigns_endpoints_post_role_member_invite_invite_role_member",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "title": "Kind",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "member_id",
+            "required": true,
+            "schema": {
+              "title": "Member Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignRolesOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Invite Role Member",
+        "tags": [
+          "Campaigns"
+        ]
+      }
+    },
     "/api/campaigns/{slug}/roster": {
       "get": {
         "description": "Who is in, when they play, and where the coverage hole is.",
@@ -64247,6 +66335,67 @@
           }
         ],
         "summary": "Attach Structure",
+        "tags": [
+          "Campaigns"
+        ]
+      }
+    },
+    "/api/campaigns/{slug}/structures/owner-check": {
+      "post": {
+        "description": "Whether a structure's owner is one of the campaign's enemies, asked\nbefore a report is added to the campaign.",
+        "operationId": "campaigns_endpoints_post_structure_owner_check_check_structure_owner",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StructureOwnerCheckRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StructureOwnerCheckOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Check Structure Owner",
         "tags": [
           "Campaigns"
         ]
@@ -68067,6 +70216,196 @@
         ]
       }
     },
+    "/api/eveonline/corporations/corporations/{corporation_id}/affiliations": {
+      "get": {
+        "operationId": "eveonline_endpoints_corporations_get_corporation_affiliations_get_corporation_affiliations",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "corporation_id",
+            "required": true,
+            "schema": {
+              "title": "Corporation Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorporationAffiliations"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "A corporation's affiliation types (corporations.affiliation.manage)",
+        "tags": [
+          "Corporations",
+          "Corporations"
+        ]
+      }
+    },
+    "/api/eveonline/corporations/corporations/{corporation_id}/affiliations/{affiliation_id}": {
+      "delete": {
+        "operationId": "eveonline_endpoints_corporations_delete_corporation_affiliation_delete_corporation_affiliation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "corporation_id",
+            "required": true,
+            "schema": {
+              "title": "Corporation Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "affiliation_id",
+            "required": true,
+            "schema": {
+              "title": "Affiliation Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorporationAffiliations"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Take a corporation off an affiliation type's list (corporations.affiliation.manage)",
+        "tags": [
+          "Corporations",
+          "Corporations"
+        ]
+      },
+      "put": {
+        "operationId": "eveonline_endpoints_corporations_put_corporation_affiliation_put_corporation_affiliation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "corporation_id",
+            "required": true,
+            "schema": {
+              "title": "Corporation Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "affiliation_id",
+            "required": true,
+            "schema": {
+              "title": "Affiliation Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorporationAffiliations"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Put a corporation on an affiliation type's list (corporations.affiliation.manage)",
+        "tags": [
+          "Corporations",
+          "Corporations"
+        ]
+      }
+    },
     "/api/eveonline/corporations/corporations/{corporation_id}/applications/open": {
       "get": {
         "operationId": "eveonline_endpoints_corporations_get_corporation_applications_open_get_open_corporation_applications",
@@ -68961,6 +71300,142 @@
         ]
       }
     },
+    "/api/eveonline/corporations/corporations/{corporation_id}/graduation": {
+      "get": {
+        "operationId": "eveonline_endpoints_corporations_get_corporation_graduation_get_corporation_graduation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "corporation_id",
+            "required": true,
+            "schema": {
+              "title": "Corporation Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcademyGraduationPipeline"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "The Academy's graduation pipeline (Academy leadership only)",
+        "tags": [
+          "Corporations",
+          "Corporations"
+        ]
+      }
+    },
+    "/api/eveonline/corporations/corporations/{corporation_id}/graduation/reviews": {
+      "post": {
+        "operationId": "eveonline_endpoints_corporations_post_corporation_graduation_review_post_corporation_graduation_review",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "corporation_id",
+            "required": true,
+            "schema": {
+              "title": "Corporation Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcademyGraduationReviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcademyGraduationReviewOut"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Record a graduation decision for an Academy pilot",
+        "tags": [
+          "Corporations",
+          "Corporations"
+        ]
+      }
+    },
     "/api/eveonline/corporations/corporations/{corporation_id}/info": {
       "get": {
         "operationId": "eveonline_endpoints_corporations_get_corporation_info_get_corporation_info",
@@ -69848,6 +72323,591 @@
         ]
       }
     },
+    "/api/exits/applications/{application_id}/history": {
+      "get": {
+        "operationId": "exits_endpoints_get_application_history_get_application_history",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "title": "Application Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/HistoryEntryResponse"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "An applicant's alliance history (the corporation's recruiters only)",
+        "tags": [
+          "Exits"
+        ]
+      }
+    },
+    "/api/exits/corporations/{corporation_id}/departures": {
+      "get": {
+        "operationId": "exits_endpoints_get_departures_get_departures",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "corporation_id",
+            "required": true,
+            "schema": {
+              "title": "Corporation Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "state",
+            "required": false,
+            "schema": {
+              "default": "open",
+              "title": "State",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DepartureGroupResponse"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Pilots who left a tracked corporation (CEO only)",
+        "tags": [
+          "Exits"
+        ]
+      }
+    },
+    "/api/exits/corporations/{corporation_id}/departures/answers": {
+      "post": {
+        "operationId": "exits_endpoints_post_departure_answers_post_departure_answers",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "corporation_id",
+            "required": true,
+            "schema": {
+              "title": "Corporation Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DepartureAnswerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DepartureGroupResponse"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Say why pilots left, for one row or many (CEO only)",
+        "tags": [
+          "Exits"
+        ]
+      }
+    },
+    "/api/exits/corporations/{corporation_id}/flagged-joins": {
+      "get": {
+        "operationId": "exits_endpoints_get_flagged_joins_get_flagged_joins",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "corporation_id",
+            "required": true,
+            "schema": {
+              "title": "Corporation Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/FlaggedJoinResponse"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Pilots marked can't rejoin who joined this corporation (CEO only)",
+        "tags": [
+          "Exits"
+        ]
+      }
+    },
+    "/api/exits/corporations/{corporation_id}/members/{character_id}/history": {
+      "get": {
+        "operationId": "exits_endpoints_get_member_history_get_member_history",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "corporation_id",
+            "required": true,
+            "schema": {
+              "title": "Corporation Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "character_id",
+            "required": true,
+            "schema": {
+              "title": "Character Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/HistoryEntryResponse"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "A member's alliance history (the corporation's CEO and directors)",
+        "tags": [
+          "Exits"
+        ]
+      }
+    },
+    "/api/exits/flagged-joins/{join_id}/keep": {
+      "post": {
+        "operationId": "exits_endpoints_post_flagged_join_keep_post_flagged_join_keep",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "join_id",
+            "required": true,
+            "schema": {
+              "title": "Join Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FlaggedJoinKeepRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlaggedJoinResultResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Keep a flagged pilot, with a note (CEO only)",
+        "tags": [
+          "Exits"
+        ]
+      }
+    },
+    "/api/exits/flagged-joins/{join_id}/remove": {
+      "post": {
+        "operationId": "exits_endpoints_post_flagged_join_remove_post_flagged_join_remove",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "join_id",
+            "required": true,
+            "schema": {
+              "title": "Join Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlaggedJoinResultResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Say a flagged pilot will be removed in game (CEO only)",
+        "tags": [
+          "Exits"
+        ]
+      }
+    },
+    "/api/exits/flags/{flag_id}/clear": {
+      "post": {
+        "operationId": "exits_endpoints_post_flag_clear_post_flag_clear",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "flag_id",
+            "required": true,
+            "schema": {
+              "title": "Flag Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlagClearResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Clear a can't-rejoin flag (the setting corporation's CEO)",
+        "tags": [
+          "Exits"
+        ]
+      }
+    },
     "/api/feed/": {
       "get": {
         "operationId": "feed_router_list_feed",
@@ -70086,7 +73146,7 @@
     },
     "/api/fleets": {
       "post": {
-        "description": "Create a new fleet, type/location/audience is from other endpoints. Must have fleets.add_evefleet permission, or, with host_group_id, be able to schedule fleets for that tribe group.",
+        "description": "Create a new fleet, type/location/audience is from other endpoints. Must have fleets.add_evefleet permission, or, with host_group_id, be able to schedule fleets for that tribe group, or, with host_campaign_id, hold a campaign role that edits fleets.",
         "operationId": "fleets_endpoints_catalog_post_create_fleet_create_fleet",
         "parameters": [],
         "requestBody": {
@@ -70178,6 +73238,38 @@
           }
         ],
         "summary": "Get Fleet Audiences",
+        "tags": [
+          "Fleets"
+        ]
+      }
+    },
+    "/api/fleets/campaign-hosts": {
+      "get": {
+        "description": "Campaigns the pilot may schedule allied fleets for: a campaign role that edits fleets (FC) and no fleets.create. Empty for alliance FCs, who attach the campaign to an alliance fleet instead. docs/campaigns/ally-fleets.md.",
+        "operationId": "fleets_endpoints_reference_get_fleet_campaign_hosts_get_fleet_campaign_hosts",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/FleetCampaignHostResponse"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Get Fleet Campaign Hosts",
         "tags": [
           "Fleets"
         ]
@@ -71573,7 +74665,7 @@
     },
     "/api/fleets/ping-preview": {
       "post": {
-        "description": "The Discord start ping for these fleet details, built by the same code as the real ping (a group fleet: the group's channel and role). channel_name is null when there is no channel to ping. Needs fleets.create, or, with host_group_id, the group's fleet publishing right.",
+        "description": "The Discord start ping for these fleet details, built by the same code as the real ping (a group fleet: the group's channel and role). channel_name is null when there is no channel to ping. Needs fleets.create, or, with host_group_id, the group's fleet publishing right, or, with host_campaign_id, a campaign role that edits fleets (the campaign's ally fleet audience).",
         "operationId": "fleets_endpoints_catalog_post_ping_preview_post_ping_preview",
         "parameters": [],
         "requestBody": {
@@ -71936,7 +75028,7 @@
     },
     "/api/fleets/types": {
       "get": {
-        "description": "The fleet types the fleet form offers. Needs fleets.create, or the right to schedule fleets for a tribe group, which gets only the group fleet types (non-strategic, training, NPSI).",
+        "description": "The fleet types the fleet form offers. Needs fleets.create, or the right to schedule fleets for a tribe group, which gets the group fleet types (non-strategic, training, NPSI), or for a campaign as an allied FC (strategic, non-strategic, training).",
         "operationId": "fleets_endpoints_reference_get_fleet_types_get_fleet_types",
         "parameters": [],
         "responses": {
@@ -74151,7 +77243,7 @@
     },
     "/api/fleets/{fleet_id}/my-srp": {
       "get": {
-        "description": "Ship losses by the caller's characters while in this fleet, on hulls that have an SRP program. Uncovered hulls and capsules are left out. filed is true once a reimbursement exists for the killmail.",
+        "description": "Ship losses by the caller's characters while in this fleet, on hulls that have an SRP program. Uncovered hulls and capsules are left out, and so is an allied FC's fleet its campaign doesn't cover (docs/campaigns/ally-fleets.md). filed is true once a reimbursement exists for the killmail.",
         "operationId": "fleets_endpoints_fleet_get_fleet_my_srp_get_fleet_my_srp",
         "parameters": [
           {
@@ -75495,6 +78587,11 @@
             "description": "OK"
           }
         },
+        "security": [
+          {
+            "AuthLenient": []
+          }
+        ],
         "summary": "Get Character Statistics",
         "tags": [
           "Freight",
@@ -75523,6 +78620,11 @@
             "description": "OK"
           }
         },
+        "security": [
+          {
+            "AuthLenient": []
+          }
+        ],
         "summary": "Get Contracts",
         "tags": [
           "Freight",
@@ -75551,6 +78653,11 @@
             "description": "OK"
           }
         },
+        "security": [
+          {
+            "AuthLenient": []
+          }
+        ],
         "summary": "Get Contracts History",
         "tags": [
           "Freight",
@@ -75607,6 +78714,11 @@
             "description": "OK"
           }
         },
+        "security": [
+          {
+            "AuthLenient": []
+          }
+        ],
         "summary": "Get Contracts Stats",
         "tags": [
           "Freight",
@@ -75874,6 +78986,11 @@
             "description": "OK"
           }
         },
+        "security": [
+          {
+            "AuthLenient": []
+          }
+        ],
         "summary": "Get Routes",
         "tags": [
           "Freight"
@@ -75950,6 +79067,11 @@
             "description": "Not Found"
           }
         },
+        "security": [
+          {
+            "AuthLenient": []
+          }
+        ],
         "summary": "Get Route Cost",
         "tags": [
           "Freight"
@@ -90538,7 +93660,7 @@
     },
     "/api/structures/locations/stagings": {
       "get": {
-        "description": "The home staging and the deployment locations this user may see.",
+        "description": "The home staging, the deployment locations this user may see, and the live campaigns the deployments serve. A deployment linked to a campaign shows only to alliance members and the campaign's members; everyone else gets the campaign without its locations.",
         "operationId": "structures_endpoints_get_stagings_get_stagings",
         "parameters": [],
         "responses": {
@@ -91865,6 +94987,128 @@
         "summary": "Get Active",
         "tags": [
           "Surveys",
+          "Surveys"
+        ]
+      }
+    },
+    "/api/surveys/exit/{token}": {
+      "get": {
+        "operationId": "surveys_endpoints_get_exit_survey_get_exit_survey",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "title": "Token",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExitSurveyFormResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Gone"
+          }
+        },
+        "summary": "An exit or alliance move survey, from its link (no login)",
+        "tags": [
+          "Surveys"
+        ]
+      },
+      "post": {
+        "operationId": "surveys_endpoints_post_exit_survey_post_exit_survey",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "title": "Token",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExitSurveySubmitRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExitSurveySubmitResponse"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Gone"
+          }
+        },
+        "summary": "Answer an exit or alliance move survey (no login, once)",
+        "tags": [
           "Surveys"
         ]
       }
@@ -101178,7 +104422,7 @@
     },
     "/api/voice/connect": {
       "post": {
-        "description": "Returns a mumble:// link carrying a one-time password that expires in 2 minutes. The first connection binds the Mumble certificate.",
+        "description": "Returns a mumble:// link carrying a one-time password that expires in 10 minutes. The first connection binds the Mumble certificate.",
         "operationId": "voice_endpoints_post_connect_post_connect",
         "parameters": [],
         "responses": {

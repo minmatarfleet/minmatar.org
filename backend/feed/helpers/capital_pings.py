@@ -13,9 +13,7 @@ from discord.models import DiscordChannel
 from eveuniverse.models import EveSolarSystem
 
 from feed.constants import (
-    AMAMAKE_SOLAR_SYSTEM_ID,
     CAPITAL_PING_MAX_AGE_SECONDS,
-    CAPITAL_PING_MAX_LIGHT_YEARS,
     CAPITAL_PING_SESSION_SECONDS,
     FACTION_MINMATAR,
 )
@@ -34,6 +32,12 @@ from feed.helpers.eve_names import (
 from feed.helpers.ingest import parse_r2z2_payload
 from feed.helpers.killmail_classify import attacker_pilot_count, is_npc_kill
 from feed.helpers.system_distance import light_years_between_systems
+from feed.helpers.theaters import (
+    HOME_ANCHOR_NAME,
+    Theater,
+    deployment_theaters,
+    home_theater,
+)
 from feed.models import FeedCapitalAlert, FeedCapitalPing
 from intel.affiliations.resolve import bloc_for_group, bloc_map
 from requests.exceptions import HTTPError
@@ -569,17 +573,22 @@ def build_capital_alert_payload(
     kills: list[dict[str, Any]],
     systems: list[dict[str, Any]] | None = None,
     composition: dict[str, Any] | None = None,
+    anchor_name: str = HOME_ANCHOR_NAME,
+    campaign_name: str = "",
+    campaign_url: str = "",
 ) -> dict[str, Any]:
     """Build Discord payload for a capital presence alert.
 
     The Kills line is only included once there is more than one killmail
     associated with the alert (follow-up activity edits the original message).
     ``systems`` is an ordered sighting chain; when present it is shown as
-    ``Aset → Frerstorn → Amamake`` on the System line.
+    ``Aset → Frerstorn → Amamake`` on the System line. A deployment
+    alert measures from its staging system (``anchor_name``) and names the
+    campaign in the footer, linking the title to the campaign page.
     """
     description_lines = [
         f"**System:** {_format_system_line(systems, system_name)}",
-        f"**Distance from Amamake:** {distance_ly:.1f} LY",
+        f"**Distance from {anchor_name}:** {distance_ly:.1f} LY",
     ]
     description_lines.extend(_composition_description_lines(composition))
     capital_labels = _capital_labels(capitals)
@@ -599,6 +608,10 @@ def build_capital_alert_payload(
         "description": "\n".join(description_lines),
         "color": CAPITAL_ALERT_COLOR,
     }
+    if campaign_name:
+        embed["footer"] = {"text": campaign_name}
+    if campaign_url:
+        embed["url"] = campaign_url
     thumbnail_type_id = next(
         (int(entry["type_id"]) for entry in capitals if entry.get("type_id")),
         None,
@@ -645,18 +658,21 @@ def build_capital_ping_payload(
 def _active_alert(
     solar_system_id: int,
     capital_character_ids: set[int],
+    *,
+    campaign_id: int | None = None,
 ) -> FeedCapitalAlert | None:
     """Find a live alert for this system, or the same capital pilot(s) nearby.
 
     Same-system matches win so unrelated caps in one system still coalesce.
     Otherwise match on overlapping capital character ids so a pilot crossing
-    systems edits the original message instead of spamming new ones.
+    systems edits the original message instead of spamming new ones. Only
+    alerts of the same theater (``campaign_id``, None for Home) match.
     """
     cutoff = timezone.now() - timedelta(seconds=CAPITAL_PING_SESSION_SECONDS)
     candidates = list(
-        FeedCapitalAlert.objects.filter(last_activity_at__gte=cutoff).order_by(
-            "-last_activity_at"
-        )
+        FeedCapitalAlert.objects.filter(
+            last_activity_at__gte=cutoff, campaign_id=campaign_id
+        ).order_by("-last_activity_at")
     )
     for alert in candidates:
         if int(alert.solar_system_id) == int(solar_system_id):
@@ -672,10 +688,11 @@ def _active_alert(
 def _post_alert_messages(
     payload: dict[str, Any],
     *,
+    channel_ids: tuple[int, ...],
     discord_client: DiscordClient,
 ) -> list[dict[str, int]]:
     messages: list[dict[str, int]] = []
-    for channel_id in _capital_ping_channel_ids():
+    for channel_id in channel_ids:
         response = discord_client.create_message(
             channel_id=channel_id, payload=payload
         )
@@ -703,6 +720,7 @@ def _age_gate_blocks(raw: dict[str, Any]) -> bool:
 
 def _create_capital_alert(
     *,
+    theater: Theater,
     solar_system_id: int,
     system_name: str,
     distance_ly: float,
@@ -725,9 +743,14 @@ def _create_capital_alert(
         kills=[kill],
         systems=systems,
         composition=composition,
+        anchor_name=theater.anchor_name,
+        campaign_name=theater.campaign_name,
+        campaign_url=theater.campaign_url,
     )
     discord_messages = _post_alert_messages(
-        discord_payload, discord_client=discord_client
+        discord_payload,
+        channel_ids=theater.channel_ids,
+        discord_client=discord_client,
     )
     if not discord_messages:
         return None
@@ -740,6 +763,7 @@ def _create_capital_alert(
         kills=[kill],
         composition=composition,
         discord_messages=discord_messages,
+        campaign_id=theater.campaign_id,
         last_activity_at=timezone.now(),
     )
 
@@ -785,6 +809,7 @@ def _update_capital_alert(
 
 def _record_capital_ping(
     *,
+    theater: Theater,
     killmail_id: int,
     alert: FeedCapitalAlert,
     solar_system_id: int,
@@ -796,6 +821,7 @@ def _record_capital_ping(
         first_message_id = alert.discord_messages[0].get("message_id")
     FeedCapitalPing.objects.create(
         killmail_id=killmail_id,
+        scope=theater.scope,
         alert=alert,
         solar_system_id=solar_system_id,
         distance_ly=distance_ly,
@@ -803,16 +829,19 @@ def _record_capital_ping(
     )
     action = "created" if created else "updated with"
     logger.info(
-        "Capital alert %s killmail %s in system %s (%.1f LY from Amamake)",
+        "Capital alert (%s) %s killmail %s in system %s (%.1f LY from %s)",
+        theater.scope,
         action,
         killmail_id,
         solar_system_id,
         distance_ly,
+        theater.anchor_name,
     )
 
 
 def _upsert_capital_alert_for_notify(
     *,
+    theater: Theater,
     killmail_id: int,
     existing: FeedCapitalAlert | None,
     solar_system_id: int,
@@ -831,6 +860,7 @@ def _upsert_capital_alert_for_notify(
     try:
         if existing is None:
             return _create_capital_alert(
+                theater=theater,
                 solar_system_id=solar_system_id,
                 system_name=system_name,
                 distance_ly=distance_ly,
@@ -865,21 +895,61 @@ def _upsert_capital_alert_for_notify(
         return None
 
 
+def _capital_theaters(solar_system_id: int) -> list[Theater]:
+    """Home (when any channel takes capital pings) plus every deployment
+    with a staging system and a coordination intel channel."""
+    theaters: list[Theater] = []
+    home_channels = _capital_ping_channel_ids()
+    if home_channels:
+        theaters.append(home_theater(home_channels))
+    theaters.extend(
+        deployment_theaters(int(solar_system_id), capital_watch=True)
+    )
+    return theaters
+
+
+def _theaters_in_range(
+    theaters: list[Theater], solar_system_id: int
+) -> list[tuple[Theater, float]]:
+    in_range = []
+    for theater in theaters:
+        if theater.anchor_system_id is None or theater.max_light_years is None:
+            continue
+        try:
+            distance_ly = light_years_between_systems(
+                int(theater.anchor_system_id), int(solar_system_id)
+            )
+        except Exception:
+            logger.exception(
+                "Capital watch skipped theater %s (campaign %s): bad "
+                "staging system %s",
+                theater.scope,
+                theater.campaign_id,
+                theater.anchor_system_id,
+            )
+            continue
+        if distance_ly is None or distance_ly > theater.max_light_years:
+            continue
+        in_range.append((theater, distance_ly))
+    return in_range
+
+
 def maybe_notify_capital_kill(
     payload: dict[str, Any],
     *,
     discord_client: DiscordClient | None = None,
     apply_age_gate: bool = False,
 ) -> bool | None:
-    """Evaluate an R2Z2 payload and create/update a capital presence alert.
+    """Evaluate an R2Z2 payload and create/update capital presence alerts.
+
+    Each theater is judged on its own: Home within 8 LY of Amamake, and every
+    deployment the system belongs to within its range of the staging system.
+    A kill in both alerts both, once each.
 
     Returns True if the kill was posted to Discord or folded into a live alert
-    (whose message is left as posted), False if skipped (not eligible), and
-    None if skipped solely due to the killmail age gate.
+    (whose message is left as posted) in any theater, False if skipped (not
+    eligible), and None if skipped solely due to the killmail age gate.
     """
-    if not _capital_ping_channel_ids():
-        return False
-
     raw, zkb, _ = parse_r2z2_payload(payload)
     if is_npc_kill(zkb):
         return False
@@ -888,18 +958,25 @@ def maybe_notify_capital_kill(
     solar_system_id = raw.get("solar_system_id")
     if not killmail_id or not solar_system_id:
         return False
-    if FeedCapitalPing.objects.filter(killmail_id=killmail_id).exists():
-        return False
     if not killmail_involves_capital(raw):
         return False
     if _capital_pilot_is_minmatar_republic(raw):
         return False
 
-    distance_ly = light_years_between_systems(
-        AMAMAKE_SOLAR_SYSTEM_ID,
+    theaters = _capital_theaters(int(solar_system_id))
+    if not theaters:
+        return False
+    done_scopes = set(
+        FeedCapitalPing.objects.filter(
+            killmail_id=killmail_id,
+            scope__in=[theater.scope for theater in theaters],
+        ).values_list("scope", flat=True)
+    )
+    in_range = _theaters_in_range(
+        [t for t in theaters if t.scope not in done_scopes],
         int(solar_system_id),
     )
-    if distance_ly is None or distance_ly > CAPITAL_PING_MAX_LIGHT_YEARS:
+    if not in_range:
         return False
     if apply_age_gate and _age_gate_blocks(raw):
         return None
@@ -909,31 +986,34 @@ def maybe_notify_capital_kill(
     kill = _kill_entry(raw)
     composition = _composition_from_killmail(raw)
     system_name = _system_label(int(solar_system_id))
-    existing = _active_alert(
-        int(solar_system_id),
-        _capital_character_ids(capitals),
-    )
-    created = existing is None
-
-    alert = _upsert_capital_alert_for_notify(
-        killmail_id=int(killmail_id),
-        existing=existing,
-        solar_system_id=int(solar_system_id),
-        system_name=system_name,
-        distance_ly=distance_ly,
-        capitals=capitals,
-        kill=kill,
-        composition=composition,
-        discord_client=client,
-    )
-    if alert is None:
-        return False
-
-    _record_capital_ping(
-        killmail_id=int(killmail_id),
-        alert=alert,
-        solar_system_id=int(solar_system_id),
-        distance_ly=distance_ly,
-        created=created,
-    )
-    return True
+    notified = False
+    for theater, distance_ly in in_range:
+        existing = _active_alert(
+            int(solar_system_id),
+            _capital_character_ids(capitals),
+            campaign_id=theater.campaign_id,
+        )
+        alert = _upsert_capital_alert_for_notify(
+            theater=theater,
+            killmail_id=int(killmail_id),
+            existing=existing,
+            solar_system_id=int(solar_system_id),
+            system_name=system_name,
+            distance_ly=distance_ly,
+            capitals=capitals,
+            kill=kill,
+            composition=composition,
+            discord_client=client,
+        )
+        if alert is None:
+            continue
+        _record_capital_ping(
+            theater=theater,
+            killmail_id=int(killmail_id),
+            alert=alert,
+            solar_system_id=int(solar_system_id),
+            distance_ly=distance_ly,
+            created=existing is None,
+        )
+        notified = True
+    return notified

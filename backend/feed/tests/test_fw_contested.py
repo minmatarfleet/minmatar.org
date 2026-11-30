@@ -18,7 +18,11 @@ from feed.helpers.fw_contested import (
 from feed.management.commands.seed_feed_monitored_systems import (
     seed_from_fixture,
 )
-from feed.models import FeedEvent, FeedSystemContestedSnapshot
+from feed.models import (
+    FeedEvent,
+    FeedMonitoredSystem,
+    FeedSystemContestedSnapshot,
+)
 
 
 class ContestedPercentFromEsiTestCase(TestCase):
@@ -44,6 +48,17 @@ class ContestedPercentFromEsiTestCase(TestCase):
                 }
             ),
             50.0,
+        )
+
+
+class SeedKeepsWarzoneHomeTestCase(TestCase):
+    def test_seed_resets_a_warzone_system_to_home(self):
+        FeedMonitoredSystem.objects.create(
+            solar_system_id=30003067, name="Huola", is_home=False
+        )
+        seed_from_fixture()
+        self.assertTrue(
+            FeedMonitoredSystem.objects.get(solar_system_id=30003067).is_home
         )
 
 

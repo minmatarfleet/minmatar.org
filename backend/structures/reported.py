@@ -42,6 +42,8 @@ REPORTABLE_TYPES = {
     35835: "Athanor",
     35836: "Tatara",
     35841: "Ansiblex Jump Gate",
+    35840: "Pharolux Cyno Beacon",
+    37534: "Tenebrex Cyno Jammer",
     METENOX_MOON_DRILL: "Metenox Moon Drill",
 }
 

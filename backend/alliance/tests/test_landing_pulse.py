@@ -25,6 +25,9 @@ from eveonline.models import (
     EveCharacterKillmail,
     EveCharacterKillmailAttacker,
     EveCharacterMiningDelta,
+    EveCorporation,
+    EveCorporationContract,
+    EveLocation,
 )
 from eveuniverse.models import (
     EveCategory,
@@ -38,6 +41,7 @@ from eveuniverse.models import (
 from feed.models import FeedKillmail
 from fleets.models import EveFleet, EveFleetInstance, EveFleetInstanceMember
 from fleets.tests import disconnect_fleet_signals
+from freight.models import EveFreightRoute
 
 ENEMY_ALLIANCE_ID = 99000001
 OTHER_ENEMY_ALLIANCE_ID = 99000002
@@ -785,6 +789,54 @@ class LandingPulseEndpointTestCase(TestCase):
         self.assertEqual(data["delay_minutes"], 60)
         self.assertEqual(len(data["hourly_kills"]), 24)
         self.assertEqual(data["events"], [])
+
+    def test_public_pulse_hides_shadow_freight_with_a_warm_cache(self):
+        origin = EveLocation.objects.create(
+            location_id=60000001, solar_system_id=RENS
+        )
+        destination = EveLocation.objects.create(
+            location_id=60000002, solar_system_id=AMAMAKE
+        )
+        route = EveFreightRoute.objects.create(
+            origin_location=origin,
+            destination_location=destination,
+            active=False,
+        )
+        corporation = EveCorporation.objects.create(
+            corporation_id=98000001, name="Courier Test Corporation"
+        )
+        now = timezone.now()
+        for contract_id, start, end, volume, hours_ago in (
+            (1, origin, destination, 900, 1),
+            (2, destination, origin, 250, 1),
+            (3, destination, origin, 100, 48),
+        ):
+            EveCorporationContract.objects.create(
+                contract_id=contract_id,
+                corporation=corporation,
+                issuer_id=1,
+                type="courier",
+                status="finished",
+                date_completed=now - timedelta(hours=hours_ago),
+                start_location_id=start.pk,
+                end_location_id=end.pk,
+                volume=volume,
+            )
+
+        url = "/api/alliance/landing/pulse"
+        initial = self.client.get(url).json()
+        for period, count, volume in (("day", 2, 1150), ("week", 3, 1250)):
+            self.assertEqual(initial[period]["freight_contracts"], count)
+            self.assertEqual(initial[period]["freight_volume"], volume)
+
+        route.shadow_contracts = True
+        route.save(update_fields=["shadow_contracts"])
+
+        public = self.client.get(url).json()
+        self.assertEqual(public["generated_at"], initial["generated_at"])
+        for period, count, volume in (("day", 1, 250), ("week", 2, 350)):
+            self.assertEqual(public[period]["freight_contracts"], count)
+            self.assertEqual(public[period]["freight_volume"], volume)
 
     def test_week_is_public(self):
         response = self.client.get("/api/alliance/landing/week?tab=mining")

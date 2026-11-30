@@ -183,8 +183,16 @@ class CampaignDetail(Schema):
     coordination_ready: bool = False
     # Coordinators only: the parts of the campaign shared with them.
     coordinator_scopes: list[str] = []
+    # The post pinned first in the Overview's news, if any.
+    pinned_post_id: int | None = None
+    # Managers and the campaigns.content feature (Thinkspeak): attach,
+    # detach and pin the campaign's posts.
+    can_manage_content: bool = False
     # The campaign roles this viewer holds: coordinator, fc, diplomat, recon.
     viewer_roles: list[str] = []
+    # True when this viewer reads the campaign because their alliance,
+    # corporation or character is on its Ally side.
+    viewer_ally: bool = False
     # What this viewer may change: sides, structures, timers, roles (all of
     # them for managers).
     can_edit: list[str] = []
@@ -345,6 +353,13 @@ class CampaignRoleMemberOut(Schema):
     alliance_name: str = ""
     # A Discord account linked to someone on the site.
     signed_in: bool = False
+    # Known to be on the coordination server (holds the role there, or is
+    # in the cached member list). False when we can't tell.
+    on_server: bool = False
+    # Someone on the site owns the character, so the invite DM can go out.
+    can_invite: bool = False
+    # When the invite DM last went out.
+    invited_at: Optional[datetime] = None
 
 
 class CampaignRoleOut(Schema):
@@ -804,6 +819,29 @@ class StructureAttachRequest(Schema):
     # Optional live timer created alongside the recon row.
     timer_at: datetime | None = None
     timer_state: str | None = None
+    # Set once the reporter saw that the owner is not one of the enemies
+    # and still wants it on the campaign.
+    confirm_not_enemy: bool = False
+
+
+class StructureOwnerCheckRequest(Schema):
+    system_name: str = Field(default="", max_length=128)
+    solar_system_id: int | None = None
+    corporation_name: str = Field(default="", max_length=255)
+    corporation_id: int | None = None
+    alliance_name: str = Field(default="", max_length=255)
+    alliance_id: int | None = None
+
+
+class StructureOwnerCheckOut(Schema):
+    # hostile, friendly, neutral, or unknown (owner left out, or the
+    # campaign has no enemies yet).
+    side: str
+    campaign_name: str
+    owner_name: str
+    ticker: str
+    in_theater: bool
+    needs_confirm: bool
 
 
 class UniverseEntityMatch(Schema):
@@ -930,6 +968,11 @@ class CampaignPatchRequest(Schema):
     features: CampaignFeaturesPatch | None = None
     undisclosed: bool | None = None
     coordinator_scopes: list[str] | None = None
+    # Allied FCs' fleets (docs/campaigns/ally-fleets.md): the alliance
+    # audience they are scheduled in and ping (0 clears it), and whether
+    # SRP covers them.
+    ally_fleet_audience_id: int | None = None
+    ally_fleet_srp: bool | None = None
 
 
 class SystemAddRequest(Schema):
@@ -1003,6 +1046,8 @@ class CampaignSettingsOut(Schema):
     coordinator_scopes: list[str] = []
     coordinators: list[CampaignCoordinatorOut] = []
     doctrines: list[CampaignDoctrineOut] = []
+    ally_fleet_audience_id: int | None = None
+    ally_fleet_srp: bool = False
 
 
 class PayoutCodeOut(Schema):
@@ -1066,9 +1111,57 @@ class DiscordReportRequest(Schema):
     corporation_name: str = Field(default="", max_length=255)
     alliance_name: str = Field(default="", max_length=255)
     reinforce_hour: int | None = None
+    # The ship scan of the structure, as the website's report form takes it.
+    fitting: str = Field(default="", max_length=4000)
 
 
 class DiscordReportResponse(Schema):
     message: str
     campaign: str
     url: str
+
+
+class CampaignContentPost(Schema):
+    post_id: int
+    title: str
+    state: str
+    date_posted: datetime
+
+
+class CampaignContentOut(Schema):
+    """A campaign's posts and what can still be attached, for curators."""
+
+    pinned_post_id: int | None = None
+    attached: list[CampaignContentPost] = []
+    # Recent published posts not attached to any campaign.
+    candidates: list[CampaignContentPost] = []
+
+
+class CampaignContentRequest(Schema):
+    post_id: int
+
+
+class CampaignPinRequest(Schema):
+    # None unpins.
+    post_id: int | None = None
+
+
+class CampaignPerson(Schema):
+    character_id: int | None = None
+    character_name: str
+    corporation_name: str = ""
+    alliance_name: str = ""
+
+
+class CampaignPeopleGroup(Schema):
+    kind: str
+    label: str
+    people: list[CampaignPerson] = []
+
+
+class CampaignPeopleOut(Schema):
+    """Who runs the campaign. Diplomats are listed for anyone who can read
+    the campaign; coordinators and FCs only for its members."""
+
+    is_member: bool = False
+    groups: list[CampaignPeopleGroup] = []

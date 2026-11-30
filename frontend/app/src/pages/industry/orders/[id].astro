@@ -72,7 +72,6 @@ import FlexInline from '@components/compositions/FlexInline.astro'
 import OrderDetailHeaderSkeleton from '@components/blocks/industry/OrderDetailHeaderSkeleton.astro'
 import OrderDetailSectionSkeleton from '@components/blocks/industry/OrderDetailSectionSkeleton.astro'
 import LazyPartial from '@components/blocks/LazyPartial.astro'
-import DeploymentStrip from '@components/blocks/DeploymentStrip.astro'
 
 // Once a section's partial answers (or fails), hide its skeleton. The metrics
 // partial also fills the chart section out of band.
@@ -117,7 +116,6 @@ const breadcrumbs = [
 
         
         <Flexblock gap="var(--space-xl)">
-            <DeploymentStrip />
             <TextBox>
                 <p class="[ excerpt ]">{page_description}</p>
             </TextBox>

@@ -41,7 +41,9 @@ def get_fleet_results(request, fleet_ids: str = ""):
         # Members-only tribe group fleets are left out.
         for fleet in EveFleet.objects.filter(
             alliance_fleets_q(), id__in=ids
-        ).select_related("audience", "host_group__tribe")
+        ).select_related(
+            "audience", "host_group__tribe", "campaign__ally_fleet_audience"
+        )
         if _fleet_authorized(request, fleet)
     ]
     fleet_of_instance = dict(
