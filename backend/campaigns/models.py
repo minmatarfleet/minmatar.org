@@ -14,6 +14,7 @@ from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
+from eveuniverse.models import EveSolarSystem
 
 from campaigns.constants import (
     ADVANTAGE_DELTA_BY_SITE_KIND,
@@ -281,6 +282,23 @@ class Campaign(models.Model):
         null=True, blank=True
     )
     voice_channel_ids = models.JSONField(default=list, blank=True)
+    # Deployment capital watch: capital kills in the campaign's theater
+    # within this range of the staging system go to the coordination intel
+    # channel. Off until a staging system is set.
+    staging_system_id = models.BigIntegerField(
+        null=True,
+        blank=True,
+        help_text="Solar system id the deployment stages from, e.g. Assah. "
+        "Capital kills in the campaign's systems and areas within the "
+        "capital watch range of it are posted to the coordination intel "
+        "channel.",
+    )
+    capital_watch_light_years = models.FloatField(
+        default=8.0,
+        db_default=8.0,
+        help_text="Capital watch range from the staging system, in "
+        "light-years.",
+    )
     default_fleet_audience = models.ForeignKey(
         "fleets.EveFleetAudience",
         on_delete=models.SET_NULL,
@@ -387,6 +405,18 @@ class Campaign(models.Model):
         super().clean()
         if self.slug in RESERVED_SLUGS:
             raise ValidationError({"slug": f"{self.slug} is reserved"})
+        if (
+            self.staging_system_id is not None
+            and not EveSolarSystem.objects.filter(
+                id=self.staging_system_id
+            ).exists()
+        ):
+            raise ValidationError(
+                {
+                    "staging_system_id": "No solar system has this id "
+                    f"({self.staging_system_id})."
+                }
+            )
 
     @property
     def is_live(self) -> bool:

@@ -12,6 +12,12 @@ from feed.constants import (
     AMARR_FLEET_PING_MAX_AGE_SECONDS,
     AMARR_FLEET_PING_SESSION_SECONDS,
 )
+from feed.helpers.theaters import (
+    Theater,
+    deployment_theaters,
+    home_theater,
+    is_home_system,
+)
 from feed.models import (
     FeedAmarrFleetAlert,
     FeedAmarrFleetPing,
@@ -129,8 +135,13 @@ def build_amarr_fleet_alert_payload(
     roster: list[dict[str, Any]] | None = None,
     roster_total: int = 0,
     systems: list[dict[str, Any]] | None = None,
+    campaign_name: str = "",
+    campaign_url: str = "",
 ) -> dict[str, Any]:
-    """Build Discord payload for an Amarr fleet presence alert."""
+    """Build Discord payload for an Amarr fleet presence alert.
+
+    A deployment alert names the campaign in the footer and links to it.
+    """
     description_lines = [
         f"**System:** {_format_system_line(systems, system_name)}",
         f"**Fleet:** {title}",
@@ -159,6 +170,10 @@ def build_amarr_fleet_alert_payload(
         "description": "\n".join(description_lines),
         "color": AMARR_FLEET_ALERT_COLOR,
     }
+    if campaign_name:
+        embed["footer"] = {"text": campaign_name}
+    if campaign_url:
+        embed["url"] = campaign_url
     return {"embeds": [embed]}
 
 
@@ -207,8 +222,11 @@ def _is_fresh_fleet(event: FeedEvent) -> bool:
     return age_seconds <= AMARR_FLEET_PING_MAX_AGE_SECONDS
 
 
-def _active_alert(solar_system_id: int) -> FeedAmarrFleetAlert | None:
-    """Find a live Amarr fleet alert for this system within the session TTL."""
+def _active_alert(
+    solar_system_id: int, *, campaign_id: int | None = None
+) -> FeedAmarrFleetAlert | None:
+    """Find a live Amarr fleet alert for this system within the session TTL,
+    in the same theater (``campaign_id``, None for Home)."""
     cutoff = timezone.now() - timedelta(
         seconds=AMARR_FLEET_PING_SESSION_SECONDS
     )
@@ -216,19 +234,22 @@ def _active_alert(solar_system_id: int) -> FeedAmarrFleetAlert | None:
         FeedAmarrFleetAlert.objects.filter(
             last_activity_at__gte=cutoff,
             solar_system_id=int(solar_system_id),
+            campaign_id=campaign_id,
         )
         .order_by("-last_activity_at")
         .first()
     )
 
 
-def _alert_for_cluster(cluster_key: str) -> FeedAmarrFleetAlert | None:
+def _alert_for_cluster(
+    cluster_key: str, *, scope: str
+) -> FeedAmarrFleetAlert | None:
     """Return the alert previously used for this cluster, if still in session."""
     if not cluster_key:
         return None
     ping = (
         FeedAmarrFleetPing.objects.select_related("alert")
-        .filter(cluster_key=cluster_key, alert__isnull=False)
+        .filter(cluster_key=cluster_key, scope=scope, alert__isnull=False)
         .first()
     )
     if ping is None or ping.alert is None:
@@ -244,10 +265,11 @@ def _alert_for_cluster(cluster_key: str) -> FeedAmarrFleetAlert | None:
 def _post_alert_messages(
     payload: dict[str, Any],
     *,
+    channel_ids: tuple[int, ...],
     discord_client: DiscordClient,
 ) -> list[dict[str, int]]:
     messages: list[dict[str, int]] = []
-    for channel_id in _amarr_fleet_ping_channel_ids():
+    for channel_id in channel_ids:
         response = discord_client.create_message(
             channel_id=channel_id, payload=payload
         )
@@ -264,6 +286,7 @@ def _post_alert_messages(
 
 def _create_amarr_fleet_alert(
     *,
+    theater: Theater,
     snapshot: dict[str, Any],
     discord_client: DiscordClient,
 ) -> FeedAmarrFleetAlert | None:
@@ -283,9 +306,13 @@ def _create_amarr_fleet_alert(
         roster=snapshot["roster"],
         roster_total=snapshot["roster_total"],
         systems=systems,
+        campaign_name=theater.campaign_name,
+        campaign_url=theater.campaign_url,
     )
     discord_messages = _post_alert_messages(
-        discord_payload, discord_client=discord_client
+        discord_payload,
+        channel_ids=theater.channel_ids,
+        discord_client=discord_client,
     )
     if not discord_messages:
         return None
@@ -303,6 +330,7 @@ def _create_amarr_fleet_alert(
         ship_counts=snapshot.get("ship_counts") or {},
         cluster_key=snapshot["cluster_key"],
         discord_messages=discord_messages,
+        campaign_id=theater.campaign_id,
         last_activity_at=timezone.now(),
         fight_at=snapshot["occurred_at"],
     )
@@ -355,6 +383,7 @@ def _update_amarr_fleet_alert(
 
 def _record_amarr_fleet_ping(
     *,
+    theater: Theater,
     cluster_key: str,
     alert: FeedAmarrFleetAlert,
     solar_system_id: int,
@@ -367,6 +396,7 @@ def _record_amarr_fleet_ping(
         first_message_id = alert.discord_messages[0].get("message_id")
     FeedAmarrFleetPing.objects.update_or_create(
         cluster_key=cluster_key,
+        scope=theater.scope,
         defaults={
             "alert": alert,
             "solar_system_id": solar_system_id,
@@ -375,7 +405,8 @@ def _record_amarr_fleet_ping(
     )
     action = "created" if created else "updated"
     logger.info(
-        "Amarr fleet alert %s for cluster %s in system %s",
+        "Amarr fleet alert (%s) %s for cluster %s in system %s",
+        theater.scope,
         action,
         cluster_key,
         solar_system_id,
@@ -392,6 +423,7 @@ def _is_amarr_fleet_event(event: FeedEvent) -> bool:
 
 def _upsert_amarr_fleet_alert(
     *,
+    theater: Theater,
     snapshot: dict[str, Any],
     existing: FeedAmarrFleetAlert | None,
     discord_client: DiscordClient,
@@ -399,11 +431,22 @@ def _upsert_amarr_fleet_alert(
     """Post a new alert or refresh the live one. Returns (alert, created)."""
     if existing is None:
         alert = _create_amarr_fleet_alert(
-            snapshot=snapshot, discord_client=discord_client
+            theater=theater, snapshot=snapshot, discord_client=discord_client
         )
         return alert, True
     alert = _update_amarr_fleet_alert(existing, snapshot=snapshot)
     return alert, False
+
+
+def _amarr_fleet_theaters(solar_system_id: int) -> list[Theater]:
+    """Home for Home systems (when a channel takes Amarr fleet pings), plus
+    every deployment the system is in."""
+    theaters: list[Theater] = []
+    home_channels = _amarr_fleet_ping_channel_ids()
+    if home_channels and is_home_system(solar_system_id):
+        theaters.append(home_theater(home_channels))
+    theaters.extend(deployment_theaters(solar_system_id))
+    return theaters
 
 
 def maybe_notify_amarr_fleet(
@@ -411,18 +454,22 @@ def maybe_notify_amarr_fleet(
     *,
     discord_client: DiscordClient | None = None,
 ) -> bool:
-    """Post a Discord Amarr fleet alert from a feed event, once.
+    """Post a Discord Amarr fleet alert from a feed event, once per theater.
 
-    Returns True if the event was posted or folded into a live alert, False if
-    skipped. Discord messages are never edited: follow-up rollups only refresh
-    the alert row (read by the intel recent list), sparing the rate limit.
+    A Home system alerts the alliance channels; a deployment system alerts
+    the campaign's coordination intel channel; a system in both alerts both.
+
+    Returns True if the event was posted or folded into a live alert in any
+    theater, False if skipped. Discord messages are never edited: follow-up
+    rollups only refresh the alert row (read by the intel recent list),
+    sparing the rate limit.
 
     Guards against rollup catch-up spam:
     - Only active fleets with a fresh ``occurred_at`` may create new messages.
     - Cluster keys that were already pinged never create a second message;
       they only refresh an in-session alert when one still exists.
     """
-    if not _amarr_fleet_ping_channel_ids() or not _is_amarr_fleet_event(event):
+    if not _is_amarr_fleet_event(event):
         return False
 
     try:
@@ -433,12 +480,31 @@ def maybe_notify_amarr_fleet(
         )
         return False
 
+    theaters = _amarr_fleet_theaters(snapshot["solar_system_id"])
+    if not theaters:
+        return False
     client = discord_client or DiscordClient()
-    existing = _alert_for_cluster(snapshot["cluster_key"]) or _active_alert(
-        snapshot["solar_system_id"]
+    notified = False
+    for theater in theaters:
+        if _notify_theater(event, snapshot, theater=theater, client=client):
+            notified = True
+    return notified
+
+
+def _notify_theater(
+    event: FeedEvent,
+    snapshot: dict[str, Any],
+    *,
+    theater: Theater,
+    client: DiscordClient,
+) -> bool:
+    existing = _alert_for_cluster(
+        snapshot["cluster_key"], scope=theater.scope
+    ) or _active_alert(
+        snapshot["solar_system_id"], campaign_id=theater.campaign_id
     )
     already_pinged = FeedAmarrFleetPing.objects.filter(
-        cluster_key=snapshot["cluster_key"]
+        cluster_key=snapshot["cluster_key"], scope=theater.scope
     ).exists()
 
     # Historical / inactive rollup rewrites: never open a new Discord thread.
@@ -448,6 +514,7 @@ def maybe_notify_amarr_fleet(
 
     try:
         alert, created = _upsert_amarr_fleet_alert(
+            theater=theater,
             snapshot=snapshot,
             existing=existing,
             discord_client=client,
@@ -486,6 +553,7 @@ def maybe_notify_amarr_fleet(
         return False
 
     _record_amarr_fleet_ping(
+        theater=theater,
         cluster_key=snapshot["cluster_key"],
         alert=alert,
         solar_system_id=snapshot["solar_system_id"],
