@@ -35,10 +35,6 @@ import SectionTabs from '@components/blocks/SectionTabs.astro'
 import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
 import MoonProfitTable from '@components/blocks/universe/MoonProfitTable.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
-
-const who = moon.reported_by?.character_id
-    ? <CharacterPicture character_id={moon.reported_by.character_id} character_name={moon.reported_by.name} size={32} />
-    : null
 ---
 
 <ExpandRow colspan={colspan} label={name} {...attributes}>
@@ -52,7 +48,7 @@ const who = moon.reported_by?.character_id
         </StylessButton>
         <slot />
     </td>
-    <td class="[ is-wide ]"><span class="[ universe-who ]">{who}{moon.reported_by?.name ?? '—'}</span></td>
+    <td class="[ is-wide ]"><span class="[ universe-who ]">{moon.reported_by?.character_id && <CharacterPicture character_id={moon.reported_by.character_id} character_name={moon.reported_by.name} size={32} />}{moon.reported_by?.name ?? '—'}</span></td>
     <td class="[ num ]">{moon.last_scanned_at ? <LocalTime eve_time={new Date(moon.last_scanned_at)} format="datetime" /> : '—'}</td>
     <div slot="detail">
         <SectionTabs tabs={tabs} aria_label={t('universe.moons.details').replace('~NAME', name)} id_prefix={`moon-${moon.id}`} sync_hash={false} variant="pills">
