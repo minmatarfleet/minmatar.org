@@ -81,7 +81,7 @@
     "hand_rolled_pager": {},
     "local_semantic_colour": {},
     "unused_i18n_key": {
-        "src/i18n/ui.ts": 1494
+        "src/i18n/ui.ts": 435
     },
     "native_confirm": {
         "src/components/blocks/CampaignCoordinatorsPanel.astro": 1,
@@ -102,7 +102,7 @@
         "src/pages/structures/manage.astro": 1
     },
     "vague_error_copy": {
-        "src/i18n/ui.ts": 95
+        "src/i18n/ui.ts": 16
     },
     "proceed_copy": {
         "src/i18n/ui.ts": 24
@@ -111,9 +111,9 @@
         "src/i18n/ui.ts": 2
     },
     "happy_talk": {
-        "src/i18n/ui.ts": 6
+        "src/i18n/ui.ts": 5
     },
     "long_lead": {
-        "src/i18n/ui.ts": 48
+        "src/i18n/ui.ts": 47
     }
 }
