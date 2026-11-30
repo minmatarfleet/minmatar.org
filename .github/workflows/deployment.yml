@@ -13,13 +13,14 @@ jobs:
     outputs:
       reason: ${{ steps.reason.outputs.reason }}
     steps:
-      - name: executing remote ssh commands using password
+      - name: Deploy over SSH (key; the server only allows "deploy" and "status")
         uses: appleboy/ssh-action@v1.2.5
         with:
           host: ${{ secrets.UBUNTU_HOST }}
           username: ${{ secrets.UBUNTU_USERNAME }}
-          password: ${{ secrets.UBUNTU_PASSWORD }}
-          script: cd /home/minmatar/minmatar.org && rm -f ~/.minmatar-deploy-status && df -h . && git pull && ./scripts/deploy.sh
+          key: ${{ secrets.UBUNTU_SSH_KEY }}
+          # /usr/local/sbin/minmatar-deploy-gate on the server runs: cd, clear status, df, git pull, scripts/deploy.sh
+          script: deploy
       # scripts/deploy.sh leaves a "DEPLOY_REASON: ..." line when it fails.
       - name: Read the failure reason
         id: status_file
@@ -28,9 +29,9 @@ jobs:
         with:
           host: ${{ secrets.UBUNTU_HOST }}
           username: ${{ secrets.UBUNTU_USERNAME }}
-          password: ${{ secrets.UBUNTU_PASSWORD }}
+          key: ${{ secrets.UBUNTU_SSH_KEY }}
           capture_stdout: true
-          script: cat ~/.minmatar-deploy-status 2>/dev/null || true
+          script: status
       - name: Extract the failure reason
         id: reason
         if: ${{ failure() }}
