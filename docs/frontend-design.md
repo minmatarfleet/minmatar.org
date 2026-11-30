@@ -305,6 +305,29 @@ Conventions:
 - Dialogs/modals: focus-trap with `x-trap`, `aria-hidden` while closed, `inert` binding, Escape to close.
 - Motion: looping animations stop under `@media (prefers-reduced-motion: reduce)`. Loading skeletons keep their layout in the component and take fill and motion from `@include skeleton.shimmer` / `skeleton.pulse` (`@use '<relative path>/styles/mixins/skeleton'`), which already do this; don't add per-component skeleton keyframes (the `skeleton_keyframes` ratchet fails on them).
 
+## 6.1 Usability
+
+The words and flows pilots meet (#3224). Longer reference content (doctrine guides, campaign write-ups) stays, one link away.
+
+| Element | Budget |
+| --- | --- |
+| Page lead (`*.leading_text`) | 15 words, one sentence: what you can do here |
+| Section or field hint | 12 words |
+| Button | 1–4 words, a verb naming the result |
+| Confirmation text | 20 words: target, what changes, the amount if any |
+| Error | 20 words: what happened, then what to do |
+| Empty state | 6 words plus one action |
+
+- **Plain words first:** pilot words before ESI or schema words ("Log in with EVE again", not "Fix ESI token").
+- **One primary action per view.** It never rotates, times out or depends on hover. Destructive actions never share the primary's colour.
+- **Consequences before commit:** anything that moves ISK, roles, access or data names the target and amount. Prefer prevention, then undo, then a specific confirmation (the site `ConfirmDialog`); never the browser's `hx-confirm` or a bare Yes/No.
+- **Never ask for what we know:** fields ESI, Discord or the account can answer are pre-filled or removed. Validate on blur, not on submit.
+- **Times show local, EVE and countdown together.**
+- **Deep links orient:** a page opened from a Discord ping says what it is, which pilot you act as, and what you can do.
+- **Synced data shows its age:** anything read from ESI shows when it last updated.
+
+Ratchets in `testing/conventions/rules.ts`: `unused_i18n_key` (a `ui.ts` key nothing references), `native_confirm` (`hx-confirm=`), `vague_error_copy` ("An error occurred"), `proceed_copy` ("Proceed"), `are_you_sure_copy`, `happy_talk` ("Welcome", "Please note", "In order to") and `long_lead` (a lead over 15 words).
+
 ## 7. Verification
 
 Run from `frontend/app/`:

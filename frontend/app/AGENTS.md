@@ -26,5 +26,9 @@ Full methodology: **`../../docs/frontend-design.md`** (read it before editing UI
 ## Accessibility
 - Dark-only; respect `body.color-blind-mode`; keep `:focus-visible`; gate hover effects behind `@media (hover: hover)` and tactile press behind `@media (hover: none)`.
 
+## Usability
+
+Word budgets, one fixed primary action, consequences named before commit (site `ConfirmDialog`, never `hx-confirm`), no "An error occurred" / "Proceed" / "Are you sure" / "Welcome" copy, no unused `ui.ts` keys: see `docs/frontend-design.md`, "Usability". The conventions ratchets enforce them.
+
 ## Verify
 From this directory: `npm run check` and `npm run test` (which includes every Rust story as a test). Don't finish until `npm run check` passes. Look at UI changes in Storybook with `npm run rust`.
