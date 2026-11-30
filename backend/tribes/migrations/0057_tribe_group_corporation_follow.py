@@ -9,7 +9,7 @@ class Migration(migrations.Migration):
 
     dependencies = [
         ("eveonline", "0121_evecorporation_track_exits"),
-        ("tribes", "0055_tribe_group_roundup"),
+        ("tribes", "0056_tribe_group_roundup"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 

@@ -7,7 +7,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("tribes", "0054_track_mining"),
+        ("tribes", "0055_freight_notifications"),
     ]
 
     operations = [
