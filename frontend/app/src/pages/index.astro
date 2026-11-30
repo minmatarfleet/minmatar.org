@@ -47,16 +47,8 @@ const posts: PostListUI[] = posts_result.status === 'fulfilled' ? dedupe_posts(p
 
 // The public post page (/posts/<id> is the editor). Cards open the post in
 // the page's ContentViewer; the link stays for new tabs and no-JS.
-// The hero's one primary action, which never moves (#3225), and the other
-// things a visitor can do here as quiet links beside it.
+// The hero's one primary action, which never moves (#3225).
 const HERO_PRIMARY = { label: t('landing_new.cta.corporation'), href: translatePath('/alliance/corporations/') }
-const HERO_LINKS = [
-    { label: t('landing_new.cta.values'), href: translatePath('/alliance/values/') },
-    { label: t('landing_new.cta.discord'), href: 'https://discord.gg/minmatar', external: true },
-    { label: t('landing_new.cta.market'), href: translatePath('/amamake-market/') },
-    { label: t('landing_new.cta.structures'), href: translatePath('/structures/') },
-    { label: t('landing_new.cta.learn'), href: translatePath('/learning/') },
-]
 
 const post_href = (post: PostListUI) => translatePath(post_page_path(post))
 const post_image = (post: PostListUI, fallback: string) => post.image || fallback
@@ -180,7 +172,7 @@ import LandingReel from '@components/blocks/landing/LandingReel.astro'
         <section class="landing-hero">
             <img class="landing-hero__cover" src="/images/home-amamake-cover.jpg" alt="" />
 
-            <Wrapper padding_inline="var(--landing-gutter)" padding_block="0" centered={true} class="[ landing-hero__inner ]">
+            <Wrapper padding_inline="var(--landing-gutter)" padding_block="0" max_width="var(--landing-width)" centered={true} class="[ landing-hero__inner ]">
                 <div class="landing-hero__main">
                     <div class="landing-hero__pitch">
                         <p class="landing-eyebrow">{t('landing_new.eyebrow')}</p>
@@ -190,15 +182,6 @@ import LandingReel from '@components/blocks/landing/LandingReel.astro'
                             <Button href={HERO_PRIMARY.href} color="fleet-red" class="[ landing-cta__button ]">
                                 {HERO_PRIMARY.label}
                             </Button>
-                            <FlexInline gap="var(--space-2xs) var(--space-s)" class="[ landing-cta__links ]">
-                                {HERO_LINKS.map((link) => (
-                                    <a
-                                        href={link.href}
-                                        target={link.external ? '_blank' : undefined}
-                                        rel={link.external ? 'noopener noreferrer' : undefined}
-                                    >{link.label}</a>
-                                ))}
-                            </FlexInline>
                         </Flexblock>
                     </div>
     
@@ -218,14 +201,14 @@ import LandingReel from '@components/blocks/landing/LandingReel.astro'
 
         {reel_items.length > 0 &&
             <section class="landing-section">
-                <Wrapper padding_inline="var(--landing-gutter)" padding_block="0" centered={true}>
+                <Wrapper padding_inline="var(--landing-gutter)" padding_block="0" max_width="var(--landing-width)" centered={true}>
                     <LandingReel items={reel_items} />
                 </Wrapper>
             </section>
         }
 
         <section id="news" class="landing-section">
-            <Wrapper padding_inline="var(--landing-gutter)" padding_block="0" centered={true}>
+            <Wrapper padding_inline="var(--landing-gutter)" padding_block="0" max_width="var(--landing-width)" centered={true}>
                 <div class="landing-section__header">
                     <div>
                         <p class="landing-eyebrow">{t('landing_new.news_eyebrow')}</p>
@@ -248,7 +231,7 @@ import LandingReel from '@components/blocks/landing/LandingReel.astro'
         </section>
 
         <section id="week" class="landing-section">
-            <Wrapper padding_inline="var(--landing-gutter)" padding_block="0" centered={true}>
+            <Wrapper padding_inline="var(--landing-gutter)" padding_block="0" max_width="var(--landing-width)" centered={true}>
                 <p class="landing-eyebrow">{t('landing_new.week_eyebrow')}</p>
                 <h2 class="landing-title">{t('landing_new.week_title')}</h2>
                 <SectionTabs tabs={week_tabs} aria_label={t('landing_new.week_title')} id_prefix="landing-week" default_tab="fights">
@@ -278,7 +261,7 @@ import LandingReel from '@components/blocks/landing/LandingReel.astro'
 
 
         <section class="landing-section">
-            <Wrapper padding_inline="var(--landing-gutter)" padding_block="0" centered={true} class="[ landing-join ]">
+            <Wrapper padding_inline="var(--landing-gutter)" padding_block="0" max_width="var(--landing-width)" centered={true} class="[ landing-join ]">
                 <div class="landing-join__pitch">
                     <p class="landing-eyebrow">{t('landing_new.join_eyebrow')}</p>
                     <h2 class="landing-title">{t('landing_new.join_title')}</h2>
@@ -315,9 +298,11 @@ import LandingReel from '@components/blocks/landing/LandingReel.astro'
 
 <style lang="scss">
     // One gutter and one section rhythm for the whole page: the content sits
-    // in an 80rem column (Wrapper), sections are --space-2xl-3xl apart.
+    // in a 72rem column (Wrapper; the gutters sit outside it, so wide screens
+    // don't lose width to them), sections are --space-2xl-3xl apart.
     .landing {
         --landing-gutter: var(--space-2xl-3xl);
+        --landing-width: calc(72rem + 2 * var(--landing-gutter));
 
         background: var(--background);
         color: var(--fleet-yellow);
@@ -354,18 +339,6 @@ import LandingReel from '@components/blocks/landing/LandingReel.astro'
 
         @media (max-width: 48rem) {
             inline-size: 100%;
-        }
-    }
-
-    .landing-cta__links a {
-        color: var(--faded);
-        text-decoration: underline;
-        text-underline-offset: 0.2em;
-        transition: color var(--fast-transition);
-
-        &:hover,
-        &:focus-visible {
-            color: var(--highlight);
         }
     }
 
@@ -408,7 +381,7 @@ import LandingReel from '@components/blocks/landing/LandingReel.astro'
         display: grid;
         grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
         gap: var(--space-xl);
-        align-items: start;
+        align-items: center;
 
         h1 {
             margin: 0;

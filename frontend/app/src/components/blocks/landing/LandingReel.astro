@@ -109,6 +109,7 @@ const pad = (n: number) => String(n).padStart(2, '0')
                     <StylessButton
                         type="button"
                         class:list={['[ landing-reel__thumb ]', { 'is-current': index === 0 }]}
+                        title={item.title}
                         x-on:click={`go(${index})`}
                         x-bind:aria-current={`index === ${index} ? 'true' : 'false'`}
                         x-bind:class={`{ 'is-current': index === ${index} }`}
@@ -240,6 +241,11 @@ const pad = (n: number) => String(n).padStart(2, '0')
         font-size: var(--step-3);
         line-height: 1;
         color: var(--highlight);
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 3;
+        line-clamp: 3;
+        overflow: hidden;
     }
 
     .landing-reel__value {
@@ -306,10 +312,21 @@ const pad = (n: number) => String(n).padStart(2, '0')
         color: var(--faded);
     }
 
+    // Three lines at most, and always three lines tall, so every thumb in
+    // the strip is the same height whatever the title.
     .landing-reel__strip-title {
+        --lines: 3;
+        --line-height: 1.3;
+
         font-size: var(--step--1);
         font-weight: 600;
-        line-height: 1.3;
+        line-height: var(--line-height);
         color: var(--highlight);
+        min-block-size: calc(var(--lines) * var(--line-height) * 1em);
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: var(--lines);
+        line-clamp: var(--lines);
+        overflow: hidden;
     }
 </style>
