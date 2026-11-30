@@ -15,6 +15,7 @@ from market.helpers.fitting_buy_allocations import (
     cached_jita_depth,
     cached_jita_sell_mins,
     effective_buy_map,
+    spare_stock_for_split,
 )
 from market.helpers.fitting_buy_alternates import (
     cpu_pg_by_type,
@@ -57,6 +58,8 @@ class FittingBuyAlternateSchema(Schema):
     jita_sell_min: str | None = None
     cpu: float | None = None
     pg: float | None = None
+    # Spare on-hand units of this variant the split can use before Jita.
+    stock_qty: int = 0
 
 
 class FittingBuyAllocationSchema(Schema):
@@ -379,6 +382,11 @@ def serialize_order_detail(  # noqa: C901
     prices = cached_jita_sell_mins(order, items_by_id=items_by_id)
     alternates_by_type: dict[int, list[dict]] = {}
     for eve_type in allocate_preferred_types:
+        spare = (
+            spare_stock_for_split(order, plan, eve_type.id)
+            if plan.spare_stock
+            else {}
+        )
         rows = []
         for alt in shopping_alternate_types_for(
             eve_type,
@@ -393,6 +401,7 @@ def serialize_order_detail(  # noqa: C901
                     "type_id": alt.id,
                     "type_name": alt.name,
                     **depth,
+                    "stock_qty": spare.get(alt.id, 0),
                 }
             )
         alternates_by_type[eve_type.id] = rows
@@ -519,7 +528,9 @@ def serialize_order_detail(  # noqa: C901
                 display_row(
                     type_id=type_id,
                     buy_qty=buy_qty,
-                    needed_qty=buy_qty if from_id else row.needed_qty,
+                    needed_qty=(
+                        buy_qty + row.stock_qty if from_id else row.needed_qty
+                    ),
                     stock_qty=row.stock_qty,
                     jita_sell_volume=row.jita_sell_volume,
                     jita_order_count=row.jita_order_count,
@@ -584,7 +595,9 @@ def serialize_order_detail(  # noqa: C901
             display_row(
                 type_id=row.eve_type_id,
                 buy_qty=display_buy,
-                needed_qty=display_buy if from_id else row.needed_qty,
+                needed_qty=(
+                    display_buy + row.stock_qty if from_id else row.needed_qty
+                ),
                 stock_qty=row.stock_qty,
                 jita_sell_volume=row.jita_sell_volume,
                 jita_order_count=row.jita_order_count,

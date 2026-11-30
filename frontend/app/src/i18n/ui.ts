@@ -2652,6 +2652,7 @@ export const ui = {
         'fitting_buy.allocate_split_badge': 'Split from {name}',
         'fitting_buy.allocate_qty_label': 'Qty',
         'fitting_buy.jita_available': '{count} in Jita',
+        'fitting_buy.on_hand_count': '{count} on hand',
         'fitting_buy.price_delta': '{delta} ({pct})',
         'fitting_buy.cpu_pg': '{cpu} CPU · {pg} PG',
         'fitting_buy.owner': 'Owner',

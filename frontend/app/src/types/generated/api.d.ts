@@ -20543,6 +20543,11 @@ export interface components {
             jita_sell_volume?: number | null;
             /** Pg */
             pg?: number | null;
+            /**
+             * Stock Qty
+             * @default 0
+             */
+            stock_qty?: number;
             /** Type Id */
             type_id: number;
             /** Type Name */

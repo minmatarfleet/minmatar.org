@@ -44,6 +44,8 @@ export interface FittingBuyAlternate {
     jita_sell_min: string | null
     cpu?: number | null
     pg?: number | null
+    /** Spare on-hand units the split can use before buying in Jita. */
+    stock_qty?: number
 }
 
 export interface FittingBuyAllocation {
