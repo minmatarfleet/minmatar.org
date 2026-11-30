@@ -9,7 +9,7 @@ on:
       - .github/workflows/ssh-key-check.yml
 
 env:
-  DEPLOY_HOST_FINGERPRINT: SHA256:4+hGXFEX40+Ay3Aig1urbL7D2/Bh0rFnT3uchFjx17w
+  DEPLOY_HOST_FINGERPRINT: SHA256:b8fW9SWdOzFJrvTMl9GxebiJUTdERwNntGg5ebapIQE
 
 jobs:
   right-fingerprint:
