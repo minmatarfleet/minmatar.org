@@ -230,8 +230,34 @@ class EveCharacterDiscordFilter(admin.SimpleListFilter):
         return queryset
 
 
+RESYNC_LIMIT = 200
+
+
+@admin.action(description="Re-sync from ESI")
+def resync_characters_action(modeladmin, request, queryset):
+    """Queue each character's public data and ESI sections (#3014): the fix
+    for a wrong mirrored row, instead of editing it."""
+    # pylint: disable-next=import-outside-toplevel
+    from eveonline.tasks.characters import update_character
+
+    ids = list(queryset.values_list("character_id", flat=True)[:RESYNC_LIMIT])
+    for character_id in ids:
+        update_character.delay(character_id)
+    modeladmin.message_user(
+        request,
+        f"Queued an ESI re-sync for {len(ids)} character(s)"
+        + (
+            f" (the first {RESYNC_LIMIT})."
+            if len(ids) == RESYNC_LIMIT
+            else "."
+        ),
+        messages.SUCCESS,
+    )
+
+
 @admin.register(EveCharacter)
 class EveCharacterAdmin(admin.ModelAdmin):
+    actions = [resync_characters_action]
     list_display = (
         "character_name",
         "corporation_display",
