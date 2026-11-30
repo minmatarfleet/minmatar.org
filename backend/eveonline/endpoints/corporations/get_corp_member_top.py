@@ -21,7 +21,7 @@ from timezones.brackets import BRACKET_CODES
 
 router = Router(tags=["Corporations"])
 
-METRICS = ("fleets", "kills", "voice", "timezone")
+METRICS = ("fleets", "kills", "voice", "timezone", "mined", "buyback")
 
 
 @router.get(
@@ -88,4 +88,8 @@ def _sort_key(row, metric: str):
         return (row.kills_90d, row.fleets_90d, row.character_name)
     if metric == "voice":
         return (row.voice_hours_90d, row.fleets_90d, row.character_name)
+    if metric == "mined":
+        return (row.mined_m3_90d, row.buyback_isk_90d, row.character_name)
+    if metric == "buyback":
+        return (row.buyback_isk_90d, row.mined_m3_90d, row.character_name)
     return (row.fleets_90d, row.kills_90d, row.character_name)

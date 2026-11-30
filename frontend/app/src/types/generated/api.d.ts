@@ -3019,6 +3019,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/eveonline/corporations/corporations/{corporation_id}/activity_focus": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Choose what the Members tab measures: PvP, mining or both (CEO and directors) */
+        put: operations["eveonline_endpoints_corporations_put_corporation_activity_focus_put_corporation_activity_focus"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/eveonline/corporations/corporations/{corporation_id}/admin": {
         parameters: {
             query?: never;
@@ -16262,6 +16279,22 @@ export interface components {
              */
             tribe_groups?: components["schemas"]["CorporationTribeGroupCount"][];
         };
+        /** CorporationActivityFocus */
+        CorporationActivityFocus: {
+            /**
+             * Activity Focus
+             * @enum {string}
+             */
+            activity_focus: "pvp" | "mining" | "both";
+        };
+        /** CorporationActivityFocusUpdate */
+        CorporationActivityFocusUpdate: {
+            /**
+             * Activity Focus
+             * @enum {string}
+             */
+            activity_focus: "pvp" | "mining" | "both";
+        };
         /** CorporationAdminResponse */
         CorporationAdminResponse: {
             /** Active 90D */
@@ -16881,6 +16914,12 @@ export interface components {
         /** CorporationMemberAccess */
         CorporationMemberAccess: {
             /**
+             * Activity Focus
+             * @default pvp
+             * @enum {string}
+             */
+            activity_focus?: "pvp" | "mining" | "both";
+            /**
              * Can Edit Settings
              * @default false
              */
@@ -16912,6 +16951,21 @@ export interface components {
         };
         /** CorporationMemberDetails */
         CorporationMemberDetails: {
+            /**
+             * Buyback Contracts 90D
+             * @default 0
+             */
+            buyback_contracts_90d?: number;
+            /**
+             * Buyback Isk 90D
+             * @default 0
+             */
+            buyback_isk_90d?: number;
+            /**
+             * Buyback M3 90D
+             * @default 0
+             */
+            buyback_m3_90d?: number;
             /** Character Id */
             character_id: number;
             /** Character Name */
@@ -16955,8 +17009,36 @@ export interface components {
              * @default 0
              */
             kills_90d?: number;
+            /** Last Active At */
+            last_active_at?: string | null;
+            /** Last Buyback At */
+            last_buyback_at?: string | null;
             /** Last Fleet At */
             last_fleet_at?: string | null;
+            /** Last Mined At */
+            last_mined_at?: string | null;
+            /** Last Mining Fleet At */
+            last_mining_fleet_at?: string | null;
+            /**
+             * Mined M3 90D
+             * @default 0
+             */
+            mined_m3_90d?: number;
+            /**
+             * Mining Days 90D
+             * @default 0
+             */
+            mining_days_90d?: number;
+            /**
+             * Mining Fleets 90D
+             * @default 0
+             */
+            mining_fleets_90d?: number;
+            /**
+             * Mining Scope
+             * @default false
+             */
+            mining_scope?: boolean;
             /**
              * Needs Readd
              * @default false
@@ -17010,10 +17092,20 @@ export interface components {
              */
             voice_hours_90d?: number;
             /**
+             * Weekly Buyback Isk
+             * @default []
+             */
+            weekly_buyback_isk?: number[];
+            /**
              * Weekly Fleets
              * @default []
              */
             weekly_fleets?: number[];
+            /**
+             * Weekly Mined M3
+             * @default []
+             */
+            weekly_mined_m3?: number[];
         };
         /** CorporationMemberPromoteResponse */
         CorporationMemberPromoteResponse: {
@@ -43624,6 +43716,50 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CorporationResponse"];
+                };
+            };
+        };
+    };
+    eveonline_endpoints_corporations_put_corporation_activity_focus_put_corporation_activity_focus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                corporation_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CorporationActivityFocusUpdate"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorporationActivityFocus"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorporationPageTextError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorporationPageTextError"];
                 };
             };
         };

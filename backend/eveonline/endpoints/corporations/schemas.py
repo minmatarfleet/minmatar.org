@@ -260,6 +260,28 @@ class CorporationMemberDetails(Schema):
     weekly_fleets: List[int] = []
     top_hull_id: Optional[int] = None
     top_hull_name: Optional[str] = None
+    # Mining (#3266): from the personal mining ledger, per person (alts
+    # folded), repeated on each character. m³ at raw ore volume.
+    last_mined_at: Optional[str] = None
+    mined_m3_90d: float = 0
+    # m³ per week, oldest first, like weekly_fleets.
+    weekly_mined_m3: List[float] = []
+    mining_days_90d: int = 0
+    # Fleets that tracked mining.
+    mining_fleets_90d: int = 0
+    last_mining_fleet_at: Optional[str] = None
+    # False when no character's token can read the mining ledger: show
+    # "No mining access", not zero.
+    mining_scope: bool = False
+    # Buyback (#3266): finished contracts to M-EXC the person issued.
+    buyback_contracts_90d: int = 0
+    # What M-EXC paid.
+    buyback_isk_90d: int = 0
+    buyback_m3_90d: float = 0
+    weekly_buyback_isk: List[int] = []
+    last_buyback_at: Optional[str] = None
+    # The latest of a fleet, a mining day or a buyback contract.
+    last_active_at: Optional[str] = None
     tribe_groups: List[str] = []
     status_history: List["CorporationMemberStatusChange"] = []
     # From the latest alliance health snapshot's trial review.
@@ -293,6 +315,16 @@ class CorporationMemberAccess(Schema):
     can_view_departures: bool = False
     # Graduation tab: the Academy only, for whoever sees its Members tab.
     can_view_graduation: bool = False
+    # What the Members tab measures (#3266).
+    activity_focus: Literal["pvp", "mining", "both"] = "pvp"
+
+
+class CorporationActivityFocusUpdate(Schema):
+    activity_focus: Literal["pvp", "mining", "both"]
+
+
+class CorporationActivityFocus(Schema):
+    activity_focus: Literal["pvp", "mining", "both"]
 
 
 class CorporationDiscordBot(Schema):

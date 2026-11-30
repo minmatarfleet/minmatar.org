@@ -43,6 +43,14 @@ class EveCorporation(models.Model):
         db_default=False,
         help_text="Track pilots who leave, ask the CEO why, and survey those who left on their own.",
     )
+    # What the Members tab measures (#3266): PvP fleets (the default), the
+    # mining ledger and buyback contracts, or both.
+    activity_focus = models.CharField(
+        max_length=8,
+        choices=[("pvp", "PvP"), ("mining", "Mining"), ("both", "Both")],
+        default="pvp",
+        db_default="pvp",
+    )
     generate_corporation_groups = models.BooleanField(
         default=False,
         help_text="When enabled, create and sync Corp <TICKER>, Recruiter, Director, and Gunner groups.",

@@ -9044,6 +9044,42 @@
         "title": "CorporationAbout",
         "type": "object"
       },
+      "CorporationActivityFocus": {
+        "properties": {
+          "activity_focus": {
+            "enum": [
+              "pvp",
+              "mining",
+              "both"
+            ],
+            "title": "Activity Focus",
+            "type": "string"
+          }
+        },
+        "required": [
+          "activity_focus"
+        ],
+        "title": "CorporationActivityFocus",
+        "type": "object"
+      },
+      "CorporationActivityFocusUpdate": {
+        "properties": {
+          "activity_focus": {
+            "enum": [
+              "pvp",
+              "mining",
+              "both"
+            ],
+            "title": "Activity Focus",
+            "type": "string"
+          }
+        },
+        "required": [
+          "activity_focus"
+        ],
+        "title": "CorporationActivityFocusUpdate",
+        "type": "object"
+      },
       "CorporationAdminResponse": {
         "properties": {
           "active_90d": {
@@ -10753,6 +10789,16 @@
       },
       "CorporationMemberAccess": {
         "properties": {
+          "activity_focus": {
+            "default": "pvp",
+            "enum": [
+              "pvp",
+              "mining",
+              "both"
+            ],
+            "title": "Activity Focus",
+            "type": "string"
+          },
           "can_edit_settings": {
             "default": false,
             "title": "Can Edit Settings",
@@ -10796,6 +10842,21 @@
       },
       "CorporationMemberDetails": {
         "properties": {
+          "buyback_contracts_90d": {
+            "default": 0,
+            "title": "Buyback Contracts 90D",
+            "type": "integer"
+          },
+          "buyback_isk_90d": {
+            "default": 0,
+            "title": "Buyback Isk 90D",
+            "type": "integer"
+          },
+          "buyback_m3_90d": {
+            "default": 0,
+            "title": "Buyback M3 90D",
+            "type": "number"
+          },
           "character_id": {
             "title": "Character Id",
             "type": "integer"
@@ -10861,6 +10922,28 @@
             "title": "Kills 90D",
             "type": "integer"
           },
+          "last_active_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Active At"
+          },
+          "last_buyback_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Buyback At"
+          },
           "last_fleet_at": {
             "anyOf": [
               {
@@ -10871,6 +10954,48 @@
               }
             ],
             "title": "Last Fleet At"
+          },
+          "last_mined_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Mined At"
+          },
+          "last_mining_fleet_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Mining Fleet At"
+          },
+          "mined_m3_90d": {
+            "default": 0,
+            "title": "Mined M3 90D",
+            "type": "number"
+          },
+          "mining_days_90d": {
+            "default": 0,
+            "title": "Mining Days 90D",
+            "type": "integer"
+          },
+          "mining_fleets_90d": {
+            "default": 0,
+            "title": "Mining Fleets 90D",
+            "type": "integer"
+          },
+          "mining_scope": {
+            "default": false,
+            "title": "Mining Scope",
+            "type": "boolean"
           },
           "needs_readd": {
             "default": false,
@@ -11001,12 +11126,28 @@
             "title": "Voice Hours 90D",
             "type": "number"
           },
+          "weekly_buyback_isk": {
+            "default": [],
+            "items": {
+              "type": "integer"
+            },
+            "title": "Weekly Buyback Isk",
+            "type": "array"
+          },
           "weekly_fleets": {
             "default": [],
             "items": {
               "type": "integer"
             },
             "title": "Weekly Fleets",
+            "type": "array"
+          },
+          "weekly_mined_m3": {
+            "default": [],
+            "items": {
+              "type": "number"
+            },
+            "title": "Weekly Mined M3",
             "type": "array"
           }
         },
@@ -70636,6 +70777,74 @@
           }
         ],
         "summary": "Get a corporation by ID",
+        "tags": [
+          "Corporations",
+          "Corporations"
+        ]
+      }
+    },
+    "/api/eveonline/corporations/corporations/{corporation_id}/activity_focus": {
+      "put": {
+        "operationId": "eveonline_endpoints_corporations_put_corporation_activity_focus_put_corporation_activity_focus",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "corporation_id",
+            "required": true,
+            "schema": {
+              "title": "Corporation Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorporationActivityFocusUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorporationActivityFocus"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorporationPageTextError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorporationPageTextError"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Choose what the Members tab measures: PvP, mining or both (CEO and directors)",
         "tags": [
           "Corporations",
           "Corporations"
