@@ -191,26 +191,35 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                         {pilot.token_status === 'SUSPENDED' &&
                             <Tag text={t('account.token_suspended')} color='security-status-point-4' text_color='var(--background)' />
                         }
-                        {(pilot.actual_groups ?? []).slice(0, SCOPE_GROUPS_SHOWN).map((group) =>
-                            <Tag text={scope_group_label(group)} color='hairline-strong' text_color='var(--highlight)' />
-                        )}
-                        {(pilot.actual_groups ?? []).length > SCOPE_GROUPS_SHOWN &&
-                            <Tag
-                                text={t('account.more_scope_groups').replace('{count}', ((pilot.actual_groups ?? []).length - SCOPE_GROUPS_SHOWN).toString())}
-                                variant='outline'
-                                tabindex="0"
-                                data-tippy-content={(pilot.actual_groups ?? []).slice(SCOPE_GROUPS_SHOWN).map(scope_group_label).join(', ')}
-                            />
-                        }
-                        {(pilot.actual_groups ?? []).length === 0 && pilot.token_status !== 'SUSPENDED' &&
-                            <small class="[ pilot-list__muted ]">{t('account.public_only')}</small>
-                        }
-                        {!readonly && pilot.flags.includes('SCOPES_OUTDATED') &&
-                            <a
-                                class="[ pilot-list__update ]"
-                                href={`${FIX_CHARACTER_URL}&character_id=${pilot.character_id}`}
-                                data-tippy-content={t('account.esi_update_hint')}
-                            >{t('account.esi_update')}</a>
+                        {!readonly && pilot.flags.includes('SCOPES_OUTDATED')
+                            ? (
+                                <a
+                                    class="[ pilot-list__refresh ]"
+                                    href={`${FIX_CHARACTER_URL}&character_id=${pilot.character_id}`}
+                                    data-tippy-content={t('account.esi_update_hint')}
+                                >
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l10 18H2z" /><path d="M12 10v5" /><path d="M12 18h.01" /></svg>
+                                    {t('account.esi_update')}
+                                </a>
+                            )
+                            : (
+                                <>
+                                    {(pilot.actual_groups ?? []).slice(0, SCOPE_GROUPS_SHOWN).map((group) =>
+                                        <Tag text={scope_group_label(group)} color='hairline-strong' text_color='var(--highlight)' />
+                                    )}
+                                    {(pilot.actual_groups ?? []).length > SCOPE_GROUPS_SHOWN &&
+                                        <Tag
+                                            text={t('account.more_scope_groups').replace('{count}', ((pilot.actual_groups ?? []).length - SCOPE_GROUPS_SHOWN).toString())}
+                                            variant='outline'
+                                            tabindex="0"
+                                            data-tippy-content={(pilot.actual_groups ?? []).slice(SCOPE_GROUPS_SHOWN).map(scope_group_label).join(', ')}
+                                        />
+                                    }
+                                    {(pilot.actual_groups ?? []).length === 0 && pilot.token_status !== 'SUSPENDED' &&
+                                        <small class="[ pilot-list__muted ]">{t('account.public_only')}</small>
+                                    }
+                                </>
+                            )
                         }
                     </div>
 
@@ -433,8 +442,24 @@ import StylessButton from '@components/blocks/StylessButton.astro'
             padding-inline-start: calc(48px + var(--space-xs));
         }
     }
-    .pilot-list__update {
-        font-size: var(--step--1);
+    .pilot-list__refresh {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-2xs);
+        padding: var(--space-3xs) var(--space-xs);
+        border: 1px solid var(--fleet-yellow);
+        background: color-mix(in srgb, var(--fleet-yellow) var(--tint-soft), transparent);
         color: var(--fleet-yellow);
+        font-family: var(--button-font);
+        font-size: var(--step--1);
+        font-weight: 600;
+        text-decoration: none;
+        transition: var(--fast-transition);
+
+        @media (hover: hover) {
+            &:hover {
+                background: color-mix(in srgb, var(--fleet-yellow) var(--tint-medium), transparent);
+            }
+        }
     }
 </style>
