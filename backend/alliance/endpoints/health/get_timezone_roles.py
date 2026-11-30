@@ -5,11 +5,6 @@ keeps its members in step with PilotTimezone (docs/timezones.md), so
 there is nothing to map by hand (#3003).
 """
 
-from collections import Counter
-
-from django.contrib.auth.models import User
-from django.db.models import Count
-
 from alliance.endpoints.health.helpers import require_health_view
 from alliance.endpoints.health.schemas import (
     HealthTimezoneRole,
@@ -19,7 +14,7 @@ from app.errors import ErrorResponse
 from authentication import AuthBearer
 from discord.models import DiscordRole
 from timezones.brackets import BRACKETS
-from timezones.models import PilotTimezone, TimezoneRole
+from timezones.discord_roles import role_coverage
 
 PATH = "timezone-roles"
 METHOD = "get"
@@ -37,31 +32,24 @@ def get_health_timezone_roles(request):
     denied = require_health_view(request.user)
     if denied:
         return denied
-    groups = dict(TimezoneRole.objects.values_list("code", "group_id"))
+    # Counts are alliance-wide for every health viewer, a corporation's
+    # CEO included: aggregates only, no pilot is named.
+    coverage = role_coverage()
     role_names = dict(
-        DiscordRole.objects.filter(group_id__in=groups.values()).values_list(
-            "group_id", "name"
-        )
+        DiscordRole.objects.filter(
+            group_id__in=[c.group_id for c in coverage.values() if c.group_id]
+        ).values_list("group_id", "name")
     )
-    holders = dict(
-        User.groups.through.objects.filter(group_id__in=groups.values())
-        .values("group_id")
-        .annotate(n=Count("id"))
-        .values_list("group_id", "n")
-    )
-    expected: Counter = Counter()
-    for brackets in PilotTimezone.objects.filter(eligible=True).values_list(
-        "brackets", flat=True
-    ):
-        expected.update(set(brackets or []))
     return HealthTimezoneRolesResponse(
         roles=[
             HealthTimezoneRole(
                 code=bracket.code,
                 description=bracket.description,
-                discord_role=role_names.get(groups.get(bracket.code)),
-                holders=holders.get(groups.get(bracket.code), 0),
-                expected=expected[bracket.code],
+                discord_role=role_names.get(coverage[bracket.code].group_id),
+                holders=len(coverage[bracket.code].holders),
+                expected=len(coverage[bracket.code].expected),
+                missing=len(coverage[bracket.code].missing),
+                extra=len(coverage[bracket.code].extra),
             )
             for bracket in BRACKETS
         ]

@@ -29,14 +29,14 @@ const columns = [
 ---
 
 <div class:list={['[ alliance-health-tz-roles ]', Astro.props.class]} {...attributes}>
-    <DataTable columns={columns} density="dense">
+    <DataTable columns={columns} density="dense" caption={t('alliance.health.tz_roles.title')}>
         {roles.map((role) => (
             <tr>
                 <th scope="row">
                     <strong>{role.code}</strong>
                     {role.discord_role === null ? (
                         <small class="[ alliance-health-tz-roles__note ]">{t('alliance.health.tz_roles.not_created')}</small>
-                    ) : role.holders !== role.expected ? (
+                    ) : role.missing > 0 || role.extra > 0 ? (
                         <small class="[ alliance-health-tz-roles__note ]">{t('alliance.health.tz_roles.behind')}</small>
                     ) : null}
                 </th>

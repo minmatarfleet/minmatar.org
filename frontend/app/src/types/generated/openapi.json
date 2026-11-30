@@ -27200,8 +27200,18 @@
             "title": "Expected",
             "type": "integer"
           },
+          "extra": {
+            "default": 0,
+            "title": "Extra",
+            "type": "integer"
+          },
           "holders": {
             "title": "Holders",
+            "type": "integer"
+          },
+          "missing": {
+            "default": 0,
+            "title": "Missing",
             "type": "integer"
           }
         },

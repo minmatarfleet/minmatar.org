@@ -8,7 +8,7 @@ export default {
     parameters: {
         docs: {
             description: {
-                component: 'The bracket Discord roles on Alliance Health (#3003): each role, the hours it stands for, how many pilots have it and how many should. The site creates and syncs these roles every 6 hours (`docs/timezones.md`), so the panel is read-only. A role whose holders differ from who should have it says it catches up at the next sync; a role not created yet says so.',
+                component: 'The bracket Discord roles on Alliance Health (#3003): each role, the hours it stands for, how many pilots have it and how many should. The site creates and syncs these roles every 6 hours (`docs/timezones.md`), so the panel is read-only. A role whose holders are not the pilots who should have it (`missing` or `extra`, even when the counts match) says it catches up at the next sync; a role not created yet says so.',
             },
         },
     },
@@ -25,12 +25,14 @@ export const Synced = {
         await expect(canvas.getAllByRole('row')).toHaveLength(7)
         await expect(canvas.getByRole('rowheader', { name: /^USTZ\+/ })).toHaveTextContent('Catching up at the next sync')
         await expect(canvas.getByRole('rowheader', { name: /^AUTZ\+/ })).toHaveTextContent('Not created yet')
-        await expect(canvas.getByRole('rowheader', { name: /^EUTZ$/ })).toBeVisible()
+        // Equal counts, but one pilot left and another joined.
+        await expect(canvas.getByRole('rowheader', { name: /^EUTZ(?!\+)/ })).toHaveTextContent('Catching up at the next sync')
+        await expect(canvas.getByRole('rowheader', { name: /^EUTZ\+$/ })).toBeVisible()
     },
 }
 
 export const AllInSync = {
-    args: { roles: timezone_roles.map((role) => ({ ...role, discord_role: role.code, holders: role.expected })) },
+    args: { roles: timezone_roles.map((role) => ({ ...role, discord_role: role.code, holders: role.expected, missing: 0, extra: 0 })) },
     play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
         const canvas = within(canvasElement)
         await expect(canvas.queryByText('Catching up at the next sync')).toBeNull()

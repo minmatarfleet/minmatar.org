@@ -81,10 +81,43 @@ class TimezoneRolesTestCase(TestCase):
         self.assertEqual(roles["EUTZ"]["holders"], 1)
         # The pilot on leave isn't eligible, so isn't expected.
         self.assertEqual(roles["EUTZ"]["expected"], 2)
+        self.assertEqual(roles["EUTZ"]["missing"], 1)
+        self.assertEqual(roles["EUTZ"]["extra"], 0)
         # No group yet: no role, nobody holds it.
         self.assertIsNone(roles["EUTZ+"]["discord_role"])
         self.assertEqual(roles["EUTZ+"]["holders"], 0)
         self.assertEqual(roles["EUTZ+"]["expected"], 1)
+
+    def test_equal_counts_with_different_pilots_are_out_of_step(self):
+        group = Group.objects.create(name="USTZ")
+        TimezoneRole.objects.create(code="USTZ", group=group)
+        # Left the bracket but still holds the role, while another pilot
+        # joined it and doesn't have it yet: 1 holder, 1 expected.
+        self._pilot("left", ["EUTZ"]).groups.add(group)
+        self._pilot("joined", ["USTZ"])
+
+        row = {
+            row["code"]: row for row in self._get(self.admin).json()["roles"]
+        }["USTZ"]
+        self.assertEqual((row["holders"], row["expected"]), (1, 1))
+        self.assertEqual((row["missing"], row["extra"]), (1, 1))
+
+    def test_no_roles_and_no_pilots_yet(self):
+        response = self._get(self.admin)
+        self.assertEqual(response.status_code, 200)
+        roles = response.json()["roles"]
+        self.assertEqual(len(roles), 6)
+        for row in roles:
+            self.assertIsNone(row["discord_role"])
+            self.assertEqual(
+                (
+                    row["holders"],
+                    row["expected"],
+                    row["missing"],
+                    row["extra"],
+                ),
+                (0, 0, 0, 0),
+            )
 
     def test_refused_without_health_access(self):
         nobody = User.objects.create(username="nobody")

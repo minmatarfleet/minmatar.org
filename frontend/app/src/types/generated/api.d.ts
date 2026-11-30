@@ -23334,8 +23334,18 @@ export interface components {
             discord_role?: string | null;
             /** Expected */
             expected: number;
+            /**
+             * Extra
+             * @default 0
+             */
+            extra?: number;
             /** Holders */
             holders: number;
+            /**
+             * Missing
+             * @default 0
+             */
+            missing?: number;
         };
         /** HealthTimezoneRolesResponse */
         HealthTimezoneRolesResponse: {

@@ -795,6 +795,10 @@ class HealthTimezoneRole(BaseModel):
     # Eligible pilots whose brackets include it: what the 6-hourly
     # reconcile works towards.
     expected: int
+    # Expected pilots who don't hold it yet, and holders who shouldn't:
+    # equal counts can still be out of step (one left, another joined).
+    missing: int = 0
+    extra: int = 0
 
 
 class HealthTimezoneRolesResponse(BaseModel):
