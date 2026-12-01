@@ -4,7 +4,7 @@
  * named like the checkout lines they set.
  *
  * part=routes           Standard routes: Add route + the lanes (freight_routes_component)
- * part=pricing          Freeform pricing: Fuel, Midpoints, Cargo size (GET); POST saves
+ * part=pricing          Freeform pricing: Fuel, Cynos and gates, Cargo size (GET); POST saves
  * part=pricing_preview  its checkout preview for another lane (GET, ?lane=)
  * part=addons           Add-ons: Express, Urgent, Alliance logistics and its
  *                       corporations (GET); POST saves the prices,
@@ -109,6 +109,8 @@ const pricing_labels: Record<string, string> = {
     express_days_to_complete: t('manage.freight.complete_days'),
     pushx_base_millions: t('manage.freight.pushx_base'),
     pushx_per_system_millions: t('manage.freight.pushx_per_system'),
+    pushx_express_millions: `${t('manage.freight.pushx_title')} ${t('manage.freight.pushx_express')}`,
+    blackfrog_express_millions: `${t('manage.freight.blackfrog')} ${t('manage.freight.blackfrog_express')}`,
     blackfrog_max_m3: t('manage.freight.blackfrog_max_m3'),
 }
 const blackfrog_tiers = [
@@ -625,6 +627,12 @@ import FreightSavingsPreview from '@components/blocks/freight/FreightSavingsPrev
                                         <span class="[ market-unit ]" aria-hidden="true">{t('manage.freight.unit_isk')}</span>
                                     </div>
                                 </ManageField>
+                                <ManageField label={t('manage.freight.pushx_express')} for="freight-pushx-express" hint={t('manage.freight.express_compare_hint')}>
+                                    <div class="[ market-unit-field ]">
+                                        <Input id="freight-pushx-express" name="pushx_express_millions" size="sm" inputmode="decimal" value={millions(pricing!.pushx_express_millions ?? 0)} />
+                                        <span class="[ market-unit ]" aria-hidden="true">{t('manage.freight.unit_isk')}</span>
+                                    </div>
+                                </ManageField>
                             </div>
                         </fieldset>
                         <fieldset class="[ freight-settings__block ]">
@@ -653,6 +661,12 @@ import FreightSavingsPreview from '@components/blocks/freight/FreightSavingsPrev
                                     <div class="[ market-unit-field ]">
                                         <Input id="freight-blackfrog-max" name="blackfrog_max_m3" size="sm" inputmode="numeric" value={number_thousand_separator(pricing!.blackfrog_max_m3 ?? 0)} />
                                         <span class="[ market-unit ]" aria-hidden="true">{t('manage.freight.unit_m3')}</span>
+                                    </div>
+                                </ManageField>
+                                <ManageField label={t('manage.freight.blackfrog_express')} for="freight-blackfrog-express" hint={t('manage.freight.express_compare_hint')}>
+                                    <div class="[ market-unit-field ]">
+                                        <Input id="freight-blackfrog-express" name="blackfrog_express_millions" size="sm" inputmode="decimal" value={millions(pricing!.blackfrog_express_millions ?? 0)} />
+                                        <span class="[ market-unit ]" aria-hidden="true">{t('manage.freight.unit_isk')}</span>
                                     </div>
                                 </ManageField>
                             </div>

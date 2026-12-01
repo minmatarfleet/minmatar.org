@@ -45316,6 +45316,11 @@
             "title": "Blackfrog 2Jump 4B Millions",
             "type": "number"
           },
+          "blackfrog_express_millions": {
+            "default": 0,
+            "title": "Blackfrog Express Millions",
+            "type": "number"
+          },
           "blackfrog_max_m3": {
             "default": 340000,
             "title": "Blackfrog Max M3",
@@ -45392,6 +45397,11 @@
           "pushx_base_millions": {
             "default": 200,
             "title": "Pushx Base Millions",
+            "type": "number"
+          },
+          "pushx_express_millions": {
+            "default": 200,
+            "title": "Pushx Express Millions",
             "type": "number"
           },
           "pushx_per_system_millions": {
@@ -45552,6 +45562,18 @@
               }
             ],
             "title": "Blackfrog 2Jump 4B Millions"
+          },
+          "blackfrog_express_millions": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blackfrog Express Millions"
           },
           "blackfrog_max_m3": {
             "anyOf": [
@@ -45748,6 +45770,18 @@
               }
             ],
             "title": "Pushx Base Millions"
+          },
+          "pushx_express_millions": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pushx Express Millions"
           },
           "pushx_per_system_millions": {
             "anyOf": [

@@ -133,7 +133,6 @@ const one_corporation = several_corporations
             <legend class="[ visually-hidden ]">{t('freight.calculator.addons')}</legend>
 
             <OptionCard type="checkbox" name="express" value="true" class="[ freight-addon ]">
-                <span class="[ freight-addon__box ]" aria-hidden="true" />
                 <span class="[ freight-addon__text ]">
                     <span class="[ freight-addon__title ]">{t('freight.calculator.express')}</span>
                     <span class="[ freight-addon__description ]">{express_terms}</span>
@@ -148,7 +147,6 @@ const one_corporation = several_corporations
                 class:list={['[ freight-addon ]', { 'freight-addon--locked': !options.can_mark_urgent }]}
                 input_attributes={options.can_mark_urgent ? {} : { disabled: true, 'aria-describedby': 'freight-urgent-locked' }}
             >
-                <span class="[ freight-addon__box ]" aria-hidden="true" />
                 <span class="[ freight-addon__text ]">
                     <span class="[ freight-addon__title ]">{t('freight.calculator.urgent')}</span>
                     <span class="[ freight-addon__description ]">{t('freight.calculator.urgent_hint')}</span>
@@ -167,7 +165,6 @@ const one_corporation = several_corporations
                         value={String(corporation.corporation_id)}
                         class="[ freight-addon ]"
                     >
-                        <span class="[ freight-addon__box ]" aria-hidden="true" />
                         <span class="[ freight-addon__text ]">
                             <span class="[ freight-addon__title ]">
                                 {several_corporations
@@ -189,7 +186,6 @@ const one_corporation = several_corporations
                         class="[ freight-addon ][ freight-addon--locked ]"
                         input_attributes={{ disabled: true, 'aria-describedby': 'freight-logistics-locked' }}
                     >
-                        <span class="[ freight-addon__box ]" aria-hidden="true" />
                         <span class="[ freight-addon__text ]">
                             <span class="[ freight-addon__title ]">{t('freight.calculator.alliance_logistics')}</span>
                             <span class="[ freight-addon__description ]">{t('freight.calculator.alliance_logistics_hint')}</span>
@@ -317,21 +313,6 @@ const one_corporation = several_corporations
         }
     }
 
-    .freight-addon__box {
-        display: inline-flex;
-        flex: none;
-        width: var(--space-s);
-        height: var(--space-s);
-        margin-block-start: var(--space-3xs);
-        border: 1px solid var(--faded);
-    }
-
-    .freight-addon:has(:global(input:checked)) .freight-addon__box {
-        background-color: var(--fleet-yellow);
-        border-color: var(--fleet-yellow);
-        box-shadow: inset 0 0 0 var(--space-3xs) var(--background);
-    }
-
     .freight-addon__text {
         display: flex;
         flex-direction: column;
@@ -380,10 +361,6 @@ const one_corporation = several_corporations
 
         :global(input) {
             cursor: not-allowed;
-        }
-
-        .freight-addon__box {
-            border-style: dashed;
         }
     }
 

@@ -322,6 +322,16 @@ class FreightPricingSettings(models.Model):
         db_default=100,
         help_text="PushX JF price per lowsec or nullsec system on the way.",
     )
+    pushx_express_millions = models.FloatField(
+        default=200,
+        db_default=200,
+        help_text="PushX rush fee, added to its price on an Express quote.",
+    )
+    blackfrog_express_millions = models.FloatField(
+        default=0,
+        db_default=0,
+        help_text="Black Frog rush fee, added to its price on an Express quote.",
+    )
     # Black Frog's jump freighter prices (red-frog.org/api/quote), by
     # collateral tier and jumps: one jump is 10 LY or less.
     blackfrog_1jump_1b_millions = models.FloatField(
