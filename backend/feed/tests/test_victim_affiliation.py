@@ -86,3 +86,31 @@ class VictimAffiliationTestCase(TestCase):
                 (4, 98000003, None, None),
             ],
         )
+
+    def test_migration_drops_columns_left_by_a_failed_run(self):
+        # The first production run added the columns, then failed in the
+        # fill; MariaDB kept the columns but not the migration record.
+        migration = importlib.import_module(
+            "feed.migrations.0022_feedkillmail_victim_affiliation"
+        )
+        table = FeedKillmail._meta.db_table
+        editor = SimpleNamespace(
+            connection=connection,
+            quote_name=connection.ops.quote_name,
+            execute=lambda sql: connection.cursor().execute(sql),
+        )
+
+        def columns():
+            with connection.cursor() as cursor:
+                return {
+                    column.name
+                    for column in connection.introspection.get_table_description(
+                        cursor, table
+                    )
+                }
+
+        migration.drop_leftover_columns(apps, editor)
+        # A database without the columns is left alone.
+        migration.drop_leftover_columns(apps, editor)
+
+        self.assertFalse(set(migration.COLUMNS) & columns())
