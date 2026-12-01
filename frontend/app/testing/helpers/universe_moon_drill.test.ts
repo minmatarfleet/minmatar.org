@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { moon_drill_state } from '@helpers/universe_moon_drill'
+import { moon_drill_state, moon_row_report_step, moon_row_skips_match } from '@helpers/universe_moon_drill'
 
 describe('moon_drill_state', () => {
     it('returns none when there is no reported drill', () => {
@@ -49,5 +49,21 @@ describe('moon_drill_state', () => {
 
     it('uses has_current_drill from the API when present', () => {
         expect(moon_drill_state({ has_drill: true, has_current_drill: false, drill: {} })).toBe('destroyed')
+    })
+})
+
+describe('moon row report dialog', () => {
+    it('opens Update drill on the match step', () => {
+        expect(moon_row_report_step(true)).toBe('match')
+        expect(moon_row_skips_match(true, true)).toBe(false)
+    })
+
+    it('opens Report drill on the owner step and skips match', () => {
+        expect(moon_row_report_step(false)).toBe('owner')
+        expect(moon_row_skips_match(true, false)).toBe(true)
+    })
+
+    it('does not skip match for the generic Report a structure flow', () => {
+        expect(moon_row_skips_match(false, false)).toBe(false)
     })
 })

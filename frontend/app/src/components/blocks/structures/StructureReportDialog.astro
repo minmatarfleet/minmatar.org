@@ -7,8 +7,12 @@
  * (Report drill). Pass campaign_slug to attach the report to that
  * campaign too. Pass type_id, system_name and moon_id to start the first
  * step already filled in; moon_id is stored on a Metenox Moon Drill.
+ * From a moon row, Update drill (the moon already has a drill) opens on
+ * the match step; Report drill (no drill yet) skips match and opens on
+ * Owner as a new Metenox on that moon.
  */
 import { i18n } from '@helpers/i18n'
+import { moon_row_report_step } from '@helpers/universe_moon_drill'
 const { t, translatePath } = i18n(Astro.url)
 
 import type { ButtonColors, ButtonSizes } from '@dtypes/layout_components'
@@ -54,8 +58,9 @@ delete attributes.class
 
 const URL = translatePath('/partials/universe_structure_report_component/')
 const skip_find = moon_id !== null
-const match_seed = {
-    go: 'match',
+const first_step = moon_row_report_step(can_clear_drill)
+const first_seed = {
+    go: first_step,
     campaign_slug,
     type_id: type_id ?? '',
     system_name,
@@ -65,8 +70,8 @@ const match_seed = {
     can_clear_drill: can_clear_drill ? '1' : '',
     moons_list_url,
 }
-const load_match = skip_find
-    ? `$watch('button_dialog_open', (open) => { if (open) htmx.ajax('POST', ${JSON.stringify(URL)}, { source: $el, target: $el, swap: 'innerHTML', values: ${JSON.stringify(match_seed)} }) })`
+const load_first_step = skip_find
+    ? `$watch('button_dialog_open', (open) => { if (open) htmx.ajax('POST', ${JSON.stringify(URL)}, { source: $el, target: $el, swap: 'innerHTML', values: ${JSON.stringify(first_seed)} }) })`
     : undefined
 
 import DialogButton from '@components/blocks/DialogButton.astro'
@@ -83,7 +88,7 @@ import UniverseReportSteps from '@components/blocks/universe/UniverseReportSteps
         hx-target="this"
         hx-swap="innerHTML"
         x-on:submit.prevent=""
-        x-init={load_match}
+        x-init={load_first_step}
     >
         {skip_find
             ? <p class="[ universe-muted ]">{t('loading')}</p>

@@ -20,6 +20,7 @@ import { clear_universe_moon_drill, get_universe_moon_choices, match_universe_st
 import { attach_campaign_structure, check_campaign_structure_owner } from '@helpers/api.minmatar.org/campaigns'
 import { get_structure_type } from '@helpers/eve'
 import { parse_selected_item_timer } from '@helpers/selected_item_timer'
+import { moon_row_skips_match } from '@helpers/universe_moon_drill'
 import UniverseReportSteps from '@components/blocks/universe/UniverseReportSteps.astro'
 import type { UniverseReportState, UniverseReportStep } from '@components/blocks/universe/UniverseReportSteps.astro'
 
@@ -108,10 +109,17 @@ const read_selected_item = () => {
 
 try {
     if (go === 'match') {
-        read_selected_item()
-        candidates = await find_candidates()
-        await load_moon_choices()
-        step = 'match'
+        if (moon_row_skips_match(state.moon_locked, state.can_clear_drill)) {
+            // Report drill on a moon with no drill: it is a new Metenox on
+            // that moon, not a match against other drills in the system.
+            state.structure_id = null
+            step = 'owner'
+        } else {
+            read_selected_item()
+            candidates = await find_candidates()
+            await load_moon_choices()
+            step = 'match'
+        }
     } else if (go === 'owner' && text('structure_id') === 'clear') {
         if (!state.can_clear_drill || state.moon_id === null) {
             throw new Error(t('universe.report.cannot_clear_drill'))
@@ -179,7 +187,7 @@ try {
     }
 } catch (failure) {
     error = (failure as Error).message
-    step = go === 'send' ? 'reinforce' : go === 'clear' || go === 'clear-confirm' ? 'clear-confirm' : state.moon_locked ? 'match' : 'find'
+    step = go === 'send' ? 'reinforce' : go === 'clear' || go === 'clear-confirm' ? 'clear-confirm' : moon_row_skips_match(state.moon_locked, state.can_clear_drill) ? 'owner' : state.moon_locked ? 'match' : 'find'
 }
 
 // Before the report is sent to a campaign, ask whether its owner is one of the enemies.

@@ -14,6 +14,7 @@ const { t, translatePath } = i18n(Astro.url)
 import type { CampaignStructureOwnerCheck, UniverseMoonChoice, UniverseStructure } from '@dtypes/api.minmatar.org'
 import { get_item_icon } from '@helpers/eve_image'
 import { moon_choice_label } from '@helpers/universe_moon_label'
+import { moon_row_skips_match } from '@helpers/universe_moon_drill'
 
 export interface UniverseReportState {
     system_name:                string;
@@ -132,6 +133,7 @@ if (picker_moons !== null) {
     if (step === 'match') shown.add('moon_add_mode')
 }
 const moon_picker_add = state.moon_add_mode
+const skip_match = moon_row_skips_match(state.moon_locked, state.can_clear_drill)
 const field_value = (key: string, value: string | number | boolean | null): string | number => {
     if (key === 'moon_locked' || key === 'moon_add_mode' || typeof value === 'boolean') return value ? '1' : ''
     return value ?? ''
@@ -266,9 +268,13 @@ import Flexblock from '@components/compositions/Flexblock.astro'
             <ManageField label={t('universe.report.corporation')} for="universe-report-corp" hint={t('universe.report.corporation_hint')}>
                 <Input id="universe-report-corp" name="corporation_name" value={state.corporation_name} />
             </ManageField>
+            {state.moon_locked && <p class="[ universe-report__moon-note ]">{t('universe.report.moon_locked').replace('~MOON', state.moon_label)}</p>}
             <div class="[ manage-actions ]">
                 <Button type="button" size="sm" color="fleet-red" {...move('fitting')}>{t('universe.report.next')}</Button>
-                <Button type="button" size="sm" color="transparent" {...move('match')}>{t('universe.report.back')}</Button>
+                {skip_match
+                    ? <Button type="button" size="sm" color="transparent" x-on:click="close_dialog()">{t('cancel')}</Button>
+                    : <Button type="button" size="sm" color="transparent" {...move('match')}>{t('universe.report.back')}</Button>
+                }
             </div>
         </div>
     }
@@ -325,7 +331,9 @@ import Flexblock from '@components/compositions/Flexblock.astro'
             </div>
             <div class="[ manage-actions ]">
                 <Button type="button" size="sm" color="fleet-red" x-on:click="close_dialog()">{t('universe.report.done')}</Button>
-                <Button type="button" size="sm" color="transparent" {...move(state.moon_locked ? 'match' : 'find')}>{t('universe.report.another')}</Button>
+                {!skip_match &&
+                    <Button type="button" size="sm" color="transparent" {...move(state.moon_locked ? 'match' : 'find')}>{t('universe.report.another')}</Button>
+                }
             </div>
         </div>
     }

@@ -20,3 +20,14 @@ export function moon_drill_state(moon: {
     }
     return 'current'
 }
+
+
+/** First dialog step when opening Report/Update drill from a moon row. */
+export function moon_row_report_step(has_drill: boolean): 'match' | 'owner' {
+    return has_drill ? 'match' : 'owner'
+}
+
+/** A locked moon with no drill skips "Is it one of these?" and starts on Owner. */
+export function moon_row_skips_match(moon_locked: boolean, has_drill: boolean): boolean {
+    return Boolean(moon_locked) && !has_drill
+}
