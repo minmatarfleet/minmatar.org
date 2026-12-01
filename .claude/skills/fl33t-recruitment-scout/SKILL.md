@@ -32,6 +32,15 @@ Configurable for any alliance. The reference implementation uses
 **Agent workflow (primary):** follow the two phases below. Read corp bios, scan
 sources, judge fit, then read `voice.md` and draft.
 
+**Reddit: use the `reddit` MCP server first.** It reads through the backend
+with the alliance account, so it works in cloud sessions with no Reddit
+credentials (`docs/auth/agent-reddit-access.md`). `list_new` and `search` for
+r/evejobs and r/eve, `get_post` for a thread and every reply in it (that is
+how you detect "Ours" and "Another recruiter"), and `list_user_posts` for the
+`u/MinmatarFleet` ads and `u/BearThatCares` AARs. It reads only its allowed
+subreddits. The `fetch_*` Reddit scripts below are the fallback when the
+server is not connected.
+
 **Optional fetchers** (run only what you need):
 
 ```bash
@@ -164,7 +173,10 @@ if a `u/MinmatarFleet` post is still up.
 https://www.reddit.com/user/MinmatarFleet/submitted/
 ```
 
-The script fetches these via Reddit OAuth. Load credentials from `backend/.env`:
+With the `reddit` MCP server: `list_user_posts` with `username`
+`MinmatarFleet`, paging with `after` until the posts are older than the
+window. Without it, the script fetches these via Reddit OAuth. Load
+credentials from `backend/.env`:
 
 - `REDDIT_CLIENT_ID`
 - `REDDIT_SECRET`

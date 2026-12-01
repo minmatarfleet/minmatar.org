@@ -110,6 +110,16 @@ class RedditClient:
                 self.account.save(update_fields=["token_invalid"])
             return None
 
+    def get(self, path: str, params: dict | None = None, timeout: int = 10):
+        """GET an oauth.reddit.com path (e.g. "/r/evejobs/new") as this
+        client. The response, or None when there is no token."""
+        return self._authorized(
+            requests.get,
+            "https://oauth.reddit.com" + path,
+            params=params,
+            timeout=timeout,
+        )
+
     def get_my_details(self):
         response = self._authorized(
             requests.get, "https://oauth.reddit.com/api/v1/me", timeout=10
