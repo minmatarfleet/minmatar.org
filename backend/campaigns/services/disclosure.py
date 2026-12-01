@@ -176,6 +176,27 @@ def scopes(user, campaign: Campaign) -> set[str]:
     return shared | roles.reads(user, campaign)
 
 
+def may_add_timer(user, campaign: Campaign) -> bool:
+    """The website's Add a timer, sent to this campaign: anyone taking part
+    in it. Managers, invited coordinators and role holders; for a disclosed
+    campaign also pilots with the campaigns feature and its allies. No
+    campaign role is needed (``/campaign-timer`` on Discord still asks for
+    Recon, FC or Coordinator)."""
+    user = _user(user)
+    if user is None:
+        return False
+    if role(user, campaign) != MEMBER:
+        return True
+    if campaign.undisclosed:
+        return False
+    if is_ally(user, campaign):
+        return True
+    # pylint: disable-next=import-outside-toplevel
+    from groups.helpers.feature_access import can_use_feature
+
+    return can_use_feature(user, "campaigns.view")
+
+
 def user_may(user, campaign: Campaign, scope: str) -> bool:
     return scope in scopes(user, campaign)
 

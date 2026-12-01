@@ -1,6 +1,7 @@
 """Allies: pilots of an alliance or corporation on a campaign's Ally side
 read it as alliance members do, once it is disclosed."""
 
+import json
 from datetime import timedelta
 
 from django.contrib.auth.models import User
@@ -14,8 +15,14 @@ from campaigns.models import (
     PartySide,
 )
 from campaigns.services import disclosure
-from campaigns.tests.helpers import auth_headers, grant, make_campaign
+from campaigns.tests.helpers import (
+    KAMELA,
+    auth_headers,
+    grant,
+    make_campaign,
+)
 from eveonline.models import EveCharacter
+from feed.models import FeedMonitoredSystem
 
 BASE = "/api/campaigns"
 ALLY_ALLIANCE = 99000001
@@ -167,3 +174,46 @@ class AllyAccessTestCase(TestCase):
         response = self._get(f"/{self.campaign.slug}", member)
         self.assertEqual(response.status_code, 200)
         self.assertFalse(response.json()["viewer_ally"])
+
+    def _add_timer(self, user, campaign_id):
+        FeedMonitoredSystem.objects.update_or_create(
+            solar_system_id=KAMELA,
+            defaults={"name": "Kamela", "is_active": True},
+        )
+        return self.client.post(
+            "/api/structures/timers",
+            json.dumps(
+                {
+                    "selected_item_window": "",
+                    "structure_name": "Mercenary Den",
+                    "location": "Kamela",
+                    "timer": (
+                        timezone.now() + timedelta(hours=20)
+                    ).isoformat(),
+                    "corporation_name": "Enemy Corp",
+                    "state": "armor",
+                    "type": "mercenary_den",
+                    "campaign_id": campaign_id,
+                }
+            ),
+            content_type="application/json",
+            **auth_headers(user),
+        )
+
+    def test_ally_adds_a_timer_to_the_campaign_without_a_role(self):
+        response = self._add_timer(self.ally, self.campaign.id)
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(response.json()["campaign_id"], self.campaign.id)
+        self.assertTrue(
+            self._get(f"/{self.campaign.slug}", self.ally).json()[
+                "can_add_timer"
+            ]
+        )
+
+    def test_ally_cannot_add_a_timer_outside_the_campaign(self):
+        self.assertEqual(self._add_timer(self.ally, None).status_code, 403)
+
+    def test_stranger_cannot_add_a_timer(self):
+        self.assertEqual(
+            self._add_timer(self.stranger, self.campaign.id).status_code, 403
+        )

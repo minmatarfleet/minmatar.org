@@ -25,6 +25,16 @@ After appending, **fold any new durable rule into [SKILL.md](SKILL.md)**
 (Known failure classes or the workflow). If the rule already lives there,
 do not duplicate it — one clarifying clause at most.
 
+## 2026-12-01 — Campaign Add a timer: Next and by-hand do nothing (ally)
+
+**Category:** campaign timerboard channel (not a HelpTicket)
+**Verdict:** bug (+ product call made in chat by the decision owner)
+**Discord:** fix reply in the channel with the PR URL
+**PR:** fix + skill
+**Symptom vs cause:** An allied pilot opened Add a timer on a campaign's Timers tab, pasted a Mercenary Den, and Next (and "enter it by hand") did nothing. The tab showed the button to every viewer, but `structure_timer_add_component` and `POST /structures/timers` require `structures.timers.manage` (Alliance only). htmx does not swap a 403, so the click looked dead. `/campaign-timer` refused them too: it took Recon and Coordinators only. Decision: on the site any campaign participant adds timers to that campaign; Discord commands take Recon, FC and Coordinator.
+**Durable rule:** a button whose partial 403s is a dead click with no error. Check the partial's gate against who sees the button.
+**Skill update:** added the campaign Add a timer row; noted three-id URLs for non-ticket channels.
+
 ## 2026-11-29 — "Undisclosed Character" on the homepage live feed
 
 **Category:** pulse.technology

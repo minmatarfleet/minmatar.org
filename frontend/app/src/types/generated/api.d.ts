@@ -14210,6 +14210,11 @@ export interface components {
              */
             areas?: components["schemas"]["CampaignAreaOut"][];
             /**
+             * Can Add Timer
+             * @default false
+             */
+            can_add_timer?: boolean;
+            /**
              * Can Edit
              * @default []
              */

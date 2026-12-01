@@ -185,7 +185,9 @@ def create_structure_timer(request, payload: EveStructureTimerRequest):
 
     Parse this and create an EveStructureTimer
     """
-    if not can_use_feature(request.user, "structures.timers.manage"):
+    if not can_use_feature(
+        request.user, "structures.timers.manage"
+    ) and not _campaign_timer_editor(request.user, payload.campaign_id):
         return 403, ErrorResponse(detail="Permission denied")
 
     # Parse the request
@@ -240,6 +242,19 @@ def create_structure_timer(request, payload: EveStructureTimerRequest):
     }
 
     return response
+
+
+def _campaign_timer_editor(user, campaign_id: int | None) -> bool:
+    """Anyone taking part in the campaign adds a timer to it on the website,
+    without the Alliance-wide timers feature (allied pilots)."""
+    if not campaign_id:
+        return False
+    # pylint: disable=import-outside-toplevel
+    from campaigns.models import Campaign
+    from campaigns.services import disclosure
+
+    campaign = Campaign.objects.filter(id=campaign_id).first()
+    return campaign is not None and disclosure.may_add_timer(user, campaign)
 
 
 def _attach_timer_to_campaign(campaign_id: int, timer, user) -> None:

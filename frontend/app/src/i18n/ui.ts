@@ -8807,6 +8807,7 @@ export const ui = {
         'campaigns.structures.status.reinforced': 'Reinforced',
         'campaigns.structures.status.destroyed': 'Destroyed',
         'campaigns.structures.status.unanchored': 'Unanchored',
+        'campaigns.structures.campaign': 'Campaign',
         'campaigns.structures.campaign_optional': 'Campaign (optional)',
         'campaigns.structures.no_campaign': 'No campaign',
         'campaigns.totals.title': 'Campaign totals',
