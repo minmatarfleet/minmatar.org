@@ -4,9 +4,9 @@ import { escape_html } from '@helpers/string'
 
 type Translate = (key: any) => string
 
-/** Where a battle's name links: its report, else zKillboard's related page. */
+/** Where a battle's name links: its report, else br.evetools' related page. */
 export function battle_href(battle: CampaignBattle): string {
-    return battle.report_url || battle.zkillboard_url || ''
+    return battle.report_url || battle.brtools_url || ''
 }
 
 /** "+2 systems" for a battle over several systems, else "". */

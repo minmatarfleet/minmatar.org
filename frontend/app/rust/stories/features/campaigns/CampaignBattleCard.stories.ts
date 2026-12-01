@@ -26,7 +26,7 @@ export default {
 export const FoundInFeed = {
     play: async ({ canvasElement }: Ctx) => {
         const canvas = within(canvasElement)
-        await expect(canvas.getByRole('link', { name: 'KBP7-G' })).toHaveAttribute('href', battle_feed.zkillboard_url)
+        await expect(canvas.getByRole('link', { name: 'KBP7-G' })).toHaveAttribute('href', battle_feed.brtools_url)
         await expect(canvas.getByText('11.5B')).toBeVisible()
         await expect(canvas.getByAltText('C A M E L O T')).toBeVisible()
     },

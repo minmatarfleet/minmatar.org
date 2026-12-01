@@ -714,7 +714,7 @@ const battle = (overrides: Partial<CampaignBattle>): CampaignBattle => ({
     pilot_count: 78,
     isk_destroyed: 11_520_000_000,
     allies: [camelot],
-    zkillboard_url: 'https://zkillboard.com/related/30003729/202611301700/',
+    brtools_url: 'https://br.evetools.org/related/30003729/202611301700',
     can_remove: false,
     ...overrides,
 })
@@ -743,7 +743,7 @@ export const battle_pending = battle({
     pilot_count: 0,
     isk_destroyed: 0,
     allies: [],
-    zkillboard_url: '',
+    brtools_url: '',
 })
 
 export const battles_typical: CampaignBattle[] = [

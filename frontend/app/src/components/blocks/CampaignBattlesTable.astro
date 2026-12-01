@@ -69,7 +69,7 @@ import Button from '@components/blocks/Button.astro'
                     <span role="cell" class="[ campaign-battles-num ]">{status ? '–' : battle.pilot_count.toLocaleString(lang)}</span>
                     <span role="cell" class="[ campaign-battles-num campaign-battles-isk ]">{status ? '–' : format_isk(battle.isk_destroyed)}</span>
                     <span role="cell" class="[ campaign-battles-links ]">
-                        {battle.zkillboard_url && <a href={battle.zkillboard_url} target="_blank" rel="noopener noreferrer">zKillboard</a>}
+                        {battle.brtools_url && <a href={battle.brtools_url} target="_blank" rel="noopener noreferrer">{t('fleets.fights.brtools')}</a>}
                         {battle.report_url && <a href={battle.report_url} target="_blank" rel="noopener noreferrer">{t('campaigns.battles.report')}</a>}
                         {partial_url && battle.can_remove &&
                             <Button type="button" size="sm" color="transparent" narrow

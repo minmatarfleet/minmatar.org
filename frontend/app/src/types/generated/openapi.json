@@ -4216,6 +4216,11 @@
             "title": "Allies",
             "type": "array"
           },
+          "brtools_url": {
+            "default": "",
+            "title": "Brtools Url",
+            "type": "string"
+          },
           "can_remove": {
             "default": false,
             "title": "Can Remove",
@@ -4305,11 +4310,6 @@
               }
             ],
             "title": "Started At"
-          },
-          "zkillboard_url": {
-            "default": "",
-            "title": "Zkillboard Url",
-            "type": "string"
           }
         },
         "required": [

@@ -16,7 +16,7 @@ function battle(overrides: Partial<CampaignBattle> = {}): CampaignBattle {
         source: 'detected',
         report_status: '',
         report_url: '',
-        zkillboard_url: '',
+        brtools_url: '',
         other_system_names: [],
         ...overrides,
     } as CampaignBattle
@@ -39,9 +39,9 @@ describe('battle_report_status_text', () => {
 })
 
 describe('battle_href and more_systems_text', () => {
-    it('links the report first, then zKillboard', () => {
-        expect(battle_href(battle({ report_url: 'https://br', zkillboard_url: 'https://zk' }))).toBe('https://br')
-        expect(battle_href(battle({ zkillboard_url: 'https://zk' }))).toBe('https://zk')
+    it('links the report first, then br.evetools', () => {
+        expect(battle_href(battle({ report_url: 'https://br', brtools_url: 'https://brt' }))).toBe('https://br')
+        expect(battle_href(battle({ brtools_url: 'https://brt' }))).toBe('https://brt')
         expect(battle_href(battle())).toBe('')
     })
 
