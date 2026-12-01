@@ -8,13 +8,20 @@ two.
 from __future__ import annotations
 
 import heapq
+import logging
 import math
 from dataclasses import dataclass, field
+from datetime import datetime, time, timedelta
+from datetime import timezone as dt_timezone
 from typing import Optional
 
+from django.core.cache import cache
+from django.db.models import Max
+from django.utils import timezone
 from eveuniverse.models import EveStation
 
 from eveonline.models import EveCorporation, EveLocation
+from freight.helpers.contract_kind import fleet_commander_users
 from freight.helpers.permissions import can_view_shadow_contracts
 from freight.helpers.pricing import (
     millions_to_isk,
@@ -30,9 +37,17 @@ from freight.models import (
     FreightServiceCorporation,
     FreightSystem,
 )
-from market.helpers.pricing import baseline_book, get_prices_by_type_id
-from tribes.models import TribeGroupMembership
+from market.helpers.pricing import (
+    baseline_book,
+    baseline_location,
+    baseline_region_id,
+    get_prices_by_type_id,
+)
+from market.models.history import EveMarketItemHistory
+from market.models.location_price import EveMarketItemLocationPrice
 from universe.access import member_corporation_ids
+
+logger = logging.getLogger(__name__)
 
 LY_IN_METRES = 9_460_730_472_580_800
 
@@ -48,6 +63,8 @@ ISOTOPE_TYPE_IDS = (
 )
 # Used only when no Jita price is stored for any isotope (a fresh database).
 FALLBACK_ISOTOPE_PRICE = 730
+# A stored isotope price older than this is logged as stale.
+ISOTOPE_PRICE_STALE_AFTER = timedelta(days=3)
 
 # PushX JF collateral steps (pushx.net/rates.php, read 2026-11-30). The base
 # and per-system prices are pricing settings.
@@ -96,18 +113,72 @@ def jump_range_ly(settings: FreightPricingSettings) -> float:
 
 
 def isotope_price() -> float:
-    """The most expensive isotope at Jita: stored sell, else history."""
+    """The most expensive isotope at Jita: stored sell, else history.
+
+    With neither, FALLBACK_ISOTOPE_PRICE. A fallback or an old price is
+    logged as a warning (Sentry logs); the price itself is unchanged.
+    """
     book = baseline_book(ISOTOPE_TYPE_IDS)
     prices = [
         float(row.sell) for row in book.values() if row.sell and row.sell > 0
     ]
-    if not prices:
-        prices = [
-            float(price)
-            for price in get_prices_by_type_id(list(ISOTOPE_TYPE_IDS)).values()
-            if price and price > 0
-        ]
-    return max(prices) if prices else float(FALLBACK_ISOTOPE_PRICE)
+    if prices:
+        _warn_if_stale("Jita book", _book_updated_at())
+        return max(prices)
+    prices = [
+        float(price)
+        for price in get_prices_by_type_id(list(ISOTOPE_TYPE_IDS)).values()
+        if price and price > 0
+    ]
+    if prices:
+        _warn_if_stale("Forge history", _history_updated_at())
+        return max(prices)
+    _warn_once(
+        "fallback",
+        "Freight isotope price: no Jita book or history price for any "
+        "isotope; quoting fuel at the fallback %s ISK",
+        FALLBACK_ISOTOPE_PRICE,
+    )
+    return float(FALLBACK_ISOTOPE_PRICE)
+
+
+def _book_updated_at() -> Optional[datetime]:
+    baseline = baseline_location()
+    if baseline is None:
+        return None
+    return EveMarketItemLocationPrice.objects.filter(
+        location=baseline, item_id__in=ISOTOPE_TYPE_IDS, sell_price__gt=0
+    ).aggregate(latest=Max("updated_at"))["latest"]
+
+
+def _history_updated_at() -> Optional[datetime]:
+    latest = EveMarketItemHistory.objects.filter(
+        region_id=baseline_region_id(), item_id__in=ISOTOPE_TYPE_IDS
+    ).aggregate(latest=Max("date"))["latest"]
+    if latest is None:
+        return None
+    return datetime.combine(latest, time.min, tzinfo=dt_timezone.utc)
+
+
+def _warn_if_stale(source: str, updated_at: Optional[datetime]) -> None:
+    if updated_at is not None and (
+        timezone.now() - updated_at <= ISOTOPE_PRICE_STALE_AFTER
+    ):
+        return
+    _warn_once(
+        "stale",
+        "Freight isotope price: the newest %s price is from %s, older "
+        "than %s; quoting fuel at it anyway",
+        source,
+        updated_at.isoformat() if updated_at else "an unknown date",
+        ISOTOPE_PRICE_STALE_AFTER,
+    )
+
+
+def _warn_once(kind: str, message: str, *args) -> None:
+    """Log at most once an hour per kind: every quote reads the price."""
+    if cache.add(f"freight:isotope-price-warning:{kind}", 1, 3600):
+        logger.warning(message, *args)
 
 
 def leg_fuel_isk(ly: float, settings, price: float) -> float:
@@ -319,9 +390,6 @@ def blackfrog_estimate(
 # --- Customers and locations ------------------------------------------------
 
 
-FLEET_COMMANDERS_GROUP_CODE = "pulse.fleet-commanders"
-
-
 def service_corporations_for(user) -> list[FreightServiceCorporation]:
     """Alliance logistics corporations one of the user's characters runs.
 
@@ -347,11 +415,7 @@ def can_mark_urgent(user) -> bool:
     """Fleet Commanders may flag a haul Urgent: it pings the Freighters."""
     if user is None or not getattr(user, "is_authenticated", False):
         return False
-    return TribeGroupMembership.objects.filter(
-        user=user,
-        tribe_group__code=FLEET_COMMANDERS_GROUP_CODE,
-        status=TribeGroupMembership.STATUS_ACTIVE,
-    ).exists()
+    return fleet_commander_users().filter(user=user).exists()
 
 
 @dataclass
@@ -554,11 +618,6 @@ def core_route_for(origin: Place, destination: Place, user):
     )
 
 
-def _min_cap(*caps: Optional[int]) -> Optional[int]:
-    known = [cap for cap in caps if cap is not None]
-    return min(known) if known else None
-
-
 def _alliance_route(route) -> EveFreightRoute:
     """The route as alliance logistics pays it: its alliance price per m³."""
     if route.alliance_isk_per_m3 is None:
@@ -580,13 +639,9 @@ def _core_quote(
     if service == CORPORATION:
         route = _alliance_route(route)
     max_m3 = route_max_m3(route)
-    cap = (
-        route_max_collateral(route)
-        if service == CORPORATION
-        else _min_cap(
-            route_max_collateral(route), settings.standard_max_collateral
-        )
-    )
+    # Standard service: the route's own maximum (None: uncapped). Alliance
+    # logistics has no collateral cap.
+    cap = None if service == CORPORATION else route_max_collateral(route)
     if max_m3 is not None and m3 > max_m3:
         raise FreightQuoteError("too_large")
     _check_collateral(collateral, cap)
@@ -769,6 +824,7 @@ def freeform_quote(origin, destination, m3, collateral, *, service, ctx):
             )
     if m3 > settings.capacity_m3:
         raise FreightQuoteError("too_large")
+    # Freeform lanes: the standard limit. Alliance logistics has no cap.
     cap = None if service == CORPORATION else settings.standard_max_collateral
     _check_collateral(collateral, cap)
 
@@ -886,37 +942,3 @@ def full_load_cost(
         path, 0, 0, service=STANDARD, settings=settings, price=price
     )
     return breakdown["volume_cost"]
-
-
-def system_freeform_reward(
-    origin_system_id: int,
-    destination_system_id: int,
-    m3: int,
-    collateral: int,
-) -> Optional[int]:
-    """Standard freeform reward between two bank systems, or None.
-
-    For planners: no station checks, no cargo or collateral limits.
-    """
-    systems = bank_systems()
-    origin = systems.get(origin_system_id)
-    destination = systems.get(destination_system_id)
-    if origin is None or destination is None or origin == destination:
-        return None
-    settings = FreightPricingSettings.load()
-    price = isotope_price()
-    try:
-        path = jump_path(
-            origin, destination, settings, price=price, systems=systems
-        )
-    except FreightQuoteError:
-        return None
-    _, breakdown = freeform_price(
-        path,
-        m3,
-        collateral,
-        service=STANDARD,
-        settings=settings,
-        price=price,
-    )
-    return breakdown["volume_cost"] + breakdown["collateral"]

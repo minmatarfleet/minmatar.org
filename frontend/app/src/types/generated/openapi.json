@@ -45029,10 +45029,6 @@
             "title": "Pushx Per System Millions",
             "type": "number"
           },
-          "pushx_target_discount": {
-            "title": "Pushx Target Discount",
-            "type": "number"
-          },
           "show_savings": {
             "default": true,
             "title": "Show Savings",
@@ -45094,7 +45090,6 @@
           "express_fee_millions",
           "express_expiration_days",
           "express_days_to_complete",
-          "pushx_target_discount",
           "fuel_per_ly",
           "jump_range_ly",
           "isotope_price"
@@ -45395,19 +45390,6 @@
               }
             ],
             "title": "Pushx Per System Millions"
-          },
-          "pushx_target_discount": {
-            "anyOf": [
-              {
-                "maximum": 1,
-                "minimum": 0,
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Pushx Target Discount"
           },
           "show_savings": {
             "anyOf": [
@@ -82360,7 +82342,7 @@
     },
     "/api/freight/routes/{route_id}/cost": {
       "get": {
-        "description": "Rate: isk_per_m3 * m3 + ceil(collateral_modifier * collateral).\nFixed: flat fee; rejects if m3 or collateral exceed route maxima.",
+        "description": "Rate: isk_per_m3 * m3 + ceil(collateral_modifier * collateral).\nFixed: flat fee; rejects if m3 exceeds the route maximum.\nEither: rejects collateral over the route's maximum, when it has one.",
         "operationId": "freight_router_get_route_cost",
         "parameters": [
           {

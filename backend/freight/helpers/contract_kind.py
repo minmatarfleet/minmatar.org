@@ -1,29 +1,49 @@
 """What kind of haul a courier contract is, from its issuer and description.
 
 The calculator's contract instructions put ``EXPRESS`` and ``URGENT`` in
-the contract's description; the contract sync reads them back here.
+the contract's description; the contract sync reads them back here. A
+description is free text, so each word also needs proof:
 
+- ``urgent``: the description says URGENT and the issuer may mark a haul
+  Urgent (a Fleet Commander, as ``freeform.can_mark_urgent``). From anyone
+  else the word is ignored.
+- ``express``: the description says EXPRESS and the reward covers the
+  Express fee (``FreightPricingSettings.express_fee_millions``).
 - ``corporation``: an alliance logistics contract, issued for a listed
   corporation (``FreightServiceCorporation``).
-- ``express``: the description says EXPRESS (the Express fee is in the
-  reward and the contract runs on the short Express windows).
-- ``urgent``: the description says URGENT. Only Fleet Commanders may quote
-  one; the Discord post pings the Freighters only when the issuer is one.
 - ``standard``: everything else.
 """
 
 from __future__ import annotations
 
 import re
+from dataclasses import dataclass, field
 
-from freight.models import FreightServiceCorporation
+from eveonline.models import EveCharacter
+from freight.helpers.pricing import millions_to_isk
+from freight.models import FreightPricingSettings, FreightServiceCorporation
+from tribes.models import TribeGroupMembership
 
 STANDARD = "standard"
 CORPORATION = "corporation"
 EXPRESS = "express"
 URGENT = "urgent"
 
+# The group whose members may mark a haul Urgent.
+FLEET_COMMANDERS_GROUP_CODE = "pulse.fleet-commanders"
+
 _TAGS = re.compile(r"\b(urgent|express)\b", re.IGNORECASE)
+
+
+@dataclass
+class KindContext:
+    """What a batch of contracts is checked against, loaded once."""
+
+    service_ids: set[int] = field(default_factory=set)
+    # Issuer character ids whose pilot may mark a haul Urgent.
+    urgent_issuer_ids: set[int] = field(default_factory=set)
+    # The Express fee in ISK: an Express contract's reward covers it.
+    express_fee: int = 0
 
 
 def service_corporation_ids() -> set[int]:
@@ -34,8 +54,43 @@ def service_corporation_ids() -> set[int]:
     )
 
 
+def fleet_commander_users():
+    """User ids of active Fleet Commanders, as a subquery."""
+    return TribeGroupMembership.objects.filter(
+        tribe_group__code=FLEET_COMMANDERS_GROUP_CODE,
+        status=TribeGroupMembership.STATUS_ACTIVE,
+    ).values("user_id")
+
+
+def urgent_issuer_ids(character_ids) -> set[int]:
+    """The characters, of these, whose pilot is an active Fleet Commander."""
+    ids = {int(cid) for cid in character_ids if cid}
+    if not ids:
+        return set()
+    return set(
+        EveCharacter.objects.filter(
+            character_id__in=ids, user_id__in=fleet_commander_users()
+        ).values_list("character_id", flat=True)
+    )
+
+
 def contract_tags(contract) -> set[str]:
     return {tag.lower() for tag in _TAGS.findall(contract.title or "")}
+
+
+def kind_context(contracts) -> KindContext:
+    """Load what ``contract_kind`` needs for these contracts."""
+    urgent_issuers = [
+        contract.issuer_id
+        for contract in contracts
+        if URGENT in contract_tags(contract)
+    ]
+    settings = FreightPricingSettings.load()
+    return KindContext(
+        service_ids=service_corporation_ids(),
+        urgent_issuer_ids=urgent_issuer_ids(urgent_issuers),
+        express_fee=millions_to_isk(settings.express_fee_millions or 0),
+    )
 
 
 def is_corporation_service(contract, service_ids: set[int]) -> bool:
@@ -46,14 +101,17 @@ def is_corporation_service(contract, service_ids: set[int]) -> bool:
     )
 
 
-def contract_kind(contract, service_ids: set[int]) -> str:
+def contract_kind(contract, context: KindContext) -> str:
     """The most specific kind: urgent, express, corporation or standard."""
     tags = contract_tags(contract)
-    corporation = is_corporation_service(contract, service_ids)
-    if URGENT in tags:
+    if (
+        URGENT in tags
+        and contract.issuer_id
+        and int(contract.issuer_id) in context.urgent_issuer_ids
+    ):
         return URGENT
-    if EXPRESS in tags:
+    if EXPRESS in tags and int(contract.reward or 0) >= context.express_fee:
         return EXPRESS
-    if corporation:
+    if is_corporation_service(contract, context.service_ids):
         return CORPORATION
     return STANDARD

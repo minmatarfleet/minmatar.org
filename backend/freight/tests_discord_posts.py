@@ -16,6 +16,7 @@ from eveonline.models import (
 )
 from freight.helpers.discord_posts import (
     MESSAGE_LIMIT,
+    URGENT_COLOR,
     announce_new_contracts,
     daily_summary_message,
     format_isk,
@@ -320,9 +321,31 @@ class FreightUrgentPingTests(FreightPostsBase):
         self.assertNotIn("content", self.sent_payload(client))
 
     @patch(CLIENT)
-    def test_urgent_from_anyone_else_pings_nobody(self, client):
+    def test_urgent_from_anyone_else_is_not_urgent(self, client):
+        # The word alone doesn't make a contract Urgent: no ping, no red
+        # "Urgent courier contract" embed.
         self.urgent()
         announce_new_contracts(self.now)
         sent = self.sent_payload(client)
         self.assertNotIn("content", sent)
-        self.assertIn("Urgent", sent["embeds"][0]["author"]["name"])
+        embed = sent["embeds"][0]
+        self.assertNotIn("Urgent", embed["author"]["name"])
+        self.assertIn("Corporation", embed["author"]["name"])
+        self.assertNotEqual(embed["color"], URGENT_COLOR)
+
+    @patch(CLIENT)
+    def test_express_needs_the_express_fee_in_the_reward(self, client):
+        self.contract(1, title="EXPRESS", reward=10_000_000)
+        self.contract(2, title="EXPRESS", reward=200_000_000)
+        announce_new_contracts(self.now)
+        authors = [
+            call.kwargs["payload"]["embeds"][0]["author"]["name"]
+            for call in client.return_value.create_message.call_args_list
+        ]
+        self.assertEqual(
+            authors,
+            [
+                "Freight · New courier contract",
+                "Freight · Express courier contract",
+            ],
+        )

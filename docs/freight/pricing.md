@@ -28,7 +28,9 @@ volume.
 Seeded with Rattini Tribe and Minmatar Fleet Holdings (when the database knows
 them). Alliance logistics is for CEOs: a pilot can pick it only when one of
 their characters is the CEO (`EveCorporation.ceo`) of a listed corporation.
-Checkout has no corporation picker: it uses the corporation they run.
+A CEO of one listed corporation gets one Alliance logistics card; a CEO of
+several gets a card per corporation ("Alliance logistics: Rattini Tribe"),
+and ticking one unticks the others.
 
 **Express** (anyone): adds `express_fee_millions` (150M) to the reward and
 sets the contract windows to `express_expiration_days` /
@@ -43,9 +45,15 @@ extra cost. The Discord post pings the Freighters role.
 
 The calculator's "Get contract instructions" puts `EXPRESS` and/or `URGENT`
 in the contract's description. The contract sync reads them back
-(`freight/helpers/contract_kind.py`): the contract list colours each contract
-by kind (standard, corporation, express, urgent), and a new Urgent contract
-from a Fleet Commander pings the Freighters role.
+(`freight/helpers/contract_kind.py`) to colour each contract by kind
+(standard, corporation, express, urgent) in the contract list and in its
+Discord post. A description is free text, so a word alone isn't enough:
+
+- **Urgent** only when the issuing character's pilot may mark a haul Urgent
+  (an active Fleet Commander). Then the post is the red "Urgent courier
+  contract" and pings the Freighters role. From anyone else the word is
+  ignored.
+- **Express** only when the reward covers `express_fee_millions`.
 
 ## Quote
 
@@ -99,7 +107,9 @@ reward         = trip_cost                  # a full load, whatever the m³
 
 - The isotope price comes from the stored Jita book
   (`market.helpers.pricing.baseline_book`), then Forge history. With
-  neither, it is 730 ISK. A quote never calls ESI.
+  neither, it is 730 ISK. A quote never calls ESI. The fallback, or a price
+  older than three days, logs a warning (Sentry logs, at most once an hour)
+  without changing the price.
 - The way back skips legs into or out of highsec: an empty freighter can't
   jump into a hub.
 
@@ -115,16 +125,25 @@ and taking `gate_jumps` highsec gates, each charged `highsec_gate_fee`.
 
 | Service | Rate | Limit |
 |---|---|---|
-| Standard | `standard_collateral_modifier` (1%) on all of it; on a freeform path through highsec gates at least `highsec_collateral_modifier` | `standard_max_collateral` (10B) |
-| Corporation | free up to `corporation_free_collateral` (5B), then `corporation_collateral_modifier` (0.5%) on the part above | none |
+| Standard, freeform | `standard_collateral_modifier` (1%) on all of it; on a path through highsec gates at least `highsec_collateral_modifier` | `standard_max_collateral` (10B) |
+| Standard, standard route | the route's `collateral_modifier` | the route's own `max_collateral`, set per route by freight managers (rate and fixed routes); empty: none |
+| Corporation (alliance logistics) | free up to `corporation_free_collateral` (5B), then `corporation_collateral_modifier` (0.5%) on the part above | none, on any lane |
+
+On a lane with a standard route, a haul over one option's limit is quoted by
+the other: over the route's maximum it is freeform (when under 10B), over 10B
+it is the route (when it has no maximum, or a higher one).
 
 ## Standard routes
 
 Rate routes charge
 `max(min_fee_millions, isk_per_m3 × m3) + collateral_modifier × collateral`;
 alliance logistics pays `alliance_isk_per_m3` (when set) per m³ and its own
-collateral rule. Fixed-fee routes price as before. `GET /api/freight/routes`
-and `/routes/{id}/cost` are unchanged.
+collateral rule. Fixed-fee routes price as before. Every route has an
+optional collateral maximum (`max_collateral`, "Max collateral" in the
+editor, both modes) for standard service; empty means no limit. Before
+checkout, rate routes ignored it, so migration 0022 cleared values left on
+rate routes. `GET /api/freight/routes` returns it as `max_collateral` and
+`/routes/{id}/cost` rejects a collateral over it.
 
 Prices are set by freight managers in Settings › Standard routes, which
 groups both directions of a lane together. Adding a route can add its return
@@ -164,8 +183,8 @@ less) 250M / 325M / 450M up to 1B / 4B / 10B, two jumps (20 LY or less)
 375M / 450M / 575M (`blackfrog_{1,2}jump_{1b,4b,10b}_millions`). None for
 longer trips, over 10B collateral, or loads over `blackfrog_max_m3`
 (340,000 m³).
-`freight.tests_freeform.PushxGuardTests` fails if a freeform hub lane is less
-than `pushx_target_discount` (30%) under it.
+`freight.tests_freeform.PushxGuardTests` fails if a freeform hub lane at the
+seeded settings is less than 30% under it (a test guard, not a setting).
 
 ## Sync
 
@@ -181,5 +200,5 @@ loads NPC stations for bank systems, and resolves blocked models'
 ## Industry planner
 
 `industry.helpers.freight_costs.estimate_freight_cost` uses the core route
-from the price-baseline hub into the facility, else the standard freeform
-price from the hub's system (`route_label` "Freeform").
+from the price-baseline hub into the facility. With no route, freight costs
+nothing (`has_route` false): the planner never prices a freeform trip.

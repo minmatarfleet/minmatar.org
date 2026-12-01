@@ -3,8 +3,7 @@ Estimate alliance freight cost for planner shopping lists.
 
 Looks up an active ``EveFreightRoute`` from the price-baseline hub (Jita)
 into the selected facility solar system. Cost uses the same formula as the
-freight calculator: ISK/m³ × volume + collateral %. With no route, the
-standard freeform quote from the hub's system prices it instead.
+freight calculator: ISK/m³ × volume + collateral %.
 """
 
 from __future__ import annotations
@@ -15,7 +14,6 @@ from typing import Dict, Optional, Sequence, Tuple
 
 from eveuniverse.models import EveType
 
-from freight.helpers.freeform import system_freeform_reward
 from freight.helpers.pricing import route_cost_isk
 from freight.models import EveFreightRoute
 from industry.helpers.compressed_ore import compressed_volume_m3
@@ -34,8 +32,7 @@ class FreightEstimate:
 
     @property
     def has_route(self) -> bool:
-        """Priced by a core route or, without one, a freeform quote."""
-        return self.route_id is not None or self.route_label == FREEFORM_LABEL
+        return self.route_id is not None
 
 
 def eve_type_volume_m3(eve_type: EveType) -> float:
@@ -138,7 +135,6 @@ def _route_label(route: EveFreightRoute) -> str:
 
 
 _LOOK_UP_ROUTE = object()
-FREEFORM_LABEL = "Freeform"
 
 
 def estimate_freight_cost(
@@ -160,7 +156,12 @@ def estimate_freight_cost(
     if route is _LOOK_UP_ROUTE:
         route = find_inbound_freight_route(facility_key)
     if route is None:
-        return _freeform_estimate(facility_key, volume, billable, collateral)
+        return FreightEstimate(
+            volume_m3=volume,
+            billable_m3=billable,
+            freight_isk=0,
+            collateral_isk=collateral,
+        )
     cost = route_cost_isk(route, billable, collateral)
     return FreightEstimate(
         volume_m3=volume,
@@ -168,33 +169,6 @@ def estimate_freight_cost(
         freight_isk=cost,
         route_id=route.id,
         route_label=_route_label(route),
-        collateral_isk=collateral,
-    )
-
-
-def _freeform_estimate(
-    facility_key: str, volume: float, billable: int, collateral: int
-) -> FreightEstimate:
-    """No core route into the facility: the standard freeform price."""
-    cost = None
-    baseline = baseline_location()
-    if baseline is not None and billable > 0:
-        try:
-            dest_system_id = get_facility_system_id(facility_key)
-        except ValueError:
-            dest_system_id = None
-        if dest_system_id is not None:
-            cost = system_freeform_reward(
-                baseline.solar_system_id,
-                dest_system_id,
-                billable,
-                collateral,
-            )
-    return FreightEstimate(
-        volume_m3=volume,
-        billable_m3=billable,
-        freight_isk=cost or 0,
-        route_label=FREEFORM_LABEL if cost is not None else None,
         collateral_isk=collateral,
     )
 

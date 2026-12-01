@@ -395,7 +395,6 @@ const FREIGHT_PRICING_PERCENT = [
     'corporation_collateral_modifier',
     'standard_collateral_modifier',
     'highsec_collateral_modifier',
-    'pushx_target_discount',
 ] as const
 const FREIGHT_PRICING_AMOUNTS = ['base_fuel_per_ly', 'capacity_m3', 'corporation_free_collateral', 'blackfrog_max_m3'] as const
 /** Empty means no limit. */
@@ -417,7 +416,7 @@ export const FREIGHT_PRICING_SECTIONS = {
     ],
     collateral: [
         'standard_collateral_modifier', 'highsec_collateral_modifier', 'standard_max_collateral', 'show_savings',
-        'pushx_base_millions', 'pushx_per_system_millions', 'pushx_target_discount',
+        'pushx_base_millions', 'pushx_per_system_millions',
         'blackfrog_1jump_1b_millions', 'blackfrog_1jump_4b_millions', 'blackfrog_1jump_10b_millions',
         'blackfrog_2jump_1b_millions', 'blackfrog_2jump_4b_millions', 'blackfrog_2jump_10b_millions',
         'blackfrog_max_m3',

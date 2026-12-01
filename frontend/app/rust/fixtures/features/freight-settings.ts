@@ -95,7 +95,6 @@ export const freight_pricing_settings: FreightPricingSettings = {
     express_fee_millions: 150,
     express_expiration_days: 1,
     express_days_to_complete: 1,
-    pushx_target_discount: 0.3,
     pushx_base_millions: 200,
     pushx_per_system_millions: 100,
     show_savings: true,

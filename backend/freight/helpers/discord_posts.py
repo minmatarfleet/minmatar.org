@@ -10,8 +10,8 @@ Two posts, each switched on in the group's Settings tab (Discord section):
 
 Both go to the group's channel, or its tribe's when it has none. They
 mention nobody (``allowed_mentions`` is empty), except an Urgent contract
-from a freight manager or Fleet Commander, which pings the Freighters
-role.
+from a Fleet Commander, which pings the Freighters role. URGENT in the
+description of anyone else's contract is ignored (``contract_kind``).
 """
 
 from __future__ import annotations
@@ -37,9 +37,8 @@ from freight.helpers.contract_kind import (
     STANDARD,
     URGENT,
     contract_kind,
-    service_corporation_ids,
+    kind_context,
 )
-from freight.helpers.freeform import can_mark_urgent
 from freight.models import (
     FREIGHT_CORPORATION_ID,
     FREIGHT_TRIBE_GROUP_CODE,
@@ -409,7 +408,7 @@ def announce_new_contracts(now: datetime | None = None) -> int:
         return 0
     lookups = _Lookups(contracts)
     channels = {group.effective_discord_channel_id for group in groups}
-    service_ids = service_corporation_ids()
+    context = kind_context(contracts)
     announced = 0
     for contract in contracts:
         _, claimed = FreightContractAnnouncement.objects.get_or_create(
@@ -417,12 +416,12 @@ def announce_new_contracts(now: datetime | None = None) -> int:
         )
         if not claimed:
             continue
-        kind = contract_kind(contract, service_ids)
+        kind = contract_kind(contract, context)
         payload = new_contract_payload(contract, lookups, kind)
         if kind == URGENT:
-            payload = _with_urgent_ping(payload, contract, groups)
-        context = f"freight contract {contract.contract_id}"
-        sent = [_post(channel, payload, context) for channel in channels]
+            payload = _with_urgent_ping(payload, groups)
+        label = f"freight contract {contract.contract_id}"
+        sent = [_post(channel, payload, label) for channel in channels]
         if any(sent):
             announced += 1
         else:
@@ -432,22 +431,9 @@ def announce_new_contracts(now: datetime | None = None) -> int:
     return announced
 
 
-def _issuer_may_mark_urgent(contract) -> bool:
-    # pylint: disable-next=import-outside-toplevel
-    from eveonline.models import EveCharacter
-
-    character = (
-        EveCharacter.objects.filter(character_id=contract.issuer_id)
-        .select_related("user")
-        .first()
-    )
-    return bool(character and can_mark_urgent(character.user))
-
-
-def _with_urgent_ping(payload: dict, contract, groups) -> dict:
-    """Mention the Freighters role, but only for an issuer allowed to."""
-    if not _issuer_may_mark_urgent(contract):
-        return payload
+def _with_urgent_ping(payload: dict, groups) -> dict:
+    """Mention the Freighters role. Only a Fleet Commander's contract is
+    the Urgent kind (``contract_kind``)."""
     mentions = [group_role_mention(group) for group in groups]
     mentions = [mention for mention in mentions if mention]
     if not mentions:

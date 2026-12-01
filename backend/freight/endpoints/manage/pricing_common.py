@@ -35,7 +35,6 @@ PRICING_FIELDS = (
     "express_fee_millions",
     "express_expiration_days",
     "express_days_to_complete",
-    "pushx_target_discount",
     "show_savings",
     "pushx_base_millions",
     "pushx_per_system_millions",
@@ -69,7 +68,6 @@ class PricingSettings(BaseModel):
     express_fee_millions: float
     express_expiration_days: int
     express_days_to_complete: int
-    pushx_target_discount: float
     show_savings: bool = True
     pushx_base_millions: float = 200
     pushx_per_system_millions: float = 100
@@ -112,7 +110,6 @@ class PricingSettingsPatch(BaseModel):
     express_fee_millions: Optional[float] = Field(default=None, ge=0)
     express_expiration_days: Optional[int] = Field(default=None, ge=1)
     express_days_to_complete: Optional[int] = Field(default=None, ge=1)
-    pushx_target_discount: Optional[float] = Field(default=None, ge=0, le=1)
     show_savings: Optional[bool] = None
     pushx_base_millions: Optional[float] = Field(default=None, ge=0)
     pushx_per_system_millions: Optional[float] = Field(default=None, ge=0)

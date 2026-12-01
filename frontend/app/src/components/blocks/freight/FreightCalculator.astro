@@ -9,8 +9,10 @@
  *    collateral ("3.5b"), with hints from the quote.
  * 3. Add-ons: Express (a fee, short windows), Urgent (fleet commanders: pings
  *    the Freighters tribe) and Alliance logistics (CEOs of alliance logistics
- *    corporations: issued from their corporation, at reduced prices). The
- *    ones a pilot can't use stay visible, locked, saying who can.
+ *    corporations: issued from their corporation, at reduced prices). A CEO
+ *    of several listed corporations gets one Alliance logistics card per
+ *    corporation, and ticking one unticks the others. The ones a pilot
+ *    can't use stay visible, locked, saying who can.
  *
  * htmx does the rest: a new system swaps its station picker in (which then
  * asks for a quote), and any other change re-renders the summary
@@ -59,7 +61,15 @@ const express_terms = options.express_expiration_days === options.express_days_t
     : t('freight.calculator.express_hint')
         .replace('~ACCEPT', days(options.express_expiration_days))
         .replace('~COMPLETE', days(options.express_days_to_complete))
-const corporation = options.corporations[0] ?? null
+const corporations = options.corporations
+const several_corporations = corporations.length > 1
+// Several cards post the same `corporation_id`: only one may stay ticked.
+const one_corporation = several_corporations
+    ? {
+        'x-data': true,
+        'x-on:change': `if ($event.target.name === 'corporation_id' && $event.target.checked) $el.querySelectorAll('input[name=corporation_id]').forEach((input) => { if (input !== $event.target) input.checked = false })`,
+    }
+    : {}
 ---
 
 <form
@@ -119,7 +129,7 @@ const corporation = options.corporations[0] ?? null
             <span class="[ freight-step__number ]" aria-hidden="true">3</span>
             {t('freight.calculator.addons')}
         </h2>
-        <fieldset class="[ freight-addons ]">
+        <fieldset class="[ freight-addons ]" {...one_corporation}>
             <legend class="[ visually-hidden ]">{t('freight.calculator.addons')}</legend>
 
             <OptionCard type="checkbox" name="express" value="true" class="[ freight-addon ]">
@@ -149,24 +159,46 @@ const corporation = options.corporations[0] ?? null
                 <span class="[ freight-addon__price ]">{t('freight.calculator.no_charge')}</span>
             </OptionCard>
 
-            <OptionCard
-                type="checkbox"
-                name="corporation_id"
-                value={corporation ? String(corporation.corporation_id) : ''}
-                class:list={['[ freight-addon ]', { 'freight-addon--locked': !corporation }]}
-                input_attributes={corporation ? {} : { disabled: true, 'aria-describedby': 'freight-logistics-locked' }}
-            >
-                <span class="[ freight-addon__box ]" aria-hidden="true" />
-                <span class="[ freight-addon__text ]">
-                    <span class="[ freight-addon__title ]">{t('freight.calculator.alliance_logistics')}</span>
-                    <span class="[ freight-addon__description ]">{t('freight.calculator.alliance_logistics_hint')}</span>
-                    {corporation
-                        ? <span class="[ freight-addon__issued ]">{t('freight.calculator.alliance_logistics_issued').replace('~NAME', corporation.name)}</span>
-                        : <span id="freight-logistics-locked" class="[ freight-addon__why ]"><LockIcon />{t('freight.calculator.alliance_logistics_locked')}</span>
-                    }
-                </span>
-                <span class="[ freight-addon__price ]">{t('freight.calculator.reduced')}</span>
-            </OptionCard>
+            {corporations.length > 0
+                ? corporations.map((corporation) => (
+                    <OptionCard
+                        type="checkbox"
+                        name="corporation_id"
+                        value={String(corporation.corporation_id)}
+                        class="[ freight-addon ]"
+                    >
+                        <span class="[ freight-addon__box ]" aria-hidden="true" />
+                        <span class="[ freight-addon__text ]">
+                            <span class="[ freight-addon__title ]">
+                                {several_corporations
+                                    ? t('freight.calculator.alliance_logistics_for').replace('~NAME', corporation.name)
+                                    : t('freight.calculator.alliance_logistics')
+                                }
+                            </span>
+                            <span class="[ freight-addon__description ]">{t('freight.calculator.alliance_logistics_hint')}</span>
+                            <span class="[ freight-addon__issued ]">{t('freight.calculator.alliance_logistics_issued').replace('~NAME', corporation.name)}</span>
+                        </span>
+                        <span class="[ freight-addon__price ]">{t('freight.calculator.reduced')}</span>
+                    </OptionCard>
+                ))
+                : (
+                    <OptionCard
+                        type="checkbox"
+                        name="corporation_id"
+                        value=""
+                        class="[ freight-addon ][ freight-addon--locked ]"
+                        input_attributes={{ disabled: true, 'aria-describedby': 'freight-logistics-locked' }}
+                    >
+                        <span class="[ freight-addon__box ]" aria-hidden="true" />
+                        <span class="[ freight-addon__text ]">
+                            <span class="[ freight-addon__title ]">{t('freight.calculator.alliance_logistics')}</span>
+                            <span class="[ freight-addon__description ]">{t('freight.calculator.alliance_logistics_hint')}</span>
+                            <span id="freight-logistics-locked" class="[ freight-addon__why ]"><LockIcon />{t('freight.calculator.alliance_logistics_locked')}</span>
+                        </span>
+                        <span class="[ freight-addon__price ]">{t('freight.calculator.reduced')}</span>
+                    </OptionCard>
+                )
+            }
         </fieldset>
 
         {!signed_in &&

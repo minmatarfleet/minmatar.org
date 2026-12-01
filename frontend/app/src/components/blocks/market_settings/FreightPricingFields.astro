@@ -1,7 +1,8 @@
 ---
 /**
  * A standard route's price boxes: the mode toggle (per m³ + collateral, or
- * a flat fee), then only that mode's boxes, then the contract times. ISK
+ * a flat fee), then only that mode's boxes, the collateral maximum and fee
+ * (both modes), then the contract times. ISK
  * boxes take "95m" / "5b". Used by the route editor and the Add route dialog.
  */
 import type { FreightManageRoute } from '@dtypes/api.minmatar.org'
@@ -103,7 +104,7 @@ const shown = (when: 'rate' | 'fixed') => ({
                 <span class="[ market-unit ]" aria-hidden="true">{t('manage.freight.unit_m3')}</span>
             </div>
         </ManageField>
-        <ManageField label={t('manage.freight.max_collateral')} for={id('max-collateral')} hint={t('manage.freight.empty_no_cap')} {...shown('fixed')}>
+        <ManageField label={t('manage.freight.max_collateral')} for={id('max-collateral')} hint={hints ? t('manage.freight.route_max_collateral_hint') : t('manage.freight.empty_no_cap')}>
             <div class="[ market-unit-field ]">
                 <Input id={id('max-collateral')} type="text" inputmode="decimal" name="max_collateral" size="sm" value={isk_input_text(route?.max_collateral)} />
                 <span class="[ market-unit ]" aria-hidden="true">{t('manage.freight.unit_isk')}</span>

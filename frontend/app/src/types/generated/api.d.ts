@@ -5949,7 +5949,8 @@ export interface paths {
         /**
          * Get Route Cost
          * @description Rate: isk_per_m3 * m3 + ceil(collateral_modifier * collateral).
-         *     Fixed: flat fee; rejects if m3 or collateral exceed route maxima.
+         *     Fixed: flat fee; rejects if m3 exceeds the route maximum.
+         *     Either: rejects collateral over the route's maximum, when it has one.
          */
         get: operations["freight_router_get_route_cost"];
         put?: never;
@@ -30576,8 +30577,6 @@ export interface components {
              * @default 100
              */
             pushx_per_system_millions?: number;
-            /** Pushx Target Discount */
-            pushx_target_discount: number;
             /**
              * Show Savings
              * @default true
@@ -30642,8 +30641,6 @@ export interface components {
             pushx_base_millions?: number | null;
             /** Pushx Per System Millions */
             pushx_per_system_millions?: number | null;
-            /** Pushx Target Discount */
-            pushx_target_discount?: number | null;
             /** Show Savings */
             show_savings?: boolean | null;
             /** Standard Collateral Modifier */

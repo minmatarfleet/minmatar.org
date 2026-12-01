@@ -6,9 +6,12 @@ No isotope price is stored, so quotes use FALLBACK_ISOTOPE_PRICE (730).
 """
 
 import math
+from datetime import timedelta
 
 from django.contrib.auth.models import Permission, User
+from django.core.cache import cache
 from django.test import Client
+from django.utils import timezone
 from eveuniverse.models import (
     EveCategory,
     EveConstellation,
@@ -35,6 +38,7 @@ from freight.helpers.freeform import (
     FreightQuoteError,
     bank_systems,
     fuel_per_ly,
+    isotope_price,
     resolve_options,
     jump_path,
     jump_range_ly,
@@ -43,7 +47,11 @@ from freight.helpers.freeform import (
     quote,
 )
 from freight.helpers.pricing import route_cost_isk
-from freight.helpers.contract_kind import contract_kind
+from freight.helpers.contract_kind import (
+    KindContext,
+    contract_kind,
+    kind_context,
+)
 from freight.models import (
     EveFreightRoute,
     FreightContract,
@@ -53,6 +61,7 @@ from freight.models import (
     FreightSystem,
 )
 from industry.helpers.freight_costs import estimate_freight_cost
+from market.models.location_price import EveMarketItemLocationPrice
 from tribes.models import Tribe, TribeGroup, TribeGroupMembership
 
 JITA, AMAMAKE, HUOLA, ASSAH = 30000142, 30002537, 30003067, 30000075
@@ -124,6 +133,40 @@ class FormulaTests(FreeformBase):
             self.settings.jdc_level = jdc
             with self.subTest(jdc=jdc):
                 self.assertAlmostEqual(jump_range_ly(self.settings), expected)
+
+    def test_isotope_price_fallback_and_stale_price_are_logged(self):
+        cache.clear()
+        logger = "freight.helpers.freeform"
+        with self.assertLogs(logger, level="WARNING") as logs:
+            self.assertEqual(isotope_price(), FALLBACK_ISOTOPE_PRICE)
+        self.assertIn("fallback", logs.output[0])
+
+        self.jita.price_baseline = True
+        self.jita.save()
+        category = EveCategory.objects.create(
+            id=4, name="Material", published=True
+        )
+        group = EveGroup.objects.create(
+            id=423, name="Ice Product", eve_category=category, published=True
+        )
+        isotope = EveType.objects.create(
+            id=17888, name="Nitrogen Isotopes", eve_group=group, published=True
+        )
+        row = EveMarketItemLocationPrice.objects.create(
+            location=self.jita, item=isotope, sell_price=812
+        )
+        cache.clear()
+        with self.assertNoLogs(logger, level="WARNING"):
+            self.assertEqual(isotope_price(), 812)
+
+        row.updated_at = timezone.now() - timedelta(days=10)
+        row.save()
+        with self.assertLogs(logger, level="WARNING") as logs:
+            # The price is still used, only reported.
+            self.assertEqual(isotope_price(), 812)
+        self.assertIn("Jita book", logs.output[0])
+        with self.assertNoLogs(logger, level="WARNING"):
+            isotope_price()  # once an hour, not on every quote
 
     def test_jita_to_amamake_matches_worked_numbers(self):
         self.only_bank(JITA, OLETTIERS, AMAMAKE)
@@ -267,10 +310,57 @@ class StandardServiceTests(FreeformBase):
         self.assertEqual(a.breakdown["collateral"], 20 * M)
         self.assertEqual(a.max_collateral, 10 * B)
 
-    def test_standard_cap(self):
+    def test_freeform_lane_keeps_the_standard_cap(self):
+        self.route.delete()
         with self.assertRaises(FreightQuoteError) as raised:
             quote(JITA_44, self.amamake.location_id, 1, 11 * B, None)
         self.assertEqual(raised.exception.code, "collateral_over_cap")
+
+    def test_standard_route_without_a_maximum_is_uncapped(self):
+        # The global standard limit is for freeform lanes, not this route.
+        result = quote(JITA_44, self.amamake.location_id, 1, 40 * B, None)
+        self.assertEqual(result.kind, "core")
+        self.assertIsNone(result.max_collateral)
+        self.assertEqual(result.reward, 25 * M + 400 * M)
+
+    def test_standard_route_uses_its_own_maximum(self):
+        self.route.max_collateral = 20 * B
+        self.route.save()
+        result = quote(JITA_44, self.amamake.location_id, 1, 15 * B, None)
+        self.assertEqual(
+            (result.kind, result.max_collateral), ("core", 20 * B)
+        )
+        with self.assertRaises(FreightQuoteError) as raised:
+            quote(JITA_44, self.amamake.location_id, 1, 21 * B, None)
+        self.assertEqual(raised.exception.code, "collateral_over_cap")
+        # Over a lower route maximum the route can't quote: freeform does.
+        self.route.max_collateral = 2 * B
+        self.route.save()
+        result = quote(JITA_44, self.amamake.location_id, 1, 3 * B, None)
+        self.assertEqual(result.kind, "freeform")
+
+    def test_migration_clears_hidden_rate_route_caps(self):
+        # pylint: disable=import-outside-toplevel
+        import importlib
+
+        from django.apps import apps
+
+        migration = importlib.import_module(
+            "freight.migrations.0022_route_collateral_cap_drop_pushx_target"
+        )
+        self.route.max_collateral = 3 * B
+        self.route.save()
+        fixed = EveFreightRoute.objects.create(
+            origin_location=self.amamake,
+            destination_location=self.jita,
+            route_type=EveFreightRoute.RouteType.FIXED,
+            max_collateral=5 * B,
+        )
+        migration.clear_rate_route_caps(apps, None)
+        self.route.refresh_from_db()
+        fixed.refresh_from_db()
+        self.assertIsNone(self.route.max_collateral)
+        self.assertEqual(fixed.max_collateral, 5 * B)
 
     def test_cheaper_core_route_wins_over_freeform(self):
         self.route.isk_per_m3 = 100
@@ -384,6 +474,24 @@ class CorporationServiceTests(FreeformBase):
             self.corp_quote(m3=1, collateral=40 * B).max_collateral
         )
 
+    def test_alliance_logistics_ignores_a_route_maximum(self):
+        route = EveFreightRoute.objects.create(
+            origin_location=self.jita,
+            destination_location=self.amamake,
+            isk_per_m3=150,
+            max_collateral=1 * B,
+        )
+        result = quote(
+            JITA_44,
+            self.amamake.location_id,
+            1,
+            40 * B,
+            self.pilot,
+            resolve_options(self.pilot, corporation_id=RATTINI),
+        )
+        self.assertEqual((result.kind, result.route_id), ("core", route.id))
+        self.assertIsNone(result.max_collateral)
+
     def test_only_ceos_of_a_listed_corporation(self):
         outsider = _corp_pilot("outsider", 98000002)
         with self.assertRaises(FreightQuoteError) as raised:
@@ -433,13 +541,26 @@ class CorporationServiceTests(FreeformBase):
         self.assertEqual(result.reward, self.corp_quote().reward)
 
     def test_contract_kinds(self):
-        ids = {RATTINI}
+        fc_character = 91_000_001
+        context = KindContext(
+            service_ids={RATTINI},
+            urgent_issuer_ids={fc_character},
+            express_fee=150 * M,
+        )
 
-        def contract(title="", for_corporation=False, corp=None):
+        def contract(
+            title="",
+            for_corporation=False,
+            corp=None,
+            issuer=fc_character,
+            reward=200 * M,
+        ):
             return FreightContract(
                 title=title,
                 for_corporation=for_corporation,
                 issuer_corporation_id=corp,
+                issuer_id=issuer,
+                reward=reward,
             )
 
         for row, kind in (
@@ -449,9 +570,44 @@ class CorporationServiceTests(FreeformBase):
             (contract("URGENT", True, RATTINI), "urgent"),
             (contract("urgent", False, RATTINI), "urgent"),
             (contract("URGENT", True, 98000002), "urgent"),
+            # URGENT from anyone but a Fleet Commander is ignored.
+            (contract("URGENT", issuer=1), "standard"),
+            (contract("not urgent", True, RATTINI, issuer=1), "corporation"),
+            (contract("URGENT EXPRESS", issuer=1), "express"),
+            # EXPRESS needs a reward that covers the Express fee.
+            (contract("EXPRESS", reward=149 * M), "standard"),
+            (contract("EXPRESS", True, RATTINI, reward=1), "corporation"),
+            (contract("EXPRESS", reward=150 * M), "express"),
         ):
-            with self.subTest(title=row.title, corp=row.issuer_corporation_id):
-                self.assertEqual(contract_kind(row, ids), kind)
+            with self.subTest(
+                title=row.title,
+                corp=row.issuer_corporation_id,
+                issuer=row.issuer_id,
+                reward=row.reward,
+            ):
+                self.assertEqual(contract_kind(row, context), kind)
+
+    def test_kind_context_finds_fleet_commander_issuers(self):
+        commander = User.objects.create(username="commander")
+        _fleet_commander(commander)
+        EveCharacter.objects.create(
+            character_id=91_000_001, character_name="FC", user=commander
+        )
+        pilot = User.objects.create(username="pilot")
+        EveCharacter.objects.create(
+            character_id=91_000_002, character_name="Pilot", user=pilot
+        )
+        rows = [
+            FreightContract(title="URGENT", issuer_id=91_000_001, reward=0),
+            FreightContract(title="URGENT", issuer_id=91_000_002, reward=0),
+        ]
+        context = kind_context(rows)
+        self.assertEqual(context.urgent_issuer_ids, {91_000_001})
+        self.assertEqual(context.express_fee, 150 * M)
+        self.assertEqual(
+            [contract_kind(row, context) for row in rows],
+            ["urgent", "standard"],
+        )
 
 
 class BlockedStationTests(FreeformBase):
@@ -534,6 +690,11 @@ class BlockedStationTests(FreeformBase):
         self.assertTrue(body["destinations"][0]["is_structure"])
 
 
+# How far under PushX a freeform hub lane should stay (a guard, not a
+# setting).
+PUSHX_TARGET_DISCOUNT = 0.30
+
+
 class PushxGuardTests(FreeformBase):
     """Every core route and hub lane stays the target discount under PushX."""
 
@@ -558,7 +719,7 @@ class PushxGuardTests(FreeformBase):
         self.assertEqual(pushx_estimate(path, 10 * B), 550 * M)
 
     def test_hub_lanes_beat_pushx(self):
-        target = 1 - self.settings.pushx_target_discount
+        target = 1 - PUSHX_TARGET_DISCOUNT
         for hub_location, place in (
             (JITA_44, self.amamake),
             (JITA_44, self.huola),
@@ -580,16 +741,18 @@ class PushxGuardTests(FreeformBase):
                         )
 
 
-class IndustryFallbackTests(FreeformBase):
-    def test_huola_facility_gets_a_freeform_freight_cost(self):
+class IndustryNoRouteTests(FreeformBase):
+    def test_huola_facility_without_a_route_has_no_freight_cost(self):
+        # Huola is in the delivery bank, but the planner prices freight only
+        # on a route: no freeform fallback.
         self.jita.price_baseline = True
         self.jita.save()
         estimate = estimate_freight_cost(
             facility_key="huola", volume_m3=100_000, collateral_isk=1 * B
         )
-        self.assertEqual(estimate.route_label, "Freeform")
-        self.assertGreater(estimate.freight_isk, 0)
-        self.assertTrue(estimate.has_route)
+        self.assertEqual(estimate.freight_isk, 0)
+        self.assertIsNone(estimate.route_label)
+        self.assertFalse(estimate.has_route)
 
 
 class QuoteApiTests(FreeformBase):

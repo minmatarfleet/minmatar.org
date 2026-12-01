@@ -107,7 +107,6 @@ const pricing_labels: Record<string, string> = {
     express_fee_millions: t('manage.freight.addon_price'),
     express_expiration_days: t('manage.freight.accept_days'),
     express_days_to_complete: t('manage.freight.complete_days'),
-    pushx_target_discount: t('manage.freight.pushx'),
     pushx_base_millions: t('manage.freight.pushx_base'),
     pushx_per_system_millions: t('manage.freight.pushx_per_system'),
     blackfrog_max_m3: t('manage.freight.blackfrog_max_m3'),
@@ -624,12 +623,6 @@ import FreightSavingsPreview from '@components/blocks/freight/FreightSavingsPrev
                                     <div class="[ market-unit-field ]">
                                         <Input id="freight-pushx-system" name="pushx_per_system_millions" size="sm" inputmode="decimal" value={millions(pricing!.pushx_per_system_millions ?? 0)} />
                                         <span class="[ market-unit ]" aria-hidden="true">{t('manage.freight.unit_isk')}</span>
-                                    </div>
-                                </ManageField>
-                                <ManageField label={t('manage.freight.pushx')} for="freight-pushx" hint={t('manage.freight.pushx_hint')}>
-                                    <div class="[ market-unit-field ]">
-                                        <Input id="freight-pushx" name="pushx_target_discount" size="sm" inputmode="decimal" value={percent(pricing!.pushx_target_discount)} />
-                                        <span class="[ market-unit ]" aria-hidden="true">%</span>
                                     </div>
                                 </ManageField>
                             </div>

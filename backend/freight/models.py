@@ -160,7 +160,10 @@ class EveFreightRoute(models.Model):
     max_collateral = models.BigIntegerField(
         null=True,
         blank=True,
-        help_text="Maximum collateral in ISK (fixed type).",
+        help_text=(
+            "Maximum collateral in ISK for standard service, both route "
+            "types. Empty: no limit. Alliance logistics has none."
+        ),
     )
     expiration_days = models.PositiveSmallIntegerField(
         default=3,
@@ -305,9 +308,6 @@ class FreightPricingSettings(models.Model):
     )
     express_days_to_complete = models.PositiveSmallIntegerField(
         default=1, help_text="Days to deliver an Express contract."
-    )
-    pushx_target_discount = models.FloatField(
-        default=0.30, help_text="How far under PushX quotes should stay."
     )
     show_savings = models.BooleanField(
         default=True,
