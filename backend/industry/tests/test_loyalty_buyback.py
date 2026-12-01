@@ -405,7 +405,8 @@ class LoyaltyBuybackApiTestCase(AppTestCase):
             second = self._post_sell_as()
             self.assertEqual(second.status_code, 400, status)
             self.assertIn(
-                "already have a sell order open", second.json()["detail"]
+                "already have a sell order in progress",
+                second.json()["detail"],
             )
         self.assertEqual(IndustryLoyaltyPointMarketOrder.objects.count(), 1)
 

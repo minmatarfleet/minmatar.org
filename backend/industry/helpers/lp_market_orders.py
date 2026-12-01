@@ -118,8 +118,8 @@ def _check_active_sell_limit(created_by) -> None:
     ).count()
     if active >= MAX_ACTIVE_SELL_ORDERS_PER_PILOT:
         raise LpMarketOrderError(
-            "You already have a sell order open. Finish or cancel it "
-            "before posting another."
+            "You already have a sell order in progress. You can post "
+            "another once it's paid or cancelled."
         )
 
 
