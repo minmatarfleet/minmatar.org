@@ -33,6 +33,7 @@ import type {
 import { month_year, short_date } from '@helpers/corporations/about'
 import { readd_label } from '@helpers/esi_health'
 import { query_string } from '@helpers/string'
+import { format_standing, standing_tone } from '@helpers/standings'
 
 import Input from '@components/blocks/Input.astro'
 import Select from '@components/blocks/Select.astro'
@@ -108,6 +109,7 @@ function view_label(view: MemberView): string {
         case 'ready': return t('corporations.members.view_ready')
         case 'unlinked': return t('corporations.members.view_unlinked')
         case 'esi': return t('corporations.members.view_esi')
+        case 'standing': return t('corporations.members.view_standing')
         default: return view
     }
 }
@@ -164,6 +166,19 @@ function alts_label(row: CorporationMemberRow): string {
     return count === 1
         ? t('corporations.members.alts_one')
         : t('corporations.members.alts').replace('~COUNT', String(count))
+}
+
+// Red below 0, yellow at 0, green above; muted until the standings were read.
+function standing_attributes(value: number | null | undefined) {
+    const known = typeof value === 'number'
+    return {
+        'data-tone': known ? standing_tone(value) : 'unknown',
+        title: known ? t('corporations.members.standing_title') : t('corporations.members.standing_unknown'),
+    }
+}
+
+function standing_text(value: number | null | undefined): string {
+    return t('corporations.members.standing').replace('{value}', format_standing(value))
 }
 
 function bars(weeks: number[]) {
@@ -544,6 +559,7 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
                                                                     ? t('corporations.members.not_linked')
                                                                     : member.main_registered ? member.token_level || '—' : t('corporations.members.no_token')}
                                                             </span>
+                                                            <span class="cm-standing" {...standing_attributes(member.minmatar_standing)}>{standing_text(member.minmatar_standing)}</span>
                                                         </li>
                                                         {member.hidden_character_count > 0
                                                             ? <li class="cm-muted">{t('corporations.detail.characters_hidden')}</li>
@@ -556,6 +572,7 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
                                                                             ? t('corporations.members.attention_esi_suspended')
                                                                             : alt.registered === false ? t('corporations.members.no_token') : alt.token_level || '—'}
                                                                     </span>
+                                                                    <span class="cm-standing" {...standing_attributes(alt.minmatar_standing)}>{standing_text(alt.minmatar_standing)}</span>
                                                                 </li>
                                                             ))}
                                                         {member.hidden_character_count === 0 && characters.length > VISIBLE_ALT_NAMES &&
@@ -1116,8 +1133,16 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
         }
     }
 
+    // The standing wraps under the name on narrow screens instead of
+    // squeezing it.
+    .cm-characters li {
+        flex-wrap: wrap;
+        column-gap: var(--space-xs);
+        row-gap: 0;
+    }
+
     .cm-characters li > :first-child {
-        flex: 1;
+        flex: 1 1 8rem;
         min-width: 0;
         overflow-wrap: anywhere;
     }
@@ -1142,6 +1167,26 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 
         &.is-warn {
             color: var(--fleet-yellow);
+        }
+    }
+
+    .cm-standing {
+        flex: none;
+        font-size: var(--step--2);
+        font-weight: 600;
+        white-space: nowrap;
+        color: var(--faded);
+
+        &[data-tone='success'] {
+            color: var(--green);
+        }
+
+        &[data-tone='warning'] {
+            color: var(--fleet-yellow);
+        }
+
+        &[data-tone='danger'] {
+            color: var(--fleet-red);
         }
     }
 

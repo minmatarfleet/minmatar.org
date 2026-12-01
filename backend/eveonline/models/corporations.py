@@ -33,6 +33,10 @@ class EveCorporation(models.Model):
     # From ESI; shown as "Founded" on the About tab.
     date_founded = models.DateTimeField(blank=True, null=True)
     recruitment_active = models.BooleanField(default=True)
+    # Raw standing toward the Minmatar Republic (-10..10), read with a
+    # director's esi-corporations.read_standings.v1; null until then (#3191).
+    minmatar_standing = models.FloatField(null=True, blank=True)
+    standings_synced_at = models.DateTimeField(null=True, blank=True)
     trial = models.BooleanField(
         default=False,
         help_text="Whether this corporation is on trial with the alliance.",

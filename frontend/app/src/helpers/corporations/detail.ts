@@ -49,6 +49,8 @@ export interface CorporationMemberAlt extends CorporationMemberPortrait {
     needs_readd?: boolean
     registered?: boolean
     token_level?: string
+    // Toward the Minmatar Republic; null until the character's standings were read.
+    minmatar_standing?: number | null
 }
 
 export interface CorporationMemberRow {
@@ -90,12 +92,14 @@ export interface CorporationMemberRow {
     // CEO and directors: someone on this account has alliance history (#3198).
     has_alliance_history: boolean
     trial_reason: string | null
+    // The main's standing toward the Minmatar Republic (alts carry their own).
+    minmatar_standing?: number | null
 }
 
 // Who to look at (views) and what needs doing (attention). Views and
 // attention filters are one choice: picking one replaces the other.
 export const MEMBER_VIEWS = ['all', 'flying', 'quiet', 'new'] as const
-export const MEMBER_ATTENTION_VIEWS = ['ready', 'unlinked', 'esi'] as const
+export const MEMBER_ATTENTION_VIEWS = ['ready', 'unlinked', 'esi', 'standing'] as const
 export type MemberView = typeof MEMBER_VIEWS[number] | typeof MEMBER_ATTENTION_VIEWS[number]
 export const FLYING_MIN_FLEETS = 3
 export const NEW_MEMBER_DAYS = 90
@@ -177,6 +181,7 @@ function collapse_group(group: CorporationMemberDetails[]): CorporationMemberRow
             needs_readd: member_needs_readd(member),
             registered: member.registered,
             token_level: member.token_level,
+            minmatar_standing: member.minmatar_standing ?? null,
         }))
     const primary_in_roster = primary_id != null && (
         primary_id === main.character_id
@@ -217,6 +222,7 @@ function collapse_group(group: CorporationMemberDetails[]): CorporationMemberRow
         trial_ready: group.some((member) => Boolean(member.trial_ready)),
         has_alliance_history: group.some((member) => Boolean(member.has_alliance_history)),
         trial_reason: group.find((member) => member.trial_reason)?.trial_reason ?? null,
+        minmatar_standing: main.minmatar_standing ?? null,
     }
 }
 
@@ -240,6 +246,14 @@ function person_fleets(group: CorporationMemberDetails[]): number | null {
 // An older API sends no needs_readd; a suspended token was all it knew.
 function member_needs_readd(member: CorporationMemberDetails): boolean {
     return member.needs_readd ?? member.esi_suspended
+}
+
+// The person's lowest Minmatar standing over the characters whose standings
+// were read; null when none were (#3191).
+export function corporation_member_lowest_standing(row: CorporationMemberRow): number | null {
+    const values = [row.minmatar_standing, ...row.alts.map((alt) => alt.minmatar_standing)]
+        .filter((value): value is number => typeof value === 'number')
+    return values.length > 0 ? Math.min(...values) : null
 }
 
 // A linked person with a character the site holds no ESI token for.
@@ -284,6 +298,8 @@ export function corporation_member_in_view(
             return !row.linked
         case 'esi':
             return row.readd_count > 0 || row.esi_suspended || row.alts.some((alt) => alt.esi_suspended)
+        case 'standing':
+            return (corporation_member_lowest_standing(row) ?? 0) < 0
         default: {
             const unexpected: never = view
             return unexpected

@@ -379,6 +379,8 @@ export type CampaignTableRow = {
     icon_url?: string
     /** Optional per-cell icons (same order as cells). Overrides icon_url when set for index 0. */
     cell_icons?: readonly (string | undefined)[]
+    /** Optional per-cell colour (same order as cells): success green, warning yellow, danger red. */
+    cell_tones?: readonly CampaignRowTone[]
     search_text?: string
     corp?: string
     action?: CampaignTableRowAction

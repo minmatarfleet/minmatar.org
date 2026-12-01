@@ -2587,6 +2587,8 @@ export interface AllianceHealthCorporationRow {
     active_90d:         number;
     active_90d_pct:     number;
     growth_90d_pct:     number;
+    // Toward the Minmatar Republic; null until a director token was read.
+    minmatar_standing?: number | null;
 }
 
 export interface AllianceHealthCorporations {

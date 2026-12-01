@@ -608,6 +608,7 @@ class CorporationRouterTestCase(TestCase):
             character_name="Alt Ace",
             corporation_id=corp.corporation_id,
             user=self.user,
+            minmatar_standing=-1.25,
         )
         corp.directors.add(primary)
         EvePlayer.objects.create(
@@ -627,6 +628,8 @@ class CorporationRouterTestCase(TestCase):
         self.assertEqual(200, response.status_code)
         by_name = {row["character_name"]: row for row in response.json()}
         self.assertEqual("trial", by_name["Alt Ace"]["community_status"])
+        self.assertEqual(-1.25, by_name["Alt Ace"]["minmatar_standing"])
+        self.assertIsNone(by_name["Director Dan"]["minmatar_standing"])
         self.assertEqual(
             primary.character_id,
             by_name["Director Dan"]["primary_character_id"],

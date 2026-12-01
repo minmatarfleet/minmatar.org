@@ -775,6 +775,17 @@ class AllianceHealthEndpointTestCase(TestCase):
         )
         self.assertEqual(corps.status_code, 200)
         self.assertEqual(len(corps.json()["corporations"]), 1)
+        self.assertIsNone(corps.json()["corporations"][0]["minmatar_standing"])
+        EveCorporation.objects.update_or_create(
+            corporation_id=1, defaults={"minmatar_standing": 2.5}
+        )
+        corps = self.client.get(
+            "/api/alliance/health/corporations",
+            **self._auth(self.staff_token),
+        )
+        self.assertEqual(
+            corps.json()["corporations"][0]["minmatar_standing"], 2.5
+        )
         cohorts = self.client.get(
             "/api/alliance/health/cohorts",
             **self._auth(self.staff_token),

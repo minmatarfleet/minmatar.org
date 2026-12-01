@@ -8096,6 +8096,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/learning/mentors/requests/{request_id}/calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A booked mentor class as an iCalendar (.ics) file. */
+        get: operations["learning_endpoints_mentors_get_request_calendar_get_request_calendar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/learning/mentors/requests/{request_id}/cancel": {
         parameters: {
             query?: never;
@@ -17020,6 +17037,8 @@ export interface components {
             growth_90d_pct: number;
             /** Humans */
             humans: number;
+            /** Minmatar Standing */
+            minmatar_standing?: number | null;
             /** Name */
             name: string;
         };
@@ -17306,6 +17325,8 @@ export interface components {
              * @default false
              */
             mining_scope?: boolean;
+            /** Minmatar Standing */
+            minmatar_standing?: number | null;
             /**
              * Needs Readd
              * @default false
@@ -27617,6 +27638,18 @@ export interface components {
              */
             note?: string;
         };
+        /**
+         * MentorCalendarLinksSchema
+         * @description Add a booked class to a calendar (learning.mentors.calendar).
+         */
+        MentorCalendarLinksSchema: {
+            /** Google */
+            google: string;
+            /** Ics */
+            ics: string;
+            /** Outlook */
+            outlook: string;
+        };
         /** MentorCardSchema */
         MentorCardSchema: {
             /** Answer Hours */
@@ -27896,6 +27929,7 @@ export interface components {
             availability: components["schemas"]["AvailabilitySchema"];
             /** Bring */
             bring: string;
+            calendar?: components["schemas"]["MentorCalendarLinksSchema"] | null;
             /** Can Give Feedback */
             can_give_feedback: boolean;
             /**
@@ -56887,6 +56921,32 @@ export interface operations {
                     };
                 };
             };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    learning_endpoints_mentors_get_request_calendar_get_request_calendar: {
+        parameters: {
+            query?: {
+                key?: string;
+            };
+            header?: never;
+            path: {
+                request_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
             /** @description Not Found */
             404: {
                 headers: {

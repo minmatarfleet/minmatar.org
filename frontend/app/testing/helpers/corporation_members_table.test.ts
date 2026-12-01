@@ -4,6 +4,7 @@ import {
     build_member_roster,
     corporation_member_attention,
     corporation_member_in_view,
+    corporation_member_lowest_standing,
     corporation_members_csv,
     parse_member_params,
     corporation_member_characters,
@@ -25,6 +26,7 @@ function member(overrides: Partial<CorporationMemberDetails> & Pick<CorporationM
         needs_readd: false,
         token_count: 0,
         token_level: '',
+        minmatar_standing: null,
         fleets_90d: 0,
         kills_90d: 0,
         voice_hours_90d: 0,
@@ -335,5 +337,28 @@ describe('roster views, attention and export', () => {
             expect(parse_member_params(new URLSearchParams('sort=voice&dir=asc'))).toMatchObject({ sort: 'voice', direction: 'asc' })
             expect(parse_member_params(new URLSearchParams('sort=status&dir=sideways')).direction).toBe('asc')
         })
+    })
+})
+
+describe('Minmatar standing (#3191)', () => {
+    it('flags a person when any character is below 0', () => {
+        const [row] = group_corporation_members([
+            member({ character_id: 1, character_name: 'Main', user_name: 'p', primary_character_id: 1, minmatar_standing: 2 }),
+            member({ character_id: 2, character_name: 'Alt', user_name: 'p', primary_character_id: 1, minmatar_standing: -0.5 }),
+            member({ character_id: 3, character_name: 'New', user_name: 'p', primary_character_id: 1 }),
+        ])
+        expect(row.minmatar_standing).toBe(2)
+        expect(corporation_member_lowest_standing(row)).toBe(-0.5)
+        expect(corporation_member_in_view(row, 'standing')).toBe(true)
+    })
+
+    it('does not flag 0 or unread standings', () => {
+        const [zero, unread] = group_corporation_members([
+            member({ character_id: 4, character_name: 'Zero', user_name: 'z', minmatar_standing: 0 }),
+            member({ character_id: 5, character_name: 'Unread', user_name: 'u' }),
+        ])
+        expect(corporation_member_in_view(zero, 'standing')).toBe(false)
+        expect(corporation_member_lowest_standing(unread)).toBeNull()
+        expect(corporation_member_in_view(unread, 'standing')).toBe(false)
     })
 })

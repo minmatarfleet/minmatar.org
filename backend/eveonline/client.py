@@ -922,6 +922,23 @@ class EsiClient:
             paged=True,
         )
 
+    def get_character_standings(self) -> EsiResponse:
+        """NPC standings of this character (agents, corporations, factions).
+        Requires esi-characters.read_standings.v1."""
+        return self._raw_get(
+            f"/characters/{self.character_id}/standings/",
+            ["esi-characters.read_standings.v1"],
+        )
+
+    def get_corporation_standings(self, corporation_id: int) -> EsiResponse:
+        """NPC standings of a corporation. Paginated; fetches all pages.
+        Requires esi-corporations.read_standings.v1 and a director."""
+        return self._raw_get(
+            f"/corporations/{corporation_id}/standings/",
+            ["esi-corporations.read_standings.v1"],
+            paged=True,
+        )
+
     def get_corporation_titles(self, corporation_id: int) -> EsiResponse:
         """
         Returns corporation title definitions (roles granted by each title).
