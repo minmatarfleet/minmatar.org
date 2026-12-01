@@ -1,0 +1,71 @@
+---
+/**
+ * Metenox column, and the phone-cell fallback, for a viewer who cannot
+ * see moon contents. "None seen" or a drill-present indicator with the
+ * reported date only — never owner, ores or ISK. `column` goes inside the
+ * Metenox table cell; `phone` sits in the moon cell when that column is hidden.
+ */
+import type { UniverseMoon } from '@dtypes/api.minmatar.org'
+import { i18n } from '@helpers/i18n'
+import { moon_drill_state } from '@helpers/universe_moon_drill'
+import MoonDrillSummary from '@components/blocks/universe/MoonDrillSummary.astro'
+import UniverseMoonDrillActions from '@components/blocks/universe/UniverseMoonDrillActions.astro'
+
+interface Props {
+    moon: UniverseMoon
+    label: string
+    moons_list_url: string
+    can_report: boolean
+    placement: 'column' | 'phone'
+}
+
+const { t } = i18n(Astro.url)
+const { moon, label, moons_list_url, can_report, placement } = Astro.props
+const current = moon_drill_state(moon) === 'current'
+---
+
+{placement === 'phone' ? (
+    <>
+        {current && (
+            <MoonDrillSummary
+                name={t('universe.moons.drill_seen')}
+                reported_at={moon.drill?.reported_at}
+                compact
+            />
+        )}
+        {can_report && (
+            <UniverseMoonDrillActions
+                moon={moon}
+                label={label}
+                moons_list_url={moons_list_url}
+                placement="phone"
+            />
+        )}
+    </>
+) : (
+    <>
+        {current
+            ? (
+                <MoonDrillSummary
+                    name={t('universe.moons.drill_seen')}
+                    reported_at={moon.drill?.reported_at}
+                />
+            )
+            : <span class="[ universe-muted ]">{t('universe.moons.none_seen')}</span>
+        }
+        {can_report && (
+            <UniverseMoonDrillActions
+                moon={moon}
+                label={label}
+                moons_list_url={moons_list_url}
+                placement="column"
+            />
+        )}
+    </>
+)}
+
+<style lang="scss">
+    .universe-muted {
+        color: var(--faded);
+    }
+</style>

@@ -128,6 +128,7 @@ const columns = contents
     ]
     : [
         { label: t('universe.moons.col.moon') },
+        { label: t('universe.moons.col.metenox'), phone: false },
         { label: t('universe.moons.col.reported_by'), phone: false },
         { label: t('universe.moons.col.reported'), align: 'num' as const },
     ]
@@ -158,6 +159,7 @@ import MoonMetenoxKills from '@components/blocks/universe/MoonMetenoxKills.astro
 import MoonDrillSummary from '@components/blocks/universe/MoonDrillSummary.astro'
 import UniverseMoonOwnScanRow from '@components/blocks/universe/UniverseMoonOwnScanRow.astro'
 import UniverseMoonDrillActions from '@components/blocks/universe/UniverseMoonDrillActions.astro'
+import UniverseMoonViewerMetenox from '@components/blocks/universe/UniverseMoonViewerMetenox.astro'
 ---
 
 <div id="universe-moons">
@@ -208,13 +210,6 @@ import UniverseMoonDrillActions from '@components/blocks/universe/UniverseMoonDr
                                 const who = moon.reported_by?.character_id
                                     ? <CharacterPicture character_id={moon.reported_by.character_id} character_name={moon.reported_by.name} size={32} />
                                     : null
-                                const drill_actions = can_report_drill && (
-                                    <UniverseMoonDrillActions
-                                        moon={moon}
-                                        label={drill_label(moon)}
-                                        moons_list_url={moons_list_url}
-                                    />
-                                )
                                 const drill_actions_column = can_report_drill && (
                                     <UniverseMoonDrillActions
                                         moon={moon}
@@ -316,7 +311,22 @@ import UniverseMoonDrillActions from '@components/blocks/universe/UniverseMoonDr
                                     : own_contents
                                         ? (
                                             <UniverseMoonOwnScanRow moon={moon} name={name_of(moon)} colspan={columns.length + 1} icon={MOON_ICON}>
-                                                {drill_actions}
+                                                <UniverseMoonViewerMetenox
+                                                    slot="phone"
+                                                    moon={moon}
+                                                    label={drill_label(moon)}
+                                                    moons_list_url={moons_list_url}
+                                                    can_report={can_report_drill}
+                                                    placement="phone"
+                                                />
+                                                <UniverseMoonViewerMetenox
+                                                    slot="metenox"
+                                                    moon={moon}
+                                                    label={drill_label(moon)}
+                                                    moons_list_url={moons_list_url}
+                                                    can_report={can_report_drill}
+                                                    placement="column"
+                                                />
                                             </UniverseMoonOwnScanRow>
                                         )
                                         : (
@@ -330,7 +340,22 @@ import UniverseMoonDrillActions from '@components/blocks/universe/UniverseMoonDr
                                                                 <span class="[ manage-who__sub ]">{moon.system}</span>
                                                             </span>
                                                         </span>
-                                                        {drill_actions}
+                                                        <UniverseMoonViewerMetenox
+                                                            moon={moon}
+                                                            label={drill_label(moon)}
+                                                            moons_list_url={moons_list_url}
+                                                            can_report={can_report_drill}
+                                                            placement="phone"
+                                                        />
+                                                    </td>
+                                                    <td class="[ is-wide ]">
+                                                        <UniverseMoonViewerMetenox
+                                                            moon={moon}
+                                                            label={drill_label(moon)}
+                                                            moons_list_url={moons_list_url}
+                                                            can_report={can_report_drill}
+                                                            placement="column"
+                                                        />
                                                     </td>
                                                     <td class="[ is-wide ]"><span class="[ universe-who ]">{who}{moon.reported_by?.name ?? '—'}</span></td>
                                                     <td class="[ num ]">{moon.last_scanned_at ? <LocalTime eve_time={new Date(moon.last_scanned_at)} format="datetime" /> : '—'}</td>

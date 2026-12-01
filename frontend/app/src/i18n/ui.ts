@@ -143,6 +143,7 @@ export const ui = {
         'universe.moons.show_hidden': "Show them",
         'universe.moons.show_hidden_one': "Show it",
         'universe.moons.none_seen': "None seen",
+        'universe.moons.drill_seen': "Metenox seen",
         'universe.moons.lost_one': "Lost one ~DAYS d ago",
         'universe.moons.lost_one_today': "Lost one today",
         'universe.moons.tab.profit': "Profit",

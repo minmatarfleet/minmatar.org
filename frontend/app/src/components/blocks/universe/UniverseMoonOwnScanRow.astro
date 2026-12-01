@@ -46,8 +46,9 @@ import Flexblock from '@components/compositions/Flexblock.astro'
                 <span class="[ manage-who__sub ]">{moon.system}</span>
             </span>
         </StylessButton>
-        <slot />
+        <slot name="phone" />
     </td>
+    <td class="[ is-wide ]"><slot name="metenox" /></td>
     <td class="[ is-wide ]"><span class="[ universe-who ]">{moon.reported_by?.character_id && <CharacterPicture character_id={moon.reported_by.character_id} character_name={moon.reported_by.name} size={32} />}{moon.reported_by?.name ?? '—'}</span></td>
     <td class="[ num ]">{moon.last_scanned_at ? <LocalTime eve_time={new Date(moon.last_scanned_at)} format="datetime" /> : '—'}</td>
     <div slot="detail">
