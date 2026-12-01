@@ -9,21 +9,28 @@ from freight.endpoints.manage.pricing_common import (
     AddSystemsResponse,
     manage_system_schema,
 )
-from freight.helpers.system_bank import add_systems
+from freight.helpers.system_bank import TooManyNames, add_systems
 
 PATH = "/manage/systems"
 METHOD = "post"
 ROUTE_SPEC = {
     "summary": "Add freight delivery systems by name",
     "auth": AuthBearer(),
-    "response": {200: AddSystemsResponse, 403: ErrorResponse},
+    "response": {
+        200: AddSystemsResponse,
+        400: ErrorResponse,
+        403: ErrorResponse,
+    },
 }
 
 
 def post_manage_systems(request, payload: AddSystemsRequest):
     if not can_manage(request.user):
         return forbidden()
-    result = add_systems(payload.names, request.user)
+    try:
+        result = add_systems(payload.names, request.user)
+    except TooManyNames as error:
+        return 400, ErrorResponse.new(str(error))
     if result.added:
         record_change(
             request.user,

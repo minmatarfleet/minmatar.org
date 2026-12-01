@@ -70,7 +70,8 @@ const not_served = destinations !== null && (!destinations.served || open.length
                     open_list() {
                         const trigger = this.$el.querySelector('[aria-haspopup]')
                         if (trigger?.getAttribute('aria-expanded') !== 'true') trigger?.click()
-                        this.$nextTick(() => document.getElementById('${id}-list')?.querySelector('[aria-selected=true]')?.focus())
+                        // The list is teleported and shown by x-show: focus once it is painted.
+                        this.$nextTick(() => requestAnimationFrame(() => document.getElementById('${id}-list')?.querySelector('[aria-selected=true]')?.focus()))
                     },
                 }`}
                 @keydown.arrow-down.prevent="open_list()"

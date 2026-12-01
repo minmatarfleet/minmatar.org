@@ -393,6 +393,8 @@ class FreightSystem(models.Model):
     # Hubs only: the lowsec system a jump freighter lands in, and the
     # highsec gates from there to the hub.
     gate_exit_system_id = models.BigIntegerField(null=True, blank=True)
+    # When the daily sync last loaded this system's NPC stations (once).
+    stations_synced_at = models.DateTimeField(null=True, blank=True)
     gate_jumps = models.PositiveSmallIntegerField(null=True, blank=True)
     added_by = models.ForeignKey(
         "auth.User",

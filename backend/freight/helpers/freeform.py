@@ -15,11 +15,11 @@ from datetime import datetime, time, timedelta
 from datetime import timezone as dt_timezone
 from typing import Optional
 
-from django.core.cache import cache
 from django.db.models import Max
 from django.utils import timezone
 from eveuniverse.models import EveStation
 
+from app.cache import cache_add
 from eveonline.models import EveCorporation, EveLocation
 from freight.helpers.contract_kind import fleet_commander_users
 from freight.helpers.permissions import can_view_shadow_contracts
@@ -177,7 +177,7 @@ def _warn_if_stale(source: str, updated_at: Optional[datetime]) -> None:
 
 def _warn_once(kind: str, message: str, *args) -> None:
     """Log at most once an hour per kind: every quote reads the price."""
-    if cache.add(f"freight:isotope-price-warning:{kind}", 1, 3600):
+    if cache_add(f"freight:isotope-price-warning:{kind}", 1, 3600):
         logger.warning(message, *args)
 
 

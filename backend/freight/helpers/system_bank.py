@@ -13,7 +13,10 @@ from typing import Optional
 
 from eveuniverse.models import EveSolarSystem, EveStation, EveType
 
+from django.utils import timezone
+
 from eveonline.client import EsiClient, live_esi_allowed
+from eveonline.esi_budget import ERROR_BUDGET_FLOOR, error_budget
 from freight.models import FreightBlockedStationType, FreightSystem
 
 logger = logging.getLogger(__name__)
@@ -30,6 +33,15 @@ class AddSystemsResult:
     unknown: list[str] = field(default_factory=list)
 
 
+# One paste adds at most this many names: each unknown one is an ESI call
+# inside the request.
+MAX_NAMES_PER_ADD = 100
+
+
+class TooManyNames(ValueError):
+    pass
+
+
 def _clean_names(names) -> list[str]:
     seen = {}
     for raw in names:
@@ -37,6 +49,10 @@ def _clean_names(names) -> list[str]:
             name = part.strip()
             if name and name.lower() not in seen:
                 seen[name.lower()] = name
+    if len(seen) > MAX_NAMES_PER_ADD:
+        raise TooManyNames(
+            f"Paste at most {MAX_NAMES_PER_ADD} systems at a time."
+        )
     return list(seen.values())
 
 
@@ -169,11 +185,15 @@ def block_station_type(name: str, note: str = "", user=None):
 
 
 def _neighbours(system_id: int) -> list[int]:
-    system, _ = EveSolarSystem.objects.update_or_create_esi(
-        id=system_id,
-        include_children=True,
-        enabled_sections=[EveSolarSystem.Section.STARGATES],
-    )
+    """Gate neighbours. Stargates don't change: ESI only for a system
+    whose stargates aren't stored yet."""
+    system = EveSolarSystem.objects.filter(id=system_id).first()
+    if system is None or not system.eve_stargates.exists():
+        system, _ = EveSolarSystem.objects.update_or_create_esi(
+            id=system_id,
+            include_children=True,
+            enabled_sections=[EveSolarSystem.Section.STARGATES],
+        )
     return [
         gate.destination_eve_solar_system_id
         for gate in system.eve_stargates.all()
@@ -221,38 +241,56 @@ def _sync_hub(row: FreightSystem) -> None:
 
 
 def _sync_stations(row: FreightSystem) -> None:
-    if EveStation.objects.filter(
+    """Load a system's NPC stations once. A system without any is asked
+    once too, not every day."""
+    if row.stations_synced_at is not None:
+        return
+    if not EveStation.objects.filter(
         eve_solar_system_id=row.solar_system_id
     ).exists():
-        return
-    EveSolarSystem.objects.update_or_create_esi(
-        id=row.solar_system_id,
-        include_children=True,
-        enabled_sections=[EveSolarSystem.Section.STATIONS],
-    )
+        EveSolarSystem.objects.update_or_create_esi(
+            id=row.solar_system_id,
+            include_children=True,
+            enabled_sections=[EveSolarSystem.Section.STATIONS],
+        )
+    row.stations_synced_at = timezone.now()
+    row.save(update_fields=["stations_synced_at"])
 
 
 def sync_freight_systems() -> dict[str, int]:
-    """Fill missing system details, hub gate exits, stations and type ids."""
+    """Fill missing system details, hub gate exits, stations and type ids.
+
+    Each step runs only while it is missing, so a settled bank makes no ESI
+    calls. The run stops at the first failure, or when the app-wide ESI
+    error budget is low, and the next day's run carries on.
+    """
     counts = {"systems": 0, "hubs": 0, "stations": 0, "types": 0}
     if not live_esi_allowed():
         return counts
     for row in FreightSystem.objects.filter(active=True):
+        if error_budget() < ERROR_BUDGET_FLOOR:
+            logger.warning("Freight system sync stopped: ESI error budget low")
+            break
         try:
             if not row.has_position or row.security is None:
                 system = _load_system(row.solar_system_id)
                 if system is not None and fill_details(row, system):
                     row.save()
                     counts["systems"] += 1
-            if row.source == FreightSystem.Source.HUB:
+            if (
+                row.source == FreightSystem.Source.HUB
+                and row.gate_exit_system_id is None
+            ):
                 _sync_hub(row)
                 counts["hubs"] += 1
-            _sync_stations(row)
-            counts["stations"] += 1
+            if row.stations_synced_at is None:
+                _sync_stations(row)
+                counts["stations"] += 1
         except Exception:  # pylint: disable=broad-exception-caught
             logger.warning(
-                "Freight system sync failed for %s", row, exc_info=True
+                "Freight system sync stopped at %s", row, exc_info=True
             )
+            break
     for blocked in FreightBlockedStationType.objects.filter(
         type_id__isnull=True
     ):

@@ -33,5 +33,10 @@ class Migration(migrations.Migration):
                 null=True,
             ),
         ),
+        migrations.AddField(
+            model_name="freightsystem",
+            name="stations_synced_at",
+            field=models.DateTimeField(blank=True, null=True),
+        ),
         migrations.RunPython(clear_rate_route_caps, migrations.RunPython.noop),
     ]

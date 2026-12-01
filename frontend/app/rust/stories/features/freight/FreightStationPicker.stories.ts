@@ -33,7 +33,7 @@ export const Stations = {
         await expect(canvasElement.querySelector('input[name="to_location"]')).toHaveValue('1022167642188')
 
         await userEvent.click(trigger)
-        const list = screen.getByRole('listbox', { name: 'To station or structure' })
+        const list = await screen.findByRole('listbox', { name: 'To station or structure' })
         await waitFor(() => expect(list).toBeVisible())
         // Four places to dock, then two kickout stations and the rest counted.
         await expect(within(list).getAllByRole('option')).toHaveLength(6)
@@ -54,17 +54,19 @@ export const PickAnother = {
         // Arrow keys open the list on the picked station, then move through it.
         trigger.focus()
         await userEvent.keyboard('{ArrowDown}')
-        const list = screen.getByRole('listbox', { name: 'To station or structure' })
+        const list = await screen.findByRole('listbox', { name: 'To station or structure' })
         await waitFor(() => expect(within(list).getByRole('option', { name: /Keepstar/ })).toHaveFocus())
-        await userEvent.keyboard('{ArrowDown}{Enter}')
+        await userEvent.keyboard('{ArrowDown}')
+        await waitFor(() => expect(within(list).getByRole('option', { name: /Paragon Fulfillment Center/ })).toHaveFocus())
+        await userEvent.keyboard('{Enter}')
         await waitFor(() => expect(trigger).toHaveAttribute('aria-expanded', 'false'))
-        await expect(trigger).toHaveAccessibleName(/Amamake III - Paragon Fulfillment Center/)
+        await waitFor(() => expect(trigger).toHaveAccessibleName(/Amamake III - Paragon Fulfillment Center/))
         await expect(canvasElement.querySelector('input[name="to_location"]')).toHaveValue('1043000000001')
         await expect(changes).toEqual(['1043000000001'])
 
         // A kickout station can't be picked.
         await userEvent.click(trigger)
-        await userEvent.click(within(list).getByRole('option', { name: /Brutor Tribe Bureau/ }))
+        await userEvent.click(await within(list).findByRole('option', { name: /Brutor Tribe Bureau/ }))
         await expect(canvasElement.querySelector('input[name="to_location"]')).toHaveValue('1043000000001')
     },
 }

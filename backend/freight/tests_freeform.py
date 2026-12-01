@@ -7,6 +7,7 @@ No isotope price is stored, so quotes use FALLBACK_ISOTOPE_PRICE (730).
 
 import math
 from datetime import timedelta
+from unittest.mock import patch
 
 from django.contrib.auth.models import Permission, User
 from django.core.cache import cache
@@ -47,6 +48,7 @@ from freight.helpers.freeform import (
     quote,
 )
 from freight.helpers.pricing import route_cost_isk
+from freight.helpers.system_bank import sync_freight_systems
 from freight.helpers.contract_kind import (
     KindContext,
     contract_kind,
@@ -346,7 +348,7 @@ class StandardServiceTests(FreeformBase):
         from django.apps import apps
 
         migration = importlib.import_module(
-            "freight.migrations.0022_route_collateral_cap_drop_pushx_target"
+            "freight.migrations.0022_freight_review_fixes"
         )
         self.route.max_collateral = 3 * B
         self.route.save()
@@ -1057,3 +1059,65 @@ class ManageApiTests(FreeformBase):
                 self.assertEqual(
                     self.call(method, path, self.user, body).status_code, 403
                 )
+
+    def test_pasting_too_many_systems_is_refused(self):
+        names = ", ".join(f"System {n}" for n in range(101))
+        response = self.call(
+            "post", "/systems", self.chief, {"names": [names]}
+        )
+        self.assertEqual(response.status_code, 400)
+
+
+SYSTEM_BANK = "freight.helpers.system_bank"
+
+
+class SystemSyncTests(FreeformBase):
+    """The daily sync asks ESI only for what is missing, and stops early."""
+
+    def setUp(self):
+        super().setUp()
+        self.only_bank(JITA, AMAMAKE)
+        FreightSystem.objects.filter(solar_system_id=JITA).update(
+            source=FreightSystem.Source.HUB, gate_exit_system_id=OLETTIERS
+        )
+        patcher = patch(f"{SYSTEM_BANK}.live_esi_allowed", return_value=True)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def run_sync(self, **esi_options):
+        with patch(
+            f"{SYSTEM_BANK}.EveSolarSystem.objects.update_or_create_esi",
+            **esi_options,
+        ) as esi, patch(f"{SYSTEM_BANK}.nearest_gate_exit") as gate_exit:
+            gate_exit.return_value = None
+            counts = sync_freight_systems()
+        return counts, esi, gate_exit
+
+    def test_settled_bank_makes_no_esi_calls(self):
+        counts, esi, gate_exit = self.run_sync()
+        # First run: the hub already has its gate exit; each active system's
+        # stations load once, even when it has none.
+        gate_exit.assert_not_called()
+        self.assertEqual(esi.call_count, 2)
+        self.assertEqual(counts["stations"], 2)
+        _, esi, gate_exit = self.run_sync()
+        esi.assert_not_called()
+        gate_exit.assert_not_called()
+
+    def test_hub_without_a_gate_exit_is_searched(self):
+        FreightSystem.objects.filter(solar_system_id=JITA).update(
+            gate_exit_system_id=None
+        )
+        _, _, gate_exit = self.run_sync()
+        gate_exit.assert_called_once_with(JITA)
+
+    def test_stops_at_the_first_failure(self):
+        with self.assertLogs(SYSTEM_BANK, level="WARNING"):
+            _, esi, _ = self.run_sync(side_effect=RuntimeError("ESI 502"))
+        self.assertEqual(esi.call_count, 1)
+
+    def test_stops_when_the_error_budget_is_low(self):
+        with patch(f"{SYSTEM_BANK}.error_budget", return_value=5):
+            counts, esi, _ = self.run_sync()
+        esi.assert_not_called()
+        self.assertEqual(counts["stations"], 0)

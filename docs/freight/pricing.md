@@ -195,7 +195,11 @@ pipenv run python manage.py sync_freight_systems
 Fills missing coordinates, security and regions through eveuniverse/ESI,
 finds each hub's nearest lowsec system by gate (adding it to the bank),
 loads NPC stations for bank systems, and resolves blocked models'
-`type_id`s. Celery runs it daily (`freight.tasks.sync_freight_systems`).
+`type_id`s. Celery runs it daily at 12:20 EVE time, an hour after downtime
+(`freight.tasks.sync_freight_systems`). Each step runs only while its data is
+missing (a hub's gate exit, a system's stations, loaded once even when there
+are none), so a settled bank makes no ESI calls; the run stops at the first
+failure or when the ESI error budget is low. A paste adds at most 100 systems.
 
 ## Industry planner
 
