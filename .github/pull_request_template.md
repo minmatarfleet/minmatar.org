@@ -64,6 +64,28 @@ Human justification:
 
 Justified by: @
 
+## Architecture review
+
+<!--
+Required when the pull request adds a Celery task or schedule, a migration, a backend app, an ESI, Discord, zKillboard or
+other external call, a cache write, or changes the desktop contract. Run the architecture-review skill
+(.claude/skills/architecture-review/SKILL.md) on the final diff, fix what it finds, and paste its result.
+A new pattern (one docs/architecture/patterns.md doesn't list) is justified by a person, not an agent: why the existing
+patterns could not be used. An agent asks for it and records the person's words. The pull request adds its row to patterns.md.
+-->
+
+- [ ] No architecture-relevant changes
+- [ ] Ran the architecture review on the final diff
+- [ ] This pull request adds a new pattern
+
+Result:
+
+New pattern:
+
+Human justification:
+
+Justified by: @
+
 ## Documentation
 
 <!-- Docs that describe what this pull request changes change with it: docs/, READMEs, .claude/rules, skills, the docs index (docs/README.md). -->

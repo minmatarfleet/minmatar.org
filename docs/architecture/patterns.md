@@ -1,0 +1,61 @@
+# Architecture patterns
+
+The patterns this codebase already has for recurring problems. Before building a mechanism, find its row here and use it. The `architecture-review` skill (`.claude/skills/architecture-review/SKILL.md`) checks every pull request it applies to against this list.
+
+**A new pattern needs a person's justification.** A new pattern is a second way to do something a row already covers, or a mechanism other features will copy: a new queue convention, cache scheme, locking helper, transport for an external API, auth check or frontend state model. The pull request's "Architecture review" section must say why the existing pattern couldn't be used. A person gives that reason and their GitHub handle; an agent asks for it and records their words, as for shared Rust components (`.claude/rules/pull-requests.md`). The same pull request adds the pattern's row here and documents it.
+
+Limits imposed by ESI, Discord, zKillboard and the infrastructure are in [external-limits.md](external-limits.md).
+
+## Backend: work and scheduling
+
+| Pattern | Use it for | Doc / rule | Code | Enforced by |
+| --- | --- | --- | --- | --- |
+| `AppTask` and queue routing | Every Celery task: dedupe, redelivery skip, `expires`/`cooldown`/`exclusive` instead of hand-rolled locks; routing by name prefix, never `queue=` | [celery-queues.md](celery-queues.md), `.claude/rules/celery-tasks.md` | `backend/app/task_base.py`, `backend/app/queues.py` | `backend/app/tests/test_queue_standards.py` |
+| Fast lane | A task someone is waiting on that finishes in seconds and never fans out | [celery-queues.md](celery-queues.md) | `FAST_TASKS` in `backend/app/queues.py` | `backend/app/tests/test_queue_standards.py` |
+| Beat schedule | Periodic work; entries every 15 minutes or faster expire | `.claude/rules/celery-tasks.md` | `backend/app/settings_celery.py` | `backend/app/tests/test_beat_schedule.py` |
+| Cron monitors | A scheduled job whose silent failure would hurt | [celery-queues.md](celery-queues.md) | `CRON_MONITORED_SCHEDULES` in `backend/app/monitoring.py` | review |
+| Cached rollups | Any aggregate that scans months of rows: computed by Celery, read from the cache, page renders without it | [cached-aggregates.md](cached-aggregates.md) | `CachedRollup` in `backend/app/cache.py` | review |
+| Redis-tolerant cache calls | Request code reading or writing the cache | [cached-aggregates.md](cached-aggregates.md) | `cache_get`/`cache_set`/`cache_add` in `backend/app/cache.py` | review |
+| Feed rollups | Numbers derived from the killmail feed | [feed-and-rollups.md](feed-and-rollups.md) | `backend/feed/rollups/` | review |
+| Character sync sections | Refreshing per-character ESI data on an interval, with audiences that speed it up | [character-sync.md](character-sync.md) | `backend/eveonline/character_sync.py` | review |
+
+## Backend: external services
+
+| Pattern | Use it for | Doc / rule | Code | Enforced by |
+| --- | --- | --- | --- | --- |
+| ESI through the client | OpenAPI operations; `results()` for every page | `.claude/rules/django-esi-client.md` | `backend/eveonline/client.py` | review |
+| ESI raw transport | ESI routes the OpenAPI client doesn't cover; never bare `requests` | `.claude/rules/django-esi-client.md` | `esi_request` in `backend/eveonline/esi_http.py` | review |
+| ESI budget | Polling or fan-out that spends a rate-limited ESI group; pauses on 420/429 | [external-limits.md](external-limits.md) | `backend/eveonline/esi_budget.py` | review |
+| zKillboard client | zKill API and R2Z2 calls with the required User-Agent; pacing stays with the caller | [feed-and-rollups.md](feed-and-rollups.md) | `backend/feed/helpers/zkill_client.py` | review |
+| Notifications | Any message to a person (Discord DM, EVE mail): preferences, rate limit, delivery record | [../notifications/README.md](../notifications/README.md) | `notify_user` in `backend/notifications/service.py` | `backend/discord/test_request_path_guard.py` |
+| Discord outbox | Channel posts and DMs that aren't notifications; never Discord in a web request | [../notifications/README.md](../notifications/README.md) | `backend/discord/outbox.py` | `backend/discord/test_request_path_guard.py` |
+| Paced fan-out | Sending many DMs or mails: spacing from the token bucket | [../notifications/README.md](../notifications/README.md) | `paced_spacing` in `backend/notifications/rate_limit.py` | review |
+| Tests never reach the network | Seed or fake ESI, zKill and Discord | `.claude/rules/testing.md` | `backend/app/test_network_guard.py` | the guard itself |
+
+## Backend: data and API
+
+| Pattern | Use it for | Doc / rule | Code | Enforced by |
+| --- | --- | --- | --- | --- |
+| Soft delete | Domain rows that are removed but kept | `.claude/rules/soft-delete.md` | `MinmatarSoftDeleteModel` in `backend/app/models/soft_delete.py` | review |
+| Expand, then contract migrations | Schema changes during zero-downtime deploys: add in one release, drop in a later one | [deploys.md](deploys.md) | `backend/*/migrations/` | review, migration tests |
+| One file per endpoint | New endpoint packages | `.claude/rules/one-file-per-endpoint.md` | `backend/*/endpoints/` | `backend/app/tests/test_one_file_per_endpoint.py` |
+| Typed responses and generated types | Every endpoint has a Ninja schema; the website's types are generated from it | `.claude/rules/api-types.md` | `frontend/app/src/types/generated/openapi.json` | `backend/app/tests/test_openapi_schema.py` |
+| Pilot features | Access checks in endpoints, never `has_perm` or `is_superuser` | [../auth/authorization.md](../auth/authorization.md) | `require_feature` in `backend/groups/helpers/feature_access.py` | review |
+| Pilot tasks | Something a pilot or team must do | [../tasks/README.md](../tasks/README.md) | `backend/taskboard/rules.py` | review |
+| Desktop contract | Endpoints the desktop app calls change additively; payloads pinned by contract files | `.claude/rules/desktop-release.md` | `backend/app/contracts.py`, `desktop/src/main/api.js` | contract tests |
+| Stable links | Website paths the backend or desktop link to | `.claude/rules/desktop-release.md` | `backend/app/links.py`, `desktop/src/main/web_routes.js` | `backend/app/tests/test_links.py` |
+
+## Frontend
+
+| Pattern | Use it for | Doc / rule | Code | Enforced by |
+| --- | --- | --- | --- | --- |
+| htmx owns server state | Fetching, mutating or re-rendering server data: server-rendered partials, never Alpine `fetch()` | [../frontend-design.md](../frontend-design.md), `.claude/rules/frontend-design.md` | `frontend/app/src/helpers/swap_init.ts` | review, conventions tests |
+| Lazy partials | Deferred page sections | [../frontend-design.md](../frontend-design.md) | `frontend/app/src/components/blocks/LazyPartial.astro` | review |
+| Rust components | Every piece of UI; a new shared component needs a person's justification | `.claude/rules/frontend-design.md` | `frontend/app/rust/library.ts`, `frontend/app/rust/CATALOG.md` | `scripts/check_pull_request.py`, Rust tests |
+| Feature gates | Access to pages, partials, nav and buttons | [../auth/frontend-feature-gating.md](../auth/frontend-feature-gating.md) | `frontend/app/src/helpers/gates.ts`, `frontend/app/src/json/feature_gates.json` | review |
+
+## Adding a row
+
+1. A person justifies the new pattern in the pull request (above).
+2. Add a row in the right table: what it is for, the doc that explains it, the code, and what enforces it.
+3. Write or update that doc. If code can check the rule, add the check (as `test_queue_standards.py` does) and name it under "Enforced by".

@@ -14,6 +14,12 @@ fails when a control that applies is missing:
   usability-review skill's result.
 - Backend review: a change under `backend/` or `bot/` needs "Ran the backend
   review on the final diff" ticked and the backend-review skill's result.
+- Architecture review: a change that adds a Celery task or schedule, a
+  migration, an ESI, Discord, zKillboard or other external call, a cache
+  write, or changes the desktop contract needs "Ran the architecture review
+  on the final diff" ticked and the architecture-review skill's result. A new
+  pattern (one `docs/architecture/patterns.md` doesn't list) needs a person's
+  justification and who gave it, and its row in `patterns.md`.
 - Rust component library: adding to `frontend/app/rust/library.ts`, changing
   a component listed there or a composition, or changing a design token
   (`frontend/app/src/styles/properties/`) needs the box ticked, the
@@ -49,6 +55,57 @@ RUST_LIBRARY = "frontend/app/rust/library.ts"
 COMPONENTS = "frontend/app/src/components/"
 COMPOSITIONS = "frontend/app/src/components/compositions/"
 TOKENS = "frontend/app/src/styles/properties/"
+PATTERNS_DOC = "docs/architecture/patterns.md"
+
+# What makes a pull request need the architecture review. Paths first (any
+# change to them), then new files, then lines the diff adds to backend code.
+ARCHITECTURE_PATHS = {
+    "backend/app/settings_celery.py": "beat schedule",
+    "backend/app/queues.py": "Celery queues",
+    "backend/app/task_base.py": "Celery task base",
+    "backend/app/celery.py": "Celery app",
+    "docker-compose-prod.yml": "production services",
+    "backend/app/cache.py": "cache helpers",
+    "backend/eveonline/client.py": "ESI client",
+    "backend/eveonline/esi_http.py": "ESI transport",
+    "backend/eveonline/esi_budget.py": "ESI budget",
+    "backend/discord/client.py": "Discord client",
+    "backend/discord/outbox.py": "Discord outbox",
+    "backend/notifications/rate_limit.py": "notification pacing",
+    "backend/feed/helpers/zkill_client.py": "zKillboard client",
+    "backend/feed/helpers/r2z2.py": "zKillboard stream",
+    "backend/app/contracts.py": "desktop contract",
+    "desktop/src/main/api.js": "desktop API calls",
+}
+ARCHITECTURE_PATH_PATTERNS = (
+    (re.compile(r"^backend/.+/tasks(?:\.py|/[^/]+\.py)$"), "Celery tasks"),
+    (re.compile(r"^desktop/test/contracts/.+\.json$"), "desktop contract"),
+)
+ARCHITECTURE_NEW_FILES = (
+    (re.compile(r"^backend/[^/]+/migrations/\d{4}_[^/]+\.py$"), "new migration"),
+    (re.compile(r"^backend/[^/]+/apps\.py$"), "new backend app"),
+)
+ARCHITECTURE_LINES = (
+    (re.compile(r"@(?:app\.task|shared_task)\b"), "new Celery task"),
+    (
+        re.compile(r"\besi_provider\.client\.|\besi_request\(|\bEsiClient\("),
+        "ESI call",
+    ),
+    (
+        re.compile(r"\bDiscordClient\(|\.send_dm\(|\boutbox\.queue_"),
+        "Discord call",
+    ),
+    (re.compile(r"\bzkill_get\(|zkillboard\.com"), "zKillboard call"),
+    (
+        re.compile(r"\brequests\.(?:get|post|put|patch|delete|request)\(|\bhttpx\."),
+        "external HTTP call",
+    ),
+    (
+        re.compile(r"\bCachedRollup\(|\bcache_set\(|\bcache\.set\("),
+        "cache write",
+    ),
+)
+ARCHITECTURE_CODE = ("backend/", "bot/")
 # Where a doc may name a repo path relative to, besides the repo root.
 PATH_BASES = (
     "backend/",
@@ -89,6 +146,12 @@ LABELS = {
     "backend review": ["Result"],
     "rust component library": [
         "Components / tokens",
+        "Human justification",
+        "Justified by",
+    ],
+    "architecture review": [
+        "Result",
+        "New pattern",
         "Human justification",
         "Justified by",
     ],
@@ -171,6 +234,54 @@ def rust_changes(changed: list[str], library_ts: list[str]) -> list[str]:
     )
 
 
+def _is_test(path: str) -> bool:
+    name = path.rsplit("/", 1)[-1]
+    return "/tests/" in path or name.startswith("test_") or name == "tests.py"
+
+
+def architecture_triggers(
+    changed: list[str],
+    new_files: list[str] | None = None,
+    added: dict[str, str] | None = None,
+) -> list[str]:
+    """Why this diff needs the architecture review: ["path (reason)", ...]."""
+    found: dict[str, str] = {}
+    for path in changed:
+        reason = ARCHITECTURE_PATHS.get(path)
+        for pattern, why in ARCHITECTURE_PATH_PATTERNS:
+            if not reason and pattern.match(path) and not _is_test(path):
+                reason = why
+        if reason:
+            found.setdefault(path, reason)
+    for path in new_files or []:
+        for pattern, why in ARCHITECTURE_NEW_FILES:
+            if pattern.match(path):
+                found.setdefault(path, why)
+    for path, text in (added or {}).items():
+        if not path.startswith(ARCHITECTURE_CODE) or not path.endswith(".py"):
+            continue
+        if _is_test(path):
+            continue
+        for pattern, why in ARCHITECTURE_LINES:
+            if pattern.search(text):
+                found.setdefault(path, why)
+                break
+    return [f"{path} ({why})" for path, why in sorted(found.items())]
+
+
+def added_lines(diff: str) -> dict[str, str]:
+    """{path: the lines a unified diff adds to it}."""
+    added: dict[str, list[str]] = {}
+    path = None
+    for line in diff.splitlines():
+        if line.startswith("+++ "):
+            target = line[4:].strip()
+            path = target[2:] if target.startswith("b/") else None
+        elif path and line.startswith("+"):
+            added.setdefault(path, []).append(line[1:])
+    return {path: "\n".join(lines) for path, lines in added.items()}
+
+
 def path_tokens(path: str) -> set[str]:
     """How a doc may name `path`: in full, or relative to a known base."""
     tokens = {path}
@@ -208,6 +319,9 @@ def check(
     changed: list[str],
     library_ts: list[str],
     docs: dict[str, str],
+    *,
+    new_files: list[str] | None = None,
+    added: dict[str, str] | None = None,
 ) -> tuple[list[str], list[str]]:
     """Return (errors, notices) for this description and diff."""
     errors: list[str] = []
@@ -252,6 +366,12 @@ def check(
         skill=".claude/skills/backend-review/SKILL.md",
     )
     _rust(errors, found["rust component library"], changed, library_ts)
+    _architecture(
+        errors,
+        found["architecture review"],
+        changed,
+        architecture_triggers(changed, new_files, added),
+    )
     _docs(errors, notices, found["documentation"], changed, docs)
     return errors, notices
 
@@ -327,22 +447,67 @@ def _rust(errors, section, changed, library_ts):
         errors.append(
             'Rust: name the components or tokens under "Components / tokens:".'
         )
+    _justified(
+        errors,
+        section,
+        labels,
+        area="Rust",
+        what="adding or changing a shared component or token",
+        why="why the existing library could not be used as is",
+    )
+
+
+def _justified(errors, section, labels, *, area, what, why):
+    """A person's words under "Human justification:" and their handle."""
     justification = field(section, "Human justification", labels)
     if len(justification) < MIN_JUSTIFICATION:
         errors.append(
-            "Rust: a person must justify adding or changing a shared "
-            'component or token under "Human justification:" (why the '
-            "existing library could not be used as is). An agent records "
-            "their words; it never writes them."
+            f"{area}: a person must justify {what} under "
+            f'"Human justification:" ({why}). An agent records their '
+            "words; it never writes them."
         )
     handle = HANDLE.search(field(section, "Justified by", labels))
     if not handle:
         errors.append(
-            'Rust: put the GitHub handle of the person who justified it after "Justified by: @".'
+            f'{area}: put the GitHub handle of the person who justified it after "Justified by: @".'
         )
     elif AGENT_HANDLES.search(handle.group(1)):
         errors.append(
-            f"Rust: @{handle.group(1)} is an agent or bot; the justification must come from a person."
+            f"{area}: @{handle.group(1)} is an agent or bot; the justification must come from a person."
+        )
+
+
+def _architecture(errors, section, changed, triggers):
+    new_pattern = ticked(section, "This pull request adds a new pattern")
+    if triggers:
+        _review(
+            errors,
+            section,
+            area="architecture",
+            touched=triggers,
+            none_box="No architecture-relevant changes",
+            ran_box="Ran the architecture review on the final diff",
+            skill=".claude/skills/architecture-review/SKILL.md",
+        )
+    if not new_pattern:
+        return
+    labels = LABELS["architecture review"]
+    if not field(section, "New pattern", labels):
+        errors.append(
+            'Architecture: name the new pattern under "New pattern:".'
+        )
+    _justified(
+        errors,
+        section,
+        labels,
+        area="Architecture",
+        what="a new pattern",
+        why="why the patterns in docs/architecture/patterns.md could not be used",
+    )
+    if PATTERNS_DOC not in changed:
+        errors.append(
+            f"Architecture: add the new pattern's row to {PATTERNS_DOC} "
+            "in this pull request."
         )
 
 
@@ -395,6 +560,22 @@ def _changed_files(base: str) -> list[str]:
     ]
 
 
+def _new_files(base: str) -> list[str]:
+    return [
+        line
+        for line in _git(
+            "diff", "--name-only", "--diff-filter=A", f"{base}...HEAD"
+        ).splitlines()
+        if line
+    ]
+
+
+def _added(base: str) -> dict[str, str]:
+    return added_lines(
+        _git("diff", "-U0", "--no-color", f"{base}...HEAD", "--", *ARCHITECTURE_CODE)
+    )
+
+
 def _library_versions(base: str) -> list[str]:
     versions = []
     head = ROOT / RUST_LIBRARY
@@ -445,6 +626,8 @@ def main(argv: list[str] | None = None) -> int:
         _changed_files(args.base),
         _library_versions(args.base),
         _current_docs(),
+        new_files=_new_files(args.base),
+        added=_added(args.base),
     )
 
     for notice in notices:
