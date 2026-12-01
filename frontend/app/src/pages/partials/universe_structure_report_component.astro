@@ -71,7 +71,13 @@ const go = text('go') || 'find'
 const find_candidates = async () => {
     if (state.type_id === null) throw new Error(t('universe.report.no_type'))
     if (!state.system_name) throw new Error(t('universe.report.unknown_system'))
-    const match = await match_universe_structures(auth_token, state.system_name, state.type_id, state.name)
+    const match = await match_universe_structures(
+        auth_token,
+        state.system_name,
+        state.type_id,
+        state.name,
+        state.can_clear_drill ? state.moon_id : null,
+    )
     if (!match?.system_found) throw new Error(t('universe.report.unknown_system'))
     return match.candidates
 }

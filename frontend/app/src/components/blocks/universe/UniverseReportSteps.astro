@@ -203,15 +203,17 @@ import Flexblock from '@components/compositions/Flexblock.astro'
                         </div>
                     </OptionCard>
                 ))}
-                <OptionCard name="structure_id" value="" checked={candidates.length === 0}>
-                    <span class="[ structure-add__glyph ]" aria-hidden="true"></span>
-                    <div>
-                        <b>{t('universe.report.none')}</b>
-                        <small>{t('universe.report.none_hint')}</small>
-                    </div>
-                </OptionCard>
+                {!state.can_clear_drill && (
+                    <OptionCard name="structure_id" value="" checked={candidates.length === 0}>
+                        <span class="[ structure-add__glyph ]" aria-hidden="true"></span>
+                        <div>
+                            <b>{t('universe.report.none')}</b>
+                            <small>{t('universe.report.none_hint')}</small>
+                        </div>
+                    </OptionCard>
+                )}
                 {state.can_clear_drill && (
-                    <OptionCard name="structure_id" value="clear" checked={false}>
+                    <OptionCard name="structure_id" value="clear" checked={candidates.length === 0}>
                         <span class="[ structure-add__glyph ]" aria-hidden="true"></span>
                         <div>
                             <b>{t('universe.report.structure_gone')}</b>

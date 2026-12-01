@@ -19,11 +19,11 @@ export async function get_universe_structures(access_token:string) {
     })
 }
 
-export async function match_universe_structures(access_token:string, system_name:string, type_id:number, name:string) {
+export async function match_universe_structures(access_token:string, system_name:string, type_id:number, name:string, moon_id?: number | null) {
     return await api_request<UniverseStructureMatch>(`${API_ENDPOINT}/structures/match`, {
         method: 'POST',
         token: access_token,
-        body: { system_name, type_id, name },
+        body: { system_name, type_id, name, ...(moon_id != null ? { moon_id } : {}) },
     })
 }
 

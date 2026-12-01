@@ -34484,6 +34484,8 @@ export interface components {
         };
         /** StructureMatchRequest */
         StructureMatchRequest: {
+            /** Moon Id */
+            moon_id?: number | null;
             /**
              * Name
              * @default

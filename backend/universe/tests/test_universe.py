@@ -1563,6 +1563,63 @@ class MetenoxDrillTests(UniverseFixture):
         ).json()
         self.assertNotIn(moon.id, [row["id"] for row in body["moons"]])
 
+    def test_match_for_a_moon_returns_only_that_moons_drill(
+        self, _, unused_catalog
+    ):
+        # Default drill names are "{system} - Metenox Moon Drill", so a
+        # system-wide match can look like the locked moon's drill.
+        target = EveMoon.objects.create(system="Amamake", planet="IV", moon=2)
+        other = EveMoon.objects.create(system="Amamake", planet="I", moon=1)
+        ours = _drill(target, name="Amamake IV-2 Metenox Moon Drill")
+        _drill(other, name="Amamake - Metenox Moon Drill")
+        system_wide = self.send(
+            self.pilots["member"],
+            "post",
+            "/api/universe/structures/match",
+            {
+                "system_name": "Amamake",
+                "type_id": METENOX_MOON_DRILL,
+                "name": "",
+            },
+        ).json()["candidates"]
+        names = {row["name"] for row in system_wide}
+        self.assertIn(ours.name, names)
+        self.assertIn("Amamake - Metenox Moon Drill", names)
+        only_ours = self.send(
+            self.pilots["member"],
+            "post",
+            "/api/universe/structures/match",
+            {
+                "system_name": "Amamake",
+                "type_id": METENOX_MOON_DRILL,
+                "name": "",
+                "moon_id": target.id,
+            },
+        ).json()["candidates"]
+        self.assertEqual([row["id"] for row in only_ours], [ours.id])
+        self.assertEqual(only_ours[0]["name"], ours.name)
+
+    def test_match_for_a_moon_without_a_drill_is_empty(
+        self, _, unused_catalog
+    ):
+        empty = EveMoon.objects.create(system="Amamake", planet="V", moon=1)
+        _drill(
+            EveMoon.objects.create(system="Amamake", planet="I", moon=4),
+            name="Amamake - Metenox Moon Drill",
+        )
+        only_empty = self.send(
+            self.pilots["member"],
+            "post",
+            "/api/universe/structures/match",
+            {
+                "system_name": "Amamake",
+                "type_id": METENOX_MOON_DRILL,
+                "name": "",
+                "moon_id": empty.id,
+            },
+        ).json()["candidates"]
+        self.assertEqual(only_empty, [])
+
     def test_pilot_does_not_see_drill_owners(self, _, unused_catalog):
         _drill(self.moon)
         moon = self.get(self.pilots["member"], "/api/universe/moons").json()[

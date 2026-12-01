@@ -116,6 +116,8 @@ class StructureMatchRequest(Schema):
     system_name: str
     type_id: int
     name: str = ""
+    # When set, only the Metenox already linked to this moon is offered.
+    moon_id: Optional[int] = None
 
 
 class StructureMatchResponse(Schema):
@@ -471,6 +473,8 @@ def match_structures(request, payload: StructureMatchRequest):
     if system_id is None:
         return StructureMatchResponse(system_found=False, candidates=[])
     rows = _visible(request.user).filter(system_id=system_id)
+    if payload.moon_id is not None:
+        rows = rows.filter(moon_id=payload.moon_id)
     picked = candidates(
         rows, payload.type_id, payload.name, payload.system_name
     )

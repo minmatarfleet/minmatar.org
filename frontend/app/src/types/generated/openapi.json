@@ -53877,6 +53877,17 @@
       },
       "StructureMatchRequest": {
         "properties": {
+          "moon_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Moon Id"
+          },
           "name": {
             "default": "",
             "title": "Name",
