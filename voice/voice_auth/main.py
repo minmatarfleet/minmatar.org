@@ -301,6 +301,10 @@ def _listen_for_changes(redis, wake: threading.Event, stop=None, sleep=time.slee
         pubsub = redis.pubsub(ignore_subscribe_messages=True)
         try:
             pubsub.subscribe(CHANGED_CHANNEL)
+            if failures:
+                # Anything Django published while Redis was out of reach
+                # never arrived; reconcile now rather than on the next tick.
+                wake.set()
             while stop is None or not stop.is_set():
                 message = pubsub.get_message(timeout=LISTEN_POLL_SECONDS)
                 if failures:

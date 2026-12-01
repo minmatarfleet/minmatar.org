@@ -644,6 +644,18 @@ class ChangeListenerTest(unittest.TestCase):
         self.assertTrue(wake.is_set())
         self.assertEqual(redis.made[0].channels, [CHANGED_CHANNEL])
 
+    def test_resubscribing_after_an_outage_wakes_the_loop(self):
+        # Changes published while Redis was down were missed; the reconciler
+        # catches up as soon as the listener is subscribed again.
+        def script(pool, i, stop):
+            if i == 0:
+                return FakePubSub(pool, fail_subscribe=ConnectionError("redis down"))
+            return FakePubSub(pool, on_idle=stop.set)
+
+        with self.assertLogs("voice_auth", "WARNING"):
+            _, wake, _ = self.listen(script)
+        self.assertTrue(wake.is_set())
+
     def test_idle_time_keeps_one_subscription(self):
         # An idle poll returns None; it must not raise and resubscribe.
         def script(pool, i, stop):
