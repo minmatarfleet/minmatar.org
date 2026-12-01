@@ -62,7 +62,7 @@ import CampaignAllianceLogos from '@components/blocks/CampaignAllianceLogos.astr
     }
 
     <footer class="[ campaign-battle-card__links ]">
-        {battle.brtools_url && <a href={battle.brtools_url} target="_blank" rel="noopener noreferrer">br.evetools</a>}
+        {battle.brtools_url && <a href={battle.brtools_url} target="_blank" rel="noopener noreferrer">{t('fleets.fights.brtools')}</a>}
         {battle.report_url && <a href={battle.report_url} target="_blank" rel="noopener noreferrer">{t('campaigns.battles.report')}</a>}
     </footer>
 </article>
