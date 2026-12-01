@@ -180,15 +180,19 @@ class Runner:
         self.logs[kind] = output
         (self.log_dir / f"{self.label}-{kind}.log").write_text(output, encoding="utf-8")
 
+    def _template(self) -> Path:
+        """The migrated test database this checkout's runs copy."""
+        if self.label == "head":
+            return self.root / "backend" / ci_local.TEMPLATE_DB
+        return self.log_dir / f"{self.label}-template.sqlite3"
+
     def django(self, refs: list[test_plan.TestRef]) -> dict[str, str]:
         backend = self.root / "backend"
         bin_dir = ci_local.pipenv_bin("backend")
         if bin_dir is None:
             raise RuntimeError("no backend virtualenv: run `pipenv sync --dev` in backend/")
         py = str(bin_dir / "python")
-        template = self.log_dir / f"{self.label}-template.sqlite3"
-        if self.label == "head":
-            template = backend / ci_local.TEMPLATE_DB
+        template = self._template()
         db = self.log_dir / f"{self.label}-test_db.sqlite3"
         output = []
         for step in (["check"], ["migrate"], ["record"]):
@@ -288,7 +292,12 @@ class Runner:
         cmd += ["--backend-port", ports[0], "--frontend-port", ports[1]]
         for ref in refs:
             cmd += ["--grep", ref.cited]
-        done = _run(cmd, app, {"PATH": ci_local.node_path()})
+        env = {"PATH": ci_local.node_path(), "E2E_TEMPLATE_DB": str(self._template())}
+        # A worktree has no pipenv virtualenv of its own: use this one's.
+        bin_dir = ci_local.pipenv_bin("backend")
+        if bin_dir is not None:
+            env["E2E_PYTHON"] = str(bin_dir / "python")
+        done = _run(cmd, app, env)
         self._log("e2e", done.stdout)
         try:
             results = {r["name"]: r["status"] for r in json.loads(report.read_text())["results"]}
