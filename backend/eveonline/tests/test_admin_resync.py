@@ -21,11 +21,13 @@ def _admin_request():
     return request
 
 
-def _run(request, queryset):
+def _run(request, queryset, downtime=0):
     model_admin = admin.site.get_model_admin(EveCharacter)
     with patch(
         "eveonline.tasks.characters.update_character.apply_async"
-    ) as apply_async:
+    ) as apply_async, patch(
+        "eveonline.admin.get_esi_downtime_countdown", return_value=downtime
+    ):
         resync_characters_action(model_admin, request, queryset)
     return apply_async
 
@@ -77,7 +79,37 @@ class ResyncCharactersActionTest(TestCase):
         self.assertEqual(apply_async.call_count, 3)
         self.assertEqual(
             _message(request),
-            "Queued an ESI re-sync for 3 character(s) (the first 3).",
+            "Queued an ESI re-sync for 3 character(s) (of the first 3 selected).",
+        )
+
+    def test_skips_esi_deleted_characters_and_says_so(self):
+        EveCharacter.objects.create(character_id=801, character_name="Live")
+        EveCharacter.objects.create(
+            character_id=802, character_name="Gone", esi_deleted=True
+        )
+        request = _admin_request()
+        apply_async = _run(
+            request, EveCharacter.objects.order_by("character_id")
+        )
+        self.assertEqual(
+            [call.kwargs["args"] for call in apply_async.call_args_list],
+            [[801]],
+        )
+        self.assertEqual(
+            _message(request),
+            "Queued an ESI re-sync for 1 character(s). "
+            "Skipped 1 deleted from ESI.",
+        )
+
+    def test_queues_nothing_during_esi_downtime(self):
+        EveCharacter.objects.create(character_id=901, character_name="P")
+        request = _admin_request()
+        apply_async = _run(request, EveCharacter.objects.all(), downtime=300)
+        apply_async.assert_not_called()
+        self.assertEqual(
+            _message(request),
+            "ESI is in its daily downtime: nothing was queued. "
+            "Try again in 6 minute(s).",
         )
 
     def test_hidden_from_view_only_staff(self):
