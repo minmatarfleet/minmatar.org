@@ -14,7 +14,7 @@ afterEach(() => {
 
 describe('mentor calendar .ics route', () => {
     it('passes the file through as text/calendar', async () => {
-        const fetch = vi.fn(async () => new Response('BEGIN:VCALENDAR\r\n', { status: 200 }))
+        const fetch = vi.fn(async (_url: string) => new Response('BEGIN:VCALENDAR\r\n', { status: 200 }))
         vi.stubGlobal('fetch', fetch)
         const response = await call('?request=7&key=abc')
         expect(response.status).toBe(200)
