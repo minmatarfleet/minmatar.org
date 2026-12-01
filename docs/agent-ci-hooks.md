@@ -56,6 +56,6 @@ Cursor documents hooks for cloud agents too, from the repo's `.cursor/hooks.json
 
 ## Not hooks
 
-The `backend-review`, `frontend-review` and `usability-review` skills need judgment, so they stay skills. The hook only checks that their results are in the description. The Rust component library justification has to come from a person (`.claude/rules/pull-requests.md`), so the hook blocks without it rather than letting an agent write it.
+The `backend-review`, `frontend-review`, `usability-review` and `architecture-review` skills need judgment, so they stay skills. The hook only checks that their results are in the description; for the architecture review, `scripts/check_pull_request.py` decides whether one is needed from the paths, new files and added lines of the diff. The Rust component library and new-pattern justifications have to come from a person (`.claude/rules/pull-requests.md`), so the hook blocks without them rather than letting an agent write them.
 
 `backend/app/tests/test_agent_hooks.py` tests the command parsing, the client replies and the check selection.
