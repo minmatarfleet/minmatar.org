@@ -20,7 +20,7 @@ export default {
             description: {
                 component: [
                     '"Your haul", the freight checkout\'s summary at `/market/freight/calculator/`, rendered on the server beside the steps (`/partials/freight_quote_component`). Standard service pays the cheaper of the lane\'s standard route and freeform (`kind` says which won); alliance logistics (`service: corporation`) is the trip at cost, issued from the CEO\'s corporation.',
-                    'The reward is broken into one line each: Fuel, Cyno cost, Highsec gates (only on a haul into a hub), Cargo size, Collateral and Express, with the working in a tooltip. A standard route prices per m³, so its Fuel and Cyno cost read Included. Below the reward, Saved vs PushX and Saved vs Black Frog show when the settings show savings and the other service is dearer.',
+                    'The reward is broken into one line each: Fuel, Cyno cost, Gate cost (only on a haul into a hub), Cargo size, Collateral and Express, with the working in a tooltip. A standard route prices per m³, so its Fuel and Cyno cost read Included. Below the reward, Saved vs PushX and Saved vs Black Frog show when the settings show savings and the other service is dearer.',
                     '"Get contract instructions" opens the contract fields in game order with Copy buttons. A quote error links to the field that caused it; with nothing picked yet the summary asks for both ends and the volume. On a phone the reward and the button dock at the bottom of the screen.',
                 ].join('\n\n'),
             },
@@ -44,7 +44,7 @@ export const Freeform = {
         await expect(canvas.getByText('66,400,000')).toBeVisible()
         await expect(canvas.getByRole('button', { name: 'Cyno cost' })).toHaveAttribute('data-tippy-content', expect.stringContaining('Cynos · 2 × 7,500,000'))
         // No highsec gates on this lane, so no line for them.
-        await expect(canvas.queryByRole('button', { name: 'Highsec gates' })).toBeNull()
+        await expect(canvas.queryByRole('button', { name: 'Gate cost' })).toBeNull()
         await expect(canvas.getByText('141,400,000')).toBeVisible()
         await expect(canvas.getByText('Saved vs PushX')).toBeVisible()
         await expect(canvas.getByText('258,600,000')).toBeVisible()
@@ -66,7 +66,7 @@ export const IntoAHub = {
     },
     play: async ({ canvasElement }: Ctx) => {
         const canvas = within(canvasElement)
-        await expect(canvas.getByRole('button', { name: 'Highsec gates' })).toHaveAttribute('data-tippy-content', expect.stringContaining('Highsec gates · 3'))
+        await expect(canvas.getByRole('button', { name: 'Gate cost' })).toHaveAttribute('data-tippy-content', expect.stringContaining('Highsec gates · 3'))
         await expect(canvas.getByText('30,000,000')).toBeVisible()
         await expect(canvas.getByText('15,000,000')).toBeVisible()
     },

@@ -2,7 +2,7 @@
 /**
  * The Freeform pricing section's checkout preview: a sample freeform haul
  * at the saved settings, in the lines a pilot sees in checkout (Fuel out
- * and home, Cynos and gates, Cargo size, Collateral) and the
+ * and home, Cyno cost, Gate cost on a haul into a hub, Cargo size, Collateral) and the
  * reward. The lane select reloads it from `url` (`?lane=`).
  */
 import type { FreightPricingPreview } from '@dtypes/api.minmatar.org'
@@ -51,16 +51,15 @@ const lines = preview
             ],
         },
         {
-            label: t('manage.freight.line_midpoints'),
-            value: preview.midpoints,
-            parts: [
-                ...(preview.cynos > 0 ? [{
-                    label: t('manage.freight.line_cynos').replace('~COUNT', String(preview.cynos)).replace('~FEE', format_isk_full(cyno_fee)),
-                    value: preview.cynos * cyno_fee,
-                }] : []),
-                ...(preview.highsec > 0 ? [{ label: t('manage.freight.line_highsec'), value: preview.highsec }] : []),
-            ],
+            label: t('freight.quote.cyno_cost'),
+            value: preview.midpoints - preview.highsec,
+            parts: preview.cynos > 0 ? [{
+                label: t('manage.freight.line_cynos').replace('~COUNT', String(preview.cynos)).replace('~FEE', format_isk_full(cyno_fee)),
+                value: preview.cynos * cyno_fee,
+            }] : [],
         },
+        // Checkout shows gates only on a haul into a hub, and so does this.
+        ...(preview.highsec > 0 ? [{ label: t('freight.quote.gate_cost'), value: preview.highsec, parts: [] }] : []),
         { label: t('manage.freight.line_cargo'), value: preview.cargo, parts: [] },
         { label: t('manage.freight.line_collateral'), value: preview.collateral_fee, parts: [] },
     ]

@@ -663,7 +663,7 @@ import FreightSavingsPreview from '@components/blocks/freight/FreightSavingsPrev
                                         <span class="[ market-unit ]" aria-hidden="true">{t('manage.freight.unit_m3')}</span>
                                     </div>
                                 </ManageField>
-                                <ManageField label={t('manage.freight.blackfrog_express')} for="freight-blackfrog-express" hint={t('manage.freight.express_compare_hint')}>
+                                <ManageField label={t('manage.freight.blackfrog_express')} for="freight-blackfrog-express">
                                     <div class="[ market-unit-field ]">
                                         <Input id="freight-blackfrog-express" name="blackfrog_express_millions" size="sm" inputmode="decimal" value={millions(pricing!.blackfrog_express_millions ?? 0)} />
                                         <span class="[ market-unit ]" aria-hidden="true">{t('manage.freight.unit_isk')}</span>
