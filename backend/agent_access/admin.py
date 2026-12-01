@@ -22,6 +22,7 @@ class AgentKeyAdmin(admin.ModelAdmin):
         "name",
         "key_prefix",
         "can_write",
+        "can_send_dms",
         "can_use_esi",
         "esi_all_characters",
         "active",

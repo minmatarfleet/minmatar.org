@@ -1,6 +1,12 @@
 """Discord notification DM helpers (button payloads, custom ids)."""
 
 NOTIF_ACK_CUSTOM_ID_PREFIX = "notif_ack:"
+# "Was this helpful?" on types with ask_helpful; the bot opens the form.
+NOTIF_HELPFUL_CUSTOM_ID_PREFIX = "notif_helpful:"
+BUTTON = 2
+ACTION_ROW = 1
+MAX_ROWS = 5
+MAX_BUTTONS_PER_ROW = 5
 
 
 def ack_custom_id(delivery_id: int) -> str:
@@ -39,3 +45,37 @@ def link_button_components(label: str, url: str) -> list[dict]:
             ],
         }
     ]
+
+
+def helpful_custom_id(delivery_id: int) -> str:
+    return f"{NOTIF_HELPFUL_CUSTOM_ID_PREFIX}{int(delivery_id)}"
+
+
+def helpful_button(delivery_id: int) -> dict:
+    return {
+        "type": BUTTON,
+        "style": 1,  # Primary
+        "label": "Was this helpful?",
+        "custom_id": helpful_custom_id(delivery_id),
+    }
+
+
+def with_helpful_button(components: list[dict], delivery_id: int) -> list:
+    """The components with "Was this helpful?" added: in the last row of
+    buttons with room, else a new row. A row holding a select takes no
+    button. Unchanged when there's no room at all."""
+    rows = [
+        dict(row, components=list(row.get("components") or []))
+        for row in components
+    ]
+    button = helpful_button(delivery_id)
+    for row in reversed(rows):
+        items = row["components"]
+        if items and all(item.get("type") == BUTTON for item in items):
+            if len(items) < MAX_BUTTONS_PER_ROW:
+                items.append(button)
+                return rows
+            break
+    if len(rows) < MAX_ROWS:
+        rows.append({"type": ACTION_ROW, "components": [button]})
+    return rows

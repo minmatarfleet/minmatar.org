@@ -217,4 +217,6 @@ def _render_payload(ntype: NotificationType, context: dict) -> dict:
     # Always stamp feature branding so Discord embeds show the product area.
     rendered.setdefault("feature", ntype.feature)
     rendered.setdefault("feature_label", feature_label(ntype.feature))
+    if ntype.ask_helpful:
+        rendered["ask_helpful"] = True
     return rendered

@@ -93,6 +93,7 @@ Task Progress:
 - [ ] Register each thread you will draft for (track_outreach.py register)
 - [ ] Read voice.md, then draft outreach with tracked hrefs
 - [ ] Present the four-part output (overview, already replied, need to reply, copy-pastable replies)
+- [ ] Offer to DM each routed corp's CEO the lead; send only after the person says yes
 ```
 
 ### What improves over time
@@ -699,6 +700,46 @@ They get a seat in section 3 and a copy block in section 4 (`FW redirect` or
 `Minmatar Extraction Company`).
 
 After section 4, a short roster of live ad URLs is optional.
+
+### Send the leads to the CEOs
+
+After the four sections, offer to send each lead to the CEO of the corp it was
+routed to, through the `discord` MCP. **Never send without asking.** The
+person running the scout says yes to the whole list or names the ones to
+send. Each `send_direct_message` call also asks for approval in the session.
+
+1. For each lead with a corp seat (not `FW redirect`, not a true no-reply),
+   call `find_corporation_ceo` with the ticker. MFA leads go to the corp the
+   reply names (Minmatar Extraction Company), not the alliance.
+2. Show one line per lead: thread, seat, CEO, and `linked` or `not linked`.
+   A CEO who hasn't linked Discord on the site is listed as **unsent**: say
+   so, don't look for anyone else in the corp to send it to.
+3. On yes, call `send_direct_message` per linked CEO with:
+   - `user_id`: the CEO's `discord_user_id`
+   - `kind`: `recruitment_lead` (adds the Was this helpful? button)
+   - `dedupe_key`: the thread URL, so a lead is never sent to the same CEO
+     twice. `already_sent` means an earlier run sent it: report it, don't retry.
+   - `title`: `New recruit lead for <corp name>`
+   - `content`, in this shape (the suggested reply is section 4's copy block,
+     unchanged):
+
+     ````
+     <pilot> is looking for a corp on <r/evejobs | r/eve | the forums>. <one sentence: what they want, from their post>
+     Thread: <thread URL>
+     Why your corp: <the seat reason from section 3, a few words>
+
+     Suggested reply, copy and paste:
+     ```
+     <the section 4 copy block>
+     ```
+     ````
+4. Report each result: sent (pending), already sent, unsent (not linked),
+   or refused (the tool's reason, e.g. the CEO turned these messages off).
+
+Every agent key may send DMs unless an admin turned it off for that key; if
+the tool says it may not send direct messages, report that and leave the leads in
+section 4 for the person to pass on by hand. Their Was this helpful? answers
+are in the admin under Notification feedback, type `recruitment.lead`.
 
 ## Configuration
 

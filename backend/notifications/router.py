@@ -10,6 +10,7 @@ from django.db import transaction
 from app.errors import ErrorResponse
 from authentication import AuthBearer
 from notifications.ack import AckError, ack_delivery_for_requester
+from notifications.feedback import MAX_COMMENT, save_feedback
 from notifications.models import (
     NotificationChannel,
     NotificationPreference,
@@ -209,4 +210,52 @@ def ack_delivery(request, delivery_id: int, payload: AckDeliveryRequest):
         id=delivery.id,
         status=delivery.status,
         delete_message=True,
+    )
+
+
+class DeliveryFeedbackRequest(Schema):
+    discord_user_id: int
+    helpful: bool
+    comment: str = Field(default="", max_length=MAX_COMMENT)
+
+
+class DeliveryFeedbackResponse(Schema):
+    delivery_id: int
+    helpful: bool
+    comment: str
+
+
+@router.post(
+    "/deliveries/{delivery_id}/feedback",
+    response={
+        200: DeliveryFeedbackResponse,
+        400: ErrorResponse,
+        403: ErrorResponse,
+        404: ErrorResponse,
+    },
+    auth=AuthBearer(),
+    summary="Answer Was this helpful? on a Discord notification (bot / user)",
+)
+def delivery_feedback(
+    request, delivery_id: int, payload: DeliveryFeedbackRequest
+):
+    """
+    Called by the Discord bot when the recipient sends the Was this helpful?
+    form. Same ownership rules as Mark as read. Answering again replaces the
+    earlier answer.
+    """
+    try:
+        feedback = save_feedback(
+            delivery_id,
+            requester=request.user,
+            discord_user_id=payload.discord_user_id,
+            helpful=payload.helpful,
+            comment=payload.comment,
+        )
+    except AckError as exc:
+        return exc.status_code, ErrorResponse(detail=str(exc))
+    return 200, DeliveryFeedbackResponse(
+        delivery_id=feedback.delivery_id,
+        helpful=feedback.helpful,
+        comment=feedback.comment,
     )

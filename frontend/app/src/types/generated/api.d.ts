@@ -9057,6 +9057,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/notifications/deliveries/{delivery_id}/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer Was this helpful? on a Discord notification (bot / user)
+         * @description Called by the Discord bot when the recipient sends the Was this helpful?
+         *     form. Same ownership rules as Mark as read. Answering again replaces the
+         *     earlier answer.
+         */
+        post: operations["notifications_router_delivery_feedback"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/notifications/preferences": {
         parameters: {
             query?: never;
@@ -18774,6 +18796,27 @@ export interface components {
             deleted: boolean;
             /** Message */
             message: string;
+        };
+        /** DeliveryFeedbackRequest */
+        DeliveryFeedbackRequest: {
+            /**
+             * Comment
+             * @default
+             */
+            comment?: string;
+            /** Discord User Id */
+            discord_user_id: number;
+            /** Helpful */
+            helpful: boolean;
+        };
+        /** DeliveryFeedbackResponse */
+        DeliveryFeedbackResponse: {
+            /** Comment */
+            comment: string;
+            /** Delivery Id */
+            delivery_id: number;
+            /** Helpful */
+            helpful: boolean;
         };
         /** DepartureAnswerRequest */
         DepartureAnswerRequest: {
@@ -59506,6 +59549,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AckDeliveryResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    notifications_router_delivery_feedback: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                delivery_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeliveryFeedbackRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliveryFeedbackResponse"];
                 };
             };
             /** @description Bad Request */

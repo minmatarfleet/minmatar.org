@@ -14514,6 +14514,53 @@
         "title": "DeleteStatus",
         "type": "object"
       },
+      "DeliveryFeedbackRequest": {
+        "properties": {
+          "comment": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Comment",
+            "type": "string"
+          },
+          "discord_user_id": {
+            "title": "Discord User Id",
+            "type": "integer"
+          },
+          "helpful": {
+            "title": "Helpful",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "discord_user_id",
+          "helpful"
+        ],
+        "title": "DeliveryFeedbackRequest",
+        "type": "object"
+      },
+      "DeliveryFeedbackResponse": {
+        "properties": {
+          "comment": {
+            "title": "Comment",
+            "type": "string"
+          },
+          "delivery_id": {
+            "title": "Delivery Id",
+            "type": "integer"
+          },
+          "helpful": {
+            "title": "Helpful",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "delivery_id",
+          "helpful",
+          "comment"
+        ],
+        "title": "DeliveryFeedbackResponse",
+        "type": "object"
+      },
       "DepartureAnswerRequest": {
         "properties": {
           "can_rejoin": {
@@ -94655,6 +94702,84 @@
           }
         ],
         "summary": "Mark a Discord notification delivery as read (bot / user)",
+        "tags": [
+          "Notifications"
+        ]
+      }
+    },
+    "/api/notifications/deliveries/{delivery_id}/feedback": {
+      "post": {
+        "description": "Called by the Discord bot when the recipient sends the Was this helpful?\nform. Same ownership rules as Mark as read. Answering again replaces the\nearlier answer.",
+        "operationId": "notifications_router_delivery_feedback",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "delivery_id",
+            "required": true,
+            "schema": {
+              "title": "Delivery Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeliveryFeedbackRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeliveryFeedbackResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Answer Was this helpful? on a Discord notification (bot / user)",
         "tags": [
           "Notifications"
         ]

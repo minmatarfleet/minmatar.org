@@ -45,6 +45,15 @@ class AgentKey(models.Model):
             "key under Agent ESI characters."
         ),
     )
+    can_send_dms = models.BooleanField(
+        default=True,
+        db_default=True,
+        help_text=(
+            "May send direct messages to members who linked Discord on the "
+            "site (send_direct_message). On for every key; needs write "
+            "access too."
+        ),
+    )
     esi_all_characters = models.BooleanField(
         default=False,
         help_text=(
@@ -95,6 +104,11 @@ class AgentDiscordSettings(models.Model):
     )
     writes_per_day = models.PositiveIntegerField(
         default=100, help_text="Per key."
+    )
+    dms_per_day = models.PositiveIntegerField(
+        default=20,
+        db_default=20,
+        help_text="Direct messages per key per day, within writes_per_day.",
     )
 
     class Meta:

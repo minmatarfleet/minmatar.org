@@ -15,6 +15,8 @@ ESI access for chosen characters: `docs/auth/agent-esi-access.md`. They also rea
 | `list_servers`, `list_channels`, `get_channel_info`, `list_active_threads`, `list_archived_threads`, `read_messages`, `get_message`, `get_attachment`, `search_members`, `get_member`, `list_roles` | Reads, on every server the bot is in, except blocked servers and channels |
 | `send_message`, `add_reaction` | Writes: only in a channel with a post target or a #help ticket thread, with a key that may write, within the rate limits |
 | `close_help_ticket` | A write, under the same rules, for #help ticket threads only: posts a closing notice with the reason, archives and locks the thread, and marks its `HelpTicket` closed (like the ticket's Close button) |
+| `find_corporation_ceo` | A read: the CEO of a FL33T or BUILD corporation (name, ticker or id), and whether they linked Discord on the site. Reads the site's corporations, never ESI. An ambiguous name or ticker is refused with the candidates |
+| `send_direct_message` | A write: a DM to a member who linked Discord on the site, with any key that may write (see below) |
 
 #help ticket threads are postable without a post target: the threads under `DISCORD_HELP_CHANNEL_ID` (backend
 env, the same variable the bot uses to open tickets; default the Minmatar Fleet #help channel). #help itself,
@@ -24,7 +26,24 @@ the key's creator as *closed by*.
 
 There are no tools for bans, kicks, roles, channel permissions, webhooks, invites, edits or deletes, so the bot's
 other rights (Administrator on some servers) are out of the agent's reach. `send_message` never pings
-`@everyone`, `@here` or roles; it pings only the users passed in `mention_user_ids`. DMs are not available.
+`@everyone`, `@here` or roles; it pings only the users passed in `mention_user_ids`.
+
+### Direct messages
+
+`send_direct_message` (`backend/agent_access/dm_tools.py`) works with every key that may write (**can send DMs** is on for every key, existing ones included),
+`writes_enabled`, the per-key write limits, and `dms_per_day` (20 by default). It reaches only people who linked
+Discord on my.minmatar.org; there's no way to DM anyone else.
+
+- The DM goes out through the notification framework (`notify_user`), as the type `agent.direct_message`, or
+  `recruitment.lead` for `kind: recruitment_lead`. So the bot's DM pacing, retries and the delivery row apply, and
+  a pilot who turns the type off in their notification settings gets nothing (the tool says so). The worker sends
+  it within seconds of the call; if the pilot's DMs are closed, the delivery is marked skipped.
+- Every DM ends with a line naming who the assistant sent it for: the key's creator, else the key's name.
+- `dedupe_key` (a thread URL, say) makes it once only: a repeat returns `already_sent` with the first delivery. `dms_per_day` counts
+  messages actually sent, so a repeat doesn't use it up.
+- `recruitment.lead` DMs carry the **Was this helpful?** button (`docs/notifications/README.md`).
+- `send_direct_message` is not in `.claude/settings.json`'s allow list, so each DM needs a person's approval in the
+  session.
 
 Every tool call, allowed or refused, is a row in **Agent Discord calls** (admin): key, tool, server, channel,
 arguments, result, IP address and user agent.
@@ -39,7 +58,9 @@ arguments, result, IP address and user agent.
 - **Agent Discord read blocks**: servers or channels the agent may not read or post in. A category or channel
   also blocks the threads under it.
 - **Agent Discord settings**: `enabled` (off: every request is refused, the kill switch), `writes_enabled`,
-  and the per-key limits `writes_per_minute` and `writes_per_day`.
+  and the per-key limits `writes_per_minute`, `writes_per_day` and `dms_per_day`.
+- **Agent keys → can send DMs**: on for every key. Untick it, or run `manage.py agent_key dms mfa_XXXXXXXX --off`,
+  to take DMs away from one key.
 
 On production:
 
@@ -64,7 +85,8 @@ says which was used.
 `Authorization: Bearer ${MINMATAR_AGENT_KEY}`. `.claude/settings.json` allows `send_message`, `add_reaction` and
 `close_help_ticket` without a permission prompt, so scheduled runs (such as the morning help-ticket triage) can post
 with nobody watching. The limits above are enforced by the backend, not by the prompt: posting only where
-`get_channel_info` says `can_post`, no `@everyone`/`@here`/role pings, no DMs, and every call in the audit log.
+`get_channel_info` says `can_post`, no `@everyone`/`@here`/role pings, DMs only for keys allowed them (and each
+DM asks a person first), and every call in the audit log.
 Revoke the key to stop an agent.
 
 - **Claude cloud sessions**: save the key as a **network secret** on the cloud environment, for host
