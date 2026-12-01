@@ -24,4 +24,30 @@ describe('moon_drill_state', () => {
             metenox_kills: [{ killed_at: '2026-03-01T12:00:00Z' }],
         })).toBe('destroyed')
     })
+
+    it('returns current when a kill is older than last_confirmed_at', () => {
+        expect(moon_drill_state({
+            has_drill: true,
+            drill: {
+                reported_at: '2026-02-01T12:00:00Z',
+                last_confirmed_at: '2026-03-15T12:00:00Z',
+            },
+            metenox_kills: [{ killed_at: '2026-03-01T12:00:00Z' }],
+        })).toBe('current')
+    })
+
+    it('returns destroyed when a kill is newer than last_confirmed_at', () => {
+        expect(moon_drill_state({
+            has_drill: true,
+            drill: {
+                reported_at: '2026-02-01T12:00:00Z',
+                last_confirmed_at: '2026-03-01T12:00:00Z',
+            },
+            metenox_kills: [{ killed_at: '2026-03-15T12:00:00Z' }],
+        })).toBe('destroyed')
+    })
+
+    it('uses has_current_drill from the API when present', () => {
+        expect(moon_drill_state({ has_drill: true, has_current_drill: false, drill: {} })).toBe('destroyed')
+    })
 })

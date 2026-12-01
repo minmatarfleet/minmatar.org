@@ -1,5 +1,6 @@
 from django.contrib.auth.models import User
 from django.db import models
+from django.db.models import Q
 
 from app.models import MinmatarSoftDeleteModel
 from eveonline.models import EveCorporation, EveCharacter
@@ -114,6 +115,19 @@ class EveStructure(MinmatarSoftDeleteModel):
     # Reported rows have no ESI id. They take ids from this far-negative
     # range, clear of the negative ids structure pings use for orbitals.
     REPORTED_ID_BASE = -1_000_000_000_000_000
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["moon"],
+                condition=Q(
+                    type_id=81826,
+                    moon__isnull=False,
+                    deleted__isnull=True,
+                ),
+                name="unique_active_metenox_per_moon",
+            ),
+        ]
 
     @property
     def esi_structure_id(self):

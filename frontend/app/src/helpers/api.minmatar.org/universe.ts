@@ -66,6 +66,13 @@ export async function get_universe_moon_choices(access_token:string, system_name
     })
 }
 
+export async function clear_universe_moon_drill(access_token: string, moon_id: number) {
+    return await api_request<{ status: string }>(`${API_ENDPOINT}/moons/${moon_id}/clear-drill`, {
+        method: 'POST',
+        token: access_token,
+    })
+}
+
 export async function get_universe_moons(access_token:string, query:{ page?: number, q?: string, rarity?: number, hide_unprofitable?: boolean } = {}) {
     const params = new URLSearchParams()
     if (query.page && query.page > 1) params.set('page', String(query.page))

@@ -2,16 +2,21 @@
 export type MoonDrillState = 'none' | 'current' | 'destroyed'
 
 export function moon_drill_state(moon: {
-    drill?: { reported_at?: string | null } | null
+    has_drill?: boolean
+    has_current_drill?: boolean
+    drill?: { reported_at?: string | null, last_confirmed_at?: string | null } | null
     metenox_kills?: { killed_at: string }[] | null
 }): MoonDrillState {
+    if (!moon.has_drill && !moon.drill) return 'none'
+    if (moon.has_current_drill === true) return 'current'
+    if (moon.has_current_drill === false) return 'destroyed'
     const drill = moon.drill
     if (!drill) return 'none'
-    const reported_at_raw = drill.reported_at
-    if (reported_at_raw == null) return 'current'
-    const reported_at = new Date(reported_at_raw).getTime()
+    const anchor_raw = drill.last_confirmed_at ?? drill.reported_at
+    if (anchor_raw == null) return 'current'
+    const anchor = new Date(anchor_raw).getTime()
     for (const kill of moon.metenox_kills ?? []) {
-        if (new Date(kill.killed_at).getTime() > reported_at) return 'destroyed'
+        if (new Date(kill.killed_at).getTime() > anchor) return 'destroyed'
     }
     return 'current'
 }

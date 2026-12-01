@@ -2,6 +2,8 @@
 
 import json
 from datetime import timedelta
+from decimal import Decimal
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from django.contrib.auth.models import AnonymousUser, Group, User
@@ -24,6 +26,8 @@ from moons.models import (
     EveMoonScan,
     MetenoxKill,
 )
+from moons.parser import _store_scan
+from moons.test_net_profit import PRICES
 from structures.models import EveStructure, EveStructureTimer
 from structures.reported import (
     METENOX_MOON_DRILL,
@@ -800,20 +804,22 @@ class MoonApiTests(UniverseFixture):
         self.assertEqual(body["total"], 2)
         self.assertEqual(body["rarity_counts"], [])
 
-    def test_member_sees_own_scan_not_other_moons(self, _):
+    @patch("universe.router.get_prices", return_value=PRICES)
+    def test_member_sees_own_scan_not_other_moons(self, _prices, _):
         member = self.pilots["member"]
         other = self.pilots["sibling_member"]
         scan = EveMoonScan.objects.get(moon=self.moon)
         scan.reported_by = member
         scan.save(update_fields=["reported_by"])
         self.moon.monthly_net = 2_600_000_000
+        self.moon.monthly_revenue = 9_999_999_999
         self.moon.profit = {
             "output": [
                 {
                     "name": "Xenotime",
                     "units": 1,
                     "price": 1.0,
-                    "isk": 1,
+                    "isk": 9_999_999_999,
                 }
             ],
             "fuel": [],
@@ -839,13 +845,15 @@ class MoonApiTests(UniverseFixture):
         by_moon = {row["moon"]: row for row in body["moons"]}
         own = by_moon[1]
         self.assertEqual(own["rarity"], 64)
-        self.assertEqual(own["monthly_revenue"], 3_000_000_000)
-        self.assertEqual(own["monthly_net"], 2_600_000_000)
+        self.assertNotEqual(own["monthly_revenue"], 9_999_999_999)
+        self.assertNotEqual(own["monthly_net"], 2_600_000_000)
         self.assertIsNotNone(own["profit"])
         self.assertEqual(len(own["ores"]), 1)
         self.assertEqual(own["ores"][0]["ore"], "Xenotime")
+        self.assertLess(own["profit"]["output"][0]["isk"], 9_999_999_999)
         self.assertEqual(len(own["scans"]), 1)
-        self.assertIsNone(own["drill"])
+        self.assertFalse(own["has_drill"])
+        self.assertFalse(own["has_current_drill"])
         self.assertIsNone(own["metenox_kills"])
         other_row = by_moon[9]
         self.assertIsNone(other_row["ores"])
@@ -864,6 +872,38 @@ class MoonApiTests(UniverseFixture):
         self.assertEqual(row["id"], moon.id)
         self.assertIsNone(row["ores"])
         self.assertIsNone(row["rarity"])
+
+    @patch("universe.router.get_prices", return_value=PRICES)
+    def test_member_junk_scan_does_not_leak_stored_manager_isk(self, _prices, _):
+        member = self.pilots["member"]
+        director = self.pilots["director"]
+        self.moon.monthly_revenue = 50_000_000_000
+        self.moon.monthly_net = 49_000_000_000
+        self.moon.profit = {
+            "output": [{"name": "Xenotime", "units": 1, "price": 1.0, "isk": 50_000_000_000}],
+            "fuel": [],
+            "priced_at": None,
+        }
+        self.moon.save()
+        EveMoonDistribution.objects.filter(moon=self.moon).delete()
+        EveMoonDistribution.objects.create(
+            moon=self.moon, ore="Xenotime", yield_percent=0.31
+        )
+        self.assertIsNotNone(
+            self.get(director, "/api/universe/moons").json()["moons"][0]["monthly_revenue"]
+        )
+        _store_scan(
+            self.moon,
+            [SimpleNamespace(ore="Bitumens", quantity=Decimal("0.01"))],
+            member.id,
+        )
+        own = self.get(member, "/api/universe/moons").json()["moons"][0]
+        self.assertEqual(own["ores"][0]["ore"], "Bitumens")
+        self.assertNotEqual(own["monthly_revenue"], 50_000_000_000)
+        self.assertNotIn(
+            50_000_000_000,
+            [row["isk"] for row in (own["profit"] or {}).get("output", [])],
+        )
 
     def test_newer_scan_by_other_strips_own_contents(self, _):
         member = self.pilots["member"]
@@ -1016,6 +1056,7 @@ def _drill(moon, **overrides):
 _drill.next_id = EveStructure.REPORTED_ID_BASE - 20
 
 
+@patch("structures.reported._catalog_moon_exists", return_value=True)
 @patch(ALLOW, return_value=True)
 class MetenoxDrillTests(UniverseFixture):
     """A moon-row report stores the moon on the Metenox, and the moons
@@ -1220,7 +1261,7 @@ class MetenoxDrillTests(UniverseFixture):
         before = EveStructure.objects.count()
         response = self._report(self.pilots["member"], moon_id=other.id)
         self.assertEqual(response.status_code, 400)
-        self.assertIn("not in this system", response.json()["detail"])
+        self.assertIn("cannot link", response.json()["detail"])
         self.assertEqual(EveStructure.objects.count(), before)
 
     def test_picking_an_existing_drill_links_the_moon(self, _):
@@ -1242,12 +1283,10 @@ class MetenoxDrillTests(UniverseFixture):
         row.refresh_from_db()
         self.assertEqual(row.moon_id, self.moon.id)
 
-    def test_rereport_does_not_move_a_drill_when_planet_and_number_differ(
-        self, _
-    ):
-        EveMoon.objects.create(system="Amamake", planet="VIII", moon=2)
+    def test_reporting_another_moon_upserts_without_moving_picked_drill(self, _):
+        other = EveMoon.objects.create(system="Amamake", planet="VIII", moon=2)
         row = _drill(self.moon, name="Amamake - standing drill")
-        before = EveMoon.objects.count()
+        before = EveStructure.objects.filter(type_id=METENOX_MOON_DRILL).count()
         response = self._report(
             self.pilots["member"],
             structure_id=row.id,
@@ -1256,9 +1295,13 @@ class MetenoxDrillTests(UniverseFixture):
             moon_number=2,
         )
         self.assertEqual(response.status_code, 200, response.content)
-        self.assertEqual(EveMoon.objects.count(), before)
+        self.assertEqual(
+            EveStructure.objects.filter(type_id=METENOX_MOON_DRILL).count(),
+            before + 1,
+        )
         row.refresh_from_db()
         self.assertEqual(row.moon_id, self.moon.id)
+        self.assertEqual(EveStructure.objects.filter(moon=other).count(), 1)
 
     def test_moon_choices_list_one_system(self, _):
         EveMoon.objects.create(system="Amamake", planet="VIII", moon=9)
@@ -1301,65 +1344,160 @@ class MetenoxDrillTests(UniverseFixture):
         self.assertEqual(response.status_code, 403)
         self.assertEqual(EveStructure.objects.count(), before)
 
-    def test_contents_viewer_sees_the_latest_drill(self, _):
+    def test_contents_viewer_sees_the_updated_drill(self, _):
         empty = self.get(self.pilots["director"], "/api/universe/moons")
         self.assertIsNone(empty.json()["moons"][0]["drill"])
-        now = timezone.now()
         _drill(
             self.moon,
             owner_corporation_name="Old Corp",
             owner_alliance_name="Old Alliance",
-            reported_at=now - timedelta(days=4),
-            last_confirmed_at=now - timedelta(days=4),
         )
-        latest = _drill(
-            self.moon,
-            owner_corporation_name="New Corp",
-            owner_alliance_name="New Alliance",
-            reported_at=now - timedelta(days=1),
-            last_confirmed_at=now - timedelta(hours=1),
+        response = self._report(
+            self.pilots["member"],
+            corporation_name="New Corp",
+            alliance_name="New Alliance",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(
+            EveStructure.objects.filter(
+                moon=self.moon, type_id=METENOX_MOON_DRILL
+            ).count(),
+            1,
         )
         body = self.get(self.pilots["director"], "/api/universe/moons").json()[
             "moons"
         ][0]["drill"]
         self.assertEqual(body["corporation_name"], "New Corp")
         self.assertEqual(body["alliance_name"], "New Alliance")
-        # The wire format keeps milliseconds, not the full microsecond.
-        reported = parse_datetime(body["reported_at"])
-        self.assertAlmostEqual(
-            reported.timestamp(), latest.reported_at.timestamp(), delta=1
-        )
-        self.assertGreater(reported, now - timedelta(days=2))
+        self.assertIsNotNone(body["last_confirmed_at"])
 
-    def test_pilot_does_not_see_the_drill(self, _):
+    def test_rereport_on_moon_updates_one_row(self, _):
+        _drill(self.moon, owner_corporation_name="First")
+        self._report(self.pilots["member"], corporation_name="Second")
+        self.assertEqual(
+            EveStructure.objects.filter(
+                moon=self.moon, type_id=METENOX_MOON_DRILL
+            ).count(),
+            1,
+        )
+        row = EveStructure.objects.get(moon=self.moon)
+        self.assertEqual(row.owner_corporation_name, "Second")
+
+    def test_member_rereport_does_not_duplicate_drill(self, _):
+        _drill(self.moon, owner_corporation_name="Seen Corp")
+        self._report(self.pilots["member"], corporation_name="Updated Corp")
+        self.assertEqual(EveStructure.objects.filter(moon=self.moon).count(), 1)
+
+    def test_rereport_after_kill_sets_current_again(self, _):
+        now = timezone.now()
+        drill = _drill(
+            self.moon,
+            reported_at=now - timedelta(days=5),
+            last_confirmed_at=now - timedelta(days=5),
+        )
+        MetenoxKill.objects.create(
+            moon=self.moon,
+            killmail_id=101,
+            killed_at=now - timedelta(days=1),
+        )
+        listing = self.get(self.pilots["director"], "/api/universe/moons").json()[
+            "moons"
+        ][0]
+        self.assertFalse(listing["has_current_drill"])
+        self._report(self.pilots["member"])
+        listing = self.get(self.pilots["director"], "/api/universe/moons").json()[
+            "moons"
+        ][0]
+        self.assertTrue(listing["has_current_drill"])
+        drill.refresh_from_db()
+        self.assertEqual(drill.id, EveStructure.objects.get(moon=self.moon).id)
+
+    def test_clear_reported_drill(self, _):
+        _drill(self.moon)
+        response = self.send(
+            self.pilots["member"],
+            "post",
+            f"/api/universe/moons/{self.moon.id}/clear-drill",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        moon = self.get(self.pilots["director"], "/api/universe/moons").json()[
+            "moons"
+        ][0]
+        self.assertFalse(moon["has_drill"])
+
+    def test_unknown_catalog_moon_is_rejected(self, _catalog, _):
+        _catalog.return_value = False
+        before = EveMoon.objects.count()
+        response = self._report(
+            self.pilots["member"],
+            moon_id=None,
+            moon_planet="VII",
+            moon_number=99,
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(EveMoon.objects.count(), before)
+
+    def test_adding_a_moon_requires_moons_view(self, _catalog, allow, _):
+        allow.side_effect = lambda _user, feature: feature != "moons.view"
+        before = EveStructure.objects.count()
+        response = self._report(
+            self.pilots["member"],
+            moon_id=self.moon.id,
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(EveStructure.objects.count(), before)
+
+    def test_structure_view_without_moons_can_report_metenox(self, _catalog, allow, _):
+        allow.side_effect = lambda _user, feature: feature == "structures.view"
+        response = self._report(self.pilots["member"], moon_id=None)
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertIsNone(EveStructure.objects.get().moon_id)
+
+    def test_destroyed_drill_does_not_keep_unprofitable_moon_visible(self, _):
+        moon = EveMoon.objects.create(
+            system="Amamake",
+            planet="IX",
+            moon=8,
+            monthly_net=-5,
+        )
+        old = timezone.now() - timedelta(days=5)
+        _drill(
+            moon,
+            reported_at=old,
+            last_confirmed_at=old,
+        )
+        MetenoxKill.objects.create(
+            moon=moon,
+            killmail_id=202,
+            killed_at=timezone.now() - timedelta(days=1),
+        )
+        director = self.pilots["director"]
+        body = self.get(
+            director, "/api/universe/moons?hide_unprofitable=true"
+        ).json()
+        self.assertNotIn(moon.id, [row["id"] for row in body["moons"]])
+
+    def test_pilot_does_not_see_drill_owners(self, _):
         _drill(self.moon)
         moon = self.get(self.pilots["member"], "/api/universe/moons").json()[
             "moons"
         ][0]
-        self.assertIsNone(moon["drill"])
+        self.assertTrue(moon["has_drill"])
+        self.assertEqual(moon["drill"]["corporation_name"], "")
+        self.assertEqual(moon["drill"]["alliance_name"], "")
         self.assertIsNone(moon["ores"])
 
-    def test_a_removed_drill_is_hidden(self, _):
-        now = timezone.now()
-        kept = _drill(
-            self.moon,
-            owner_corporation_name="Kept Corp",
-            owner_alliance_name="",
-            reported_at=now - timedelta(days=3),
-            last_confirmed_at=now - timedelta(days=3),
-        )
-        gone = _drill(
+    def test_a_soft_deleted_drill_is_omitted(self, _):
+        drill = _drill(
             self.moon,
             owner_corporation_name="Gone Corp",
-            reported_at=now,
-            last_confirmed_at=now,
         )
-        gone.delete()
-        body = self.get(self.pilots["director"], "/api/universe/moons").json()[
+        drill.delete()
+        moon = self.get(self.pilots["director"], "/api/universe/moons").json()[
             "moons"
-        ][0]["drill"]
-        self.assertEqual(body["corporation_name"], kept.owner_corporation_name)
-        self.assertEqual(body["alliance_name"], "")
+        ][0]
+        self.assertFalse(moon["has_drill"])
+        self.assertIsNone(moon["drill"])
 
     def test_esi_sync_keeps_the_moon(self, _):
         self.reported.moon = self.moon
