@@ -87,7 +87,7 @@ export const BusySystem = {
         const more = screen.getByRole('button', { name: 'Choose from 4 more' })
         await userEvent.click(more)
         await waitFor(() => expect(within(list).getAllByRole('option')).toHaveLength(10))
-        await expect(more).not.toBeVisible()
+        await waitFor(() => expect(more).not.toBeVisible())
         await waitFor(() => expect(within(list).getByRole('option', { name: /Moon 5 - Caldari Navy Assembly Plant/ })).toHaveFocus())
     },
 }

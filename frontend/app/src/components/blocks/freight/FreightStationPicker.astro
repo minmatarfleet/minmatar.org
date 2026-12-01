@@ -68,7 +68,8 @@ const not_served = destinations !== null && (!destinations.served || open.length
                     all_listed: ${more.length === 0},
                     list_all() {
                         this.all_listed = true
-                        this.$nextTick(() => document.getElementById('${id}-list')?.querySelector('[data-extra]')?.focus())
+                        // The rest are shown by x-show: focus once they are painted.
+                        this.$nextTick(() => requestAnimationFrame(() => document.getElementById('${id}-list')?.querySelector('[data-extra]')?.focus()))
                     },
                     pick(location_id) {
                         if (location_id === this.selected) return
