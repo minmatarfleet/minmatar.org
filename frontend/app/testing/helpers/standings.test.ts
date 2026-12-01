@@ -11,7 +11,7 @@ describe('Minmatar standings', () => {
 
     it('reads like the EVE client, with a sign', () => {
         expect(format_standing(2.5)).toBe('+2.50')
-        expect(format_standing(-1.234)).toBe('−1.23')
+        expect(format_standing(-1.234)).toBe('-1.23')
         expect(format_standing(0)).toBe('0.00')
         expect(format_standing(null)).toBe('—')
     })

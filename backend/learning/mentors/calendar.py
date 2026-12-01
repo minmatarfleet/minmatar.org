@@ -19,13 +19,14 @@ from django.core import signing
 from django.utils import timezone
 from django.utils.crypto import constant_time_compare
 
-from app.links import site_url
+from app.links import mentor_calendar_ics_url, site_url
 from learning.models import MentorClass, MentorRequest
 
-ICS_PATH = "/api/mentors/calendar.ics"
 MENTEES_PATH = "/learning/mentors/mentees/"
 HOME_PATH = "/learning/mentors/"
 _SALT = "learning.mentors.calendar"
+# Discord refuses a whole message when a link button's URL is longer.
+DISCORD_URL_LIMIT = 512
 _PRODID = "-//Minmatar Fleet//Mentor classes//EN"
 _WHERE = {
     MentorClass.WHERE_VOICE: "Discord voice",
@@ -75,17 +76,12 @@ def _stamp(value: datetime) -> str:
     return _utc(value).strftime("%Y%m%dT%H%M%SZ")
 
 
-def calendar_links(
-    req: MentorRequest, mentor_name: str, pilot_name: str
-) -> dict | None:
-    """Google, Outlook and .ics links for a booked class, or None."""
-    if req.status != MentorRequest.STATUS_BOOKED or req.starts_at is None:
-        return None
-    starts_at, ends_at = _utc(req.starts_at), _utc(_ends_at(req))
-    summary = _summary(req)
-    details = _details(req, mentor_name, pilot_name)
-    location = _location(req)
-    google = "https://calendar.google.com/calendar/render?" + urlencode(
+def _short(text: str, limit: int) -> str:
+    return text if len(text) <= limit else text[: limit - 1].rstrip() + "…"
+
+
+def _google_url(summary, details, location, starts_at, ends_at) -> str:
+    return "https://calendar.google.com/calendar/render?" + urlencode(
         {
             "action": "TEMPLATE",
             "text": summary,
@@ -94,26 +90,48 @@ def calendar_links(
             "location": location,
         }
     )
-    outlook = (
-        "https://outlook.live.com/calendar/0/action/compose?"
-        + urlencode(
-            {
-                "subject": summary,
-                "startdt": starts_at.strftime("%Y-%m-%dT%H:%M:%SZ"),
-                "enddt": ends_at.strftime("%Y-%m-%dT%H:%M:%SZ"),
-                "body": details,
-                "location": location,
-                "path": "/calendar/action/compose",
-                "rru": "addevent",
-            }
-        )
+
+
+def _outlook_url(summary, details, location, starts_at, ends_at) -> str:
+    return "https://outlook.live.com/calendar/0/action/compose?" + urlencode(
+        {
+            "subject": summary,
+            "startdt": starts_at.strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "enddt": ends_at.strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "body": details,
+            "location": location,
+            "rru": "addevent",
+        }
     )
-    ics = (
-        site_url(ICS_PATH)
-        + "?"
-        + urlencode({"request": req.pk, "key": calendar_key(req.pk)})
+
+
+def calendar_links(
+    req: MentorRequest, mentor_name: str, pilot_name: str
+) -> dict | None:
+    """Google, Outlook and .ics links for a booked class, or None.
+
+    The add-event links carry a short description (the .ics has the full
+    one, bring included) and drop it when the link would still be over
+    Discord's link-button limit, so a long title or bring never costs the
+    booking DM.
+    """
+    if req.status != MentorRequest.STATUS_BOOKED or req.starts_at is None:
+        return None
+    starts_at, ends_at = _utc(req.starts_at), _utc(_ends_at(req))
+    summary = _short(_summary(req), 80)
+    details = (
+        f"{_short(mentor_name, 40)} teaches {_short(pilot_name, 40)}. "
+        f"{site_url(HOME_PATH)}"
     )
-    return {"google": google, "outlook": outlook, "ics": ics}
+    location = _location(req)
+    links = {}
+    for name, build in (("google", _google_url), ("outlook", _outlook_url)):
+        url = build(summary, details, location, starts_at, ends_at)
+        if len(url) > DISCORD_URL_LIMIT:
+            url = build(summary, "", location, starts_at, ends_at)
+        links[name] = url
+    links["ics"] = mentor_calendar_ics_url(req.pk, calendar_key(req.pk))
+    return links
 
 
 def _escape(text: str) -> str:

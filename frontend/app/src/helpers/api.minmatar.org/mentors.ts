@@ -82,6 +82,7 @@ export const make_mentor = (token: string, character_name: string) =>
  */
 export async function get_mentor_calendar_ics(request_id: number, key: string): Promise<string | null> {
     const url = `${API_ENDPOINT}/requests/${request_id}/calendar?${new URLSearchParams({ key })}`
-    const response = await api_response(url, { allow: [404] }).catch(() => null)
-    return response?.ok ? await response.text() : null
+    // A wrong key or a missing class is a 404; anything else throws.
+    const response = await api_response(url, { allow: [404], error: 'Error fetching mentor calendar' })
+    return response.ok ? await response.text() : null
 }

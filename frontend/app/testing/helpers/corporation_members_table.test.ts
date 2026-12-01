@@ -362,3 +362,15 @@ describe('Minmatar standing (#3191)', () => {
         expect(corporation_member_in_view(unread, 'standing')).toBe(false)
     })
 })
+
+describe('Minmatar standing with the main outside the corporation', () => {
+    it('keeps each character with its own standing', () => {
+        const [row] = group_corporation_members([
+            member({ character_id: 7, character_name: 'In Corp', user_name: 'q', primary_character_id: 99, primary_character_name: 'Main Elsewhere', minmatar_standing: -2 }),
+        ])
+        expect(row.primary?.character_name).toBe('Main Elsewhere')
+        const in_corp = corporation_member_characters(row).find((character) => character.character_id === 7)
+        expect(in_corp?.minmatar_standing).toBe(-2)
+    })
+})
+

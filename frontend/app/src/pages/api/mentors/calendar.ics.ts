@@ -7,7 +7,13 @@ import { get_mentor_calendar_ics } from '@helpers/api.minmatar.org/mentors'
 export const GET: APIRoute = async ({ url }) => {
     const request_id = Number.parseInt(url.searchParams.get('request') ?? '', 10)
     const key = url.searchParams.get('key') ?? ''
-    const ics = request_id && key ? await get_mentor_calendar_ics(request_id, key) : null
+    let ics: string | null = null
+    try {
+        ics = request_id && key ? await get_mentor_calendar_ics(request_id, key) : null
+    } catch (error) {
+        console.error(error)
+        return new Response('The calendar file could not be made. Try again in a minute.', { status: 502 })
+    }
     if (!ics)
         return new Response('Not found', { status: 404 })
 

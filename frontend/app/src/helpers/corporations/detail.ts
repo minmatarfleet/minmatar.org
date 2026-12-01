@@ -335,6 +335,7 @@ export function corporation_member_characters(row: CorporationMemberRow): Corpor
             exempt: row.exempt,
             esi_suspended: row.esi_suspended,
             needs_readd: row.needs_readd,
+            minmatar_standing: row.minmatar_standing ?? null,
         })
     }
     for (const alt of row.alts) {

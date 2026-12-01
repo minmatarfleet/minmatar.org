@@ -22,5 +22,6 @@ export function format_standing(value: number | null | undefined): string {
     const standing = rounded(value)
     if (standing === 0)
         return '0.00'
-    return `${standing > 0 ? '+' : '−'}${Math.abs(standing).toFixed(2)}`
+    // ASCII minus, so the CSV export reads as a number in spreadsheets.
+    return `${standing > 0 ? '+' : '-'}${Math.abs(standing).toFixed(2)}`
 }

@@ -2579,17 +2579,7 @@ export interface AllianceHealthLeave {
     pilots:         AllianceHealthLeavePilot[];
 }
 
-export interface AllianceHealthCorporationRow {
-    corporation_id:     number;
-    name:               string;
-    characters:         number;
-    humans:             number;
-    active_90d:         number;
-    active_90d_pct:     number;
-    growth_90d_pct:     number;
-    // Toward the Minmatar Republic; null until a director token was read.
-    minmatar_standing?: number | null;
-}
+export type AllianceHealthCorporationRow = ApiResponse<'CorporationHealthRow'>
 
 export interface AllianceHealthCorporations {
     computed_at:    string;

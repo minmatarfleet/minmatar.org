@@ -576,7 +576,9 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
                                                                     ? t('corporations.members.not_linked')
                                                                     : member.main_registered ? member.token_level || '—' : t('corporations.members.no_token')}
                                                             </span>
-                                                            <span class="cm-standing" {...standing_attributes(member.minmatar_standing)}>{standing_text(member.minmatar_standing)}</span>
+                                                            {!member.primary &&
+                                                                <span class="cm-standing" {...standing_attributes(member.minmatar_standing)}>{standing_text(member.minmatar_standing)}</span>
+                                                            }
                                                         </li>
                                                         {member.hidden_character_count > 0
                                                             ? <li class="cm-muted">{t('corporations.detail.characters_hidden')}</li>

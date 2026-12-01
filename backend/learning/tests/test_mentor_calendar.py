@@ -106,6 +106,13 @@ class MentorCalendarTestCase(TestCase):
         self.req.status = MentorRequest.STATUS_ASKED
         self.assertIsNone(calendar.calendar_links(self.req, "a", "b"))
 
+    def test_links_fit_a_discord_button_at_the_longest_fields(self, *_):
+        self.mc.title = "Ä;" * 60
+        self.req.bring = "ß," * 100
+        links = calendar.calendar_links(self.req, "N" * 37, "Ö" * 37)
+        for url in links.values():
+            self.assertLessEqual(len(url), calendar.DISCORD_URL_LIMIT)
+
     def test_me_rows_carry_links_for_the_pilot(self, *_):
         response = self.client.get(BASE, **auth_headers(self.pilot))
         self.assertEqual(200, response.status_code)
