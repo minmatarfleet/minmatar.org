@@ -11,6 +11,11 @@ x-celery-worker: &celery-worker
     # --concurrency 4 stays under about 2 GB; past this the kernel kills a
     # child and the parent replaces it.
     mem_limit: 3g
+    # The host's SDE snapshot (docs/frontend-sde.md), read-only, where
+    # campaigns/services/areas.py looks for it: campaign areas expand into
+    # systems from it for kill scope and feed monitoring.
+    volumes:
+        - "./frontend/app/src/data:/opt/frontend/app/src/data:ro"
 
 services:
     # Zero-downtime deploys (scripts/deploy.sh, docs/architecture/deploys.md):
@@ -59,6 +64,9 @@ services:
         command: ./app-start.sh
         env_file:
             - .env
+        # Same SDE mount as the celery workers (x-celery-worker).
+        volumes:
+            - "./frontend/app/src/data:/opt/frontend/app/src/data:ro"
         environment:
             # edge appends its own hop to X-Forwarded-For (app/client_ip.py).
             - EDGE_PROXY_HOPS=1
