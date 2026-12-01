@@ -24,6 +24,8 @@ def render_agent_message(ctx: dict) -> dict:
         "body": title or content[:200],
         "url": ctx.get("url") or "",
         "discord_message": message,
+        # Which agent key sent it: the key's daily DM limit counts these.
+        "agent_key_id": ctx.get("agent_key_id"),
     }
 
 

@@ -32,7 +32,6 @@ from notifications.service import notify_user
 from notifications.types.agent import DIRECT_MESSAGE_KEY, RECRUITMENT_LEAD_KEY
 
 from .discord_api import snowflake
-from .models import AgentDiscordCall
 from .tools import Context, Tool, ToolRefused, check_dm_write
 
 MAX_TITLE = 256
@@ -47,10 +46,11 @@ DM_TOOL = "send_direct_message"
 
 
 def check_dm_quota(ctx: Context) -> None:
-    sent = AgentDiscordCall.objects.filter(
-        key=ctx.key,
-        tool=DM_TOOL,
-        ok=True,
+    """DMs this key actually sent today: deliveries, so a repeat answered
+    already_sent doesn't use the quota up."""
+    sent = NotificationDelivery.objects.filter(
+        notification_type__in=list(KINDS.values()),
+        payload__agent_key_id=ctx.key.id,
         created_at__gte=timezone.now() - timedelta(days=1),
     ).count()
     if sent >= ctx.settings.dms_per_day:
@@ -105,7 +105,6 @@ def send_direct_message(ctx: Context, args: dict) -> dict:
     idempotency = store_key(kind, args.get("dedupe_key"))
 
     check_dm_write(ctx)
-    check_dm_quota(ctx)
     recipient = (
         DiscordUser.objects.select_related("user").filter(id=user_id).first()
     )
@@ -129,6 +128,7 @@ def send_direct_message(ctx: Context, args: dict) -> dict:
                 "delivery_id": earlier.id,
                 "delivery_status": earlier.status,
             }
+    check_dm_quota(ctx)
     turned_off = NotificationPreference.objects.filter(
         user=user,
         notification_type=type_key,
@@ -144,7 +144,12 @@ def send_direct_message(ctx: Context, args: dict) -> dict:
     deliveries = notify_user(
         user,
         type_key,
-        {"title": title, "content": content, "footer": footer(ctx)},
+        {
+            "title": title,
+            "content": content,
+            "footer": footer(ctx),
+            "agent_key_id": ctx.key.id,
+        },
         idempotency_key=idempotency,
     )
     if not deliveries:

@@ -39,7 +39,8 @@ Discord on my.minmatar.org; there's no way to DM anyone else.
   a pilot who turns the type off in their notification settings gets nothing (the tool says so). The worker sends
   it within seconds of the call; if the pilot's DMs are closed, the delivery is marked skipped.
 - Every DM ends with a line naming who the assistant sent it for: the key's creator, else the key's name.
-- `dedupe_key` (a thread URL, say) makes it once only: a repeat returns `already_sent` with the first delivery.
+- `dedupe_key` (a thread URL, say) makes it once only: a repeat returns `already_sent` with the first delivery. `dms_per_day` counts
+  messages actually sent, so a repeat doesn't use it up.
 - `recruitment.lead` DMs carry the **Was this helpful?** button (`docs/notifications/README.md`).
 - `send_direct_message` is not in `.claude/settings.json`'s allow list, so each DM needs a person's approval in the
   session.

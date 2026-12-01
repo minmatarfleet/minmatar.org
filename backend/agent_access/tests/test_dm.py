@@ -172,10 +172,36 @@ class SendDirectMessageTests(DmTestCase):
         AgentDiscordSettings.objects.update_or_create(
             pk=1, defaults={"dms_per_day": 1}
         )
-        self.ok("send_direct_message", **self.send())
+        thread = "https://www.reddit.com/r/evejobs/comments/1abc234/x/"
+        self.ok("send_direct_message", **self.send(dedupe_key=thread))
         self.assertIn(
             "Daily direct message limit",
             self.refused("send_direct_message", **self.send()),
+        )
+        again = self.ok("send_direct_message", **self.send(dedupe_key=thread))
+        self.assertEqual(
+            again["status"],
+            "already_sent",
+            "a repeat is answered at the limit",
+        )
+
+    def test_repeats_dont_use_the_quota(self):
+        AgentDiscordSettings.objects.update_or_create(
+            pk=1, defaults={"dms_per_day": 1}
+        )
+        thread = "https://www.reddit.com/r/evejobs/comments/1abc234/x/"
+        self.ok("send_direct_message", **self.send(dedupe_key=thread))
+        self.ok("send_direct_message", **self.send(dedupe_key=thread))
+        other = User.objects.create_user("other_ceo")
+        DiscordUser.objects.create(
+            id=400000000000000003, discord_tag="o#0001", user=other
+        )
+        self.assertIn(
+            "Daily direct message limit",
+            self.refused(
+                "send_direct_message",
+                **self.send(user_id="400000000000000003"),
+            ),
         )
 
     def test_bad_input(self):
