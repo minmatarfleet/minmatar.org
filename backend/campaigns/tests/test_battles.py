@@ -345,6 +345,27 @@ class BattleEndpointsTestCase(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json(), [])
 
+    def test_battle_links_brtools_for_its_busiest_system(self):
+        CampaignBattle.objects.create(
+            campaign=self.campaign,
+            source=BattleSource.FEED,
+            anchor_killmail_id=1,
+            started_at=datetime(2026, 11, 30, 18, 41, tzinfo=dt_timezone.utc),
+            ended_at=datetime(2026, 11, 30, 20, 5, tzinfo=dt_timezone.utc),
+            solar_system_id=XHQ,
+            system_ids=[XHQ, KAMELA],
+            killmail_count=3,
+        )
+        response = self.client.get(
+            "/api/campaigns/war/battles", **auth_headers(self.admin)
+        )
+        [battle] = response.json()
+        self.assertEqual(
+            battle["brtools_url"],
+            "https://br.evetools.org/related/30003730/202611301800",
+        )
+        self.assertNotIn("zkillboard_url", battle)
+
     def test_add_report_needs_coordinator(self):
         url = "/api/campaigns/war/battles/reports"
         body = {"url": "https://zkillboard.com/related/30003069/202611301800/"}

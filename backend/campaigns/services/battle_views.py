@@ -6,8 +6,7 @@ from campaigns.models import BattleSource, Campaign, CampaignBattle
 from campaigns.services import battles
 from eveonline.models import EveAlliance
 from eveuniverse.models import EveSolarSystem
-
-ZKILL_RELATED_URL = "https://zkillboard.com/related/{system_id}/{moment}/"
+from fleets.helpers.fights.rounds import brtools_related_url
 
 
 def may_add_report(user, campaign: Campaign) -> bool:
@@ -84,11 +83,10 @@ def battle_rows_for(rows, campaign: Campaign, user) -> list[dict]:
 
 def _row(battle: CampaignBattle, systems, alliances, can_remove) -> dict:
     names = [systems.get(sid, str(sid)) for sid in battle.system_ids or []]
-    zkill = ""
+    brtools = ""
     if battle.solar_system_id and battle.started_at:
-        zkill = ZKILL_RELATED_URL.format(
-            system_id=battle.solar_system_id,
-            moment=battle.started_at.strftime("%Y%m%d%H00"),
+        brtools = brtools_related_url(
+            battle.solar_system_id, battle.started_at
         )
     return {
         "id": battle.id,
@@ -104,6 +102,6 @@ def _row(battle: CampaignBattle, systems, alliances, can_remove) -> dict:
         "pilot_count": battle.pilot_count,
         "isk_destroyed": battle.isk_destroyed,
         "allies": _alliances(list(battle.ally_alliance_ids or []), alliances),
-        "zkillboard_url": zkill,
+        "brtools_url": brtools,
         "can_remove": can_remove and battle.source == BattleSource.REPORT,
     }

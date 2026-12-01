@@ -1213,7 +1213,8 @@ class CampaignBattleOut(Schema):
     isk_destroyed: int = 0
     # Friendly alliances on it: ours first, then most killmails.
     allies: list[CampaignSideAllianceOut] = []
-    zkillboard_url: str = ""
+    # br.evetools related page: the busiest system, at the first kill's hour.
+    brtools_url: str = ""
     can_remove: bool = False
 
 

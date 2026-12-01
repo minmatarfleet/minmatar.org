@@ -14352,6 +14352,11 @@ export interface components {
              */
             allies?: components["schemas"]["CampaignSideAllianceOut"][];
             /**
+             * Brtools Url
+             * @default
+             */
+            brtools_url?: string;
+            /**
              * Can Remove
              * @default false
              */
@@ -14404,11 +14409,6 @@ export interface components {
             source: "feed" | "report";
             /** Started At */
             started_at?: string | null;
-            /**
-             * Zkillboard Url
-             * @default
-             */
-            zkillboard_url?: string;
         };
         /** CampaignBattleReportRequest */
         CampaignBattleReportRequest: {
