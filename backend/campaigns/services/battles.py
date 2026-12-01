@@ -126,8 +126,9 @@ def record_feed_killmail(
     """Store or update one feed mail's side record for ``campaign``.
 
     With ``battle`` (a battle report), the mail joins that battle and counts
-    even outside the campaign's scope. Without it, a mail keeps the battle
-    it has.
+    even outside the campaign's scope; ``from_report`` marks a mail only the
+    report brought in, so removing the report takes back just those. Without
+    it, a mail keeps the battle it has.
     """
     sides = sides or Sides(campaign)
     raw = feed_killmail.raw_killmail or {}
@@ -144,7 +145,10 @@ def record_feed_killmail(
     )
     if battle is not None:
         fields["battle"] = battle
-        fields["from_report"] = True
+        if not CampaignSideKillmail.objects.filter(
+            campaign=campaign, killmail_id=feed_killmail.killmail_id
+        ).exists():
+            fields["from_report"] = True
     row, _ = CampaignSideKillmail.objects.update_or_create(
         campaign=campaign,
         killmail_id=feed_killmail.killmail_id,
@@ -166,12 +170,14 @@ def _constellations(system_ids: set[int]) -> dict[int, int]:
     }
 
 
-def _rebuild_since(campaign: Campaign, hours: int | None):
-    """Where a rebuild starts: ``hours`` back, pulled earlier to the start
-    of any feed battle still going then, so a battle is never cut in two."""
-    if hours is None:
+def _rebuild_since(campaign: Campaign, hours: int | None, since=None):
+    """Where a rebuild starts: ``since``, or ``hours`` back, pulled earlier
+    to the start of any feed battle still going then, so a battle is never
+    cut in two."""
+    if since is None and hours is None:
         return None
-    since = timezone.now() - timedelta(hours=hours)
+    if since is None:
+        since = timezone.now() - timedelta(hours=hours)
     earliest = (
         CampaignBattle.objects.filter(
             campaign=campaign,
@@ -186,12 +192,12 @@ def _rebuild_since(campaign: Campaign, hours: int | None):
 
 
 def rebuild_feed_battles(
-    campaign: Campaign, hours: int | None = REBUILD_HOURS
+    campaign: Campaign, hours: int | None = REBUILD_HOURS, *, since=None
 ) -> dict:
-    """Group the campaign's mails into feed battles, ``hours`` back (all of
-    them with ``None``). Safe to run again: battles are keyed by their first
-    killmail."""
-    since = _rebuild_since(campaign, hours)
+    """Group the campaign's mails into feed battles from ``since``, or
+    ``hours`` back (all of them when both are ``None``). Safe to run again:
+    battles are keyed by their first killmail."""
+    since = _rebuild_since(campaign, hours, since)
     mails = CampaignSideKillmail.objects.filter(campaign=campaign).filter(
         Q(battle__isnull=True) | Q(battle__source=BattleSource.FEED)
     )

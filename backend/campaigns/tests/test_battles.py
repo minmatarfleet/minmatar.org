@@ -284,6 +284,28 @@ class BattleReportTestCase(TestCase):
         battle_reports.remove_report(battle)
         self.assertFalse(CampaignSideKillmail.objects.exists())
 
+    def test_removing_a_report_keeps_kills_in_scope(self):
+        feed_killmail = _killmail(
+            8, victim_alliance=ENEMY, attacker_alliances=[ALLY]
+        )
+        attribute_feed_killmail(feed_killmail)
+        battle = CampaignBattle.objects.create(
+            campaign=self.campaign,
+            source=BattleSource.REPORT,
+            report_url="https://zkillboard.com/related/30003069/202611301800/",
+        )
+        with mock.patch.object(
+            battle_reports, "backfill_system_window", return_value=[8]
+        ):
+            battle_reports.import_report(battle, sleep_seconds=0)
+        row = CampaignSideKillmail.objects.get(killmail_id=8)
+        self.assertEqual(row.battle_id, battle.id)
+        self.assertFalse(row.from_report)
+
+        battle_reports.remove_report(battle)
+        row.refresh_from_db()
+        self.assertIsNone(row.battle_id)
+
 
 class BattleEndpointsTestCase(TestCase):
     def setUp(self):

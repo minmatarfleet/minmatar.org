@@ -40,20 +40,20 @@ import CampaignAllianceLogos from '@components/blocks/CampaignAllianceLogos.astr
             label={t('campaigns.war.isk_destroyed')}
             value={format_isk(war.isk_destroyed)}
             hint={t('campaigns.war.kills').replace('~COUNT', String(war.kills))}
-            tone="alliance-blue"
+            style="--stat-tone: var(--alliance-blue-400)"
         />
         <StatCard
             label={t('campaigns.war.isk_lost')}
             value={format_isk(war.isk_lost)}
             hint={t('campaigns.war.losses').replace('~COUNT', String(war.losses))}
-            tone="fleet-red"
+            style="--stat-tone: var(--fleet-red-text)"
         />
         <StatCard
             label={t('campaigns.war.efficiency')}
             value={efficiency === null ? '–' : `${efficiency}%`}
             variant="bar"
             bar_value={efficiency === null ? 0 : efficiency / 100}
-            tone="alliance-blue"
+            style="--stat-tone: var(--alliance-blue-400)"
         />
         <StatCard label={t('campaigns.war.battles')} value={war.battles} />
     </Grid>

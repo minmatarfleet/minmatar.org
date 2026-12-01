@@ -40,7 +40,7 @@ const rest_names = rest.map((alliance) => alliance.name).join(', ')
     {...attributes}
 >
     {shown.map((alliance) =>
-        <span role="listitem" data-tippy-content={alliance.name}>
+        <div role="listitem" data-tippy-content={alliance.name}>
             <img
                 src={get_alliance_logo(alliance.alliance_id, size > 32 ? 64 : 32)}
                 alt={alliance.name}
@@ -48,16 +48,16 @@ const rest_names = rest.map((alliance) => alliance.name).join(', ')
                 height={size}
                 loading="lazy"
             />
-        </span>
+        </div>
     )}
     {rest.length > 0 &&
-        <span
+        <div
             role="listitem"
             class="[ campaign-alliance-logos__more ]"
             tabindex="0"
             data-tippy-content={rest_names}
             aria-label={t('campaigns.battles.more_alliances').replace('~COUNT', String(rest.length)).replace('~NAMES', rest_names)}
-        >+{rest.length}</span>
+        >+{rest.length}</div>
     }
 </div>
 
@@ -68,9 +68,12 @@ const rest_names = rest.map((alliance) => alliance.name).join(', ')
         align-items: center;
         gap: var(--space-3xs);
 
+        img {
+            display: block;
+        }
+
         img,
         .campaign-alliance-logos__more {
-            display: block;
             inline-size: var(--logo-size);
             block-size: var(--logo-size);
             border: 1px solid var(--border-color-hover);

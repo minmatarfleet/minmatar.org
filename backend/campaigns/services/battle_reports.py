@@ -205,9 +205,15 @@ def import_report(
 
 
 def remove_report(battle: CampaignBattle) -> None:
-    """Take a report off; its kills go back to the feed battles, and those
-    from outside the campaign's scope stop counting."""
+    """Take a report off. The kills only it brought in stop counting; the
+    rest go back to the feed battles around them."""
     campaign = battle.campaign
+    started_at = battle.started_at
     battle.killmails.filter(from_report=True).delete()
+    battle.killmails.update(battle=None)
     battle.delete()
-    battles.rebuild_feed_battles(campaign, hours=None)
+    if started_at is not None:
+        # Only the report's own stretch: this runs in a request.
+        battles.rebuild_feed_battles(
+            campaign, since=started_at - battles.BATTLE_GAP
+        )
