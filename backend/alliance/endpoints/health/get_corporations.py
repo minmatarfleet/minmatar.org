@@ -10,6 +10,7 @@ from alliance.endpoints.health.schemas import (
 )
 from app.errors import ErrorResponse
 from authentication import AuthBearer
+from eveonline.models import EveCorporation
 
 PATH = "corporations"
 METHOD = "get"
@@ -31,4 +32,15 @@ def get_health_corporations(request):
     snap, err = require_snapshot()
     if err:
         return err
-    return corporations_from_payload(snap.payload)
+    response = corporations_from_payload(snap.payload)
+    standings = dict(
+        EveCorporation.objects.filter(
+            corporation_id__in=[
+                row.corporation_id for row in response.corporations
+            ],
+            minmatar_standing__isnull=False,
+        ).values_list("corporation_id", "minmatar_standing")
+    )
+    for row in response.corporations:
+        row.minmatar_standing = standings.get(row.corporation_id)
+    return response

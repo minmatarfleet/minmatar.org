@@ -173,6 +173,9 @@ class CorporationHealthRow(BaseModel):
     active_90d: int
     active_90d_pct: float
     growth_90d_pct: float
+    # Toward the Minmatar Republic, read live (not from the snapshot); null
+    # until a director's token has been read (#3191).
+    minmatar_standing: float | None = None
 
 
 class HealthCorporationsResponse(BaseModel):

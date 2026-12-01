@@ -223,7 +223,6 @@
       "AllianceHealthOnboarding": "closest backend schema HealthAttentionResponse, no field or null drift found; alias it when its domain is next changed",
       "AllianceHealthLeavePilot": "closest backend schema LeaveHygienePilot, no field or null drift found; alias it when its domain is next changed",
       "AllianceHealthLeave": "closest backend schema HealthAttentionResponse, no field or null drift found; alias it when its domain is next changed",
-      "AllianceHealthCorporationRow": "closest backend schema CorporationHealthRow, no field or null drift found; alias it when its domain is next changed",
       "AllianceHealthCorporations": "closest backend schema HealthCorporationsResponse, no field or null drift found; alias it when its domain is next changed",
       "AllianceHealthCohortRow": "closest backend schema CohortRow, no field or null drift found; alias it when its domain is next changed",
       "CreatorAccount": "closest backend schema CreatorAccountSchema, no field or null drift found; alias it when its domain is next changed",

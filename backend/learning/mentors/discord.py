@@ -178,6 +178,19 @@ def _party_buttons(
     return buttons
 
 
+def _calendar_row(calendar: dict | None) -> list:
+    """Add the class to a calendar: no email address needed (#3191)."""
+    if not calendar:
+        return []
+    return [
+        _row(
+            _button("Add to Google Calendar", url=calendar["google"]),
+            _button("Add to Outlook", url=calendar["outlook"]),
+            _button("Other calendars (.ics)", url=calendar["ics"]),
+        )
+    ]
+
+
 def booked_payload(
     *,
     request_id: int,
@@ -189,6 +202,7 @@ def booked_payload(
     starts_at: datetime,
     bring: str,
     as_mentor: bool,
+    calendar: dict | None = None,
 ) -> dict:
     title = (
         f"You're teaching {class_title} to {other_name}"
@@ -225,7 +239,8 @@ def booked_payload(
                     other_discord_id=other_discord_id,
                     as_mentor=as_mentor,
                 )
-            )
+            ),
+            *_calendar_row(calendar),
         ],
     }
 
@@ -242,6 +257,7 @@ def rescheduled_payload(
     previous: datetime | None,
     bring: str,
     as_mentor: bool,
+    calendar: dict | None = None,
 ) -> dict:
     first = other_name.split(" ")[0]
     new_stamp = int(starts_at.timestamp())
@@ -283,7 +299,8 @@ def rescheduled_payload(
                     other_discord_id=other_discord_id,
                     as_mentor=as_mentor,
                 )
-            )
+            ),
+            *_calendar_row(calendar if moved else None),
         ],
     }
 

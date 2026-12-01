@@ -10615,6 +10615,17 @@
             "title": "Humans",
             "type": "integer"
           },
+          "minmatar_standing": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minmatar Standing"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -11384,6 +11395,17 @@
             "default": false,
             "title": "Mining Scope",
             "type": "boolean"
+          },
+          "minmatar_standing": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minmatar Standing"
           },
           "needs_readd": {
             "default": false,
@@ -37731,6 +37753,30 @@
         "title": "MentorApplyBody",
         "type": "object"
       },
+      "MentorCalendarLinksSchema": {
+        "description": "Add a booked class to a calendar (learning.mentors.calendar).",
+        "properties": {
+          "google": {
+            "title": "Google",
+            "type": "string"
+          },
+          "ics": {
+            "title": "Ics",
+            "type": "string"
+          },
+          "outlook": {
+            "title": "Outlook",
+            "type": "string"
+          }
+        },
+        "required": [
+          "google",
+          "outlook",
+          "ics"
+        ],
+        "title": "MentorCalendarLinksSchema",
+        "type": "object"
+      },
       "MentorCardSchema": {
         "properties": {
           "answer_hours": {
@@ -38453,6 +38499,16 @@
           "bring": {
             "title": "Bring",
             "type": "string"
+          },
+          "calendar": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MentorCalendarLinksSchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "can_give_feedback": {
             "title": "Can Give Feedback",
@@ -91140,6 +91196,51 @@
           }
         ],
         "summary": "Accept a request and book its time (mentor).",
+        "tags": [
+          "Learning Center",
+          "Learning Center - Mentors"
+        ]
+      }
+    },
+    "/api/learning/mentors/requests/{request_id}/calendar": {
+      "get": {
+        "operationId": "learning_endpoints_mentors_get_request_calendar_get_request_calendar",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "title": "Request Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "key",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "summary": "A booked mentor class as an iCalendar (.ics) file.",
         "tags": [
           "Learning Center",
           "Learning Center - Mentors"
