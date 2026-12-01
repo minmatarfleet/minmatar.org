@@ -132,8 +132,13 @@ def calendar_links(
     links = {}
     for name, build in (("google", _google_url), ("outlook", _outlook_url)):
         url = build(summary, details, location, starts_at, ends_at)
-        if len(url) > DISCORD_URL_LIMIT:
-            url = build(summary, "", location, starts_at, ends_at)
+        title = summary
+        # Encoded length is what counts: a non-Latin title costs up to nine
+        # characters a letter. Drop the description, then shorten the
+        # title; "Mentor class" alone always fits.
+        while len(url) > DISCORD_URL_LIMIT and len(title) > 12:
+            title = _short(title, max(12, len(title) * 2 // 3))
+            url = build(title, "", location, starts_at, ends_at)
         links[name] = url
     links["ics"] = mentor_calendar_ics_url(req.pk, calendar_key(req.pk))
     return links

@@ -122,6 +122,11 @@ class MentorCalendarTestCase(TestCase):
         links = calendar.calendar_links(self.req, "N" * 37, "Ö" * 37)
         for url in links.values():
             self.assertLessEqual(len(url), calendar.DISCORD_URL_LIMIT)
+        for title in ("Ж" * 120, "漢" * 120, "🚀" * 120):
+            self.mc.title = title
+            links = calendar.calendar_links(self.req, "Ж" * 40, "漢" * 40)
+            for url in links.values():
+                self.assertLessEqual(len(url), calendar.DISCORD_URL_LIMIT)
 
     def test_me_rows_carry_links_for_the_pilot(self, *_):
         response = self.client.get(BASE, **auth_headers(self.pilot))
