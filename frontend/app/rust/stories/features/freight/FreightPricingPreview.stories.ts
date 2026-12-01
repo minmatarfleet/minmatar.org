@@ -10,7 +10,7 @@ export default {
     parameters: {
         docs: {
             description: {
-                component: 'Freight settings, Freeform pricing: the checkout preview beside the settings. A sample freeform haul (`GET /api/freight/manage/pricing/preview`) in the lines a pilot sees in checkout: Fuel (out and home), Midpoints (cynos × fee, highsec gates), Cargo size, Collateral, then the reward. The lane select reloads it from the settings partial.',
+                component: 'Freight settings, Freeform pricing: the checkout preview beside the settings. A sample freeform haul (`GET /api/freight/manage/pricing/preview`) in the lines a pilot sees in checkout: Fuel (out and home), Cynos and gates (cynos × fee, highsec gates), Cargo size, Collateral, then the reward. The lane select reloads it from the settings partial.',
             },
         },
     },
