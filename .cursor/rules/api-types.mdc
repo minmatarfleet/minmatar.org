@@ -1,6 +1,7 @@
 ---
 description: Website API types come from the backend schema
-alwaysApply: true
+globs: frontend/app/src/types/**,frontend/app/src/helpers/api.minmatar.org/**,backend/**/endpoints/**,backend/**/router.py,backend/**/schemas.py,backend/**/schemas/**
+alwaysApply: false
 ---
 
 # Website API types come from the backend schema
