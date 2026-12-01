@@ -212,7 +212,7 @@ const selected = (type_id: number | null) => type_id && editing
                                         narrow={true}
                                         type="button"
                                         data-confirm-title={t('tribes.requirements_edit.remove_title').replace('~N', String(index + 1))}
-                                        data-confirm-content={t('tribes.requirements_edit.remove_confirm')}
+                                        data-confirm-content={t(data.requirements.length === 1 ? 'tribes.requirements_edit.remove_last_confirm' : 'tribes.requirements_edit.remove_confirm')}
                                         data-post-url={url({ op: 'delete', requirement: String(requirement.id) })}
                                         x-on:click.prevent={`show_confirm_dialog({
                                             title: $el.dataset.confirmTitle,

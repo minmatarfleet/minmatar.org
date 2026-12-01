@@ -13,6 +13,7 @@ from tribes.models import (
     TribeGroup,
     TribeGroupChief,
     TribeGroupRequirement,
+    TribeGroupRequirementAssetType,
 )
 from tribes.tests.test_chief_volunteers import (  # noqa: F401  # pylint: disable=unused-import
     _auth,
@@ -197,6 +198,73 @@ class RequirementEditTestCase(TestCase):
 
     def test_anonymous_is_refused(self):
         self.assertEqual(self._send("get", self.base, None).status_code, 401)
+
+    def test_saving_keeps_a_stored_asset_type_that_is_not_a_ship(self):
+        # Older requirements from the admin can name other categories.
+        charges = EveGroup.objects.create(
+            id=86,
+            name="Frequency Crystal",
+            published=True,
+            eve_category=EveCategory.objects.create(
+                id=8, name="Charge", published=True
+            ),
+        )
+        crystal = EveType.objects.create(
+            id=12822, name="Gleam L", eve_group=charges, published=True
+        )
+        requirement = TribeGroupRequirement.objects.create(
+            tribe_group=self.group
+        )
+        TribeGroupRequirementAssetType.objects.create(
+            requirement=requirement, eve_type=crystal
+        )
+        body = {"asset_types": [{"type_id": crystal.id, "location_ids": []}]}
+        response = self._send(
+            "put", f"{self.base}/{requirement.pk}", self.chief, body
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        # A new requirement still takes ships only.
+        response = self._send("post", self.base, self.chief, body)
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("isn't a ship", response.json()["detail"])
+
+    def test_saving_keeps_a_stored_staging_that_is_no_longer_active(self):
+        old = EveLocation.objects.create(
+            location_id=1022167642199,
+            location_name="Old - Staging",
+            solar_system_id=30002538,
+            solar_system_name="Old",
+            short_name="Old",
+            staging_active=False,
+        )
+        requirement = TribeGroupRequirement.objects.create(
+            tribe_group=self.group
+        )
+        row = TribeGroupRequirementAssetType.objects.create(
+            requirement=requirement, eve_type=self.ship
+        )
+        row.locations.set([old.pk])
+        # The editor only offers active stagings, so it sends none for it.
+        response = self._send(
+            "put",
+            f"{self.base}/{requirement.pk}",
+            self.chief,
+            self._body(level=5, locations=[self.staging.pk]),
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        row = requirement.asset_types.get()
+        self.assertEqual(
+            sorted(row.locations.values_list("location_id", flat=True)),
+            sorted([self.staging.pk, old.pk]),
+        )
+        # Naming an inactive staging that wasn't stored is still refused.
+        response = self._send(
+            "post",
+            self.base,
+            self.chief,
+            self._body(locations=[old.pk]),
+        )
+        self.assertEqual(response.status_code, 400)
 
     def test_bad_input_is_refused_with_a_reason(self):
         cases = {

@@ -377,6 +377,12 @@ export const tribe_group_requirements: TribeGroupRequirements = {
     ],
 }
 
+// One requirement left: removing it opens the group (#3276).
+export const tribe_group_requirements_last: TribeGroupRequirements = {
+    requirements: [tribe_group_requirements.requirements[0]],
+    locations: tribe_group_requirements.locations,
+}
+
 export const tribe_group_requirements_empty: TribeGroupRequirements = {
     requirements: [],
     locations: tribe_group_requirements.locations,

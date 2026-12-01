@@ -3,6 +3,7 @@ import TribeGroupRequirementsEditor from '@components/blocks/TribeGroupRequireme
 import {
     tribe_group_requirements,
     tribe_group_requirements_empty,
+    tribe_group_requirements_last,
 } from '../../../fixtures/features/corporations-and-tribes'
 
 const PARTIAL = '/partials/tribe_group_settings_component/?section=requirements&tribe_id=3&group_id=7'
@@ -39,9 +40,21 @@ export const List = {
         await expect(canvas.getByText('At staging: Naglfar: Amamake - Staging')).toBeVisible()
         const remove = canvas.getAllByRole('button', { name: 'Remove' })[0]
         await expect(remove).toHaveAttribute('data-confirm-title', 'Remove option 1?')
+        // Requirements are checked live: current members can stop qualifying.
+        await expect(remove).toHaveAttribute('data-confirm-content', 'Pilots who only meet this option stop qualifying. Current members may show as not qualifying.')
         await expect(remove.getAttribute('data-post-url')).toContain('op=delete')
         await expect(remove.getAttribute('data-post-url')).toContain('requirement=11')
         await expect(canvas.getByRole('button', { name: 'Add requirement' })).toBeVisible()
+    },
+}
+
+export const LastRequirement = {
+    args: { data: tribe_group_requirements_last },
+    play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+        const canvas = within(canvasElement)
+        const remove = canvas.getAllByRole('button', { name: 'Remove' })[0]
+        // Removing the last one opens the group: the dialog says so.
+        await expect(remove).toHaveAttribute('data-confirm-content', 'This is the last requirement. Without it, any eligible pilot can join.')
     },
 }
 

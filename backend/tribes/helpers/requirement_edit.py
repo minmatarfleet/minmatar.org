@@ -55,7 +55,40 @@ def _category_id(eve_type) -> int | None:
     return getattr(group, "eve_category_id", None) if group else None
 
 
-def _clean(skills: list[SkillInput], ships: list[ShipInput]):
+def _stored(requirement: TribeGroupRequirement | None):
+    """What the requirement already holds: its asset type ids, and each
+    one's location ids."""
+    if requirement is None:
+        return {}
+    return {
+        row.eve_type_id: {loc.location_id for loc in row.locations.all()}
+        for row in requirement.asset_types.prefetch_related("locations")
+        if row.eve_type_id
+    }
+
+
+def _keep_inactive_locations(
+    ships: list[ShipInput], stored
+) -> list[ShipInput]:
+    """A ship keeps the stored staging locations that are no longer active:
+    the editor has no checkbox for them, so saving would turn the ship into
+    "anywhere"."""
+    if not stored:
+        return ships
+    active = set(staging_locations().values_list("location_id", flat=True))
+    kept = []
+    for ship in ships:
+        inactive = sorted(stored.get(ship.type_id, set()) - active)
+        location_ids = tuple(dict.fromkeys([*ship.location_ids, *inactive]))
+        kept.append(ShipInput(type_id=ship.type_id, location_ids=location_ids))
+    return kept
+
+
+def _clean(skills: list[SkillInput], ships: list[ShipInput], stored=None):
+    """``stored``: the requirement's current asset types and locations
+    (``_stored``), which stay valid on a save even when they are not a ship
+    or no longer an active staging (older rows from the admin)."""
+    stored = stored or {}
     if not skills and not ships:
         raise StructureError("Add at least one skill or ship.")
     if len(skills) > MAX_SKILLS or len(ships) > MAX_SHIPS:
@@ -74,12 +107,17 @@ def _clean(skills: list[SkillInput], ships: list[ShipInput]):
     types = ensure_eve_types(skill_ids + ship_ids)
     for type_id, category, kind in [
         *((i, SKILL_CATEGORY_ID, "skill") for i in skill_ids),
-        *((i, SHIP_CATEGORY_ID, "ship") for i in ship_ids),
+        *((i, SHIP_CATEGORY_ID, "ship") for i in ship_ids if i not in stored),
     ]:
         eve_type = types.get(type_id)
         if eve_type is None or _category_id(eve_type) != category:
             raise StructureError(f"{type_id} isn't a {kind}.")
-    location_ids = {lid for ship in ships for lid in ship.location_ids}
+    location_ids = {
+        lid
+        for ship in ships
+        for lid in ship.location_ids
+        if lid not in stored.get(ship.type_id, set())
+    }
     known = set(
         staging_locations()
         .filter(location_id__in=location_ids)
@@ -137,7 +175,9 @@ def replace_requirement(
     ships: list[ShipInput],
     by,
 ) -> None:
-    _clean(skills, ships)
+    stored = _stored(requirement)
+    ships = _keep_inactive_locations(ships, stored)
+    _clean(skills, ships, stored)
     with transaction.atomic():
         _write(requirement, skills, ships)
         _audit(by, requirement, "Changed")
