@@ -1,0 +1,80 @@
+# End-to-end tests
+
+`frontend/app/testing/e2e/` loads real pages in Chromium: the Astro dev server against the Django backend on a seeded SQLite database. Unit tests check functions; these check that a page renders for each kind of pilot, without errors, and that a feature works from the browser.
+
+```bash
+cd frontend/app
+node testing/e2e/run.mjs                    # every test (about 2.5 minutes)
+node testing/e2e/run.mjs --list             # the test names
+node testing/e2e/run.mjs --grep 'GET /fleets/ as member'
+node testing/e2e/run.mjs --file testing/e2e/specs/fleets.e2e.mjs --shots ../../e2e-shots
+```
+
+It needs the backend virtualenv (`pipenv sync --dev` in `backend/`, or `E2E_PYTHON`), `node_modules`, and Chromium (`npx playwright install chromium`). `python3 scripts/ci_local.py --e2e` runs it with the other checks.
+
+## The stack
+
+`stack.mjs` starts:
+
+- **The backend** with `app.settings_e2e` (the test settings: no network, inline Celery, no Discord or ESI) on a copy of the migrated test database template (`backend/.test-db/template.sqlite3`, which `scripts/ci_local.py` keeps; created on first use), seeded by `manage.py seed_e2e`.
+- **The website** (`astro dev`) pointed at it, with `.env.BUILDONLY` and real date formats.
+
+Both listen on `127.0.0.1` (ports 8090 and 4390; `--backend-port`, `--frontend-port`). Logs are in the `--work` directory.
+
+`seed_e2e` (`backend/app/management/commands/seed_e2e.py`) builds on `backend/tech/testdata.py` and prints a token per persona:
+
+| Persona | Who |
+| --- | --- |
+| `anonymous` | not signed in |
+| `outsider` | signed in, no character |
+| `member` | an alliance pilot with a main character and no extra rights |
+| `admin` | superuser, CEO of the member corporation, FC of the seeded fleets |
+
+The data: the alliance and a member corporation, the Homebase staging, a doctrine fitting, a live fleet (123, "Whelp fleet") and a finished one (124). Add what a new test needs to `seed_e2e`, not to the test.
+
+## What every page load checks
+
+`harness.mjs` `visit(persona, path, { width, expect_status })` opens the page and records:
+
+- the HTTP status (any 4xx/5xx unless it is the expected one);
+- a page cut off mid-render (no `</html>`: a component threw after the page started streaming);
+- console errors and uncaught exceptions;
+- htmx errors (`htmx:responseError`, `sendError`, `swapError`, `targetError`);
+- a partial fetched twice in one load;
+- any 5xx from the site;
+- partials that load with the page and never finish (it waits for every `hx-trigger="load"` slot first).
+
+A test fails on any of these unless it calls `allow('<text>')` for a known one. Off-site scripts, styles and fonts (the CDN libraries) load and are cached for the run; other off-site requests (images, ESI, analytics) are refused, so pages render the same in CI.
+
+## The smoke matrix
+
+`routes.json` lists pages and the status each persona gets:
+
+```json
+{ "path": "/fleets/upcoming/", "expect": { "anonymous": 200, "outsider": 403, "member": 200, "admin": 200 } }
+```
+
+`frontend/app/testing/e2e/specs/smoke.e2e.mjs` makes a test per persona (`GET /fleets/upcoming/ as member`) and one at 390px (`... as member @390px`; `"phone": "<persona>"` picks another persona). A new page goes in this list. A page that reads the SDE snapshot gets `"needs_sde": true`.
+
+## Feature specs
+
+A spec is a file in `frontend/app/testing/e2e/specs/` ending in `.e2e.mjs`:
+
+```js
+import { assert, test } from '../harness.mjs'
+
+test('member opens the live fleet', async ({ visit }) => {
+    const { page } = await visit('member', '/fleets/upcoming/123', { expect_status: 200 })
+    assert.match(await page.locator('main').innerText(), /Whelp fleet/)
+}, { needs_sde: true })
+```
+
+`page` is a Playwright page: click, fill, wait for an htmx swap, then assert. Its name in a test plan is `frontend/app/testing/e2e/specs/<file> > <title>` (`docs/testing/verification.md`).
+
+## The SDE snapshot
+
+Pages that read ship, system or item data need the SDE snapshot (`docs/frontend-sde.md`). The stack uses `SDE_PATH`, this checkout's snapshot, or the main checkout's (worktrees don't have the 550 MB file). Without one, tests marked `needs_sde` are reported as skipped; CI has no snapshot.
+
+## CI
+
+`.github/workflows/e2e.yml` runs every test on pull requests that change `frontend/app/` or `backend/`, and nightly on `main` (a failure opens an issue). Screenshots of every page at both widths, the results and the server logs are in the run's `e2e` artifact.

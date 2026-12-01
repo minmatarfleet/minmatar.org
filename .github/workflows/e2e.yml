@@ -1,0 +1,98 @@
+name: End-to-end
+# The e2e tests (frontend/app/testing/e2e/, docs/testing/e2e.md): the smoke
+# matrix (every page in routes.json as every persona it lists, at desktop and
+# phone width) and the feature specs, in Chromium, against the backend on a
+# seeded SQLite database. Screenshots of every page are kept as an artifact.
+# Nightly on main as well: a failure there opens an issue.
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "frontend/app/**"
+      - "backend/**"
+      - ".github/workflows/e2e.yml"
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: e2e-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+          cache: pipenv
+          cache-dependency-path: backend/Pipfile.lock
+      - name: Install backend dependencies
+        working-directory: backend
+        run: |
+          pip install pipenv
+          pipenv sync --dev
+      - name: Restore migrated test database
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            backend/.test-db/test_db.sqlite3
+            backend/.test-db/test_db.sqlite3.manifest.json
+          key: test-db-${{ runner.os }}-py3.10-${{ hashFiles('backend/Pipfile.lock') }}-${{ hashFiles('backend/**/migrations/*.py') }}
+          restore-keys: |
+            test-db-${{ runner.os }}-py3.10-${{ hashFiles('backend/Pipfile.lock') }}-
+      - name: Use it as the e2e template
+        working-directory: backend
+        run: |
+          mkdir -p .test-db
+          if [ -f .test-db/test_db.sqlite3 ]; then
+            cp .test-db/test_db.sqlite3 .test-db/template.sqlite3
+            cp .test-db/test_db.sqlite3.manifest.json .test-db/template.sqlite3.manifest.json
+          fi
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/app/package-lock.json
+      - name: Install website dependencies and Chromium
+        working-directory: frontend/app
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      # No SDE snapshot in CI (550 MB, docs/frontend-sde.md): tests marked
+      # needs_sde report as skipped.
+      - name: Run the e2e tests
+        working-directory: frontend/app
+        run: node testing/e2e/run.mjs --shots ../../e2e/shots --json ../../e2e/results.json --work ../../e2e/work
+      - name: Keep screenshots, results and server logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e
+          path: |
+            e2e/shots
+            e2e/results.json
+            e2e/work/*.log
+          retention-days: 7
+      - name: Open an issue for a nightly failure
+        if: failure() && github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Nightly end-to-end tests fail on main"
+          open=$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[0].number')
+          note="The nightly e2e run failed: $RUN_URL (screenshots and server logs in the run's e2e artifact)."
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --body "$note"
+          else
+            gh issue create --title "$title" --label bug --body "$note"
+          fi

@@ -6,7 +6,8 @@ Two hooks, registered in `.claude/settings.json` (and generated into
 
 - pre-shell: before `git push`, run `scripts/ci_local.py` (the CI checks
   this diff needs). `gh pr create`, `gh pr ready` and `gh pr edit --body`
-  run `scripts/check_pull_request.py` on the description (the push already
+  run `scripts/check_pull_request.py` on the description, then
+  `scripts/verify_test_plan.py` on its test plan (the push already
   ran the CI checks). A failure blocks the command and tells the agent why.
   `gh issue create` runs `scripts/check_issue.py` on its labels and body: a
   type label, and for a significant feature a design or a person's sign-off.
@@ -204,6 +205,23 @@ def _check_body(repo: Path, body: str) -> tuple[bool, str]:
     return ok, "\n".join(errors) or text
 
 
+def _verify_plan(repo: Path, body: str) -> tuple[bool, str]:
+    """Run the tests the description's test plan names, here and on the
+    base branch (scripts/verify_test_plan.py)."""
+    with tempfile.NamedTemporaryFile(
+        "w", suffix=".md", delete=False, encoding="utf-8"
+    ) as out:
+        out.write(body)
+    try:
+        ok, text = _run(
+            repo,
+            ["python3", "scripts/verify_test_plan.py", "--body-file", out.name],
+        )
+    finally:
+        os.unlink(out.name)
+    return ok, text
+
+
 def issue_labels(command: str) -> list[str]:
     """Every label a `gh issue create` passes (repeated or comma-separated)."""
     text = HEREDOC.sub("", command)
@@ -337,6 +355,14 @@ def gate(command: str, cwd: Path, only: str | None = None) -> str | None:
                     "(scripts/check_pull_request.py, "
                     ".github/pull_request_template.md):\n" + text
                 )
+            else:
+                ok, text = _verify_plan(repo, body)
+                if not ok:
+                    problems.append(
+                        "The test plan doesn't hold "
+                        "(scripts/verify_test_plan.py, "
+                        "docs/testing/verification.md):\n" + text
+                    )
 
     if only in (None, "issue"):
         problems.extend(_issue_problems(command, blank, cwd))

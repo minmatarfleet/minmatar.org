@@ -1,0 +1,108 @@
+"""manage.py seed_e2e: the end-to-end stack's personas and data."""
+
+import importlib
+import json
+import sys
+from io import StringIO
+from unittest import mock
+
+from django.contrib.auth.models import User
+from django.core.management import call_command
+from django.core.management.base import CommandError
+from django.db.models import signals
+from django.test import TestCase
+
+from discord.models import DiscordUser
+from eveonline.helpers.characters import user_primary_character
+from fleets.models import EveFleet
+from groups.models import UserAffiliation
+from users.jwt_auth import decode_user_jwt
+
+
+def _seed() -> dict:
+    out = StringIO()
+    call_command("seed_e2e", stdout=out)
+    return json.loads(out.getvalue().strip().splitlines()[-1])["personas"]
+
+
+class SeedE2eTest(TestCase):
+    def test_personas_sign_in_as_their_users(self):
+        personas = _seed()
+        self.assertEqual(set(personas), {"admin", "member", "outsider"})
+        for persona in personas.values():
+            claims = decode_user_jwt(persona["token"])
+            self.assertEqual(claims["user_id"], persona["user_id"])
+            # The website reads the Discord account on every signed-in page.
+            self.assertTrue(
+                DiscordUser.objects.filter(user_id=persona["user_id"]).exists()
+            )
+
+    def test_admin_and_member_are_alliance_pilots_and_the_outsider_is_not(
+        self,
+    ):
+        personas = _seed()
+        admin = User.objects.get(id=personas["admin"]["user_id"])
+        member = User.objects.get(id=personas["member"]["user_id"])
+        outsider = User.objects.get(id=personas["outsider"]["user_id"])
+        self.assertTrue(admin.is_superuser)
+        self.assertFalse(member.is_superuser)
+        for user in (admin, member):
+            self.assertEqual(
+                UserAffiliation.objects.get(user=user).affiliation.name,
+                "Alliance",
+            )
+            self.assertIsNotNone(user_primary_character(user))
+        self.assertFalse(
+            UserAffiliation.objects.filter(user=outsider).exists()
+        )
+        self.assertIsNone(user_primary_character(outsider))
+
+    def test_seeds_the_live_and_finished_fleets_the_specs_open(self):
+        _seed()
+        self.assertEqual(EveFleet.objects.get(id=123).status, "active")
+        self.assertEqual(EveFleet.objects.get(id=124).status, "complete")
+
+    def test_refuses_a_database_with_users(self):
+        User.objects.create(username="someone")
+        with self.assertRaises(CommandError):
+            _seed()
+
+    def test_puts_back_the_signal_receivers_it_disconnects(self):
+        before = {
+            signal: len(signal.receivers)
+            for signal in (
+                signals.post_save,
+                signals.pre_save,
+                signals.m2m_changed,
+            )
+        }
+        _seed()
+        for signal, count in before.items():
+            self.assertEqual(len(signal.receivers), count)
+
+
+class SettingsE2eTest(TestCase):
+    """app.settings_e2e: the test settings on the e2e database, with the
+    website's origin allowed to call the API."""
+
+    def _load(self, **env):
+        with mock.patch.dict("os.environ", env):
+            sys.modules.pop("app.settings_e2e", None)
+            return importlib.import_module("app.settings_e2e")
+
+    def test_database_and_origin_come_from_the_stack(self):
+        settings = self._load(
+            E2E_DB="/tmp/e2e.sqlite3", E2E_FRONTEND_URL="http://127.0.0.1:4390"
+        )
+        self.assertEqual(
+            settings.DATABASES["default"]["NAME"], "/tmp/e2e.sqlite3"
+        )
+        self.assertIn("http://127.0.0.1:4390", settings.CORS_ALLOWED_ORIGINS)
+        self.assertFalse(settings.DEBUG)
+        # Still the test settings: no live Discord or ESI.
+        self.assertFalse(settings.ALLOW_LIVE_ESI_IN_TESTS)
+        self.assertEqual(settings.DISCORD_BOT_TOKEN, "")
+
+    def test_without_an_origin_nothing_is_added(self):
+        settings = self._load(E2E_DB="/tmp/e2e.sqlite3", E2E_FRONTEND_URL="")
+        self.assertNotIn("", settings.CORS_ALLOWED_ORIGINS)
