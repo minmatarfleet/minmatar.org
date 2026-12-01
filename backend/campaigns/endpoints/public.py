@@ -276,6 +276,7 @@ def get_campaign(request, slug: str):
         "pinned_post_id": campaign.pinned_post_id,
         "can_manage_content": _content_curator(user, campaign),
         "can_edit": _editable(user, campaign, viewer),
+        "can_add_timer": disclosure.may_add_timer(user, campaign),
         "coordination_ready": viewer == disclosure.MANAGER
         and bool(
             campaign.coordination_timers_channel_id

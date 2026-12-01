@@ -3,6 +3,7 @@ from datetime import datetime
 from enum import Enum
 from typing import List
 
+from django.db import transaction
 from ninja import Router
 from pydantic import BaseModel
 
@@ -185,7 +186,9 @@ def create_structure_timer(request, payload: EveStructureTimerRequest):
 
     Parse this and create an EveStructureTimer
     """
-    if not can_use_feature(request.user, "structures.timers.manage"):
+    if not can_use_feature(
+        request.user, "structures.timers.manage"
+    ) and not _campaign_timer_editor(request.user, payload.campaign_id):
         return 403, ErrorResponse(detail="Permission denied")
 
     # Parse the request
@@ -207,21 +210,27 @@ def create_structure_timer(request, payload: EveStructureTimerRequest):
     except ValueError as e:
         return 400, ErrorResponse.log("Invalid request", str(e))
 
-    # Create the structure timer
-    timer = EveStructureTimer.objects.create(
-        state=payload.state.value,
-        type=payload.type.value,
-        timer=structure_response.timer,
-        created_by=request.user,
-        corporation_name=payload.corporation_name,
-        system_name=structure_response.location,
-        name=structure_response.structure_name,
-        campaign_id=payload.campaign_id,
-        fitting=payload.fitting or None,
-    )
-
-    if payload.campaign_id:
-        _attach_timer_to_campaign(payload.campaign_id, timer, request.user)
+    # Create the structure timer. A campaign that cannot take it (a system
+    # name nobody knows) refuses the whole timer, so none is left unlinked.
+    try:
+        with transaction.atomic():
+            timer = EveStructureTimer.objects.create(
+                state=payload.state.value,
+                type=payload.type.value,
+                timer=structure_response.timer,
+                created_by=request.user,
+                corporation_name=payload.corporation_name,
+                system_name=structure_response.location,
+                name=structure_response.structure_name,
+                campaign_id=payload.campaign_id,
+                fitting=payload.fitting or None,
+            )
+            if payload.campaign_id:
+                _attach_timer_to_campaign(
+                    payload.campaign_id, timer, request.user
+                )
+    except ValueError as e:
+        return 400, ErrorResponse(detail=str(e))
 
     logger.info("Timer %d submitted by %s", timer.id, request.user.username)
 
@@ -240,6 +249,19 @@ def create_structure_timer(request, payload: EveStructureTimerRequest):
     }
 
     return response
+
+
+def _campaign_timer_editor(user, campaign_id: int | None) -> bool:
+    """Anyone taking part in the campaign adds a timer to it on the website,
+    without the Alliance-wide timers feature (allied pilots)."""
+    if not campaign_id:
+        return False
+    # pylint: disable=import-outside-toplevel
+    from campaigns.models import Campaign
+    from campaigns.services import disclosure
+
+    campaign = Campaign.objects.filter(id=campaign_id).first()
+    return campaign is not None and disclosure.may_add_timer(user, campaign)
 
 
 def _attach_timer_to_campaign(campaign_id: int, timer, user) -> None:

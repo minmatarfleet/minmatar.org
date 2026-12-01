@@ -196,6 +196,9 @@ class CampaignDetail(Schema):
     # What this viewer may change: sides, structures, timers, roles (all of
     # them for managers).
     can_edit: list[str] = []
+    # Anyone taking part in the campaign adds timers to it on the website
+    # (disclosure.may_add_timer); no campaign role needed.
+    can_add_timer: bool = False
     short_code: str
     tagline: str = ""
     description_md: str = ""

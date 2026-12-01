@@ -10,27 +10,35 @@
 import { i18n } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
 
-import type { CampaignListItem, StructureState, StructureType } from '@dtypes/api.minmatar.org'
+import type { CampaignDetail, StructureState, StructureType } from '@dtypes/api.minmatar.org'
 import { structure_states, structure_types } from '@dtypes/api.minmatar.org'
 import { get_request_user } from '@helpers/request_user'
 import { HTTP_403_Forbidden } from '@helpers/http_responses'
 import { get_gates, can } from '@helpers/gates'
 import { create_structure_timer, verify_structure_timer } from '@helpers/api.minmatar.org/structures'
-import { get_campaigns } from '@helpers/api.minmatar.org/campaigns'
+import { get_campaign, get_campaigns } from '@helpers/api.minmatar.org/campaigns'
 import { match_universe_structures } from '@helpers/api.minmatar.org/universe'
 import { get_structure_id } from '@helpers/eve'
 import { eve_time_iso, parse_selected_item_timer } from '@helpers/selected_item_timer'
 import TimerAddSteps from '@components/blocks/structures/TimerAddSteps.astro'
-import type { TimerAddState } from '@components/blocks/structures/TimerAddSteps.astro'
+import type { TimerAddCampaign, TimerAddState } from '@components/blocks/structures/TimerAddSteps.astro'
 
 const { auth_token } = get_request_user(Astro)
 if (!auth_token || Astro.request.method !== 'POST') return HTTP_403_Forbidden()
 const gates = await get_gates(Astro)
-if (!can(gates, 'structures.timers.manage')) return HTTP_403_Forbidden()
 const can_verify = can(gates, 'structures.timers.verify')
 
 const form = await Astro.request.formData()
 const text = (name: string) => String(form.get(name) ?? '').trim()
+
+// Without the Alliance-wide timers feature, a pilot taking part in a
+// campaign (an ally, say) adds timers from that campaign's page, to it only.
+let campaign_only: CampaignDetail | null = null
+if (!can(gates, 'structures.timers.manage')) {
+    const slug = text('campaign_slug')
+    if (/^[a-z0-9-]+$/.test(slug)) campaign_only = await get_campaign(slug, auth_token).catch(() => null)
+    if (!campaign_only?.can_add_timer) return HTTP_403_Forbidden()
+}
 
 const state: TimerAddState = {
     text: text('text'),
@@ -45,14 +53,15 @@ const state: TimerAddState = {
 }
 
 let step: 'paste' | 'check' | 'owner' | 'sent' = 'paste'
-let campaigns: CampaignListItem[] = []
+let campaigns: TimerAddCampaign[] = []
 let unread = false
 let known = false
 let verify_error: string | null = null
 let error: string | null = null
 const go = text('go') || 'paste'
 
-const live_campaigns = async () => {
+const live_campaigns = async (): Promise<TimerAddCampaign[]> => {
+    if (campaign_only) return [campaign_only]
     try {
         return (await get_campaigns(auth_token)).filter((campaign) => campaign.status === 'active' || campaign.status === 'scheduled')
     } catch {
@@ -114,7 +123,7 @@ try {
         }
     } else if (go === 'send') {
         campaigns = await live_campaigns()
-        const campaign_id = parseInt(text('campaign_id'))
+        const campaign_id = campaign_only ? campaign_only.id : parseInt(text('campaign_id'))
         if (!state.corporation_name) {
             error = t('timers.add.need_corporation')
             step = 'owner'
@@ -155,6 +164,7 @@ try {
     step={step}
     state={state}
     campaigns={campaigns}
+    campaign_required={campaign_only !== null}
     can_verify={can_verify}
     unread={unread}
     known={known}

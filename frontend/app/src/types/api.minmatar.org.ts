@@ -2794,6 +2794,8 @@ export interface CampaignDetail {
     viewer_ally?:               boolean;
     /** What this viewer may change: sides, structures, timers, fleets, roles. */
     can_edit?:                  string[];
+    /** Anyone taking part in the campaign adds timers to it here; no campaign role needed. */
+    can_add_timer?:             boolean;
     coordination_ready:         boolean;
     coordinator_scopes:         string[];
     short_code:                 string;

@@ -4667,6 +4667,11 @@
             "title": "Areas",
             "type": "array"
           },
+          "can_add_timer": {
+            "default": false,
+            "title": "Can Add Timer",
+            "type": "boolean"
+          },
           "can_edit": {
             "default": [],
             "items": {
