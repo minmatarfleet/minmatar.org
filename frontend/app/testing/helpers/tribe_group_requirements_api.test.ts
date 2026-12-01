@@ -14,7 +14,7 @@ import { get_group_requirements, save_group_requirement } from '@helpers/api.min
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
 const BODY = { qualifying_skills: [], asset_types: [{ type_id: 19722, location_ids: [] }] }
 
-test('reads a group\'s requirements, allowing a refusal', async () => {
+test('reads the requirements of a group, allowing a refusal', async () => {
     client.api_request.mockResolvedValue({ requirements: [], locations: [] })
     await get_group_requirements('token', 7)
     expect(client.api_request.mock.calls[0][0]).toMatch(/\/groups\/7\/requirements$/)
@@ -35,7 +35,7 @@ test('adds with POST, replaces with PUT, removes with DELETE', async () => {
     expect(calls[2][1]).not.toHaveProperty('body')
 })
 
-test('a refused change returns the API\'s reason', async () => {
+test('a refused change returns the reason from the API', async () => {
     client.api_response.mockResolvedValue(json({ detail: "19722 isn't a skill." }, 400))
     expect(await save_group_requirement('token', 7, null, BODY)).toEqual({ data: null, error: "19722 isn't a skill." })
 })
