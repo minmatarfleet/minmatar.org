@@ -546,10 +546,13 @@ def decode_oauth_state(state: str) -> dict | None:
     return payload
 
 
+def group_page_path(group: TribeGroup) -> str:
+    """Site path of the group's page, where join results are shown."""
+    return f"/alliance/tribes/{group.tribe_id}/{group.id}/"
+
+
 def pending_join_return_url(seat: TribeExternalGuildSeat) -> str:
-    base = site_url()
-    group = seat.binding.tribe_group
-    return f"{base}/alliance/tribes/{group.tribe_id}/{group.id}/"
+    return f"{site_url()}{group_page_path(seat.binding.tribe_group)}"
 
 
 def pending_join_oauth_url(seat: TribeExternalGuildSeat) -> str | None:
