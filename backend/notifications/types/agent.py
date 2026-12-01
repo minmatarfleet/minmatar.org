@@ -50,8 +50,7 @@ RECRUITMENT_LEAD = register(
         feature="recruitment",
         label="Recruitment leads for my corporation",
         description=(
-            "A pilot looking for a corporation that the recruitment scout "
-            "routed to yours, with a reply you can paste."
+            "Pilots the scout routes to your corp, with a reply to paste."
         ),
         channels=(NotificationChannel.DISCORD,),
         defaults={NotificationChannel.DISCORD: True},

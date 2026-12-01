@@ -26,7 +26,7 @@ logger = logging.getLogger(__name__)
 
 TITLE = "Was this helpful?"
 COMMENT_MAX = 500
-SAVED = "Thanks, your answer is saved. Click the button again to change it."
+SAVED = "Saved. Click the button again to change it."
 NOT_YOURS = "This message was sent to someone else."
 SAVE_FAILED = "Your answer wasn't saved. Try again in a bit."
 

@@ -54,7 +54,7 @@ A type registered with `ask_helpful=True` gets a **Was this helpful?** button on
 (`custom_id`: `notif_helpful:{delivery_id}`), so any notification can ask whether it was useful. The button joins
 Mark as read, or the last row of the type's own buttons with room (never a row holding a select), else a row of its
 own (`with_helpful_button` in `backend/notifications/discord_buttons.py`). On click the bot
-(`bot/app/notifications/helpful.py`) opens a form with Yes/No and an optional comment (500 characters), then
+(`bot/app/notifications/helpful.py`) opens a form with Yes/No and an optional comment (500 characters), answers "Saved. Click the button again to change it.", then
 calls `POST /api/notifications/deliveries/{id}/feedback`. Each delivery keeps one answer
 (`NotificationFeedback`); answering again replaces it. Answers are in the admin under **Notification feedback**,
 filtered by type and answer. Mark as read deletes the DM, and the question with it.
