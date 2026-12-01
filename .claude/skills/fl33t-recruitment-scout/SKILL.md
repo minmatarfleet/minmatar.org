@@ -736,8 +736,8 @@ send. Each `send_direct_message` call also asks for approval in the session.
 4. Report each result: sent (pending), already sent, unsent (not linked),
    or refused (the tool's reason, e.g. the CEO turned these messages off).
 
-The key needs DM access (`manage.py agent_key dms <prefix>`); if the tool
-says it may not send direct messages, report that and leave the leads in
+Every agent key may send DMs unless an admin turned it off for that key; if
+the tool says it may not send direct messages, report that and leave the leads in
 section 4 for the person to pass on by hand. Their Was this helpful? answers
 are in the admin under Notification feedback, type `recruitment.lead`.
 

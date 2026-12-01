@@ -16,7 +16,7 @@ ESI access for chosen characters: `docs/auth/agent-esi-access.md`. They also rea
 | `send_message`, `add_reaction` | Writes: only in a channel with a post target or a #help ticket thread, with a key that may write, within the rate limits |
 | `close_help_ticket` | A write, under the same rules, for #help ticket threads only: posts a closing notice with the reason, archives and locks the thread, and marks its `HelpTicket` closed (like the ticket's Close button) |
 | `find_corporation_ceo` | A read: the CEO of a FL33T or BUILD corporation (name, ticker or id), and whether they linked Discord on the site. Reads the site's corporations, never ESI. An ambiguous name or ticker is refused with the candidates |
-| `send_direct_message` | A write: a DM to a member who linked Discord on the site, for a key with *can send DMs* (see below) |
+| `send_direct_message` | A write: a DM to a member who linked Discord on the site, with any key that may write (see below) |
 
 #help ticket threads are postable without a post target: the threads under `DISCORD_HELP_CHANNEL_ID` (backend
 env, the same variable the bot uses to open tickets; default the Minmatar Fleet #help channel). #help itself,
@@ -30,7 +30,7 @@ other rights (Administrator on some servers) are out of the agent's reach. `send
 
 ### Direct messages
 
-`send_direct_message` (`backend/agent_access/dm_tools.py`) needs a key with **can send DMs** and write access,
+`send_direct_message` (`backend/agent_access/dm_tools.py`) works with every key that may write (**can send DMs** is on for every key, existing ones included),
 `writes_enabled`, the per-key write limits, and `dms_per_day` (20 by default). It reaches only people who linked
 Discord on my.minmatar.org; there's no way to DM anyone else.
 
@@ -59,8 +59,8 @@ arguments, result, IP address and user agent.
   also blocks the threads under it.
 - **Agent Discord settings**: `enabled` (off: every request is refused, the kill switch), `writes_enabled`,
   and the per-key limits `writes_per_minute`, `writes_per_day` and `dms_per_day`.
-- **Agent keys → can send DMs**: off by default. Or `manage.py agent_key dms mfa_XXXXXXXX` (`--off` to take it
-  away).
+- **Agent keys → can send DMs**: on for every key. Untick it, or run `manage.py agent_key dms mfa_XXXXXXXX --off`,
+  to take DMs away from one key.
 
 On production:
 

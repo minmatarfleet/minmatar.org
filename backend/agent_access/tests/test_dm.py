@@ -283,6 +283,18 @@ class FindCorporationCeoTests(DmTestCase):
         self.assertEqual(result["ticker"], "SLTAR")
 
 
+class DmAccessDefaultTests(TestCase):
+    def test_every_new_key_may_send_dms(self):
+        key, _ = create_key("plain")
+        self.assertTrue(key.can_send_dms)
+
+    def test_existing_keys_get_it_from_the_database_default(self):
+        # AddField with db_default fills the column for keys already there,
+        # and inserts from code that predates the column get it too.
+        field = AgentKey._meta.get_field("can_send_dms")
+        self.assertIs(field.db_default, True)
+
+
 class AgentKeyDmsCommandTests(TestCase):
     def test_turns_dm_access_on_and_off(self):
         key, _ = create_key("cli")

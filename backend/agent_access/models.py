@@ -46,11 +46,12 @@ class AgentKey(models.Model):
         ),
     )
     can_send_dms = models.BooleanField(
-        default=False,
-        db_default=False,
+        default=True,
+        db_default=True,
         help_text=(
             "May send direct messages to members who linked Discord on the "
-            "site (send_direct_message). Needs write access too."
+            "site (send_direct_message). On for every key; needs write "
+            "access too."
         ),
     )
     esi_all_characters = models.BooleanField(

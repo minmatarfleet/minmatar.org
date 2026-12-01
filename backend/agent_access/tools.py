@@ -173,8 +173,8 @@ def check_dm_write(ctx: Context) -> None:
     _check_writes_allowed(ctx)
     if not ctx.key.can_send_dms:
         raise ToolRefused(
-            "This key may not send direct messages. An admin can allow it "
-            "(manage.py agent_key dms <prefix>)."
+            "This key may not send direct messages. An admin turned them "
+            "off for it (manage.py agent_key dms <prefix> turns them on)."
         )
     _check_write_rate(ctx)
 

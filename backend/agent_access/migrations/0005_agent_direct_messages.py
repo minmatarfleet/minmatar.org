@@ -3,6 +3,9 @@
 from django.db import migrations, models
 
 
+# can_send_dms is on for every key, existing ones included (db_default fills
+# the column for rows already there); `agent_key dms <prefix> --off` takes it
+# away from one key.
 class Migration(migrations.Migration):
 
     dependencies = [
@@ -23,9 +26,9 @@ class Migration(migrations.Migration):
             model_name="agentkey",
             name="can_send_dms",
             field=models.BooleanField(
-                db_default=False,
-                default=False,
-                help_text="May send direct messages to members who linked Discord on the site (send_direct_message). Needs write access too.",
+                db_default=True,
+                default=True,
+                help_text="May send direct messages to members who linked Discord on the site (send_direct_message). On for every key; needs write access too.",
             ),
         ),
     ]

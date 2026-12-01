@@ -6,7 +6,7 @@ manage.py agent_key revoke <key prefix>
 manage.py agent_key esi-grant <key prefix> <character id> [--note ...] [--days 30]
 manage.py agent_key esi-revoke <key prefix> <character id>
 manage.py agent_key esi-all <key prefix> [--off]
-manage.py agent_key dms <key prefix> [--off]
+manage.py agent_key dms <key prefix> [--off]   (DMs are on for every key by default)
 """
 
 from datetime import timedelta
