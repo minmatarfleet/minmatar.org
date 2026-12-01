@@ -6,6 +6,7 @@ import {
   TOOLTIP_TARGET,
   bind_swap_init,
   bind_tooltip_delegate,
+  guard_detached_swap,
   init_swapped_alpine,
   type SwapInitWindow,
 } from "@helpers/swap_init";
@@ -40,6 +41,53 @@ describe("init_swapped_alpine", () => {
     const target = document.createElement("div");
     document.body.appendChild(target);
     expect(init_swapped_alpine(fake_window(), target)).toBe(false);
+  });
+});
+
+function before_swap(target: Element) {
+  const detail = { shouldSwap: true, target };
+  target.dispatchEvent(new CustomEvent("htmx:beforeSwap", { detail }));
+  return detail;
+}
+
+describe("guard_detached_swap", () => {
+  test("drops a swap whose target left the document mid-request", () => {
+    const poll = document.createElement("div");
+    document.body.appendChild(poll);
+    expect(guard_detached_swap(poll)).toBe(true);
+
+    poll.replaceWith(document.createElement("div"));
+
+    expect(before_swap(poll).shouldSwap).toBe(false);
+  });
+
+  test("keeps a swap into a target that is still in the document", () => {
+    const target = document.createElement("div");
+    document.body.appendChild(target);
+    guard_detached_swap(target);
+
+    expect(before_swap(target).shouldSwap).toBe(true);
+  });
+
+  test("guards each element once and ignores a missing target", () => {
+    const target = document.createElement("div");
+    expect(guard_detached_swap(target)).toBe(true);
+    expect(guard_detached_swap(target)).toBe(false);
+    expect(guard_detached_swap(null)).toBe(false);
+  });
+
+  test("bind_swap_init guards the target of every htmx request", () => {
+    const win = fake_window({ tippy: { delegate: vi.fn() } }) as SwapInitWindow;
+    bind_swap_init(win);
+    const poll = document.createElement("div");
+    document.body.appendChild(poll);
+    poll.dispatchEvent(
+      new CustomEvent("htmx:beforeRequest", { bubbles: true, detail: { target: poll } }),
+    );
+
+    poll.remove();
+
+    expect(before_swap(poll).shouldSwap).toBe(false);
   });
 });
 
