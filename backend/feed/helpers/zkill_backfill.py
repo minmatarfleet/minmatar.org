@@ -31,7 +31,9 @@ ZKILL_MONTH_URL = (
     ZKILL_API_BASE + "/kills/solarSystemID/{system_id}/"
     "year/{year}/month/{month}/page/{page}/"
 )
-ZKILL_MONTH_MAX_PAGES = 50
+ZKILL_MONTH_MAX_PAGES = 200
+# zKill asks clients for at most about one request a second.
+ZKILL_MONTH_SLEEP_SECONDS = 1.0
 
 
 class ZkillUnavailable(Exception):
@@ -213,6 +215,28 @@ def backfill_system_window(
             end=end,
             sleep_seconds=sleep_seconds,
         )
+    return _recent_window(
+        solar_system_id,
+        window=(start, end),
+        past_seconds=past_seconds,
+        sleep_seconds=sleep_seconds,
+        max_pages=max_pages,
+        max_fetches=max_fetches,
+    )
+
+
+def _recent_window(
+    solar_system_id: int,
+    *,
+    window: tuple[datetime, datetime],
+    past_seconds: int,
+    sleep_seconds: float,
+    max_pages: int,
+    max_fetches: int,
+) -> list[int]:
+    """The window's mails from zKill's ``pastSeconds`` list, placed by ESI
+    reads (``_window_entry``)."""
+    start, end = window
     allowlist = frozenset({solar_system_id})
     found: list[int] = []
     budget = {"fetches": 0}
@@ -236,13 +260,18 @@ def backfill_system_window(
                     solar_system_id,
                 )
                 return found
-            moment = _window_entry(
-                entry,
-                allowlist=allowlist,
-                window=(start, end),
-                budget=budget,
-                sleep_seconds=sleep_seconds,
-            )
+            try:
+                moment = _window_entry(
+                    entry,
+                    allowlist=allowlist,
+                    window=(start, end),
+                    budget=budget,
+                    sleep_seconds=sleep_seconds,
+                )
+            except requests.RequestException as exc:
+                raise ZkillUnavailable(
+                    f"ESI killmail {entry.get('killmail_id')}", found
+                ) from exc
             if moment is None:
                 continue
             killmail_time, killmail_id = moment
@@ -265,6 +294,68 @@ def window_months(start: datetime, end: datetime) -> list[tuple[int, int]]:
     return months
 
 
+class _MonthPages:
+    """One system-month of zKill's listing, fetched by page on demand."""
+
+    def __init__(self, solar_system_id, year, month, sleep_seconds):
+        self.args = (solar_system_id, year, month)
+        self.sleep_seconds = sleep_seconds
+        self.pages: dict[int, list[dict]] = {}
+
+    def get(self, page: int) -> list[dict]:
+        if page in self.pages:
+            return self.pages[page]
+        system_id, year, month = self.args
+        url = ZKILL_MONTH_URL.format(
+            system_id=system_id, year=year, month=month, page=page
+        )
+        try:
+            response = zkill_get(url)
+            response.raise_for_status()
+            entries = response.json()
+        except (requests.RequestException, ValueError) as exc:
+            raise ZkillUnavailable(url) from exc
+        if self.sleep_seconds > 0:
+            time.sleep(max(self.sleep_seconds, ZKILL_MONTH_SLEEP_SECONDS))
+        # zKill answers a refusal or throttle with an object, not a list.
+        if not isinstance(entries, list):
+            raise ZkillUnavailable(url)
+        self.pages[page] = entries
+        return entries
+
+
+def _oldest(entries: list[dict]) -> datetime | None:
+    times = [
+        parse_datetime(entry.get("killmail_time") or "") for entry in entries
+    ]
+    return min((t for t in times if t is not None), default=None)
+
+
+def _after(entries: list[dict], end: datetime) -> bool:
+    """True when the whole page is after ``end``."""
+    oldest = _oldest(entries)
+    return bool(entries) and oldest is not None and oldest > end
+
+
+def _first_page(pages: _MonthPages, end: datetime, max_pages: int) -> int:
+    """The first page that isn't wholly after ``end``. Pages are newest
+    first, so gallop (1, 2, 4, ...) then halve: a fight early in a busy
+    month costs a few calls, not every page after it."""
+    after, page = 0, 1
+    while _after(pages.get(page), end):
+        after = page
+        if page >= max_pages:
+            raise ZkillUnavailable(f"over {max_pages} pages {pages.args}")
+        page = min(page * 2, max_pages)
+    while page - after > 1:
+        middle = (after + page) // 2
+        if _after(pages.get(middle), end):
+            after = middle
+        else:
+            page = middle
+    return page
+
+
 def _month_window(
     solar_system_id: int,
     *,
@@ -273,49 +364,42 @@ def _month_window(
     sleep_seconds: float,
     max_pages: int = ZKILL_MONTH_MAX_PAGES,
 ) -> list[int]:
-    """The window's mails from zKill's monthly listing. Each month is paged
-    newest first until a page ends before ``start``; the listing carries
-    each mail's time, so pages after the window cost one zKill call and no
-    ESI reads."""
+    """The window's mails from zKill's monthly listing. Each month is read
+    from the first page that reaches ``end`` (``_first_page``) until a page
+    ends before ``start``; the listing carries each mail's time, so no ESI
+    reads. Raises ``ZkillUnavailable`` with what it found when zKill
+    doesn't answer or the month is longer than ``max_pages``."""
     allowlist = frozenset({solar_system_id})
     found: list[int] = []
-    for year, month in window_months(start, end):
-        for page in range(1, max_pages + 1):
-            url = ZKILL_MONTH_URL.format(
-                system_id=solar_system_id, year=year, month=month, page=page
-            )
-            try:
-                response = zkill_get(url)
-                response.raise_for_status()
-                entries = response.json()
-            except (requests.RequestException, ValueError) as exc:
-                raise ZkillUnavailable(url, found) from exc
-            if sleep_seconds > 0:
-                time.sleep(sleep_seconds)
-            if not isinstance(entries, list) or not entries:
-                break
-            oldest = None
-            for entry in entries:
-                killmail_time = parse_datetime(
-                    entry.get("killmail_time") or ""
-                )
-                if killmail_time is None:
-                    continue
-                oldest = min(oldest or killmail_time, killmail_time)
-                if start <= killmail_time <= end and _keep_listed(
-                    entry, allowlist
-                ):
-                    found.append(entry["killmail_id"])
-            if oldest is not None and oldest < start:
-                break
-        else:
-            logger.warning(
-                "zKill month walk stopped at %s pages system=%s %s-%s",
-                max_pages,
-                solar_system_id,
-                year,
-                month,
-            )
+    try:
+        for year, month in window_months(start, end):
+            pages = _MonthPages(solar_system_id, year, month, sleep_seconds)
+            page = _first_page(pages, end, max_pages)
+            while True:
+                entries = pages.get(page)
+                if not entries:
+                    break
+                for entry in entries:
+                    killmail_time = parse_datetime(
+                        entry.get("killmail_time") or ""
+                    )
+                    if (
+                        killmail_time is not None
+                        and start <= killmail_time <= end
+                        and _keep_listed(entry, allowlist)
+                    ):
+                        found.append(entry["killmail_id"])
+                oldest = _oldest(entries)
+                if oldest is not None and oldest < start:
+                    break
+                if page >= max_pages:
+                    raise ZkillUnavailable(
+                        f"over {max_pages} pages {pages.args}"
+                    )
+                page += 1
+    except ZkillUnavailable as exc:
+        exc.found = found + exc.found
+        raise
     return found
 
 

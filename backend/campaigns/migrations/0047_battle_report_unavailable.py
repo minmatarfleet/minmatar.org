@@ -19,7 +19,7 @@ class Migration(migrations.Migration):
                     ("pending", "Pending"),
                     ("imported", "Imported"),
                     ("needs_link", "Needs a zKillboard link"),
-                    ("unavailable", "zKillboard didn't answer"),
+                    ("unavailable", "Couldn't import"),
                     ("failed", "No kills found"),
                 ],
                 default="",

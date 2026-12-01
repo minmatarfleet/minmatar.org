@@ -341,3 +341,124 @@ class BackfillOldWindowTestCase(TestCase):
             ),
             [(2026, 1), (2025, 12)],
         )
+
+
+class MonthPageSearchTestCase(TestCase):
+    """A fight deep in a busy month: skip the pages after it."""
+
+    def _pages(self, mock_get, pages):
+        def answer(url, **_kwargs):
+            page = int(url.rstrip("/").rsplit("/", 1)[1])
+            response = MagicMock()
+            response.raise_for_status.return_value = None
+            response.json.return_value = pages(page)
+            return response
+
+        mock_get.side_effect = answer
+
+    @patch("feed.helpers.zkill_backfill.timezone.now")
+    @patch("feed.helpers.zkill_backfill.zkill_get")
+    def test_gallops_to_the_fight(self, mock_get, mock_now):
+        # pylint: disable=import-outside-toplevel
+        from feed.helpers.zkill_backfill import backfill_system_window
+
+        mock_now.return_value = datetime(
+            2026, 12, 1, 0, 0, tzinfo=timezone.utc
+        )
+
+        def pages(page):
+            if page < 8:
+                return [_listed(1000 - page, f"2026-11-{29 - page}T10:00:00Z")]
+            if page == 8:
+                return [
+                    _listed(50, "2026-11-02T18:30:00Z"),
+                    _listed(49, "2026-11-02T10:00:00Z"),
+                ]
+            return [_listed(10 - page, "2026-11-01T10:00:00Z")]
+
+        self._pages(mock_get, pages)
+        found = backfill_system_window(
+            30003730,
+            start=datetime(2026, 11, 2, 17, 0, tzinfo=timezone.utc),
+            end=datetime(2026, 11, 2, 19, 0, tzinfo=timezone.utc),
+            sleep_seconds=0,
+        )
+
+        self.assertEqual(found, [50])
+        read = {
+            int(call.args[0].rstrip("/").rsplit("/", 1)[1])
+            for call in mock_get.call_args_list
+        }
+        self.assertEqual(read, {1, 2, 4, 6, 7, 8})
+
+    @patch("feed.helpers.zkill_backfill.timezone.now")
+    @patch("feed.helpers.zkill_backfill.zkill_get")
+    def test_a_month_past_the_page_cap_is_unavailable(
+        self, mock_get, mock_now
+    ):
+        # pylint: disable=import-outside-toplevel
+        from feed.helpers.zkill_backfill import (
+            ZkillUnavailable,
+            _month_window,
+        )
+
+        mock_now.return_value = datetime(
+            2026, 12, 1, 0, 0, tzinfo=timezone.utc
+        )
+        self._pages(
+            mock_get, lambda page: [_listed(page, "2026-11-20T10:00:00Z")]
+        )
+        with self.assertRaises(ZkillUnavailable):
+            _month_window(
+                30003730,
+                start=datetime(2026, 11, 2, 17, 0, tzinfo=timezone.utc),
+                end=datetime(2026, 11, 2, 19, 0, tzinfo=timezone.utc),
+                sleep_seconds=0,
+                max_pages=4,
+            )
+
+    @patch("feed.helpers.zkill_backfill.timezone.now")
+    @patch("feed.helpers.zkill_backfill.zkill_get")
+    def test_a_refusal_object_is_unavailable(self, mock_get, mock_now):
+        # pylint: disable=import-outside-toplevel
+        from feed.helpers.zkill_backfill import (
+            ZkillUnavailable,
+            backfill_system_window,
+        )
+
+        mock_now.return_value = datetime(
+            2026, 12, 1, 0, 0, tzinfo=timezone.utc
+        )
+        self._pages(mock_get, lambda page: {"error": "slow down"})
+        with self.assertRaises(ZkillUnavailable):
+            backfill_system_window(
+                30003730,
+                start=datetime(2026, 11, 2, 17, 0, tzinfo=timezone.utc),
+                end=datetime(2026, 11, 2, 19, 0, tzinfo=timezone.utc),
+                sleep_seconds=0,
+            )
+
+
+class RecentWindowUnavailableTestCase(TestCase):
+    @patch("feed.helpers.zkill_backfill.timezone.now")
+    @patch("feed.helpers.zkill_backfill.fetch_system_kills_past_seconds")
+    def test_past_seconds_failure_raises(self, mock_list, mock_now):
+        # pylint: disable=import-outside-toplevel
+        import requests
+
+        from feed.helpers.zkill_backfill import (
+            ZkillUnavailable,
+            backfill_system_window,
+        )
+
+        mock_now.return_value = datetime(
+            2026, 12, 1, 0, 0, tzinfo=timezone.utc
+        )
+        mock_list.side_effect = requests.ConnectionError("down")
+        with self.assertRaises(ZkillUnavailable):
+            backfill_system_window(
+                30003730,
+                start=datetime(2026, 11, 30, 18, 0, tzinfo=timezone.utc),
+                end=datetime(2026, 11, 30, 19, 30, tzinfo=timezone.utc),
+                sleep_seconds=0,
+            )
