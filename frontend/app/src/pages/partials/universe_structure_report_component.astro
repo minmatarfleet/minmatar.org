@@ -16,7 +16,7 @@ import type { UniverseMoonChoice, UniverseStructure } from '@dtypes/api.minmatar
 import { get_request_user } from '@helpers/request_user'
 import { HTTP_403_Forbidden } from '@helpers/http_responses'
 import type { CampaignStructureOwnerCheck } from '@dtypes/api.minmatar.org'
-import { get_universe_moon_choices, match_universe_structures, report_universe_structure } from '@helpers/api.minmatar.org/universe'
+import { clear_universe_moon_drill, get_universe_moon_choices, match_universe_structures, report_universe_structure } from '@helpers/api.minmatar.org/universe'
 import { attach_campaign_structure, check_campaign_structure_owner } from '@helpers/api.minmatar.org/campaigns'
 import { get_structure_type } from '@helpers/eve'
 import { parse_selected_item_timer } from '@helpers/selected_item_timer'
@@ -49,6 +49,8 @@ const state: UniverseReportState = {
     moon_planet: text('moon_planet'),
     moon_number: number('moon_number'),
     moon_add_mode: raw_moon_id === 'add' || text('moon_add_mode') === '1',
+    can_clear_drill: text('can_clear_drill') === '1',
+    moons_list_url: text('moons_list_url'),
 }
 if (!state.moon_add_mode) {
     state.moon_planet = ''
@@ -104,6 +106,11 @@ try {
         candidates = await find_candidates()
         await load_moon_choices()
         step = 'match'
+    } else if (go === 'owner' && text('structure_id') === 'clear') {
+        if (!state.can_clear_drill || state.moon_id === null) {
+            throw new Error(t('universe.report.cannot_clear_drill'))
+        }
+        step = 'clear-confirm'
     } else if (go === 'owner') {
         if (text('prefill') && state.structure_id !== null) {
             // Picked a known structure: start from what we already hold, keep what the pilot typed.
@@ -152,10 +159,21 @@ try {
             sent_to_campaign = true
         }
         step = 'sent'
+    } else if (go === 'clear-confirm') {
+        if (!state.can_clear_drill || state.moon_id === null) {
+            throw new Error(t('universe.report.cannot_clear_drill'))
+        }
+        step = 'clear-confirm'
+    } else if (go === 'clear') {
+        if (!state.can_clear_drill || state.moon_id === null) {
+            throw new Error(t('universe.report.cannot_clear_drill'))
+        }
+        await clear_universe_moon_drill(auth_token, state.moon_id)
+        step = 'cleared'
     }
 } catch (failure) {
     error = (failure as Error).message
-    step = go === 'send' ? 'reinforce' : 'find'
+    step = go === 'send' ? 'reinforce' : go === 'clear' || go === 'clear-confirm' ? 'clear-confirm' : state.moon_locked ? 'match' : 'find'
 }
 
 // Before the report is sent to a campaign, ask whether its owner is one of the enemies.

@@ -87,20 +87,7 @@ const name_of = (moon: UniverseMoon) => `${moon.system} ${moon.planet} - Moon ${
 const drill_label = (moon: UniverseMoon) => moon.has_current_drill
     ? t('universe.moons.update_drill')
     : t('universe.moons.report_drill')
-const clear_drill_post_url = (moon_id: number) => {
-    const joiner = Astro.url.search ? '&' : '?'
-    return `${PARTIAL_URL}${Astro.url.search}${joiner}clear_moon_id=${moon_id}`
-}
-const clear_drill_confirm = (moon: UniverseMoon) => `show_confirm_dialog(${JSON.stringify({
-    title: t('universe.moons.clear_drill_title'),
-    content: t('universe.moons.clear_drill_body').replace('~NAME', name_of(moon)),
-    hx: {
-        method: 'post',
-        url: clear_drill_post_url(moon.id),
-        target: '#universe-moons',
-        swap: 'outerHTML',
-    },
-})})`
+const moons_list_url = `${PARTIAL_URL}${Astro.url.search}`
 const quality = (moon: UniverseMoon) => {
     if (!moon.rarity) return ''
     if (moon.rarity >= 64) return t('universe.moons.quality_high')
@@ -225,7 +212,23 @@ import UniverseMoonDrillActions from '@components/blocks/universe/UniverseMoonDr
                                     <UniverseMoonDrillActions
                                         moon={moon}
                                         label={drill_label(moon)}
-                                        clear_confirm={clear_drill_confirm(moon)}
+                                        moons_list_url={moons_list_url}
+                                    />
+                                )
+                                const drill_actions_column = can_report_drill && (
+                                    <UniverseMoonDrillActions
+                                        moon={moon}
+                                        label={drill_label(moon)}
+                                        moons_list_url={moons_list_url}
+                                        placement="column"
+                                    />
+                                )
+                                const drill_actions_phone = can_report_drill && (
+                                    <UniverseMoonDrillActions
+                                        moon={moon}
+                                        label={drill_label(moon)}
+                                        moons_list_url={moons_list_url}
+                                        placement="phone"
                                     />
                                 )
                                 return contents
@@ -246,7 +249,7 @@ import UniverseMoonDrillActions from '@components/blocks/universe/UniverseMoonDr
                                                         <small class="[ universe-small ]">{holder(moon)?.note}</small>
                                                     </span>
                                                 )}
-                                                {drill_actions}
+                                                {drill_actions_phone}
                                             </td>
                                             <td>
                                                 <span>{moon.rarity ? `R${moon.rarity}` : '—'}</span>
@@ -259,7 +262,7 @@ import UniverseMoonDrillActions from '@components/blocks/universe/UniverseMoonDr
                                                         ? <span>{holder(moon)?.name}<small class="[ universe-small ]">{holder(moon)?.note}</small></span>
                                                         : <span class="[ universe-muted ]">{t('universe.moons.none_seen')}</span>
                                                 }
-
+                                                {drill_actions_column}
                                             </td>
                                             <td class="[ is-wide ]">
                                                 <span class="[ universe-who ]">

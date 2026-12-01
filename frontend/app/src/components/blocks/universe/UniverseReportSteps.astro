@@ -35,9 +35,13 @@ export interface UniverseReportState {
     moon_number:                number | null;
     /** The pilot chose Add moon in the picker. */
     moon_add_mode:              boolean;
+    /** This moon already has a drill; offer "Structure no longer present". */
+    can_clear_drill:            boolean;
+    /** Moons list partial, refreshed after a drill is cleared. */
+    moons_list_url:             string;
 }
 
-export type UniverseReportStep = 'find' | 'match' | 'owner' | 'fitting' | 'reinforce' | 'sent'
+export type UniverseReportStep = 'find' | 'match' | 'owner' | 'fitting' | 'reinforce' | 'sent' | 'clear-confirm' | 'cleared'
 
 interface Props {
     step:           UniverseReportStep;
@@ -68,7 +72,7 @@ const state: UniverseReportState = {
     system_name: '', type_id: null, name: '', structure_id: null, campaign_slug: '',
     corporation_name: '', fitting: '', reinforce_hour: null, moon_id: null,
     moon_locked: false, moon_label: '', moon_planet: '', moon_number: null,
-    moon_add_mode: false,
+    moon_add_mode: false, can_clear_drill: false, moons_list_url: '',
     ...(Astro.props.state ?? {}),
 }
 const METENOX_MOON_DRILL = 81826
@@ -89,7 +93,7 @@ const URL = translatePath('/partials/universe_structure_report_component/')
 // (Selected Item), who owns it (Show Info), its fit (ship scan), then its
 // reinforcement hour (hacking). Match is the second half of the first step.
 const STEPS = ['find', 'owner', 'fitting', 'reinforce', 'sent'] as const
-const current = step === 'match' ? 0 : STEPS.indexOf(step)
+const current = (step === 'match' || step === 'clear-confirm' || step === 'cleared') ? 0 : STEPS.indexOf(step)
 const fit_lines = state.fitting.split('\n').filter((line) => line.trim()).length
 const summary = [
     [picked?.name ?? state.name, type_name, state.system_name].filter(Boolean).join(' · '),
@@ -113,6 +117,8 @@ const VISIBLE: Record<UniverseReportStep, string[]> = {
     fitting: ['fitting'],
     reinforce: ['reinforce_hour'],
     sent: [],
+    'clear-confirm': [],
+    cleared: [],
 }
 // Back on the first step, the paste box shows what was read, as the client copies it.
 const pasted = Astro.props.selected_item || (state.system_name && state.name
@@ -204,6 +210,15 @@ import Flexblock from '@components/compositions/Flexblock.astro'
                         <small>{t('universe.report.none_hint')}</small>
                     </div>
                 </OptionCard>
+                {state.can_clear_drill && (
+                    <OptionCard name="structure_id" value="clear" checked={false}>
+                        <span class="[ structure-add__glyph ]" aria-hidden="true"></span>
+                        <div>
+                            <b>{t('universe.report.structure_gone')}</b>
+                            <small>{t('universe.report.structure_gone_hint')}</small>
+                        </div>
+                    </OptionCard>
+                )}
             </fieldset>
             {state.moon_locked && <p class="[ universe-report__moon-note ]">{t('universe.report.moon_locked').replace('~MOON', state.moon_label)}</p>}
             {picker_moons !== null &&
@@ -235,7 +250,10 @@ import Flexblock from '@components/compositions/Flexblock.astro'
             }
             <div class="[ manage-actions ]">
                 <Button type="button" size="sm" color="fleet-red" {...move('owner', { prefill: '1' })}>{t('universe.report.next')}</Button>
-                <Button type="button" size="sm" color="transparent" {...move('find')}>{t('universe.report.back')}</Button>
+                {state.moon_locked
+                    ? <Button type="button" size="sm" color="transparent" x-on:click="close_dialog()">{t('cancel')}</Button>
+                    : <Button type="button" size="sm" color="transparent" {...move('find')}>{t('universe.report.back')}</Button>
+                }
             </div>
         </div>
     }
@@ -305,7 +323,41 @@ import Flexblock from '@components/compositions/Flexblock.astro'
             </div>
             <div class="[ manage-actions ]">
                 <Button type="button" size="sm" color="fleet-red" x-on:click="close_dialog()">{t('universe.report.done')}</Button>
-                <Button type="button" size="sm" color="transparent" {...move('find')}>{t('universe.report.another')}</Button>
+                <Button type="button" size="sm" color="transparent" {...move(state.moon_locked ? 'match' : 'find')}>{t('universe.report.another')}</Button>
+            </div>
+        </div>
+    }
+
+    {step === 'clear-confirm' &&
+        <div class="[ structure-add__body ]">
+            <div class="[ structure-add__sent ]">
+                <h3>{t('universe.moons.clear_drill_title')}</h3>
+                <p>{t('universe.moons.clear_drill_body').replace('~NAME', state.moon_label || '')}</p>
+            </div>
+            <div class="[ manage-actions ]">
+                <Button type="button" size="sm" color="fleet-red" {...move('clear')} hx-disabled-elt="this">{t('confirm')}</Button>
+                <Button type="button" size="sm" color="transparent" {...move('match')}>{t('universe.report.back')}</Button>
+            </div>
+        </div>
+    }
+
+    {step === 'cleared' &&
+        <div
+            class="[ structure-add__body ]"
+            {...(state.moons_list_url ? {
+                'hx-get': state.moons_list_url,
+                'hx-trigger': 'load',
+                'hx-target': '#universe-moons',
+                'hx-swap': 'outerHTML',
+                'hx-select': '#universe-moons',
+            } : {})}
+        >
+            <div class="[ structure-add__sent ]">
+                <h3>{t('universe.moons.clear_drill_title')}</h3>
+                <p>{t('universe.moons.drill_cleared')}</p>
+            </div>
+            <div class="[ manage-actions ]">
+                <Button type="button" size="sm" color="fleet-red" x-on:click="close_dialog()">{t('universe.report.done')}</Button>
             </div>
         </div>
     }

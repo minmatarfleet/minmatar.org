@@ -28,6 +28,10 @@ interface Props {
     moon_label?:        string;
     /** Stem for the button and form ids, so one page can open several. */
     form_id?:           string;
+    /** Show "Structure no longer present" when this moon already has a drill. */
+    can_clear_drill?:   boolean;
+    /** Moons list partial, refreshed after a drill is cleared. */
+    moons_list_url?:    string;
     [propName: string]: any;
 }
 
@@ -41,12 +45,29 @@ const {
     moon_id = null,
     moon_label = '',
     form_id = 'universe-report',
+    can_clear_drill = false,
+    moons_list_url = '',
     ...attributes
 } = Astro.props
 
 delete attributes.class
 
 const URL = translatePath('/partials/universe_structure_report_component/')
+const skip_find = moon_id !== null
+const match_seed = {
+    go: 'match',
+    campaign_slug,
+    type_id: type_id ?? '',
+    system_name,
+    moon_id: moon_id ?? '',
+    moon_locked: '1',
+    moon_label,
+    can_clear_drill: can_clear_drill ? '1' : '',
+    moons_list_url,
+}
+const load_match = skip_find
+    ? `$watch('button_dialog_open', (open) => { if (open) htmx.ajax('POST', ${JSON.stringify(URL)}, { source: $el, target: $el, swap: 'innerHTML', values: ${JSON.stringify(match_seed)} }) })`
+    : undefined
 
 import DialogButton from '@components/blocks/DialogButton.astro'
 import UniverseReportSteps from '@components/blocks/universe/UniverseReportSteps.astro'
@@ -55,7 +76,18 @@ import UniverseReportSteps from '@components/blocks/universe/UniverseReportSteps
 <DialogButton size={size} color={color} max_width="52rem" id={`${form_id}-button`} class={Astro.props.class} {...attributes}>
     <slot name="icon" slot="icon" />
     {label ?? t('universe.structures.report')}
-    <form slot="dialog" id={form_id} hx-post={URL} hx-target="this" hx-swap="innerHTML" x-on:submit.prevent="">
-        <UniverseReportSteps step="find" state={{ campaign_slug, type_id, system_name, moon_id, moon_locked: moon_id !== null, moon_label }} />
+    <form
+        slot="dialog"
+        id={form_id}
+        hx-post={URL}
+        hx-target="this"
+        hx-swap="innerHTML"
+        x-on:submit.prevent=""
+        x-init={load_match}
+    >
+        {skip_find
+            ? <p class="[ universe-muted ]">{t('loading')}</p>
+            : <UniverseReportSteps step="find" state={{ campaign_slug, type_id, system_name, moon_id, moon_locked: false, moon_label }} />
+        }
     </form>
 </DialogButton>

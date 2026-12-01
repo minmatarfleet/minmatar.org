@@ -14,13 +14,13 @@ class MetenoxMoonUniqueMigrationTest(TransactionTestCase):
 
         executor.migrate(migrate_from)
         apps = executor.loader.project_state(migrate_from).apps
-        EveStructure = apps.get_model("structures", "EveStructure")
-        EveMoon = apps.get_model("moons", "EveMoon")
+        structure_model = apps.get_model("structures", "EveStructure")
+        moon_model = apps.get_model("moons", "EveMoon")
 
-        moon = EveMoon.objects.create(system="Amamake", planet="I", moon=1)
+        moon = moon_model.objects.create(system="Amamake", planet="I", moon=1)
         older_id = -1_000_000_000_000_001
         newer_id = -1_000_000_000_000_002
-        older = EveStructure.objects.create(
+        older = structure_model.objects.create(
             id=older_id,
             system_id=30002537,
             system_name="Amamake",
@@ -31,7 +31,7 @@ class MetenoxMoonUniqueMigrationTest(TransactionTestCase):
             visibility="alliance",
             source="reported",
         )
-        newer = EveStructure.objects.create(
+        newer = structure_model.objects.create(
             id=newer_id,
             system_id=30002537,
             system_name="Amamake",
@@ -42,10 +42,10 @@ class MetenoxMoonUniqueMigrationTest(TransactionTestCase):
             visibility="alliance",
             source="reported",
         )
-        EveStructure.objects.filter(pk=older.pk).update(
+        structure_model.objects.filter(pk=older.pk).update(
             last_confirmed_at="2020-01-01T00:00:00Z"
         )
-        EveStructure.objects.filter(pk=newer.pk).update(
+        structure_model.objects.filter(pk=newer.pk).update(
             last_confirmed_at="2021-01-01T00:00:00Z"
         )
 
@@ -53,10 +53,10 @@ class MetenoxMoonUniqueMigrationTest(TransactionTestCase):
         executor.migrate(migrate_to)
 
         after = executor.loader.project_state(migrate_to).apps
-        Structure = after.get_model("structures", "EveStructure")
-        linked = Structure.objects.filter(
+        structure_model = after.get_model("structures", "EveStructure")
+        linked = structure_model.objects.filter(
             moon_id=moon.id, deleted__isnull=True
         )
         self.assertEqual(linked.count(), 1)
         self.assertEqual(linked.get().pk, newer_id)
-        self.assertIsNone(Structure.objects.get(pk=older_id).moon_id)
+        self.assertIsNone(structure_model.objects.get(pk=older_id).moon_id)
