@@ -38,11 +38,11 @@ describe('campaign tabs', () => {
             projects: false,
         }
         expect(campaign_tabs({ kind: 'strategic', features, has_systems: true, can_manage: true }))
-            .toEqual(['overview', 'structures', 'timers', 'fleets', 'people', 'destruction', 'settings'])
+            .toEqual(['overview', 'structures', 'timers', 'fleets', 'people', 'battles', 'settings'])
         expect(features_on(features)).toBe(4)
     })
 
-    it('keeps the activity feed next to destruction on a faction warfare campaign', () => {
+    it('keeps the activity feed next to battles on a faction warfare campaign', () => {
         const features = { ...ALL_TODAY, destruction: true }
         expect(campaign_tabs({ kind: 'faction_warfare', features, has_systems: true, can_manage: false }))
             .toContain('activity')

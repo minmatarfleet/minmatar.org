@@ -123,3 +123,49 @@ class ZkillBackfillTestCase(TestCase):
         FeedMonitoredSystem.objects.all().delete()
         with self.assertRaises(ValueError):
             backfill_monitored_systems(hours=24, sleep_seconds=0)
+
+
+class BackfillSystemWindowTestCase(TestCase):
+    """A battle report's systems: kept even when not monitored."""
+
+    @patch("feed.helpers.zkill_backfill.timezone.now")
+    @patch("feed.helpers.zkill_backfill.fetch_esi_killmail")
+    @patch("feed.helpers.zkill_backfill.fetch_system_kills_past_seconds")
+    def test_keeps_the_window_and_stops_before_it(
+        self, mock_list, mock_esi, mock_now
+    ):
+        # pylint: disable=import-outside-toplevel
+        from feed.helpers.zkill_backfill import backfill_system_window
+
+        system = 30003730
+        mock_now.return_value = datetime(2026, 12, 1, 0, 0, tzinfo=timezone.utc)
+        times = {
+            1: "2026-11-30T18:30:00Z",  # in the window
+            2: "2026-11-30T21:00:00Z",  # after it
+            3: "2026-11-30T17:00:00Z",  # before it: stop
+        }
+        mock_list.side_effect = [
+            [
+                {"killmail_id": i, "zkb": {"hash": f"h{i}", "totalValue": 1}}
+                for i in (2, 1, 3)
+            ],
+            [{"killmail_id": 9, "zkb": {"hash": "h9"}}],
+        ]
+        mock_esi.side_effect = lambda killmail_id, _hash: {
+            "killmail_id": killmail_id,
+            "killmail_time": times[killmail_id],
+            "solar_system_id": system,
+            "victim": {"character_id": 1},
+            "attackers": [{"character_id": 2, "final_blow": True}],
+        }
+
+        found = backfill_system_window(
+            system,
+            start=datetime(2026, 11, 30, 18, 0, tzinfo=timezone.utc),
+            end=datetime(2026, 11, 30, 19, 30, tzinfo=timezone.utc),
+            sleep_seconds=0,
+        )
+
+        self.assertEqual(found, [1])
+        self.assertEqual(mock_list.call_count, 1)
+        self.assertTrue(FeedKillmail.objects.filter(killmail_id=1).exists())

@@ -1173,6 +1173,68 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/campaigns/{slug}/battles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Campaign Battles
+         * @description The campaign's battles, newest first: fights found in the killfeed
+         *     and battle reports coordinators added.
+         */
+        get: operations["campaigns_endpoints_get_battles_get_campaign_battles"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/campaigns/{slug}/battles/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Campaign Battle Report
+         * @description Add a br.evetools or zKillboard related battle report. Its kills are
+         *     pulled from zKillboard in the background and count toward the war.
+         */
+        post: operations["campaigns_endpoints_post_battle_report_post_campaign_battle_report"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/campaigns/{slug}/battles/{battle_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Campaign Battle Report
+         * @description Take an added battle report off. Feed battles can't be removed.
+         */
+        delete: operations["campaigns_endpoints_delete_battle_report_delete_campaign_battle_report"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/campaigns/{slug}/characters/{character_id}": {
         parameters: {
             query?: never;
@@ -2164,6 +2226,27 @@ export interface paths {
          * @description The campaign timerboard: upcoming soonest first, then done.
          */
         get: operations["campaigns_endpoints_get_timers_get_campaign_timers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/campaigns/{slug}/war": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Campaign War
+         * @description The war's totals by side: every kill in the campaign's scope and
+         *     every added battle report, enlisted pilot or not.
+         */
+        get: operations["campaigns_endpoints_get_war_get_campaign_war"];
         put?: never;
         post?: never;
         delete?: never;
@@ -13943,6 +14026,77 @@ export interface components {
             /** Scope */
             scope: string;
         };
+        /** CampaignBattleOut */
+        CampaignBattleOut: {
+            /**
+             * Allies
+             * @default []
+             */
+            allies?: components["schemas"]["CampaignSideAllianceOut"][];
+            /**
+             * Can Remove
+             * @default false
+             */
+            can_remove?: boolean;
+            /** Ended At */
+            ended_at?: string | null;
+            /** Id */
+            id: number;
+            /**
+             * Isk Destroyed
+             * @default 0
+             */
+            isk_destroyed?: number;
+            /**
+             * Killmail Count
+             * @default 0
+             */
+            killmail_count?: number;
+            /**
+             * Other System Names
+             * @default []
+             */
+            other_system_names?: string[];
+            /**
+             * Pilot Count
+             * @default 0
+             */
+            pilot_count?: number;
+            /**
+             * Report Status
+             * @default
+             */
+            report_status?: string;
+            /**
+             * Report Url
+             * @default
+             */
+            report_url?: string;
+            /** Solar System Id */
+            solar_system_id?: number | null;
+            /**
+             * Solar System Name
+             * @default
+             */
+            solar_system_name?: string;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "feed" | "report";
+            /** Started At */
+            started_at?: string | null;
+            /**
+             * Zkillboard Url
+             * @default
+             */
+            zkillboard_url?: string;
+        };
+        /** CampaignBattleReportRequest */
+        CampaignBattleReportRequest: {
+            /** Url */
+            url: string;
+        };
         /** CampaignChoicesOut */
         CampaignChoicesOut: {
             /** Goal */
@@ -15312,6 +15466,18 @@ export interface components {
             /** Week Targets */
             week_targets: components["schemas"]["SettingsWeekTargetOut"][];
         };
+        /** CampaignSideAllianceOut */
+        CampaignSideAllianceOut: {
+            /** Alliance Id */
+            alliance_id: number;
+            /** Name */
+            name: string;
+            /**
+             * Ticker
+             * @default
+             */
+            ticker?: string;
+        };
         /** CampaignStructureOut */
         CampaignStructureOut: {
             /**
@@ -15597,6 +15763,55 @@ export interface components {
              * @default 0
              */
             structures_remaining?: number;
+        };
+        /**
+         * CampaignWarOut
+         * @description The war's totals by side, counted from the killfeed and battle
+         *     reports: every kill in the campaign's scope, enlisted pilot or not.
+         */
+        CampaignWarOut: {
+            /**
+             * Allies
+             * @default []
+             */
+            allies?: components["schemas"]["CampaignSideAllianceOut"][];
+            /**
+             * Battles
+             * @default 0
+             */
+            battles?: number;
+            /**
+             * Can Add Report
+             * @default false
+             */
+            can_add_report?: boolean;
+            /** Efficiency */
+            efficiency?: number | null;
+            /**
+             * Enemies
+             * @default []
+             */
+            enemies?: components["schemas"]["CampaignSideAllianceOut"][];
+            /**
+             * Isk Destroyed
+             * @default 0
+             */
+            isk_destroyed?: number;
+            /**
+             * Isk Lost
+             * @default 0
+             */
+            isk_lost?: number;
+            /**
+             * Kills
+             * @default 0
+             */
+            kills?: number;
+            /**
+             * Losses
+             * @default 0
+             */
+            losses?: number;
         };
         /** CandidateFleetCommanderResponse */
         CandidateFleetCommanderResponse: {
@@ -39194,6 +39409,134 @@ export interface operations {
             };
         };
     };
+    campaigns_endpoints_get_battles_get_campaign_battles: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignBattleOut"][];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    campaigns_endpoints_post_battle_report_post_campaign_battle_report: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CampaignBattleReportRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignBattleOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    campaigns_endpoints_delete_battle_report_delete_campaign_battle_report: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                battle_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     campaigns_endpoints_member_include_character: {
         parameters: {
             query?: never;
@@ -41663,6 +42006,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CampaignTimerOut"][];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    campaigns_endpoints_get_war_get_campaign_war: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignWarOut"];
                 };
             };
             /** @description Forbidden */

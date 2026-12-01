@@ -1,0 +1,89 @@
+---
+/**
+ * A side of a campaign as alliance logos: the first few, then "+N" with the
+ * rest in its tooltip. The API puts our alliance first.
+ */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { CampaignSideAlliance } from '@dtypes/api.minmatar.org'
+import { get_alliance_logo } from '@helpers/eve_image'
+
+interface Props {
+    alliances:  CampaignSideAlliance[];
+    max?:       number;
+    size?:      number;
+    label?:     string;
+    [propName: string]: any;
+}
+
+const {
+    alliances,
+    max = 3,
+    size = 40,
+    label,
+    ...attributes
+} = Astro.props
+
+delete attributes.class
+
+const shown = alliances.slice(0, max)
+const rest = alliances.slice(max)
+const rest_names = rest.map((alliance) => alliance.name).join(', ')
+---
+
+<div
+    class:list={['[ campaign-alliance-logos ]', Astro.props.class]}
+    role="list"
+    aria-label={label}
+    style={`--logo-size: ${size}px`}
+    {...attributes}
+>
+    {shown.map((alliance) =>
+        <span role="listitem" data-tippy-content={alliance.name}>
+            <img
+                src={get_alliance_logo(alliance.alliance_id, size > 32 ? 64 : 32)}
+                alt={alliance.name}
+                width={size}
+                height={size}
+                loading="lazy"
+            />
+        </span>
+    )}
+    {rest.length > 0 &&
+        <span
+            role="listitem"
+            class="[ campaign-alliance-logos__more ]"
+            tabindex="0"
+            data-tippy-content={rest_names}
+            aria-label={t('campaigns.battles.more_alliances').replace('~COUNT', String(rest.length)).replace('~NAMES', rest_names)}
+        >+{rest.length}</span>
+    }
+</div>
+
+<style lang="scss">
+    .campaign-alliance-logos {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-3xs);
+
+        img,
+        .campaign-alliance-logos__more {
+            display: block;
+            inline-size: var(--logo-size);
+            block-size: var(--logo-size);
+            border: 1px solid var(--border-color-hover);
+        }
+    }
+
+    .campaign-alliance-logos__more {
+        display: grid;
+        place-items: center;
+        font-size: var(--step--1);
+        font-weight: 600;
+        color: var(--highlight);
+        background: var(--surface-sunken);
+        cursor: help;
+    }
+</style>

@@ -1,0 +1,115 @@
+---
+/**
+ * The war's progress by side: ISK destroyed and lost, efficiency and
+ * battles, with the two sides as logos. Counts every kill in the campaign's
+ * scope and every added battle report, enlisted pilot or not.
+ */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { CampaignWar } from '@dtypes/api.minmatar.org'
+import { format_isk } from '@helpers/numbers'
+
+interface Props {
+    war:    CampaignWar;
+    [propName: string]: any;
+}
+
+const {
+    war,
+    ...attributes
+} = Astro.props
+
+delete attributes.class
+
+const efficiency = war.efficiency ?? null
+
+import Grid from '@components/compositions/Grid.astro'
+import Flexblock from '@components/compositions/Flexblock.astro'
+import StatCard from '@components/blocks/StatCard.astro'
+import CampaignAllianceLogos from '@components/blocks/CampaignAllianceLogos.astro'
+---
+
+<Flexblock
+    gap="var(--space-s)"
+    class:list={['[ campaign-war ]', Astro.props.class]}
+    {...attributes}
+>
+    <Grid min_item_width="12rem">
+        <StatCard
+            label={t('campaigns.war.isk_destroyed')}
+            value={format_isk(war.isk_destroyed)}
+            hint={t('campaigns.war.kills').replace('~COUNT', String(war.kills))}
+            tone="alliance-blue"
+        />
+        <StatCard
+            label={t('campaigns.war.isk_lost')}
+            value={format_isk(war.isk_lost)}
+            hint={t('campaigns.war.losses').replace('~COUNT', String(war.losses))}
+            tone="fleet-red"
+        />
+        <StatCard
+            label={t('campaigns.war.efficiency')}
+            value={efficiency === null ? '–' : `${efficiency}%`}
+            variant="bar"
+            bar_value={efficiency === null ? 0 : efficiency / 100}
+            tone="alliance-blue"
+        />
+        <StatCard label={t('campaigns.war.battles')} value={war.battles} />
+    </Grid>
+
+    {(war.allies.length > 0 || war.enemies.length > 0) &&
+        <div class="[ campaign-war__sides ]">
+            <div class="[ campaign-war__side ]">
+                <CampaignAllianceLogos alliances={war.allies} label={t('campaigns.war.allies')} />
+                <span class="[ campaign-war__figure campaign-war__figure--ours ]">{format_isk(war.isk_destroyed)}</span>
+            </div>
+            <span class="[ campaign-war__vs ]" aria-hidden="true">{t('campaigns.war.versus')}</span>
+            <div class="[ campaign-war__side campaign-war__side--theirs ]">
+                <CampaignAllianceLogos alliances={war.enemies} label={t('campaigns.war.enemies')} />
+                <span class="[ campaign-war__figure campaign-war__figure--theirs ]">{format_isk(war.isk_lost)}</span>
+            </div>
+        </div>
+    }
+</Flexblock>
+
+<style lang="scss">
+    .campaign-war__sides {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-s);
+    }
+
+    .campaign-war__side {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-xs);
+    }
+
+    .campaign-war__side--theirs {
+        flex-direction: row-reverse;
+    }
+
+    .campaign-war__figure {
+        font-family: var(--heading-font);
+        font-size: var(--step-1);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .campaign-war__figure--ours {
+        color: var(--alliance-blue-400);
+    }
+
+    .campaign-war__figure--theirs {
+        color: var(--fleet-red-text);
+    }
+
+    .campaign-war__vs {
+        font-family: var(--heading-font);
+        color: var(--faded);
+        text-transform: uppercase;
+    }
+</style>
