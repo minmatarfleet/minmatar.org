@@ -37,7 +37,22 @@ describe('freight_station_options', () => {
     })
 
     it('is empty without destinations', () => {
-        expect(freight_station_options(null)).toEqual({ open: [], kickout: [], kickout_more: 0 })
+        expect(freight_station_options(null)).toEqual({ open: [], shown: [], more: [], kickout: [], kickout_more: 0 })
+    })
+
+    it('lists five open places, then the rest behind "Choose from N more", keeping the picked one', () => {
+        const busy = {
+            ...amamake_destinations,
+            destinations: Array.from({ length: 9 }, (_, index) => ({ ...amamake_destinations.destinations[0], location_id: index + 1, name: `Place ${index + 1}` })),
+        }
+        const options = freight_station_options(busy, 8)
+        expect(options.shown.map((place) => place.location_id)).toEqual([1, 2, 3, 4, 5, 8])
+        expect(options.more.map((place) => place.location_id)).toEqual([6, 7, 9])
+    })
+
+    it('lists six open places in full', () => {
+        const six = { ...amamake_destinations, destinations: amamake_destinations.destinations.slice(0, 6).map((place) => ({ ...place, blocked: false })) }
+        expect(freight_station_options(six).more).toEqual([])
     })
 })
 

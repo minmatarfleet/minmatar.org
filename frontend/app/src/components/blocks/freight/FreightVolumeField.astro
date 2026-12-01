@@ -6,7 +6,9 @@
  * ("60k", "60,000"). Whether it is locked comes from the quote: the quote
  * partial re-renders this field out of band only when the lock changes
  * (the `volume_locked` field tells it the current state), so typing in the
- * free field is never interrupted, and refills the hint every time.
+ * free field is never interrupted, and refills the hint every time. A
+ * volume over one load is quoted at the maximum, and the quote fills
+ * `#freight-m3-cap` with it so the field shows the capped amount.
  */
 interface Props {
     locked?:    boolean;
@@ -70,6 +72,7 @@ import FreightFieldError from '@components/blocks/freight/FreightFieldError.astr
             {locked ? t('freight.calculator.full_load_unit') : t('freight.calculator.m3_unit')}
         </span>
     </div>
+    <span id="freight-m3-cap" hidden></span>
     <FreightFieldHint id="freight-m3-hint" text={hint} />
     <FreightFieldError id="freight-error-m3" title={error} />
 </div>

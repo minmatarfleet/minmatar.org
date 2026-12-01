@@ -31,10 +31,12 @@ from eveonline.constants import (
 from eveonline.models import (
     EveCharacter,
     EveCorporation,
+    EveCorporationContract,
     EveLocation,
     EvePlayer,
 )
 from freight.helpers.freeform import (
+    system_contract_counts,
     FALLBACK_ISOTOPE_PRICE,
     FreightQuoteError,
     bank_systems,
@@ -55,6 +57,8 @@ from freight.helpers.contract_kind import (
     kind_context,
 )
 from freight.models import (
+    FREIGHT_CONTRACT_TYPE,
+    FREIGHT_CORPORATION_ID,
     EveFreightRoute,
     FreightContract,
     FreightServiceCorporation,
@@ -64,6 +68,7 @@ from freight.models import (
 )
 from industry.helpers.freight_costs import estimate_freight_cost
 from market.models.location_price import EveMarketItemLocationPrice
+from structures.models import EveStructure
 from tribes.models import Tribe, TribeGroup, TribeGroupMembership
 
 JITA, AMAMAKE, HUOLA, ASSAH = 30000142, 30002537, 30003067, 30000075
@@ -690,6 +695,109 @@ class BlockedStationTests(FreeformBase):
         self.assertFalse(rows[self.amamake.location_id]["blocked"])
         # Structures first.
         self.assertTrue(body["destinations"][0]["is_structure"])
+
+    def test_destinations_give_structures_their_type(self):
+        EveStructure.objects.create(
+            id=self.amamake.location_id,
+            system_id=AMAMAKE,
+            system_name="Amamake",
+            type_id=35834,
+            type_name="Keepstar",
+            name="Amamake Keepstar",
+        )
+        response = Client().get(
+            f"/api/freight/destinations?system_id={AMAMAKE}"
+        )
+        rows = {
+            row["location_id"]: row for row in response.json()["destinations"]
+        }
+        self.assertEqual(
+            rows[self.amamake.location_id]["station_type_id"], 35834
+        )
+        self.assertEqual(
+            rows[self.amamake.location_id]["station_type_name"], "Keepstar"
+        )
+
+    def test_destinations_put_the_busiest_station_first(self):
+        cache.clear()
+        FreightBlockedStationType.objects.update(active=False)
+        busy = EveStation.objects.create(
+            id=60005687,
+            name="Amamake II - Busy Station",
+            eve_solar_system=self.station.eve_solar_system,
+            eve_type=self.station.eve_type,
+            max_dockable_ship_volume=1,
+            office_rental_cost=0,
+            reprocessing_efficiency=0.5,
+            reprocessing_stations_take=0.05,
+            position_x=0,
+            position_y=0,
+            position_z=0,
+        )
+        corporation = EveCorporation.objects.create(
+            corporation_id=FREIGHT_CORPORATION_ID, name="Freight", ticker="FRT"
+        )
+        for contract_id, (start, end) in enumerate(
+            ((busy.id, JITA_44), (JITA_44, busy.id)), start=1
+        ):
+            EveCorporationContract.objects.create(
+                contract_id=contract_id,
+                corporation=corporation,
+                type=FREIGHT_CONTRACT_TYPE,
+                status="finished",
+                issuer_id=1,
+                assignee_id=FREIGHT_CORPORATION_ID,
+                start_location_id=start,
+                end_location_id=end,
+                volume=1,
+                collateral=0,
+                reward=1,
+                date_issued=timezone.now(),
+            )
+        names = [
+            row["name"]
+            for row in Client()
+            .get(f"/api/freight/destinations?system_id={AMAMAKE}")
+            .json()["destinations"]
+        ]
+        # Our known location, then the station with contract history.
+        self.assertEqual(
+            names[:3],
+            [
+                "Amamake Keepstar",
+                "Amamake II - Busy Station",
+                "Amamake VI - Brutor Tribe Treasury",
+            ],
+        )
+        self.assertEqual(system_contract_counts(AMAMAKE)[busy.id], 2)
+
+    def test_contract_counts_leave_out_shadow_routes(self):
+        cache.clear()
+        EveFreightRoute.objects.create(
+            origin_location=self.amamake,
+            destination_location=self.jita,
+            shadow_contracts=True,
+        )
+        corporation = EveCorporation.objects.create(
+            corporation_id=FREIGHT_CORPORATION_ID, name="Freight", ticker="FRT"
+        )
+        EveCorporationContract.objects.create(
+            contract_id=1,
+            corporation=corporation,
+            type=FREIGHT_CONTRACT_TYPE,
+            status="finished",
+            issuer_id=1,
+            assignee_id=FREIGHT_CORPORATION_ID,
+            start_location_id=self.amamake.location_id,
+            end_location_id=JITA_44,
+            volume=1,
+            collateral=0,
+            reward=1,
+            date_issued=timezone.now(),
+        )
+        self.assertNotIn(
+            self.amamake.location_id, system_contract_counts(AMAMAKE)
+        )
 
 
 # How far under PushX a freeform hub lane should stay (a guard, not a

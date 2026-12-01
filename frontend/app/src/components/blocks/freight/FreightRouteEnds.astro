@@ -26,12 +26,18 @@ import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
 import { query_string } from '@helpers/string'
+import { format_security, security_token } from '@helpers/sde/display'
 
 import SolarSystemSearch from '@components/blocks/sde/SolarSystemSearch.astro'
 import FreightStationPicker from '@components/blocks/freight/FreightStationPicker.astro'
 import FreightFieldError from '@components/blocks/freight/FreightFieldError.astro'
 
 const stations_url = (side: string) => translatePath(`/partials/freight_stations_component?${query_string({ side })}`)
+// The picked system's security, as the EVE client shows it, inside the field.
+const security_state = (end: FreightCalculatorEnd) => JSON.stringify({
+    security: end.security === null ? '' : format_security(end.security),
+    token: end.security === null ? '' : security_token(end.security),
+})
 const sides = [
     { side: 'from' as const, legend: t('freight.calculator.from'), end: from },
     { side: 'to' as const, legend: t('freight.calculator.to'), end: to },
@@ -43,12 +49,16 @@ const sides = [
         <fieldset class="[ freight-route-ends__row ]">
             <legend class="[ freight-route-ends__legend ]">{legend}</legend>
             <div
-                class="[ freight-route-ends__system ]"
                 hx-get={stations_url(side)}
                 hx-trigger="combobox:select"
                 hx-target={`#freight-${side}-stations`}
                 hx-swap="outerHTML"
                 hx-include={`find input[name='${side}_system']`}
+                x-data={security_state(end)}
+                x-bind:class="{ 'freight-route-ends__system--security': security !== '' }"
+                class:list={['[ freight-route-ends__system ]', { 'freight-route-ends__system--security': end.security !== null }]}
+                {...{ 'x-on:combobox:select': "security = $event.detail.data?.security ?? ''; token = $event.detail.data?.securityToken ?? ''" }}
+                x-on:input="security = ''"
             >
                 <SolarSystemSearch
                     name={`${side}_system`}
@@ -57,8 +67,17 @@ const sides = [
                     wormholes={false}
                     allow_clear={false}
                     hidden_label={true}
+                    size="sm"
                     selected={end.system_id && end.system_name ? { system_id: end.system_id, system_name: end.system_name } : null}
                 />
+                <span
+                    class="[ freight-route-ends__security ][ tabular-nums ]"
+                    title={t('sde.security_status')}
+                    x-show="security !== ''"
+                    x-text="security"
+                    x-bind:style="token ? `color: var(--${token})` : ''"
+                    style={end.security === null ? 'display: none' : `color: var(--${security_token(end.security)})`}
+                >{end.security === null ? '' : format_security(end.security)}</span>
             </div>
             <FreightStationPicker side={side} destinations={end.destinations} selected={end.location_id} />
         </fieldset>
@@ -86,7 +105,9 @@ const sides = [
     // From / To | system | station, as one row each; stacked on a phone.
     .freight-route-ends__row {
         display: grid;
-        grid-template-columns: var(--space-2xl) minmax(0, 1fr) minmax(0, 1.6fr);
+        grid-template-columns: var(--space-2xl) minmax(0, 1fr) minmax(0, 2fr);
+        --freight-route-field-height: var(--space-l);
+
         align-items: start;
         gap: var(--space-2xs) var(--space-xs);
         border: 0;
@@ -97,14 +118,37 @@ const sides = [
 
     .freight-route-ends__legend {
         float: left;
+        display: flex;
+        align-items: center;
+        block-size: var(--freight-route-field-height);
         padding: 0;
-        padding-block-start: var(--space-2xs);
         color: var(--faded);
         font-size: var(--step--1);
     }
 
+    // The system field and the station picker share one height.
     .freight-route-ends__system {
+        position: relative;
         min-width: 0;
+
+        :global(.combobox__field input) {
+            block-size: var(--freight-route-field-height);
+        }
+    }
+
+    // The picked system's security, inside the field before its name.
+    .freight-route-ends__security {
+        position: absolute;
+        inset-block-start: 0;
+        inset-inline-start: var(--space-xs-s);
+        display: flex;
+        align-items: center;
+        block-size: var(--freight-route-field-height);
+        pointer-events: none;
+    }
+
+    .freight-route-ends__system--security :global(.combobox__field input) {
+        padding-inline-start: calc(var(--space-xs-s) + var(--space-l));
     }
 
     @media (max-width: 48rem) {
@@ -113,7 +157,7 @@ const sides = [
         }
 
         .freight-route-ends__legend {
-            padding-block-start: 0;
+            block-size: auto;
         }
     }
 </style>

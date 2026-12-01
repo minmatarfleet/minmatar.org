@@ -11,6 +11,7 @@ import type {
 import { get_contracts, get_freight_destinations, get_freight_quote_options, get_freight_systems, type FreightQuoteChoices } from '@helpers/api.minmatar.org/freights'
 import { get_locations_by_ids } from '@helpers/api.minmatar.org/locations'
 import type { ApiToken } from '@helpers/api.minmatar.org/client'
+import { get_system_security } from '@helpers/sde/map'
 
 const STATUS_SORT_ORDER: Record<string, number> = {
     outstanding: 0,
@@ -39,6 +40,8 @@ export const FREIGHT_DEFAULT_DESTINATION_SYSTEM = 30002537
 export interface FreightCalculatorEnd {
     system_id:      number | null;
     system_name:    string | null;
+    /** The system's raw SDE security, shown beside its name. */
+    security:       number | null;
     location_id:    number | null;
     destinations:   FreightDestinations | null;
 }
@@ -69,21 +72,39 @@ export function first_open_destination(destinations: FreightDestinations | null)
 /** Kickout stations the station picker lists before "+ N more". */
 export const FREIGHT_KICKOUT_SHOWN = 2
 
+/** Open places the station picker lists before "Choose from N more". */
+export const FREIGHT_STATIONS_SHOWN = 5
+
 export interface FreightStationOptions {
-    /** Where a jump freighter can dock, in the backend's order. */
+    /** Where a jump freighter can dock, in the backend's order (our locations, then the busiest). */
     open:           FreightDestination[];
+    /** The open places listed straight away: the first five, plus the picked one. */
+    shown:          FreightDestination[];
+    /** The other open places, behind "Choose from N more". */
+    more:           FreightDestination[];
     /** The first kickout stations, listed last and disabled. */
     kickout:        FreightDestination[];
     /** Kickout stations left out of the list ("+ N more kickout stations"). */
     kickout_more:   number;
 }
 
-/** A system's stations as the picker lists them: open ones, then up to two kickout stations. */
-export function freight_station_options(destinations: FreightDestinations | null): FreightStationOptions {
+/**
+ * A system's stations as the picker lists them: the first five open ones (and
+ * the picked one, wherever it is), the rest behind "Choose from N more", then
+ * up to two kickout stations. A list one longer than five shows in full.
+ */
+export function freight_station_options(destinations: FreightDestinations | null, selected: number | null = null): FreightStationOptions {
     const all = destinations?.destinations ?? []
+    const open = all.filter((destination) => !destination.blocked)
     const kickout = all.filter((destination) => destination.blocked)
+    const collapse = open.length > FREIGHT_STATIONS_SHOWN + 1
+    const shown = collapse
+        ? open.filter((destination, index) => index < FREIGHT_STATIONS_SHOWN || destination.location_id === selected)
+        : open
     return {
-        open: all.filter((destination) => !destination.blocked),
+        open,
+        shown,
+        more: open.filter((destination) => !shown.includes(destination)),
         kickout: kickout.slice(0, FREIGHT_KICKOUT_SHOWN),
         kickout_more: Math.max(0, kickout.length - FREIGHT_KICKOUT_SHOWN),
     }
@@ -210,12 +231,16 @@ export function freight_system_groups(systems: FreightSystem[]): FreightSystemGr
 /** One end of the checkout: the system, its stations, and the picked one (else the first open one). */
 export async function freight_calculator_end(system_id: number | null, system_name: string | null, location_id: number | null, token?: ApiToken): Promise<FreightCalculatorEnd> {
     if (!system_id)
-        return { system_id: null, system_name: null, location_id: null, destinations: null }
-    const destinations = await get_freight_destinations(system_id, token)
+        return { system_id: null, system_name: null, security: null, location_id: null, destinations: null }
+    const [destinations, security] = await Promise.all([
+        get_freight_destinations(system_id, token),
+        get_system_security(system_id).catch(() => null),
+    ])
     const known = destinations.destinations.some((destination) => destination.location_id === location_id)
     return {
         system_id,
         system_name,
+        security,
         location_id: known ? location_id : first_open_destination(destinations),
         destinations,
     }

@@ -15,12 +15,13 @@ from datetime import datetime, time, timedelta
 from datetime import timezone as dt_timezone
 from typing import Optional
 
-from django.db.models import Max
+from django.db.models import Count, Max
 from django.utils import timezone
 from eveuniverse.models import EveStation
 
-from app.cache import cache_add
+from app.cache import CachedRollup, cache_add
 from eveonline.models import EveCorporation, EveLocation
+from structures.models import EveStructure
 from freight.helpers.contract_kind import fleet_commander_users
 from freight.helpers.permissions import can_view_shadow_contracts
 from freight.helpers.pricing import (
@@ -499,8 +500,80 @@ def resolve_place(location_id: int, user) -> Place:
     return _station_place(station)
 
 
+def _add_structure_types(places: dict[int, Place]) -> None:
+    """Give each structure its hull type (Astrahus, Fortizar...) when we track it."""
+    structure_ids = [
+        place.location_id for place in places.values() if place.is_structure
+    ]
+    if not structure_ids:
+        return
+    for structure_id, type_id, type_name in EveStructure.objects.filter(
+        id__in=structure_ids
+    ).values_list("id", "type_id", "type_name"):
+        place = places[structure_id]
+        place.station_type_id = type_id
+        place.station_type_name = type_name
+
+
+# Courier contracts that started or ended at each place in a system, so the
+# checkout can default to where pilots usually haul from (Jita IV - Moon 4).
+SYSTEM_CONTRACT_COUNTS = CachedRollup(
+    key="freight:system-contract-counts:v1:{system_id}",
+    ttl=6 * 60 * 60,
+    lock_key="freight:system-contract-counts:lock:{system_id}",
+    lock_ttl=60,
+)
+
+
+def system_contract_counts(solar_system_id: int) -> dict[int, int]:
+    """Location id -> courier contracts that started or ended there."""
+
+    def compute() -> dict[int, int]:
+        # pylint: disable=import-outside-toplevel
+        from freight.models import FreightContract
+
+        location_ids = set(
+            EveStation.objects.filter(
+                eve_solar_system_id=solar_system_id
+            ).values_list("id", flat=True)
+        ) | set(
+            EveLocation.objects.filter(
+                solar_system_id=solar_system_id
+            ).values_list("location_id", flat=True)
+        )
+        counts: dict[int, int] = {}
+        if not location_ids:
+            return counts
+        # Only contracts everyone may see: the cached order is shared, so
+        # shadow (staging) hauls must not lift a station for outsiders.
+        contracts = FreightContract.objects.visible_to(None)
+        for column in ("start_location_id", "end_location_id"):
+            rows = (
+                contracts.filter(**{f"{column}__in": location_ids})
+                .values(column)
+                .annotate(total=Count("pk"))
+                .values_list(column, "total")
+            )
+            for location_id, total in rows:
+                counts[location_id] = counts.get(location_id, 0) + total
+        return counts
+
+    return SYSTEM_CONTRACT_COUNTS.get_or_compute(
+        compute, system_id=solar_system_id
+    )
+
+
 def places_in_system(solar_system_id: int, user) -> list[Place]:
-    """Freight structures and NPC stations in a system, stations last."""
+    """Freight structures and NPC stations in a system, the default first.
+
+    Our known locations come first, then wherever the most courier contracts
+    started or ended, so picking Jita lands on Jita IV - Moon 4.
+    """
+    known = set(
+        visible_locations(user)
+        .filter(solar_system_id=solar_system_id)
+        .values_list("location_id", flat=True)
+    )
     places = {
         location.location_id: Place(
             location_id=location.location_id,
@@ -515,14 +588,22 @@ def places_in_system(solar_system_id: int, user) -> list[Place]:
     for station in EveStation.objects.filter(
         eve_solar_system_id=solar_system_id
     ).select_related("eve_type"):
-        known = places.get(station.id)
-        if known is not None:
-            known.station_type_id = station.eve_type_id
-            known.station_type_name = station.eve_type.name
+        place = places.get(station.id)
+        if place is not None:
+            place.station_type_id = station.eve_type_id
+            place.station_type_name = station.eve_type.name
         else:
             places[station.id] = _station_place(station)
+    _add_structure_types(places)
+    contracts = system_contract_counts(solar_system_id)
     return sorted(
-        places.values(), key=lambda p: (not p.is_structure, p.name.lower())
+        places.values(),
+        key=lambda p: (
+            p.location_id not in known,
+            -contracts.get(p.location_id, 0),
+            not p.is_structure,
+            p.name.lower(),
+        ),
     )
 
 
