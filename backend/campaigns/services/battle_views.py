@@ -79,9 +79,7 @@ def battle_rows_for(rows, campaign: Campaign, user) -> list[dict]:
         campaign,
     )
     can_remove = may_add_report(user, campaign)
-    return [
-        _row(battle, systems, alliances, can_remove) for battle in rows
-    ]
+    return [_row(battle, systems, alliances, can_remove) for battle in rows]
 
 
 def _row(battle: CampaignBattle, systems, alliances, can_remove) -> dict:

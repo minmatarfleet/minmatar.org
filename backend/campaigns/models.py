@@ -1960,7 +1960,10 @@ class CampaignBattle(models.Model):
     ally_alliance_ids = models.JSONField(default=list, blank=True)
     report_url = models.CharField(max_length=500, blank=True, default="")
     report_status = models.CharField(
-        max_length=16, choices=BattleReportStatus.choices, blank=True, default=""
+        max_length=16,
+        choices=BattleReportStatus.choices,
+        blank=True,
+        default="",
     )
     added_by = models.ForeignKey(
         User,

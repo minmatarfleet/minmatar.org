@@ -138,7 +138,9 @@ class BackfillSystemWindowTestCase(TestCase):
         from feed.helpers.zkill_backfill import backfill_system_window
 
         system = 30003730
-        mock_now.return_value = datetime(2026, 12, 1, 0, 0, tzinfo=timezone.utc)
+        mock_now.return_value = datetime(
+            2026, 12, 1, 0, 0, tzinfo=timezone.utc
+        )
         times = {
             1: "2026-11-30T18:30:00Z",  # in the window
             2: "2026-11-30T21:00:00Z",  # after it
