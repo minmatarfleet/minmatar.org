@@ -406,6 +406,19 @@ class IndustryOrdersReportTestCase(TestCase):
         self.assertEqual(totals["delivered_units"], 5)
         self.assertEqual(rows[0]["delivered_profit"], 500.0)
         self.assertEqual(totals["delivered_profit"], 500.0)
+        # No EvePlayer: the row falls back to the builder's character.
+        self.assertEqual(rows[0]["primary_character"], "Builder")
+
+    def test_row_names_the_main_in_one_batch(self):
+        main = EveCharacter.objects.create(
+            character_id=9002, character_name="Builder Main", user=self.builder
+        )
+        EvePlayer.objects.create(user=self.builder, primary_character=main)
+        period = parse_period("30d")
+        rows, _, _ = run_industry_orders_report(
+            self.group, period, ReportScope.ROSTER, {}
+        )
+        self.assertEqual(rows[0]["primary_character"], "Builder Main")
 
 
 class CapitalsReportTestCase(TestCase):

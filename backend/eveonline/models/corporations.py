@@ -324,8 +324,11 @@ class EveCorporationContract(EsiContractFields):
         indexes = [
             models.Index(fields=["corporation", "status"]),
             # FreightContract, BuybackContract and the alliance health
-            # rollups all filter on the assignee corporation and type.
-            models.Index(fields=["assignee_id", "type"]),
+            # rollups all filter on the assignee corporation and type; the
+            # freight report then takes one status in a completion window.
+            models.Index(
+                fields=["assignee_id", "type", "status", "date_completed"]
+            ),
         ]
 
 
