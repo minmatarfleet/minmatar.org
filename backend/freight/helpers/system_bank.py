@@ -307,8 +307,9 @@ def sync_freight_systems() -> dict[str, int]:
     Each step runs only while it is missing, so a settled bank makes no ESI
     calls. A hub is searched again while its gate exit has no alliance
     structure, so a new Keepstar near a hub becomes its exit; stargates are
-    stored after the first search, so that costs no ESI calls. The run stops at the first failure, or when the app-wide ESI
-    error budget is low, and the next day's run carries on.
+    stored after a search, so a repeat costs no ESI calls. The run stops at
+    the first failure, or when the app-wide ESI error budget is low, and the
+    next day's run carries on.
     """
     counts = {"systems": 0, "hubs": 0, "stations": 0, "types": 0}
     if not live_esi_allowed():
