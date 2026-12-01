@@ -1,4 +1,4 @@
-import type { CorporationMemberDetails, TimezoneTag } from '@dtypes/api.minmatar.org'
+import type { CorporationActivityFocus, CorporationMemberDetails, TimezoneTag } from '@dtypes/api.minmatar.org'
 import { TIMEZONE_FILTERS, timezone_matches, timezone_rank } from '@helpers/timezones'
 
 // Keep in step with corporation_slug in backend/eveonline/helpers/corporations/slugs.py.
@@ -37,7 +37,7 @@ export const MEMBER_SORT_DEFAULT_DIRECTION: Record<MemberSortMetric, MemberSortD
 }
 
 // What the Members tab measures (#3266): the corporation's activity_focus.
-export type MemberActivityFocus = 'pvp' | 'mining' | 'both'
+export type MemberActivityFocus = CorporationActivityFocus['activity_focus']
 
 export type MemberColumn =
     | 'joined' | 'fleets' | 'last' | 'kills' | 'voice' | 'timezone'

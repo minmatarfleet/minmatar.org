@@ -37,7 +37,7 @@ import type {
 import { month_year, short_date } from '@helpers/corporations/about'
 import { readd_label } from '@helpers/esi_health'
 import { query_string } from '@helpers/string'
-import { format_isk } from '@helpers/numbers'
+import { SHORT_AMOUNT, format_compact, format_isk } from '@helpers/numbers'
 import { format_standing, standing_tone } from '@helpers/standings'
 
 import Input from '@components/blocks/Input.astro'
@@ -179,13 +179,6 @@ function alts_label(row: CorporationMemberRow): string {
     return count === 1
         ? t('corporations.members.alts_one')
         : t('corporations.members.alts').replace('~COUNT', String(count))
-}
-
-// 175 → "175", 12345.6 → "12k", 2_400_000 → "2.4M" (m³).
-function format_m3(m3: number): string {
-    if (m3 >= 1_000_000) return `${+(m3 / 1_000_000).toFixed(1)}M`
-    if (m3 >= 10_000) return `${Math.round(m3 / 1_000)}k`
-    return Math.round(m3).toLocaleString('en-US')
 }
 
 // Red below 0, yellow at 0, green above; muted until the standings were read.
@@ -587,7 +580,7 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
                                             case 'mined': return (
                                                 <td class="col-fleets">
                                                     <span class="cm-fleets">
-                                                        <span class="cm-number">{member.mined_m3_90d === null ? '—' : t('corporations.members.m3').replace('~M3', format_m3(member.mined_m3_90d))}</span>
+                                                        <span class="cm-number">{member.mined_m3_90d === null ? '—' : t('corporations.members.m3').replace('~M3', format_compact(member.mined_m3_90d, SHORT_AMOUNT))}</span>
                                                         <span class="cm-spark" aria-hidden="true">
                                                             {mined_weeks.map((bar) => <span style={`height: ${bar.height}%`}></span>)}
                                                         </span>

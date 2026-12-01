@@ -1,4 +1,4 @@
-import type { Corporation, CorporationType, CorporationInfo, CorporationMemberDetails, CorporationOpenApplication, CorporationProjects, AcademyGraduationPipeline, AcademyGraduationReviewRequest, CorporationDiscordSettings, CorporationDiscordInvitePreview, CorporationMemberPromote, CorporationMemberStatus, CorporationMemberStatusAction, MemberInsights, CorporationPageText, CorporationPageTextUpdate, DiscordRoleMappingUpdate, DiscordMemberAccessUpdate, CorporationFleetFollows, CorporationFleetFollowUpdate, CorporationMemberAccess } from '@dtypes/api.minmatar.org' // pragma: allowlist secret
+import type { Corporation, CorporationType, CorporationInfo, CorporationMemberDetails, CorporationOpenApplication, CorporationProjects, AcademyGraduationPipeline, AcademyGraduationReviewRequest, CorporationDiscordSettings, CorporationDiscordInvitePreview, CorporationMemberPromote, CorporationMemberStatus, CorporationMemberStatusAction, MemberInsights, CorporationPageText, CorporationPageTextUpdate, DiscordRoleMappingUpdate, DiscordMemberAccessUpdate, CorporationFleetFollows, CorporationFleetFollowUpdate, CorporationMemberAccess, CorporationActivityFocus, CorporationActivityFocusUpdate } from '@dtypes/api.minmatar.org' // pragma: allowlist secret
 import { api_request, api_response, type ApiToken } from '@helpers/api.minmatar.org/client'
 
 const API_ENDPOINT =  `${import.meta.env.API_URL}/api/eveonline/corporations`
@@ -77,8 +77,8 @@ export async function get_corporation_member_access(access_token: string, id: nu
 }
 
 /** What the Members tab measures: PvP, mining or both (CEO and directors, #3266). null when refused. */
-export async function set_corporation_activity_focus(access_token: string, id: number, activity_focus: 'pvp' | 'mining' | 'both') {
-    return await api_request<{ activity_focus: 'pvp' | 'mining' | 'both' }>(`${API_ENDPOINT}/corporations/${id}/activity_focus`, {
+export async function set_corporation_activity_focus(access_token: string, id: number, activity_focus: CorporationActivityFocusUpdate['activity_focus']) {
+    return await api_request<CorporationActivityFocus>(`${API_ENDPOINT}/corporations/${id}/activity_focus`, {
         method: 'PUT',
         token: access_token,
         body: { activity_focus },

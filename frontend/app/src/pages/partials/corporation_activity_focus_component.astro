@@ -9,7 +9,7 @@ import { get_request_user } from '@helpers/request_user'
 import { HTTP_403_Forbidden } from '@helpers/http_responses'
 import { query_string } from '@helpers/string'
 import { get_corporation_member_access, set_corporation_activity_focus } from '@helpers/api.minmatar.org/corporations'
-import { CORPORATION_MEMBERS_SLOT_ID, corporation_members_partial_url, member_view_focus } from '@helpers/corporations/detail'
+import { CORPORATION_MEMBERS_SLOT_ID, corporation_members_partial_url, member_view_focus, type MemberActivityFocus } from '@helpers/corporations/detail'
 
 import Flexblock from '@components/compositions/Flexblock.astro'
 import FlexInline from '@components/compositions/FlexInline.astro'
@@ -18,7 +18,7 @@ import OptionCard from '@components/blocks/OptionCard.astro'
 import Button from '@components/blocks/Button.astro'
 
 const ROOT_ID = 'corporation-activity-focus'
-type Focus = 'pvp' | 'mining' | 'both'
+type Focus = MemberActivityFocus
 const FOCUSES: Focus[] = ['pvp', 'mining', 'both']
 
 const { auth_token } = get_request_user(Astro)

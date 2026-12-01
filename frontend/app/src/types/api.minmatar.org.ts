@@ -47,6 +47,8 @@ export type DiscordNickname = ApiResponse<'DiscordNicknameSchema'>
 export type PrimaryCharacter = ApiResponse<'PrimaryCharacterResponse'>
 
 export type CorporationMemberAccess = ApiResponse<'CorporationMemberAccess'>
+export type CorporationActivityFocus = ApiResponse<'CorporationActivityFocus'>
+export type CorporationActivityFocusUpdate = ApiRequest<'CorporationActivityFocusUpdate'>
 export type DiscordNicknamePatch = ApiRequest<'DiscordNicknamePatchSchema'>
 export type CampaignStructureOwnerCheck = ApiResponse<'StructureOwnerCheckOut'>
 export type CampaignStructureOwnerCheckRequest = ApiRequest<'StructureOwnerCheckRequest'>
