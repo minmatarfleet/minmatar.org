@@ -6,6 +6,7 @@ manage.py agent_key revoke <key prefix>
 manage.py agent_key esi-grant <key prefix> <character id> [--note ...] [--days 30]
 manage.py agent_key esi-revoke <key prefix> <character id>
 manage.py agent_key esi-all <key prefix> [--off]
+manage.py agent_key dms <key prefix> [--off]
 """
 
 from datetime import timedelta
@@ -60,6 +61,11 @@ class Command(BaseCommand):
         ungrant = sub.add_parser("esi-revoke")
         ungrant.add_argument("prefix")
         ungrant.add_argument("character_id", type=int)
+        dms = sub.add_parser("dms")
+        dms.add_argument("prefix")
+        dms.add_argument(
+            "--off", action="store_true", help="Take DM access away."
+        )
         everyone = sub.add_parser("esi-all")
         everyone.add_argument("prefix")
         everyone.add_argument(
@@ -106,6 +112,18 @@ class Command(BaseCommand):
                     "every character with a token."
                     if key.esi_all_characters
                     else "its granted characters only."
+                )
+            )
+        elif action == "dms":
+            key = self._key(options["prefix"])
+            key.can_send_dms = not options["off"]
+            key.save(update_fields=["can_send_dms"])
+            self.stdout.write(
+                f"{key} "
+                + (
+                    "may send direct messages."
+                    if key.can_send_dms
+                    else "may not send direct messages."
                 )
             )
         elif action == "esi-revoke":

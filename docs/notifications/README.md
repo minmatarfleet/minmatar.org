@@ -35,6 +35,7 @@ Web push is off until `VAPID_PRIVATE_KEY` is set: the web channel is not enqueue
 - `GET/PUT /api/notifications/preferences`
 - `POST/DELETE /api/notifications/topics/{type_key}`
 - `POST /api/notifications/deliveries/{id}/ack` — Mark as read (body: `{ "discord_user_id": <snowflake> }`). Delivery owners or staff/bot service tokens only.
+- `POST /api/notifications/deliveries/{id}/feedback` — Was this helpful? (body: `{ "discord_user_id", "helpful", "comment" }`). Same rules as ack; answering again replaces the answer.
 
 ## Discord Mark as read
 
@@ -47,6 +48,17 @@ Each DM also includes a **Mark as read** button (`custom_id`: `notif_ack:{delive
 
 Delivery status becomes `read` and `read_at` is set. Message ids are stored on `NotificationDelivery` when the DM is sent.
 
+## Was this helpful?
+
+A type registered with `ask_helpful=True` gets a **Was this helpful?** button on its Discord DMs
+(`custom_id`: `notif_helpful:{delivery_id}`), so any notification can ask whether it was useful. The button joins
+Mark as read, or the last row of the type's own buttons with room (never a row holding a select), else a row of its
+own (`with_helpful_button` in `backend/notifications/discord_buttons.py`). On click the bot
+(`bot/app/notifications/helpful.py`) opens a form with Yes/No and an optional comment (500 characters), then
+calls `POST /api/notifications/deliveries/{id}/feedback`. Each delivery keeps one answer
+(`NotificationFeedback`); answering again replaces it. Answers are in the admin under **Notification feedback**,
+filtered by type and answer. Mark as read deletes the DM, and the question with it.
+
 ## Registered types
 
 | Key | Who gets it | Channels (default) |
@@ -56,6 +68,8 @@ Delivery status becomes `read` and `read_at` is set. Message ids are stored on `
 | `tribes.membership_requested` | Every timezone chief of the tribe group, when a pilot applies (Review button to the group's members page) | Discord (on), Web (off) |
 | `tribes.invited` | A pilot a chief invites to a tribe group (Open invite / Decline buttons) | Discord (on), Web (on) |
 | `tribes.invite_answered` | The inviter, when the pilot joins or declines | Discord (on), Web (off) |
+| `agent.direct_message` | A member an officer messages through the alliance assistant (`docs/auth/agent-discord-access.md`) | Discord (on) |
+| `recruitment.lead` | A corporation's CEO, when the recruitment scout routes a pilot to them and the person running it says send (Was this helpful?) | Discord (on) |
 | `tribes.external_guild_cleanup_failed` | The group's chiefs, once, when the bot can't kick a pilot who left the group from its own Discord server (only when the binding has no alert channel, or posting there fails). The chiefs' `external_guild_cleanup` task stays open until the pilot is removed | Discord (on), Web (off) |
 
 ## Discord outside notifications
