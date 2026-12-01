@@ -74,6 +74,9 @@ pipenv run python manage.py test --settings=app.settings_test
 - Faster full runs: add `--parallel 4 --keepdb` and set
   `TEST_DB_NAME=.test-db/test_db.sqlite3` so the migrated SQLite schema is reused.
   Delete `.test-db/` after adding a migration.
+- On a pull request, CI also fails when fewer than 80% of the changed lines ran in the tests, and runs the tests
+  the pull request's Test plan names on `main` too (`docs/testing/verification.md`). `manage.py seed_e2e`
+  seeds the end-to-end stack (`docs/testing/e2e.md`).
 - With coverage and the summary file: `./test.sh` (or
   `pipenv run coverage run manage.py test --settings=app.settings_test --testrunner="testrunner.Runner"`
   then `cat testresults.txt`).

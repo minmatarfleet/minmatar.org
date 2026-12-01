@@ -28,6 +28,7 @@ library only.
 from __future__ import annotations
 
 import ast
+import os
 import re
 import subprocess
 from dataclasses import dataclass
@@ -228,6 +229,9 @@ def js_test_exists(source: str, title: str) -> bool:
 
 def e2e_names(root: Path = ROOT) -> set[str] | None:
     """Every e2e test name (the runner's --list); None without node."""
+    # Hooks run without the login shell; use a Node >= 22 when there is one.
+    from ci_local import node_path  # pylint: disable=import-outside-toplevel
+
     try:
         done = subprocess.run(
             ["node", str(root / E2E_RUNNER), "--list"],
@@ -235,6 +239,7 @@ def e2e_names(root: Path = ROOT) -> set[str] | None:
             capture_output=True,
             text=True,
             timeout=120,
+            env={**os.environ, "PATH": node_path()},
         )
     except (OSError, subprocess.TimeoutExpired):
         return None
