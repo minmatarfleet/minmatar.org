@@ -144,7 +144,7 @@ const { auth_token } = get_request_user(Astro)
     {...{ 'x-on:section-tabs:change': 'tab = $event.detail.tab' }}
     {...attributes}
 >
-    {campaign.status === 'paused' && <CampaignPausedBanner campaign={campaign} can_manage={can_manage} />}
+    {campaign.status === 'paused' && !is_public && <CampaignPausedBanner campaign={campaign} can_manage={can_manage} />}
 
     {/* Settings is a page of its own: the week's progress steps aside so the tabs sit under the title. */}
     <div x-show="tab !== 'settings'">

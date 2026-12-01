@@ -154,8 +154,10 @@ const meta_image = campaign?.cover_image_url && !is_coming_soon
     ? new URL(campaign.cover_image_url, get_site_origin(Astro.url.origin)).href
     : undefined
 
+/** The campaign list is members-only: the public, who arrive by link, get no crumb to it. */
+const is_public_view = is_redacted && !is_coming_soon
 const breadcrumbs = [
-    { page_title: t('campaigns.page_title'), accumulated_path: '/campaigns/' },
+    ...(is_public_view ? [] : [{ page_title: t('campaigns.page_title'), accumulated_path: '/campaigns/' }]),
     { page_title, accumulated_path: `/campaigns/${slug}/` },
 ]
 ---

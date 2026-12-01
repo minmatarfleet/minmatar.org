@@ -8829,7 +8829,7 @@ export const ui = {
         'campaigns.discord.connected': 'The bot is in that server. Pick its channels.',
         'campaigns.discord.error': 'Discord did not add the bot. Try again.',
         'campaigns.manage.undisclosed': 'Undisclosed',
-        'campaigns.manage.undisclosed_hint': 'Only managers and coordinators see it. Once disclosed, its Overview (briefing, news) and Battles are public.',
+        'campaigns.manage.undisclosed_hint': 'Only managers and coordinators see it. Once disclosed, anyone can read its briefing, news, sides and battles.',
         'campaigns.manage.ally_fleet_audience': 'Allied fleets ping',
         'campaigns.manage.ally_fleet_audience_hint': 'Allied fleets, scheduled and new, go on this alliance schedule and ping this channel. The campaign channels always get the ping.',
         'campaigns.manage.ally_fleet_audience_none': 'Campaign channels only',
