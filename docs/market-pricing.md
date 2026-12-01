@@ -20,7 +20,7 @@ There is **no** Django model named `ItemPrice`.
 Regional daily averages from ESI `GET markets/{region_id}/history/`, stored as `EveMarketItemHistory`.
 
 - Region comes from the single `EveLocation` with `price_baseline=True` (normally Jita → The Forge, region `10000002`).
-- Latest day’s `average` is the guide price.
+- Latest day’s `average` is the guide price. `get_history_averages_by_type_id` looks up the last `RECENT_HISTORY_DAYS` (7) days as `(item, date)` pairs on the `(region, item, date)` index, and runs `MAX(date) … GROUP BY item` only for types with nothing that recent: the order-book sync prices hundreds of types every 30 minutes, and the aggregate reads every row of each type's history.
 - If history is missing, fall back to `EveMarketPrice.average_price`.
 
 **Helpers (use these):**
