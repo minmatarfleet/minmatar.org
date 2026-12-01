@@ -40,7 +40,7 @@ Ask for, or work out, four things before generating anything:
 1. **The message in one line.** If it doesn't fit in one line, it won't read on a poster.
 2. **The target:** recruitment, a campaign objective, an enemy group, a lossmail, alliance pride.
 3. **Where it goes:** Reddit (r/Eve), the alliance Discord, a YouTube thumbnail, a forum post.
-4. **The aspect ratio:** 2:3 portrait for Reddit and Discord posters, 16:9 for a thumbnail, 1:1 for an avatar or a square feed.
+4. **The aspect ratio:** 2:3 or 4:5 portrait for Reddit and Discord posters, 16:9 for a thumbnail, 1:1 for an avatar or a square feed. With a reference poster, keep its shape unless the venue needs another; reframing fights the layout you borrowed.
 
 Write the brief back as five lines (message, target, venue, ratio, format) and get a yes before step 2.
 
@@ -79,10 +79,10 @@ When the design is right, ask the model to redraw the whole poster from scratch 
 - [ ] Every word spelled right, checked letter by letter: names, tickers and system names first. If one is wrong, use the fix-the-text prompt; if the model still garbles it, retype it in the editor.
 - [ ] Logos are the right ones, not mirrored, not redrawn into something close.
 - [ ] Minmatar colours: rust red, black and cream. Amarr gold only on the enemy side.
-- [ ] Nothing left over from the reference: no other organisation's logo, phone number, URL or slogan.
+- [ ] Nothing left over from the reference: no other organisation's logo, phone number, URL or slogan, and no artist's signature or printer's line (vintage posters carry both in small print).
 - [ ] At thumbnail size (about 300 px wide) the joke reads in two seconds.
 - [ ] No salt: an enemy pilot would laugh and share it.
-- [ ] Nothing that's still secret: no target system, op time or staging that the alliance hasn't made public.
+- [ ] Nothing that's still secret: no target system, op time or staging that the alliance hasn't made public. A campaign the website's campaign pages already name is public; anything else, ask the user.
 
 ### 7. Post copy
 

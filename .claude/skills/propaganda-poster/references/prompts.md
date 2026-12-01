@@ -23,7 +23,7 @@ composition, type style and colour treatment, but replace its subject.
 - Secondary text: "[SUBLINE]" (or: no other text yet)
 - Palette: rust red, black and cream.
 - Leave out every logo, phone number, web address and slogan from the
-  reference.
+  reference, and its artist's signature and printer's line.
 ```
 
 With no reference image, replace the second paragraph with the format's prompt from `formats.md`.

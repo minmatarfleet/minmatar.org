@@ -11,6 +11,10 @@ Keep the layout, type style and palette of the reference. Don't copy a real orga
 
 > A WWII-era recruitment poster. A [FIGURE, e.g. "Minmatar pilot in a flight suit"] points straight at the viewer. Behind them, the attached [SHIP] render streaks past, angled upward. Headline at the top in bold condensed capitals: "[HEADLINE]". Footer slogan: "[FOOTER]". Limited palette of rust red, black and cream on aged paper, screen-printed look.
 
+**Home-front variant:** a loved one proud of the volunteer ("He volunteered for [SERVICE]"). The joke is the swap of the service for the campaign or role, and it carries no insult, so it suits campaigns against groups we respect. Put the EVE detail in the prop the loved one touches (a ship-shaped lapel pin in place of the service badge).
+
+> A 1940s home-front poster in painterly gouache on a warm tan background. A smiling [PERSON] embraces a [PILOT, e.g. "Minmatar pilot in a cream flight jacket with a rust-red collar"] and touches a small silver pin on their chest shaped like the side view of the attached [SHIP]. Headline in two lines: a cream "[LEAD-IN, e.g. He volunteered for]" with a red star at each end, then a huge black condensed "[SERVICE]".
+
 ## Soviet constructivist
 
 **Suits:** defending a system, collective effort, "hold the line", industry drives.
