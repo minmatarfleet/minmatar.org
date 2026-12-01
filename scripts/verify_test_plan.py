@@ -226,15 +226,14 @@ class Runner:
         return statuses
 
     def _node_modules(self, project: str) -> None:
-        here = self.root / project / "node_modules"
-        if here.exists():
-            return
         source = ROOT / project / "node_modules"
-        if source.exists():
-            # Hard links: a copy in seconds, no download, no extra space.
-            _run(["cp", "-al", str(source), str(here)], self.root)
-        else:
-            _run(["npm", "ci", "--no-audit", "--no-fund"], self.root / project, {"PATH": ci_local.node_path()})
+        if not source.exists():
+            _run(["npm", "ci", "--no-audit", "--no-fund"], ROOT / project, {"PATH": ci_local.node_path()})
+        here = self.root / project / "node_modules"
+        if here.exists() or not source.exists():
+            return
+        # Hard links: a copy in seconds, no download, no extra space.
+        _run(["cp", "-al", str(source), str(here)], self.root)
 
     def vitest(self, refs: list[test_plan.TestRef]) -> dict[str, str]:
         app = self.root / "frontend/app"
@@ -276,6 +275,8 @@ class Runner:
 
     def e2e(self, refs: list[test_plan.TestRef]) -> dict[str, str]:
         app = ROOT / "frontend/app"  # this branch's harness and specs
+        # The harness needs playwright here; the stack runs astro in root.
+        self._node_modules("frontend/app")
         report = self.log_dir / f"{self.label}-e2e.json"
         report.unlink(missing_ok=True)
         install = ["npx", "playwright", "install", "chromium"]

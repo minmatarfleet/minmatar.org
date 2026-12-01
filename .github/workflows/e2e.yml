@@ -18,7 +18,6 @@ on:
 
 permissions:
   contents: read
-  issues: write
 
 concurrency:
   group: e2e-${{ github.event.pull_request.number || github.ref }}
@@ -82,10 +81,21 @@ jobs:
             e2e/results.json
             e2e/work/*.log
           retention-days: 7
+
+  # Only the nightly run on main may open an issue; the pull request runs
+  # (which execute the branch's code) keep a read-only token.
+  nightly-issue:
+    needs: e2e
+    if: failure() && github.event_name == 'schedule'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
       - name: Open an issue for a nightly failure
-        if: failure() && github.event_name == 'schedule'
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           title="Nightly end-to-end tests fail on main"

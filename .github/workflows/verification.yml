@@ -10,6 +10,10 @@ on:
     branches:
       - main
 
+# Runs the branch's code: a read-only token, and no secrets.
+permissions:
+  contents: read
+
 concurrency:
   group: test-plan-${{ github.event.pull_request.number }}
   cancel-in-progress: true
