@@ -3,7 +3,8 @@ from django.contrib import messages
 from django import forms
 from django.db.models import F, Q
 from django.http import HttpResponseRedirect
-from django.urls import path, reverse
+from django.urls import NoReverseMatch, path, reverse
+from django.utils.html import format_html_join
 
 from safedelete.admin import SafeDeleteAdmin, SafeDeleteAdminFilter
 
@@ -80,10 +81,34 @@ class EvePlayerAdmin(admin.ModelAdmin):
         "primary_character__character_name",
         "nickname",
     )
-    readonly_fields = ["id", "characters"]
+    readonly_fields = ["id", "characters", "related"]
 
     def characters(self, instance):
         return [c.character_name for c in instance.characters()]
+
+    # A support case starts here (#3014): one click to each list about
+    # this pilot, instead of five searches.
+    RELATED = (
+        ("eveonline", "evecharacter", "Characters"),
+        ("discord", "discorduser", "Discord user"),
+        ("groups", "usercommunitystatus", "Community status"),
+        ("groups", "usercommunitystatushistory", "Status history"),
+        ("tribes", "tribegroupmembership", "Tribe memberships"),
+        ("audit", "auditentry", "Audit entries"),
+    )
+
+    @admin.display(description="Related")
+    def related(self, instance):
+        if not instance.user_id:
+            return "—"
+        links = []
+        for app_label, model_name, label in self.RELATED:
+            try:
+                url = reverse(f"admin:{app_label}_{model_name}_changelist")
+            except NoReverseMatch:
+                continue
+            links.append((f"{url}?user__id__exact={instance.user_id}", label))
+        return format_html_join(" · ", '<a href="{}">{}</a>', links)
 
 
 class EveCharacterTagInline(admin.TabularInline):

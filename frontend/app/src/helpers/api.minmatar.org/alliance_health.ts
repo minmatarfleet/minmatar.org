@@ -9,6 +9,7 @@ import type {
     AllianceHealthOnboarding,
     AllianceHealthOnboardingBucket,
     AllianceHealthOverview,
+    AllianceHealthTimezoneRoles,
     AllianceHealthTrialBucket,
     AllianceHealthTrials,
 } from '@dtypes/api.minmatar.org'
@@ -68,6 +69,11 @@ export async function get_alliance_health_onboarding(
         access_token,
         `/onboarding${query ? `?${query}` : ''}`,
     )
+}
+
+/** The bracket Discord roles: who holds each, and who should. */
+export async function get_alliance_health_timezone_roles(access_token: string) {
+    return get_json<AllianceHealthTimezoneRoles>(access_token, '/timezone-roles')
 }
 
 export async function get_alliance_health_corporations(access_token: string) {

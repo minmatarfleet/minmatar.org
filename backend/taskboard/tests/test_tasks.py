@@ -8,6 +8,7 @@ from django.utils import timezone
 from app.test import TestCase
 from app.testing import auth_headers
 from applications.models import EveCorporationApplication
+from discord.models import DiscordGuild
 from discord.testing import without_discord_group_sync
 from eveonline.models import (
     EveAlliance,
@@ -30,7 +31,13 @@ from taskboard.models import (
 from taskboard.queries import my_tasks, needs_you_count
 from taskboard.rules import RULES
 from taskboard.teams import Membership
-from tribes.models import Tribe, TribeGroup, TribeGroupMembership
+from tribes.models import (
+    Tribe,
+    TribeExternalGuild,
+    TribeExternalGuildSeat,
+    TribeGroup,
+    TribeGroupMembership,
+)
 
 
 def make_pilot(name: str, character_id: int, corporation_id=None) -> User:
@@ -677,3 +684,64 @@ class WatchedRuleRefreshTestCase(TestCase):
         task.refresh_from_db()
         self.assertEqual(task.status, Task.STATUS_OPEN)
         self.assertEqual((now - task.opened_at).days, 2)
+
+
+class ExternalGuildCleanupRuleTestCase(TestCase):
+    """#3232: a seat the bot can't kick is a task for the group's chiefs."""
+
+    def setUp(self):
+        super().setUp()
+        tribe = Tribe.objects.create(name="Pulse", slug="pulse")
+        self.group = TribeGroup.objects.create(
+            tribe=tribe, name="Fishermen", code="pulse.fishermen"
+        )
+        guild = DiscordGuild.objects.create(
+            guild_id=834087499658952735, name="Fishermen Discord"
+        )
+        self.binding = TribeExternalGuild.objects.create(
+            tribe_group=self.group, guild=guild, member_role_id=111
+        )
+        self.seat = TribeExternalGuildSeat.objects.create(
+            binding=self.binding,
+            discord_user_id=124039469488799746,
+            discord_username="pilot",
+            eve_name="Gray Vixen",
+            status=TribeExternalGuildSeat.STATUS_CLEANUP_FAILED,
+            failure_count=3,
+            last_error=(
+                "kick: 403 Missing Permissions (code 50013). Member is still "
+                "in the guild; the bot cannot kick them (role hierarchy or "
+                "missing Kick Members)."
+            ),
+        )
+
+    def test_a_stuck_seat_opens_one_task_for_the_group(self):
+        sync.sync_rule(RULES["external_guild_cleanup"])
+        sync.sync_rule(RULES["external_guild_cleanup"])
+
+        task = Task.objects.get(rule="external_guild_cleanup")
+        self.assertEqual(task.status, Task.STATUS_OPEN)
+        self.assertEqual(
+            task.title, "Remove Gray Vixen from Fishermen Discord"
+        )
+        self.assertIn("Kick Members", task.detail)
+        self.assertEqual(task.team_kind, TeamKind.TRIBE_GROUP)
+        self.assertEqual(task.team_id, self.group.pk)
+        self.assertEqual(
+            task.source_key, f"external_guild_seat:{self.seat.pk}"
+        )
+
+    def test_the_task_closes_once_the_seat_is_removed(self):
+        sync.sync_rule(RULES["external_guild_cleanup"])
+        self.seat.status = TribeExternalGuildSeat.STATUS_REMOVED
+        self.seat.save()
+        sync.sync_rule(RULES["external_guild_cleanup"])
+
+        task = Task.objects.get(rule="external_guild_cleanup")
+        self.assertEqual(task.status, Task.STATUS_DONE)
+
+    def test_an_inactive_binding_opens_nothing(self):
+        self.binding.is_active = False
+        self.binding.save()
+        sync.sync_rule(RULES["external_guild_cleanup"])
+        self.assertFalse(Task.objects.filter(rule="external_guild_cleanup"))

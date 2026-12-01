@@ -38,7 +38,8 @@ from tribes.models import (
     TribeGroupMembership,
 )
 from users.helpers import offboard_user
-from taskboard.signals import other_callbacks
+from notifications.types.tribes import TRIBE_EXTERNAL_GUILD_CLEANUP_KEY
+from taskboard.signals import is_task_refresh, other_callbacks
 
 
 def setUpModule():
@@ -328,7 +329,7 @@ class ExternalGuildSeatTestCase(TestCase):
 
     @patch("tribes.helpers.external_guild.DiscordClient")
     @patch("tribes.helpers.external_guild.client_for_binding")
-    def test_permission_denied_realerts_after_cooldown(
+    def test_permission_denied_retry_does_not_realert(
         self, client_for_binding, discord_cls
     ):
         client = client_for_binding.return_value
@@ -354,7 +355,10 @@ class ExternalGuildSeatTestCase(TestCase):
         )
 
         reconcile_external_guilds()
-        discord_cls.return_value.create_message.assert_called_once()
+        # Retried after the cooldown, but the chiefs' task already says so.
+        self.assertEqual(client.kick_guild_member.call_count, 1)
+        discord_cls.return_value.create_message.assert_not_called()
+        discord_cls.return_value.send_dm.assert_not_called()
         seat.refresh_from_db()
         self.assertEqual(seat.failure_count, 53)
         self.assertEqual(
@@ -384,10 +388,11 @@ class ExternalGuildSeatTestCase(TestCase):
         )
         self.assertIn("Missing Permissions", seat.last_error)
 
+    @patch("tribes.helpers.external_guild.notify_users")
     @patch("tribes.helpers.external_guild.DiscordClient")
     @patch("tribes.helpers.external_guild.client_for_binding")
-    def test_cleanup_alert_channel_failure_dms_chief_once(
-        self, client_for_binding, discord_cls
+    def test_cleanup_alert_channel_failure_notifies_chiefs_once(
+        self, client_for_binding, discord_cls, notify_users
     ):
         TribeGroupChief.objects.create(
             tribe_group=self.tribe_group, region="US", user=self.user
@@ -403,10 +408,55 @@ class ExternalGuildSeatTestCase(TestCase):
             reconcile_external_guilds()
 
         discord_cls.return_value.create_message.assert_called_once()
-        discord_cls.return_value.send_dm.assert_called_once()
-        args, kwargs = discord_cls.return_value.send_dm.call_args
-        self.assertEqual(args[0], str(self.discord_user.id))
-        self.assertIn("Missing Permissions", kwargs["message"])
+        # Through the notification system, so a chief can turn it off.
+        discord_cls.return_value.send_dm.assert_not_called()
+        notify_users.assert_called_once()
+        users, type_key, context = notify_users.call_args.args
+        self.assertEqual(users, [self.user])
+        self.assertEqual(type_key, TRIBE_EXTERNAL_GUILD_CLEANUP_KEY)
+        self.assertEqual(context["group_name"], "Fishermen")
+        self.assertIn("Missing Permissions", context["error"])
+
+    @patch("tribes.helpers.external_guild.notify_users")
+    @patch("tribes.helpers.external_guild.DiscordClient")
+    @patch("tribes.helpers.external_guild.client_for_binding")
+    def test_cleanup_alert_without_channel_notifies_chiefs(
+        self, client_for_binding, discord_cls, notify_users
+    ):
+        self.binding.alert_channel_id = None
+        self.binding.save(update_fields=["alert_channel_id"])
+        TribeGroupChief.objects.create(
+            tribe_group=self.tribe_group, region="US", user=self.user
+        )
+        client = client_for_binding.return_value
+        client.kick_guild_member.side_effect = _missing_permissions_error()
+        self._present_seat()
+
+        for _ in range(CLEANUP_FAILURE_ALERT_THRESHOLD):
+            reconcile_external_guilds()
+
+        discord_cls.return_value.create_message.assert_not_called()
+        discord_cls.return_value.send_dm.assert_not_called()
+        notify_users.assert_called_once()
+
+    @patch("tribes.helpers.external_guild.notify_users")
+    @patch("tribes.helpers.external_guild.DiscordClient")
+    @patch("tribes.helpers.external_guild.client_for_binding")
+    def test_cleanup_failure_opens_the_chiefs_task_on_commit(
+        self, client_for_binding, discord_cls, notify_users
+    ):
+        del discord_cls, notify_users
+        client = client_for_binding.return_value
+        client.kick_guild_member.side_effect = _missing_permissions_error()
+        self._present_seat()
+
+        for _ in range(CLEANUP_FAILURE_ALERT_THRESHOLD - 1):
+            reconcile_external_guilds()
+        with self.captureOnCommitCallbacks() as callbacks:
+            reconcile_external_guilds()
+        refreshes = [c for c in callbacks if is_task_refresh(c)]
+        self.assertEqual(len(refreshes), 1)
+        self.assertEqual(refreshes[0].args, ("external_guild_cleanup",))
 
     @patch("tribes.helpers.external_guild.client_for_binding")
     @patch("discord.signals.remove_all_roles_from_guild_member")

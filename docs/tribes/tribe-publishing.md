@@ -23,6 +23,13 @@ file disagree, fix one of them in the same change.
    fleet time. It goes to the group's channel (else its tribe's), mentions
    nobody and is sent as a Discord silent message (flag 4096), so nobody is
    notified. Alliance fleets still have no pre-ping controls on the site.
+   A group may also post a silent **daily roundup** of its fleets in the
+   next 5 days to the same channel, at an hour its chiefs pick. For fleets
+   open to the alliance (rule 4), the roundup, the quiet pre-ping and the
+   start ping are copied to each corporation channel the group's chiefs
+   approved: silently, and the start ping with `@here` instead of the
+   group's role (`docs/tribes/group-fleet-roundup.md`). A members-only
+   fleet is never copied (rule 2).
 4. "Open to the alliance" only makes a group fleet visible. Its ping still
    goes to the group's channel with the group's role.
 5. Strategic fleets are alliance-only. A group fleet's type is

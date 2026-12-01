@@ -129,6 +129,17 @@ def user_has_pending_or_rejected_application(user) -> bool:
     )
 
 
+def alliance_name(alliance_id: int | None) -> str | None:
+    """The alliance's name from our EveAlliance rows, or None."""
+    if not alliance_id:
+        return None
+    return (
+        EveAlliance.objects.filter(alliance_id=alliance_id)
+        .values_list("name", flat=True)
+        .first()
+    )
+
+
 def build_character_response(char: EveCharacter, primary: EveCharacter | None):
     item = UserCharacter(
         character_id=char.character_id,
@@ -149,12 +160,7 @@ def build_character_response(char: EveCharacter, primary: EveCharacter | None):
             )
         if char.alliance_id is not None:
             item.alliance_id = char.alliance_id
-            item.alliance_name = (
-                EveAlliance.objects.filter(alliance_id=char.alliance_id)
-                .values_list("name", flat=True)
-                .first()
-                or ""
-            )
+            item.alliance_name = alliance_name(char.alliance_id) or ""
         if (
             item.is_primary
             and item.alliance_id not in FL33T_MEMBER_ALLIANCE_IDS

@@ -43,6 +43,7 @@ Other entry points: the [root README](../README.md) (local setup, quickstart), [
 | [fleets/private-fleets.md](fleets/private-fleets.md) | current | Private (invite-only) fleets: waves of Discord invites, the coordination thread, ship targets, declassifying |
 | [fleets/fleet-role-training-plan.md](fleets/fleet-role-training-plan.md) | current | Fleet Roles guides: the template, simulators, certificates, Training tab links, and what is not built yet |
 | [tribes/tribe-publishing.md](tribes/tribe-publishing.md) | current | Tribe groups publishing posts, fleets and Discord events: rules, data, permissions, API |
+| [tribes/group-fleet-roundup.md](tribes/group-fleet-roundup.md) | current | Daily 5-day roundup of a group's fleets, and forwarding group fleet posts to a corporation's own Discord |
 | [tribes/tribe-invitations.md](tribes/tribe-invitations.md) | current | Chiefs inviting pilots to a tribe group: Discord DM, join without review, API |
 | [tribes/interim-chiefs.md](tribes/interim-chiefs.md) | current | Chiefless tribes and groups: interim chief fallback, Help wanted, volunteers the executor appoints |
 | [tribes/tribe-structure.md](tribes/tribe-structure.md) | current | Creating, renaming and archiving tribes and groups, and changing chiefs, on the site: who (People Team), the API, Discord roles |
@@ -50,6 +51,7 @@ Other entry points: the [root README](../README.md) (local setup, quickstart), [
 | [exits/exit-flow-plan.md](exits/exit-flow-plan.md) | historical | Corporation exit flow (#3198): the build plan |
 | [tasks/README.md](tasks/README.md) | current | Tasks: what waits on each pilot, team work up for grabs, projects and templates, and the rules that keep it light |
 | [esi_health.md](esi_health.md) | current | ESI health: characters to re-add, director tokens, scope changes and the Discord message superusers send |
+| [corporation-member-activity.md](corporation-member-activity.md) | current | A corporation's Members tab measuring PvP, mining or both: the setting, mining ledger and buyback figures, API |
 | [timezones.md](timezones.md) | current | Pilot timezones (declared and inferred from activity) and the USTZ/EUTZ/AUTZ Discord roles |
 | [page-progress/architecture.md](page-progress/architecture.md) | current | Page progress tracking: data model and API |
 | [page-progress/frontend.md](page-progress/frontend.md) | current | Wiring page progress into a page |

@@ -6,6 +6,11 @@ x-celery-worker: &celery-worker
     env_file: .env
     depends_on:
         - app
+    # Backstop for a runaway worker. Children are recycled at
+    # worker_max_memory_per_child (backend/app/celery.py), so a worker with
+    # --concurrency 4 stays under about 2 GB; past this the kernel kills a
+    # child and the parent replaces it.
+    mem_limit: 3g
 
 services:
     # Zero-downtime deploys (scripts/deploy.sh, docs/architecture/deploys.md):
@@ -100,12 +105,13 @@ services:
             - app
 
     # Celery workers: one service per queue (backend/app/queues.py,
-    # docs/architecture/celery-queues.md). Concurrency is the host CPU count
-    # unless set; replicas are spread so the total stays about where it was.
+    # docs/architecture/celery-queues.md). Every worker sets --concurrency:
+    # left unset, Celery starts one child per host CPU (12), each holding the
+    # whole Django app. Scale a busy queue with replicas or concurrency here.
     celery:
         # Fast lane: critical, user-facing tasks listed in FAST_TASKS.
         <<: *celery-worker
-        command: celery -A app worker -l info -Q celery
+        command: celery -A app worker -l info -Q celery --concurrency 4
         deploy:
             mode: replicated
             replicas: 2
@@ -116,7 +122,7 @@ services:
 
     celery-fleets:
         <<: *celery-worker
-        command: celery -A app worker -l info -Q fleets
+        command: celery -A app worker -l info -Q fleets --concurrency 4
 
     celery-voice:
         <<: *celery-worker
@@ -124,15 +130,15 @@ services:
 
     celery-intel:
         <<: *celery-worker
-        command: celery -A app worker -l info -Q intel
+        command: celery -A app worker -l info -Q intel --concurrency 2
 
     celery-campaigns:
         <<: *celery-worker
-        command: celery -A app worker -l info -Q campaigns
+        command: celery -A app worker -l info -Q campaigns --concurrency 4
 
     celery-eveonline:
         <<: *celery-worker
-        command: celery -A app worker -l info -Q eveonline
+        command: celery -A app worker -l info -Q eveonline --concurrency 4
         deploy:
             mode: replicated
             replicas: 4
@@ -142,22 +148,22 @@ services:
         # pings). One replica taken from campaigns, whose payout fetches
         # moved here.
         <<: *celery-worker
-        command: celery -A app worker -l info -Q notifications_esi
+        command: celery -A app worker -l info -Q notifications_esi --concurrency 4
 
     celery-market:
         <<: *celery-worker
-        command: celery -A app worker -l info -Q market
+        command: celery -A app worker -l info -Q market --concurrency 4
         deploy:
             mode: replicated
             replicas: 2
 
     celery-industry:
         <<: *celery-worker
-        command: celery -A app worker -l info -Q industry
+        command: celery -A app worker -l info -Q industry --concurrency 2
 
     celery-community:
         <<: *celery-worker
-        command: celery -A app worker -l info -Q community
+        command: celery -A app worker -l info -Q community --concurrency 4
 
     frontend:
         # Come back after a Docker restart or a reboot.

@@ -1,10 +1,13 @@
-"""Custom admin for auth Group so deletion uses offboard_group and deletes Discord role."""
+"""Custom admins for auth Group (deletion offboards the group and deletes its
+Discord role) and User (deletion writes an audit entry, #3014)."""
 
 from django.contrib import admin
 from django.contrib.auth.admin import GroupAdmin as BaseGroupAdmin
-from django.contrib.auth.models import Group
+from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
+from django.contrib.auth.models import Group, User
 from django.core.exceptions import ObjectDoesNotExist
 
+from audit.models import AuditEntry
 from discord.client import DiscordClient
 
 from .helpers import offboard_group
@@ -40,6 +43,34 @@ class GroupAdmin(BaseGroupAdmin):
             delete_discord_role_for_group(obj)
             self.log_deletion(request, obj, str(obj))
             offboard_group(obj.id)
+
+
+def _audit_user_deletion(request, user):
+    AuditEntry.objects.create(
+        user=request.user,
+        category="user_deleted",
+        summary=f"User deleted in admin by {request.user.username}: {user.username}"[
+            :255
+        ],
+    )
+
+
+admin.site.unregister(User)
+
+
+@admin.register(User)
+class UserAdmin(BaseUserAdmin):
+    """Django's user admin; deleting writes a user_deleted audit entry, like
+    self-deletion does. Django's own confirmation page lists what goes."""
+
+    def delete_model(self, request, obj):
+        _audit_user_deletion(request, obj)
+        super().delete_model(request, obj)
+
+    def delete_queryset(self, request, queryset):
+        for user in queryset:
+            _audit_user_deletion(request, user)
+        super().delete_queryset(request, queryset)
 
 
 @admin.register(UserDesktopSettings)

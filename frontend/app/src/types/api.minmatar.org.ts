@@ -44,9 +44,13 @@ export interface TribeCharacterRef {
 }
 
 export type DiscordNickname = ApiResponse<'DiscordNicknameSchema'>
+export type PrimaryCharacter = ApiResponse<'PrimaryCharacterResponse'>
 export type DiscordNicknamePatch = ApiRequest<'DiscordNicknamePatchSchema'>
 export type CampaignStructureOwnerCheck = ApiResponse<'StructureOwnerCheckOut'>
 export type CampaignStructureOwnerCheckRequest = ApiRequest<'StructureOwnerCheckRequest'>
+
+export type AllianceHealthTimezoneRoles = ApiResponse<'HealthTimezoneRolesResponse'>
+export type AllianceHealthTimezoneRole = ApiResponse<'HealthTimezoneRole'>
 export type TimezoneTag = ApiResponse<'TimezoneTag'>
 export type TribeQualifyingAssetType = ApiResponse<'QualifyingAssetTypeSchema'>
 export type FittingBuyCustomFitCheck = ApiResponse<'CustomFitCheckResponse'>
@@ -87,6 +91,13 @@ export type TribeGroupPublisher = ApiResponse<'PublisherSchema'>
 export type TribeGroupPublishing = ApiResponse<'TribeGroupPublishingSchema'>
 export type TribeGroupPublishingPatch = ApiRequest<'TribeGroupPublishingPatch'>
 export type PublishableGroup = ApiResponse<'PublishableGroupSchema'>
+/** A corporation that follows a group's fleet posts in its own Discord. */
+export type GroupCorporationFollow = ApiResponse<'GroupCorporationFollowSchema'>
+export type GroupCorporationFollowDecision = ApiRequest<'CorporationFollowDecisionRequest'>
+/** A corporation's Settings > Fleet pings: its follows and its server's channels. */
+export type CorporationFleetFollows = ApiResponse<'CorporationFleetFollows'>
+export type CorporationFleetFollow = ApiResponse<'CorporationFleetFollow'>
+export type CorporationFleetFollowUpdate = ApiRequest<'CorporationFleetFollowUpdate'>
 export type DiscordChannelKind = ApiResponse<'DiscordChannelKind'>
 export type DiscordChannel = ApiResponse<'DiscordChannelSchema'>
 export type TribeEventRecurrence = ApiResponse<'EventRecurrence'>
@@ -2759,6 +2770,8 @@ export interface CampaignDetail {
     viewer_ally?:               boolean;
     /** What this viewer may change: sides, structures, timers, fleets, roles. */
     can_edit?:                  string[];
+    /** Anyone taking part in the campaign adds timers to it here; no campaign role needed. */
+    can_add_timer?:             boolean;
     coordination_ready:         boolean;
     coordinator_scopes:         string[];
     short_code:                 string;

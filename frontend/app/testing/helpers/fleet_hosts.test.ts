@@ -127,6 +127,7 @@ describe('ping_preview_request', () => {
             type: 'strategic', description: 'Form up', objective: 'Timer',
             location_id: 60003760, audience_id: 2, host_group_id: null, host_campaign_id: null,
             voice_option_id: null, voice_channel_id: null, mumble_open: false,
+            open_to_alliance: false,
         })
     })
 
@@ -135,7 +136,15 @@ describe('ping_preview_request', () => {
             type: 'non_strategic', description: '', objective: null,
             location_id: null, audience_id: null, host_group_id: 1, host_campaign_id: null,
             voice_option_id: null, voice_channel_id: null, mumble_open: false,
+            open_to_alliance: false,
         })
+    })
+
+    it('says whether a group fleet is open to the alliance (it reaches corporation channels)', () => {
+        expect(ping_preview_request(form({ host: '1', fleet_type: 'mining', open_to_alliance: 'on' })))
+            .toMatchObject({ host_group_id: 1, open_to_alliance: true })
+        expect(ping_preview_request(form({ host: 'alliance', fleet_type: 'training', open_to_alliance: 'on' })))
+            .toMatchObject({ host_group_id: null, open_to_alliance: false })
     })
 
     it('treats a form without a Host row as an alliance fleet', () => {

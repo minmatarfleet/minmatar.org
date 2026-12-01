@@ -154,15 +154,27 @@ class DiscordReportTests(TestCase):
         self.assertIn("Recon", response.json()["detail"])
         self.assertFalse(EveStructureTimer.objects.exists())
 
-    def test_linked_site_scout_may_report(self, queue):
+    def test_timers_feature_alone_does_not_report_by_command(self, queue):
+        """The website takes timers from every participant; the commands
+        stay with the campaign's Recon, FCs and Coordinators."""
         scout = User.objects.create(username="scout")
         scout.user_permissions.add(
             Permission.objects.get(codename="add_evestructuretimer")
         )
         DiscordUser.objects.create(id=STRANGER, discord_tag="s", user=scout)
         response = self._post(discord_user_id=STRANGER)
+        self.assertEqual(response.status_code, 403, response.content)
+        self.assertFalse(EveStructureTimer.objects.exists())
+
+    def test_fc_may_report(self, queue):
+        fc = CampaignRole.objects.create(
+            campaign=self.campaign, kind=CampaignRoleKind.FC
+        )
+        CampaignRoleMember.objects.create(
+            role=fc, discord_user_id=STRANGER, discord_name="Ally FC"
+        )
+        response = self._post(discord_user_id=STRANGER)
         self.assertEqual(response.status_code, 200, response.content)
-        self.assertEqual(EveStructureTimer.objects.get().created_by, scout)
 
     def test_a_server_without_a_campaign_is_refused(self, queue):
         response = self._post(guild_id=777)

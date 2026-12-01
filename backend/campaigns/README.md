@@ -202,12 +202,19 @@ linked server; elsewhere the API answers that the server runs no campaign.
   a campaign that names none). With more than one, the reporter picks it
   in the command's `campaign` option (autocomplete from
   `GET /api/campaigns/discord/report-campaigns`).
-- Who may report: a Recon or Coordinator role holder, matched on the
+- Who may report: a Recon, FC or Coordinator role holder, matched on the
   Discord id (allies without a site account can report; their rows have
-  no `created_by`), or a linked site account with the recon form's rights.
+  no `created_by`) or through a linked site account, or the campaign's
+  manager. The Alliance timers feature alone does not let a pilot report
+  with a command.
 - A timer becomes an `EveStructureTimer` linked through `attach_timer`, a
   structure goes through `attach_structure`, so both post to the intel
   channels and refresh the timerboard like a report from the website.
+- On the website every participant adds a timer, no role needed:
+  `disclosure.may_add_timer` (managers, coordinators and role holders, plus
+  for a disclosed campaign the `campaigns.view` feature and its allies)
+  gates `POST /api/structures/timers` with a `campaign_id`. The campaign
+  detail's `can_add_timer` shows them the Add timer button.
 
 Doctrines attach with `CampaignDoctrine` and bring their fittings in as
 `CampaignFitting` rows; `CampaignFitting.enabled` hides one from the page.

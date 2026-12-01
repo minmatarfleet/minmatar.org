@@ -20,6 +20,7 @@ from eveonline.helpers.corporations.permissions import (
     can_view_corporation_members,
     can_view_corporation_projects,
     can_view_member_characters,
+    can_view_member_economics,
 )
 from eveonline.helpers.corporations.profile import load_corporation
 from eveonline.helpers.corporations.stats_cache import corporation_stats
@@ -60,6 +61,7 @@ def get_corp_member_details(request, corporation_id: int):
             request.user, corporation
         ),
         stats=corporation_stats(corporation.corporation_id),
+        reveal_economics=can_view_member_economics(request.user, corporation),
     )
     if can_lead(request.user, corporation):
         with_history = members_with_history(members)
@@ -100,6 +102,10 @@ def get_corp_member_access(request, corporation_id: int):
         "can_view_graduation": can_view_academy_graduation(
             request.user, corporation
         ),
+        "can_view_economics": can_view_member_economics(
+            request.user, corporation
+        ),
+        "activity_focus": corporation.activity_focus,
     }
 
 
@@ -130,6 +136,7 @@ def member_details(
     members: list[EveCharacter],
     reveal_characters: bool = True,
     stats: dict | None = None,
+    reveal_economics: bool = False,
 ) -> list[CorporationMemberDetails]:
     """Roster rows. Fleets, kills and voice come from the cached stats (see
     stats_cache); they read as zero until the first refresh. Timezones come
@@ -145,6 +152,17 @@ def member_details(
         )
     )
     facts = stats.get("member_facts") or {}
+    # Missing on a stats cache stored before #3266: the fields default.
+    mining = stats.get("mining_facts") or {}
+    buyback = stats.get("buyback_facts") or {}
+    if not reveal_economics:
+        # Per-pilot ISK and ore stay with the CEO and directors; the fields
+        # read null. mining_scope is about the token, not the figures.
+        mining = {
+            character_id: {"mining_scope": row.get("mining_scope", False)}
+            for character_id, row in mining.items()
+        }
+        buyback = {}
     tribes = _tribe_groups_by_user(user_ids)
     history = _status_history_by_user(user_ids)
     # The review is a daily snapshot; someone promoted since is no longer
@@ -179,10 +197,15 @@ def member_details(
             timezone=timezones.get(user_id) or TimezoneTag(),
             community_status=statuses.get(user_id) if user_id else None,
             **facts.get(character.character_id, {}),
+            **mining.get(character.character_id, {}),
+            **buyback.get(character.character_id, {}),
             tribe_groups=tribes.get(user_id, []) if user_id else [],
             status_history=history.get(user_id, []) if user_id else [],
             trial_ready=bool(user_id and user_id in trial_ready),
             trial_reason=trial_ready.get(user_id) if user_id else None,
+        )
+        detail.last_active_at = _latest(
+            detail.last_fleet_at, detail.last_mined_at, detail.last_buyback_at
         )
         if character.user:
             detail.user_name = character.user.username
@@ -195,6 +218,12 @@ def member_details(
     if reveal_characters:
         return response
     return _one_row_per_person(members, response)
+
+
+def _latest(*values: str | None) -> str | None:
+    """The latest of ISO dates and datetimes (a date sorts by its day)."""
+    present = [v for v in values if v]
+    return max(present, key=lambda v: (v[:10], v)) if present else None
 
 
 def _tribe_groups_by_user(user_ids: list[int]) -> dict[int, list[str]]:
@@ -315,6 +344,24 @@ def _person_row(group: list[CorporationMemberDetails]):
         weekly_fleets=group[0].weekly_fleets,
         top_hull_id=group[0].top_hull_id,
         top_hull_name=group[0].top_hull_name,
+        # Mining and buyback are per person already (#3266).
+        last_mined_at=group[0].last_mined_at,
+        mined_m3_90d=group[0].mined_m3_90d,
+        weekly_mined_m3=group[0].weekly_mined_m3,
+        mining_days_90d=group[0].mining_days_90d,
+        mining_fleets_90d=group[0].mining_fleets_90d,
+        last_mining_fleet_at=group[0].last_mining_fleet_at,
+        mining_scope=any(row.mining_scope for row in group),
+        buyback_contracts_90d=group[0].buyback_contracts_90d,
+        buyback_isk_90d=group[0].buyback_isk_90d,
+        buyback_m3_90d=group[0].buyback_m3_90d,
+        weekly_buyback_isk=group[0].weekly_buyback_isk,
+        last_buyback_at=group[0].last_buyback_at,
+        last_active_at=max(
+            (row.last_active_at for row in group if row.last_active_at),
+            key=lambda v: (v[:10], v),
+            default=None,
+        ),
         tribe_groups=group[0].tribe_groups,
         status_history=group[0].status_history,
         trial_ready=group[0].trial_ready,

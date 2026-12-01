@@ -390,6 +390,22 @@ class EveFleet(models.Model):
             self.id,
             ping.channel_id,
         )
+        if self.host_group_id:
+            # pylint: disable-next=import-outside-toplevel
+            from tribes.helpers.fleet_post_destinations import send_group_post
+
+            # The group's role in its channel, @here in each corporation
+            # channel that follows the group, when the fleet is open to
+            # the alliance (a members-only fleet stays in the group).
+            send_group_post(
+                self.host_group,
+                "start_ping",
+                ping.payload,
+                f"fleet {self.id} start ping",
+                queue=queue_channel_message,
+                to_follows=self.open_to_alliance,
+            )
+            return
         queue_channel_message(
             ping.channel_id,
             context=f"fleet {self.id} start ping",
