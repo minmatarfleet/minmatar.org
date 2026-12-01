@@ -1,15 +1,14 @@
 """What kind of haul a courier contract is, from its issuer and description.
 
-The calculator's "Copy contract details" puts ``EXPRESS`` and ``URGENT`` in
+The calculator's contract instructions put ``EXPRESS`` and ``URGENT`` in
 the contract's description; the contract sync reads them back here.
 
-- ``corporation``: a corporation contract from a service corporation
-  (``FreightServiceCorporation``), hauled at cost.
+- ``corporation``: an alliance logistics contract, issued for a listed
+  corporation (``FreightServiceCorporation``).
 - ``express``: the description says EXPRESS (the Express fee is in the
   reward and the contract runs on the short Express windows).
-- ``urgent``: a corporation contract whose description says URGENT. Only
-  freight managers and Fleet Commanders may quote one; the Discord post
-  pings the Freighters only when the issuer is one of them.
+- ``urgent``: the description says URGENT. Only Fleet Commanders may quote
+  one; the Discord post pings the Freighters only when the issuer is one.
 - ``standard``: everything else.
 """
 
@@ -51,7 +50,7 @@ def contract_kind(contract, service_ids: set[int]) -> str:
     """The most specific kind: urgent, express, corporation or standard."""
     tags = contract_tags(contract)
     corporation = is_corporation_service(contract, service_ids)
-    if corporation and URGENT in tags:
+    if URGENT in tags:
         return URGENT
     if EXPRESS in tags:
         return EXPRESS

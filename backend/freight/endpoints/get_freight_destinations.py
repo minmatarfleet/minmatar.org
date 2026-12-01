@@ -36,6 +36,7 @@ def get_freight_destinations(request, system_id: int):
                 location_id=place.location_id,
                 name=place.name,
                 is_structure=place.is_structure,
+                station_type_id=place.station_type_id,
                 station_type_name=place.station_type_name,
                 blocked=reason is not None,
                 blocked_reason=reason,

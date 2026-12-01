@@ -1,0 +1,119 @@
+---
+/**
+ * The checkout's From and To rows: a system search, then the station or
+ * structure picker for it. Picking a system swaps its station picker in
+ * (`/partials/freight_stations_component`), which then re-quotes. Picking a
+ * standard route re-renders both rows from `/partials/freight_route_component`
+ * (`refresh_quote` then asks for the new quote). Quote errors about the To end
+ * (same system, no jump route) show in the `#freight-error-to` slot.
+ */
+import type { FreightCalculatorEnd } from '@helpers/fetching/freights'
+
+interface Props {
+    from:           FreightCalculatorEnd;
+    to:             FreightCalculatorEnd;
+    /** Ask for a new quote once these rows are in the page (after a swap). */
+    refresh_quote?: string | null;
+}
+
+const {
+    from,
+    to,
+    refresh_quote = null,
+} = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { query_string } from '@helpers/string'
+
+import SolarSystemSearch from '@components/blocks/sde/SolarSystemSearch.astro'
+import FreightStationPicker from '@components/blocks/freight/FreightStationPicker.astro'
+import FreightFieldError from '@components/blocks/freight/FreightFieldError.astro'
+
+const stations_url = (side: string) => translatePath(`/partials/freight_stations_component?${query_string({ side })}`)
+const sides = [
+    { side: 'from' as const, legend: t('freight.calculator.from'), end: from },
+    { side: 'to' as const, legend: t('freight.calculator.to'), end: to },
+]
+---
+
+<div id="freight-route-ends" class="[ freight-route-ends ]">
+    {sides.map(({ side, legend, end }) =>
+        <fieldset class="[ freight-route-ends__row ]">
+            <legend class="[ freight-route-ends__legend ]">{legend}</legend>
+            <div
+                class="[ freight-route-ends__system ]"
+                hx-get={stations_url(side)}
+                hx-trigger="combobox:select"
+                hx-target={`#freight-${side}-stations`}
+                hx-swap="outerHTML"
+                hx-include={`find input[name='${side}_system']`}
+            >
+                <SolarSystemSearch
+                    name={`${side}_system`}
+                    label={side === 'from' ? t('freight.calculator.from_system') : t('freight.calculator.to_system')}
+                    placeholder={t('freight.calculator.system_placeholder')}
+                    wormholes={false}
+                    allow_clear={false}
+                    hidden_label={true}
+                    selected={end.system_id && end.system_name ? { system_id: end.system_id, system_name: end.system_name } : null}
+                />
+            </div>
+            <FreightStationPicker side={side} destinations={end.destinations} selected={end.location_id} />
+        </fieldset>
+    )}
+    <FreightFieldError id="freight-error-to" />
+    {refresh_quote &&
+        <div
+            hidden
+            hx-get={refresh_quote}
+            hx-trigger="load"
+            hx-include="#freight-calculator-form"
+            hx-target="#freight-quote"
+            hx-swap="innerHTML"
+        ></div>
+    }
+</div>
+
+<style lang="scss">
+    .freight-route-ends {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-xs);
+    }
+
+    // From / To | system | station, as one row each; stacked on a phone.
+    .freight-route-ends__row {
+        display: grid;
+        grid-template-columns: var(--space-2xl) minmax(0, 1fr) minmax(0, 1.6fr);
+        align-items: start;
+        gap: var(--space-2xs) var(--space-xs);
+        border: 0;
+        margin: 0;
+        padding: 0;
+        min-width: 0;
+    }
+
+    .freight-route-ends__legend {
+        float: left;
+        padding: 0;
+        padding-block-start: var(--space-2xs);
+        color: var(--faded);
+        font-size: var(--step--1);
+    }
+
+    .freight-route-ends__system {
+        min-width: 0;
+    }
+
+    @media (max-width: 48rem) {
+        .freight-route-ends__row {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .freight-route-ends__legend {
+            padding-block-start: 0;
+        }
+    }
+</style>

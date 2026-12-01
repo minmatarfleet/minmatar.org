@@ -1,13 +1,20 @@
 ---
 /**
- * The station or structure end of a freight haul, for one picked system.
- * Lists only where we deliver: structures first, then NPC stations, leaving
- * out kickout station models (a line counts them). A system outside the bank,
- * or one with nowhere to dock, says we don't deliver there.
- * Swapped in by `/partials/freight_stations_component` when the system
- * changes; the swap asks for a fresh quote.
+ * The station or structure end of a freight haul, for one picked system: a
+ * listbox with each place's render (a structure without a type gets a pin).
+ * Kickout stations are listed last, disabled, with a Kickout tag (two at
+ * most, then "+ N more kickout stations"). A system outside the bank, or one
+ * with nowhere to dock, says we don't deliver there, at the field.
+ *
+ * The list is the library Dropdown. The picked place is the hidden
+ * `{side}_location` field: picking another sets it and fires `change`, which
+ * re-quotes the calculator; which station the trigger shows is local Alpine
+ * state over the badges rendered here. Arrow keys open the list and move
+ * through it; Escape returns to the trigger. Swapped in by
+ * `/partials/freight_stations_component` when the system changes; the swap
+ * asks for a fresh quote.
  */
-import type { FreightDestinations } from '@dtypes/api.minmatar.org'
+import type { FreightDestination, FreightDestinations } from '@dtypes/api.minmatar.org'
 
 interface Props {
     side:           'from' | 'to';
@@ -27,50 +34,131 @@ const {
 import { i18n } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
 
-import Select from '@components/blocks/Select.astro'
-import EmptyState from '@components/blocks/EmptyState.astro'
+import { get_type_render } from '@helpers/eve_image'
+import { freight_station_options } from '@helpers/fetching/freights'
+
+import Dropdown from '@components/blocks/Dropdown.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+import Tag from '@components/blocks/Tag.astro'
+import PlacePinIcon from '@components/icons/PlacePinIcon.astro'
+import FreightFieldError from '@components/blocks/freight/FreightFieldError.astro'
 
 const id = `freight-${side}-location`
-// Only places a jump freighter can deliver to; kickout stations are left out.
-const open = destinations?.destinations.filter((destination) => !destination.blocked) ?? []
-const skipped = (destinations?.destinations.length ?? 0) - open.length
-const label = t('freight.calculator.station')
+const { open, kickout, kickout_more } = freight_station_options(destinations)
+const current: FreightDestination | null = open.find((destination) => destination.location_id === selected) ?? open[0] ?? null
+const label = side === 'from' ? t('freight.calculator.from_station') : t('freight.calculator.to_station')
+const kickout_tip = t('freight.calculator.kickout_tip')
+const more_text = (kickout_more === 1 ? t('freight.calculator.kickout_more_one') : t('freight.calculator.kickout_more')).replace('~COUNT', String(kickout_more))
+const not_served = destinations !== null && (!destinations.served || open.length === 0)
 ---
 
 <div id={`freight-${side}-stations`} class="[ freight-station ]">
-    {destinations === null
+    {destinations === null || not_served || !current
         ? <input type="hidden" name={`${side}_location`} value="" />
-        : !destinations.served
-        ? (
-            <Fragment>
-                <input type="hidden" name={`${side}_location`} value="" />
-                <EmptyState title={t('freight.calculator.not_served')} hint={t('freight.calculator.not_served_hint')} />
-            </Fragment>
-        )
-        : open.length === 0
-        ? (
-            <Fragment>
-                <input type="hidden" name={`${side}_location`} value="" />
-                <EmptyState title={t('freight.calculator.not_served')} hint={skipped > 0 ? t('freight.calculator.no_open_stations') : undefined} />
-            </Fragment>
-        )
         : (
-            <Fragment>
-                <label for={id} class="[ visually-hidden ]">{label}</label>
-                <Select id={id} name={`${side}_location`} required>
-                    {open.map((destination) =>
-                        <option value={destination.location_id} selected={destination.location_id === selected}>
-                            {destination.name}
-                        </option>
-                    )}
-                </Select>
-                {skipped > 0 &&
-                    <p class="[ freight-station__skipped ]">
-                        {(skipped === 1 ? t('freight.calculator.skipped_one') : t('freight.calculator.skipped_many')).replace('~COUNT', String(skipped))}
-                    </p>
-                }
-            </Fragment>
+            <div
+                id={id}
+                class="[ freight-station__picker ]"
+                x-data={`{
+                    selected: '${current.location_id}',
+                    pick(location_id) {
+                        if (location_id === this.selected) return
+                        this.selected = location_id
+                        this.$refs.value.value = location_id
+                        this.$refs.value.dispatchEvent(new Event('change', { bubbles: true }))
+                    },
+                    open_list() {
+                        const trigger = this.$el.querySelector('[aria-haspopup]')
+                        if (trigger?.getAttribute('aria-expanded') !== 'true') trigger?.click()
+                        this.$nextTick(() => document.getElementById('${id}-list')?.querySelector('[aria-selected=true]')?.focus())
+                    },
+                }`}
+                @keydown.arrow-down.prevent="open_list()"
+                @keydown.arrow-up.prevent="open_list()"
+            >
+                <input type="hidden" name={`${side}_location`} value={current.location_id} x-ref="value" />
+                <Dropdown class="[ freight-station__dropdown ]">
+                    <span slot="button" class="[ freight-station__current ]">
+                        <span class="[ visually-hidden ]">{label}:</span>
+                        {open.map((destination) =>
+                            <span
+                                class="[ freight-station__badge ]"
+                                x-show={`selected === '${destination.location_id}'`}
+                                style={destination.location_id === current.location_id ? undefined : 'display: none'}
+                            >
+                                {destination.station_type_id
+                                    ? <img src={get_type_render(destination.station_type_id, 64)} alt="" width="24" height="24" loading="lazy" />
+                                    : <PlacePinIcon class="[ freight-station__pin ]" />
+                                }
+                                <span class="[ freight-station__name ]">{destination.name}</span>
+                            </span>
+                        )}
+                    </span>
+                    <div
+                        id={`${id}-list`}
+                        role="listbox"
+                        aria-label={label}
+                        class="[ freight-station__list ]"
+                        @keydown.arrow-down.prevent.stop="$focus.within($el).wrap().next()"
+                        @keydown.arrow-up.prevent.stop="$focus.within($el).wrap().previous()"
+                        @keydown.home.prevent="$focus.within($el).first()"
+                        @keydown.end.prevent="$focus.within($el).last()"
+                    >
+                        {open.map((destination) =>
+                            <StylessButton
+                                type="button"
+                                role="option"
+                                class="[ freight-station__option ]"
+                                aria-selected={destination.location_id === current.location_id ? 'true' : 'false'}
+                                x-bind:aria-selected={`(selected === '${destination.location_id}').toString()`}
+                                @click={`pick('${destination.location_id}'); close(); $nextTick(() => $refs.trigger?.focus())`}
+                            >
+                                <span class="[ freight-station__badge ]">
+                                    {destination.station_type_id
+                                        ? <img src={get_type_render(destination.station_type_id, 64)} alt="" width="24" height="24" loading="lazy" />
+                                        : <PlacePinIcon class="[ freight-station__pin ]" />
+                                    }
+                                    <span class="[ freight-station__name ]">{destination.name}</span>
+                                </span>
+                            </StylessButton>
+                        )}
+                        {kickout.map((destination) =>
+                            <div
+                                role="option"
+                                class="[ freight-station__option freight-station__option--kickout ]"
+                                aria-disabled="true"
+                                aria-selected="false"
+                            >
+                                <span class="[ freight-station__badge ]">
+                                    {destination.station_type_id
+                                        ? <img src={get_type_render(destination.station_type_id, 64)} alt="" width="24" height="24" loading="lazy" />
+                                        : <PlacePinIcon class="[ freight-station__pin ]" />
+                                    }
+                                    <span class="[ freight-station__name ]">{destination.name}</span>
+                                </span>
+                                <Tag
+                                    text={t('freight.calculator.kickout')}
+                                    variant="outline"
+                                    color="fleet-red"
+                                    narrow={true}
+                                    data-tippy-content={kickout_tip}
+                                />
+                                <span class="[ visually-hidden ]">{kickout_tip}</span>
+                            </div>
+                        )}
+                        {kickout_more > 0 &&
+                            <p class="[ freight-station__more ]">{more_text}</p>
+                        }
+                    </div>
+                </Dropdown>
+            </div>
         )
+    }
+    {not_served &&
+        <FreightFieldError
+            title={t('freight.calculator.not_served')}
+            hint={destinations?.served ? t('freight.calculator.no_open_stations') : t('freight.calculator.not_served_hint')}
+        />
     }
     {refresh_quote &&
         <div
@@ -85,8 +173,114 @@ const label = t('freight.calculator.station')
 </div>
 
 <style lang="scss">
-    .freight-station__skipped {
+    .freight-station {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3xs);
+        min-width: 0;
+    }
+
+    .freight-station__picker {
+        min-width: 0;
+    }
+
+    // The trigger: a field with the picked station's render and name.
+    .freight-station__dropdown:not(.dropdown-panel) {
+        display: block;
+        min-width: 0;
+        padding: var(--space-2xs) var(--space-xs);
+        background-color: var(--surface-sunken);
+        border: 1px solid var(--border-color);
+        color: var(--fleet-yellow);
+        transition: border-color var(--fast-transition);
+
+        &:hover,
+        &.is-open {
+            border-color: var(--fleet-yellow);
+        }
+
+        > :global(button) {
+            display: block;
+            width: 100%;
+            min-width: 0;
+        }
+    }
+
+    .freight-station__current {
+        display: block;
+        min-width: 0;
+    }
+
+    .freight-station__badge {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2xs);
+        min-width: 0;
+
+        img,
+        .freight-station__pin {
+            flex: none;
+            width: var(--space-m);
+            height: var(--space-m);
+        }
+    }
+
+    .freight-station__name {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .freight-station__dropdown.dropdown-panel {
+        min-width: var(--button-dropdown-min-width, 16rem);
+        max-width: min(36rem, calc(100vw - var(--space-m)));
+        max-height: calc(var(--space-3xl) * 4);
+        overflow-y: auto;
+        background-color: var(--background);
+        border: 1px solid var(--border-color-hover);
+    }
+
+    .freight-station__list {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .freight-station__option {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-2xs);
+        width: 100%;
+        padding: var(--space-2xs) var(--space-xs);
+        color: var(--fleet-yellow);
+
+        &[aria-selected='true'] {
+            color: var(--highlight);
+        }
+
+        &:not([aria-disabled='true']):hover,
+        &:focus-visible {
+            background-color: var(--border-color-hover);
+        }
+
+        &:focus-visible {
+            outline: solid 2px var(--fleet-yellow);
+            outline-offset: -2px;
+        }
+    }
+
+    .freight-station__option--kickout {
+        cursor: not-allowed;
+        color: var(--faded);
+
+        img {
+            opacity: 0.5;
+        }
+    }
+
+    .freight-station__more {
         margin: 0;
+        padding: var(--space-2xs) var(--space-xs);
         color: var(--faded);
         font-size: var(--step--1);
     }

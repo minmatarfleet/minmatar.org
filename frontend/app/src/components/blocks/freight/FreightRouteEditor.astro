@@ -1,0 +1,175 @@
+---
+/**
+ * The standard route editor, opened in the page's modal from a routes row:
+ * which direction it edits (both at once when they match), the price and
+ * contract times, Live and Shadow contracts, the checkout preview, and one
+ * Save. A save answers with this form again plus the routes list out of
+ * band; `saved` closes the modal.
+ */
+import type { FreightManageRoute, FreightPricingSettings } from '@dtypes/api.minmatar.org'
+import type { FreightLane } from '@helpers/market_settings'
+
+interface Props {
+    lane:           FreightLane;
+    /** The direction being edited (the first one when both are). */
+    route:          FreightManageRoute;
+    /** 'both' or the edited route's id. */
+    direction:      'both' | number;
+    pricing?:       FreightPricingSettings | null;
+    saved?:         boolean;
+    error?:         string;
+}
+
+const {
+    lane,
+    route,
+    direction,
+    pricing = null,
+    saved = false,
+    error,
+} = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { isk_input_text } from '@helpers/market_settings'
+import { query_string } from '@helpers/string'
+
+import Button from '@components/blocks/Button.astro'
+import ChipGroup from '@components/blocks/ChipGroup.astro'
+import FilterChip from '@components/blocks/FilterChip.astro'
+import ManageSwitch from '@components/blocks/manage/ManageSwitch.astro'
+import SecurityStatus from '@components/blocks/sde/SecurityStatus.astro'
+import FreightPricingFields from '@components/blocks/market_settings/FreightPricingFields.astro'
+import FreightRoutePreview from '@components/blocks/freight/FreightRoutePreview.astro'
+
+const partial_url = (values: Record<string, string>) => translatePath(`/partials/freight_routes_component/?${query_string(values)}`)
+const id = String(route.route_id)
+const key = `freight-edit-${id}`
+const place = (location: FreightManageRoute['origin']) => location?.short_name ?? '?'
+const arrow = (from: FreightManageRoute) => `${place(from.origin)} → ${place(from.destination)}`
+const both = direction === 'both'
+const directions = lane.two_way
+    ? [
+        ...(lane.same ? [{ value: 'both', label: t('manage.freight.both_directions') }] : []),
+        ...lane.routes.map((candidate) => ({ value: String(candidate.route_id), label: arrow(candidate) })),
+    ]
+    : []
+const days_hint = pricing
+    ? t('manage.freight.express_days_hint')
+        .replace('~DAYS', String(pricing.express_days_to_complete))
+        .replace('~FEE', isk_input_text(pricing.express_fee_millions * 1e6))
+    : undefined
+const ends = [lane.from, lane.to]
+---
+
+<form
+    id="freight-route-editor"
+    class="[ manage-form freight-route-editor ]"
+    hx-post={partial_url({ part: 'save', id })}
+    hx-target="this"
+    hx-swap="outerHTML"
+    hx-include="#freight-filters"
+    x-data
+    x-init={saved ? '$nextTick(() => $refs.close?.click())' : undefined}
+>
+    <header class="[ freight-route-editor__head ]">
+        <span class="[ manage-eyebrow ]">{t('manage.freight.edit_route')}</span>
+        <h2 class="[ freight-route-editor__title ]">
+            {ends.map((end, index) => (
+                <Fragment>
+                    {index > 0 && <span aria-hidden="true">{lane.two_way ? ' ⇄ ' : ' → '}</span>}
+                    {index > 0 && <span class="[ visually-hidden ]">{lane.two_way ? t('manage.freight.and_back') : t('manage.freight.to')}</span>}
+                    <span>{place(end)}</span>
+                    {end?.security != null && <Fragment>{' '}<SecurityStatus security={end.security} system_id={end.solar_system_id} /></Fragment>}
+                </Fragment>
+            ))}
+        </h2>
+        {ends.map((end) => end && end.name !== end.short_name && <span class="[ manage-muted freight-route-editor__station ]">{end.name}</span>)}
+    </header>
+
+    {directions.length > 0 &&
+        <fieldset class="[ manage-fieldset ]">
+            <legend class="[ visually-hidden ]">{t('manage.freight.direction')}</legend>
+            <ChipGroup variant="segmented" aria_label={t('manage.freight.direction')} wrap={true}>
+                {directions.map((option) => (
+                    <FilterChip
+                        type="radio"
+                        name="direction"
+                        value={option.value}
+                        checked={option.value === String(direction)}
+                        input_attributes={{
+                            'hx-get': partial_url({ part: 'editor', id: option.value === 'both' ? id : option.value, direction: option.value }),
+                            'hx-trigger': 'change',
+                            'hx-target': '#freight-route-editor',
+                            'hx-swap': 'outerHTML',
+                        }}
+                    >{option.label}</FilterChip>
+                ))}
+            </ChipGroup>
+            <p class="[ manage-field__hint ]">
+                {lane.same ? t('manage.freight.both_hint') : t('manage.freight.differ_hint')}
+            </p>
+        </fieldset>
+    }
+
+    <FreightPricingFields key={key} route={route} days_hint={days_hint} />
+
+    <fieldset class="[ manage-fieldset freight-route-editor__status ]">
+        <legend class="[ manage-eyebrow ]">{t('manage.freight.status')}</legend>
+        <ManageSwitch name="active" label={t('manage.freight.col_live')} checked={route.active} aria-describedby={`${key}-live-hint`} />
+        <p id={`${key}-live-hint`} class="[ manage-field__hint ]">{t('manage.freight.live_hint')}</p>
+        <ManageSwitch name="shadow_contracts" label={t('manage.freight.shadow_contracts')} checked={route.shadow_contracts} aria-describedby={`${key}-shadow-hint`} />
+        <p id={`${key}-shadow-hint`} class="[ manage-field__hint ]">{t('manage.freight.shadow_hint')}</p>
+    </fieldset>
+
+    {/* The freeform side of the preview, posted back with the boxes. */}
+    <input type="hidden" name="freeform_full_load" value={route.freeform_full_load ?? ''} />
+    <input type="hidden" name="freeform_collateral_share" value={String(pricing?.standard_collateral_modifier ?? 0)} />
+    <input type="hidden" name="capacity_m3" value={String(pricing?.capacity_m3 ?? 0)} />
+    <input type="hidden" name="saved_cost" value={route.quote?.cost ?? ''} />
+
+    <FreightRoutePreview
+        id={`${key}-preview`}
+        url={partial_url({ part: 'preview', id })}
+        quote={route.quote ?? null}
+        saved_cost={route.quote?.cost ?? null}
+        freeform_full_load={route.freeform_full_load ?? null}
+        freeform_collateral_share={pricing?.standard_collateral_modifier ?? 0}
+        route_type={route.route_type}
+        isk_per_m3={route.isk_per_m3}
+        capacity_m3={pricing?.capacity_m3 ?? 0}
+        xl_fee={route.xl_fee_millions * 1e6}
+    />
+
+    <div class="[ manage-actions ]">
+        {saved && <span class="[ manage-saved ]" role="status">{t('manage.kit.saved')}</span>}
+        {error && <span class="[ manage-field__error ]" role="alert">{error}</span>}
+        <span class="[ manage-actions__end ]"></span>
+        <Button type="button" size="sm" color="transparent" modal-action="cancel" x-ref="close">{t('cancel')}</Button>
+        <Button type="submit" size="sm">{both ? t('manage.freight.save_both') : t('manage.freight.save_route')}</Button>
+    </div>
+</form>
+
+<style lang="scss">
+    .freight-route-editor__head {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3xs);
+    }
+
+    .freight-route-editor__title {
+        margin: 0;
+        font-size: var(--step-2);
+    }
+
+    .freight-route-editor__station {
+        font-size: var(--step--1);
+    }
+
+    .freight-route-editor__status {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3xs);
+    }
+</style>

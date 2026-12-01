@@ -4,6 +4,7 @@ import type {
     FreightManageRoute,
     FreightManageSystem,
     FreightPricingPatch,
+    FreightPricingPreview,
     FreightPricingSettings,
     FreightManageRoutes,
     FreightRouteCreate,
@@ -11,7 +12,9 @@ import type {
     FreightServiceCorporation,
 } from '@dtypes/api.minmatar.org'
 import { api_request } from '@helpers/api.minmatar.org/client'
-import type { FreightPricingInput, FreightRouteQuote } from '@helpers/market_settings'
+import type { FreightRouteQuote } from '@dtypes/api.minmatar.org'
+import type { FreightPricingInput } from '@helpers/market_settings'
+import { query_string } from '@helpers/string'
 
 const MANAGE_ENDPOINT = `${import.meta.env.API_URL}/api/freight/manage`
 const API_ENDPOINT = `${MANAGE_ENDPOINT}/routes`
@@ -57,6 +60,21 @@ export async function patch_freight_pricing(access_token: string, payload: Freig
         token: access_token,
         body: payload,
     })
+}
+
+/**
+ * A sample freeform haul at the saved pricing, broken down as checkout shows
+ * it (Jita → Huola, 3.5B collateral unless another lane is asked for).
+ */
+export async function get_freight_pricing_preview(
+    access_token: string,
+    query: { origin_system_id?: number | null, destination_system_id?: number | null, collateral?: number | null } = {},
+) {
+    const values = Object.fromEntries(
+        Object.entries(query).filter(([, value]) => value != null).map(([name, value]) => [name, String(value)]),
+    )
+    const search = Object.keys(values).length > 0 ? `?${query_string(values)}` : ''
+    return await api_request<FreightPricingPreview>(`${MANAGE_ENDPOINT}/pricing/preview${search}`, { token: access_token, allow: [403] })
 }
 
 /** The delivery system bank, or null when the user may not edit it. */

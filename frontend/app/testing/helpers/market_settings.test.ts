@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
-    freight_in_view,
+    freight_freeform_above,
+    freight_lanes,
+    freight_lanes_in_view,
+    freight_preview_lane,
+    freight_preview_lanes,
+    parse_millions,
     read_freight_pricing,
     read_freight_pricing_settings,
     freight_system_names,
@@ -80,13 +85,56 @@ describe('views', () => {
         expect(loyalty_orders_key({ allow_buy: false, allow_sell: true })).toBe('sell')
         expect(loyalty_orders_key({ allow_buy: false, allow_sell: false })).toBe('none')
     })
+})
 
-    it('filters freight routes', () => {
-        const route = (active: boolean, fee_never_applies: boolean) => ({ active, fee_never_applies }) as any
-        expect(freight_in_view('live', route(true, false))).toBe(true)
-        expect(freight_in_view('retired', route(true, false))).toBe(false)
-        expect(freight_in_view('fee_never', route(true, true))).toBe(true)
-        expect(freight_in_view('fee_never', route(true, false))).toBe(false)
+describe('freight lanes', () => {
+    const place = (location_id: number, short_name: string, solar_system_id: number) => ({ location_id, name: short_name, short_name, solar_system_id, solar_system_name: short_name })
+    const jita = place(1, 'Jita', 30000142)
+    const amamake = place(2, 'Amamake', 30002537)
+    const huola = place(3, 'Huola', 30003067)
+    const route = (route_id: number, origin: any, destination: any, over: Record<string, unknown> = {}) => ({
+        route_id, origin, destination, route_type: 'rate', isk_per_m3: 400, alliance_isk_per_m3: 250,
+        collateral_modifier: 0.01, fixed_fee_millions: 0, xl_fee_millions: 0, max_m3: null, max_collateral: null,
+        min_fee_millions: 25, expiration_days: 7, days_to_complete: 3, active: true, shadow_contracts: false,
+        freeform_full_load: 104_400_000, ...over,
+    }) as any
+    const routes = [
+        route(1, jita, amamake),
+        route(2, amamake, jita),
+        route(3, jita, huola, { isk_per_m3: 450 }),
+        route(4, huola, jita, { isk_per_m3: 500, active: false }),
+        route(5, amamake, huola, { freeform_full_load: null, shadow_contracts: true }),
+    ]
+    const lanes = freight_lanes(routes, 350_000)
+
+    it('pairs both directions into one lane', () => {
+        expect(lanes.map((lane) => lane.routes.map((r) => r.route_id))).toEqual([[1, 2], [3, 4], [5]])
+        expect(lanes.map((lane) => [lane.two_way, lane.same])).toEqual([[true, true], [true, false], [false, false]])
+        expect(lanes[2].shadow).toBe(true)
+    })
+
+    it('flags lanes where a freeform full load is cheaper before the freighter is full', () => {
+        expect(freight_freeform_above({ route_type: 'rate', isk_per_m3: 450, freeform_full_load: 104_400_000 }, 350_000)).toBe(232_000)
+        expect(freight_freeform_above({ route_type: 'rate', isk_per_m3: 150, freeform_full_load: 104_400_000 }, 350_000)).toBeNull()
+        expect(freight_freeform_above({ route_type: 'fixed', isk_per_m3: 0, freeform_full_load: 1 }, 350_000)).toBeNull()
+        expect(lanes.map((lane) => lane.freeform_above)).toEqual([261_000, 209_000, null])
+        expect(lanes.map((lane) => lane.needs_look)).toEqual([true, true, false])
+    })
+
+    it('filters lanes by view and search', () => {
+        const ids = (view: any, q = '') => freight_lanes_in_view(lanes, view, q).map((lane) => lane.routes.map((r) => r.route_id))
+        expect(ids('live')).toEqual([[1, 2], [3], [5]])
+        expect(ids('off')).toEqual([[4]])
+        expect(ids('all', 'huola')).toEqual([[3, 4], [5]])
+        expect(ids('look')).toEqual([[1, 2], [3, 4]])
+    })
+
+    it('lists one preview lane per pair of systems, Jita → Huola by default', () => {
+        const preview = freight_preview_lanes(routes)
+        expect(preview.map((lane) => lane.label)).toEqual(['Jita → Amamake', 'Amamake → Jita', 'Jita → Huola', 'Huola → Jita', 'Amamake → Huola'])
+        expect(freight_preview_lane(preview, null)?.value).toBe('30000142-30003067')
+        expect(freight_preview_lane(preview, '30002537-30000142')?.label).toBe('Amamake → Jita')
+        expect(freight_preview_lane([], null)).toBeNull()
     })
 })
 
@@ -104,7 +152,7 @@ describe('read_freight_pricing', () => {
             pricing: {
                 route_type: 'fixed', isk_per_m3: 0, collateral_modifier: 0.012,
                 fixed_fee_millions: 95, xl_fee_millions: 40, max_m3: 350_000, max_collateral: 5_000_000_000,
-                min_fee_millions: 0,
+                min_fee_millions: 0, alliance_isk_per_m3: null,
             },
         })
     })
@@ -117,8 +165,8 @@ describe('read_freight_pricing', () => {
     })
 
     it('reads the minimum fee', () => {
-        const read = read_freight_pricing(form({ route_type: 'rate', isk_per_m3: '400', min_fee: '25M' }))
-        expect('pricing' in read && read.pricing).toMatchObject({ isk_per_m3: 400, min_fee_millions: 25 })
+        const read = read_freight_pricing(form({ route_type: 'rate', isk_per_m3: '400', min_fee: '25M', alliance_isk_per_m3: '250' }))
+        expect('pricing' in read && read.pricing).toMatchObject({ isk_per_m3: 400, min_fee_millions: 25, alliance_isk_per_m3: 250 })
     })
 })
 
@@ -137,6 +185,10 @@ describe('read_freight_pricing_settings', () => {
         base_fuel_per_ly: '10,000', capacity_m3: '350k', corporation_free_collateral: '5b',
         standard_max_collateral: '',
         charge_return_leg: 'on',
+        pushx_base_millions: '200M', pushx_per_system_millions: '100',
+        blackfrog_1jump_1b_millions: '250M', blackfrog_1jump_4b_millions: '325M', blackfrog_1jump_10b_millions: '450M',
+        blackfrog_2jump_1b_millions: '375M', blackfrog_2jump_4b_millions: '450M', blackfrog_2jump_10b_millions: '575M',
+        blackfrog_max_m3: '340,000',
     }
 
     it('reads every box into API units', () => {
@@ -150,8 +202,34 @@ describe('read_freight_pricing_settings', () => {
                 base_fuel_per_ly: 10_000, capacity_m3: 350_000, corporation_free_collateral: 5_000_000_000,
                 standard_max_collateral: null,
                 charge_return_leg: true,
+                show_savings: false,
+                pushx_base_millions: 200, pushx_per_system_millions: 100,
+                blackfrog_1jump_1b_millions: 250, blackfrog_1jump_4b_millions: 325, blackfrog_1jump_10b_millions: 450,
+                blackfrog_2jump_1b_millions: 375, blackfrog_2jump_4b_millions: 450, blackfrog_2jump_10b_millions: 575,
+                blackfrog_max_m3: 340_000,
             },
         })
+    })
+
+    it('reads only a section\'s boxes', () => {
+        expect(read_freight_pricing_settings(form({ express_fee_millions: '150M', express_expiration_days: '1', express_days_to_complete: '1', corporation_free_collateral: '5b', corporation_collateral_modifier: '0.5' }), 'addons')).toEqual({
+            patch: {
+                express_fee_millions: 150, express_expiration_days: 1, express_days_to_complete: 1,
+                corporation_free_collateral: 5_000_000_000, corporation_collateral_modifier: 0.005,
+            },
+        })
+        const read = read_freight_pricing_settings(form({ ...valid, show_savings: 'on' }), 'collateral')
+        expect('patch' in read && read.patch.show_savings).toBe(true)
+        expect('patch' in read && 'jfc_level' in read.patch).toBe(false)
+    })
+
+    it('reads fee boxes as ISK or as millions', () => {
+        expect(parse_millions('8M')).toBe(8)
+        expect(parse_millions('1.5B')).toBe(1500)
+        expect(parse_millions('7.5')).toBe(7.5)
+        expect(parse_millions('150,000,000')).toBe(150)
+        expect(parse_millions('350,000')).toBe(0.35)
+        expect(parse_millions('lots')).toBeNaN()
     })
 
     it('names the first bad box', () => {

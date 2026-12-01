@@ -19,6 +19,9 @@ from freight.endpoints.get_freight_quote_options import (
 from freight.endpoints.get_freight_quote import (
     router as get_freight_quote_router,
 )
+from freight.endpoints.get_freight_standard_routes import (
+    router as get_freight_standard_routes_router,
+)
 from freight.endpoints.get_freight_systems import (
     router as get_freight_systems_router,
 )
@@ -38,5 +41,6 @@ router.add_router("", get_freight_systems_router)
 router.add_router("", get_freight_destinations_router)
 router.add_router("", get_freight_quote_router)
 router.add_router("", get_freight_quote_options_router)
+router.add_router("", get_freight_standard_routes_router)
 
 __all__ = ["router"]

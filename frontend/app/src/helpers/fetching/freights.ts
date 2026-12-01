@@ -1,4 +1,12 @@
-import type { FreightContract, FreightDestinations, FreightQuoteOptions, FreightSystem } from '@dtypes/api.minmatar.org'
+import type {
+    FreightContract,
+    FreightDestination,
+    FreightDestinations,
+    FreightQuote,
+    FreightQuoteOptions,
+    FreightStandardRoute,
+    FreightSystem,
+} from '@dtypes/api.minmatar.org'
 
 import { get_contracts, get_freight_destinations, get_freight_quote_options, get_freight_systems, type FreightQuoteChoices } from '@helpers/api.minmatar.org/freights'
 import { get_locations_by_ids } from '@helpers/api.minmatar.org/locations'
@@ -58,7 +66,149 @@ export function first_open_destination(destinations: FreightDestinations | null)
     return destinations?.destinations.find((destination) => !destination.blocked)?.location_id ?? null
 }
 
-async function calculator_end(system_id: number | null, system_name: string | null, location_id: number | null, token?: ApiToken): Promise<FreightCalculatorEnd> {
+/** Kickout stations the station picker lists before "+ N more". */
+export const FREIGHT_KICKOUT_SHOWN = 2
+
+export interface FreightStationOptions {
+    /** Where a jump freighter can dock, in the backend's order. */
+    open:           FreightDestination[];
+    /** The first kickout stations, listed last and disabled. */
+    kickout:        FreightDestination[];
+    /** Kickout stations left out of the list ("+ N more kickout stations"). */
+    kickout_more:   number;
+}
+
+/** A system's stations as the picker lists them: open ones, then up to two kickout stations. */
+export function freight_station_options(destinations: FreightDestinations | null): FreightStationOptions {
+    const all = destinations?.destinations ?? []
+    const kickout = all.filter((destination) => destination.blocked)
+    return {
+        open: all.filter((destination) => !destination.blocked),
+        kickout: kickout.slice(0, FREIGHT_KICKOUT_SHOWN),
+        kickout_more: Math.max(0, kickout.length - FREIGHT_KICKOUT_SHOWN),
+    }
+}
+
+/** Whether a standard route runs between these two stations. */
+export function freight_lane_has_standard_route(routes: FreightStandardRoute[], origin_location_id: number, destination_location_id: number): boolean {
+    return routes.some((route) => route.origin.location_id === origin_location_id && route.destination.location_id === destination_location_id)
+}
+
+/**
+ * A freeform lane only takes full loads: the volume field is locked to the
+ * jump freighter's hold. A lane with a standard route stays free even when
+ * freeform priced this load, so the pilot can still change the volume.
+ */
+export function freight_volume_locked(quote: FreightQuote | null, routes: FreightStandardRoute[]): boolean {
+    if (!quote || quote.kind !== 'freeform')
+        return false
+    return !freight_lane_has_standard_route(routes, quote.origin.location_id, quote.destination.location_id)
+}
+
+/** The checkout field a quote error is shown at. */
+export type FreightErrorField = 'route' | 'to' | 'm3' | 'collateral' | 'addons'
+
+const FREIGHT_ERROR_FIELDS: Record<string, FreightErrorField> = {
+    same_system:                'to',
+    no_path:                    'to',
+    too_large:                  'm3',
+    invalid_volume:             'm3',
+    collateral_over_cap:        'collateral',
+    invalid_collateral:         'collateral',
+    not_service_corporation:    'addons',
+    urgent_not_allowed:         'addons',
+}
+
+/** Where the checkout shows a quote error: at the field that caused it, else under the route. */
+export function freight_error_field(code: string): FreightErrorField {
+    return FREIGHT_ERROR_FIELDS[code] ?? 'route'
+}
+
+/** The quote error codes the checkout has words for; others show the backend's detail. */
+export const FREIGHT_QUOTE_ERROR_CODES = [
+    'unknown_location', 'same_system', 'system_not_served', 'station_blocked', 'too_large', 'collateral_over_cap', 'no_path',
+    'not_service_corporation', 'urgent_not_allowed',
+] as const
+
+export interface FreightSaving {
+    key:        'pushx' | 'blackfrog';
+    amount:     number;
+    /** Percent of the other service's price, rounded. */
+    pct:        number;
+}
+
+/**
+ * "Saved vs PushX" and "Saved vs Black Frog": only when the settings show
+ * savings, the estimate exists and it is dearer than our reward.
+ */
+export function freight_savings(quote: FreightQuote): FreightSaving[] {
+    if (!quote.show_savings)
+        return []
+    const estimates: [FreightSaving['key'], number | null][] = [
+        ['pushx', quote.pushx_estimate],
+        ['blackfrog', quote.blackfrog_estimate],
+    ]
+    return estimates.flatMap(([key, estimate]) => {
+        if (estimate == null || estimate <= quote.reward)
+            return []
+        const amount = estimate - quote.reward
+        return [{ key, amount, pct: Math.round(amount / estimate * 100) }]
+    })
+}
+
+export interface FreightStandardRouteGroup {
+    group:          'from' | 'into';
+    /** The From system the group leaves, or the To system it reaches. */
+    system_name:    string;
+    routes:         FreightStandardRoute[];
+}
+
+/** Standard routes as the picker groups them: "From {system}", then "Into {system}". */
+export function freight_standard_route_groups(routes: FreightStandardRoute[]): FreightStandardRouteGroup[] {
+    const groups: FreightStandardRouteGroup[] = []
+    for (const group of ['from', 'into'] as const) {
+        const members = routes.filter((route) => (route.group === 'into' ? 'into' : 'from') === group)
+        if (members.length === 0)
+            continue
+        const place = group === 'from' ? members[0].origin : members[0].destination
+        groups.push({ group, system_name: place.solar_system_name || place.name, routes: members })
+    }
+    return groups
+}
+
+export interface FreightSystemGroup {
+    kind:       'hubs' | 'region' | 'other';
+    /** The region's name; empty for hubs and other regions (the page names those). */
+    name:       string;
+    systems:    FreightSystem[];
+}
+
+/**
+ * The supported systems as the "View supported systems" dialog lists them:
+ * trade hubs first, then regions by how many systems they have, then the
+ * regions with a single system together.
+ */
+export function freight_system_groups(systems: FreightSystem[]): FreightSystemGroup[] {
+    const by_name = (a: FreightSystem, b: FreightSystem) => a.name.localeCompare(b.name)
+    const hubs = systems.filter((system) => system.is_hub).sort(by_name)
+    const regions = new Map<string, FreightSystem[]>()
+    for (const system of systems.filter((system) => !system.is_hub))
+        regions.set(system.region_name, [...(regions.get(system.region_name) ?? []), system])
+    const sized = [...regions.entries()]
+        .map(([name, members]) => ({ name, systems: members.sort(by_name) }))
+        .sort((a, b) => b.systems.length - a.systems.length || a.name.localeCompare(b.name))
+    const groups: FreightSystemGroup[] = []
+    if (hubs.length > 0)
+        groups.push({ kind: 'hubs', name: '', systems: hubs })
+    groups.push(...sized.filter((region) => region.systems.length > 1).map((region) => ({ kind: 'region' as const, ...region })))
+    const other = sized.filter((region) => region.systems.length === 1).flatMap((region) => region.systems).sort(by_name)
+    if (other.length > 0)
+        groups.push({ kind: 'other', name: '', systems: other })
+    return groups
+}
+
+/** One end of the checkout: the system, its stations, and the picked one (else the first open one). */
+export async function freight_calculator_end(system_id: number | null, system_name: string | null, location_id: number | null, token?: ApiToken): Promise<FreightCalculatorEnd> {
     if (!system_id)
         return { system_id: null, system_name: null, location_id: null, destinations: null }
     const destinations = await get_freight_destinations(system_id, token)
@@ -92,8 +242,8 @@ export async function fetch_freight_calculator(token: ApiToken, to_location_id: 
     const from_system = in_bank(FREIGHT_DEFAULT_ORIGIN.system_id) ? FREIGHT_DEFAULT_ORIGIN.system_id : null
 
     const [from, to, options] = await Promise.all([
-        calculator_end(from_system, bank_name(from_system), FREIGHT_DEFAULT_ORIGIN.location_id, token),
-        calculator_end(to_system, to_system_name, to_location_id, token),
+        freight_calculator_end(from_system, bank_name(from_system), FREIGHT_DEFAULT_ORIGIN.location_id, token),
+        freight_calculator_end(to_system, to_system_name, to_location_id, token),
         // Without options the calculator still quotes standard service.
         get_freight_quote_options(token).catch((error) => {
             console.log(error)

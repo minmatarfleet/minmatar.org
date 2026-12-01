@@ -3,9 +3,6 @@
 import type {
     BuybackContract,
     FreightContract,
-    FreightManageRoute,
-    FreightQuote,
-    FreightQuoteError,
     Product,
     ProductBuild,
     ProductBuildMaterial,
@@ -35,140 +32,8 @@ export const builders = [
 ]
 const [kel, rattini, hek, amamake, auga, vard] = builders
 
-// Freight route editor and calculator
-const freight_origin = {
-    location_id: 60003760,
-    name: 'Jita IV - Moon 4 - Caldari Navy Assembly Plant',
-    short_name: 'Jita',
-}
-const freight_destination = {
-    location_id: 1022167642188,
-    name: 'Amamake - Rattini Tribe Freeport',
-    short_name: 'Amamake',
-}
-export const public_freight_route: FreightManageRoute = {
-    route_id: 12,
-    origin: freight_origin,
-    destination: freight_destination,
-    route_type: 'rate',
-    isk_per_m3: 650,
-    collateral_modifier: 0,
-    fixed_fee_millions: 0,
-    xl_fee_millions: 0,
-    max_m3: null,
-    max_collateral: null,
-    expiration_days: 3,
-    days_to_complete: 3,
-    active: true,
-    shadow_contracts: false,
-    is_core: true,
-    min_fee_millions: 25,
-    fee_never_applies: false,
-    quote: null,
-}
-export const shadow_freight_route: FreightManageRoute = {
-    ...public_freight_route,
-    shadow_contracts: true,
-}
-
-// Freight quotes (FreightQuoteResult): the issue's numbers, helium at 730 ISK.
-const jita_place = { location_id: 60003760, name: freight_origin.name, solar_system_id: 30000142, solar_system_name: 'Jita' }
-export const freeform_freight_quote: FreightQuote = {
-    kind: 'freeform',
-    service: 'standard',
-    corporation: null,
-    express: false,
-    urgent: false,
-    contract_title: '',
-    route_id: null,
-    origin: jita_place,
-    destination: { location_id: 1055209321122, name: 'Gukarla - Hydra Freeport', solar_system_id: 30002102, solar_system_name: 'Gukarla' },
-    m3: 100_000,
-    collateral: 3_000_000_000,
-    reward: 55_100_000,
-    isk_per_m3: 251,
-    total_ly: 12.26,
-    cynos: 2,
-    highsec_gates: 0,
-    path: [
-        { from_system_id: 30000142, from_system_name: 'Jita', to_system_id: 30002723, to_system_name: 'Otou', security: 0.33, ly: 6.36 },
-        { from_system_id: 30002723, from_system_name: 'Otou', to_system_id: 30002102, to_system_name: 'Gukarla', security: 0.1, ly: 5.9 },
-    ],
-    breakdown: {
-        fuel_out: 32_200_000,
-        fuel_back: 15_500_000,
-        cynos: 15_000_000,
-        highsec: 0,
-        hauler_pay: 25_000_000,
-        volume_cost: 25_100_000,
-        collateral: 30_000_000,
-        express: 0,
-    },
-    pushx_estimate: 400_000_000,
-    savings_pct: 86.2,
-    max_m3: 350_000,
-    max_collateral: 10_000_000_000,
-    expiration_days: 3,
-    days_to_complete: 3,
-}
-export const core_freight_quote: FreightQuote = {
-    ...freeform_freight_quote,
-    kind: 'core',
-    route_id: public_freight_route.route_id,
-    destination: { location_id: freight_destination.location_id, name: freight_destination.name, solar_system_id: 30002537, solar_system_name: 'Amamake' },
-    reward: 55_000_000,
-    isk_per_m3: 250,
-    total_ly: 12.75,
-    path: [
-        { from_system_id: 30000142, from_system_name: 'Jita', to_system_id: 30002056, to_system_name: 'Resbroko', security: 0.44, ly: 8.43 },
-        { from_system_id: 30002056, from_system_name: 'Resbroko', to_system_id: 30002537, to_system_name: 'Amamake', security: 0.44, ly: 4.32 },
-    ],
-    breakdown: { fuel_out: 0, fuel_back: 0, cynos: 0, highsec: 0, hauler_pay: 0, volume_cost: 25_000_000, collateral: 30_000_000, express: 0 },
-    pushx_estimate: 400_000_000,
-    savings_pct: 86.3,
-}
-const rattini_corporation = { corporation_id: 98000001, name: 'Rattini Tribe', ticker: 'RAT' }
-/** Corporation service, Huola → Assah: the trip at cost, collateral free to 5B. */
-export const corporation_freight_quote: FreightQuote = {
-    ...freeform_freight_quote,
-    service: 'corporation',
-    corporation: rattini_corporation,
-    origin: { location_id: 1043447911311, name: 'Huola - Bombeldo\'s Freeport Factory', solar_system_id: 30003067, solar_system_name: 'Huola' },
-    destination: { location_id: 60015176, name: 'Assah VI - Paragon Fulfillment Center', solar_system_id: 30000075, solar_system_name: 'Assah' },
-    m3: 300_000,
-    collateral: 3_000_000_000,
-    reward: 42_900_000,
-    isk_per_m3: 143,
-    total_ly: 8.08,
-    cynos: 1,
-    path: [
-        { from_system_id: 30003067, from_system_name: 'Huola', to_system_id: 30000075, to_system_name: 'Assah', security: 0.3, ly: 8.08 },
-    ],
-    breakdown: { fuel_out: 21_200_000, fuel_back: 21_200_000, cynos: 7_500_000, highsec: 0, hauler_pay: 0, volume_cost: 42_900_000, collateral: 0, express: 0 },
-    pushx_estimate: 400_000_000,
-    savings_pct: 89.3,
-    max_collateral: null,
-}
-/** A corporation haul an FC marked Urgent and Express: the fee, short windows. */
-export const urgent_express_freight_quote: FreightQuote = {
-    ...corporation_freight_quote,
-    express: true,
-    urgent: true,
-    contract_title: 'URGENT EXPRESS',
-    reward: 192_900_000,
-    breakdown: { ...corporation_freight_quote.breakdown, express: 150_000_000 },
-    savings_pct: 51.8,
-    expiration_days: 1,
-    days_to_complete: 1,
-}
-export const not_served_freight_error: FreightQuoteError = {
-    code: 'system_not_served',
-    detail: 'We don\'t deliver there.',
-}
-export const blocked_station_freight_error: FreightQuoteError = {
-    code: 'station_blocked',
-    detail: 'Jump freighters can\'t dock at Amamake VI - Brutor Tribe Treasury (Minmatar Station: Kickout, horizontal).',
-}
+// Freight route settings: rust/fixtures/features/freight-settings.ts.
+// Freight quotes, destinations and standard routes: rust/fixtures/features/freight.ts.
 
 
 // ---------------------------------------------------------------------------

@@ -2195,6 +2195,11 @@
             "title": "Note",
             "type": "string"
           },
+          "station_count": {
+            "default": 0,
+            "title": "Station Count",
+            "type": "integer"
+          },
           "type_id": {
             "anyOf": [
               {
@@ -26463,6 +26468,17 @@
             "title": "Name",
             "type": "string"
           },
+          "station_type_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Station Type Id"
+          },
           "station_type_name": {
             "title": "Station Type Name",
             "type": "string"
@@ -26701,8 +26717,19 @@
         "type": "object"
       },
       "FreightQuoteResponse": {
-        "description": "A priced haul: corporation service at cost, or standard service\n(the cheaper of the lane's core route and freeform).",
+        "description": "A priced haul: the cheaper of the lane's standard route and\nfreeform, for standard service or alliance logistics (corporation).",
         "properties": {
+          "blackfrog_estimate": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blackfrog Estimate"
+          },
           "breakdown": {
             "$ref": "#/components/schemas/FreightQuoteBreakdown"
           },
@@ -26745,6 +26772,11 @@
             "title": "Express",
             "type": "boolean"
           },
+          "fuel_per_ly": {
+            "default": 0,
+            "title": "Fuel Per Ly",
+            "type": "number"
+          },
           "highsec_gates": {
             "title": "Highsec Gates",
             "type": "integer"
@@ -26752,6 +26784,11 @@
           "isk_per_m3": {
             "title": "Isk Per M3",
             "type": "integer"
+          },
+          "isotope_price": {
+            "default": 0,
+            "title": "Isotope Price",
+            "type": "number"
           },
           "kind": {
             "title": "Kind",
@@ -26804,6 +26841,11 @@
             ],
             "title": "Pushx Estimate"
           },
+          "return_ly": {
+            "default": 0,
+            "title": "Return Ly",
+            "type": "number"
+          },
           "reward": {
             "title": "Reward",
             "type": "integer"
@@ -26834,6 +26876,11 @@
             "title": "Service",
             "type": "string"
           },
+          "show_savings": {
+            "default": true,
+            "title": "Show Savings",
+            "type": "boolean"
+          },
           "total_ly": {
             "title": "Total Ly",
             "type": "number"
@@ -26862,6 +26909,38 @@
           "days_to_complete"
         ],
         "title": "FreightQuoteResponse",
+        "type": "object"
+      },
+      "FreightStandardRoute": {
+        "description": "A standard route a pilot can pick to fill From and To.",
+        "properties": {
+          "destination": {
+            "$ref": "#/components/schemas/FreightQuotePlace"
+          },
+          "group": {
+            "title": "Group",
+            "type": "string"
+          },
+          "isk_per_m3": {
+            "title": "Isk Per M3",
+            "type": "integer"
+          },
+          "origin": {
+            "$ref": "#/components/schemas/FreightQuotePlace"
+          },
+          "route_id": {
+            "title": "Route Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "route_id",
+          "origin",
+          "destination",
+          "isk_per_m3",
+          "group"
+        ],
+        "title": "FreightStandardRoute",
         "type": "object"
       },
       "FreightSystemResponse": {
@@ -35147,6 +35226,17 @@
             "title": "Active",
             "type": "boolean"
           },
+          "alliance_isk_per_m3": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alliance Isk Per M3"
+          },
           "collateral_modifier": {
             "title": "Collateral Modifier",
             "type": "number"
@@ -35177,6 +35267,17 @@
           "fixed_fee_millions": {
             "title": "Fixed Fee Millions",
             "type": "number"
+          },
+          "freeform_full_load": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Freeform Full Load"
           },
           "is_core": {
             "default": true,
@@ -44156,10 +44257,165 @@
         "title": "PreviousLocalSchema",
         "type": "object"
       },
+      "PricingPreview": {
+        "description": "A freeform quote between two bank systems at the saved settings,\nlaid out as checkout's summary lines.",
+        "properties": {
+          "cargo": {
+            "title": "Cargo",
+            "type": "integer"
+          },
+          "collateral": {
+            "title": "Collateral",
+            "type": "integer"
+          },
+          "collateral_fee": {
+            "title": "Collateral Fee",
+            "type": "integer"
+          },
+          "cynos": {
+            "title": "Cynos",
+            "type": "integer"
+          },
+          "destination_system_id": {
+            "title": "Destination System Id",
+            "type": "integer"
+          },
+          "destination_system_name": {
+            "title": "Destination System Name",
+            "type": "string"
+          },
+          "fuel": {
+            "title": "Fuel",
+            "type": "integer"
+          },
+          "fuel_back": {
+            "title": "Fuel Back",
+            "type": "integer"
+          },
+          "fuel_out": {
+            "title": "Fuel Out",
+            "type": "integer"
+          },
+          "highsec": {
+            "title": "Highsec",
+            "type": "integer"
+          },
+          "legs": {
+            "items": {
+              "$ref": "#/components/schemas/PricingPreviewLeg"
+            },
+            "title": "Legs",
+            "type": "array"
+          },
+          "midpoints": {
+            "title": "Midpoints",
+            "type": "integer"
+          },
+          "origin_system_id": {
+            "title": "Origin System Id",
+            "type": "integer"
+          },
+          "origin_system_name": {
+            "title": "Origin System Name",
+            "type": "string"
+          },
+          "out_ly": {
+            "title": "Out Ly",
+            "type": "number"
+          },
+          "return_ly": {
+            "title": "Return Ly",
+            "type": "number"
+          },
+          "reward": {
+            "title": "Reward",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "origin_system_id",
+          "origin_system_name",
+          "destination_system_id",
+          "destination_system_name",
+          "collateral",
+          "fuel",
+          "fuel_out",
+          "fuel_back",
+          "out_ly",
+          "return_ly",
+          "midpoints",
+          "cynos",
+          "highsec",
+          "legs",
+          "cargo",
+          "collateral_fee",
+          "reward"
+        ],
+        "title": "PricingPreview",
+        "type": "object"
+      },
+      "PricingPreviewLeg": {
+        "properties": {
+          "from_system_name": {
+            "title": "From System Name",
+            "type": "string"
+          },
+          "ly": {
+            "title": "Ly",
+            "type": "number"
+          },
+          "to_system_name": {
+            "title": "To System Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "from_system_name",
+          "to_system_name",
+          "ly"
+        ],
+        "title": "PricingPreviewLeg",
+        "type": "object"
+      },
       "PricingSettings": {
         "properties": {
           "base_fuel_per_ly": {
             "title": "Base Fuel Per Ly",
+            "type": "integer"
+          },
+          "blackfrog_1jump_10b_millions": {
+            "default": 450,
+            "title": "Blackfrog 1Jump 10B Millions",
+            "type": "number"
+          },
+          "blackfrog_1jump_1b_millions": {
+            "default": 250,
+            "title": "Blackfrog 1Jump 1B Millions",
+            "type": "number"
+          },
+          "blackfrog_1jump_4b_millions": {
+            "default": 325,
+            "title": "Blackfrog 1Jump 4B Millions",
+            "type": "number"
+          },
+          "blackfrog_2jump_10b_millions": {
+            "default": 575,
+            "title": "Blackfrog 2Jump 10B Millions",
+            "type": "number"
+          },
+          "blackfrog_2jump_1b_millions": {
+            "default": 375,
+            "title": "Blackfrog 2Jump 1B Millions",
+            "type": "number"
+          },
+          "blackfrog_2jump_4b_millions": {
+            "default": 450,
+            "title": "Blackfrog 2Jump 4B Millions",
+            "type": "number"
+          },
+          "blackfrog_max_m3": {
+            "default": 340000,
+            "title": "Blackfrog Max M3",
             "type": "integer"
           },
           "capacity_m3": {
@@ -44230,9 +44486,24 @@
             "title": "Jump Range Ly",
             "type": "number"
           },
+          "pushx_base_millions": {
+            "default": 200,
+            "title": "Pushx Base Millions",
+            "type": "number"
+          },
+          "pushx_per_system_millions": {
+            "default": 100,
+            "title": "Pushx Per System Millions",
+            "type": "number"
+          },
           "pushx_target_discount": {
             "title": "Pushx Target Discount",
             "type": "number"
+          },
+          "show_savings": {
+            "default": true,
+            "title": "Show Savings",
+            "type": "boolean"
           },
           "standard_collateral_modifier": {
             "title": "Standard Collateral Modifier",
@@ -44311,6 +44582,90 @@
               }
             ],
             "title": "Base Fuel Per Ly"
+          },
+          "blackfrog_1jump_10b_millions": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blackfrog 1Jump 10B Millions"
+          },
+          "blackfrog_1jump_1b_millions": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blackfrog 1Jump 1B Millions"
+          },
+          "blackfrog_1jump_4b_millions": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blackfrog 1Jump 4B Millions"
+          },
+          "blackfrog_2jump_10b_millions": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blackfrog 2Jump 10B Millions"
+          },
+          "blackfrog_2jump_1b_millions": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blackfrog 2Jump 1B Millions"
+          },
+          "blackfrog_2jump_4b_millions": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blackfrog 2Jump 4B Millions"
+          },
+          "blackfrog_max_m3": {
+            "anyOf": [
+              {
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blackfrog Max M3"
           },
           "capacity_m3": {
             "anyOf": [
@@ -44484,6 +44839,30 @@
             ],
             "title": "Jfc Level"
           },
+          "pushx_base_millions": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pushx Base Millions"
+          },
+          "pushx_per_system_millions": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pushx Per System Millions"
+          },
           "pushx_target_discount": {
             "anyOf": [
               {
@@ -44496,6 +44875,17 @@
               }
             ],
             "title": "Pushx Target Discount"
+          },
+          "show_savings": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Show Savings"
           },
           "standard_collateral_modifier": {
             "anyOf": [
@@ -49045,6 +49435,23 @@
             "title": "Active",
             "type": "boolean"
           },
+          "add_return": {
+            "default": false,
+            "title": "Add Return",
+            "type": "boolean"
+          },
+          "alliance_isk_per_m3": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alliance Isk Per M3"
+          },
           "collateral_modifier": {
             "default": 0,
             "minimum": 0,
@@ -49152,8 +49559,35 @@
             "title": "Name",
             "type": "string"
           },
+          "security": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Security"
+          },
           "short_name": {
             "title": "Short Name",
+            "type": "string"
+          },
+          "solar_system_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Solar System Id"
+          },
+          "solar_system_name": {
+            "default": "",
+            "title": "Solar System Name",
             "type": "string"
           }
         },
@@ -49177,6 +49611,18 @@
               }
             ],
             "title": "Active"
+          },
+          "alliance_isk_per_m3": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alliance Isk Per M3"
           },
           "collateral_modifier": {
             "anyOf": [
@@ -80198,6 +80644,97 @@
         ]
       }
     },
+    "/api/freight/manage/pricing/preview": {
+      "get": {
+        "operationId": "freight_endpoints_manage_get_manage_pricing_preview_get_manage_pricing_preview",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "origin_system_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Origin System Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "destination_system_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Destination System Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "collateral",
+            "required": false,
+            "schema": {
+              "default": 3500000000,
+              "title": "Collateral",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PricingPreview"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Sample freeform quote at the saved pricing settings",
+        "tags": [
+          "Freight",
+          "Freight"
+        ]
+      }
+    },
     "/api/freight/manage/routes": {
       "get": {
         "operationId": "freight_endpoints_manage_get_manage_routes_get_manage_routes",
@@ -80859,7 +81396,7 @@
             "AuthLenient": []
           }
         ],
-        "summary": "Corporation service, Express and Urgent for this pilot",
+        "summary": "Alliance logistics, Express and Urgent for this pilot",
         "tags": [
           "Freight",
           "Freight"
@@ -80974,6 +81511,71 @@
         ],
         "summary": "Get Route Cost",
         "tags": [
+          "Freight"
+        ]
+      }
+    },
+    "/api/freight/standard-routes": {
+      "get": {
+        "operationId": "freight_endpoints_get_freight_standard_routes_get_freight_standard_routes",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "origin_system_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Origin System Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "destination_system_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Destination System Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/FreightStandardRoute"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "AuthLenient": []
+          }
+        ],
+        "summary": "Standard routes leaving or reaching a system",
+        "tags": [
+          "Freight",
           "Freight"
         ]
       }

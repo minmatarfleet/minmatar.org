@@ -306,14 +306,20 @@ class StandardServiceTests(FreeformBase):
         self.assertEqual(result.kind, "freeform")
 
 
-def _corp_pilot(username, corporation_id):
+def _corp_pilot(username, corporation_id, *, ceo=True):
+    """A user with a character in the corporation, its CEO by default."""
     user = User.objects.create(username=username)
-    EveCharacter.objects.create(
+    character = EveCharacter.objects.create(
         character_id=abs(hash(username)) % 10**8 + 10**9,
         character_name=username,
         corporation_id=corporation_id,
         user=user,
     )
+    if ceo:
+        EveCorporation.objects.update_or_create(
+            corporation_id=corporation_id,
+            defaults={"name": f"Corp {corporation_id}", "ceo": character},
+        )
     return user
 
 
@@ -378,11 +384,14 @@ class CorporationServiceTests(FreeformBase):
             self.corp_quote(m3=1, collateral=40 * B).max_collateral
         )
 
-    def test_only_members_of_a_listed_corporation(self):
+    def test_only_ceos_of_a_listed_corporation(self):
         outsider = _corp_pilot("outsider", 98000002)
         with self.assertRaises(FreightQuoteError) as raised:
             resolve_options(outsider, corporation_id=RATTINI)
         self.assertEqual(raised.exception.code, "not_service_corporation")
+        member = _corp_pilot("member", RATTINI, ceo=False)
+        with self.assertRaises(FreightQuoteError):
+            resolve_options(member, corporation_id=RATTINI)
         with self.assertRaises(FreightQuoteError):
             resolve_options(None, corporation_id=RATTINI)
 
@@ -402,18 +411,26 @@ class CorporationServiceTests(FreeformBase):
         self.assertEqual((fast.expiration_days, fast.days_to_complete), (1, 1))
         self.assertEqual(fast.contract_title, "EXPRESS")
 
-    def test_urgent_is_for_fcs_and_managers_on_corporation_hauls(self):
+    def test_urgent_is_for_fleet_commanders(self):
         with self.assertRaises(FreightQuoteError) as raised:
             self.corp_quote(urgent=True)
         self.assertEqual(raised.exception.code, "urgent_not_allowed")
         _fleet_commander(self.pilot)
         result = self.corp_quote(urgent=True)
         self.assertTrue(result.urgent)
+        # Any haul, not just alliance logistics.
+        plain = quote(
+            JITA_44,
+            self.amamake.location_id,
+            1,
+            0,
+            self.pilot,
+            resolve_options(self.pilot, urgent=True),
+        )
+        self.assertTrue(plain.urgent)
+        self.assertEqual(plain.service, "standard")
         self.assertEqual(result.contract_title, "URGENT")
         self.assertEqual(result.reward, self.corp_quote().reward)
-        with self.assertRaises(FreightQuoteError) as raised:
-            resolve_options(self.pilot, urgent=True)
-        self.assertEqual(raised.exception.code, "urgent_needs_corporation")
 
     def test_contract_kinds(self):
         ids = {RATTINI}
@@ -430,8 +447,8 @@ class CorporationServiceTests(FreeformBase):
             (contract("Express please"), "express"),
             (contract(for_corporation=True, corp=RATTINI), "corporation"),
             (contract("URGENT", True, RATTINI), "urgent"),
-            (contract("urgent", False, RATTINI), "standard"),
-            (contract("URGENT", True, 98000002), "standard"),
+            (contract("urgent", False, RATTINI), "urgent"),
+            (contract("URGENT", True, 98000002), "urgent"),
         ):
             with self.subTest(title=row.title, corp=row.issuer_corporation_id):
                 self.assertEqual(contract_kind(row, ids), kind)
@@ -720,6 +737,7 @@ class ManageApiTests(FreeformBase):
         blocked_id = FreightBlockedStationType.objects.first().id
         for method, path, body in (
             ("get", "/pricing", None),
+            ("get", "/pricing/preview", None),
             ("patch", "/pricing", {"cyno_fee_millions": 1}),
             ("get", "/systems", None),
             ("post", "/systems", {"names": ["Amamake"]}),

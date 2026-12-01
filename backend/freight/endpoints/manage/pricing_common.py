@@ -36,6 +36,16 @@ PRICING_FIELDS = (
     "express_expiration_days",
     "express_days_to_complete",
     "pushx_target_discount",
+    "show_savings",
+    "pushx_base_millions",
+    "pushx_per_system_millions",
+    "blackfrog_1jump_1b_millions",
+    "blackfrog_1jump_4b_millions",
+    "blackfrog_1jump_10b_millions",
+    "blackfrog_2jump_1b_millions",
+    "blackfrog_2jump_4b_millions",
+    "blackfrog_2jump_10b_millions",
+    "blackfrog_max_m3",
 )
 # An empty box sends null: these caps clear to "no cap".
 NULLABLE_PRICING_FIELDS = frozenset({"standard_max_collateral"})
@@ -60,6 +70,16 @@ class PricingSettings(BaseModel):
     express_expiration_days: int
     express_days_to_complete: int
     pushx_target_discount: float
+    show_savings: bool = True
+    pushx_base_millions: float = 200
+    pushx_per_system_millions: float = 100
+    blackfrog_1jump_1b_millions: float = 250
+    blackfrog_1jump_4b_millions: float = 325
+    blackfrog_1jump_10b_millions: float = 450
+    blackfrog_2jump_1b_millions: float = 375
+    blackfrog_2jump_4b_millions: float = 450
+    blackfrog_2jump_10b_millions: float = 575
+    blackfrog_max_m3: int = 340_000
     # Derived, for the editor: what the skills come to.
     fuel_per_ly: float
     jump_range_ly: float
@@ -93,6 +113,16 @@ class PricingSettingsPatch(BaseModel):
     express_expiration_days: Optional[int] = Field(default=None, ge=1)
     express_days_to_complete: Optional[int] = Field(default=None, ge=1)
     pushx_target_discount: Optional[float] = Field(default=None, ge=0, le=1)
+    show_savings: Optional[bool] = None
+    pushx_base_millions: Optional[float] = Field(default=None, ge=0)
+    pushx_per_system_millions: Optional[float] = Field(default=None, ge=0)
+    blackfrog_1jump_1b_millions: Optional[float] = Field(default=None, ge=0)
+    blackfrog_1jump_4b_millions: Optional[float] = Field(default=None, ge=0)
+    blackfrog_1jump_10b_millions: Optional[float] = Field(default=None, ge=0)
+    blackfrog_2jump_1b_millions: Optional[float] = Field(default=None, ge=0)
+    blackfrog_2jump_4b_millions: Optional[float] = Field(default=None, ge=0)
+    blackfrog_2jump_10b_millions: Optional[float] = Field(default=None, ge=0)
+    blackfrog_max_m3: Optional[int] = Field(default=None, ge=1)
 
 
 def pricing_schema(settings: FreightPricingSettings) -> PricingSettings:
@@ -170,16 +200,50 @@ class BlockedStationType(BaseModel):
     name: str
     note: str
     active: bool
+    # NPC stations of this model we know of: what blocking it drops.
+    station_count: int = 0
 
 
-def blocked_schema(row: FreightBlockedStationType) -> BlockedStationType:
+def blocked_schema(
+    row: FreightBlockedStationType, station_count: int = 0
+) -> BlockedStationType:
     return BlockedStationType(
         id=row.id,
         type_id=row.type_id,
         name=row.name,
         note=row.note,
         active=row.active,
+        station_count=station_count,
     )
+
+
+class PricingPreviewLeg(BaseModel):
+    from_system_name: str
+    to_system_name: str
+    ly: float
+
+
+class PricingPreview(BaseModel):
+    """A freeform quote between two bank systems at the saved settings,
+    laid out as checkout's summary lines."""
+
+    origin_system_id: int
+    origin_system_name: str
+    destination_system_id: int
+    destination_system_name: str
+    collateral: int
+    fuel: int
+    fuel_out: int
+    fuel_back: int
+    out_ly: float
+    return_ly: float
+    midpoints: int
+    cynos: int
+    highsec: int
+    legs: list[PricingPreviewLeg]
+    cargo: int
+    collateral_fee: int
+    reward: int
 
 
 class BlockStationTypeRequest(BaseModel):

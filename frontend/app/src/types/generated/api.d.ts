@@ -5677,6 +5677,23 @@ export interface paths {
         patch: operations["freight_endpoints_manage_patch_manage_pricing_patch_manage_pricing"];
         trace?: never;
     };
+    "/api/freight/manage/pricing/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sample freeform quote at the saved pricing settings */
+        get: operations["freight_endpoints_manage_get_manage_pricing_preview_get_manage_pricing_preview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/freight/manage/routes": {
         parameters: {
             query?: never;
@@ -5823,7 +5840,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Corporation service, Express and Urgent for this pilot */
+        /** Alliance logistics, Express and Urgent for this pilot */
         get: operations["freight_endpoints_get_freight_quote_options_get_freight_quote_options"];
         put?: never;
         post?: never;
@@ -5863,6 +5880,23 @@ export interface paths {
          *     Fixed: flat fee; rejects if m3 or collateral exceed route maxima.
          */
         get: operations["freight_router_get_route_cost"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/freight/standard-routes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Standard routes leaving or reaching a system */
+        get: operations["freight_endpoints_get_freight_standard_routes_get_freight_standard_routes"];
         put?: never;
         post?: never;
         delete?: never;
@@ -13346,6 +13380,11 @@ export interface components {
             name: string;
             /** Note */
             note: string;
+            /**
+             * Station Count
+             * @default 0
+             */
+            station_count?: number;
             /** Type Id */
             type_id?: number | null;
         };
@@ -23174,6 +23213,8 @@ export interface components {
             location_id: number;
             /** Name */
             name: string;
+            /** Station Type Id */
+            station_type_id?: number | null;
             /** Station Type Name */
             station_type_name: string;
         };
@@ -23289,10 +23330,12 @@ export interface components {
         };
         /**
          * FreightQuoteResponse
-         * @description A priced haul: corporation service at cost, or standard service
-         *     (the cheaper of the lane's core route and freeform).
+         * @description A priced haul: the cheaper of the lane's standard route and
+         *     freeform, for standard service or alliance logistics (corporation).
          */
         FreightQuoteResponse: {
+            /** Blackfrog Estimate */
+            blackfrog_estimate?: number | null;
             breakdown: components["schemas"]["FreightQuoteBreakdown"];
             /** Collateral */
             collateral: number;
@@ -23314,10 +23357,20 @@ export interface components {
              * @default false
              */
             express?: boolean;
+            /**
+             * Fuel Per Ly
+             * @default 0
+             */
+            fuel_per_ly?: number;
             /** Highsec Gates */
             highsec_gates: number;
             /** Isk Per M3 */
             isk_per_m3: number;
+            /**
+             * Isotope Price
+             * @default 0
+             */
+            isotope_price?: number;
             /** Kind */
             kind: string;
             /** M3 */
@@ -23331,6 +23384,11 @@ export interface components {
             path: components["schemas"]["FreightQuoteLeg"][];
             /** Pushx Estimate */
             pushx_estimate?: number | null;
+            /**
+             * Return Ly
+             * @default 0
+             */
+            return_ly?: number;
             /** Reward */
             reward: number;
             /** Route Id */
@@ -23339,6 +23397,11 @@ export interface components {
             savings_pct?: number | null;
             /** Service */
             service: string;
+            /**
+             * Show Savings
+             * @default true
+             */
+            show_savings?: boolean;
             /** Total Ly */
             total_ly: number;
             /**
@@ -23346,6 +23409,20 @@ export interface components {
              * @default false
              */
             urgent?: boolean;
+        };
+        /**
+         * FreightStandardRoute
+         * @description A standard route a pilot can pick to fill From and To.
+         */
+        FreightStandardRoute: {
+            destination: components["schemas"]["FreightQuotePlace"];
+            /** Group */
+            group: string;
+            /** Isk Per M3 */
+            isk_per_m3: number;
+            origin: components["schemas"]["FreightQuotePlace"];
+            /** Route Id */
+            route_id: number;
         };
         /**
          * FreightSystemResponse
@@ -26590,6 +26667,8 @@ export interface components {
         ManageRoute: {
             /** Active */
             active: boolean;
+            /** Alliance Isk Per M3 */
+            alliance_isk_per_m3?: number | null;
             /** Collateral Modifier */
             collateral_modifier: number;
             /** Days To Complete */
@@ -26604,6 +26683,8 @@ export interface components {
             fee_never_applies?: boolean;
             /** Fixed Fee Millions */
             fixed_fee_millions: number;
+            /** Freeform Full Load */
+            freeform_full_load?: number | null;
             /**
              * Is Core
              * @default true
@@ -30057,10 +30138,95 @@ export interface components {
             /** Report Id */
             report_id: string;
         };
+        /**
+         * PricingPreview
+         * @description A freeform quote between two bank systems at the saved settings,
+         *     laid out as checkout's summary lines.
+         */
+        PricingPreview: {
+            /** Cargo */
+            cargo: number;
+            /** Collateral */
+            collateral: number;
+            /** Collateral Fee */
+            collateral_fee: number;
+            /** Cynos */
+            cynos: number;
+            /** Destination System Id */
+            destination_system_id: number;
+            /** Destination System Name */
+            destination_system_name: string;
+            /** Fuel */
+            fuel: number;
+            /** Fuel Back */
+            fuel_back: number;
+            /** Fuel Out */
+            fuel_out: number;
+            /** Highsec */
+            highsec: number;
+            /** Legs */
+            legs: components["schemas"]["PricingPreviewLeg"][];
+            /** Midpoints */
+            midpoints: number;
+            /** Origin System Id */
+            origin_system_id: number;
+            /** Origin System Name */
+            origin_system_name: string;
+            /** Out Ly */
+            out_ly: number;
+            /** Return Ly */
+            return_ly: number;
+            /** Reward */
+            reward: number;
+        };
+        /** PricingPreviewLeg */
+        PricingPreviewLeg: {
+            /** From System Name */
+            from_system_name: string;
+            /** Ly */
+            ly: number;
+            /** To System Name */
+            to_system_name: string;
+        };
         /** PricingSettings */
         PricingSettings: {
             /** Base Fuel Per Ly */
             base_fuel_per_ly: number;
+            /**
+             * Blackfrog 1Jump 10B Millions
+             * @default 450
+             */
+            blackfrog_1jump_10b_millions?: number;
+            /**
+             * Blackfrog 1Jump 1B Millions
+             * @default 250
+             */
+            blackfrog_1jump_1b_millions?: number;
+            /**
+             * Blackfrog 1Jump 4B Millions
+             * @default 325
+             */
+            blackfrog_1jump_4b_millions?: number;
+            /**
+             * Blackfrog 2Jump 10B Millions
+             * @default 575
+             */
+            blackfrog_2jump_10b_millions?: number;
+            /**
+             * Blackfrog 2Jump 1B Millions
+             * @default 375
+             */
+            blackfrog_2jump_1b_millions?: number;
+            /**
+             * Blackfrog 2Jump 4B Millions
+             * @default 450
+             */
+            blackfrog_2jump_4b_millions?: number;
+            /**
+             * Blackfrog Max M3
+             * @default 340000
+             */
+            blackfrog_max_m3?: number;
             /** Capacity M3 */
             capacity_m3: number;
             /** Charge Return Leg */
@@ -30095,8 +30261,23 @@ export interface components {
             jfc_level: number;
             /** Jump Range Ly */
             jump_range_ly: number;
+            /**
+             * Pushx Base Millions
+             * @default 200
+             */
+            pushx_base_millions?: number;
+            /**
+             * Pushx Per System Millions
+             * @default 100
+             */
+            pushx_per_system_millions?: number;
             /** Pushx Target Discount */
             pushx_target_discount: number;
+            /**
+             * Show Savings
+             * @default true
+             */
+            show_savings?: boolean;
             /** Standard Collateral Modifier */
             standard_collateral_modifier: number;
             /** Standard Max Collateral */
@@ -30110,6 +30291,20 @@ export interface components {
         PricingSettingsPatch: {
             /** Base Fuel Per Ly */
             base_fuel_per_ly?: number | null;
+            /** Blackfrog 1Jump 10B Millions */
+            blackfrog_1jump_10b_millions?: number | null;
+            /** Blackfrog 1Jump 1B Millions */
+            blackfrog_1jump_1b_millions?: number | null;
+            /** Blackfrog 1Jump 4B Millions */
+            blackfrog_1jump_4b_millions?: number | null;
+            /** Blackfrog 2Jump 10B Millions */
+            blackfrog_2jump_10b_millions?: number | null;
+            /** Blackfrog 2Jump 1B Millions */
+            blackfrog_2jump_1b_millions?: number | null;
+            /** Blackfrog 2Jump 4B Millions */
+            blackfrog_2jump_4b_millions?: number | null;
+            /** Blackfrog Max M3 */
+            blackfrog_max_m3?: number | null;
             /** Capacity M3 */
             capacity_m3?: number | null;
             /** Charge Return Leg */
@@ -30138,8 +30333,14 @@ export interface components {
             jf_level?: number | null;
             /** Jfc Level */
             jfc_level?: number | null;
+            /** Pushx Base Millions */
+            pushx_base_millions?: number | null;
+            /** Pushx Per System Millions */
+            pushx_per_system_millions?: number | null;
             /** Pushx Target Discount */
             pushx_target_discount?: number | null;
+            /** Show Savings */
+            show_savings?: boolean | null;
             /** Standard Collateral Modifier */
             standard_collateral_modifier?: number | null;
             /** Standard Max Collateral */
@@ -32216,6 +32417,13 @@ export interface components {
              */
             active?: boolean;
             /**
+             * Add Return
+             * @default false
+             */
+            add_return?: boolean;
+            /** Alliance Isk Per M3 */
+            alliance_isk_per_m3?: number | null;
+            /**
              * Collateral Modifier
              * @default 0
              */
@@ -32280,13 +32488,24 @@ export interface components {
             location_id: number;
             /** Name */
             name: string;
+            /** Security */
+            security?: number | null;
             /** Short Name */
             short_name: string;
+            /** Solar System Id */
+            solar_system_id?: number | null;
+            /**
+             * Solar System Name
+             * @default
+             */
+            solar_system_name?: string;
         };
         /** RoutePatchRequest */
         RoutePatchRequest: {
             /** Active */
             active?: boolean | null;
+            /** Alliance Isk Per M3 */
+            alliance_isk_per_m3?: number | null;
             /** Collateral Modifier */
             collateral_modifier?: number | null;
             /** Days To Complete */
@@ -50159,6 +50378,48 @@ export interface operations {
             };
         };
     };
+    freight_endpoints_manage_get_manage_pricing_preview_get_manage_pricing_preview: {
+        parameters: {
+            query?: {
+                origin_system_id?: number | null;
+                destination_system_id?: number | null;
+                collateral?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PricingPreview"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     freight_endpoints_manage_get_manage_routes_get_manage_routes: {
         parameters: {
             query?: never;
@@ -50663,6 +50924,29 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    freight_endpoints_get_freight_standard_routes_get_freight_standard_routes: {
+        parameters: {
+            query?: {
+                origin_system_id?: number | null;
+                destination_system_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FreightStandardRoute"][];
                 };
             };
         };

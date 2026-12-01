@@ -33,6 +33,12 @@ from freight.endpoints.manage.get_manage_pricing import (
     ROUTE_SPEC as get_manage_pricing_spec,
     get_manage_pricing,
 )
+from freight.endpoints.manage.get_manage_pricing_preview import (
+    METHOD as get_manage_pricing_preview_method,
+    PATH as get_manage_pricing_preview_path,
+    ROUTE_SPEC as get_manage_pricing_preview_spec,
+    get_manage_pricing_preview,
+)
 from freight.endpoints.manage.patch_manage_pricing import (
     METHOD as patch_manage_pricing_method,
     PATH as patch_manage_pricing_path,
@@ -127,6 +133,12 @@ _ROUTES = (
         get_manage_pricing_path,
         get_manage_pricing_spec,
         get_manage_pricing,
+    ),
+    (
+        get_manage_pricing_preview_method,
+        get_manage_pricing_preview_path,
+        get_manage_pricing_preview_spec,
+        get_manage_pricing_preview,
     ),
     (
         patch_manage_pricing_method,

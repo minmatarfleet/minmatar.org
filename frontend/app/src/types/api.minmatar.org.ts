@@ -3248,6 +3248,9 @@ export type FreightManageRoutes = ApiResponse<'ManageRoutes'>
 export type FreightManageRoute = ApiResponse<'ManageRoute'>
 export type FreightRouteCreate = ApiRequest<'RouteCreateRequest'>
 export type FreightRoutePatch = ApiRequest<'RoutePatchRequest'>
+export type FreightRouteLocation = ApiResponse<'RouteLocation'>
+export type FreightRouteQuote = ApiResponse<'RouteQuote'>
+export type FreightPricingPreview = ApiResponse<'PricingPreview'>
 
 // Freight pricing v2: freeform quotes and the manage banks.
 export type FreightSystem = ApiResponse<'FreightSystemResponse'>
@@ -3264,6 +3267,8 @@ export type FreightAddSystemsResult = ApiResponse<'AddSystemsResponse'>
 export type FreightBlockedStationType = ApiResponse<'BlockedStationType'>
 export type FreightQuoteOptions = ApiResponse<'FreightQuoteOptionsResponse'>
 export type FreightQuoteCorporation = ApiResponse<'FreightQuoteCorporation'>
+export type FreightQuotePlace = ApiResponse<'FreightQuotePlace'>
+export type FreightStandardRoute = ApiResponse<'FreightStandardRoute'>
 export type FreightServiceCorporation = ApiResponse<'ServiceCorporation'>
 export type CampaignSettings = ApiResponse<'CampaignSettingsOut'>
 export type CampaignCoordination = ApiResponse<'CampaignCoordinationOut'>

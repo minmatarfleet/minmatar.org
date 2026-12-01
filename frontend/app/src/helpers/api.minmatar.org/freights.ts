@@ -5,6 +5,7 @@ import type {
     FreightQuote,
     FreightQuoteError,
     FreightQuoteOptions,
+    FreightStandardRoute,
     FreightSystem,
     SpaceTruckerStatistics,
 } from '@dtypes/api.minmatar.org'
@@ -54,6 +55,22 @@ export async function get_freight_destinations(system_id: number, token?: ApiTok
     })
 }
 
+/**
+ * Standard routes leaving the From system or reaching the To system, to fill
+ * both ends in one pick. `group` says which: "from" or "into".
+ */
+export async function get_freight_standard_routes(origin_system_id: number | null, destination_system_id: number | null, token?: ApiToken) {
+    const params = new URLSearchParams()
+    if (origin_system_id)
+        params.set('origin_system_id', String(origin_system_id))
+    if (destination_system_id)
+        params.set('destination_system_id', String(destination_system_id))
+    return await api_request<FreightStandardRoute[]>(`${API_ENDPOINT}/standard-routes?${params}`, {
+        token,
+        error: 'Error fetching freight standard routes',
+    })
+}
+
 export type FreightQuoteResult = { quote: FreightQuote, error?: undefined } | { quote?: undefined, error: FreightQuoteError }
 
 /**
@@ -66,7 +83,7 @@ export type FreightQuoteChoices = {
     urgent?:            boolean;
 }
 
-/** The service corporations this pilot is in, Urgent access and the Express terms. */
+/** The alliance logistics corporations this pilot runs, Urgent access (fleet commanders) and the Express terms. */
 export async function get_freight_quote_options(token?: ApiToken) {
     return await api_request<FreightQuoteOptions>(`${API_ENDPOINT}/quote-options`, {
         token,

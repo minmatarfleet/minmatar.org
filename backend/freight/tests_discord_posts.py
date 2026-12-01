@@ -31,6 +31,7 @@ from freight.models import (
     FreightContractAnnouncement,
     FreightServiceCorporation,
 )
+from tribes.models import Tribe, TribeGroup, TribeGroupMembership
 from tribes.tests.publishing_fixtures import (
     GROUP_CHANNEL_ID,
     ROLE_ID,
@@ -251,8 +252,8 @@ class FreightDiscordPostsTests(FreightPostsBase):
 
 
 class FreightUrgentPingTests(FreightPostsBase):
-    """An Urgent corporation contract pings the Freighters role, but only
-    when a freight manager or Fleet Commander issued it."""
+    """An Urgent contract pings the Freighters role, but only when a Fleet
+    Commander issued it."""
 
     def setUp(self):
         super().setUp()
@@ -280,14 +281,23 @@ class FreightUrgentPingTests(FreightPostsBase):
     def sent_payload(self, client):
         return client.return_value.create_message.call_args.kwargs["payload"]
 
-    @patch(CLIENT)
-    def test_manager_issued_urgent_contract_pings_the_role(self, client):
-        self.issuer.user_permissions.add(
-            Permission.objects.get(
-                content_type__app_label="freight",
-                codename="change_evefreightroute",
-            )
+    def make_fleet_commander(self):
+        tribe, _ = Tribe.objects.get_or_create(
+            slug="pulse", defaults={"name": "Pulse"}
         )
+        fc_group, _ = TribeGroup.objects.get_or_create(
+            code="pulse.fleet-commanders",
+            defaults={"tribe": tribe, "name": "Fleet Commanders"},
+        )
+        TribeGroupMembership.objects.create(
+            user=self.issuer,
+            tribe_group=fc_group,
+            status=TribeGroupMembership.STATUS_ACTIVE,
+        )
+
+    @patch(CLIENT)
+    def test_fleet_commander_urgent_contract_pings_the_role(self, client):
+        self.make_fleet_commander()
         self.urgent()
         announce_new_contracts(self.now)
         sent = self.sent_payload(client)
@@ -296,6 +306,18 @@ class FreightUrgentPingTests(FreightPostsBase):
             sent["allowed_mentions"], {"parse": [], "roles": [str(ROLE_ID)]}
         )
         self.assertIn("Urgent", sent["embeds"][0]["author"]["name"])
+
+    @patch(CLIENT)
+    def test_freight_manager_urgent_contract_pings_nobody(self, client):
+        self.issuer.user_permissions.add(
+            Permission.objects.get(
+                content_type__app_label="freight",
+                codename="change_evefreightroute",
+            )
+        )
+        self.urgent()
+        announce_new_contracts(self.now)
+        self.assertNotIn("content", self.sent_payload(client))
 
     @patch(CLIENT)
     def test_urgent_from_anyone_else_pings_nobody(self, client):

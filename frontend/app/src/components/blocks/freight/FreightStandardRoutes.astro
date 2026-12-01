@@ -1,0 +1,277 @@
+---
+/**
+ * "Choose a standard route for increased savings": the standard routes
+ * leaving the From system or reaching the To system, grouped "From {system}"
+ * and "Into {system}" with their price per m³. Picking one fills From and To
+ * (`/partials/freight_route_component` re-renders both rows, which then
+ * re-quote). On a phone it is one tappable row that opens the list in a
+ * dialog. Rendered by the quote partial (out of band into
+ * `#freight-standard-routes`), empty when the haul is already on a standard
+ * route, is alliance logistics, or no route is near.
+ */
+import type { FreightStandardRoute } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    routes:     FreightStandardRoute[];
+    /** Render as an htmx out-of-band swap (from the quote partial). */
+    oob?:       boolean;
+}
+
+const {
+    routes,
+    oob = false,
+} = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { number_thousand_separator } from '@helpers/numbers'
+import { query_string } from '@helpers/string'
+import { freight_standard_route_groups } from '@helpers/fetching/freights'
+
+import Dropdown from '@components/blocks/Dropdown.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+import DialogButton from '@components/blocks/DialogButton.astro'
+import CaretIcon from '@components/icons/CaretIcon.astro'
+import CargoIcon from '@components/icons/CargoIcon.astro'
+
+const groups = freight_standard_route_groups(routes)
+const group_title = (group: 'from' | 'into', system_name: string) =>
+    t(group === 'from' ? 'freight.calculator.routes_from' : 'freight.calculator.routes_into').replace('~SYSTEM', system_name)
+const route_url = (route: FreightStandardRoute) => translatePath(`/partials/freight_route_component?${query_string({
+    from_system: String(route.origin.solar_system_id),
+    from_system_name: route.origin.solar_system_name,
+    from_location: String(route.origin.location_id),
+    to_system: String(route.destination.solar_system_id),
+    to_system_name: route.destination.solar_system_name,
+    to_location: String(route.destination.location_id),
+})}`)
+const short_place = (name: string, system_name: string) => {
+    // "Huola - Bombeldo's Freeport Factory" reads "Huola · Bombeldo's Freeport Factory".
+    const rest = name.startsWith(`${system_name} - `) ? name.slice(system_name.length + 3) : name
+    return rest === system_name ? system_name : `${system_name} · ${rest}`
+}
+---
+
+<div id="freight-standard-routes" class="[ freight-routes-slot ]" hx-swap-oob={oob ? 'true' : undefined}>
+    {groups.length > 0 &&
+        <div class="[ freight-routes ]">
+            <div class="[ freight-routes__intro ]">
+                <p class="[ freight-routes__title ]">{t('freight.calculator.routes_title')}</p>
+                <p class="[ freight-routes__hint ]">{t('freight.calculator.routes_hint')}</p>
+            </div>
+
+            <Fragment>
+                {[ 'desktop', 'phone' ].map((surface) => {
+                    const list = (close: string) => (
+                        <div class="[ freight-routes__list ]">
+                            {groups.map((group) =>
+                                <div role="group" aria-label={group_title(group.group, group.system_name)}>
+                                    <p class="[ freight-routes__group ]" aria-hidden="true">{group_title(group.group, group.system_name)}</p>
+                                    {group.routes.map((route) =>
+                                        <StylessButton
+                                            type="button"
+                                            class="[ freight-routes__option ]"
+                                            hx-get={route_url(route)}
+                                            hx-target="#freight-route-ends"
+                                            hx-swap="outerHTML"
+                                            @click={close}
+                                        >
+                                            <span class="[ freight-routes__lane ]">
+                                                {route.origin.solar_system_name}
+                                                <span aria-hidden="true"> → </span>
+                                                <span class="[ visually-hidden ]">{t('freight.calculator.to')}</span>
+                                                {short_place(route.destination.name, route.destination.solar_system_name)}
+                                            </span>
+                                            <span class="[ freight-routes__price ]">
+                                                {number_thousand_separator(route.isk_per_m3)}
+                                                <small>{t('freight.calculator.isk_per_m3')}</small>
+                                            </span>
+                                        </StylessButton>
+                                    )}
+                                </div>
+                            )}
+                            <p class="[ freight-routes__foot ]">{t('freight.calculator.routes_foot')}</p>
+                        </div>
+                    )
+                    return surface === 'desktop'
+                        ? (
+                            <Dropdown class="[ freight-routes__dropdown ]" trigger_label={t('freight.calculator.routes_pick')}>
+                                <span slot="button" class="[ freight-routes__placeholder ]">{t('freight.calculator.routes_pick')}</span>
+                                {list('close()')}
+                            </Dropdown>
+                        )
+                        : (
+                            <DialogButton styless={true} class="[ freight-routes__phone ]" aria-haspopup="dialog" max_width="32rem">
+                                <span class="[ freight-routes__phone-row ]">
+                                    <span class="[ freight-routes__phone-icon ]" aria-hidden="true"><CargoIcon size={24} /></span>
+                                    <span class="[ freight-routes__phone-text ]">
+                                        <span class="[ freight-routes__title ]">{t('freight.calculator.routes_phone_title')}</span>
+                                        <span class="[ freight-routes__hint ]">{t('freight.calculator.routes_phone_hint')}</span>
+                                    </span>
+                                    <CaretIcon class="[ freight-routes__phone-caret ]" aria-hidden="true" />
+                                </span>
+                                <h3 slot="header">{t('freight.calculator.routes_title')}</h3>
+                                <Fragment slot="dialog">{list('close_dialog()')}</Fragment>
+                            </DialogButton>
+                        )
+                })}
+            </Fragment>
+        </div>
+    }
+</div>
+
+<style lang="scss">
+    .freight-routes-slot:not(:has(*)) {
+        display: none;
+    }
+
+    .freight-routes {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-xs);
+        padding: var(--space-xs) var(--space-s);
+        border: 1px solid color-mix(in srgb, var(--green) var(--tint-medium), transparent);
+        background-color: color-mix(in srgb, var(--green) var(--tint-subtle), transparent);
+    }
+
+    .freight-routes__intro {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3xs);
+    }
+
+    .freight-routes__title {
+        margin: 0;
+        color: var(--highlight);
+        font-weight: 600;
+    }
+
+    .freight-routes__hint {
+        margin: 0;
+        color: var(--faded);
+        font-size: var(--step--1);
+    }
+
+    .freight-routes__dropdown:not(.dropdown-panel) {
+        display: block;
+        padding: var(--space-2xs) var(--space-xs);
+        border: 1px solid var(--border-color);
+        background-color: var(--surface-sunken);
+
+        &:hover,
+        &.is-open {
+            border-color: var(--fleet-yellow);
+        }
+
+        > :global(button) {
+            display: block;
+            width: 100%;
+        }
+    }
+
+    .freight-routes__placeholder {
+        color: var(--faded);
+    }
+
+    .freight-routes__dropdown.dropdown-panel {
+        width: min(32rem, calc(100vw - var(--space-m)));
+        max-height: min(60vh, calc(var(--space-3xl) * 6));
+        overflow-y: auto;
+    }
+
+    .freight-routes__list {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3xs);
+    }
+
+    .freight-routes__group {
+        margin: 0;
+        padding: var(--space-2xs) var(--space-xs) var(--space-3xs);
+        color: var(--faded);
+        font-size: var(--step--1);
+        text-transform: uppercase;
+    }
+
+    .freight-routes__option {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-s);
+        width: 100%;
+        padding: var(--space-2xs) var(--space-xs);
+        color: var(--highlight);
+        font: inherit;
+
+        &:hover,
+        &:focus-visible {
+            background-color: var(--border-color-hover);
+        }
+
+        &:focus-visible {
+            outline: solid 2px var(--fleet-yellow);
+            outline-offset: -2px;
+        }
+    }
+
+    .freight-routes__price {
+        color: var(--fleet-yellow);
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+
+        small {
+            color: var(--faded);
+        }
+    }
+
+    .freight-routes__foot {
+        margin: 0;
+        padding: var(--space-2xs) var(--space-xs);
+        color: var(--faded);
+        font-size: var(--step--1);
+    }
+
+    .freight-routes__phone-row {
+        display: flex;
+        align-items: center;
+        gap: var(--space-xs);
+        width: 100%;
+        text-align: start;
+    }
+
+    .freight-routes__phone-icon {
+        display: inline-flex;
+        flex: none;
+        color: var(--green);
+    }
+
+    .freight-routes__phone-text {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+        min-width: 0;
+    }
+
+    .freight-routes__phone-caret {
+        flex: none;
+        transform: rotate(-90deg);
+    }
+
+    // The dropdown on a desktop, one tappable row on a phone.
+    .freight-routes :global(.freight-routes__phone) {
+        display: none;
+    }
+
+    @media (max-width: 48rem) {
+        .freight-routes__intro,
+        .freight-routes__dropdown:not(.dropdown-panel) {
+            display: none;
+        }
+
+        .freight-routes :global(.freight-routes__phone) {
+            display: flex;
+            width: 100%;
+        }
+    }
+</style>

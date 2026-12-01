@@ -1,0 +1,50 @@
+---
+/**
+ * Why the checkout can't price a haul, shown at the field that caused it
+ * ("We don't deliver there." / "Ask the Freighters tribe to add it.").
+ * With an `id` it is a slot the quote partial refills out of band on every
+ * quote (`oob`), empty when the field is fine, so an old error clears.
+ */
+interface Props {
+    id?:        string;
+    title?:     string | null;
+    hint?:      string | null;
+    /** Render as an htmx out-of-band swap (from the quote partial). */
+    oob?:       boolean;
+}
+
+const {
+    id,
+    title = null,
+    hint = null,
+    oob = false,
+} = Astro.props
+---
+
+<div id={id} class="[ freight-field-error-slot ]" hx-swap-oob={oob ? 'true' : undefined}>
+    {title &&
+        <p class="[ freight-field-error ]" role="alert">
+            <span class="[ freight-field-error__title ]">{title}</span>
+            {hint && <span>{hint}</span>}
+        </p>
+    }
+</div>
+
+<style lang="scss">
+    .freight-field-error-slot:not(:has(*)) {
+        display: none;
+    }
+
+    .freight-field-error {
+        display: flex;
+        flex-wrap: wrap;
+        column-gap: var(--space-2xs);
+        margin: 0;
+        color: var(--fleet-red);
+        font-size: var(--step--1);
+    }
+
+    .freight-field-error__title {
+        font-weight: 600;
+    }
+</style>

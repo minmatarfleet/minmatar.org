@@ -18,7 +18,7 @@ router = Router(tags=["Freight"])
     "/quote-options",
     auth=AuthLenient(),
     response=FreightQuoteOptionsResponse,
-    summary="Corporation service, Express and Urgent for this pilot",
+    summary="Alliance logistics, Express and Urgent for this pilot",
 )
 def get_freight_quote_options(request):
     settings = FreightPricingSettings.load()

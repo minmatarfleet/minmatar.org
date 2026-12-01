@@ -58,6 +58,7 @@ class FreightDestinationResponse(BaseModel):
     location_id: int
     name: str
     is_structure: bool
+    station_type_id: Optional[int] = None
     station_type_name: str
     blocked: bool
     blocked_reason: Optional[str] = None
@@ -113,8 +114,8 @@ class FreightQuoteOptionsResponse(BaseModel):
 
 
 class FreightQuoteResponse(BaseModel):
-    """A priced haul: corporation service at cost, or standard service
-    (the cheaper of the lane's core route and freeform)."""
+    """A priced haul: the cheaper of the lane's standard route and
+    freeform, for standard service or alliance logistics (corporation)."""
 
     kind: str
     service: str
@@ -136,6 +137,13 @@ class FreightQuoteResponse(BaseModel):
     breakdown: FreightQuoteBreakdown
     pushx_estimate: Optional[int] = None
     savings_pct: Optional[float] = None
+    blackfrog_estimate: Optional[int] = None
+    # Whether checkout shows the saved-vs rows at all.
+    show_savings: bool = True
+    # For the Fuel line's breakdown.
+    isotope_price: float = 0
+    fuel_per_ly: float = 0
+    return_ly: float = 0
     max_m3: Optional[int] = None
     max_collateral: Optional[int] = None
     expiration_days: int
@@ -145,3 +153,14 @@ class FreightQuoteResponse(BaseModel):
 class FreightQuoteErrorResponse(BaseModel):
     code: str
     detail: str
+
+
+class FreightStandardRoute(BaseModel):
+    """A standard route a pilot can pick to fill From and To."""
+
+    route_id: int
+    origin: FreightQuotePlace
+    destination: FreightQuotePlace
+    isk_per_m3: int
+    # from: leaves the pilot's From system; into: reaches their To system.
+    group: str

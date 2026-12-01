@@ -1,7 +1,10 @@
 ---
 /**
- * The calculator: the form beside the quote it prices (FreightQuoteResult),
- * stacked on a phone. The quote panel is the htmx target `#freight-quote`.
+ * The freight checkout: the steps (FreightCalculator) beside the summary
+ * aside "Your haul", which stays in view while the steps scroll. Stacked on
+ * a phone, where the summary's reward and button dock at the bottom of the
+ * screen. The summary is the htmx target `#freight-quote`; the form asks for
+ * its first quote on load.
  */
 import type { FreightCalculatorData } from '@helpers/fetching/freights'
 
@@ -15,26 +18,41 @@ const {
     signed_in,
 } = Astro.props
 
-import Grid from '@components/compositions/Grid.astro'
-import ComponentBlock from '@components/blocks/ComponentBlock.astro'
+import FluidFixed from '@components/compositions/FluidFixed.astro'
 import FreightCalculator from '@components/blocks/freight/FreightCalculator.astro'
 import FreightQuoteResult from '@components/blocks/freight/FreightQuoteResult.astro'
 ---
 
-<Grid min_item_width="min(100%, 24rem)" column_gap="var(--space-m)" row_gap="var(--space-m)" class="[ freight-panels ]">
-    <ComponentBlock>
-        <FreightCalculator systems={data.systems} from={data.from} to={data.to} options={data.options} signed_in={signed_in} />
-    </ComponentBlock>
-    <ComponentBlock>
+<FluidFixed width="min(100%, 24rem)" breakpoint="60%" gap="var(--space-m)" class="[ freight-checkout ]">
+    <FreightCalculator systems={data.systems} from={data.from} to={data.to} options={data.options} signed_in={signed_in} />
+    <aside class="[ freight-checkout__summary ]" aria-labelledby="freight-summary-heading">
         <div id="freight-quote" aria-live="polite">
             <FreightQuoteResult />
         </div>
-    </ComponentBlock>
-</Grid>
+    </aside>
+</FluidFixed>
 
 <style lang="scss">
-    // Both panels run the full row height, so the form and the quote line up.
-    .freight-panels {
-        align-items: stretch;
+    .freight-checkout__summary {
+        position: sticky;
+        inset-block-start: var(--space-m);
+        align-self: flex-start;
+        min-width: 0;
+        padding: var(--space-m);
+        background-color: var(--component-background);
+        border: 1px solid var(--border-color-hover);
+    }
+
+    // The docked reward bar covers the page's foot on a phone: leave room for it.
+    @media (max-width: 48rem) {
+        .freight-checkout__summary {
+            position: static;
+            align-self: stretch;
+            padding: var(--space-s);
+        }
+
+        .freight-checkout {
+            padding-block-end: calc(var(--space-3xl) * 2);
+        }
     }
 </style>

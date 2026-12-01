@@ -126,6 +126,14 @@ class EveFreightRoute(models.Model):
         default=0,
         help_text="Flat ISK charged per m³ for this route (rate type only).",
     )
+    alliance_isk_per_m3 = models.BigIntegerField(
+        null=True,
+        blank=True,
+        help_text=(
+            "Alliance logistics price per m³ (rate type only). "
+            "Empty: the standard price."
+        ),
+    )
     collateral_modifier = models.FloatField(
         default=0,
         help_text=(
@@ -300,6 +308,44 @@ class FreightPricingSettings(models.Model):
     )
     pushx_target_discount = models.FloatField(
         default=0.30, help_text="How far under PushX quotes should stay."
+    )
+    show_savings = models.BooleanField(
+        default=True,
+        db_default=True,
+        help_text="Show the saved-vs-PushX and Black Frog rows in checkout.",
+    )
+    pushx_base_millions = models.FloatField(
+        default=200, db_default=200, help_text="PushX JF base price."
+    )
+    pushx_per_system_millions = models.FloatField(
+        default=100,
+        db_default=100,
+        help_text="PushX JF price per lowsec or nullsec system on the way.",
+    )
+    # Black Frog's jump freighter prices (red-frog.org/api/quote), by
+    # collateral tier and jumps: one jump is 10 LY or less.
+    blackfrog_1jump_1b_millions = models.FloatField(
+        default=250, db_default=250
+    )
+    blackfrog_1jump_4b_millions = models.FloatField(
+        default=325, db_default=325
+    )
+    blackfrog_1jump_10b_millions = models.FloatField(
+        default=450, db_default=450
+    )
+    blackfrog_2jump_1b_millions = models.FloatField(
+        default=375, db_default=375
+    )
+    blackfrog_2jump_4b_millions = models.FloatField(
+        default=450, db_default=450
+    )
+    blackfrog_2jump_10b_millions = models.FloatField(
+        default=575, db_default=575
+    )
+    blackfrog_max_m3 = models.PositiveIntegerField(
+        default=340_000,
+        db_default=340_000,
+        help_text="Largest Black Frog load; above it there is no comparison.",
     )
     updated_by = models.ForeignKey(
         "auth.User",

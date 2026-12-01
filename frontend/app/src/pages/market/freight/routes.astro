@@ -27,9 +27,8 @@ import SettingsLayout from '@components/blocks/SettingsLayout.astro'
 import type { SettingsNavGroup } from '@components/blocks/SettingsLayout.astro'
 import ManageHero from '@components/blocks/manage/ManageHero.astro'
 
-// One section at a time: core routes, pricing, the delivery systems, the
-// blocked station models and the corporations hauled at cost. `?section=`
-// links straight to one.
+// One section at a time, named like the checkout lines they set. `?section=`
+// links straight to one; the old Corporation service section is in Add-ons now.
 const section_url = (part: string) => translatePath(`/partials/freight_settings_component/?${query_string({ part })}`)
 const item = (id: string, label: string) => ({ id, label, href: `?section=${id}`, url: section_url(id) })
 const groups: SettingsNavGroup[] = [
@@ -38,6 +37,8 @@ const groups: SettingsNavGroup[] = [
         items: [
             item('routes', t('manage.freight.section_routes')),
             item('pricing', t('manage.freight.section_pricing')),
+            item('addons', t('manage.freight.section_addons')),
+            item('collateral', t('manage.freight.section_collateral')),
         ],
     },
     {
@@ -45,11 +46,12 @@ const groups: SettingsNavGroup[] = [
         items: [
             item('systems', t('manage.freight.section_systems')),
             item('blocked', t('manage.freight.section_blocked')),
-            item('corporations', t('manage.freight.section_corporations')),
         ],
     },
 ]
-const section = Astro.url.searchParams.get('section') ?? 'routes'
+const SECTION_ALIASES: Record<string, string> = { corporations: 'addons' }
+const requested_section = Astro.url.searchParams.get('section') ?? 'routes'
+const section = SECTION_ALIASES[requested_section] ?? requested_section
 
 const page_title = t('freight.routes.page_title')
 const breadcrumbs = [
@@ -59,13 +61,14 @@ const breadcrumbs = [
 ]
 ---
 
-<Viewport title={page_title} meta_description={t('freight.routes.meta_description')} components={{ alert_dialog: true, confirm_dialog: true }}>
+<Viewport title={page_title} meta_description={t('freight.routes.meta_description')} components={{ alert_dialog: true, confirm_dialog: true, modal: true }}>
 <PageLanding wide={true} lang={lang}>
     <Flexblock gap="var(--space-xl)">
         <Flexblock gap="var(--space-m)">
             <PageBreadcrumbs is_landing_page={true} links_only={true} breadcrumbs={breadcrumbs} />
             <ManageHero title={page_title} role={t('manage.freight.role')} fact={t('manage.freight.fact')}>
                 <Fragment slot="actions">
+                    <Button color="transparent" href={translatePath('/market/freight/calculator/')}>{t('manage.freight.open_calculator')}</Button>
                     <Button color="transparent" href={translatePath('/market/freight/contracts/')}>{t('manage.freight.contract_stats')}</Button>
                 </Fragment>
             </ManageHero>
