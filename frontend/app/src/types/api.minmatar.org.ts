@@ -388,18 +388,9 @@ export interface TribeAvailableCharacter {
     missing_token: boolean;
 }
 
-export type TribeExternalGuildSeatStatus =
-    | 'pending_join'
-    | 'present'
-    | 'pending_remove'
-    | 'removed'
-    | 'cleanup_failed'
+export type TribeExternalGuildJoin = ApiResponse<'ExternalGuildJoinSchema'>
 
-export interface TribeExternalGuildJoin {
-    authorize_url: string;
-    group_id: number;
-    status: TribeExternalGuildSeatStatus;
-}
+export type TribeExternalGuildJoinError = ApiResponse<'ExternalGuildJoinErrorSchema'>
 
 export type CorporationType = 'alliance' | 'associate' | 'militia' | 'public'
 

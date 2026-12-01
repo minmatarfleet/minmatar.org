@@ -21136,6 +21136,27 @@ export interface components {
             /** Ok */
             ok: boolean;
         };
+        /**
+         * ExternalGuildJoinErrorSchema
+         * @description Why a join can't start. The website shows a message per `code`.
+         */
+        ExternalGuildJoinErrorSchema: {
+            /** Code */
+            code: string;
+            /** Detail */
+            detail: string;
+            /** Return Path */
+            return_path?: string | null;
+        };
+        /** ExternalGuildJoinSchema */
+        ExternalGuildJoinSchema: {
+            /** Authorize Url */
+            authorize_url: string;
+            /** Group Id */
+            group_id: number;
+            /** Status */
+            status: string;
+        };
         /** FacilityDetailSchema */
         FacilityDetailSchema: {
             cost_indices: components["schemas"]["CostIndicesSchema"];
@@ -65414,9 +65435,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["ExternalGuildJoinSchema"];
                 };
             };
             /** @description Bad Request */
@@ -65425,9 +65444,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["ExternalGuildJoinErrorSchema"];
                 };
             };
             /** @description Not Found */
@@ -65436,9 +65453,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["ExternalGuildJoinErrorSchema"];
                 };
             };
         };

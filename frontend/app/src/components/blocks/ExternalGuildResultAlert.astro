@@ -1,0 +1,30 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { Alert } from '@dtypes/layout_components'
+import { external_guild_result } from '@helpers/external_guild_join'
+
+import ShowAlert from '@components/blocks/ShowAlert.astro'
+
+// Needs `alert_dialog: true` on the page's Viewport.
+const result = external_guild_result(Astro.url.searchParams)
+const content = result ? t(result.content) : ''
+const alert:Alert | false = result ? {
+    title: t(result.title),
+    content: result.error_id ? `${content} ${t('external_guild.error_id')}: ${result.error_id}` : content,
+} : false
+---
+
+{alert && <ShowAlert alert={alert} />}
+{alert && (
+    <script is:inline>
+        // Shown once: a reload or a copied URL must not open it again.
+        (() => {
+            const url = new URL(window.location.href)
+            url.searchParams.delete('external_guild')
+            url.searchParams.delete('id')
+            history.replaceState(history.state, '', url)
+        })()
+    </script>
+)}

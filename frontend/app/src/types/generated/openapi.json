@@ -20554,6 +20554,59 @@
         "title": "ExitSurveySubmitResponse",
         "type": "object"
       },
+      "ExternalGuildJoinErrorSchema": {
+        "description": "Why a join can't start. The website shows a message per `code`.",
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "return_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Return Path"
+          }
+        },
+        "required": [
+          "detail",
+          "code"
+        ],
+        "title": "ExternalGuildJoinErrorSchema",
+        "type": "object"
+      },
+      "ExternalGuildJoinSchema": {
+        "properties": {
+          "authorize_url": {
+            "title": "Authorize Url",
+            "type": "string"
+          },
+          "group_id": {
+            "title": "Group Id",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "authorize_url",
+          "group_id",
+          "status"
+        ],
+        "title": "ExternalGuildJoinSchema",
+        "type": "object"
+      },
       "FacilityDetailSchema": {
         "properties": {
           "cost_indices": {
@@ -103497,9 +103550,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response",
-                  "type": "object"
+                  "$ref": "#/components/schemas/ExternalGuildJoinSchema"
                 }
               }
             },
@@ -103509,9 +103560,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response",
-                  "type": "object"
+                  "$ref": "#/components/schemas/ExternalGuildJoinErrorSchema"
                 }
               }
             },
@@ -103521,9 +103570,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response",
-                  "type": "object"
+                  "$ref": "#/components/schemas/ExternalGuildJoinErrorSchema"
                 }
               }
             },
