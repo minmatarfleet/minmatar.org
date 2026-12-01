@@ -88,12 +88,22 @@ def note_sightings(counts: Counter, *, now: datetime | None = None) -> int:
 def killmail_sightings(since: datetime, until: datetime) -> Counter:
     """Each group once per feed killmail it was on (either side)."""
     counts: Counter = Counter()
-    rows = FeedKillmail.objects.filter(
-        created_at__gte=since, created_at__lt=until
-    ).values_list("attacker_summary", "raw_killmail__victim")
-    for attackers, victim in rows:
+    rows = (
+        FeedKillmail.objects.filter(
+            created_at__gte=since, created_at__lt=until
+        )
+        .order_by()
+        .values_list(
+            "attacker_summary", "victim_alliance_id", "victim_corporation_id"
+        )
+    )
+    for attackers, alliance_id, corporation_id in rows:
         groups = {group_of(attacker) for attacker in attackers or []}
-        groups.add(group_of(victim or {}))
+        groups.add(
+            group_of(
+                {"alliance_id": alliance_id, "corporation_id": corporation_id}
+            )
+        )
         counts.update(groups - {None})
     return counts
 
