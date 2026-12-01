@@ -50,6 +50,7 @@ Other entry points: the [root README](../README.md) (local setup, quickstart), [
 | [exits/exit-flow-plan.md](exits/exit-flow-plan.md) | historical | Corporation exit flow (#3198): the build plan |
 | [tasks/README.md](tasks/README.md) | current | Tasks: what waits on each pilot, team work up for grabs, projects and templates, and the rules that keep it light |
 | [esi_health.md](esi_health.md) | current | ESI health: characters to re-add, director tokens, scope changes and the Discord message superusers send |
+| [corporation-member-activity.md](corporation-member-activity.md) | current | A corporation's Members tab measuring PvP, mining or both: the setting, mining ledger and buyback figures, API |
 | [timezones.md](timezones.md) | current | Pilot timezones (declared and inferred from activity) and the USTZ/EUTZ/AUTZ Discord roles |
 | [page-progress/architecture.md](page-progress/architecture.md) | current | Page progress tracking: data model and API |
 | [page-progress/frontend.md](page-progress/frontend.md) | current | Wiring page progress into a page |

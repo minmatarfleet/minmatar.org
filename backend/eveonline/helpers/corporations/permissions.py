@@ -100,6 +100,17 @@ def can_view_member_characters(
     )
 
 
+def can_view_member_economics(user: User, corporation: EveCorporation) -> bool:
+    """Per-pilot ISK and ore (mining and buyback, #3266): the CEO, directors
+    and superusers. Recruiters and the People and Tech teams see the Members
+    tab without them."""
+    if user is None or not getattr(user, "is_authenticated", False):
+        return False
+    if user.is_superuser or user_is_ceo(user, corporation):
+        return True
+    return user_is_director(user, corporation)
+
+
 def can_manage_corporation_projects(
     user: User, corporation: EveCorporation
 ) -> bool:

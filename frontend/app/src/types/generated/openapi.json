@@ -733,6 +733,16 @@
         "title": "ActiveSurveySchema",
         "type": "object"
       },
+      "ActivityFocus": {
+        "description": "What the Members tab measures (#3266): PvP fleets (the default),\nthe mining ledger and buyback contracts, or both. The API schemas\nuse this type too, so the choices are written once.",
+        "enum": [
+          "pvp",
+          "mining",
+          "both"
+        ],
+        "title": "ActivityFocus",
+        "type": "string"
+      },
       "ActivityRecordResponse": {
         "properties": {
           "ids": {
@@ -9049,6 +9059,30 @@
         "title": "CorporationAbout",
         "type": "object"
       },
+      "CorporationActivityFocus": {
+        "properties": {
+          "activity_focus": {
+            "$ref": "#/components/schemas/ActivityFocus"
+          }
+        },
+        "required": [
+          "activity_focus"
+        ],
+        "title": "CorporationActivityFocus",
+        "type": "object"
+      },
+      "CorporationActivityFocusUpdate": {
+        "properties": {
+          "activity_focus": {
+            "$ref": "#/components/schemas/ActivityFocus"
+          }
+        },
+        "required": [
+          "activity_focus"
+        ],
+        "title": "CorporationActivityFocusUpdate",
+        "type": "object"
+      },
       "CorporationAdminResponse": {
         "properties": {
           "active_90d": {
@@ -10758,6 +10792,14 @@
       },
       "CorporationMemberAccess": {
         "properties": {
+          "activity_focus": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ActivityFocus"
+              }
+            ],
+            "default": "pvp"
+          },
           "can_edit_settings": {
             "default": false,
             "title": "Can Edit Settings",
@@ -10775,6 +10817,11 @@
           "can_view_departures": {
             "default": false,
             "title": "Can View Departures",
+            "type": "boolean"
+          },
+          "can_view_economics": {
+            "default": false,
+            "title": "Can View Economics",
             "type": "boolean"
           },
           "can_view_graduation": {
@@ -10801,6 +10848,39 @@
       },
       "CorporationMemberDetails": {
         "properties": {
+          "buyback_contracts_90d": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buyback Contracts 90D"
+          },
+          "buyback_isk_90d": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buyback Isk 90D"
+          },
+          "buyback_m3_90d": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buyback M3 90D"
+          },
           "character_id": {
             "title": "Character Id",
             "type": "integer"
@@ -10866,6 +10946,28 @@
             "title": "Kills 90D",
             "type": "integer"
           },
+          "last_active_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Active At"
+          },
+          "last_buyback_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Buyback At"
+          },
           "last_fleet_at": {
             "anyOf": [
               {
@@ -10876,6 +10978,66 @@
               }
             ],
             "title": "Last Fleet At"
+          },
+          "last_mined_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Mined At"
+          },
+          "last_mining_fleet_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Mining Fleet At"
+          },
+          "mined_m3_90d": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mined M3 90D"
+          },
+          "mining_days_90d": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mining Days 90D"
+          },
+          "mining_fleets_90d": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mining Fleets 90D"
+          },
+          "mining_scope": {
+            "default": false,
+            "title": "Mining Scope",
+            "type": "boolean"
           },
           "needs_readd": {
             "default": false,
@@ -11006,6 +11168,20 @@
             "title": "Voice Hours 90D",
             "type": "number"
           },
+          "weekly_buyback_isk": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weekly Buyback Isk"
+          },
           "weekly_fleets": {
             "default": [],
             "items": {
@@ -11013,6 +11189,20 @@
             },
             "title": "Weekly Fleets",
             "type": "array"
+          },
+          "weekly_mined_m3": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weekly Mined M3"
           }
         },
         "required": [
@@ -70641,6 +70831,74 @@
           }
         ],
         "summary": "Get a corporation by ID",
+        "tags": [
+          "Corporations",
+          "Corporations"
+        ]
+      }
+    },
+    "/api/eveonline/corporations/corporations/{corporation_id}/activity_focus": {
+      "put": {
+        "operationId": "eveonline_endpoints_corporations_put_corporation_activity_focus_put_corporation_activity_focus",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "corporation_id",
+            "required": true,
+            "schema": {
+              "title": "Corporation Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorporationActivityFocusUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorporationActivityFocus"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorporationPageTextError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorporationPageTextError"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Choose what the Members tab measures: PvP, mining or both (CEO and directors)",
         "tags": [
           "Corporations",
           "Corporations"
