@@ -1196,6 +1196,12 @@ class CampaignWarOut(Schema):
     can_add_report: bool = False
 
 
+class CampaignBattleBrtoolsLinkOut(Schema):
+    solar_system_id: int
+    solar_system_name: str
+    url: str
+
+
 class CampaignBattleOut(Schema):
     id: int
     source: Literal["feed", "report"]
@@ -1213,8 +1219,12 @@ class CampaignBattleOut(Schema):
     isk_destroyed: int = 0
     # Friendly alliances on it: ours first, then most killmails.
     allies: list[CampaignSideAllianceOut] = []
-    # br.evetools related page: the busiest system, at the first kill's hour.
+    # br.evetools related page for the busiest system, at its busiest hour
+    # (the first of ``brtools_links``).
     brtools_url: str = ""
+    # One br.evetools related page per system, busiest system first, each
+    # at the hour with the most kills there.
+    brtools_links: list[CampaignBattleBrtoolsLinkOut] = []
     can_remove: bool = False
 
 

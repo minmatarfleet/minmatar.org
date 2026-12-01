@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { CampaignBattle } from '@dtypes/api.minmatar.org'
-import { battle_href, battle_report_status_text, more_systems_text, remove_report_dialog_call } from '@helpers/campaign_battles'
+import { battle_href, brtools_system_links, battle_report_status_text, more_systems_text, remove_report_dialog_call } from '@helpers/campaign_battles'
 import {
     add_campaign_battle_report,
     get_campaign_battles,
@@ -21,6 +21,23 @@ function battle(overrides: Partial<CampaignBattle> = {}): CampaignBattle {
         ...overrides,
     } as CampaignBattle
 }
+
+describe('brtools_system_links', () => {
+    const link = (id: number, name: string) => ({ solar_system_id: id, solar_system_name: name, url: `https://br.evetools.org/related/${id}/202611301800` })
+
+    it('lists every system when the battle spread over several', () => {
+        const links = [link(1, 'YWS0-Z'), link(2, '5ZXX-K')]
+        expect(brtools_system_links(battle({ brtools_links: links }))).toEqual(links)
+    })
+
+    it('leaves a one-system battle to the single br.evetools link', () => {
+        expect(brtools_system_links(battle({ brtools_links: [link(1, 'YWS0-Z')] }))).toEqual([])
+    })
+
+    it('treats a backend without the field as no system links', () => {
+        expect(brtools_system_links(battle())).toEqual([])
+    })
+})
 
 describe('battle_report_status_text', () => {
     it('says nothing for a detected battle', () => {
