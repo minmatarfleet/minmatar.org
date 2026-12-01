@@ -25,6 +25,11 @@ from learning.models import MentorClass, MentorRequest
 MENTEES_PATH = "/learning/mentors/mentees/"
 HOME_PATH = "/learning/mentors/"
 _SALT = "learning.mentors.calendar"
+_OFF_THE_CALENDAR = (
+    MentorRequest.STATUS_CANCELLED,
+    MentorRequest.STATUS_PASSED,
+    MentorRequest.STATUS_EXPIRED,
+)
 # Discord refuses a whole message when a link button's URL is longer.
 DISCORD_URL_LIMIT = 512
 _PRODID = "-//Minmatar Fleet//Mentor classes//EN"
@@ -164,7 +169,9 @@ def ics_text(
     """One VEVENT for the class. A cancelled class reads as cancelled, so
     importing the file again takes it off the calendar."""
     now = now or timezone.now()
-    cancelled = req.status != MentorRequest.STATUS_BOOKED
+    # A finished class stays on the calendar; only one that won't happen
+    # comes off.
+    cancelled = req.status in _OFF_THE_CALENDAR
     lines = [
         "BEGIN:VCALENDAR",
         "VERSION:2.0",

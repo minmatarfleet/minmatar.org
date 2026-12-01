@@ -253,22 +253,33 @@ class EveOnlineTaskTests(TestCase):
             )
         )
 
+        mock_esi_client.get_corporation_standings.return_value = EsiResponse(
+            response_code=0,
+            data=[
+                {"from_id": 500002, "from_type": "faction", "standing": 1.5}
+            ],
+        )
+
         with patch(
             "eveonline.models.corporations.EsiClient"
-        ) as esi_mock_model:
-            with patch(
-                "eveonline.helpers.corporations.update.EsiClient"
-            ) as esi_mock_helper:
-                esi_mock_model.return_value = mock_esi_client
-                esi_mock_helper.return_value = mock_esi_client
+        ) as esi_mock_model, patch(
+            "eveonline.helpers.corporations.update.EsiClient"
+        ) as esi_mock_helper, patch(
+            "eveonline.helpers.standings.EsiClient"
+        ) as esi_mock_standings:
+            esi_mock_model.return_value = mock_esi_client
+            esi_mock_helper.return_value = mock_esi_client
+            esi_mock_standings.return_value = mock_esi_client
 
-                update_corporation(corp.corporation_id)
+            update_corporation(corp.corporation_id)
 
-                updated_corp = EveCorporation.objects.filter(
-                    corporation_id=corp.corporation_id
-                ).first()
+            updated_corp = EveCorporation.objects.filter(
+                corporation_id=corp.corporation_id
+            ).first()
 
-                self.assertEqual("TICK", updated_corp.ticker)
+            self.assertEqual("TICK", updated_corp.ticker)
+            # The director token holds the standings scope (#3191).
+            self.assertEqual(1.5, updated_corp.minmatar_standing)
 
     @factory.django.mute_signals(signals.pre_save, signals.post_save)
     def test_setup_players(self):

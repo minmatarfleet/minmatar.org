@@ -89,6 +89,16 @@ class MentorCalendarTestCase(TestCase):
         self.assertIn("STATUS:CANCELLED", body)
         self.assertNotIn("BEGIN:VALARM", body)
 
+    def test_finished_class_stays_on_the_calendar(self, *_):
+        self.req.status = MentorRequest.STATUS_DONE
+        self.req.save()
+        self.assertIn("STATUS:CONFIRMED", self._ics().content.decode())
+
+    def test_class_without_a_time_is_404(self, *_):
+        self.req.starts_at = None
+        self.req.save()
+        self.assertEqual(404, self._ics().status_code)
+
     def test_links_only_for_the_two_pilots_and_only_when_booked(self, *_):
         links = calendar.calendar_links(self.req, "Orion", "Talisker")
         google = parse_qs(urlparse(links["google"]).query)
