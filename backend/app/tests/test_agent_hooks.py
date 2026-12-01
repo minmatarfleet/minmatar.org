@@ -89,8 +89,12 @@ class GateTest(unittest.TestCase):
         self.body = mock.patch.object(
             self.hooks, "_check_body", return_value=(True, "")
         )
+        self.plan = mock.patch.object(
+            self.hooks, "_verify_plan", return_value=(True, "")
+        )
         self.ci_mock = self.ci.start()
         self.body_mock = self.body.start()
+        self.plan_mock = self.plan.start()
         self.addCleanup(mock.patch.stopall)
 
     def gate(self, command):
@@ -150,6 +154,18 @@ class GateTest(unittest.TestCase):
         self.assertIsNone(self.gate(HEREDOC_CREATE))
         self.ci_mock.assert_not_called()
         self.body_mock.assert_called_once()
+
+    def test_create_runs_the_test_plan_after_the_checklist_passes(self):
+        self.plan_mock.return_value = (False, "`x.tests.T.test_a` fails")
+        reason = self.gate(HEREDOC_CREATE)
+        self.assertIn("The test plan doesn't hold", reason)
+        self.assertIn("fails", reason)
+        self.plan_mock.assert_called_once()
+
+    def test_a_failing_checklist_skips_the_test_plan_run(self):
+        self.body_mock.return_value = (False, "- Frontend review missing")
+        self.gate(HEREDOC_CREATE)
+        self.plan_mock.assert_not_called()
 
     def test_create_without_a_readable_body_is_blocked(self):
         self.ci_mock.return_value = (True, "")
