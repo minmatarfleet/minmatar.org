@@ -22,10 +22,11 @@ const slug = Astro.url.searchParams.get('slug') ?? ''
 if (!/^[a-z0-9-]+$/.test(slug)) return HTTP_403_Forbidden()
 
 // Reading is the API's call: anyone, signed out included, reads a disclosed
-// campaign's war and battles. Adding or removing a report needs the campaign.
+// campaign's war and battles. Reports are added and removed from inside the
+// campaign, so the public doesn't see Add battle report at all.
+const is_insider = Boolean(user) && await can_view_campaign(await get_gates(Astro), slug, auth_token as string)
 const is_post = Astro.request.method === 'POST'
-if (is_post && (!user || !await can_view_campaign(await get_gates(Astro), slug, auth_token as string)))
-    return HTTP_403_Forbidden()
+if (is_post && !is_insider) return HTTP_403_Forbidden()
 
 const delay = parseInt(Astro.url.searchParams.get('delay') ?? '0')
 const PARTIAL_URL = translatePath(`/partials/campaign_battles_component?slug=${encodeURIComponent(slug)}`)
@@ -82,13 +83,13 @@ import CampaignAddBattleReport from '@components/blocks/CampaignAddBattleReport.
         <Flexblock gap="var(--space-s)">
             <h3>{t('campaigns.battles.title')}</h3>
             <CampaignBattlesTable battles={battles} partial_url={PARTIAL_URL} target="#campaign-battles" />
-            <CampaignAddBattleReport
+            {is_insider && <CampaignAddBattleReport
                 can_add={war.can_add_report}
                 partial_url={PARTIAL_URL}
                 target="#campaign-battles"
                 message={message}
                 is_error={is_error}
-            />
+            />}
         </Flexblock>
     }
 </div>

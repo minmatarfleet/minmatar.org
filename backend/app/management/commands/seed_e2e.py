@@ -3,8 +3,9 @@
     python manage.py seed_e2e --settings=app.settings_e2e
 
 Builds on tech/testdata.py (the alliance, a member corporation, a doctrine
-fitting, a live and a finished fleet) and adds the personas the e2e
-harness (frontend/app/testing/e2e/) signs in as:
+fitting, a live and a finished fleet), adds a live disclosed campaign
+(``e2e-push``) and the personas the e2e harness (frontend/app/testing/e2e/)
+signs in as:
 
 - admin: superuser, CEO of the member corporation, FC of the fleets.
 - member: an alliance pilot with a main character and no extra rights.
@@ -17,10 +18,14 @@ Run it on an empty, migrated database; it refuses one that has users.
 import json
 import sys
 from contextlib import contextmanager, redirect_stdout
+from datetime import timedelta
 
 from django.contrib.auth.models import Group, User
 from django.db.models import signals
 from django.core.management.base import BaseCommand, CommandError
+from django.utils import timezone
+
+from campaigns.models import Campaign, CampaignParty, CampaignStatus, PartySide
 
 from discord.models import DiscordRole, DiscordUser
 from eveonline.helpers.characters import set_primary_character
@@ -102,6 +107,31 @@ def seed_affiliations(alliance: EveAlliance):
     return guest, member
 
 
+def seed_campaign() -> Campaign:
+    """A live, disclosed strategic campaign with an enemy and Battles on."""
+    now = timezone.now()
+    campaign = Campaign.objects.create(
+        slug="e2e-push",
+        short_code="E2E",
+        name="E2E Push",
+        tagline="Hold the line",
+        description_md="Take the fight to them.",
+        kind="strategic",
+        status=CampaignStatus.ACTIVE,
+        start_at=now - timedelta(days=7),
+        end_at=now + timedelta(days=21),
+        destruction_enabled=True,
+    )
+    CampaignParty.objects.create(
+        campaign=campaign,
+        side=PartySide.ENEMY,
+        alliance_id=1988009451,
+        name="Curatores Veritatis Alliance",
+        ticker="CVA",
+    )
+    return campaign
+
+
 def _token(user: User) -> str:
     """The claims a Discord login signs (users.jwt_auth)."""
     return encode_jwt(
@@ -135,6 +165,7 @@ class Command(BaseCommand):
         main = testdata.setup_orgs(admin)
         testdata.setup_fittings()
         testdata.setup_fleets(main)
+        seed_campaign()
 
         member = User.objects.get(id=MEMBER_ID)
         member.username = "MemberPilot"
