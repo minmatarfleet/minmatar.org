@@ -54,12 +54,11 @@ TEST_SUPPORT = re.compile(
     r"|\.e2e\.mjs$"
 )
 # `test_x (fleets.tests.test_x.Class.test_x) ... ok` (3.11+) or
-# `test_x (fleets.tests.test_x.Class) ... ok` (3.10), maybe with the
-# docstring's first line in between.
-UNITTEST_LINE = re.compile(
-    r"^(\w+) \(([\w.]+)\)(?:\n(?!\w+ \()[^\n]*?)?? \.\.\. "
-    r"(ok|FAIL|ERROR|skipped|expected failure|unexpected success)",
-    re.M,
+# `test_x (fleets.tests.test_x.Class) ... ok` (3.10). Output the test prints
+# (or its docstring) can come between the name and the status.
+UNITTEST_HEAD = re.compile(r"^(\w+) \(([\w.]+)\)")
+UNITTEST_STATUS = re.compile(
+    r"(?:^|\.\.\. )(ok|FAIL|ERROR|skipped\b.*|expected failure|unexpected success)$"
 )
 TAP_LINE = re.compile(r"^(\s*)(ok|not ok) \d+ - (.*?)(?: # .*)?$")
 TAP_SUBTEST = re.compile(r"^(\s*)# Subtest: (.*)$")
@@ -106,11 +105,22 @@ def _run(cmd, cwd, env=None, timeout=3600) -> subprocess.CompletedProcess:
 
 
 def unittest_results(output: str) -> dict[str, str]:
-    """{dotted label: passed/failed} from verbose unittest output."""
-    found = {}
-    for name, where, status in UNITTEST_LINE.findall(output):
-        label = where if where.endswith("." + name) else f"{where}.{name}"
-        found[label] = {"ok": PASSED, "skipped": SKIPPED}.get(status, FAILED)
+    """{dotted label: passed/failed/skipped} from verbose unittest output."""
+    found, pending = {}, None
+    for line in output.splitlines():
+        head = UNITTEST_HEAD.match(line)
+        if head:
+            name, where = head.groups()
+            pending = where if where.endswith("." + name) else f"{where}.{name}"
+        if pending is None:
+            continue
+        status = UNITTEST_STATUS.search(line.rstrip())
+        if status:
+            word = status.group(1)
+            found[pending] = (
+                PASSED if word == "ok" else SKIPPED if word.startswith("skipped") else FAILED
+            )
+            pending = None
     return found
 
 

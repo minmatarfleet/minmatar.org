@@ -270,6 +270,9 @@ class VerifyTestPlanTest(unittest.TestCase):
             "test_b (fleets.tests.test_x.XTests.test_b) ... FAIL\n"
             "test_c (fleets.tests.test_x.XTests)\nDocstring line ... ERROR\n"
             "test_d (fleets.tests.test_x.XTests) ... skipped 'slow'\n"
+            "test_e (fleets.tests.test_x.XTests) ... Disabling signals\n"
+            "User 'AdminDude' (ID 1) created\n"
+            "ok\n"
         )
         self.assertEqual(
             self.verify.unittest_results(output),
@@ -278,6 +281,7 @@ class VerifyTestPlanTest(unittest.TestCase):
                 "fleets.tests.test_x.XTests.test_b": "failed",
                 "fleets.tests.test_x.XTests.test_c": "failed",
                 "fleets.tests.test_x.XTests.test_d": "skipped",
+                "fleets.tests.test_x.XTests.test_e": "passed",
             },
         )
 

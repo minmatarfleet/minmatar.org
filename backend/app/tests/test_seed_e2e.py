@@ -64,8 +64,9 @@ class SeedE2eTest(TestCase):
 
     def test_refuses_a_database_with_users(self):
         User.objects.create(username="someone")
-        with self.assertRaises(CommandError):
+        with self.assertRaisesRegex(CommandError, "needs an empty database"):
             _seed()
+        self.assertEqual(User.objects.count(), 1)
 
     def test_puts_back_the_signal_receivers_it_disconnects(self):
         before = {
