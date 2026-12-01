@@ -42,6 +42,9 @@ from users.jwt_auth import encode_jwt
 
 MEMBER_ID = 2
 OUTSIDER_ID = 3
+# A tribe group with one skill requirement, for the Chiefs tab specs.
+TRIBE_ID = 901
+TRIBE_GROUP_ID = 902
 MEMBER_CHARACTER_ID = 123458
 
 
@@ -187,6 +190,8 @@ class Command(BaseCommand):
                 discord_tag=f"{user.username}#0",
             )
 
+        seed_tribe_group()
+
         seed_affiliations(EveAlliance.objects.get(alliance_id=ALLIANCE_ID))
         for user in (admin, member, outsider):
             update_affiliation(user.id)
@@ -203,3 +208,44 @@ class Command(BaseCommand):
                 ("outsider", outsider),
             )
         }
+
+
+def seed_tribe_group():
+    """Capitals / Dreadnoughts with one requirement (Capital Ships IV)."""
+    # pylint: disable=import-outside-toplevel
+    from eveuniverse.models import EveCategory, EveGroup, EveType
+
+    from tribes.models import (
+        Tribe,
+        TribeGroup,
+        TribeGroupRequirement,
+        TribeGroupRequirementSkill,
+    )
+
+    category, _ = EveCategory.objects.get_or_create(
+        id=16, defaults={"name": "Skill", "published": True}
+    )
+    group, _ = EveGroup.objects.get_or_create(
+        id=257,
+        defaults={
+            "name": "Spaceship Command",
+            "published": True,
+            "eve_category": category,
+        },
+    )
+    skill, _ = EveType.objects.get_or_create(
+        id=20533,
+        defaults={
+            "name": "Capital Ships",
+            "eve_group": group,
+            "published": True,
+        },
+    )
+    tribe = Tribe.objects.create(id=TRIBE_ID, name="Capitals", slug="capitals")
+    tribe_group = TribeGroup.objects.create(
+        id=TRIBE_GROUP_ID, tribe=tribe, name="Dreadnoughts"
+    )
+    requirement = TribeGroupRequirement.objects.create(tribe_group=tribe_group)
+    TribeGroupRequirementSkill.objects.create(
+        requirement=requirement, eve_type=skill, minimum_level=4
+    )
