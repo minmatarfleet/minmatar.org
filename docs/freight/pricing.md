@@ -8,24 +8,60 @@ Code: `backend/freight/helpers/freeform.py` (quotes, paths, PushX),
 `backend/freight/helpers/pricing.py` (core route price),
 `backend/freight/helpers/system_bank.py` (banks and ESI sync).
 
+## Services
+
+| Service | Who | Price |
+|---|---|---|
+| **Standard** | Everyone: outsiders and alliance members' personal hauls | The cheaper of the lane's core route (per m³, any amount) and the freeform price (a full load: fuel, cynos, gates **plus hauler pay**) |
+| **Corporation** | Corporation contracts from a corporation on the service list (Manage › Corporation service, `FreightServiceCorporation`) | **At cost**: a full load of fuel, cynos and gates, no hauler pay |
+
+Core routes are the busy lanes: a hauler can stack contracts, so they charge
+per m³ with a minimum fee and should be the cheaper option. Freeform lanes see
+little traffic, so a freeform contract pays for the whole trip whatever its
+volume.
+
+Seeded with Rattini Tribe and Minmatar Fleet Holdings (when the database knows
+them). A pilot can pick corporation service only for a listed corporation they
+have a character in.
+
+**Express** (anyone): adds `express_fee_millions` (150M) to the reward and
+sets the contract windows to `express_expiration_days` /
+`express_days_to_complete` (1 / 1), so a late contract expires instead of
+paying the bonus. PushX's rush, for comparison, is a flat +200M with no time
+guarantee.
+
+**Urgent** (freight managers and Fleet Commanders, corporation hauls only):
+no extra cost. The Discord post pings the Freighters role.
+
+### Contract tags
+
+"Copy contract details" puts `EXPRESS` and/or `URGENT` in the contract's
+description. The contract sync reads them back
+(`freight/helpers/contract_kind.py`): the contract list colours each contract
+by kind (standard, corporation, express, urgent), and a new Urgent contract
+from a freight manager or Fleet Commander pings the Freighters role.
+
 ## Quote
 
-`GET /api/freight/quote?origin_location_id=&destination_location_id=&m3=&collateral=`
+`GET /api/freight/quote?origin_location_id=&destination_location_id=&m3=&collateral=&corporation_id=&express=&urgent=`
+
+`GET /api/freight/quote-options` tells the calculator which service
+corporations the pilot can pick, whether they may mark a haul Urgent, and the
+Express fee and windows.
 
 1. Both ends resolve to an `EveLocation` (structures and stations we know)
    or an NPC `eveuniverse.EveStation`.
 2. Freeform needs both systems in the delivery bank, and neither end may
    be an NPC station of a blocked model (`kind: freeform`).
-3. When an active, visible **core** route (`is_core`) joins those exact
-   locations, it is priced too (`kind: core`), and the quote is whichever
-   reward is lower. If only one of them can quote, that one is used.
+3. Standard service only: when an active, visible **core** route
+   (`is_core`) joins those exact locations, it is priced too
+   (`kind: core`), and the quote is whichever reward is lower. If only one
+   of them can quote, that one is used.
 
 Failures return 400 with a `code`: `unknown_location`, `same_system`,
 `system_not_served`, `station_blocked`, `too_large`, `collateral_over_cap`,
-`no_path`.
-
-Alliance customers are users whose main is in `FL33T_MEMBER_ALLIANCE_IDS`
-(Minmatar Fleet Alliance and Associates). Everyone else pays the public rate.
+`no_path`, `not_service_corporation`, `urgent_needs_corporation`,
+`urgent_not_allowed`.
 
 ## Freeform formula
 
@@ -41,9 +77,11 @@ trip_cost      = fuel(path out)
                + fuel(path back)            if charge_return_leg
                + cynos × cyno_fee           # one per jump
                + highsec_gates × highsec_gate_fee
-               + hauler_pay
-isk_per_m3     = ceil(trip_cost / capacity_m3)
-reward         = max(min_fee, isk_per_m3 × m3) + collateral_fee
+               + hauler_pay                 # standard service only
+isk_per_m3     = ceil(trip_cost / capacity_m3)   # shown for comparison
+reward         = trip_cost                  # a full load, whatever the m³
+               + collateral_fee
+               + express_fee                # Express only
 ```
 
 - The isotope price comes from the stored Jita book
@@ -62,27 +100,23 @@ and taking `gate_jumps` highsec gates, each charged `highsec_gate_fee`.
 
 ### Collateral
 
-| Customer | Core route | Freeform | Max collateral |
-|---|---|---|---|
-| Alliance | free up to `alliance_core_free_collateral` (5B), then `alliance_core_collateral_modifier` (0.5%) on the part above | `alliance_freeform_collateral_modifier` (0.5%) | `alliance_max_collateral` (none) |
-| Public | the route's `collateral_modifier` | `public_collateral_modifier` (1%) | `public_max_collateral` (10B) |
-
-A route can override the alliance free amount and modifier
-(`alliance_free_collateral`, `alliance_collateral_modifier`). On a freeform
-path through highsec gates, the rate is at least
-`highsec_collateral_modifier`.
+| Service | Rate | Limit |
+|---|---|---|
+| Standard | `standard_collateral_modifier` (1%) on all of it; on a freeform path through highsec gates at least `highsec_collateral_modifier` | `standard_max_collateral` (10B) |
+| Corporation | free up to `corporation_free_collateral` (5B), then `corporation_collateral_modifier` (0.5%) on the part above | none |
 
 ## Core routes
 
-Rate routes charge `max(min_fee_millions, ISK/m³ × m3) + collateral fee`,
-with `alliance_isk_per_m3` (empty = `isk_per_m3`) for alliance customers.
-Fixed-fee routes price as before. `GET /api/freight/routes` and
-`/routes/{id}/cost` are unchanged and always public-priced.
+Standard service only. Rate routes charge
+`max(min_fee_millions, isk_per_m3 × m3) + collateral_modifier × collateral`;
+fixed-fee routes price as before. `GET /api/freight/routes` and
+`/routes/{id}/cost` are unchanged.
 
-Migration `0021_seed_core_routes` seeds Fritz's list in both directions
-(Jita ↔ Amamake, Auner, Resbroko, Basgerin, Huola; Amamake ↔ Auner, Amo,
-Resbroko, Huola, Basgerin; Huola ↔ Assah as an alliance-only shadow route),
-skipping any lane whose locations don't exist.
+Core route prices are set by freight managers in Freight settings; the v2
+migrations don't change any existing route's price. Keep a core lane's rate
+below its freeform full-load rate (the quote shows both) so core stays the
+cheaper, any-amount option; a haul is never charged more than a full load,
+since standard service takes the cheaper of the two.
 
 ## Delivery system bank
 
@@ -104,8 +138,8 @@ quotes. Structures are never blocked. Seeded with the seven kickout models.
 `pushx_estimate`: 200M + 100M per lowsec/nullsec system on the path
 (start and destination included), plus collateral: free to 5B, +50M to 10B,
 +150M to 15B, +100M per further 5B, at most +850M. Quotes show the saving.
-`freight.tests_freeform.PushxGuardTests` fails if a seeded core route or a
-hub lane is less than `pushx_target_discount` (30%) under it.
+`freight.tests_freeform.PushxGuardTests` fails if a freeform hub lane is less
+than `pushx_target_discount` (30%) under it.
 
 ## Sync
 
@@ -121,5 +155,5 @@ loads NPC stations for bank systems, and resolves blocked models'
 ## Industry planner
 
 `industry.helpers.freight_costs.estimate_freight_cost` uses the core route
-from the price-baseline hub into the facility, else the alliance freeform
+from the price-baseline hub into the facility, else the standard freeform
 price from the hub's system (`route_label` "Freeform").

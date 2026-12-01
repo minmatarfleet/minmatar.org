@@ -21,9 +21,6 @@ NULLABLE_FIELDS = frozenset(
     {
         "max_m3",
         "max_collateral",
-        "alliance_isk_per_m3",
-        "alliance_collateral_modifier",
-        "alliance_free_collateral",
     }
 )
 
@@ -40,9 +37,6 @@ FIELDS = (
     "active",
     "shadow_contracts",
     "is_core",
-    "alliance_isk_per_m3",
-    "alliance_collateral_modifier",
-    "alliance_free_collateral",
     "min_fee_millions",
 )
 
@@ -86,9 +80,6 @@ class ManageRoute(BaseModel):
     active: bool
     shadow_contracts: bool
     is_core: bool = True
-    alliance_isk_per_m3: Optional[int] = None
-    alliance_collateral_modifier: Optional[float] = None
-    alliance_free_collateral: Optional[int] = None
     min_fee_millions: float = 0
     # Fixed route with an XL fee that its max volume never reaches.
     fee_never_applies: bool = False
@@ -115,9 +106,6 @@ class RouteCreateRequest(BaseModel):
     active: bool = True
     shadow_contracts: bool = False
     is_core: bool = True
-    alliance_isk_per_m3: Optional[int] = Field(default=None, ge=0)
-    alliance_collateral_modifier: Optional[float] = Field(default=None, ge=0)
-    alliance_free_collateral: Optional[int] = Field(default=None, ge=0)
     min_fee_millions: float = Field(default=0, ge=0)
 
 
@@ -147,9 +135,6 @@ class RoutePatchRequest(BaseModel):
     active: Optional[bool] = None
     shadow_contracts: Optional[bool] = None
     is_core: Optional[bool] = None
-    alliance_isk_per_m3: Optional[int] = Field(default=None, ge=0)
-    alliance_collateral_modifier: Optional[float] = Field(default=None, ge=0)
-    alliance_free_collateral: Optional[int] = Field(default=None, ge=0)
     min_fee_millions: Optional[float] = Field(default=None, ge=0)
 
 
@@ -190,9 +175,6 @@ def route_schema(route: EveFreightRoute) -> ManageRoute:
         active=route.active,
         shadow_contracts=route.shadow_contracts,
         is_core=route.is_core,
-        alliance_isk_per_m3=route.alliance_isk_per_m3,
-        alliance_collateral_modifier=route.alliance_collateral_modifier,
-        alliance_free_collateral=route.alliance_free_collateral,
         min_fee_millions=route.min_fee_millions,
         fee_never_applies=xl_fee_never_applies(route),
         quote=quote_schema(route),

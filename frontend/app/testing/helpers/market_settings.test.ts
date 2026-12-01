@@ -104,8 +104,7 @@ describe('read_freight_pricing', () => {
             pricing: {
                 route_type: 'fixed', isk_per_m3: 0, collateral_modifier: 0.012,
                 fixed_fee_millions: 95, xl_fee_millions: 40, max_m3: 350_000, max_collateral: 5_000_000_000,
-                min_fee_millions: 0, alliance_isk_per_m3: null, alliance_free_collateral: null,
-                alliance_collateral_modifier: null,
+                min_fee_millions: 0,
             },
         })
     })
@@ -115,21 +114,11 @@ describe('read_freight_pricing', () => {
         expect('pricing' in read && read.pricing.max_m3).toBeNull()
         expect(read_freight_pricing(form({ fixed_fee: 'lots' }))).toEqual({ invalid: 'fixed_fee' })
         expect(read_freight_pricing(form({ collateral_percent: 'x' }))).toEqual({ invalid: 'collateral_percent' })
-        expect(read_freight_pricing(form({ alliance_collateral_percent: 'x' }))).toEqual({ invalid: 'alliance_collateral_percent' })
     })
 
-    it('reads the alliance terms and the minimum fee', () => {
-        const read = read_freight_pricing(form({
-            route_type: 'rate', isk_per_m3: '400', alliance_isk_per_m3: '250', min_fee: '25M',
-            alliance_free_collateral: '5b', alliance_collateral_percent: '0.5',
-        }))
-        expect('pricing' in read && read.pricing).toMatchObject({
-            isk_per_m3: 400,
-            alliance_isk_per_m3: 250,
-            min_fee_millions: 25,
-            alliance_free_collateral: 5_000_000_000,
-            alliance_collateral_modifier: 0.005,
-        })
+    it('reads the minimum fee', () => {
+        const read = read_freight_pricing(form({ route_type: 'rate', isk_per_m3: '400', min_fee: '25M' }))
+        expect('pricing' in read && read.pricing).toMatchObject({ isk_per_m3: 400, min_fee_millions: 25 })
     })
 })
 
@@ -141,11 +130,12 @@ describe('read_freight_pricing_settings', () => {
     }
     const valid = {
         jfc_level: '4', jf_level: '4', jdc_level: '5',
-        cyno_fee_millions: '7.5', highsec_gate_fee_millions: '10', hauler_pay_millions: '25', min_fee_millions: '15',
-        alliance_core_collateral_modifier: '0.5', alliance_freeform_collateral_modifier: '0.5',
-        public_collateral_modifier: '1', highsec_collateral_modifier: '1', pushx_target_discount: '30',
-        base_fuel_per_ly: '10,000', capacity_m3: '350k', alliance_core_free_collateral: '5b',
-        public_max_collateral: '10B', alliance_max_collateral: '',
+        cyno_fee_millions: '7.5', highsec_gate_fee_millions: '10', hauler_pay_millions: '25',
+        express_fee_millions: '150', express_expiration_days: '1', express_days_to_complete: '1',
+        corporation_collateral_modifier: '0.5', standard_collateral_modifier: '1',
+        highsec_collateral_modifier: '1', pushx_target_discount: '30',
+        base_fuel_per_ly: '10,000', capacity_m3: '350k', corporation_free_collateral: '5b',
+        standard_max_collateral: '',
         charge_return_leg: 'on',
     }
 
@@ -153,11 +143,12 @@ describe('read_freight_pricing_settings', () => {
         expect(read_freight_pricing_settings(form(valid))).toEqual({
             patch: {
                 jfc_level: 4, jf_level: 4, jdc_level: 5,
-                cyno_fee_millions: 7.5, highsec_gate_fee_millions: 10, hauler_pay_millions: 25, min_fee_millions: 15,
-                alliance_core_collateral_modifier: 0.005, alliance_freeform_collateral_modifier: 0.005,
-                public_collateral_modifier: 0.01, highsec_collateral_modifier: 0.01, pushx_target_discount: 0.3,
-                base_fuel_per_ly: 10_000, capacity_m3: 350_000, alliance_core_free_collateral: 5_000_000_000,
-                public_max_collateral: 10_000_000_000, alliance_max_collateral: null,
+                cyno_fee_millions: 7.5, highsec_gate_fee_millions: 10, hauler_pay_millions: 25,
+                express_fee_millions: 150, express_expiration_days: 1, express_days_to_complete: 1,
+                corporation_collateral_modifier: 0.005, standard_collateral_modifier: 0.01,
+                highsec_collateral_modifier: 0.01, pushx_target_discount: 0.3,
+                base_fuel_per_ly: 10_000, capacity_m3: 350_000, corporation_free_collateral: 5_000_000_000,
+                standard_max_collateral: null,
                 charge_return_leg: true,
             },
         })
@@ -166,7 +157,8 @@ describe('read_freight_pricing_settings', () => {
     it('names the first bad box', () => {
         expect(read_freight_pricing_settings(form({ ...valid, jdc_level: '6' }))).toEqual({ invalid: 'jdc_level' })
         expect(read_freight_pricing_settings(form({ ...valid, cyno_fee_millions: 'lots' }))).toEqual({ invalid: 'cyno_fee_millions' })
-        expect(read_freight_pricing_settings(form({ ...valid, public_max_collateral: 'many' }))).toEqual({ invalid: 'public_max_collateral' })
+        expect(read_freight_pricing_settings(form({ ...valid, standard_max_collateral: 'many' }))).toEqual({ invalid: 'standard_max_collateral' })
+        expect(read_freight_pricing_settings(form({ ...valid, express_expiration_days: '0' }))).toEqual({ invalid: 'express_expiration_days' })
     })
 })
 

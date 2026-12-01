@@ -23,15 +23,19 @@ from app.test import TestCase
 from app.testing import auth_headers
 from eveonline.constants import (
     MINMATAR_FLEET_ALLIANCE_ID,
-    MINMATAR_FLEET_ASSOCIATES_ALLIANCE_ID,
 )
-from eveonline.models import EveCharacter, EveLocation, EvePlayer
+from eveonline.models import (
+    EveCharacter,
+    EveCorporation,
+    EveLocation,
+    EvePlayer,
+)
 from freight.helpers.freeform import (
     FALLBACK_ISOTOPE_PRICE,
     FreightQuoteError,
     bank_systems,
     fuel_per_ly,
-    is_alliance_customer,
+    resolve_options,
     jump_path,
     jump_range_ly,
     pushx_collateral_fee,
@@ -39,13 +43,17 @@ from freight.helpers.freeform import (
     quote,
 )
 from freight.helpers.pricing import route_cost_isk
+from freight.helpers.contract_kind import contract_kind
 from freight.models import (
     EveFreightRoute,
+    FreightContract,
+    FreightServiceCorporation,
     FreightBlockedStationType,
     FreightPricingSettings,
     FreightSystem,
 )
 from industry.helpers.freight_costs import estimate_freight_cost
+from tribes.models import Tribe, TribeGroup, TribeGroupMembership
 
 JITA, AMAMAKE, HUOLA, ASSAH = 30000142, 30002537, 30003067, 30000075
 OLETTIERS, BASGERIN, RESBROKO = 30002686, 30002666, 30002056
@@ -98,9 +106,6 @@ class FreeformBase(TestCase):
         FreightSystem.objects.exclude(solar_system_id__in=system_ids).update(
             active=False
         )
-
-    def public_user(self):
-        return _alliance_user("outsider", 99000001)
 
 
 class FormulaTests(FreeformBase):
@@ -175,11 +180,19 @@ class FormulaTests(FreeformBase):
             quote(JITA_44, self.huola.location_id, 1_000, 0, None)
         self.assertEqual(raised.exception.code, "no_path")
 
-    def test_min_fee_floor(self):
-        result = quote(
+    def test_freeform_prices_a_full_load_whatever_the_volume(self):
+        small = quote(
             self.amamake.location_id, self.huola.location_id, 10, 0, None
         )
-        self.assertEqual(result.reward, 15 * M)
+        full = quote(
+            self.amamake.location_id, self.huola.location_id, FULL, 0, None
+        )
+        self.assertEqual(small.reward, full.reward)
+        b = full.breakdown
+        self.assertEqual(
+            full.reward,
+            b["fuel_out"] + b["fuel_back"] + b["cynos"] + b["hauler_pay"],
+        )
 
     def test_return_leg_switch(self):
         self.settings.charge_return_leg = False
@@ -192,18 +205,15 @@ class FormulaTests(FreeformBase):
     def test_highsec_destination_pays_gates_and_highsec_collateral(self):
         self.settings.highsec_collateral_modifier = 0.02
         self.settings.save()
-        alliance = _alliance_user("ally", MINMATAR_FLEET_ALLIANCE_ID)
-        result = quote(
-            self.amamake.location_id, JITA_44, 1_000, 1 * B, alliance
-        )
+        result = quote(self.amamake.location_id, JITA_44, 1_000, 1 * B, None)
         self.assertEqual(result.path.highsec_gates, 3)
         self.assertEqual(result.path.legs[-1].destination.name, "Ignoitton")
         self.assertEqual(result.breakdown["highsec"], 30 * M)
         self.assertEqual(result.breakdown["collateral"], 20 * M)
         # A highsec start is free of the gate fee and highsec collateral.
-        out = quote(JITA_44, self.amamake.location_id, 1_000, 1 * B, alliance)
+        out = quote(JITA_44, self.amamake.location_id, 1_000, 1 * B, None)
         self.assertEqual(out.breakdown["highsec"], 0)
-        self.assertEqual(out.breakdown["collateral"], 5 * M)
+        self.assertEqual(out.breakdown["collateral"], 10 * M)
 
     def test_same_system_and_unknown_location(self):
         other = _location(1022167642189, AMAMAKE, "Amamake Fortizar")
@@ -227,35 +237,20 @@ class FormulaTests(FreeformBase):
         self.assertEqual(raised.exception.message, "We don't deliver there.")
 
 
-class CollateralTests(FreeformBase):
+class StandardServiceTests(FreeformBase):
     def setUp(self):
         super().setUp()
         self.route = EveFreightRoute.objects.create(
             origin_location=self.jita,
             destination_location=self.amamake,
-            isk_per_m3=400,
-            alliance_isk_per_m3=250,
+            isk_per_m3=150,
             collateral_modifier=0.01,
             min_fee_millions=25,
         )
-        self.ally = _alliance_user("ally", MINMATAR_FLEET_ALLIANCE_ID)
 
-    def test_alliance_core_collateral_tiers(self):
-        at_3b = route_cost_isk(self.route, 100_000, 3 * B, alliance=True)
-        self.assertEqual(at_3b, 250 * 100_000)
-        at_8b = route_cost_isk(self.route, 100_000, 8 * B, alliance=True)
-        self.assertEqual(at_8b, 250 * 100_000 + math.ceil(0.005 * 3 * B))
-
-    def test_route_overrides_beat_settings(self):
-        self.route.alliance_free_collateral = 1 * B
-        self.route.alliance_collateral_modifier = 0.002
-        self.route.save()
-        cost = route_cost_isk(self.route, 100_000, 3 * B, alliance=True)
-        self.assertEqual(cost, 25 * M + 4 * M)
-
-    def test_public_core_rate_and_minimum_fee(self):
+    def test_core_rate_and_minimum_fee(self):
         self.assertEqual(
-            route_cost_isk(self.route, 100_000, 3 * B), 40 * M + 30 * M
+            route_cost_isk(self.route, 300_000, 3 * B), 45 * M + 30 * M
         )
         self.assertEqual(route_cost_isk(self.route, 10, 0), 25 * M)
 
@@ -263,52 +258,46 @@ class CollateralTests(FreeformBase):
         legacy = EveFreightRoute(isk_per_m3=600, collateral_modifier=0.015)
         self.assertEqual(route_cost_isk(legacy, 10, 100_000), 7_500)
 
-    def test_freeform_alliance_and_public_rates(self):
+    def test_members_and_outsiders_pay_the_same(self):
         self.route.delete()
-        ally = quote(JITA_44, self.amamake.location_id, 1, 2 * B, self.ally)
-        self.assertEqual(ally.rate, "alliance")
-        self.assertEqual(ally.breakdown["collateral"], 10 * M)
-        public = quote(
-            JITA_44, self.amamake.location_id, 1, 2 * B, self.public_user()
-        )
-        self.assertEqual(public.rate, "public")
-        self.assertEqual(public.breakdown["collateral"], 20 * M)
+        member = _alliance_user("ally", MINMATAR_FLEET_ALLIANCE_ID)
+        a = quote(JITA_44, self.amamake.location_id, 1, 2 * B, member)
+        b = quote(JITA_44, self.amamake.location_id, 1, 2 * B, None)
+        self.assertEqual((a.service, a.reward), ("standard", b.reward))
+        self.assertEqual(a.breakdown["collateral"], 20 * M)
+        self.assertEqual(a.max_collateral, 10 * B)
 
-    def test_public_cap_and_no_alliance_cap(self):
+    def test_standard_cap(self):
         with self.assertRaises(FreightQuoteError) as raised:
             quote(JITA_44, self.amamake.location_id, 1, 11 * B, None)
         self.assertEqual(raised.exception.code, "collateral_over_cap")
-        result = quote(JITA_44, self.amamake.location_id, 1, 40 * B, self.ally)
-        self.assertIsNone(result.max_collateral)
 
     def test_cheaper_core_route_wins_over_freeform(self):
-        result = quote(
-            JITA_44, self.amamake.location_id, 100_000, 3 * B, self.ally
-        )
+        self.route.isk_per_m3 = 100
+        self.route.save()
+        result = quote(JITA_44, self.amamake.location_id, 300_000, 3 * B, None)
         self.assertEqual(result.kind, "core")
         self.assertEqual(result.route_id, self.route.id)
-        self.assertEqual(result.reward, 25 * M)
-        self.assertEqual(result.isk_per_m3, 250)
+        self.assertEqual(result.reward, 30 * M + 30 * M)
         self.assertIsNotNone(result.pushx_estimate)
 
     def test_freeform_wins_when_cheaper_than_the_core_route(self):
-        # Public full load: freeform is ~250 ISK/m³, the core route 400.
+        self.route.isk_per_m3 = 400
+        self.route.save()
         result = quote(JITA_44, self.amamake.location_id, FULL, 0, None)
         self.assertEqual(result.kind, "freeform")
         self.assertLess(result.isk_per_m3, 400)
 
-    def test_over_cap_is_refused_on_a_core_lane(self):
-        # Over the public freeform cap, but the core route (no cap of its own)
-        # still can't go over the customer's 10B: refused either way.
-        with self.assertRaises(FreightQuoteError) as raised:
-            quote(JITA_44, self.amamake.location_id, 1, 11 * B, None)
-        self.assertEqual(raised.exception.code, "collateral_over_cap")
+    def test_small_haul_on_a_core_lane_pays_per_m3(self):
+        result = quote(JITA_44, self.amamake.location_id, 10_000, 0, None)
+        self.assertEqual(result.kind, "core")
+        self.assertEqual(result.reward, 25 * M)
 
     def test_core_route_used_when_freeform_cannot_quote(self):
         FreightSystem.objects.filter(solar_system_id=AMAMAKE).delete()
         result = quote(JITA_44, self.amamake.location_id, FULL, 0, None)
         self.assertEqual(result.kind, "core")
-        self.assertEqual(result.reward, 400 * FULL)
+        self.assertEqual(result.reward, 150 * FULL)
 
     def test_non_core_route_does_not_override(self):
         self.route.is_core = False
@@ -317,17 +306,135 @@ class CollateralTests(FreeformBase):
         self.assertEqual(result.kind, "freeform")
 
 
-class CustomerTests(FreeformBase):
-    def test_fl33t_and_build_are_alliance(self):
-        for name, alliance_id, expected in (
-            ("fl33t", MINMATAR_FLEET_ALLIANCE_ID, True),
-            ("build", MINMATAR_FLEET_ASSOCIATES_ALLIANCE_ID, True),
-            ("other", 99000001, False),
+def _corp_pilot(username, corporation_id):
+    user = User.objects.create(username=username)
+    EveCharacter.objects.create(
+        character_id=abs(hash(username)) % 10**8 + 10**9,
+        character_name=username,
+        corporation_id=corporation_id,
+        user=user,
+    )
+    return user
+
+
+def _fleet_commander(user):
+    tribe, _ = Tribe.objects.get_or_create(
+        slug="pulse", defaults={"name": "Pulse"}
+    )
+    group, _ = TribeGroup.objects.get_or_create(
+        code="pulse.fleet-commanders",
+        defaults={"tribe": tribe, "name": "Fleet Commanders"},
+    )
+    TribeGroupMembership.objects.create(
+        user=user, tribe_group=group, status=TribeGroupMembership.STATUS_ACTIVE
+    )
+
+
+RATTINI = 98000001
+
+
+class CorporationServiceTests(FreeformBase):
+    def setUp(self):
+        super().setUp()
+        self.rattini = FreightServiceCorporation.objects.create(
+            corporation_id=RATTINI, name="Rattini Tribe", ticker="RAT"
+        )
+        self.pilot = _corp_pilot("rat", RATTINI)
+
+    def corp_quote(self, m3=FULL, collateral=0, user=None, **options):
+        user = user or self.pilot
+        return quote(
+            self.huola.location_id,
+            self.assah.location_id,
+            m3,
+            collateral,
+            user,
+            resolve_options(user, corporation_id=RATTINI, **options),
+        )
+
+    def test_at_cost_drops_hauler_pay(self):
+        corp = self.corp_quote()
+        standard = quote(
+            self.huola.location_id, self.assah.location_id, FULL, 0, None
+        )
+        self.assertEqual(corp.service, "corporation")
+        self.assertEqual(corp.breakdown["hauler_pay"], 0)
+        self.assertLess(corp.reward, standard.reward)
+        self.assertEqual(self.corp_quote(m3=1).reward, corp.reward)
+        b = corp.breakdown
+        self.assertEqual(
+            corp.reward, b["fuel_out"] + b["fuel_back"] + b["cynos"]
+        )
+
+    def test_corporation_collateral_free_up_to_5b(self):
+        self.assertEqual(
+            self.corp_quote(m3=1, collateral=5 * B).breakdown["collateral"], 0
+        )
+        self.assertEqual(
+            self.corp_quote(m3=1, collateral=8 * B).breakdown["collateral"],
+            math.ceil(0.005 * 3 * B),
+        )
+        self.assertIsNone(
+            self.corp_quote(m3=1, collateral=40 * B).max_collateral
+        )
+
+    def test_only_members_of_a_listed_corporation(self):
+        outsider = _corp_pilot("outsider", 98000002)
+        with self.assertRaises(FreightQuoteError) as raised:
+            resolve_options(outsider, corporation_id=RATTINI)
+        self.assertEqual(raised.exception.code, "not_service_corporation")
+        with self.assertRaises(FreightQuoteError):
+            resolve_options(None, corporation_id=RATTINI)
+
+    def test_express_adds_the_fee_and_short_windows(self):
+        self.settings.express_fee_millions = 150
+        self.settings.save()
+        plain = quote(JITA_44, self.amamake.location_id, 1, 0, None)
+        fast = quote(
+            JITA_44,
+            self.amamake.location_id,
+            1,
+            0,
+            None,
+            resolve_options(None, express=True),
+        )
+        self.assertEqual(fast.reward, plain.reward + 150 * M)
+        self.assertEqual((fast.expiration_days, fast.days_to_complete), (1, 1))
+        self.assertEqual(fast.contract_title, "EXPRESS")
+
+    def test_urgent_is_for_fcs_and_managers_on_corporation_hauls(self):
+        with self.assertRaises(FreightQuoteError) as raised:
+            self.corp_quote(urgent=True)
+        self.assertEqual(raised.exception.code, "urgent_not_allowed")
+        _fleet_commander(self.pilot)
+        result = self.corp_quote(urgent=True)
+        self.assertTrue(result.urgent)
+        self.assertEqual(result.contract_title, "URGENT")
+        self.assertEqual(result.reward, self.corp_quote().reward)
+        with self.assertRaises(FreightQuoteError) as raised:
+            resolve_options(self.pilot, urgent=True)
+        self.assertEqual(raised.exception.code, "urgent_needs_corporation")
+
+    def test_contract_kinds(self):
+        ids = {RATTINI}
+
+        def contract(title="", for_corporation=False, corp=None):
+            return FreightContract(
+                title=title,
+                for_corporation=for_corporation,
+                issuer_corporation_id=corp,
+            )
+
+        for row, kind in (
+            (contract(), "standard"),
+            (contract("Express please"), "express"),
+            (contract(for_corporation=True, corp=RATTINI), "corporation"),
+            (contract("URGENT", True, RATTINI), "urgent"),
+            (contract("urgent", False, RATTINI), "standard"),
+            (contract("URGENT", True, 98000002), "standard"),
         ):
-            with self.subTest(name=name):
-                user = _alliance_user(name, alliance_id)
-                self.assertEqual(is_alliance_customer(user), expected)
-        self.assertFalse(is_alliance_customer(None))
+            with self.subTest(title=row.title, corp=row.issuer_corporation_id):
+                self.assertEqual(contract_kind(row, ids), kind)
 
 
 class BlockedStationTests(FreeformBase):
@@ -433,47 +540,8 @@ class PushxGuardTests(FreeformBase):
         )
         self.assertEqual(pushx_estimate(path, 10 * B), 550 * M)
 
-    def test_issue_check_jita_amamake_core_at_10b(self):
-        # The issue's figure: 240M against PushX's 350M is 31% cheaper.
-        route = EveFreightRoute(
-            isk_per_m3=400, collateral_modifier=0.01, min_fee_millions=25
-        )
-        self.assertLessEqual(
-            route_cost_isk(route, FULL, 10 * B), 0.7 * 350 * M
-        )
-
-    def test_core_routes_and_hub_lanes_beat_pushx(self):
-        # Seeded core-route rates (migration 0021), public, full loads.
-        core = (
-            (JITA, AMAMAKE, 400),
-            (JITA, RESBROKO, 400),
-            (JITA, BASGERIN, 400),
-            (JITA, HUOLA, 450),
-            (AMAMAKE, HUOLA, 150),
-            (AMAMAKE, BASGERIN, 150),
-            (AMAMAKE, RESBROKO, 150),
-        )
-        systems = bank_systems()
+    def test_hub_lanes_beat_pushx(self):
         target = 1 - self.settings.pushx_target_discount
-        for a, b, rate in core:
-            route = EveFreightRoute(
-                isk_per_m3=rate, collateral_modifier=0.01, min_fee_millions=25
-            )
-            for origin, destination in ((a, b), (b, a)):
-                path = jump_path(
-                    systems[origin],
-                    systems[destination],
-                    self.settings,
-                    price=730,
-                )
-                for collateral in (1 * B, 5 * B, 10 * B):
-                    with self.subTest(
-                        lane=(origin, destination), collateral=collateral
-                    ):
-                        cost = route_cost_isk(route, FULL, collateral)
-                        self.assertLessEqual(
-                            cost, target * pushx_estimate(path, collateral)
-                        )
         for hub_location, place in (
             (JITA_44, self.amamake),
             (JITA_44, self.huola),
@@ -521,7 +589,7 @@ class QuoteApiTests(FreeformBase):
         self.assertEqual(response.status_code, 200, response.content)
         body = response.json()
         self.assertEqual(body["kind"], "freeform")
-        self.assertEqual(body["rate"], "public")
+        self.assertEqual(body["service"], "standard")
         self.assertEqual(body["origin"]["solar_system_name"], "Jita")
         self.assertEqual(body["max_collateral"], 10 * B)
         self.assertEqual(body["cynos"], len(body["path"]))
@@ -544,18 +612,49 @@ class QuoteApiTests(FreeformBase):
         self.assertEqual(response.status_code, 400)
         self.assertEqual(response.json()["code"], "collateral_over_cap")
 
-    def test_alliance_pilot_gets_alliance_rate(self):
-        user = _alliance_user("build", MINMATAR_FLEET_ASSOCIATES_ALLIANCE_ID)
+    def test_quote_options_and_corporation_quote(self):
+        FreightServiceCorporation.objects.create(
+            corporation_id=RATTINI, name="Rattini Tribe", ticker="RAT"
+        )
+        user = _corp_pilot("rat", RATTINI)
+        options = (
+            Client()
+            .get("/api/freight/quote-options", **auth_headers(user))
+            .json()
+        )
+        self.assertEqual(
+            [row["ticker"] for row in options["corporations"]], ["RAT"]
+        )
+        self.assertFalse(options["can_mark_urgent"])
+        self.assertEqual(options["express_fee"], 150 * M)
         response = Client().get(
             "/api/freight/quote",
             {
                 "origin_location_id": JITA_44,
                 "destination_location_id": self.amamake.location_id,
                 "m3": 1,
+                "corporation_id": RATTINI,
+                "express": "true",
             },
             **auth_headers(user),
         )
-        self.assertEqual(response.json()["rate"], "alliance")
+        body = response.json()
+        self.assertEqual(body["service"], "corporation")
+        self.assertEqual(body["corporation"]["ticker"], "RAT")
+        self.assertTrue(body["express"])
+        self.assertEqual(body["contract_title"], "EXPRESS")
+        refused = Client().get(
+            "/api/freight/quote",
+            {
+                "origin_location_id": JITA_44,
+                "destination_location_id": self.amamake.location_id,
+                "m3": 1,
+                "corporation_id": RATTINI,
+                "urgent": "true",
+            },
+            **auth_headers(user),
+        )
+        self.assertEqual(refused.json()["code"], "urgent_not_allowed")
 
     def test_systems_endpoint(self):
         response = Client().get("/api/freight/systems")
@@ -573,7 +672,6 @@ class QuoteApiTests(FreeformBase):
             origin_location=self.jita,
             destination_location=self.amamake,
             isk_per_m3=400,
-            alliance_isk_per_m3=250,
             collateral_modifier=0.01,
         )
         listed = Client().get("/api/freight/routes").json()
@@ -652,12 +750,17 @@ class ManageApiTests(FreeformBase):
             "patch",
             "/pricing",
             self.chief,
-            {"cyno_fee_millions": 10, "public_max_collateral": None},
+            {
+                "cyno_fee_millions": 10,
+                "standard_max_collateral": None,
+                "express_fee_millions": 100,
+            },
         )
         self.assertEqual(response.status_code, 200)
         settings = FreightPricingSettings.load()
         self.assertEqual(settings.cyno_fee_millions, 10)
-        self.assertIsNone(settings.public_max_collateral)
+        self.assertIsNone(settings.standard_max_collateral)
+        self.assertEqual(settings.express_fee_millions, 100)
         self.assertEqual(settings.updated_by, self.chief)
 
     def test_chief_adds_and_removes_systems(self):
@@ -731,20 +834,45 @@ class ManageApiTests(FreeformBase):
                 "origin_location_id": JITA_44,
                 "destination_location_id": self.amamake.location_id,
                 "isk_per_m3": 400,
-                "alliance_isk_per_m3": 250,
                 "min_fee_millions": 25,
-                "alliance_free_collateral": 5 * B,
             },
         )
         self.assertEqual(response.status_code, 200, response.content)
         body = response.json()
-        self.assertEqual(body["alliance_isk_per_m3"], 250)
+        self.assertEqual(body["min_fee_millions"], 25)
         self.assertTrue(body["is_core"])
         patched = self.call(
             "patch",
             f"/routes/{body['route_id']}",
             self.chief,
-            {"alliance_isk_per_m3": None, "is_core": False},
+            {"is_core": False},
         )
-        self.assertIsNone(patched.json()["alliance_isk_per_m3"])
         self.assertFalse(patched.json()["is_core"])
+
+    def test_chief_manages_service_corporations(self):
+        EveCorporation.objects.create(
+            corporation_id=RATTINI, name="Rattini Tribe", ticker="RAT"
+        )
+        added = self.call(
+            "post", "/service-corporations", self.chief, {"name": "rat"}
+        )
+        self.assertEqual(added.json()["name"], "Rattini Tribe")
+        listed = self.call("get", "/service-corporations", self.chief).json()
+        self.assertIn(RATTINI, [row["corporation_id"] for row in listed])
+        missing = self.call(
+            "post", "/service-corporations", self.chief, {"name": "Nope"}
+        )
+        self.assertEqual(missing.status_code, 404)
+        removed = self.call(
+            "delete", f"/service-corporations/{RATTINI}", self.chief
+        )
+        self.assertEqual(removed.status_code, 204)
+        for method, path, body in (
+            ("get", "/service-corporations", None),
+            ("post", "/service-corporations", {"name": "RAT"}),
+            ("delete", f"/service-corporations/{RATTINI}", None),
+        ):
+            with self.subTest(method=method):
+                self.assertEqual(
+                    self.call(method, path, self.user, body).status_code, 403
+                )

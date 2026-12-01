@@ -13,8 +13,6 @@ from typing import Optional
 
 from eveuniverse.models import EveStation
 
-from eveonline.constants import FL33T_MEMBER_ALLIANCE_IDS
-from eveonline.helpers.characters.identity import primary_character_for_user
 from eveonline.models import EveLocation
 from freight.helpers.permissions import can_view_shadow_contracts
 from freight.helpers.pricing import (
@@ -23,15 +21,18 @@ from freight.helpers.pricing import (
     route_cost_isk,
     route_max_collateral,
     route_max_m3,
-    route_volume_rate,
 )
 from freight.models import (
     EveFreightRoute,
     FreightBlockedStationType,
     FreightPricingSettings,
+    FreightServiceCorporation,
     FreightSystem,
 )
 from market.helpers.pricing import baseline_book, get_prices_by_type_id
+from groups.helpers.feature_access import can_use_feature
+from tribes.models import TribeGroupMembership
+from universe.access import member_corporation_ids
 
 LY_IN_METRES = 9_460_730_472_580_800
 
@@ -66,6 +67,15 @@ class FreightQuoteError(Exception):
         "too_large": "That's more than one jump freighter load.",
         "collateral_over_cap": "Collateral is over the limit for this route.",
         "no_path": "No jump route reaches that system.",
+        "not_service_corporation": (
+            "That corporation doesn't get corporation service, or you're "
+            "not in it."
+        ),
+        "urgent_needs_corporation": "Only corporation hauls can be urgent.",
+        "urgent_not_allowed": (
+            "Only freight managers and fleet commanders can mark a haul "
+            "urgent."
+        ),
     }
 
     def __init__(self, code: str, message: Optional[str] = None):
@@ -271,14 +281,32 @@ def pushx_estimate(path: JumpPath, collateral: int) -> int:
 # --- Customers and locations ------------------------------------------------
 
 
-def is_alliance_customer(user) -> bool:
-    """The user's main is in Minmatar Fleet Alliance or Associates."""
+FLEET_COMMANDERS_GROUP_CODE = "pulse.fleet-commanders"
+
+
+def service_corporations_for(user) -> list[FreightServiceCorporation]:
+    """Service-list corporations the user has a character in."""
+    corporation_ids = member_corporation_ids(user)
+    if not corporation_ids:
+        return []
+    return list(
+        FreightServiceCorporation.objects.filter(
+            corporation_id__in=corporation_ids
+        )
+    )
+
+
+def can_mark_urgent(user) -> bool:
+    """Freight managers and Fleet Commanders may flag a haul Urgent."""
     if user is None or not getattr(user, "is_authenticated", False):
         return False
-    character = primary_character_for_user(user)
-    return bool(
-        character and character.alliance_id in FL33T_MEMBER_ALLIANCE_IDS
-    )
+    if can_use_feature(user, "freight.manage"):
+        return True
+    return TribeGroupMembership.objects.filter(
+        user=user,
+        tribe_group__code=FLEET_COMMANDERS_GROUP_CODE,
+        status=TribeGroupMembership.STATUS_ACTIVE,
+    ).exists()
 
 
 @dataclass
@@ -391,11 +419,27 @@ def places_in_system(solar_system_id: int, user) -> list[Place]:
 
 # --- Quotes -----------------------------------------------------------------
 
+STANDARD = "standard"
+CORPORATION = "corporation"
+
+
+@dataclass
+class QuoteOptions:
+    """What the pilot picked beside the haul itself."""
+
+    corporation: Optional[FreightServiceCorporation] = None
+    express: bool = False
+    urgent: bool = False
+
+    @property
+    def service(self) -> str:
+        return CORPORATION if self.corporation is not None else STANDARD
+
 
 @dataclass
 class FreightQuote:
     kind: str  # core | freeform
-    rate: str  # alliance | public
+    service: str  # standard | corporation
     route_id: Optional[int]
     origin: Place
     destination: Place
@@ -410,6 +454,9 @@ class FreightQuote:
     pushx_estimate: Optional[int] = None
     expiration_days: int = 3
     days_to_complete: int = 3
+    express: bool = False
+    urgent: bool = False
+    corporation: Optional[FreightServiceCorporation] = None
 
     @property
     def savings_pct(self) -> Optional[float]:
@@ -418,13 +465,19 @@ class FreightQuote:
         saved = (self.pushx_estimate - self.reward) / self.pushx_estimate
         return round(saved * 100, 1)
 
+    @property
+    def contract_title(self) -> str:
+        """What goes in the contract's description: the sync reads it."""
+        tags = []
+        if self.urgent:
+            tags.append(URGENT_TAG)
+        if self.express:
+            tags.append(EXPRESS_TAG)
+        return " ".join(tags)
 
-def max_collateral_for(alliance: bool, settings) -> Optional[int]:
-    return (
-        settings.alliance_max_collateral
-        if alliance
-        else settings.public_max_collateral
-    )
+
+URGENT_TAG = "URGENT"
+EXPRESS_TAG = "EXPRESS"
 
 
 def _check_collateral(collateral: int, cap: Optional[int]) -> None:
@@ -450,21 +503,17 @@ def _min_cap(*caps: Optional[int]) -> Optional[int]:
     return min(known) if known else None
 
 
-def _core_quote(route, origin, destination, m3, collateral, alliance, ctx):
+def _core_quote(route, origin, destination, m3, collateral, ctx):
     settings = ctx["settings"]
     max_m3 = route_max_m3(route)
     cap = _min_cap(
-        route_max_collateral(route), max_collateral_for(alliance, settings)
+        route_max_collateral(route), settings.standard_max_collateral
     )
     if max_m3 is not None and m3 > max_m3:
         raise FreightQuoteError("too_large")
     _check_collateral(collateral, cap)
-    reward = route_cost_isk(
-        route, m3, collateral, alliance=alliance, settings=settings
-    )
-    collateral_fee = route_collateral_fee(
-        route, collateral, alliance=alliance, settings=settings
-    )
+    reward = route_cost_isk(route, m3, collateral)
+    collateral_fee = route_collateral_fee(route, collateral)
     path = None
     pushx = None
     systems = ctx["systems"]
@@ -481,16 +530,14 @@ def _core_quote(route, origin, destination, m3, collateral, alliance, ctx):
     is_rate = route.route_type == EveFreightRoute.RouteType.RATE
     return FreightQuote(
         kind="core",
-        rate="alliance" if alliance else "public",
+        service=STANDARD,
         route_id=route.id,
         origin=origin,
         destination=destination,
         m3=m3,
         collateral=collateral,
         reward=reward,
-        isk_per_m3=(
-            route_volume_rate(route, alliance=alliance) if is_rate else 0
-        ),
+        isk_per_m3=int(route.isk_per_m3) if is_rate else 0,
         max_m3=max_m3,
         max_collateral=cap,
         path=path,
@@ -504,14 +551,63 @@ def _core_quote(route, origin, destination, m3, collateral, alliance, ctx):
     )
 
 
+def resolve_options(
+    user,
+    *,
+    corporation_id: Optional[int] = None,
+    express: bool = False,
+    urgent: bool = False,
+) -> QuoteOptions:
+    """Check the pilot may use what they picked."""
+    corporation = None
+    if corporation_id:
+        corporation = next(
+            (
+                corp
+                for corp in service_corporations_for(user)
+                if corp.corporation_id == corporation_id
+            ),
+            None,
+        )
+        if corporation is None:
+            raise FreightQuoteError("not_service_corporation")
+    if urgent:
+        if corporation is None:
+            raise FreightQuoteError("urgent_needs_corporation")
+        if not can_mark_urgent(user):
+            raise FreightQuoteError("urgent_not_allowed")
+    return QuoteOptions(
+        corporation=corporation, express=bool(express), urgent=bool(urgent)
+    )
+
+
+def _apply_options(result: FreightQuote, options: QuoteOptions, settings):
+    result.urgent = options.urgent
+    result.corporation = options.corporation
+    if options.express:
+        fee = millions_to_isk(settings.express_fee_millions)
+        result.express = True
+        result.reward += fee
+        result.breakdown["express"] = fee
+        result.expiration_days = settings.express_expiration_days
+        result.days_to_complete = settings.express_days_to_complete
+    return result
+
+
 def quote(
     origin_location_id: int,
     destination_location_id: int,
     m3: int,
     collateral: int,
     user,
+    options: Optional[QuoteOptions] = None,
 ) -> FreightQuote:
-    """Price a haul: the cheaper of the lane's core route and freeform."""
+    """Price a haul.
+
+    Corporation service is always at cost. Standard service pays the
+    cheaper of the lane's core route and the freeform price.
+    """
+    options = options or QuoteOptions()
     m3 = max(0, int(m3))
     collateral = max(0, int(collateral))
     origin = resolve_place(origin_location_id, user)
@@ -519,37 +615,41 @@ def quote(
     if origin.solar_system_id == destination.solar_system_id:
         raise FreightQuoteError("same_system")
     settings = FreightPricingSettings.load()
-    alliance = is_alliance_customer(user)
     ctx = {"settings": settings, "systems": bank_systems(), "price": None}
+
+    if options.service == CORPORATION:
+        result = freeform_quote(
+            origin, destination, m3, collateral, service=CORPORATION, ctx=ctx
+        )
+        return _apply_options(result, options, settings)
 
     route = core_route_for(origin, destination, user)
     if route is None:
-        return freeform_quote(
-            origin, destination, m3, collateral, alliance=alliance, ctx=ctx
+        result = freeform_quote(
+            origin, destination, m3, collateral, service=STANDARD, ctx=ctx
         )
+        return _apply_options(result, options, settings)
     # A core route on the lane: the customer pays the cheaper of the two.
     ctx["price"] = isotope_price()
     core = core_error = None
     try:
-        core = _core_quote(
-            route, origin, destination, m3, collateral, alliance, ctx
-        )
+        core = _core_quote(route, origin, destination, m3, collateral, ctx)
     except FreightQuoteError as error:
         core_error = error
     try:
         freeform = freeform_quote(
-            origin, destination, m3, collateral, alliance=alliance, ctx=ctx
+            origin, destination, m3, collateral, service=STANDARD, ctx=ctx
         )
     except FreightQuoteError:
         if core is None:
             raise core_error  # pylint: disable=raise-missing-from
-        return core
+        return _apply_options(core, options, settings)
     if core is None or freeform.reward < core.reward:
-        return freeform
-    return core
+        return _apply_options(freeform, options, settings)
+    return _apply_options(core, options, settings)
 
 
-def freeform_quote(origin, destination, m3, collateral, *, alliance, ctx):
+def freeform_quote(origin, destination, m3, collateral, *, service, ctx):
     settings = ctx["settings"]
     systems = ctx["systems"]
     blocked = blocked_station_types()
@@ -564,7 +664,7 @@ def freeform_quote(origin, destination, m3, collateral, *, alliance, ctx):
             )
     if m3 > settings.capacity_m3:
         raise FreightQuoteError("too_large")
-    cap = max_collateral_for(alliance, settings)
+    cap = None if service == CORPORATION else settings.standard_max_collateral
     _check_collateral(collateral, cap)
 
     price = ctx["price"] if ctx["price"] is not None else isotope_price()
@@ -576,12 +676,12 @@ def freeform_quote(origin, destination, m3, collateral, *, alliance, ctx):
         systems=systems,
     )
     isk_per_m3, breakdown = freeform_price(
-        path, m3, collateral, alliance=alliance, settings=settings, price=price
+        path, m3, collateral, service=service, settings=settings, price=price
     )
     reward = breakdown["volume_cost"] + breakdown["collateral"]
     return FreightQuote(
         kind="freeform",
-        rate="alliance" if alliance else "public",
+        service=service,
         route_id=None,
         origin=origin,
         destination=destination,
@@ -597,8 +697,26 @@ def freeform_quote(origin, destination, m3, collateral, *, alliance, ctx):
     )
 
 
-def freeform_price(path, m3, collateral, *, alliance, settings, price):
-    """(ISK per m³, cost breakdown) of a freeform haul along a jump path."""
+def _collateral_fee(collateral: int, path, *, service, settings) -> int:
+    collateral = int(collateral)
+    if service == CORPORATION:
+        above = max(0, collateral - int(settings.corporation_free_collateral))
+        return math.ceil(
+            float(settings.corporation_collateral_modifier) * above
+        )
+    modifier = settings.standard_collateral_modifier
+    if path.highsec_gates:
+        modifier = max(modifier, settings.highsec_collateral_modifier)
+    return math.ceil(float(modifier) * collateral)
+
+
+def freeform_price(path, m3, collateral, *, service, settings, price):
+    """(ISK per m³, cost breakdown) of a freeform haul along a jump path.
+
+    Both price a full jump freighter load whatever the volume. Standard
+    service pays the trip (fuel, cynos, gates) plus hauler pay; corporation
+    service pays the trip at cost. ``m3`` is unused: kept for callers.
+    """
     fuel_out = round(
         sum(leg_fuel_isk(leg.ly, settings, price) for leg in path.legs)
     )
@@ -614,19 +732,15 @@ def freeform_price(path, m3, collateral, *, alliance, settings, price):
     highsec = path.highsec_gates * millions_to_isk(
         settings.highsec_gate_fee_millions
     )
-    hauler_pay = millions_to_isk(settings.hauler_pay_millions)
+    at_cost = service == CORPORATION
+    hauler_pay = (
+        0 if at_cost else millions_to_isk(settings.hauler_pay_millions)
+    )
     trip_cost = fuel_out + fuel_back + cynos + highsec + hauler_pay
     isk_per_m3 = math.ceil(trip_cost / settings.capacity_m3)
-    volume_cost = max(
-        millions_to_isk(settings.min_fee_millions), isk_per_m3 * int(m3)
-    )
-    modifier = (
-        settings.alliance_freeform_collateral_modifier
-        if alliance
-        else settings.public_collateral_modifier
-    )
-    if path.highsec_gates:
-        modifier = max(modifier, settings.highsec_collateral_modifier)
+    # Freeform lanes see little traffic, so a contract pays the whole trip:
+    # a full load, whatever its volume. Core routes are the per-m³ option.
+    volume_cost = trip_cost
     return isk_per_m3, {
         "fuel_out": fuel_out,
         "fuel_back": fuel_back,
@@ -634,7 +748,9 @@ def freeform_price(path, m3, collateral, *, alliance, settings, price):
         "highsec": highsec,
         "hauler_pay": hauler_pay,
         "volume_cost": volume_cost,
-        "collateral": math.ceil(float(modifier) * int(collateral)),
+        "collateral": _collateral_fee(
+            collateral, path, service=service, settings=settings
+        ),
     }
 
 
@@ -643,10 +759,8 @@ def system_freeform_reward(
     destination_system_id: int,
     m3: int,
     collateral: int,
-    *,
-    alliance: bool = True,
 ) -> Optional[int]:
-    """Freeform reward between two bank systems, or None when unquotable.
+    """Standard freeform reward between two bank systems, or None.
 
     For planners: no station checks, no cargo or collateral limits.
     """
@@ -664,6 +778,11 @@ def system_freeform_reward(
     except FreightQuoteError:
         return None
     _, breakdown = freeform_price(
-        path, m3, collateral, alliance=alliance, settings=settings, price=price
+        path,
+        m3,
+        collateral,
+        service=STANDARD,
+        settings=settings,
+        price=price,
     )
     return breakdown["volume_cost"] + breakdown["collateral"]

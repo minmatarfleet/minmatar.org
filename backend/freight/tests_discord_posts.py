@@ -3,8 +3,10 @@
 from datetime import timedelta
 from unittest.mock import patch
 
-from app.test import TestCase
+from django.contrib.auth.models import Permission, User
 from django.utils import timezone
+
+from app.test import TestCase
 
 from eveonline.models import (
     EveCharacter,
@@ -27,16 +29,18 @@ from freight.models import (
     FREIGHT_TRIBE_GROUP_CODE,
     FreightContract,
     FreightContractAnnouncement,
+    FreightServiceCorporation,
 )
 from tribes.tests.publishing_fixtures import (
     GROUP_CHANNEL_ID,
+    ROLE_ID,
     make_tribe_group,
 )
 
 CLIENT = "freight.helpers.discord_posts.DiscordClient"
 
 
-class FreightDiscordPostsTests(TestCase):
+class FreightPostsBase(TestCase):
     def setUp(self):
         super().setUp()
         self.now = timezone.now()
@@ -89,6 +93,8 @@ class FreightDiscordPostsTests(TestCase):
         EveCorporationContract.objects.create(**fields)
         return FreightContract.objects.get(pk=contract_id)
 
+
+class FreightDiscordPostsTests(FreightPostsBase):
     def test_format_isk(self):
         self.assertEqual(format_isk(45_000_000), "45M")
         self.assertEqual(format_isk(1_250_000_000), "1.25B")
@@ -242,3 +248,59 @@ class FreightDiscordPostsTests(TestCase):
         self.assertEqual(embed["footer"]["text"], "Contract 2")
         self.assertIn("Freight board", calls[1].kwargs["payload"]["content"])
         self.assertFalse(FreightContractAnnouncement.objects.exists())
+
+
+class FreightUrgentPingTests(FreightPostsBase):
+    """An Urgent corporation contract pings the Freighters role, but only
+    when a freight manager or Fleet Commander issued it."""
+
+    def setUp(self):
+        super().setUp()
+        self.group.delete()
+        self.group = make_tribe_group(
+            "Freighters",
+            FREIGHT_TRIBE_GROUP_CODE,
+            role_id=ROLE_ID,
+            freight_contract_alerts=True,
+        )
+        FreightServiceCorporation.objects.create(
+            corporation_id=98000001, name="Rattini Tribe", ticker="RAT"
+        )
+        self.issuer = User.objects.create(username="issuer")
+        EveCharacter.objects.filter(character_id=777).update(user=self.issuer)
+
+    def urgent(self, contract_id=1):
+        return self.contract(
+            contract_id,
+            title="URGENT",
+            for_corporation=True,
+            issuer_corporation_id=98000001,
+        )
+
+    def sent_payload(self, client):
+        return client.return_value.create_message.call_args.kwargs["payload"]
+
+    @patch(CLIENT)
+    def test_manager_issued_urgent_contract_pings_the_role(self, client):
+        self.issuer.user_permissions.add(
+            Permission.objects.get(
+                content_type__app_label="freight",
+                codename="change_evefreightroute",
+            )
+        )
+        self.urgent()
+        announce_new_contracts(self.now)
+        sent = self.sent_payload(client)
+        self.assertIn(f"<@&{ROLE_ID}>", sent["content"])
+        self.assertEqual(
+            sent["allowed_mentions"], {"parse": [], "roles": [str(ROLE_ID)]}
+        )
+        self.assertIn("Urgent", sent["embeds"][0]["author"]["name"])
+
+    @patch(CLIENT)
+    def test_urgent_from_anyone_else_pings_nobody(self, client):
+        self.urgent()
+        announce_new_contracts(self.now)
+        sent = self.sent_payload(client)
+        self.assertNotIn("content", sent)
+        self.assertIn("Urgent", sent["embeds"][0]["author"]["name"])

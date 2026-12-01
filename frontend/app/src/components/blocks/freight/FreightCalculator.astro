@@ -1,25 +1,30 @@
 ---
 /**
  * The freight calculator's form: From and To as a system, then a station or
- * structure in it, the volume and the collateral. htmx does the rest: a new
+ * structure in it, the volume and the collateral, then who the haul is for
+ * (a pilot in a service corporation can pick corporation service, at cost),
+ * Express, and Urgent (freight managers and FCs, corporation hauls only;
+ * Alpine shows it while a corporation is picked). htmx does the rest: a new
  * system swaps its station picker in (which then asks for a quote), and any
  * other change re-renders the quote
  * (`/partials/freight_quote_component`) beside the form. Submitting (the
  * quote's Contract steps) opens the step-by-step contract page.
  */
-import type { FreightSystem } from '@dtypes/api.minmatar.org'
+import type { FreightQuoteOptions, FreightSystem } from '@dtypes/api.minmatar.org'
 import type { FreightCalculatorEnd } from '@helpers/fetching/freights'
 
 interface Props {
     systems:    FreightSystem[];
     from:       FreightCalculatorEnd;
     to:         FreightCalculatorEnd;
+    options:    FreightQuoteOptions;
     signed_in:  boolean;
 }
 
 const {
     from,
     to,
+    options,
     signed_in,
 } = Astro.props
 
@@ -28,14 +33,23 @@ const { t, translatePath } = i18n(Astro.url)
 
 import { login_url } from '@helpers/http_responses'
 import { query_string } from '@helpers/string'
+import { number_thousand_separator } from '@helpers/numbers'
 
 import Flexblock from '@components/compositions/Flexblock.astro'
 import Input from '@components/blocks/Input.astro'
+import Select from '@components/blocks/Select.astro'
+import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
 import SolarSystemSearch from '@components/blocks/sde/SolarSystemSearch.astro'
 import FreightStationPicker from '@components/blocks/freight/FreightStationPicker.astro'
 
 const quote_url = translatePath('/partials/freight_quote_component')
 const stations_url = (side: string) => translatePath(`/partials/freight_stations_component?${query_string({ side })}`)
+const has_corporations = options.corporations.length > 0
+const days = (count: number) => t(count === 1 ? 'freight.calculator.day' : 'freight.calculator.days').replace('~COUNT', String(count))
+const express_hint = t('freight.calculator.express_hint')
+    .replace('~ISK', number_thousand_separator(options.express_fee))
+    .replace('~ACCEPT', days(options.express_expiration_days))
+    .replace('~COMPLETE', days(options.express_days_to_complete))
 const sides = [
     { side: 'from' as const, legend: t('freight.calculator.from'), end: from },
     { side: 'to' as const, legend: t('freight.calculator.to'), end: to },
@@ -48,7 +62,7 @@ const sides = [
     method="POST"
     action={translatePath('/market/freight/contract')}
     hx-get={quote_url}
-    hx-trigger="change[target.name.endsWith('_location')], input[target.name === 'm3' || target.name === 'collateral'] delay:500ms"
+    hx-trigger="change[target.name.endsWith('_location') || ['corporation_id', 'express', 'urgent'].includes(target.name)], input[target.name === 'm3' || target.name === 'collateral'] delay:500ms"
     hx-target="#freight-quote"
     hx-swap="innerHTML"
     hx-sync="this:replace"
@@ -107,6 +121,34 @@ const sides = [
             />
         </Flexblock>
 
+        <div class="[ freight-calculator__options ]" x-data={`{ corporation: '' }`}>
+            {has_corporations &&
+                <Flexblock gap="var(--space-3xs)">
+                    <label for="freight-corporation">{t('freight.calculator.hauling_for')}</label>
+                    <Select id="freight-corporation" name="corporation_id" x-model="corporation">
+                        <option value="">{t('freight.calculator.hauling_for_self')}</option>
+                        {options.corporations.map((corporation) =>
+                            <option value={corporation.corporation_id}>
+                                {t('freight.calculator.hauling_for_corporation')
+                                    .replace('~NAME', corporation.name)
+                                    .replace('~TICKER', corporation.ticker)}
+                            </option>
+                        )}
+                    </Select>
+                </Flexblock>
+            }
+            <div class="[ freight-calculator__check ]">
+                <RadioCheckInput type="checkbox" name="express" value="true" label={t('freight.calculator.express')} />
+                <p class="[ freight-calculator__hint ]">{express_hint}</p>
+            </div>
+            {has_corporations && options.can_mark_urgent &&
+                <div class="[ freight-calculator__check ]" x-show="corporation !== ''" style="display: none">
+                    <RadioCheckInput type="checkbox" name="urgent" value="true" label={t('freight.calculator.urgent')} x-bind:disabled="corporation === ''" />
+                    <p class="[ freight-calculator__hint ]">{t('freight.calculator.urgent_hint')}</p>
+                </div>
+            }
+        </div>
+
         {!signed_in &&
             <p class="[ freight-calculator__hint ]">
                 {t('freight.calculator.alliance_hint')}
@@ -150,6 +192,18 @@ const sides = [
         legend {
             margin-block-end: var(--space-3xs);
         }
+    }
+
+    .freight-calculator__options {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+    }
+
+    .freight-calculator__check {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3xs);
     }
 
     .freight-calculator__hint {

@@ -4,6 +4,7 @@ const { lang, t, translatePath } = i18n(Astro.url)
 
 import { get_freight_quote } from '@helpers/api.minmatar.org/freights'
 import { parse_isk } from '@helpers/market_settings'
+import { freight_quote_choices } from '@helpers/fetching/freights'
 import { get_request_user } from '@helpers/request_user'
 
 let data_fetching_error: Error | false = false
@@ -15,6 +16,8 @@ let origin:string = ''
 let destination:string = ''
 let expiration_days:number = 3
 let days_to_complete:number = 3
+let corporation_ticker:string | null = null
+let contract_title:string = ''
 
 if (Astro.request.method !== "POST")
     return Astro.redirect(translatePath('/market/freight/calculator'))
@@ -40,7 +43,7 @@ try {
     if (!origin_id || !destination_id)
         throw new Error(t('freight.quote.prompt'), { cause: 400 })
 
-    const result = await get_freight_quote(origin_id, destination_id, contract_size, collateral, auth_token)
+    const result = await get_freight_quote(origin_id, destination_id, contract_size, collateral, auth_token, freight_quote_choices((name) => data.get(name)))
     if (result.error)
         throw new Error(result.error.detail, { cause: 400 })
 
@@ -49,6 +52,8 @@ try {
     destination = result.quote.destination.name
     expiration_days = result.quote.expiration_days
     days_to_complete = result.quote.days_to_complete
+    corporation_ticker = result.quote.corporation?.ticker ?? null
+    contract_title = result.quote.contract_title
 } catch (error) {
     data_fetching_error = error
 }
@@ -134,6 +139,14 @@ const page_title = t('freight.contract.page_title');
                             </TextGroup>
                         </VerticalCenter>
 
+                        {corporation_ticker &&
+                            <VerticalCenter>
+                                <TextGroup title={t('freight.contract.for_corporation')}>
+                                    {corporation_ticker}
+                                </TextGroup>
+                            </VerticalCenter>
+                        }
+
                         <VerticalCenter>
                             <TextGroup title={t('availability')}>
                                 {t('private')}
@@ -172,6 +185,18 @@ const page_title = t('freight.contract.page_title');
                                 <ClipboardButton id="copy-contract-ship-to" class="[ hidden md:!flex relative ]">{destination}</ClipboardButton>
                             </FlexInline>
                         </VerticalCenter>
+
+                        {contract_title &&
+                            <VerticalCenter>
+                                <FlexInline gap="var(--space-3xl)" class="[ w-full ]">
+                                    <Flexblock gap="var(--space-3xs)" class="basis-[250px]">
+                                        <h4>{t('freight.quote.contract_description')}</h4>
+                                        <p>{contract_title}</p>
+                                    </Flexblock>
+                                    <ClipboardButton id="copy-contract-description" class="[ hidden md:!flex relative ]">{contract_title}</ClipboardButton>
+                                </FlexInline>
+                            </VerticalCenter>
+                        }
 
                         <VerticalCenter>
                             <FlexInline gap="var(--space-3xl)" class="[ w-full ]">

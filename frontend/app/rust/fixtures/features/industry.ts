@@ -62,9 +62,6 @@ export const public_freight_route: FreightManageRoute = {
     active: true,
     shadow_contracts: false,
     is_core: true,
-    alliance_isk_per_m3: 250,
-    alliance_collateral_modifier: null,
-    alliance_free_collateral: null,
     min_fee_millions: 25,
     fee_never_applies: false,
     quote: null,
@@ -78,7 +75,11 @@ export const shadow_freight_route: FreightManageRoute = {
 const jita_place = { location_id: 60003760, name: freight_origin.name, solar_system_id: 30000142, solar_system_name: 'Jita' }
 export const freeform_freight_quote: FreightQuote = {
     kind: 'freeform',
-    rate: 'public',
+    service: 'standard',
+    corporation: null,
+    express: false,
+    urgent: false,
+    contract_title: '',
     route_id: null,
     origin: jita_place,
     destination: { location_id: 1055209321122, name: 'Gukarla - Hydra Freeport', solar_system_id: 30002102, solar_system_name: 'Gukarla' },
@@ -101,6 +102,7 @@ export const freeform_freight_quote: FreightQuote = {
         hauler_pay: 25_000_000,
         volume_cost: 25_100_000,
         collateral: 30_000_000,
+        express: 0,
     },
     pushx_estimate: 400_000_000,
     savings_pct: 86.2,
@@ -112,20 +114,52 @@ export const freeform_freight_quote: FreightQuote = {
 export const core_freight_quote: FreightQuote = {
     ...freeform_freight_quote,
     kind: 'core',
-    rate: 'alliance',
     route_id: public_freight_route.route_id,
     destination: { location_id: freight_destination.location_id, name: freight_destination.name, solar_system_id: 30002537, solar_system_name: 'Amamake' },
-    reward: 25_000_000,
+    reward: 55_000_000,
     isk_per_m3: 250,
     total_ly: 12.75,
     path: [
         { from_system_id: 30000142, from_system_name: 'Jita', to_system_id: 30002056, to_system_name: 'Resbroko', security: 0.44, ly: 8.43 },
         { from_system_id: 30002056, from_system_name: 'Resbroko', to_system_id: 30002537, to_system_name: 'Amamake', security: 0.44, ly: 4.32 },
     ],
-    breakdown: { fuel_out: 0, fuel_back: 0, cynos: 0, highsec: 0, hauler_pay: 0, volume_cost: 25_000_000, collateral: 0 },
+    breakdown: { fuel_out: 0, fuel_back: 0, cynos: 0, highsec: 0, hauler_pay: 0, volume_cost: 25_000_000, collateral: 30_000_000, express: 0 },
     pushx_estimate: 400_000_000,
-    savings_pct: 93.8,
+    savings_pct: 86.3,
+}
+const rattini_corporation = { corporation_id: 98000001, name: 'Rattini Tribe', ticker: 'RAT' }
+/** Corporation service, Huola → Assah: the trip at cost, collateral free to 5B. */
+export const corporation_freight_quote: FreightQuote = {
+    ...freeform_freight_quote,
+    service: 'corporation',
+    corporation: rattini_corporation,
+    origin: { location_id: 1043447911311, name: 'Huola - Bombeldo\'s Freeport Factory', solar_system_id: 30003067, solar_system_name: 'Huola' },
+    destination: { location_id: 60015176, name: 'Assah VI - Paragon Fulfillment Center', solar_system_id: 30000075, solar_system_name: 'Assah' },
+    m3: 300_000,
+    collateral: 3_000_000_000,
+    reward: 42_900_000,
+    isk_per_m3: 143,
+    total_ly: 8.08,
+    cynos: 1,
+    path: [
+        { from_system_id: 30003067, from_system_name: 'Huola', to_system_id: 30000075, to_system_name: 'Assah', security: 0.3, ly: 8.08 },
+    ],
+    breakdown: { fuel_out: 21_200_000, fuel_back: 21_200_000, cynos: 7_500_000, highsec: 0, hauler_pay: 0, volume_cost: 42_900_000, collateral: 0, express: 0 },
+    pushx_estimate: 400_000_000,
+    savings_pct: 89.3,
     max_collateral: null,
+}
+/** A corporation haul an FC marked Urgent and Express: the fee, short windows. */
+export const urgent_express_freight_quote: FreightQuote = {
+    ...corporation_freight_quote,
+    express: true,
+    urgent: true,
+    contract_title: 'URGENT EXPRESS',
+    reward: 192_900_000,
+    breakdown: { ...corporation_freight_quote.breakdown, express: 150_000_000 },
+    savings_pct: 51.8,
+    expiration_days: 1,
+    days_to_complete: 1,
 }
 export const not_served_freight_error: FreightQuoteError = {
     code: 'system_not_served',
@@ -630,6 +664,7 @@ export const buyback_history: BuybackContract[] = Array.from({ length: 14 }, (_,
 }))
 
 const freight = (id: number, over: Partial<FreightContract>): FreightContract => ({
+    kind: 'standard',
     contract_id: 195_000_000 + id,
     status: 'outstanding',
     start_location_name: 'Jita IV - Moon 4 - Caldari Navy Assembly Plant',
@@ -650,6 +685,7 @@ const freight = (id: number, over: Partial<FreightContract>): FreightContract =>
 export const freight_mixed: FreightContract[] = [
     freight(1, {}),
     freight(2, {
+        kind: 'corporation',
         status: 'in_progress',
         issuer_id: rattini.id,
         issuer_character_name: rattini.name,
@@ -662,6 +698,7 @@ export const freight_mixed: FreightContract[] = [
         completed_by_character_name: auga.name,
     }),
     freight(3, {
+        kind: 'express',
         status: 'finished',
         issuer_id: hek.id,
         issuer_character_name: hek.name,
@@ -675,6 +712,17 @@ export const freight_mixed: FreightContract[] = [
         completed_by_character_name: auga.name,
     }),
 ]
+
+/** An Urgent corporation haul: tinted red and tagged. */
+export const freight_urgent: FreightContract = freight(4, {
+    kind: 'urgent',
+    issuer_id: rattini.id,
+    issuer_character_name: rattini.name,
+    start_location_name: 'Huola - Bombeldo\'s Freeport Factory',
+    end_location_name: 'Assah VI - Paragon Fulfillment Center',
+    volume: 290_000,
+    reward: 41_000_000,
+})
 
 export const freight_history: FreightContract[] = Array.from({ length: 12 }, (_, index) => freight(100 + index, {
     status: 'finished',

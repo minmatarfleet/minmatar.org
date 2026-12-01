@@ -10,15 +10,12 @@ interface Props {
     route:      FreightEditorRoute;
     saved?:     boolean;
     error?:     string;
-    /** The pricing settings an empty alliance box falls back to. */
-    defaults?:  { free_collateral?: number | null, collateral_modifier?: number | null } | null;
 }
 
 const {
     route,
     saved = false,
     error,
-    defaults = null,
 } = Astro.props
 
 import { i18n } from '@helpers/i18n'
@@ -46,7 +43,7 @@ const quote = route.quote ?? null
     hx-swap="outerHTML"
     hx-include="#freight-filters"
 >
-    <FreightPricingFields key={key} route={route} defaults={defaults} />
+    <FreightPricingFields key={key} route={route} />
     <ManageSwitch
         name="is_core"
         label={t('manage.freight.core_route')}

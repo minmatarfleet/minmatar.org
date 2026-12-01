@@ -8,6 +8,7 @@ import type {
     FreightManageRoutes,
     FreightRouteCreate,
     FreightRoutePatch,
+    FreightServiceCorporation,
 } from '@dtypes/api.minmatar.org'
 import { api_request } from '@helpers/api.minmatar.org/client'
 import type { FreightPricingInput, FreightRouteQuote } from '@helpers/market_settings'
@@ -94,6 +95,28 @@ export async function block_freight_station_type(access_token: string, name: str
 
 export async function unblock_freight_station_type(access_token: string, blocked_id: number) {
     return await api_request<FreightBlockedStationType>(`${MANAGE_ENDPOINT}/blocked-station-types/${blocked_id}`, {
+        method: 'DELETE',
+        token: access_token,
+    })
+}
+
+/** Corporations hauled at cost (corporation service), or null without access. */
+export async function get_freight_service_corporations(access_token: string) {
+    return await api_request<FreightServiceCorporation[]>(`${MANAGE_ENDPOINT}/service-corporations`, { token: access_token, allow: [403] })
+}
+
+/** Add a corporation by name or ticker; null when no corporation matches. */
+export async function add_freight_service_corporation(access_token: string, name: string) {
+    return await api_request<FreightServiceCorporation>(`${MANAGE_ENDPOINT}/service-corporations`, {
+        method: 'POST',
+        token: access_token,
+        body: { name },
+        allow: [404],
+    })
+}
+
+export async function remove_freight_service_corporation(access_token: string, corporation_id: number) {
+    return await api_request<null>(`${MANAGE_ENDPOINT}/service-corporations/${corporation_id}`, {
         method: 'DELETE',
         token: access_token,
     })

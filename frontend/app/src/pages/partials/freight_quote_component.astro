@@ -1,12 +1,14 @@
 ---
 /**
  * The freight calculator's quote panel (FreightQuoteResult), priced by the
- * backend: the cheaper of the lane's core route and freeform.
- * Query (the calculator form): from_location, to_location, m3, collateral.
+ * backend: corporation service at cost, else the cheaper of the lane's core
+ * route and freeform. Query (the calculator form): from_location,
+ * to_location, m3, collateral, and optional corporation_id, express, urgent.
  * Amounts take "100k", "3b" or "3,000,000,000".
  */
 import { get_freight_quote, type FreightQuoteResult as QuoteResult } from '@helpers/api.minmatar.org/freights'
 import { parse_isk } from '@helpers/market_settings'
+import { freight_quote_choices } from '@helpers/fetching/freights'
 import { get_request_user } from '@helpers/request_user'
 
 const { auth_token } = get_request_user(Astro)
@@ -24,7 +26,7 @@ let result: QuoteResult | null = null
 let fetch_error: Error | false = false
 if (ready) {
     try {
-        result = await get_freight_quote(origin, destination, m3 as number, collateral, auth_token)
+        result = await get_freight_quote(origin, destination, m3 as number, collateral, auth_token, freight_quote_choices((name) => params.get(name)))
     } catch (error) {
         fetch_error = error as Error
     }

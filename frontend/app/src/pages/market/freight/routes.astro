@@ -27,8 +27,9 @@ import SettingsLayout from '@components/blocks/SettingsLayout.astro'
 import type { SettingsNavGroup } from '@components/blocks/SettingsLayout.astro'
 import ManageHero from '@components/blocks/manage/ManageHero.astro'
 
-// One section at a time: core routes, pricing, the delivery systems and the
-// blocked station models. `?section=` links straight to one.
+// One section at a time: core routes, pricing, the delivery systems, the
+// blocked station models and the corporations hauled at cost. `?section=`
+// links straight to one.
 const section_url = (part: string) => translatePath(`/partials/freight_settings_component/?${query_string({ part })}`)
 const item = (id: string, label: string) => ({ id, label, href: `?section=${id}`, url: section_url(id) })
 const groups: SettingsNavGroup[] = [
@@ -44,6 +45,7 @@ const groups: SettingsNavGroup[] = [
         items: [
             item('systems', t('manage.freight.section_systems')),
             item('blocked', t('manage.freight.section_blocked')),
+            item('corporations', t('manage.freight.section_corporations')),
         ],
     },
 ]

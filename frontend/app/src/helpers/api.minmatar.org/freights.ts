@@ -4,6 +4,7 @@ import type {
     FreightDestinations,
     FreightQuote,
     FreightQuoteError,
+    FreightQuoteOptions,
     FreightSystem,
     SpaceTruckerStatistics,
 } from '@dtypes/api.minmatar.org'
@@ -56,8 +57,27 @@ export async function get_freight_destinations(system_id: number, token?: ApiTok
 export type FreightQuoteResult = { quote: FreightQuote, error?: undefined } | { quote?: undefined, error: FreightQuoteError }
 
 /**
- * Price a haul: the cheaper of the lane's core route and freeform. A haul we
- * can't quote comes back as `error` with a stable `code`, not a throw.
+ * What the pilot picked beside the haul: corporation service, Express,
+ * Urgent. The quote's query parameters, not an API schema.
+ */
+export type FreightQuoteChoices = {
+    corporation_id?:    number | null;
+    express?:           boolean;
+    urgent?:            boolean;
+}
+
+/** The service corporations this pilot is in, Urgent access and the Express terms. */
+export async function get_freight_quote_options(token?: ApiToken) {
+    return await api_request<FreightQuoteOptions>(`${API_ENDPOINT}/quote-options`, {
+        token,
+        error: 'Error fetching freight quote options',
+    })
+}
+
+/**
+ * Price a haul. Corporation service is at cost; standard service pays the
+ * cheaper of the lane's core route and freeform. A haul we can't quote comes
+ * back as `error` with a stable `code`, not a throw.
  */
 export async function get_freight_quote(
     origin_location_id: number,
@@ -65,6 +85,7 @@ export async function get_freight_quote(
     m3: number,
     collateral: number,
     token?: ApiToken,
+    choices: FreightQuoteChoices = {},
 ): Promise<FreightQuoteResult> {
     const params = new URLSearchParams({
         origin_location_id: String(origin_location_id),
@@ -72,6 +93,12 @@ export async function get_freight_quote(
         m3: String(m3),
         collateral: String(collateral),
     })
+    if (choices.corporation_id)
+        params.set('corporation_id', String(choices.corporation_id))
+    if (choices.express)
+        params.set('express', 'true')
+    if (choices.urgent)
+        params.set('urgent', 'true')
     const response = await api_response(`${API_ENDPOINT}/quote?${params}`, {
         token,
         allow: [400],

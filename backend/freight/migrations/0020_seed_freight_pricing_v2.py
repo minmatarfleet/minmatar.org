@@ -1,4 +1,5 @@
-"""Seed freight pricing v2: settings, delivery systems, blocked stations.
+"""Seed freight pricing v2: settings, delivery systems, blocked stations
+and the corporations that get corporation service.
 
 Every step is idempotent and reversible. Systems and coordinates come from
 the database where they exist; ``manage.py sync_freight_systems`` fills the
@@ -184,6 +185,10 @@ SEED_SYSTEMS = (
 )
 SEED_SYSTEM_IDS = tuple(row[0] for row in SEED_SYSTEMS)
 
+# Corporation service (at cost). Looked up by name; a corporation the
+# database doesn't know yet is left for a freight manager to add.
+SERVICE_CORPORATIONS = ("Rattini Tribe", "Minmatar Fleet Holdings")
+
 
 def _system_details(EveSolarSystem, system_id):
     system = (
@@ -213,9 +218,22 @@ def seed(apps, schema_editor):
     FeedMonitoredSystem = apps.get_model("feed", "FeedMonitoredSystem")
     EveSolarSystem = apps.get_model("eveuniverse", "EveSolarSystem")
     EveType = apps.get_model("eveuniverse", "EveType")
+    EveCorporation = apps.get_model("eveonline", "EveCorporation")
+    ServiceCorporation = apps.get_model("freight", "FreightServiceCorporation")
 
     if not Settings.objects.exists():
         Settings.objects.create()
+
+    for name in SERVICE_CORPORATIONS:
+        corporation = EveCorporation.objects.filter(name=name).first()
+        if corporation is not None:
+            ServiceCorporation.objects.get_or_create(
+                corporation_id=corporation.corporation_id,
+                defaults={
+                    "name": corporation.name,
+                    "ticker": corporation.ticker or "",
+                },
+            )
 
     for name, note in BLOCKED_STATION_TYPES:
         eve_type = EveType.objects.filter(
@@ -271,6 +289,9 @@ def seed(apps, schema_editor):
 
 def unseed(apps, schema_editor):
     apps.get_model("freight", "FreightSystem").objects.all().delete()
+    apps.get_model("freight", "FreightServiceCorporation").objects.filter(
+        name__in=SERVICE_CORPORATIONS
+    ).delete()
     apps.get_model("freight", "FreightBlockedStationType").objects.filter(
         name__in=[name for name, _ in BLOCKED_STATION_TYPES]
     ).delete()
@@ -283,6 +304,7 @@ class Migration(migrations.Migration):
         ("freight", "0019_freight_pricing_v2"),
         ("feed", "0021_theaters"),
         ("eveuniverse", "0012_alter_evebloodline_eve_ship_type"),
+        ("eveonline", "0122_evelocation_deployment_campaign"),
     ]
 
     operations = [migrations.RunPython(seed, unseed)]

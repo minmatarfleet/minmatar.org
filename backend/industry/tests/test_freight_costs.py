@@ -7,6 +7,7 @@ from django.test import TestCase
 from eveuniverse.models import EveCategory, EveGroup, EveType
 
 from eveonline.models import EveLocation
+from freight.helpers.freeform import system_freeform_reward
 from freight.models import EveFreightRoute, FreightSystem
 from industry.helpers.build_planner import BuildPlan, JobBucket, JobPlan
 from industry.helpers.cost_breakdown import build_plan_cost_breakdown
@@ -23,6 +24,8 @@ from industry.helpers.freight_costs import (
 )
 from industry.helpers.industry_formulas import JobCostBreakdown
 from industry.helpers.type_breakdown import ACTIVITY_MANUFACTURING
+
+JITA_SYSTEM = 30000142
 
 
 def _empty_plan(*, facility_key: str = "amamake", leaf=None) -> BuildPlan:
@@ -158,7 +161,7 @@ class FreightCostsTestCase(TestCase):
 
     def test_estimate_freight_cost_falls_back_to_freeform(self):
         # Basgerin has no core route but is in the delivery bank: the
-        # alliance freeform quote prices it (minimum fee + 0.5% collateral).
+        # standard freeform quote prices it: a full load plus 1% collateral.
         est = estimate_freight_cost(
             facility_key="basgerin",
             volume_m3=100.0,
@@ -167,7 +170,13 @@ class FreightCostsTestCase(TestCase):
         self.assertTrue(est.has_route)
         self.assertIsNone(est.route_id)
         self.assertEqual(est.route_label, "Freeform")
-        self.assertEqual(est.freight_isk, 15_000_000 + 25_000)
+        self.assertEqual(
+            est.freight_isk,
+            system_freeform_reward(
+                JITA_SYSTEM, BASGERIN_SYSTEM_ID, 100, 5_000_000
+            ),
+        )
+        self.assertGreater(est.freight_isk, 50_000_000)
         self.assertEqual(est.billable_m3, 100)
 
     def test_estimate_freight_cost_no_route_outside_the_bank(self):
@@ -221,7 +230,10 @@ class FreightCostsTestCase(TestCase):
             leaf={34: ("Tritanium", 1000)},
         )
         breakdown = build_plan_cost_breakdown(plan)
-        self.assertEqual(breakdown.freight_isk, 15_000_025)
+        self.assertEqual(
+            breakdown.freight_isk,
+            system_freeform_reward(JITA_SYSTEM, BASGERIN_SYSTEM_ID, 10, 5_000),
+        )
         self.assertIsNone(breakdown.freight_route_id)
         keys = [item.key for item in breakdown.line_items]
         self.assertIn("freight", keys)

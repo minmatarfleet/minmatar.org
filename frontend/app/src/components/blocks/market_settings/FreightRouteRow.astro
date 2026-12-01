@@ -11,15 +11,12 @@ interface Props {
     open?:      boolean;
     /** Render the detail now (after a save) instead of lazily. */
     detail?:    { saved?: boolean, error?: string } | null;
-    /** The pricing settings an empty alliance box falls back to. */
-    defaults?:  { free_collateral?: number | null, collateral_modifier?: number | null } | null;
 }
 
 const {
     route,
     open = false,
     detail = null,
-    defaults = null,
 } = Astro.props
 
 import { i18n } from '@helpers/i18n'
@@ -41,9 +38,6 @@ const collateral = route.collateral_modifier > 0 ? ` + ${share_to_percent(route.
 const price = fixed
     ? `${t('manage.freight.price_flat').replace('~FEE', isk_input_text(route.fixed_fee_millions * 1e6))}${collateral}`
     : `${t('manage.freight.price_rate').replace('~RATE', number_thousand_separator(route.isk_per_m3))}${collateral}`
-const alliance_price = !fixed && route.alliance_isk_per_m3 != null
-    ? t('manage.freight.price_alliance').replace('~RATE', number_thousand_separator(route.alliance_isk_per_m3))
-    : null
 const limits = fixed && (route.max_m3 !== null || route.max_collateral !== null)
     ? [
         route.max_m3 !== null ? `${number_thousand_separator(route.max_m3)} ${t('manage.freight.unit_m3')}` : t('manage.freight.any_volume'),
@@ -79,7 +73,6 @@ import StylessButton from '@components/blocks/StylessButton.astro'
     </td>
     <td class="is-wide">
         <span class="[ block whitespace-nowrap ]">{price}</span>
-        {alliance_price && <span class="[ block whitespace-nowrap manage-muted ]">{alliance_price}</span>}
     </td>
     <td class:list={['is-wide', { 'manage-muted': limits === null }]}>{limits ?? t('manage.freight.no_limits')}</td>
     <td class="num is-wide">{days}</td>
@@ -98,7 +91,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
     </td>
     {detail &&
         <div slot="detail">
-            <FreightRouteDetail route={route} saved={detail.saved} error={detail.error} defaults={defaults} />
+            <FreightRouteDetail route={route} saved={detail.saved} error={detail.error} />
         </div>
     }
 </ExpandRow>

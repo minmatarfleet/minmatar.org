@@ -13,6 +13,7 @@ from freight.helpers.freeform import (
 from freight.models import (
     FreightBlockedStationType,
     FreightPricingSettings,
+    FreightServiceCorporation,
     FreightSystem,
 )
 
@@ -24,22 +25,20 @@ PRICING_FIELDS = (
     "cyno_fee_millions",
     "highsec_gate_fee_millions",
     "hauler_pay_millions",
-    "min_fee_millions",
     "capacity_m3",
     "charge_return_leg",
-    "alliance_core_free_collateral",
-    "alliance_core_collateral_modifier",
-    "alliance_freeform_collateral_modifier",
-    "public_collateral_modifier",
+    "corporation_free_collateral",
+    "corporation_collateral_modifier",
+    "standard_collateral_modifier",
     "highsec_collateral_modifier",
-    "public_max_collateral",
-    "alliance_max_collateral",
+    "standard_max_collateral",
+    "express_fee_millions",
+    "express_expiration_days",
+    "express_days_to_complete",
     "pushx_target_discount",
 )
 # An empty box sends null: these caps clear to "no cap".
-NULLABLE_PRICING_FIELDS = frozenset(
-    {"public_max_collateral", "alliance_max_collateral"}
-)
+NULLABLE_PRICING_FIELDS = frozenset({"standard_max_collateral"})
 
 
 class PricingSettings(BaseModel):
@@ -50,16 +49,16 @@ class PricingSettings(BaseModel):
     cyno_fee_millions: float
     highsec_gate_fee_millions: float
     hauler_pay_millions: float
-    min_fee_millions: float
     capacity_m3: int
     charge_return_leg: bool
-    alliance_core_free_collateral: int
-    alliance_core_collateral_modifier: float
-    alliance_freeform_collateral_modifier: float
-    public_collateral_modifier: float
+    corporation_free_collateral: int
+    corporation_collateral_modifier: float
+    standard_collateral_modifier: float
     highsec_collateral_modifier: float
-    public_max_collateral: Optional[int] = None
-    alliance_max_collateral: Optional[int] = None
+    standard_max_collateral: Optional[int] = None
+    express_fee_millions: float
+    express_expiration_days: int
+    express_days_to_complete: int
     pushx_target_discount: float
     # Derived, for the editor: what the skills come to.
     fuel_per_ly: float
@@ -77,24 +76,22 @@ class PricingSettingsPatch(BaseModel):
     cyno_fee_millions: Optional[float] = Field(default=None, ge=0)
     highsec_gate_fee_millions: Optional[float] = Field(default=None, ge=0)
     hauler_pay_millions: Optional[float] = Field(default=None, ge=0)
-    min_fee_millions: Optional[float] = Field(default=None, ge=0)
     capacity_m3: Optional[int] = Field(default=None, ge=1)
     charge_return_leg: Optional[bool] = None
-    alliance_core_free_collateral: Optional[int] = Field(default=None, ge=0)
-    alliance_core_collateral_modifier: Optional[float] = Field(
+    corporation_free_collateral: Optional[int] = Field(default=None, ge=0)
+    corporation_collateral_modifier: Optional[float] = Field(
         default=None, ge=0, le=1
     )
-    alliance_freeform_collateral_modifier: Optional[float] = Field(
-        default=None, ge=0, le=1
-    )
-    public_collateral_modifier: Optional[float] = Field(
+    standard_collateral_modifier: Optional[float] = Field(
         default=None, ge=0, le=1
     )
     highsec_collateral_modifier: Optional[float] = Field(
         default=None, ge=0, le=1
     )
-    public_max_collateral: Optional[int] = Field(default=None, ge=0)
-    alliance_max_collateral: Optional[int] = Field(default=None, ge=0)
+    standard_max_collateral: Optional[int] = Field(default=None, ge=0)
+    express_fee_millions: Optional[float] = Field(default=None, ge=0)
+    express_expiration_days: Optional[int] = Field(default=None, ge=1)
+    express_days_to_complete: Optional[int] = Field(default=None, ge=1)
     pushx_target_discount: Optional[float] = Field(default=None, ge=0, le=1)
 
 
@@ -133,6 +130,26 @@ def manage_system_schema(system: FreightSystem) -> ManageFreightSystem:
         gate_exit_system_id=system.gate_exit_system_id,
         gate_jumps=system.gate_jumps,
     )
+
+
+class ServiceCorporation(BaseModel):
+    corporation_id: int
+    name: str
+    ticker: str
+
+
+def service_corporation_schema(
+    row: FreightServiceCorporation,
+) -> ServiceCorporation:
+    return ServiceCorporation(
+        corporation_id=row.corporation_id, name=row.name, ticker=row.ticker
+    )
+
+
+class AddServiceCorporationRequest(BaseModel):
+    """A corporation's name or ticker."""
+
+    name: str = Field(min_length=1, max_length=255)
 
 
 class AddSystemsRequest(BaseModel):

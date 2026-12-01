@@ -17,7 +17,6 @@ import type { FreightEditorRoute, FreightRouteQuote } from '@helpers/market_sett
 import {
     add_freight_route,
     get_freight_manage_routes,
-    get_freight_pricing,
     patch_freight_route,
     quote_freight_route,
 } from '@helpers/api.minmatar.org/freight_routes'
@@ -131,20 +130,6 @@ if (part !== 'quote') {
 
 const route = routes.find((candidate) => candidate.route_id === id) ?? null
 
-// An open route's empty alliance boxes show the settings they fall back to.
-let defaults: { free_collateral: number, collateral_modifier: number } | null = null
-if (part === 'row' && route) {
-    try {
-        const pricing = await get_freight_pricing(auth_token)
-        if (pricing)
-            defaults = {
-                free_collateral: pricing.alliance_core_free_collateral,
-                collateral_modifier: pricing.alliance_core_collateral_modifier,
-            }
-    } catch (caught) {
-        console.log(caught)
-    }
-}
 const view = params.get('view') || form_text(form, 'view') || 'all'
 const selected_view = ['all', 'live', 'retired', 'fee_never'].includes(view) ? view : 'all'
 const rows = routes.filter((candidate) => freight_in_view(selected_view, candidate))
@@ -201,7 +186,7 @@ const columns = [
     : part === 'row' && route
         ? (is_post
             // The row goes back inside a RowSwapFrame; the request picks it with hx-select.
-            ? <Fragment><RowSwapFrame><FreightRouteRow route={route} open={true} detail={{ saved, error }} defaults={defaults} /></RowSwapFrame><ViewChips {...chips} hx-swap-oob="true" /></Fragment>
-            : <FreightRouteDetail route={route} defaults={defaults} />)
+            ? <Fragment><RowSwapFrame><FreightRouteRow route={route} open={true} detail={{ saved, error }} /></RowSwapFrame><ViewChips {...chips} hx-swap-oob="true" /></Fragment>
+            : <FreightRouteDetail route={route} />)
         : <EmptyState title={t('manage.freight.not_found')} />
 }

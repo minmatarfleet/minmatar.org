@@ -1,6 +1,7 @@
 """Shared pieces of the freeform freight endpoints."""
 
 from freight.endpoints.schemas import (
+    FreightQuoteCorporation,
     FreightQuoteBreakdown,
     FreightQuoteLeg,
     FreightQuotePlace,
@@ -62,7 +63,19 @@ def quote_schema(result: FreightQuote) -> FreightQuoteResponse:
     ]
     return FreightQuoteResponse(
         kind=result.kind,
-        rate=result.rate,
+        service=result.service,
+        corporation=(
+            FreightQuoteCorporation(
+                corporation_id=result.corporation.corporation_id,
+                name=result.corporation.name,
+                ticker=result.corporation.ticker,
+            )
+            if result.corporation is not None
+            else None
+        ),
+        express=result.express,
+        urgent=result.urgent,
+        contract_title=result.contract_title,
         route_id=result.route_id,
         origin=place(result.origin),
         destination=place(result.destination),

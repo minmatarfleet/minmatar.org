@@ -1,6 +1,6 @@
-import type { FreightContract, FreightDestinations, FreightSystem } from '@dtypes/api.minmatar.org'
+import type { FreightContract, FreightDestinations, FreightQuoteOptions, FreightSystem } from '@dtypes/api.minmatar.org'
 
-import { get_contracts, get_freight_destinations, get_freight_systems } from '@helpers/api.minmatar.org/freights'
+import { get_contracts, get_freight_destinations, get_freight_quote_options, get_freight_systems, type FreightQuoteChoices } from '@helpers/api.minmatar.org/freights'
 import { get_locations_by_ids } from '@helpers/api.minmatar.org/locations'
 import type { ApiToken } from '@helpers/api.minmatar.org/client'
 
@@ -16,6 +16,15 @@ export function freight_route_label(start: string, end: string): string {
 
 /** Jita 4-4, where most hauls start. */
 export const FREIGHT_DEFAULT_ORIGIN = { system_id: 30000142, location_id: 60003760 }
+/** No corporation service or Urgent: what the calculator offers when options fail to load. */
+export const FREIGHT_NO_OPTIONS: FreightQuoteOptions = {
+    corporations: [],
+    can_mark_urgent: false,
+    express_fee: 150_000_000,
+    express_expiration_days: 1,
+    express_days_to_complete: 1,
+}
+
 /** Amamake, home: the default end when the page isn't told one. */
 export const FREIGHT_DEFAULT_DESTINATION_SYSTEM = 30002537
 
@@ -30,6 +39,18 @@ export interface FreightCalculatorData {
     systems:    FreightSystem[];
     from:       FreightCalculatorEnd;
     to:         FreightCalculatorEnd;
+    /** Corporation service, Urgent and Express for this pilot. */
+    options:    FreightQuoteOptions;
+}
+
+/**
+ * The calculator's Hauling for / Express / Urgent fields, from its query
+ * string or posted form (`corporation_id`, `express`, `urgent`).
+ */
+export function freight_quote_choices(get: (name: string) => unknown): FreightQuoteChoices {
+    const corporation_id = parseInt(String(get('corporation_id') ?? '')) || null
+    const checked = (name: string) => ['true', 'on', '1'].includes(String(get(name) ?? '').toLowerCase())
+    return { corporation_id, express: checked('express'), urgent: checked('urgent') }
 }
 
 /** The first station or structure a jump freighter can dock at. */
@@ -70,11 +91,16 @@ export async function fetch_freight_calculator(token: ApiToken, to_location_id: 
     }
     const from_system = in_bank(FREIGHT_DEFAULT_ORIGIN.system_id) ? FREIGHT_DEFAULT_ORIGIN.system_id : null
 
-    const [from, to] = await Promise.all([
+    const [from, to, options] = await Promise.all([
         calculator_end(from_system, bank_name(from_system), FREIGHT_DEFAULT_ORIGIN.location_id, token),
         calculator_end(to_system, to_system_name, to_location_id, token),
+        // Without options the calculator still quotes standard service.
+        get_freight_quote_options(token).catch((error) => {
+            console.log(error)
+            return FREIGHT_NO_OPTIONS
+        }),
     ])
-    return { systems, from, to }
+    return { systems, from, to, options }
 }
 
 export async function fetch_freight_contracts(history: boolean = false, token?: ApiToken): Promise<FreightContract[]> {

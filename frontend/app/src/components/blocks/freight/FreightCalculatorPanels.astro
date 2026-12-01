@@ -23,7 +23,7 @@ import FreightQuoteResult from '@components/blocks/freight/FreightQuoteResult.as
 
 <Grid min_item_width="min(100%, 24rem)" column_gap="var(--space-m)" row_gap="var(--space-m)" class="[ freight-panels ]">
     <ComponentBlock>
-        <FreightCalculator systems={data.systems} from={data.from} to={data.to} signed_in={signed_in} />
+        <FreightCalculator systems={data.systems} from={data.from} to={data.to} options={data.options} signed_in={signed_in} />
     </ComponentBlock>
     <ComponentBlock>
         <div id="freight-quote" aria-live="polite">

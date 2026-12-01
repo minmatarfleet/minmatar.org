@@ -76,6 +76,25 @@ from freight.endpoints.manage.delete_manage_blocked_station_type import (
     delete_manage_blocked_station_type,
 )
 
+from freight.endpoints.manage.get_manage_service_corporations import (
+    METHOD as get_manage_service_corporations_method,
+    PATH as get_manage_service_corporations_path,
+    ROUTE_SPEC as get_manage_service_corporations_spec,
+    get_manage_service_corporations,
+)
+from freight.endpoints.manage.post_manage_service_corporation import (
+    METHOD as post_manage_service_corporation_method,
+    PATH as post_manage_service_corporation_path,
+    ROUTE_SPEC as post_manage_service_corporation_spec,
+    post_manage_service_corporation,
+)
+from freight.endpoints.manage.delete_manage_service_corporation import (
+    METHOD as delete_manage_service_corporation_method,
+    PATH as delete_manage_service_corporation_path,
+    ROUTE_SPEC as delete_manage_service_corporation_spec,
+    delete_manage_service_corporation,
+)
+
 router = Router(tags=["Freight"])
 
 _ROUTES = (
@@ -150,6 +169,24 @@ _ROUTES = (
         delete_manage_blocked_station_type_path,
         delete_manage_blocked_station_type_spec,
         delete_manage_blocked_station_type,
+    ),
+    (
+        get_manage_service_corporations_method,
+        get_manage_service_corporations_path,
+        get_manage_service_corporations_spec,
+        get_manage_service_corporations,
+    ),
+    (
+        post_manage_service_corporation_method,
+        post_manage_service_corporation_path,
+        post_manage_service_corporation_spec,
+        post_manage_service_corporation,
+    ),
+    (
+        delete_manage_service_corporation_method,
+        delete_manage_service_corporation_path,
+        delete_manage_service_corporation_spec,
+        delete_manage_service_corporation,
     ),
 )
 for method, path, spec, view in _ROUTES:

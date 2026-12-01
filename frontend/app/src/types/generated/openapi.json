@@ -762,6 +762,22 @@
         "title": "AddCharacterRequest",
         "type": "object"
       },
+      "AddServiceCorporationRequest": {
+        "description": "A corporation's name or ticker.",
+        "properties": {
+          "name": {
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "AddServiceCorporationRequest",
+        "type": "object"
+      },
       "AddSystemsRequest": {
         "description": "Pasted system names: one per line, or comma separated.",
         "properties": {
@@ -26336,6 +26352,11 @@
             ],
             "title": "Issuer Id"
           },
+          "kind": {
+            "default": "standard",
+            "title": "Kind",
+            "type": "string"
+          },
           "reward": {
             "title": "Reward",
             "type": "integer"
@@ -26495,6 +26516,11 @@
             "title": "Cynos",
             "type": "integer"
           },
+          "express": {
+            "default": 0,
+            "title": "Express",
+            "type": "integer"
+          },
           "fuel_back": {
             "default": 0,
             "title": "Fuel Back",
@@ -26522,6 +26548,29 @@
           }
         },
         "title": "FreightQuoteBreakdown",
+        "type": "object"
+      },
+      "FreightQuoteCorporation": {
+        "properties": {
+          "corporation_id": {
+            "title": "Corporation Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "ticker": {
+            "title": "Ticker",
+            "type": "string"
+          }
+        },
+        "required": [
+          "corporation_id",
+          "name",
+          "ticker"
+        ],
+        "title": "FreightQuoteCorporation",
         "type": "object"
       },
       "FreightQuoteErrorResponse": {
@@ -26586,6 +26635,43 @@
         "title": "FreightQuoteLeg",
         "type": "object"
       },
+      "FreightQuoteOptionsResponse": {
+        "description": "What a pilot can pick beside the haul.",
+        "properties": {
+          "can_mark_urgent": {
+            "title": "Can Mark Urgent",
+            "type": "boolean"
+          },
+          "corporations": {
+            "items": {
+              "$ref": "#/components/schemas/FreightQuoteCorporation"
+            },
+            "title": "Corporations",
+            "type": "array"
+          },
+          "express_days_to_complete": {
+            "title": "Express Days To Complete",
+            "type": "integer"
+          },
+          "express_expiration_days": {
+            "title": "Express Expiration Days",
+            "type": "integer"
+          },
+          "express_fee": {
+            "title": "Express Fee",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "corporations",
+          "can_mark_urgent",
+          "express_fee",
+          "express_expiration_days",
+          "express_days_to_complete"
+        ],
+        "title": "FreightQuoteOptionsResponse",
+        "type": "object"
+      },
       "FreightQuotePlace": {
         "properties": {
           "location_id": {
@@ -26615,7 +26701,7 @@
         "type": "object"
       },
       "FreightQuoteResponse": {
-        "description": "A priced haul: the core route on the lane, else a freeform quote.",
+        "description": "A priced haul: corporation service at cost, or standard service\n(the cheaper of the lane's core route and freeform).",
         "properties": {
           "breakdown": {
             "$ref": "#/components/schemas/FreightQuoteBreakdown"
@@ -26623,6 +26709,21 @@
           "collateral": {
             "title": "Collateral",
             "type": "integer"
+          },
+          "contract_title": {
+            "default": "",
+            "title": "Contract Title",
+            "type": "string"
+          },
+          "corporation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FreightQuoteCorporation"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "cynos": {
             "title": "Cynos",
@@ -26638,6 +26739,11 @@
           "expiration_days": {
             "title": "Expiration Days",
             "type": "integer"
+          },
+          "express": {
+            "default": false,
+            "title": "Express",
+            "type": "boolean"
           },
           "highsec_gates": {
             "title": "Highsec Gates",
@@ -26698,10 +26804,6 @@
             ],
             "title": "Pushx Estimate"
           },
-          "rate": {
-            "title": "Rate",
-            "type": "string"
-          },
           "reward": {
             "title": "Reward",
             "type": "integer"
@@ -26728,14 +26830,23 @@
             ],
             "title": "Savings Pct"
           },
+          "service": {
+            "title": "Service",
+            "type": "string"
+          },
           "total_ly": {
             "title": "Total Ly",
             "type": "number"
+          },
+          "urgent": {
+            "default": false,
+            "title": "Urgent",
+            "type": "boolean"
           }
         },
         "required": [
           "kind",
-          "rate",
+          "service",
           "origin",
           "destination",
           "m3",
@@ -35035,39 +35146,6 @@
           "active": {
             "title": "Active",
             "type": "boolean"
-          },
-          "alliance_collateral_modifier": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Alliance Collateral Modifier"
-          },
-          "alliance_free_collateral": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Alliance Free Collateral"
-          },
-          "alliance_isk_per_m3": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Alliance Isk Per M3"
           },
           "collateral_modifier": {
             "title": "Collateral Modifier",
@@ -44080,29 +44158,6 @@
       },
       "PricingSettings": {
         "properties": {
-          "alliance_core_collateral_modifier": {
-            "title": "Alliance Core Collateral Modifier",
-            "type": "number"
-          },
-          "alliance_core_free_collateral": {
-            "title": "Alliance Core Free Collateral",
-            "type": "integer"
-          },
-          "alliance_freeform_collateral_modifier": {
-            "title": "Alliance Freeform Collateral Modifier",
-            "type": "number"
-          },
-          "alliance_max_collateral": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Alliance Max Collateral"
-          },
           "base_fuel_per_ly": {
             "title": "Base Fuel Per Ly",
             "type": "integer"
@@ -44115,8 +44170,28 @@
             "title": "Charge Return Leg",
             "type": "boolean"
           },
+          "corporation_collateral_modifier": {
+            "title": "Corporation Collateral Modifier",
+            "type": "number"
+          },
+          "corporation_free_collateral": {
+            "title": "Corporation Free Collateral",
+            "type": "integer"
+          },
           "cyno_fee_millions": {
             "title": "Cyno Fee Millions",
+            "type": "number"
+          },
+          "express_days_to_complete": {
+            "title": "Express Days To Complete",
+            "type": "integer"
+          },
+          "express_expiration_days": {
+            "title": "Express Expiration Days",
+            "type": "integer"
+          },
+          "express_fee_millions": {
+            "title": "Express Fee Millions",
             "type": "number"
           },
           "fuel_per_ly": {
@@ -44155,15 +44230,15 @@
             "title": "Jump Range Ly",
             "type": "number"
           },
-          "min_fee_millions": {
-            "title": "Min Fee Millions",
+          "pushx_target_discount": {
+            "title": "Pushx Target Discount",
             "type": "number"
           },
-          "public_collateral_modifier": {
-            "title": "Public Collateral Modifier",
+          "standard_collateral_modifier": {
+            "title": "Standard Collateral Modifier",
             "type": "number"
           },
-          "public_max_collateral": {
+          "standard_max_collateral": {
             "anyOf": [
               {
                 "type": "integer"
@@ -44172,11 +44247,7 @@
                 "type": "null"
               }
             ],
-            "title": "Public Max Collateral"
-          },
-          "pushx_target_discount": {
-            "title": "Pushx Target Discount",
-            "type": "number"
+            "title": "Standard Max Collateral"
           },
           "updated_at": {
             "anyOf": [
@@ -44210,14 +44281,15 @@
           "cyno_fee_millions",
           "highsec_gate_fee_millions",
           "hauler_pay_millions",
-          "min_fee_millions",
           "capacity_m3",
           "charge_return_leg",
-          "alliance_core_free_collateral",
-          "alliance_core_collateral_modifier",
-          "alliance_freeform_collateral_modifier",
-          "public_collateral_modifier",
+          "corporation_free_collateral",
+          "corporation_collateral_modifier",
+          "standard_collateral_modifier",
           "highsec_collateral_modifier",
+          "express_fee_millions",
+          "express_expiration_days",
+          "express_days_to_complete",
           "pushx_target_discount",
           "fuel_per_ly",
           "jump_range_ly",
@@ -44228,56 +44300,6 @@
       },
       "PricingSettingsPatch": {
         "properties": {
-          "alliance_core_collateral_modifier": {
-            "anyOf": [
-              {
-                "maximum": 1,
-                "minimum": 0,
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Alliance Core Collateral Modifier"
-          },
-          "alliance_core_free_collateral": {
-            "anyOf": [
-              {
-                "minimum": 0,
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Alliance Core Free Collateral"
-          },
-          "alliance_freeform_collateral_modifier": {
-            "anyOf": [
-              {
-                "maximum": 1,
-                "minimum": 0,
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Alliance Freeform Collateral Modifier"
-          },
-          "alliance_max_collateral": {
-            "anyOf": [
-              {
-                "minimum": 0,
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Alliance Max Collateral"
-          },
           "base_fuel_per_ly": {
             "anyOf": [
               {
@@ -44313,6 +44335,31 @@
             ],
             "title": "Charge Return Leg"
           },
+          "corporation_collateral_modifier": {
+            "anyOf": [
+              {
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corporation Collateral Modifier"
+          },
+          "corporation_free_collateral": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corporation Free Collateral"
+          },
           "cyno_fee_millions": {
             "anyOf": [
               {
@@ -44324,6 +44371,42 @@
               }
             ],
             "title": "Cyno Fee Millions"
+          },
+          "express_days_to_complete": {
+            "anyOf": [
+              {
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Express Days To Complete"
+          },
+          "express_expiration_days": {
+            "anyOf": [
+              {
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Express Expiration Days"
+          },
+          "express_fee_millions": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Express Fee Millions"
           },
           "hauler_pay_millions": {
             "anyOf": [
@@ -44401,43 +44484,6 @@
             ],
             "title": "Jfc Level"
           },
-          "min_fee_millions": {
-            "anyOf": [
-              {
-                "minimum": 0,
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Min Fee Millions"
-          },
-          "public_collateral_modifier": {
-            "anyOf": [
-              {
-                "maximum": 1,
-                "minimum": 0,
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Public Collateral Modifier"
-          },
-          "public_max_collateral": {
-            "anyOf": [
-              {
-                "minimum": 0,
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Public Max Collateral"
-          },
           "pushx_target_discount": {
             "anyOf": [
               {
@@ -44450,6 +44496,31 @@
               }
             ],
             "title": "Pushx Target Discount"
+          },
+          "standard_collateral_modifier": {
+            "anyOf": [
+              {
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Standard Collateral Modifier"
+          },
+          "standard_max_collateral": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Standard Max Collateral"
           }
         },
         "title": "PricingSettingsPatch",
@@ -48974,42 +49045,6 @@
             "title": "Active",
             "type": "boolean"
           },
-          "alliance_collateral_modifier": {
-            "anyOf": [
-              {
-                "minimum": 0,
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Alliance Collateral Modifier"
-          },
-          "alliance_free_collateral": {
-            "anyOf": [
-              {
-                "minimum": 0,
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Alliance Free Collateral"
-          },
-          "alliance_isk_per_m3": {
-            "anyOf": [
-              {
-                "minimum": 0,
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Alliance Isk Per M3"
-          },
           "collateral_modifier": {
             "default": 0,
             "minimum": 0,
@@ -49142,42 +49177,6 @@
               }
             ],
             "title": "Active"
-          },
-          "alliance_collateral_modifier": {
-            "anyOf": [
-              {
-                "minimum": 0,
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Alliance Collateral Modifier"
-          },
-          "alliance_free_collateral": {
-            "anyOf": [
-              {
-                "minimum": 0,
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Alliance Free Collateral"
-          },
-          "alliance_isk_per_m3": {
-            "anyOf": [
-              {
-                "minimum": 0,
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Alliance Isk Per M3"
           },
           "collateral_modifier": {
             "anyOf": [
@@ -50407,6 +50406,29 @@
           "user_ids"
         ],
         "title": "SendInvitationsRequest",
+        "type": "object"
+      },
+      "ServiceCorporation": {
+        "properties": {
+          "corporation_id": {
+            "title": "Corporation Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "ticker": {
+            "title": "Ticker",
+            "type": "string"
+          }
+        },
+        "required": [
+          "corporation_id",
+          "name",
+          "ticker"
+        ],
+        "title": "ServiceCorporation",
         "type": "object"
       },
       "SessionSchema": {
@@ -80416,6 +80438,155 @@
         ]
       }
     },
+    "/api/freight/manage/service-corporations": {
+      "get": {
+        "operationId": "freight_endpoints_manage_get_manage_service_corporations_get_manage_service_corporations",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ServiceCorporation"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Corporations that get corporation service",
+        "tags": [
+          "Freight",
+          "Freight"
+        ]
+      },
+      "post": {
+        "operationId": "freight_endpoints_manage_post_manage_service_corporation_post_manage_service_corporation",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddServiceCorporationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceCorporation"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Give a corporation corporation service",
+        "tags": [
+          "Freight",
+          "Freight"
+        ]
+      }
+    },
+    "/api/freight/manage/service-corporations/{corporation_id}": {
+      "delete": {
+        "operationId": "freight_endpoints_manage_delete_manage_service_corporation_delete_manage_service_corporation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "corporation_id",
+            "required": true,
+            "schema": {
+              "title": "Corporation Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Remove a corporation from corporation service",
+        "tags": [
+          "Freight",
+          "Freight"
+        ]
+      }
+    },
     "/api/freight/manage/systems": {
       "get": {
         "operationId": "freight_endpoints_manage_get_manage_systems_get_manage_systems",
@@ -80595,6 +80766,42 @@
               "title": "Collateral",
               "type": "integer"
             }
+          },
+          {
+            "in": "query",
+            "name": "corporation_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Corporation Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "express",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Express",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "urgent",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Urgent",
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -80625,6 +80832,34 @@
           }
         ],
         "summary": "Price a haul between two stations or structures",
+        "tags": [
+          "Freight",
+          "Freight"
+        ]
+      }
+    },
+    "/api/freight/quote-options": {
+      "get": {
+        "operationId": "freight_endpoints_get_freight_quote_options_get_freight_quote_options",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FreightQuoteOptionsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "AuthLenient": []
+          }
+        ],
+        "summary": "Corporation service, Express and Urgent for this pilot",
         "tags": [
           "Freight",
           "Freight"

@@ -2,9 +2,8 @@
 /**
  * A freight route's pricing boxes: the mode toggle (per m³ + collateral, or
  * a flat fee), then only that mode's boxes. ISK boxes take "95m" / "5b".
- * Per-m³ routes also take a minimum fee and the alliance terms; an empty
- * alliance box falls back to the public rate or the pricing settings, shown
- * as its placeholder. Used by an open route row and by the Add route dialog.
+ * Per-m³ routes also take a minimum fee. Used by an open route row and by
+ * the Add route dialog.
  */
 import type { FreightEditorRoute } from '@helpers/market_settings'
 
@@ -14,15 +13,12 @@ interface Props {
     route?:     FreightEditorRoute | null;
     /** Also show the days a contract may wait and take. */
     days?:      boolean;
-    /** The pricing settings an empty alliance box falls back to. */
-    defaults?:  { free_collateral?: number | null, collateral_modifier?: number | null } | null;
 }
 
 const {
     key,
     route = null,
     days = true,
-    defaults = null,
 } = Astro.props
 
 import { i18n } from '@helpers/i18n'
@@ -67,12 +63,6 @@ const modes = [
                 <span class="[ market-unit ]" aria-hidden="true">{t('manage.freight.unit_isk_m3')}</span>
             </div>
         </ManageField>
-        <ManageField label={t('manage.freight.alliance_isk_per_m3')} for={id('alliance-isk-per-m3')} hint={t('manage.freight.empty_public_rate')} x-show="mode === 'rate'" style={mode === 'rate' ? undefined : 'display: none'}>
-            <div class="[ market-unit-field ]">
-                <Input id={id('alliance-isk-per-m3')} type="text" inputmode="numeric" name="alliance_isk_per_m3" size="sm" value={route?.alliance_isk_per_m3 != null ? String(route.alliance_isk_per_m3) : ''} placeholder={route ? String(route.isk_per_m3) : ''} />
-                <span class="[ market-unit ]" aria-hidden="true">{t('manage.freight.unit_isk_m3')}</span>
-            </div>
-        </ManageField>
         <ManageField label={t('manage.freight.min_fee')} for={id('min-fee')} x-show="mode === 'rate'" style={mode === 'rate' ? undefined : 'display: none'}>
             <div class="[ market-unit-field ]">
                 <Input id={id('min-fee')} type="text" inputmode="decimal" name="min_fee" size="sm" value={route?.min_fee_millions ? isk_input_text(route.min_fee_millions * 1e6) : ''} placeholder="0" />
@@ -111,18 +101,6 @@ const modes = [
         <ManageField label={t('manage.freight.collateral_fee')} for={id('collateral')} hint={t('manage.freight.collateral_hint')}>
             <div class="[ market-unit-field ]">
                 <Input id={id('collateral')} type="text" inputmode="decimal" name="collateral_percent" size="sm" value={route ? share_to_percent(route.collateral_modifier) : ''} placeholder="0" />
-                <span class="[ market-unit ]" aria-hidden="true">%</span>
-            </div>
-        </ManageField>
-        <ManageField label={t('manage.freight.alliance_free_collateral')} for={id('alliance-free')} hint={t('manage.freight.empty_settings')} x-show="mode === 'rate'" style={mode === 'rate' ? undefined : 'display: none'}>
-            <div class="[ market-unit-field ]">
-                <Input id={id('alliance-free')} type="text" inputmode="decimal" name="alliance_free_collateral" size="sm" value={isk_input_text(route?.alliance_free_collateral)} placeholder={isk_input_text(defaults?.free_collateral)} />
-                <span class="[ market-unit ]" aria-hidden="true">{t('manage.freight.unit_isk')}</span>
-            </div>
-        </ManageField>
-        <ManageField label={t('manage.freight.alliance_collateral_fee')} for={id('alliance-collateral')} hint={t('manage.freight.alliance_collateral_hint')} x-show="mode === 'rate'" style={mode === 'rate' ? undefined : 'display: none'}>
-            <div class="[ market-unit-field ]">
-                <Input id={id('alliance-collateral')} type="text" inputmode="decimal" name="alliance_collateral_percent" size="sm" value={share_to_percent(route?.alliance_collateral_modifier)} placeholder={share_to_percent(defaults?.collateral_modifier)} />
                 <span class="[ market-unit ]" aria-hidden="true">%</span>
             </div>
         </ManageField>

@@ -172,28 +172,7 @@ class EveFreightRoute(models.Model):
     is_core = models.BooleanField(
         default=True,
         db_default=True,
-        help_text="A core route: its own price wins over a freeform quote.",
-    )
-    alliance_isk_per_m3 = models.BigIntegerField(
-        null=True,
-        blank=True,
-        help_text="Alliance ISK per m³. Empty: same as isk_per_m3.",
-    )
-    alliance_collateral_modifier = models.FloatField(
-        null=True,
-        blank=True,
-        help_text=(
-            "Alliance rate on collateral above the free part. "
-            "Empty: the pricing settings value."
-        ),
-    )
-    alliance_free_collateral = models.BigIntegerField(
-        null=True,
-        blank=True,
-        help_text=(
-            "Alliance collateral carried free. "
-            "Empty: the pricing settings value."
-        ),
+        help_text="A core route: quoted beside freeform; the pilot pays the cheaper.",
     )
     min_fee_millions = models.FloatField(
         default=0,
@@ -282,9 +261,6 @@ class FreightPricingSettings(models.Model):
     hauler_pay_millions = models.FloatField(
         default=25, help_text="Paid to the hauler per trip."
     )
-    min_fee_millions = models.FloatField(
-        default=15, help_text="Smallest freeform reward before collateral."
-    )
     capacity_m3 = models.PositiveIntegerField(
         default=350_000, help_text="Jump freighter cargo per trip."
     )
@@ -292,25 +268,35 @@ class FreightPricingSettings(models.Model):
         default=True,
         help_text="Freeform quotes also pay the fuel to fly home.",
     )
-    alliance_core_free_collateral = models.BigIntegerField(
+    corporation_free_collateral = models.BigIntegerField(
         default=5_000_000_000,
-        help_text="Alliance collateral carried free on core routes.",
+        help_text="Corporation service: collateral carried free.",
     )
-    alliance_core_collateral_modifier = models.FloatField(
+    corporation_collateral_modifier = models.FloatField(
         default=0.005,
-        help_text="Alliance rate on core-route collateral above the free part.",
+        help_text="Corporation service: rate on collateral above the free part.",
     )
-    alliance_freeform_collateral_modifier = models.FloatField(default=0.005)
-    public_collateral_modifier = models.FloatField(default=0.01)
+    standard_collateral_modifier = models.FloatField(
+        default=0.01, help_text="Standard service: rate on all collateral."
+    )
     highsec_collateral_modifier = models.FloatField(
         default=0.01,
         help_text="Smallest collateral rate on a freeform path through highsec gates.",
     )
-    public_max_collateral = models.BigIntegerField(
-        null=True, blank=True, default=10_000_000_000
+    standard_max_collateral = models.BigIntegerField(
+        null=True,
+        blank=True,
+        default=10_000_000_000,
+        help_text="Standard service collateral limit. Empty: no limit.",
     )
-    alliance_max_collateral = models.BigIntegerField(
-        null=True, blank=True, default=None
+    express_fee_millions = models.FloatField(
+        default=150, help_text="Added to the reward of an Express contract."
+    )
+    express_expiration_days = models.PositiveSmallIntegerField(
+        default=1, help_text="Days an Express contract can be accepted."
+    )
+    express_days_to_complete = models.PositiveSmallIntegerField(
+        default=1, help_text="Days to deliver an Express contract."
     )
     pushx_target_discount = models.FloatField(
         default=0.30, help_text="How far under PushX quotes should stay."
@@ -394,6 +380,29 @@ class FreightBlockedStationType(models.Model):
     name = models.CharField(max_length=128, unique=True)
     note = models.CharField(max_length=128, blank=True, default="")
     active = models.BooleanField(default=True)
+    added_by = models.ForeignKey(
+        "auth.User",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["name"]
+
+    def __str__(self):
+        return str(self.name)
+
+
+class FreightServiceCorporation(models.Model):
+    """A corporation whose corporation contracts get corporation service:
+    hauled at cost (fuel, cynos and gates, no hauler pay)."""
+
+    corporation_id = models.BigIntegerField(unique=True)
+    name = models.CharField(max_length=255)
+    ticker = models.CharField(max_length=16, blank=True, default="")
     added_by = models.ForeignKey(
         "auth.User",
         null=True,

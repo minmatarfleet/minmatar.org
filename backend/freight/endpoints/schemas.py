@@ -6,6 +6,8 @@ from pydantic import BaseModel
 class FreightContractResponse(BaseModel):
     """Single freight contract for list/views."""
 
+    # standard | corporation | express | urgent: what the list colours by.
+    kind: str = "standard"
     contract_id: int
     status: str
     start_location_name: str
@@ -90,14 +92,36 @@ class FreightQuoteBreakdown(BaseModel):
     highsec: int = 0
     hauler_pay: int = 0
     volume_cost: int = 0
+    express: int = 0
     collateral: int = 0
 
 
+class FreightQuoteCorporation(BaseModel):
+    corporation_id: int
+    name: str
+    ticker: str
+
+
+class FreightQuoteOptionsResponse(BaseModel):
+    """What a pilot can pick beside the haul."""
+
+    corporations: list[FreightQuoteCorporation]
+    can_mark_urgent: bool
+    express_fee: int
+    express_expiration_days: int
+    express_days_to_complete: int
+
+
 class FreightQuoteResponse(BaseModel):
-    """A priced haul: the core route on the lane, else a freeform quote."""
+    """A priced haul: corporation service at cost, or standard service
+    (the cheaper of the lane's core route and freeform)."""
 
     kind: str
-    rate: str
+    service: str
+    corporation: Optional[FreightQuoteCorporation] = None
+    express: bool = False
+    urgent: bool = False
+    contract_title: str = ""
     route_id: Optional[int] = None
     origin: FreightQuotePlace
     destination: FreightQuotePlace

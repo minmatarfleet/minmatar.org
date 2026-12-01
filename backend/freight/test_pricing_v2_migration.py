@@ -1,4 +1,4 @@
-"""Seed migrations for freight pricing v2 (0020, 0021)."""
+"""Seed migration for freight pricing v2 (0020)."""
 
 import importlib
 
@@ -7,12 +7,11 @@ from django.db.migrations.executor import MigrationExecutor
 from django.test import TransactionTestCase, tag
 
 BEFORE = [("freight", "0019_freight_pricing_v2")]
-AFTER = [("freight", "0021_seed_core_routes")]
+AFTER = [("freight", "0020_seed_freight_pricing_v2")]
 
 seed_v2 = importlib.import_module(
     "freight.migrations.0020_seed_freight_pricing_v2"
 )
-seed_core = importlib.import_module("freight.migrations.0021_seed_core_routes")
 
 
 @tag("migration")
@@ -27,7 +26,7 @@ class FreightPricingV2MigrationTestCase(TransactionTestCase):
         executor.migrate(executor.loader.graph.leaf_nodes())
         super().tearDown()
 
-    def test_seed_is_idempotent_skips_missing_and_reverses(self):
+    def test_seed_is_idempotent_keeps_routes_and_reverses(self):
         executor = self._executor()
         executor.migrate(BEFORE)
         old = executor.loader.project_state(BEFORE).apps
@@ -49,6 +48,9 @@ class FreightPricingV2MigrationTestCase(TransactionTestCase):
             solar_system_name="Amamake",
             is_structure=True,
             freight_active=True,
+        )
+        old.get_model("eveonline", "EveCorporation").objects.create(
+            corporation_id=98000001, name="Rattini Tribe", ticker="A-RAT"
         )
         existing = route.objects.create(
             origin_location=jita,
@@ -78,22 +80,20 @@ class FreightPricingV2MigrationTestCase(TransactionTestCase):
         jita_system = systems.objects.get(solar_system_id=30000142)
         self.assertEqual(jita_system.source, "hub")
         self.assertEqual(jita_system.gate_jumps, 3)
-        # Only Jita <-> Amamake has both locations; the rest are skipped.
-        self.assertEqual(routes.objects.count(), 2)
-        updated = routes.objects.get(pk=existing.pk)
+        # Production's routes keep their prices: chiefs tune them on the site.
+        self.assertEqual(routes.objects.count(), 1)
+        kept = routes.objects.get(pk=existing.pk)
         self.assertEqual(
-            (updated.isk_per_m3, updated.alliance_isk_per_m3), (400, 250)
+            (kept.isk_per_m3, kept.collateral_modifier), (450, 0.015)
         )
-        self.assertEqual(updated.min_fee_millions, 25)
-        self.assertTrue(
-            routes.objects.filter(
-                origin_location_id=amamake.pk, destination_location_id=jita.pk
-            ).exists()
+        self.assertTrue(kept.is_core)
+        service = apps.get_model("freight", "FreightServiceCorporation")
+        self.assertEqual(
+            list(service.objects.values_list("ticker", flat=True)), ["A-RAT"]
         )
 
         before = counts()
         seed_v2.seed(apps, None)
-        seed_core.seed_core_routes(apps, None)
         self.assertEqual(counts(), before)
 
         executor = self._executor()

@@ -4,7 +4,7 @@ Estimate alliance freight cost for planner shopping lists.
 Looks up an active ``EveFreightRoute`` from the price-baseline hub (Jita)
 into the selected facility solar system. Cost uses the same formula as the
 freight calculator: ISK/m³ × volume + collateral %. With no route, the
-alliance freeform quote from the hub's system prices it instead.
+standard freeform quote from the hub's system prices it instead.
 """
 
 from __future__ import annotations
@@ -175,7 +175,7 @@ def estimate_freight_cost(
 def _freeform_estimate(
     facility_key: str, volume: float, billable: int, collateral: int
 ) -> FreightEstimate:
-    """No core route into the facility: the alliance freeform price."""
+    """No core route into the facility: the standard freeform price."""
     cost = None
     baseline = baseline_location()
     if baseline is not None and billable > 0:
@@ -189,7 +189,6 @@ def _freeform_estimate(
                 dest_system_id,
                 billable,
                 collateral,
-                alliance=True,
             )
     return FreightEstimate(
         volume_m3=volume,

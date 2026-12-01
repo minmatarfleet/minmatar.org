@@ -5729,6 +5729,41 @@ export interface paths {
         patch: operations["freight_endpoints_manage_patch_manage_route_patch_manage_route"];
         trace?: never;
     };
+    "/api/freight/manage/service-corporations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Corporations that get corporation service */
+        get: operations["freight_endpoints_manage_get_manage_service_corporations_get_manage_service_corporations"];
+        put?: never;
+        /** Give a corporation corporation service */
+        post: operations["freight_endpoints_manage_post_manage_service_corporation_post_manage_service_corporation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/freight/manage/service-corporations/{corporation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a corporation from corporation service */
+        delete: operations["freight_endpoints_manage_delete_manage_service_corporation_delete_manage_service_corporation"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/freight/manage/systems": {
         parameters: {
             query?: never;
@@ -5773,6 +5808,23 @@ export interface paths {
         };
         /** Price a haul between two stations or structures */
         get: operations["freight_endpoints_get_freight_quote_get_freight_quote"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/freight/quote-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Corporation service, Express and Urgent for this pilot */
+        get: operations["freight_endpoints_get_freight_quote_options_get_freight_quote_options"];
         put?: never;
         post?: never;
         delete?: never;
@@ -12720,6 +12772,14 @@ export interface components {
         AddCharacterRequest: {
             /** Character Id */
             character_id: number;
+        };
+        /**
+         * AddServiceCorporationRequest
+         * @description A corporation's name or ticker.
+         */
+        AddServiceCorporationRequest: {
+            /** Name */
+            name: string;
         };
         /**
          * AddSystemsRequest
@@ -23066,6 +23126,11 @@ export interface components {
             issuer_character_name?: string | null;
             /** Issuer Id */
             issuer_id?: number | null;
+            /**
+             * Kind
+             * @default standard
+             */
+            kind?: string;
             /** Reward */
             reward: number;
             /** Start Location Name */
@@ -23134,6 +23199,11 @@ export interface components {
              */
             cynos?: number;
             /**
+             * Express
+             * @default 0
+             */
+            express?: number;
+            /**
              * Fuel Back
              * @default 0
              */
@@ -23159,6 +23229,15 @@ export interface components {
              */
             volume_cost?: number;
         };
+        /** FreightQuoteCorporation */
+        FreightQuoteCorporation: {
+            /** Corporation Id */
+            corporation_id: number;
+            /** Name */
+            name: string;
+            /** Ticker */
+            ticker: string;
+        };
         /** FreightQuoteErrorResponse */
         FreightQuoteErrorResponse: {
             /** Code */
@@ -23181,6 +23260,22 @@ export interface components {
             /** To System Name */
             to_system_name: string;
         };
+        /**
+         * FreightQuoteOptionsResponse
+         * @description What a pilot can pick beside the haul.
+         */
+        FreightQuoteOptionsResponse: {
+            /** Can Mark Urgent */
+            can_mark_urgent: boolean;
+            /** Corporations */
+            corporations: components["schemas"]["FreightQuoteCorporation"][];
+            /** Express Days To Complete */
+            express_days_to_complete: number;
+            /** Express Expiration Days */
+            express_expiration_days: number;
+            /** Express Fee */
+            express_fee: number;
+        };
         /** FreightQuotePlace */
         FreightQuotePlace: {
             /** Location Id */
@@ -23194,12 +23289,19 @@ export interface components {
         };
         /**
          * FreightQuoteResponse
-         * @description A priced haul: the core route on the lane, else a freeform quote.
+         * @description A priced haul: corporation service at cost, or standard service
+         *     (the cheaper of the lane's core route and freeform).
          */
         FreightQuoteResponse: {
             breakdown: components["schemas"]["FreightQuoteBreakdown"];
             /** Collateral */
             collateral: number;
+            /**
+             * Contract Title
+             * @default
+             */
+            contract_title?: string;
+            corporation?: components["schemas"]["FreightQuoteCorporation"] | null;
             /** Cynos */
             cynos: number;
             /** Days To Complete */
@@ -23207,6 +23309,11 @@ export interface components {
             destination: components["schemas"]["FreightQuotePlace"];
             /** Expiration Days */
             expiration_days: number;
+            /**
+             * Express
+             * @default false
+             */
+            express?: boolean;
             /** Highsec Gates */
             highsec_gates: number;
             /** Isk Per M3 */
@@ -23224,16 +23331,21 @@ export interface components {
             path: components["schemas"]["FreightQuoteLeg"][];
             /** Pushx Estimate */
             pushx_estimate?: number | null;
-            /** Rate */
-            rate: string;
             /** Reward */
             reward: number;
             /** Route Id */
             route_id?: number | null;
             /** Savings Pct */
             savings_pct?: number | null;
+            /** Service */
+            service: string;
             /** Total Ly */
             total_ly: number;
+            /**
+             * Urgent
+             * @default false
+             */
+            urgent?: boolean;
         };
         /**
          * FreightSystemResponse
@@ -26478,12 +26590,6 @@ export interface components {
         ManageRoute: {
             /** Active */
             active: boolean;
-            /** Alliance Collateral Modifier */
-            alliance_collateral_modifier?: number | null;
-            /** Alliance Free Collateral */
-            alliance_free_collateral?: number | null;
-            /** Alliance Isk Per M3 */
-            alliance_isk_per_m3?: number | null;
             /** Collateral Modifier */
             collateral_modifier: number;
             /** Days To Complete */
@@ -29953,22 +30059,24 @@ export interface components {
         };
         /** PricingSettings */
         PricingSettings: {
-            /** Alliance Core Collateral Modifier */
-            alliance_core_collateral_modifier: number;
-            /** Alliance Core Free Collateral */
-            alliance_core_free_collateral: number;
-            /** Alliance Freeform Collateral Modifier */
-            alliance_freeform_collateral_modifier: number;
-            /** Alliance Max Collateral */
-            alliance_max_collateral?: number | null;
             /** Base Fuel Per Ly */
             base_fuel_per_ly: number;
             /** Capacity M3 */
             capacity_m3: number;
             /** Charge Return Leg */
             charge_return_leg: boolean;
+            /** Corporation Collateral Modifier */
+            corporation_collateral_modifier: number;
+            /** Corporation Free Collateral */
+            corporation_free_collateral: number;
             /** Cyno Fee Millions */
             cyno_fee_millions: number;
+            /** Express Days To Complete */
+            express_days_to_complete: number;
+            /** Express Expiration Days */
+            express_expiration_days: number;
+            /** Express Fee Millions */
+            express_fee_millions: number;
             /** Fuel Per Ly */
             fuel_per_ly: number;
             /** Hauler Pay Millions */
@@ -29987,14 +30095,12 @@ export interface components {
             jfc_level: number;
             /** Jump Range Ly */
             jump_range_ly: number;
-            /** Min Fee Millions */
-            min_fee_millions: number;
-            /** Public Collateral Modifier */
-            public_collateral_modifier: number;
-            /** Public Max Collateral */
-            public_max_collateral?: number | null;
             /** Pushx Target Discount */
             pushx_target_discount: number;
+            /** Standard Collateral Modifier */
+            standard_collateral_modifier: number;
+            /** Standard Max Collateral */
+            standard_max_collateral?: number | null;
             /** Updated At */
             updated_at?: string | null;
             /** Updated By */
@@ -30002,22 +30108,24 @@ export interface components {
         };
         /** PricingSettingsPatch */
         PricingSettingsPatch: {
-            /** Alliance Core Collateral Modifier */
-            alliance_core_collateral_modifier?: number | null;
-            /** Alliance Core Free Collateral */
-            alliance_core_free_collateral?: number | null;
-            /** Alliance Freeform Collateral Modifier */
-            alliance_freeform_collateral_modifier?: number | null;
-            /** Alliance Max Collateral */
-            alliance_max_collateral?: number | null;
             /** Base Fuel Per Ly */
             base_fuel_per_ly?: number | null;
             /** Capacity M3 */
             capacity_m3?: number | null;
             /** Charge Return Leg */
             charge_return_leg?: boolean | null;
+            /** Corporation Collateral Modifier */
+            corporation_collateral_modifier?: number | null;
+            /** Corporation Free Collateral */
+            corporation_free_collateral?: number | null;
             /** Cyno Fee Millions */
             cyno_fee_millions?: number | null;
+            /** Express Days To Complete */
+            express_days_to_complete?: number | null;
+            /** Express Expiration Days */
+            express_expiration_days?: number | null;
+            /** Express Fee Millions */
+            express_fee_millions?: number | null;
             /** Hauler Pay Millions */
             hauler_pay_millions?: number | null;
             /** Highsec Collateral Modifier */
@@ -30030,14 +30138,12 @@ export interface components {
             jf_level?: number | null;
             /** Jfc Level */
             jfc_level?: number | null;
-            /** Min Fee Millions */
-            min_fee_millions?: number | null;
-            /** Public Collateral Modifier */
-            public_collateral_modifier?: number | null;
-            /** Public Max Collateral */
-            public_max_collateral?: number | null;
             /** Pushx Target Discount */
             pushx_target_discount?: number | null;
+            /** Standard Collateral Modifier */
+            standard_collateral_modifier?: number | null;
+            /** Standard Max Collateral */
+            standard_max_collateral?: number | null;
         };
         /**
          * ProductBuild
@@ -32109,12 +32215,6 @@ export interface components {
              * @default true
              */
             active?: boolean;
-            /** Alliance Collateral Modifier */
-            alliance_collateral_modifier?: number | null;
-            /** Alliance Free Collateral */
-            alliance_free_collateral?: number | null;
-            /** Alliance Isk Per M3 */
-            alliance_isk_per_m3?: number | null;
             /**
              * Collateral Modifier
              * @default 0
@@ -32187,12 +32287,6 @@ export interface components {
         RoutePatchRequest: {
             /** Active */
             active?: boolean | null;
-            /** Alliance Collateral Modifier */
-            alliance_collateral_modifier?: number | null;
-            /** Alliance Free Collateral */
-            alliance_free_collateral?: number | null;
-            /** Alliance Isk Per M3 */
-            alliance_isk_per_m3?: number | null;
             /** Collateral Modifier */
             collateral_modifier?: number | null;
             /** Days To Complete */
@@ -32648,6 +32742,15 @@ export interface components {
             note?: string;
             /** User Ids */
             user_ids: number[];
+        };
+        /** ServiceCorporation */
+        ServiceCorporation: {
+            /** Corporation Id */
+            corporation_id: number;
+            /** Name */
+            name: string;
+            /** Ticker */
+            ticker: string;
         };
         /** SessionSchema */
         SessionSchema: {
@@ -50231,6 +50334,115 @@ export interface operations {
             };
         };
     };
+    freight_endpoints_manage_get_manage_service_corporations_get_manage_service_corporations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceCorporation"][];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    freight_endpoints_manage_post_manage_service_corporation_post_manage_service_corporation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddServiceCorporationRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceCorporation"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    freight_endpoints_manage_delete_manage_service_corporation_delete_manage_service_corporation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                corporation_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     freight_endpoints_manage_get_manage_systems_get_manage_systems: {
         parameters: {
             query?: never;
@@ -50338,6 +50550,9 @@ export interface operations {
                 destination_location_id: number;
                 m3: number;
                 collateral?: number;
+                corporation_id?: number | null;
+                express?: boolean;
+                urgent?: boolean;
             };
             header?: never;
             path?: never;
@@ -50361,6 +50576,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FreightQuoteErrorResponse"];
+                };
+            };
+        };
+    };
+    freight_endpoints_get_freight_quote_options_get_freight_quote_options: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FreightQuoteOptionsResponse"];
                 };
             };
         };

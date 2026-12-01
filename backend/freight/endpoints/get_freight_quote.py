@@ -1,5 +1,7 @@
 """GET /quote - price a haul: core route, else freeform."""
 
+from typing import Optional
+
 from ninja import Router
 
 from authentication import AuthLenient
@@ -8,7 +10,11 @@ from freight.endpoints.schemas import (
     FreightQuoteErrorResponse,
     FreightQuoteResponse,
 )
-from freight.helpers.freeform import FreightQuoteError, quote
+from freight.helpers.freeform import (
+    FreightQuoteError,
+    quote,
+    resolve_options,
+)
 
 router = Router(tags=["Freight"])
 
@@ -25,14 +31,24 @@ def get_freight_quote(
     destination_location_id: int,
     m3: int,
     collateral: int = 0,
+    corporation_id: Optional[int] = None,
+    express: bool = False,
+    urgent: bool = False,
 ):
     try:
+        options = resolve_options(
+            request.auth,
+            corporation_id=corporation_id,
+            express=express,
+            urgent=urgent,
+        )
         result = quote(
             origin_location_id,
             destination_location_id,
             m3,
             collateral,
             request.auth,
+            options,
         )
     except FreightQuoteError as error:
         return 400, FreightQuoteErrorResponse(
