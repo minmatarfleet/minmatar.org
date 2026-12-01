@@ -16,6 +16,7 @@ import {
     build_member_roster,
     corporation_member_attention,
     corporation_member_characters,
+    corporation_member_lowest_standing,
     corporation_member_primary,
     days_since,
     filter_corporation_member_rows,
@@ -178,7 +179,19 @@ function standing_attributes(value: number | null | undefined) {
 }
 
 function standing_text(value: number | null | undefined): string {
+    if (typeof value !== 'number')
+        return t('corporations.members.standing_not_read')
     return t('corporations.members.standing').replace('{value}', format_standing(value))
+}
+
+// The Negative standing view names the character to fix, on the closed row.
+function lowest_standing_text(row: CorporationMemberRow): string | null {
+    const lowest = corporation_member_lowest_standing(row)
+    if (lowest === null || lowest >= 0)
+        return null
+    const name = [{ character_name: row.character_name, minmatar_standing: row.minmatar_standing }, ...row.alts]
+        .find((character) => character.minmatar_standing === lowest)?.character_name ?? row.character_name
+    return t('corporations.members.lowest_standing').replace('{name}', name).replace('{value}', format_standing(lowest))
 }
 
 function bars(weeks: number[]) {
@@ -445,6 +458,7 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
                         const attention = corporation_member_attention(member)
                         const weeks = bars(member.weekly_fleets)
                         const alts = alts_label(member)
+                        const lowest_standing = params.view === 'standing' ? lowest_standing_text(member) : null
                         const last = last_fleet_label(member.last_fleet_at)
                         const last_stale = (days_since(member.last_fleet_at, now) ?? 999) > 14
                         const details_label = t('corporations.members.details').replace('~NAME', primary.character_name)
@@ -468,10 +482,13 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
                                                 <span class="cm-pilot__name">{primary.character_name}</span>
                                                 <span class="cm-pilot__sub">
                                                     {alts && <span class="cm-muted">{alts}</span>}
-                                                    {attention &&
+                                                    {lowest_standing &&
+                                                        <span class="cm-standing" data-tone="danger" title={t('corporations.members.standing_title')}>{lowest_standing}</span>
+                                                    }
+                                                    {!lowest_standing && attention &&
                                                         <span class:list={['cm-attention-text', attention === 'trial_ready' ? 'is-good' : 'is-warn']}>{attention === 'esi_suspended' && member.readd_count > 0 ? readd_label(t, member.needs_readd, member.readd_count) : attention_label(attention)}</span>
                                                     }
-                                                    {!attention &&
+                                                    {!lowest_standing && !attention &&
                                                         <span class="cm-mobile-meta cm-muted">{tenure_label(member.corp_joined_at)} · {last}</span>
                                                     }
                                                 </span>
