@@ -41,7 +41,7 @@ def get_summary(
         if not char:
             return 404, ErrorResponse(detail="No matching character found")
         if not char.user:
-            return 400, ErrorResponse.log(
+            return 400, ErrorResponse.warn(
                 "Character not linked to a user", char.id
             )
         char_user = char.user
@@ -49,7 +49,7 @@ def get_summary(
     elif discord_id:
         discord_user = DiscordUser.objects.filter(id=discord_id).first()
         if not discord_user:
-            return 404, ErrorResponse.log(
+            return 404, ErrorResponse.warn(
                 "No matching discord user found", discord_id
             )
         char_user = discord_user.user

@@ -208,7 +208,7 @@ def create_structure_timer(request, payload: EveStructureTimerRequest):
                 payload.selected_item_window
             )
     except ValueError as e:
-        return 400, ErrorResponse.log("Invalid request", str(e))
+        return 400, ErrorResponse.warn("Invalid request", str(e))
 
     # Create the structure timer. A campaign that cannot take it (a system
     # name nobody knows) refuses the whole timer, so none is left unlinked.

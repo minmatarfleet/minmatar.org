@@ -13,7 +13,7 @@ How background work is split across queues and workers, the rules every task fol
 | `campaigns` | FW campaigns: sweeps, polls, stats, lifecycle | `celery-campaigns` | 1 × 4 | 15 min |
 | `eveonline` | ESI sync for characters, corporations, structures, tokens, SDE | `celery-eveonline` | 4 × 4 | 30 min |
 | `notifications_esi` | Character notifications: minute poll, per-character fetches, structure pings | `celery-notifications-esi` | 1 × 4 | 5 min |
-| `market` | Market orders, contracts, prices, history, moon revenue | `celery-market` | 2 × 4 | 30 min |
+| `market` | Market orders, contracts, prices, history, moon revenue | `celery-market` | 2 × 4 | 60 min (the daily item-history fan-out drains in about 30) |
 | `industry` | Industry orders and jobs, LP store, LP and item buyback | `celery-industry` | 1 × 2 | 30 min |
 | `community` | Discord, groups, tribes, applications, content, upkeep | `celery-community` | 1 × 4 | 30 min |
 | `voice` | Fleet voice on Mumble: grants, leases, published access records | `celery-voice` | 1 × 2 | 1 min |

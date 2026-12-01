@@ -11,6 +11,7 @@ import logging
 from datetime import timedelta
 
 import sentry_sdk
+from django.core.cache import cache
 from django.utils import timezone
 
 from app.celery import app
@@ -21,6 +22,10 @@ from voice.models import VoiceChannelLease, VoiceGrant, VoiceIdentity
 logger = logging.getLogger(__name__)
 
 HEARTBEAT_MAX_AGE = timedelta(seconds=60)
+# One late beat (a slow reconcile tick) is not an outage: alert only when
+# this many checks in a row (one a minute) find a problem.
+HEARTBEAT_ALERT_AFTER = 2
+HEARTBEAT_FAILURES_KEY = "voice:heartbeat:failures"
 
 
 def _republish_after_lease_change() -> None:
@@ -145,7 +150,8 @@ def heartbeat_check():
     """Raise a Sentry error when the voice service stops reporting.
 
     Quiet until the Mumble option is switched on: before go-live there is
-    no voice service to report.
+    no voice service to report. Alerts after ``HEARTBEAT_ALERT_AFTER``
+    failed checks in a row.
     """
     # pylint: disable=import-outside-toplevel
     from fleets.models import FleetVoiceOption
@@ -155,10 +161,17 @@ def heartbeat_check():
     ).exists():
         return None
     problem = heartbeat_problem(store.get_client().get(store.HEARTBEAT_KEY))
-    if problem:
+    if not problem:
+        cache.delete(HEARTBEAT_FAILURES_KEY)
+        return None
+    failures = cache.get(HEARTBEAT_FAILURES_KEY, 0) + 1
+    cache.set(HEARTBEAT_FAILURES_KEY, failures, timeout=600)
+    if failures >= HEARTBEAT_ALERT_AFTER:
         sentry_sdk.capture_message(
             f"Voice service unhealthy: {problem}", level="error"
         )
+    else:
+        logger.warning("Voice heartbeat check failed once: %s", problem)
     return problem
 
 

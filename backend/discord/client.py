@@ -61,6 +61,15 @@ class DiscordError(Exception):
         e.id = create_error_id()
         return e
 
+    @property
+    def log_level(self) -> int:
+        """400 is a used or expired OAuth code (double-click, refresh,
+        link prefetch): the pilot just retries. Anything else (401 bad
+        client secret, 5xx) is a fault."""
+        if getattr(self, "status_code", None) == 400:
+            return logging.WARNING
+        return logging.ERROR
+
 
 def _assert_discord_http_allowed() -> None:
     """

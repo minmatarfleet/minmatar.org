@@ -127,6 +127,7 @@ def init_sentry(
         profiles_sample_rate=_env_float("SENTRY_PROFILES_SAMPLE_RATE", 0.1),
         enable_logs=True,
         before_send=before_send,
+        before_send_log=before_send_log,
     )
     sentry_sdk.get_global_scope().set_tag("component", component)
 
@@ -187,20 +188,37 @@ def traces_sampler(sampling_context: dict) -> float:
     return rate
 
 
-def before_send(event, hint):
-    """Drop known noise before it counts against the error quota.
+def is_expected_noise(logger_name, message) -> bool:
+    """A log line that is an expected condition, not a fault.
 
-    django-esi logs ERROR "Refresh impossible..." when a token was revoked,
-    then raises TokenInvalidError; refresh_or_delete deletes the token.
+    django-esi logs ERROR "Refresh impossible..." when a pilot revoked a
+    token, then raises TokenInvalidError; refresh_or_delete deletes the
+    token.
     """
+    return (
+        logger_name == "esi.models"
+        and isinstance(message, str)
+        and message.startswith("Refresh impossible")
+    )
+
+
+def before_send(event, hint):
+    """Drop known noise before it counts against the error quota."""
     del hint
-    if event.get("logger") != "esi.models":
-        return event
     logentry = event.get("logentry") or {}
     message = logentry.get("message") or event.get("message") or ""
-    if isinstance(message, str) and message.startswith("Refresh impossible"):
+    if is_expected_noise(event.get("logger"), message):
         return None
     return event
+
+
+def before_send_log(log, hint):
+    """The same filter for Sentry Logs, which before_send doesn't see."""
+    del hint
+    attributes = log.get("attributes") or {}
+    if is_expected_noise(attributes.get("logger.name"), log.get("body")):
+        return None
+    return log
 
 
 def tag_task_run(request) -> None:
