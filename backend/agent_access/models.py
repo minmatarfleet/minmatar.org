@@ -1,11 +1,13 @@
-"""Keys, limits and the audit log for AI agents (Claude) reaching Discord
-and ESI.
+"""Keys, limits and the audit log for AI agents (Claude) reaching Discord,
+ESI and Reddit.
 
 The agent never holds the bot token. It calls the backend's MCP endpoint
 (`agent_access/views.py`) with an `AgentKey`, and the backend makes the
 Discord call itself, only through the tools in `agent_access/tools.py`.
 ESI works the same way (`agent_access/esi_tools.py`): the agent never holds
 a character's token, and reaches only the characters granted to its key.
+Reddit too (`agent_access/reddit_tools.py`): the backend reads with the
+alliance Reddit credentials, only in the allowed subreddits.
 """
 
 from django.contrib.auth.models import User
@@ -287,6 +289,96 @@ class AgentEsiCall(models.Model):
         indexes = [
             models.Index(
                 fields=["key", "created_at"], name="agent_esi_call_rate"
+            ),
+        ]
+
+    def __str__(self):
+        return (
+            f"{self.tool} {self.path} by {self.key_id} "
+            f"at {self.created_at:%Y-%m-%d %H:%M}"
+        )
+
+
+DEFAULT_REDDIT_SUBREDDITS = "evejobs\neve\nMinmatarFleet"
+
+
+class AgentRedditSettings(models.Model):
+    """Kill switch, subreddit allowlist and limits for the Reddit endpoint.
+    A single row (pk=1)."""
+
+    enabled = models.BooleanField(
+        default=True,
+        help_text="Off: the agent Reddit endpoint refuses every request.",
+    )
+    subreddits = models.TextField(
+        default=DEFAULT_REDDIT_SUBREDDITS,
+        blank=True,
+        help_text=(
+            "One per line, without r/. Agents read only these subreddits, "
+            "and a user's posts only where they were posted in one."
+        ),
+    )
+    calls_per_minute = models.PositiveIntegerField(
+        default=20,
+        help_text=(
+            "Per key. Reddit allows the whole app about 100 a minute, "
+            "shared with the site's own Reddit calls."
+        ),
+    )
+    calls_per_day = models.PositiveIntegerField(
+        default=1000, help_text="Per key."
+    )
+
+    class Meta:
+        verbose_name = "Agent Reddit settings"
+        verbose_name_plural = "Agent Reddit settings"
+
+    def __str__(self):
+        return "Agent Reddit settings"
+
+    @classmethod
+    def get(cls) -> "AgentRedditSettings":
+        row, _ = cls.objects.get_or_create(pk=1)
+        return row
+
+    def allowed_subreddits(self) -> dict[str, str]:
+        """Lower-case name to name as written, for the allowlist."""
+        names = {}
+        for line in (self.subreddits or "").splitlines():
+            name = line.strip().strip("/")
+            if name[:2].lower() == "r/":
+                name = name[2:]
+            if name:
+                names[name.lower()] = name
+        return names
+
+
+class AgentRedditCall(models.Model):
+    """One Reddit tool call, allowed or refused."""
+
+    key = models.ForeignKey(
+        AgentKey, on_delete=models.CASCADE, related_name="reddit_calls"
+    )
+    tool = models.CharField(max_length=64)
+    subreddit = models.CharField(max_length=64, blank=True)
+    path = models.CharField(max_length=300, blank=True)
+    arguments = models.JSONField(default=dict)
+    reddit_status = models.PositiveIntegerField(
+        null=True,
+        blank=True,
+        help_text="Empty when the call was refused or answered from cache.",
+    )
+    ok = models.BooleanField(default=False)
+    error = models.CharField(max_length=300, blank=True)
+    ip = models.GenericIPAddressField(null=True, blank=True)
+    user_agent = models.CharField(max_length=300, blank=True)
+    duration_ms = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(default=timezone.now, db_index=True)
+
+    class Meta:
+        indexes = [
+            models.Index(
+                fields=["key", "created_at"], name="agent_reddit_call_rate"
             ),
         ]
 

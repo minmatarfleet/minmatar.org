@@ -20,6 +20,13 @@ Every pull request description follows `.github/pull_request_template.md`, inclu
   "Usability review".
 - **Backend changes** (`backend/`, `bot/`): run the `backend-review` skill (`.claude/skills/backend-review/SKILL.md`)
   the same way, under "Backend review".
+- **Architecture** (a Celery task or schedule, a migration, a backend app, an ESI, Discord, zKillboard or other
+  external call, a cache write, the desktop contract): run the `architecture-review` skill
+  (`.claude/skills/architecture-review/SKILL.md`) on the final diff, ideally in a subagent given only the diff, and
+  paste its result under "Architecture review". Run it on the plan too, before building. A **new pattern** (one
+  `docs/architecture/patterns.md` doesn't list) needs a person's justification, exactly as below for Rust: **never
+  write it yourself**; ask why the existing patterns couldn't be used, record their words and GitHub handle, and add
+  the pattern's row to `patterns.md` in the same pull request.
 - **Shared Rust components and tokens**: adding to `frontend/app/rust/library.ts`, changing a component listed
   there or a composition, or changing a token in `frontend/app/src/styles/properties/` needs a person's
   justification in the "Rust component library" section. **Never write it yourself.** Ask the person why the

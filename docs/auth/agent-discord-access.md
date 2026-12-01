@@ -6,7 +6,7 @@ works only on this endpoint, and the backend makes each Discord call itself, thr
 
 Code: `backend/agent_access/`. Endpoint: `POST https://api.minmatar.org/api/agent/discord/mcp`
 (`agent_access/views.py`), MCP over Streamable HTTP with JSON responses and no sessions. The same keys can be given
-ESI access for chosen characters: `docs/auth/agent-esi-access.md`.
+ESI access for chosen characters: `docs/auth/agent-esi-access.md`. They also read Reddit: `docs/auth/agent-reddit-access.md`.
 
 ## What the agent can do
 
