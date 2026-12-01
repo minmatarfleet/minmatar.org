@@ -828,3 +828,15 @@ class ExternalGuildJoinEndpointTestCase(TestCase):
             decode_oauth_state(state)["redirect_url"],
             f"https://my.minmatar.org{self.group_path}",
         )
+
+    def test_expired_dm_link_lands_on_the_tribes_index_with_a_message(self):
+        response = self.client.get(
+            "/api/tribes/external-guild/callback",
+            {"code": "abc", "state": "not-a-valid-or-expired-state"},
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(
+            response["Location"],
+            "https://my.minmatar.org/alliance/tribes/?external_guild=expired",
+        )

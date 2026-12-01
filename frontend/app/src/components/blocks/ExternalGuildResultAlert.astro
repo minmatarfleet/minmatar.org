@@ -17,3 +17,14 @@ const alert:Alert | false = result ? {
 ---
 
 {alert && <ShowAlert alert={alert} />}
+{alert && (
+    <script is:inline>
+        // Shown once: a reload or a copied URL must not open it again.
+        (() => {
+            const url = new URL(window.location.href)
+            url.searchParams.delete('external_guild')
+            url.searchParams.delete('id')
+            history.replaceState(history.state, '', url)
+        })()
+    </script>
+)}

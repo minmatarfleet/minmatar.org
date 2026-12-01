@@ -23,7 +23,7 @@ describe('external_guild_result', () => {
             // GET /api/tribes/external-guild/join
             'misconfigured', 'no_binding', 'no_seat', 'seat_status',
             // GET /api/tribes/external-guild/callback
-            'joined', 'denied', 'exchange_failed', 'no_user', 'discord_mismatch', 'join_failed',
+            'joined', 'expired', 'denied', 'exchange_failed', 'no_user', 'discord_mismatch', 'join_failed',
         ]
 
         for (const code of backend_codes)
@@ -35,6 +35,11 @@ describe('external_guild_result', () => {
             expect(ui.en[keys.title]).toBeTruthy()
             expect(ui.en[keys.content]).toBeTruthy()
         }
+    })
+
+    it('falls back to the generic failure for a refusal without a code', () => {
+        expect(external_guild_result(new URLSearchParams('external_guild=join_failed'))?.title)
+            .toBe('external_guild.failed.title')
     })
 
     it('ignores pages without a result and unknown codes', () => {

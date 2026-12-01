@@ -28,6 +28,7 @@ export const EXTERNAL_GUILD_RESULTS: Record<string, ResultKeys> = {
     no_seat: { title: 'external_guild.no_seat.title', content: 'external_guild.no_seat.content' },
     seat_status: { title: 'external_guild.seat_status.title', content: 'external_guild.seat_status.content' },
     no_binding: { title: 'external_guild.no_binding.title', content: 'external_guild.no_binding.content' },
+    expired: { title: 'external_guild.expired.title', content: 'external_guild.expired.content' },
     denied: { title: 'external_guild.denied.title', content: 'external_guild.denied.content' },
     discord_mismatch: { title: 'external_guild.discord_mismatch.title', content: 'external_guild.discord_mismatch.content' },
     misconfigured: FAILED,

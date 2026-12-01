@@ -4211,6 +4211,8 @@ export const ui = {
         'external_guild.seat_status.content': 'Your access to this server is being removed. Still in the group? Ask in #help.',
         'external_guild.no_binding.title': 'No separate Discord',
         'external_guild.no_binding.content': 'This group has no server of its own. It uses the Minmatar Fleet Discord.',
+        'external_guild.expired.title': 'Join link expired',
+        'external_guild.expired.content': 'Join links last 7 days. Ask a group officer or #help for a new one.',
         'external_guild.denied.title': 'Discord join cancelled',
         'external_guild.denied.content': 'Discord did not authorize the join. Use the join link again and choose Authorize.',
         'external_guild.discord_mismatch.title': 'Wrong Discord account',

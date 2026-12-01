@@ -39,7 +39,8 @@ try {
     if (result.ok)
         return Astro.redirect(result.join.authorize_url)
 
-    return fail(result.error.code, result.error.return_path)
+    // A 400/404 without our body (moved route, proxy) still shows a message.
+    return fail(result.error?.code ?? 'join_failed', result.error?.return_path)
 } catch (error) {
     console.error(error)
     return fail('join_failed')
