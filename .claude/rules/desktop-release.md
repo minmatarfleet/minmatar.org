@@ -1,3 +1,13 @@
+---
+paths:
+  - "desktop/**"
+  - "backend/app/contracts.py"
+  - "backend/app/client_versions.py"
+  - "backend/app/links.py"
+  - "backend/**/endpoints/**"
+  - "backend/**/router.py"
+---
+
 # Desktop app versioning and releases
 
 The desktop app (`desktop/`) releases itself: merging to `main` publishes a GitHub release whenever `desktop/package.json` has a version that hasn't been released yet (`.github/workflows/desktop.yml`). Installed apps auto-update from that release. **Bumping the version is the release button.**
