@@ -20,6 +20,8 @@ Two hooks, registered in `.claude/settings.json` (and generated into
   before changing code.
 - post-edit: after an agent edits a backend or bot Python file, report
   flake8 errors; a backend file is formatted with black first, silently.
+  After it edits a website source file, report the frontend convention
+  rules (design tokens, Rust components, usability copy) it breaks.
 
     python3 scripts/agent_hooks.py claude pre-shell [push|pr|issue]  # JSON on stdin
     python3 scripts/agent_hooks.py cursor post-edit
@@ -518,13 +520,60 @@ def _tool(repo: Path, name: str) -> str | None:
     return shutil.which(name)
 
 
+FRONTEND = "frontend/app"
+CONVENTION_SOURCE = re.compile(
+    r"^frontend/app/src/.*\.(astro|ts|js|mjs|scss|css)$"
+)
+
+
+def design_check(repo: Path, rel: str) -> str | None:
+    """Convention rules (design, usability, copy) on one edited website file.
+
+    Runs frontend/app/testing/conventions/check_files.ts: the rules and
+    baseline of the conventions ratchet, for this file alone. Silent when the
+    file passes, when node_modules isn't installed, or when Node fails.
+    """
+    app = repo / FRONTEND
+    jiti = app / "node_modules" / ".bin" / "jiti"
+    if not CONVENTION_SOURCE.match(rel) or not jiti.exists():
+        return None
+    from ci_local import node_path  # noqa: E402  (scripts/ isn't a package)
+
+    try:
+        done = subprocess.run(
+            [
+                str(jiti),
+                "testing/conventions/check_files.ts",
+                str(repo / rel),
+            ],
+            cwd=app,
+            capture_output=True,
+            text=True,
+            timeout=45,
+            env={**os.environ, "PATH": node_path()},
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    if done.returncode != 1 or not done.stdout.strip():
+        return None
+    return (
+        "Frontend conventions (testing/conventions, CI fails on these; "
+        "docs/frontend-design.md):\n" + done.stdout.strip()
+    )
+
+
 def post_edit(path_text: str) -> tuple[str | None, bool]:
     """(message for the agent, whether it must act on it)."""
     path = Path(path_text).resolve()
     repo = _repo(path.parent)
-    if not repo or path.suffix != ".py" or not path.exists():
+    if not repo or not path.exists():
         return None, False
     rel = path.relative_to(repo).as_posix()
+    if rel.startswith(FRONTEND + "/"):
+        found = design_check(repo, rel)
+        return found, bool(found)
+    if path.suffix != ".py":
+        return None, False
     if not rel.startswith(("backend/", "bot/")):
         return None, False
     if rel.startswith("backend/scripts/") or "/migrations/" in rel:
