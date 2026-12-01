@@ -534,9 +534,9 @@ def _feed_rows(start, end) -> dict[int, list[dict]]:
         "victim_ship_type_id",
         "attacker_summary",
         "victim_character_id",
-        "raw_killmail__victim__corporation_id",
-        "raw_killmail__victim__alliance_id",
-        "raw_killmail__victim__faction_id",
+        "victim_corporation_id",
+        "victim_alliance_id",
+        "victim_faction_id",
     ):
         ours = sorted(
             {
