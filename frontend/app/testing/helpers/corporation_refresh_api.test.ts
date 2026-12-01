@@ -16,7 +16,7 @@ test('reads when ESI last read the corporation', async () => {
     client.api_response.mockResolvedValue(json({ queued: false, esi_refreshed_at: '2026-12-01T10:00:00Z' }))
     const data = await get_corporation_refresh('token', 98000001)
     expect(data.esi_refreshed_at).toBe('2026-12-01T10:00:00Z')
-    expect(client.api_response.mock.calls.at(-1)[0]).toMatch(/\/corporations\/98000001\/refresh$/)
+    expect(client.api_response.mock.calls.at(-1)![0]).toMatch(/\/corporations\/98000001\/refresh$/)
 })
 
 test('a pilot without access gets "Not authorised"', async () => {
@@ -33,7 +33,7 @@ test('queuing a refresh posts and returns the last read time', async () => {
     client.api_response.mockResolvedValue(json({ queued: true, esi_refreshed_at: null }))
     const data = await refresh_corporation('token', 98000001)
     expect(data).toEqual({ queued: true, esi_refreshed_at: null })
-    expect(client.api_response.mock.calls.at(-1)[1]).toMatchObject({ method: 'POST' })
+    expect(client.api_response.mock.calls.at(-1)![1]).toMatchObject({ method: 'POST' })
 })
 
 test('a refresh that is not queued throws', async () => {
