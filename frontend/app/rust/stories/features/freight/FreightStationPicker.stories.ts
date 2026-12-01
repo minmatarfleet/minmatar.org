@@ -82,7 +82,9 @@ export const BusySystem = {
         await waitFor(() => expect(list).toBeVisible())
         // Five places, then the rest (and the kickout station) behind the button.
         await expect(within(list).getAllByRole('option')).toHaveLength(5)
-        const more = within(list).getByRole('button', { name: 'Choose from 4 more' })
+        // The button sits after the listbox, which owns only options.
+        await expect(within(list).queryByRole('button')).toBeNull()
+        const more = screen.getByRole('button', { name: 'Choose from 4 more' })
         await userEvent.click(more)
         await waitFor(() => expect(within(list).getAllByRole('option')).toHaveLength(10))
         await expect(more).not.toBeVisible()

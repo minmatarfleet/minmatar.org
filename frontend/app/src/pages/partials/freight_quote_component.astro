@@ -18,6 +18,7 @@ import { get_freight_quote, get_freight_standard_routes, type FreightQuoteResult
 import { parse_isk } from '@helpers/market_settings'
 import {
     FREIGHT_QUOTE_ERROR_CODES,
+    capped_freight_quote,
     freight_error_field,
     freight_lane_has_standard_route,
     freight_quote_choices,
@@ -70,22 +71,13 @@ else
     console.log(routes_outcome.reason)
 
 // More than one load: quote the lane's maximum instead, and the field
-// rewrites itself to it (#freight-m3-cap). An m3 of 0 asks for the max.
+// rewrites itself to it (#freight-m3-cap).
 let capped_m3: number | null = null
-if (result?.error?.code === 'too_large' && m3) {
-    try {
-        const choices = freight_quote_choices((name) => params.get(name))
-        const max_m3 = (await get_freight_quote(origin, destination, 0, collateral, auth_token, choices)).quote?.max_m3 ?? null
-        if (max_m3 && max_m3 < m3) {
-            const capped = await get_freight_quote(origin, destination, max_m3, collateral, auth_token, choices)
-            if (capped.quote) {
-                result = capped
-                capped_m3 = max_m3
-            }
-        }
-    } catch (error) {
-        console.log(error)
-    }
+if (result) {
+    const choices = freight_quote_choices((name) => params.get(name))
+    const capped = await capped_freight_quote(result, m3, (volume) => get_freight_quote(origin, destination, volume, collateral, auth_token, choices))
+    result = capped.result
+    capped_m3 = capped.capped_m3
 }
 
 const quote = result?.quote ?? null

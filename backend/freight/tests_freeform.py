@@ -723,7 +723,7 @@ class BlockedStationTests(FreeformBase):
         FreightBlockedStationType.objects.update(active=False)
         busy = EveStation.objects.create(
             id=60005687,
-            name="Amamake II - Busy Station",
+            name="Amamake X - Busy Station",
             eve_solar_system=self.station.eve_solar_system,
             eve_type=self.station.eve_type,
             max_dockable_ship_volume=1,
@@ -760,12 +760,13 @@ class BlockedStationTests(FreeformBase):
             .get(f"/api/freight/destinations?system_id={AMAMAKE}")
             .json()["destinations"]
         ]
-        # Our known location, then the station with contract history.
+        # Our known location, then the station with contract history, even
+        # though "Amamake X" sorts after "Amamake VI" by name.
         self.assertEqual(
             names[:3],
             [
                 "Amamake Keepstar",
-                "Amamake II - Busy Station",
+                "Amamake X - Busy Station",
                 "Amamake VI - Brutor Tribe Treasury",
             ],
         )

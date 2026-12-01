@@ -225,8 +225,11 @@ const one_corporation = several_corporations
         const input = document.getElementById('freight-m3')
         if (!cap?.dataset.value || !(input instanceof HTMLInputElement) || input.disabled)
             return
-        input.value = Number(cap.dataset.value).toLocaleString('en-US')
+        const max = Number(cap.dataset.value)
         delete cap.dataset.value
+        // The pilot may have kept typing since: only cap what is still over.
+        if ((parse_isk_shorthand(input.value) ?? 0) > max)
+            input.value = max.toLocaleString('en-US')
     })
 
     document.addEventListener('focusout', (event) => {

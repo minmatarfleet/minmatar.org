@@ -84,6 +84,11 @@ Failures return 400 with a `code`: `unknown_location`, `same_system`,
 `system_not_served`, `station_blocked`, `too_large`, `collateral_over_cap`,
 `no_path`, `not_service_corporation`, `urgent_not_allowed`.
 
+The website turns `too_large` into a quote at the lane's maximum: it asks for
+the maximum (a quote with `m3=0`), quotes that, rewrites the Volume field to
+it and says so under the field ("Capped at one full load: 350,000 m³."). The
+API itself still refuses the larger volume.
+
 ## Freeform formula
 
 All inputs are `FreightPricingSettings` (Settings › Freeform pricing, Add-ons, and Collateral & savings).
@@ -169,10 +174,12 @@ active model are listed last in the picker, greyed with a Kickout tag that
 explains why, and are refused by freeform quotes. Structures are never blocked. Seeded with the seven kickout models.
 
 The picker's other places come in this order, and the first is the default:
-our known locations (`EveLocation`), then the stations and structures with
+our known locations (any `EveLocation` in the system the viewer may see, not
+only freight ones, so a market hub like Jita IV - Moon 4 counts), then the stations and structures with
 the most courier contracts starting or ending there (non-shadow contracts,
 counted per system and cached for six hours), then by name. A busy system
-lists five, then "Choose from N more". Structures we track show their hull
+lists five (plus the picked one), then "Choose from N more", which also
+reveals the kickout stations. Structures we track show their hull
 render (from `EveStructure.type_id`); others get a pin.
 
 ## Savings vs PushX and Black Frog

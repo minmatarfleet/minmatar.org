@@ -114,36 +114,24 @@ const not_served = destinations !== null && (!destinations.served || open.length
                         @keydown.home.prevent="$focus.within($el).first()"
                         @keydown.end.prevent="$focus.within($el).last()"
                     >
-                        {listed.map(({ destination, extra }, index) => (
-                            <Fragment>
-                                {extra && index === shown.length &&
-                                    <StylessButton
-                                        type="button"
-                                        class="[ freight-station__more-button ]"
-                                        x-show="!all_listed"
-                                        @click="list_all()"
-                                    >
-                                        {stations_more}
-                                    </StylessButton>
-                                }
-                                <StylessButton
-                                    type="button"
-                                    role="option"
-                                    class="[ freight-station__option ]"
-                                    aria-selected={destination.location_id === current.location_id ? 'true' : 'false'}
-                                    x-bind:aria-selected={`(selected === '${destination.location_id}').toString()`}
-                                    @click={`pick('${destination.location_id}'); close(); $nextTick(() => $refs.trigger?.focus())`}
-                                    {...(extra ? { 'x-show': 'all_listed', 'data-extra': '', style: 'display: none' } : {})}
-                                >
-                                    <span class="[ freight-station__badge ]">
-                                        {destination.station_type_id
-                                            ? <img src={get_type_render(destination.station_type_id, 64)} alt="" width="24" height="24" loading="lazy" />
-                                            : <PlacePinIcon class="[ freight-station__pin ]" />
-                                        }
-                                        <span class="[ freight-station__name ]">{destination.name}</span>
-                                    </span>
-                                </StylessButton>
-                            </Fragment>
+                        {listed.map(({ destination, extra }) => (
+                            <StylessButton
+                                type="button"
+                                role="option"
+                                class="[ freight-station__option ]"
+                                aria-selected={destination.location_id === current.location_id ? 'true' : 'false'}
+                                x-bind:aria-selected={`(selected === '${destination.location_id}').toString()`}
+                                @click={`pick('${destination.location_id}'); close(); $nextTick(() => $refs.trigger?.focus())`}
+                                {...(extra ? { 'x-show': 'all_listed', 'data-extra': '', style: 'display: none' } : {})}
+                            >
+                                <span class="[ freight-station__badge ]">
+                                    {destination.station_type_id
+                                        ? <img src={get_type_render(destination.station_type_id, 64)} alt="" width="24" height="24" loading="lazy" />
+                                        : <PlacePinIcon class="[ freight-station__pin ]" />
+                                    }
+                                    <span class="[ freight-station__name ]">{destination.name}</span>
+                                </span>
+                            </StylessButton>
                         ))}
                         {kickout.map((destination) =>
                             <div
@@ -175,6 +163,16 @@ const not_served = destinations !== null && (!destinations.served || open.length
                             <p class="[ freight-station__more ]" x-show="all_listed" style={more.length > 0 ? 'display: none' : undefined}>{more_text}</p>
                         }
                     </div>
+                    {more.length > 0 &&
+                        <StylessButton
+                            type="button"
+                            class="[ freight-station__more-button ]"
+                            x-show="!all_listed"
+                            @click="list_all()"
+                        >
+                            {stations_more}
+                        </StylessButton>
+                    }
                 </Dropdown>
             </div>
         )

@@ -8,7 +8,7 @@ import type {
     FreightSystem,
 } from '@dtypes/api.minmatar.org'
 
-import { get_contracts, get_freight_destinations, get_freight_quote_options, get_freight_systems, type FreightQuoteChoices } from '@helpers/api.minmatar.org/freights'
+import { get_contracts, get_freight_destinations, get_freight_quote_options, get_freight_systems, type FreightQuoteChoices, type FreightQuoteResult } from '@helpers/api.minmatar.org/freights'
 import { get_locations_by_ids } from '@helpers/api.minmatar.org/locations'
 import type { ApiToken } from '@helpers/api.minmatar.org/client'
 import { get_system_security } from '@helpers/sde/map'
@@ -107,6 +107,32 @@ export function freight_station_options(destinations: FreightDestinations | null
         more: open.filter((destination) => !shown.includes(destination)),
         kickout: kickout.slice(0, FREIGHT_KICKOUT_SHOWN),
         kickout_more: Math.max(0, kickout.length - FREIGHT_KICKOUT_SHOWN),
+    }
+}
+
+export interface CappedFreightQuote {
+    result:     FreightQuoteResult;
+    /** The lane's maximum the volume was capped to, or null when it wasn't. */
+    capped_m3:  number | null;
+}
+
+/**
+ * A volume over one load (`too_large`) is quoted at the lane's maximum
+ * instead: `quote_at(0)` asks for the maximum, `quote_at(max)` prices it.
+ * Anything else, or a failed lookup, keeps the original result.
+ */
+export async function capped_freight_quote(result: FreightQuoteResult, m3: number | null, quote_at: (m3: number) => Promise<FreightQuoteResult>): Promise<CappedFreightQuote> {
+    if (result.error?.code !== 'too_large' || !m3)
+        return { result, capped_m3: null }
+    try {
+        const max_m3 = (await quote_at(0)).quote?.max_m3 ?? null
+        if (!max_m3 || max_m3 >= m3)
+            return { result, capped_m3: null }
+        const capped = await quote_at(max_m3)
+        return capped.quote ? { result: capped, capped_m3: max_m3 } : { result, capped_m3: null }
+    } catch (error) {
+        console.log(error)
+        return { result, capped_m3: null }
     }
 }
 
