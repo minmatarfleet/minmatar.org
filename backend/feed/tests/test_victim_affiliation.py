@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import importlib
 from types import SimpleNamespace
+from unittest.mock import Mock, patch
 
 from django.apps import apps
 from django.db import connection
@@ -57,7 +58,14 @@ class VictimAffiliationTestCase(TestCase):
 
     def test_migration_backfills_existing_mails(self):
         _mail(3, VICTIM)
-        _mail(4, {"corporation_id": 98000003, "faction_id": None})
+        _mail(
+            4,
+            {
+                "corporation_id": 98000003,
+                "alliance_id": None,
+                "faction_id": None,
+            },
+        )
         # Rows written before the columns existed.
         FeedKillmail.objects.update(
             victim_corporation_id=None,
@@ -85,4 +93,33 @@ class VictimAffiliationTestCase(TestCase):
                 (3, 98000001, 99000001, 500002),
                 (4, 98000003, None, None),
             ],
+        )
+
+    def test_migration_skips_columns_a_failed_run_already_added(self):
+        """Production added the columns, then failed the backfill: a rerun
+        must not stop on "Duplicate column name"."""
+        migration = importlib.import_module(
+            "feed.migrations.0022_feedkillmail_victim_affiliation"
+        )
+        editor = SimpleNamespace(connection=connection, add_field=Mock())
+
+        migration.add_missing_columns(apps, editor)
+
+        editor.add_field.assert_not_called()
+
+    def test_migration_adds_only_the_missing_columns(self):
+        migration = importlib.import_module(
+            "feed.migrations.0022_feedkillmail_victim_affiliation"
+        )
+        editor = SimpleNamespace(connection=connection, add_field=Mock())
+        present = {"id", "victim_corporation_id", "victim_alliance_id"}
+
+        with patch.object(
+            migration, "_existing_columns", return_value=present
+        ):
+            migration.add_missing_columns(apps, editor)
+
+        self.assertEqual(
+            [call.args[1].name for call in editor.add_field.call_args_list],
+            ["victim_faction_id"],
         )

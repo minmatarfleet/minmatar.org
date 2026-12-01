@@ -6,6 +6,44 @@ from django.db.models.fields.json import KT
 from django.db.models.functions import Cast, NullIf
 
 BATCH = 5000
+FIELDS = ("victim_corporation_id", "victim_alliance_id", "victim_faction_id")
+
+
+def _existing_columns(schema_editor, table: str) -> set[str]:
+    connection = schema_editor.connection
+    with connection.cursor() as cursor:
+        return {
+            column.name
+            for column in connection.introspection.get_table_description(
+                cursor, table
+            )
+        }
+
+
+def add_missing_columns(apps, schema_editor):
+    """Add each column unless it is already there.
+
+    The first production run added all three columns and then failed in the
+    backfill. MySQL doesn't roll back DDL, so a plain AddField would now stop
+    on "Duplicate column name".
+    """
+    FeedKillmail = apps.get_model("feed", "FeedKillmail")
+    existing = _existing_columns(schema_editor, FeedKillmail._meta.db_table)
+    for name in FIELDS:
+        if name not in existing:
+            schema_editor.add_field(
+                FeedKillmail, FeedKillmail._meta.get_field(name)
+            )
+
+
+def drop_columns(apps, schema_editor):
+    FeedKillmail = apps.get_model("feed", "FeedKillmail")
+    existing = _existing_columns(schema_editor, FeedKillmail._meta.db_table)
+    for name in FIELDS:
+        if name in existing:
+            schema_editor.remove_field(
+                FeedKillmail, FeedKillmail._meta.get_field(name)
+            )
 
 
 def copy_victim_affiliation(apps, schema_editor):
@@ -19,11 +57,12 @@ def copy_victim_affiliation(apps, schema_editor):
     if bounds["first"] is None:
         return
     values = {
-        # A JSON null extracts as the text "null" on MariaDB, which casts to
-        # 0. No EVE id is 0.
-        f"victim_{key}": NullIf(
-            Cast(KT(f"raw_killmail__victim__{key}"), BigIntegerField()),
-            Value(0),
+        # A JSON null extracts as the text "null" on MySQL and MariaDB.
+        # Casting that text fails a strict-mode UPDATE ("Truncated incorrect
+        # INTEGER value"), so it becomes SQL NULL before the cast.
+        f"victim_{key}": Cast(
+            NullIf(KT(f"raw_killmail__victim__{key}"), Value("null")),
+            BigIntegerField(),
         )
         for key in ("corporation_id", "alliance_id", "faction_id")
     }
@@ -38,21 +77,18 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
-        migrations.AddField(
-            model_name="feedkillmail",
-            name="victim_alliance_id",
-            field=models.BigIntegerField(blank=True, null=True),
+        migrations.SeparateDatabaseAndState(
+            state_operations=[
+                migrations.AddField(
+                    model_name="feedkillmail",
+                    name=name,
+                    field=models.BigIntegerField(blank=True, null=True),
+                )
+                for name in FIELDS
+            ],
         ),
-        migrations.AddField(
-            model_name="feedkillmail",
-            name="victim_corporation_id",
-            field=models.BigIntegerField(blank=True, null=True),
-        ),
-        migrations.AddField(
-            model_name="feedkillmail",
-            name="victim_faction_id",
-            field=models.BigIntegerField(blank=True, null=True),
-        ),
+        # DDL can't run inside a transaction on MySQL.
+        migrations.RunPython(add_missing_columns, drop_columns, atomic=False),
         migrations.RunPython(
             copy_victim_affiliation, migrations.RunPython.noop
         ),
