@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta
 
+from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.db.models import Sum
 from django.utils import timezone
@@ -42,6 +43,9 @@ PRE_LP_STATUSES = (CLAIMED, AWAITING_LP)
 MAX_SELL_LP = 2_500_000
 # Sell orders must be posted in whole multiples of this many LP.
 SELL_LP_INCREMENT = 100_000
+# Active sell orders one pilot may have at a time, across all currencies, so
+# one seller can't stack maximum-size orders and crowd out the rest.
+MAX_ACTIVE_SELL_ORDERS_PER_PILOT = 1
 
 ALLOWED_TRANSITIONS: dict[str, frozenset[str]] = {
     OPEN: frozenset({CLAIMED, CANCELLED}),
@@ -97,6 +101,28 @@ def currency_short_name(name: str) -> str:
     return mapping.get(name, name[:12])
 
 
+def _check_active_sell_limit(created_by) -> None:
+    """Refuse a new sell order while the pilot has one still in progress.
+
+    Locks the pilot's user row so two posts at the same moment can't both
+    pass the count. Orders already over the limit are left alone; the pilot
+    just can't post another until they finish or cancel.
+    """
+    get_user_model().objects.select_for_update().filter(
+        pk=created_by.pk
+    ).first()
+    active = IndustryLoyaltyPointMarketOrder.objects.filter(
+        created_by=created_by,
+        side=IndustryLoyaltyPointMarketOrder.Side.SELL,
+        status__in=ACTIVE_STATUSES,
+    ).count()
+    if active >= MAX_ACTIVE_SELL_ORDERS_PER_PILOT:
+        raise LpMarketOrderError(
+            "You already have a sell order open. Finish or cancel it "
+            "before posting another."
+        )
+
+
 def create_order(
     *,
     currency: IndustryLoyaltyPoint,
@@ -146,17 +172,20 @@ def create_order(
             "destination_character_name is required for buy orders."
         )
 
-    order = IndustryLoyaltyPointMarketOrder.objects.create(
-        loyalty_point=currency,
-        side=side,
-        quantity=quantity,
-        isk_per_lp=isk_per_lp,
-        tier=tier,
-        status=OPEN,
-        created_by=created_by,
-        destination_character_name=destination,
-        notes=notes,
-    )
+    with transaction.atomic():
+        if side == IndustryLoyaltyPointMarketOrder.Side.SELL:
+            _check_active_sell_limit(created_by)
+        order = IndustryLoyaltyPointMarketOrder.objects.create(
+            loyalty_point=currency,
+            side=side,
+            quantity=quantity,
+            isk_per_lp=isk_per_lp,
+            tier=tier,
+            status=OPEN,
+            created_by=created_by,
+            destination_character_name=destination,
+            notes=notes,
+        )
     order.loyalty_point = currency
     order.created_by = created_by
     # Discord off-request so gunicorn cannot abort on Discord retries.

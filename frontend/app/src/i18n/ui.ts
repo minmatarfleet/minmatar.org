@@ -3300,7 +3300,7 @@ export const ui = {
         'industry.loyalty.quote.less': 'Remove 100,000 LP',
         'industry.loyalty.quote.more': 'Add 100,000 LP',
         'industry.loyalty.quote.max': '2.5M max',
-        'industry.loyalty.quote.hint': 'Steps of 100,000 LP, up to 2,500,000 LP per order.',
+        'industry.loyalty.quote.hint': '100,000 LP steps, up to 2,500,000. One open order at a time.',
         'industry.loyalty.quote.speed': 'Speed',
         'industry.loyalty.quote.standard_blurb': "Paid as the team works the queue. Half of the last week's orders were paid within {time}.",
         'industry.loyalty.quote.standard_blurb_plain': 'Paid as the team works the queue.',
