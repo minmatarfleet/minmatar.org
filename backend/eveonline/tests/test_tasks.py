@@ -6,6 +6,7 @@ from django.utils import timezone
 from django.db.models import signals
 
 from app.test import TestCase
+from esi.exceptions import ESIErrorLimitException
 from esi.models import Token, Scope
 
 from eveonline.client import EsiResponse, EsiClient
@@ -425,3 +426,57 @@ class EveOnlineTaskTests(TestCase):
         )
         update_character(char.character_id)
         clones_mock.assert_called_once_with(2001)
+
+
+class CorporationHistoryTaskTests(TestCase):
+    """A paused ESI budget is expected: the task returns instead of failing."""
+
+    @factory.django.mute_signals(signals.pre_save, signals.post_save)
+    def setUp(self):
+        super().setUp()
+        EveCharacter.objects.create(character_id=7001, character_name="Pilot")
+
+    @patch(
+        "eveonline.tasks.characters.sync_character_corporation_history",
+        side_effect=ESIErrorLimitException(reset=30),
+    )
+    def test_esi_error_limit_returns_false(self, sync):
+        # pylint: disable=import-outside-toplevel
+        from eveonline.tasks.characters import (
+            sync_character_corporation_history_task,
+        )
+
+        self.assertFalse(sync_character_corporation_history_task(7001))
+        sync.assert_called_once()
+
+    @patch("eveonline.tasks.characters.sync_character_corporation_history")
+    @patch(
+        "eveonline.tasks.characters.character_sync.budget_available",
+        return_value=False,
+    )
+    def test_paused_budget_skips_esi(self, budget, sync):
+        # pylint: disable=import-outside-toplevel
+        from eveonline.tasks.characters import (
+            sync_character_corporation_history_task,
+        )
+
+        self.assertFalse(sync_character_corporation_history_task(7001))
+        budget.assert_called_once()
+        sync.assert_not_called()
+
+    @patch(
+        "eveonline.tasks.characters.sync_character_corporation_history_task.apply_async"
+    )
+    def test_backfill_spaces_out_the_batch(self, apply_async):
+        # pylint: disable=import-outside-toplevel
+        from eveonline.tasks.characters import (
+            CORPORATION_HISTORY_SPACING_SECONDS,
+            queue_stale_character_corporation_history,
+        )
+
+        EveCharacter.objects.create(character_id=7002, character_name="Two")
+        self.assertEqual(queue_stale_character_corporation_history(), 2)
+        countdowns = sorted(
+            call.kwargs["countdown"] for call in apply_async.call_args_list
+        )
+        self.assertEqual(countdowns, [0, CORPORATION_HISTORY_SPACING_SECONDS])

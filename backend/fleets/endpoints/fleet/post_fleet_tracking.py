@@ -31,7 +31,7 @@ def start_fleet(
 ):
     fleet = EveFleet.objects.get(id=fleet_id)
     if request.user != fleet.created_by:
-        return 403, ErrorResponse.log(
+        return 403, ErrorResponse.warn(
             "Not authorized to start this fleet",
             f"User {request.user.username} does not have permission to start tracking fleet {fleet_id}",
         )
@@ -42,15 +42,15 @@ def start_fleet(
             fleet.start(None)
     except Exception as e:
         if NO_BOSS in str(e):
-            return 400, ErrorResponse.log(str(e), e)
+            return 400, ErrorResponse.warn(str(e), e)
         if "not in a fleet" in str(e):
-            return 400, ErrorResponse.log("Not currently in a fleet", e)
+            return 400, ErrorResponse.warn("Not currently in a fleet", e)
         if "not the fleet commander" in str(e):
-            return 400, ErrorResponse.log(
+            return 400, ErrorResponse.warn(
                 "Must be the fleet commander of your in-game fleet", e
             )
         else:
-            return 400, ErrorResponse.log(
+            return 400, ErrorResponse.warn(
                 f"Error starting fleet {fleet.id}", e
             )
 
