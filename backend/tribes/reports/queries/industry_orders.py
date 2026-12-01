@@ -125,10 +125,11 @@ def _primary_names(user_ids) -> dict[int, str]:
         for user_id, (_, name) in primary_refs_for_users(user_ids).items()
     }
     missing = [uid for uid in user_ids if uid not in names]
+    # Oldest character first, so the first one seen per user is kept.
     for user_id, name in (
         EveCharacter.objects.filter(user_id__in=missing)
-        .order_by("-pk")
+        .order_by("pk")
         .values_list("user_id", "character_name")
     ):
-        names[user_id] = name or ""
+        names.setdefault(user_id, name or "")
     return names
