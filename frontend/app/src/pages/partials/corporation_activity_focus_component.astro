@@ -9,6 +9,7 @@ import { get_request_user } from '@helpers/request_user'
 import { HTTP_403_Forbidden } from '@helpers/http_responses'
 import { query_string } from '@helpers/string'
 import { get_corporation_member_access, set_corporation_activity_focus } from '@helpers/api.minmatar.org/corporations'
+import { CORPORATION_MEMBERS_SLOT_ID, corporation_members_partial_url, member_view_focus } from '@helpers/corporations/detail'
 
 import Flexblock from '@components/compositions/Flexblock.astro'
 import FlexInline from '@components/compositions/FlexInline.astro'
@@ -48,6 +49,10 @@ if (Astro.request.method === 'POST') {
 const access = await get_corporation_member_access(auth_token, corporation_id)
 if (!access?.can_edit_settings) return HTTP_403_Forbidden()
 const current: Focus = saved ?? access.activity_focus ?? 'pvp'
+// After a save, the Members tab reloads with the new columns (out of band).
+const members_reload_url = saved && access.can_view_members
+    ? corporation_members_partial_url(translatePath, corporation_id, member_view_focus(saved, access.can_view_economics ?? false))
+    : null
 
 const options: { value: Focus, title: string, hint: string }[] = [
     { value: 'pvp', title: t('corporations.focus.pvp'), hint: t('corporations.focus.pvp_hint') },
@@ -85,6 +90,14 @@ const options: { value: Focus, title: string, hint: string }[] = [
         </FlexInline>
     </Flexblock>
 </form>
+
+{members_reload_url &&
+    <div id={CORPORATION_MEMBERS_SLOT_ID} hx-swap-oob="innerHTML">
+        <div hx-get={members_reload_url} hx-trigger="intersect once" hx-swap="outerHTML">
+            <p class="corp-loading">{t('corporations.detail.loading_members')}</p>
+        </div>
+    </div>
+}
 
 <style lang="scss">
     .corp-focus__options {

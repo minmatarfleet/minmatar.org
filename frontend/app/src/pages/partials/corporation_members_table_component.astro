@@ -37,9 +37,8 @@ import type {
 import { month_year, short_date } from '@helpers/corporations/about'
 import { readd_label } from '@helpers/esi_health'
 import { query_string } from '@helpers/string'
-import { format_standing, standing_tone } from '@helpers/standings'
-
 import { format_isk } from '@helpers/numbers'
+import { format_standing, standing_tone } from '@helpers/standings'
 
 import Input from '@components/blocks/Input.astro'
 import Select from '@components/blocks/Select.astro'
@@ -110,6 +109,7 @@ const export_url = translatePath(`/api/corporations/members.csv?${query_string({
     view: params.view,
     sort: params.sort,
     dir: params.direction,
+    ...(focus === 'pvp' ? {} : { focus }),
 })}`)
 
 function view_label(view: MemberView): string {
@@ -121,9 +121,8 @@ function view_label(view: MemberView): string {
         case 'ready': return t('corporations.members.view_ready')
         case 'unlinked': return t('corporations.members.view_unlinked')
         case 'esi': return t('corporations.members.view_esi')
-        case 'standing': return t('corporations.members.view_standing')
-
         case 'no_mining': return t('corporations.members.view_no_mining')
+        case 'standing': return t('corporations.members.view_standing')
         default: return view
     }
 }
@@ -182,6 +181,13 @@ function alts_label(row: CorporationMemberRow): string {
         : t('corporations.members.alts').replace('~COUNT', String(count))
 }
 
+// 175 → "175", 12345.6 → "12k", 2_400_000 → "2.4M" (m³).
+function format_m3(m3: number): string {
+    if (m3 >= 1_000_000) return `${+(m3 / 1_000_000).toFixed(1)}M`
+    if (m3 >= 10_000) return `${Math.round(m3 / 1_000)}k`
+    return Math.round(m3).toLocaleString('en-US')
+}
+
 // Red below 0, yellow at 0, green above; muted until the standings were read.
 function standing_attributes(value: number | null | undefined) {
     const known = typeof value === 'number'
@@ -205,12 +211,6 @@ function lowest_standing_text(row: CorporationMemberRow): string | null {
     const name = [{ character_name: row.character_name, minmatar_standing: row.minmatar_standing }, ...row.alts]
         .find((character) => character.minmatar_standing === lowest)?.character_name ?? row.character_name
     return t('corporations.members.lowest_standing').replace('{name}', name).replace('{value}', format_standing(lowest))
-
-// 175 → "175", 12345.6 → "12k", 2_400_000 → "2.4M" (m³).
-function format_m3(m3: number): string {
-    if (m3 >= 1_000_000) return `${+(m3 / 1_000_000).toFixed(1)}M`
-    if (m3 >= 10_000) return `${Math.round(m3 / 1_000)}k`
-    return Math.round(m3).toLocaleString('en-US')
 }
 
 function bars(weeks: number[]) {
@@ -497,7 +497,8 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
                         const lowest_standing = params.view === 'standing' ? lowest_standing_text(member) : null
                         const last = last_fleet_label(member.last_fleet_at)
                         const last_stale = (days_since(member.last_fleet_at, now) ?? 999) > 14
-                        const last_mined = last_fleet_label(member.last_mined_at)
+                        // null figures: not computed yet (or hidden), so "—", not "not in 90 days".
+                        const last_mined = member.mining_days_90d === null && !member.last_mined_at ? '—' : last_fleet_label(member.last_mined_at)
                         const last_mined_stale = (days_since(member.last_mined_at, now) ?? 999) > 14
                         const last_active = last_fleet_label(member.last_active_at)
                         const last_active_stale = (days_since(member.last_active_at, now) ?? 999) > 14
@@ -531,9 +532,6 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
                                                         <span class:list={['cm-attention-text', attention === 'trial_ready' ? 'is-good' : 'is-warn']}>{attention === 'esi_suspended' && member.readd_count > 0 ? readd_label(t, member.needs_readd, member.readd_count) : attention_label(attention)}</span>
                                                     }
                                                     {!lowest_standing && !attention &&
-                                                        <span class="cm-mobile-meta cm-muted">{tenure_label(member.corp_joined_at)} · {last}</span>
-
-                                                    {!attention &&
                                                         <span class="cm-mobile-meta cm-muted">{tenure_label(member.corp_joined_at)} · {mobile_last}</span>
                                                     }
                                                 </span>
@@ -589,7 +587,7 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
                                             case 'mined': return (
                                                 <td class="col-fleets">
                                                     <span class="cm-fleets">
-                                                        <span class="cm-number">{t('corporations.members.m3').replace('~M3', format_m3(member.mined_m3_90d))}</span>
+                                                        <span class="cm-number">{member.mined_m3_90d === null ? '—' : t('corporations.members.m3').replace('~M3', format_m3(member.mined_m3_90d))}</span>
                                                         <span class="cm-spark" aria-hidden="true">
                                                             {mined_weeks.map((bar) => <span style={`height: ${bar.height}%`}></span>)}
                                                         </span>
@@ -606,14 +604,14 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
                                             case 'buyback': return (
                                                 <td class="col-kills is-numeric">
                                                     <span class="cm-buyback">
-                                                        <span class="cm-number">{member.buyback_isk_90d > 0 ? format_isk(member.buyback_isk_90d) : '0'}</span>
-                                                        {member.buyback_contracts_90d > 0 &&
+                                                        <span class="cm-number">{member.buyback_isk_90d === null ? '—' : member.buyback_isk_90d > 0 ? format_isk(member.buyback_isk_90d) : '0'}</span>
+                                                        {(member.buyback_contracts_90d ?? 0) > 0 &&
                                                             <span class="cm-muted">{t(member.buyback_contracts_90d === 1 ? 'corporations.members.contracts_one' : 'corporations.members.contracts').replace('~COUNT', String(member.buyback_contracts_90d))}</span>
                                                         }
                                                     </span>
                                                 </td>
                                             )
-                                            case 'mining_fleets': return <td class="col-voice is-numeric"><span class="cm-number">{member.mining_fleets_90d}</span></td>
+                                            case 'mining_fleets': return <td class="col-voice is-numeric"><span class="cm-number">{member.mining_fleets_90d ?? '—'}</span></td>
                                             case 'last_active': return <td class:list={['col-last', { 'is-stale': last_active_stale }]}>{last_active}</td>
                                             default: return null
                                         }

@@ -44,3 +44,9 @@ The CEO and directors pick the view under the corporation page's **Settings › 
 
 A pilot whose characters can't share their mining ledger shows **No mining access** in Last mined instead of a date, and the **No mining access** attention chip (Mining and Both only) lists them.
 
+- **Who gets which view.** Only viewers who may see the figures (`can_view_economics`: CEO, directors, superusers) get the Mining or Both view; recruiters and People/Tech viewers get PvP, because the API sends them `null` (`member_view_focus()`).
+- **null is "—", never 0.** Before the first stats refresh after deploy, or for a person whose characters have no figure, the cells read "—" and the person sorts last.
+- **Flying and Quiet follow the view.** PvP: 3+ fleets / no fleets in 90 days. Mining: 3+ mining days or mining fleets / no mining day and no mining fleet. Both: flying by either, quiet only when idle at both. A person with unknown (`null`) mining figures is neither.
+- **CSV export** (`pages/api/corporations/members.csv.ts`) takes the same `focus=`; Mining and Both add mined m³, mining days, mining fleets, last mined, buyback ISK and contracts, last buyback and No mining access (empty cells for `null`).
+- **Saving the view** sends a fresh Members table loader into the page's members slot (`hx-swap-oob` on `corporation-members-slot`), so the tab shows the new columns without a reload.
+

@@ -55,6 +55,29 @@ export function member_columns(focus: MemberActivityFocus): MemberColumn[] {
     }
 }
 
+/** The view a viewer gets: the corporation's focus when they may see the
+ *  mining and buyback figures, otherwise PvP (those fields read null for them). */
+export function member_view_focus(focus: MemberActivityFocus, can_view_economics: boolean): MemberActivityFocus {
+    return can_view_economics ? focus : 'pvp'
+}
+
+// The Members tab's loader slot on the corporation page. Saving Settings ›
+// Members view swaps a fresh loader into it (hx-swap-oob), so the tab shows
+// the new columns without a reload.
+export const CORPORATION_MEMBERS_SLOT_ID = 'corporation-members-slot'
+
+/** The Members table partial for a view (focus is left out for PvP). */
+export function corporation_members_partial_url(
+    translate_path: (path: string) => string,
+    corporation_id: number,
+    focus: MemberActivityFocus,
+): string {
+    const params = new URLSearchParams({ corporation_id: String(corporation_id) })
+    if (focus !== 'pvp')
+        params.set('focus', focus)
+    return translate_path(`/partials/corporation_members_table_component/?${params}`)
+}
+
 /** The sort a focus opens on. */
 export const member_default_sort = (focus: MemberActivityFocus): MemberSortMetric =>
     focus === 'mining' ? 'mined' : 'fleets'
@@ -122,17 +145,18 @@ export interface CorporationMemberRow {
     // The main's standing toward the Minmatar Republic (alts carry their own).
     minmatar_standing?: number | null
 
-    // Mining and buyback (#3266), per person.
-    mined_m3_90d: number
+    // Mining and buyback (#3266), per person. null: not computed yet, or
+    // the viewer may not see the figures. Show "—", never 0.
+    mined_m3_90d: number | null
     weekly_mined_m3: number[]
-    mining_days_90d: number
-    mining_fleets_90d: number
+    mining_days_90d: number | null
+    mining_fleets_90d: number | null
     last_mined_at: string | null
     // Some character's token can read the mining ledger.
     mining_scope: boolean
-    buyback_contracts_90d: number
-    buyback_isk_90d: number
-    buyback_m3_90d: number
+    buyback_contracts_90d: number | null
+    buyback_isk_90d: number | null
+    buyback_m3_90d: number | null
     last_buyback_at: string | null
     last_active_at: string | null
 }
@@ -140,11 +164,12 @@ export interface CorporationMemberRow {
 // Who to look at (views) and what needs doing (attention). Views and
 // attention filters are one choice: picking one replaces the other.
 export const MEMBER_VIEWS = ['all', 'flying', 'quiet', 'new'] as const
-export const MEMBER_ATTENTION_VIEWS = ['ready', 'unlinked', 'esi', 'standing'] as const
-
-export const MEMBER_ATTENTION_VIEWS = ['ready', 'unlinked', 'esi', 'no_mining'] as const
+export const MEMBER_ATTENTION_VIEWS = ['ready', 'unlinked', 'esi', 'standing', 'no_mining'] as const
 export type MemberView = typeof MEMBER_VIEWS[number] | typeof MEMBER_ATTENTION_VIEWS[number]
 export const FLYING_MIN_FLEETS = 3
+// Mining focus: a pilot who mined on this many days (or flew this many
+// mining fleets) in 90 days is flying.
+export const FLYING_MIN_MINING_DAYS = 3
 export const NEW_MEMBER_DAYS = 90
 
 export type MemberAttention = 'esi_suspended' | 'no_account' | 'token_missing' | 'trial_ready'
@@ -160,6 +185,8 @@ export type MemberAccountFilter = typeof MEMBER_ACCOUNT_FILTERS[number]
 export interface MemberFilters {
     query: string
     view?: MemberView | null
+    // What Flying and Quiet measure (#3266); PvP when unset.
+    focus?: MemberActivityFocus
     registered_only?: boolean
     timezone?: typeof MEMBER_TIMEZONE_FILTERS[number] | null
     status?: string | null
@@ -266,19 +293,25 @@ function collapse_group(group: CorporationMemberDetails[]): CorporationMemberRow
         has_alliance_history: group.some((member) => Boolean(member.has_alliance_history)),
         trial_reason: group.find((member) => member.trial_reason)?.trial_reason ?? null,
         minmatar_standing: main.minmatar_standing ?? null,
-        // Already per person, repeated on each character (older payloads lack them).
-        mined_m3_90d: Math.max(0, ...group.map((member) => member.mined_m3_90d ?? 0)),
+        // Already per person, repeated on each character; null when no
+        // character has the figure (not computed yet, or hidden from the viewer).
+        mined_m3_90d: person_max(group.map((member) => member.mined_m3_90d)),
         weekly_mined_m3: group.find((member) => member.weekly_mined_m3?.length)?.weekly_mined_m3 ?? [],
-        mining_days_90d: Math.max(0, ...group.map((member) => member.mining_days_90d ?? 0)),
-        mining_fleets_90d: Math.max(0, ...group.map((member) => member.mining_fleets_90d ?? 0)),
+        mining_days_90d: person_max(group.map((member) => member.mining_days_90d)),
+        mining_fleets_90d: person_max(group.map((member) => member.mining_fleets_90d)),
         last_mined_at: latest(group.map((member) => member.last_mined_at)),
         mining_scope: group.some((member) => Boolean(member.mining_scope)),
-        buyback_contracts_90d: Math.max(0, ...group.map((member) => member.buyback_contracts_90d ?? 0)),
-        buyback_isk_90d: Math.max(0, ...group.map((member) => member.buyback_isk_90d ?? 0)),
-        buyback_m3_90d: Math.max(0, ...group.map((member) => member.buyback_m3_90d ?? 0)),
+        buyback_contracts_90d: person_max(group.map((member) => member.buyback_contracts_90d)),
+        buyback_isk_90d: person_max(group.map((member) => member.buyback_isk_90d)),
+        buyback_m3_90d: person_max(group.map((member) => member.buyback_m3_90d)),
         last_buyback_at: latest(group.map((member) => member.last_buyback_at)),
         last_active_at: latest(group.map((member) => member.last_active_at)),
     }
+}
+
+function person_max(values: (number | null | undefined)[]): number | null {
+    const present = values.filter((value): value is number => typeof value === 'number')
+    return present.length > 0 ? Math.max(...present) : null
 }
 
 function earliest(values: (string | null | undefined)[]): string | null {
@@ -331,18 +364,47 @@ export function corporation_member_attention(row: CorporationMemberRow): MemberA
     return null
 }
 
+// Flying and Quiet measure what the Members tab measures (#3266). Mining
+// figures that are null (not computed, or hidden) count as unknown: such a
+// pilot is neither flying nor quiet by mining.
+function flying_pvp(row: CorporationMemberRow): boolean {
+    return row.fleets_90d >= FLYING_MIN_FLEETS
+}
+
+function flying_mining(row: CorporationMemberRow): boolean {
+    return (row.mining_days_90d ?? 0) >= FLYING_MIN_MINING_DAYS
+        || (row.mining_fleets_90d ?? 0) >= FLYING_MIN_MINING_DAYS
+}
+
+function quiet_mining(row: CorporationMemberRow): boolean {
+    return row.mining_days_90d === 0 && (row.mining_fleets_90d ?? 0) === 0
+}
+
 export function corporation_member_in_view(
     row: CorporationMemberRow,
     view: MemberView,
     now: Date = new Date(),
+    focus: MemberActivityFocus = 'pvp',
 ): boolean {
     switch (view) {
         case 'all':
             return row.linked
         case 'flying':
-            return row.linked && row.fleets_90d >= FLYING_MIN_FLEETS
+            if (!row.linked)
+                return false
+            if (focus === 'mining')
+                return flying_mining(row)
+            if (focus === 'both')
+                return flying_pvp(row) || flying_mining(row)
+            return flying_pvp(row)
         case 'quiet':
-            return row.linked && row.fleets_90d === 0
+            if (!row.linked)
+                return false
+            if (focus === 'mining')
+                return quiet_mining(row)
+            if (focus === 'both')
+                return row.fleets_90d === 0 && quiet_mining(row)
+            return row.fleets_90d === 0
         case 'new': {
             const days = days_since(row.corp_joined_at, now)
             return row.linked && days !== null && days <= NEW_MEMBER_DAYS
@@ -430,7 +492,7 @@ export function filter_corporation_member_rows(
 ): CorporationMemberRow[] {
     const query = options.query.trim().toLowerCase()
     return rows.filter((row) => {
-        if (options.view && !corporation_member_in_view(row, options.view))
+        if (options.view && !corporation_member_in_view(row, options.view, new Date(), options.focus))
             return false
         if (options.registered_only && !row.registered)
             return false
@@ -561,6 +623,7 @@ export function paginate_corporation_member_rows<T>(
 
 export interface MemberRosterParams extends MemberFilters {
     view: MemberView
+    focus: MemberActivityFocus
     sort: MemberSortMetric
     direction: MemberSortDirection
     page: number
@@ -577,6 +640,7 @@ export function parse_member_params(params: URLSearchParams, focus: MemberActivi
         timezone: member_filter_value(params.get('tz'), MEMBER_TIMEZONE_FILTERS),
         status: member_filter_value(params.get('status'), MEMBER_STATUS_FILTERS),
         view: member_filter_value(params.get('view'), views) ?? 'all',
+        focus,
         sort,
         direction: member_filter_value(params.get('dir'), MEMBER_SORT_DIRECTIONS) ?? MEMBER_SORT_DEFAULT_DIRECTION[sort],
         page: corporation_member_page(params.get('page')),
@@ -620,10 +684,32 @@ function csv_cell(value: string | number | null | undefined): string {
     return /[",\n\r]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text
 }
 
-export function corporation_members_csv(rows: CorporationMemberRow[]): string {
+// Mining and buyback columns for the Mining and Both views (#3266); empty
+// cells where the figure is null.
+const MINING_CSV_HEADER = [
+    'Mined m3 (90d)', 'Mining days (90d)', 'Mining fleets (90d)', 'Last mined',
+    'Buyback ISK (90d)', 'Buyback contracts (90d)', 'Last buyback', 'No mining access',
+]
+
+function mining_csv_cells(row: CorporationMemberRow): (string | number | null)[] {
+    return [
+        row.mined_m3_90d === null ? null : Math.round(row.mined_m3_90d),
+        row.mining_days_90d,
+        row.mining_fleets_90d,
+        row.last_mined_at?.slice(0, 10) ?? '',
+        row.buyback_isk_90d,
+        row.buyback_contracts_90d,
+        row.last_buyback_at?.slice(0, 10) ?? '',
+        row.linked && !row.mining_scope ? 'yes' : '',
+    ]
+}
+
+export function corporation_members_csv(rows: CorporationMemberRow[], focus: MemberActivityFocus = 'pvp'): string {
+    const mining = focus !== 'pvp'
     const header = [
         'Pilot', 'Alts', 'Status', 'In corp since', 'Fleets (90d)', 'Kills (90d)',
         'Voice hours (90d)', 'Last fleet', 'Timezone', 'Attention', 'Linked',
+        ...(mining ? MINING_CSV_HEADER : []),
     ]
     const lines = rows.map((row) => {
         const primary = corporation_member_primary(row)
@@ -642,6 +728,7 @@ export function corporation_members_csv(rows: CorporationMemberRow[]): string {
             (row.timezone?.brackets ?? []).join(' '),
             ATTENTION_CSV_LABELS[corporation_member_attention(row) ?? ''] ?? '',
             row.linked ? 'yes' : 'no',
+            ...(mining ? mining_csv_cells(row) : []),
         ].map(csv_cell).join(',')
     })
     return [header.join(','), ...lines].join('\n') + '\n'
