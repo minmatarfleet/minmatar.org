@@ -1,11 +1,11 @@
 ---
-// no-error-refetch: nothing is fetched to render; a failed refresh shows in the section it swaps back.
 import { i18n } from '@helpers/i18n'
 import { get_request_user } from '@helpers/request_user'
 const { t, translatePath } = i18n(Astro.url)
 
 import { HTTP_403_Forbidden } from '@helpers/http_responses'
-import { refresh_corporation } from '@helpers/api.minmatar.org/corporations'
+import { get_corporation_refresh, refresh_corporation } from '@helpers/api.minmatar.org/corporations'
+import type { CorporationRefresh } from '@dtypes/api.minmatar.org'
 import { query_string } from '@helpers/string'
 import type { ui } from '@i18n/ui'
 
@@ -13,6 +13,8 @@ import Flexblock from '@components/compositions/Flexblock.astro'
 import FlexInline from '@components/compositions/FlexInline.astro'
 import ManageFlash from '@components/blocks/ManageFlash.astro'
 import Button from '@components/blocks/Button.astro'
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import LocalTime from '@components/blocks/LocalTime.astro'
 import SettingsGroup from '@components/blocks/SettingsGroup.astro'
 import SettingRow from '@components/blocks/SettingRow.astro'
 
@@ -30,15 +32,34 @@ const PARTIAL_URL = translatePath(`/partials/corporation_refresh_component/?${qu
 
 let flash: { kind: 'success' | 'error', key: keyof typeof ui['en'] } | null = null
 
+let data: CorporationRefresh | null = null
+let load_error: Error | null = null
+
 if (Astro.request.method === 'POST') {
     try {
-        await refresh_corporation(auth_token, corporation_id)
+        data = await refresh_corporation(auth_token, corporation_id)
         flash = { kind: 'success', key: 'corporations.refresh.queued' }
     } catch {
         flash = { kind: 'error', key: 'corporations.refresh.error' }
     }
 }
+
+if (!data) {
+    try {
+        data = await get_corporation_refresh(auth_token, corporation_id)
+    } catch (error) {
+        if ((error as Error).message === 'Not authorised') return HTTP_403_Forbidden()
+        load_error = error as Error
+    }
+}
+
+const delay = parseInt(Astro.url.searchParams.get('delay') ?? '0')
+const refreshed_at = data?.esi_refreshed_at ? new Date(data.esi_refreshed_at) : null
 ---
+
+{load_error || !data ?
+<ErrorRefetch args={{ partial: PARTIAL_URL, error: load_error as Error, delay }} />
+:
 
 <div id={ROOT_ID} class="[ corp-refresh ]">
     <form
@@ -61,8 +82,14 @@ if (Astro.request.method === 'POST') {
                         {t('corporations.refresh.button')}
                     </Button>
                 </SettingRow>
+                <SettingRow title={t('corporations.refresh.last_read')}>
+                    {refreshed_at
+                        ? <LocalTime eve_time={refreshed_at} />
+                        : <small>{t('corporations.refresh.never_read')}</small>}
+                </SettingRow>
             </SettingsGroup>
         </Flexblock>
     </form>
 </div>
+}
 

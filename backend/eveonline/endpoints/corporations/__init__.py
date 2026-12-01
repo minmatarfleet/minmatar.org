@@ -1,6 +1,7 @@
 from ninja import Router
 
 from eveonline.endpoints.corporations import (
+    get_corporation_refresh,
     delete_corporation_affiliation,
     get_corporation_affiliations,
     put_corporation_affiliation,
@@ -143,10 +144,13 @@ for endpoint in (
     )(view)
 router.add_router("", affiliations_router)
 
+# GET and POST share the refresh path.
 refresh_router = Router(tags=["Corporations"])
-getattr(refresh_router, post_corporation_refresh.METHOD)(
-    post_corporation_refresh.PATH, **post_corporation_refresh.ROUTE_SPEC
-)(post_corporation_refresh.post_corporation_refresh)
+for endpoint in (get_corporation_refresh, post_corporation_refresh):
+    view = getattr(endpoint, endpoint.__name__.rsplit(".", 1)[-1])
+    getattr(refresh_router, endpoint.METHOD)(
+        endpoint.PATH, **endpoint.ROUTE_SPEC
+    )(view)
 router.add_router("", refresh_router)
 
 __all__ = ["router"]

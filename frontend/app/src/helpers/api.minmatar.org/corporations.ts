@@ -240,6 +240,17 @@ export async function save_corporation_discord_roles(
     return await response.json() as CorporationDiscordSettings
 }
 
+/** When the corporation was last read from ESI (CEO and directors). Throws on 403/404. */
+export async function get_corporation_refresh(access_token: string, corporation_id: number) {
+    const response = await api_response(
+        `${API_ENDPOINT}/corporations/${corporation_id}/refresh`,
+        { token: access_token, allow: [403, 404] },
+    )
+    if (response.status === 403) throw new Error('Not authorised')
+    if (!response.ok) throw new Error(`Refresh status not loaded (${response.status})`)
+    return await response.json() as CorporationRefresh
+}
+
 /** Queue a refresh of the corporation from ESI (CEO and directors). Throws when it isn't queued. */
 export async function refresh_corporation(access_token: string, corporation_id: number) {
     const response = await api_response(

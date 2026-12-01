@@ -775,6 +775,8 @@ class CorporationFleetFollowUpdate(Schema):
 
 
 class CorporationRefreshResponse(Schema):
-    """A refresh from ESI was queued; the page shows it in a few minutes."""
+    """A refresh from ESI: whether one was queued, and when the corporation
+    was last read from ESI (null before the first read)."""
 
     queued: bool
+    esi_refreshed_at: Optional[datetime] = None

@@ -1,8 +1,11 @@
+from datetime import timedelta
 from unittest.mock import patch
 
 from django.contrib.auth.models import User
 from django.db.models import signals
 from django.test import Client
+from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 
 from app.test import TestCase
 from app.testing import make_token
@@ -48,7 +51,9 @@ class CorporationRefreshTestCase(TestCase):
     def test_ceo_queues_a_refresh(self, task):
         response = self.post(self.user)
         self.assertEqual(200, response.status_code)
-        self.assertEqual({"queued": True}, response.json())
+        self.assertEqual(
+            {"queued": True, "esi_refreshed_at": None}, response.json()
+        )
         task.apply_async.assert_called_once_with(args=[98726134])
 
     @patch(TASK)
@@ -73,3 +78,28 @@ class CorporationRefreshTestCase(TestCase):
 
     def test_needs_a_signed_in_pilot(self):
         self.assertEqual(401, self.client.post(URL).status_code)
+
+    def get(self, user):
+        return self.client.get(
+            URL, HTTP_AUTHORIZATION=f"Bearer {make_token(user)}"
+        )
+
+    def test_ceo_sees_when_esi_last_read_the_corporation(self):
+        self.assertEqual(
+            {"queued": False, "esi_refreshed_at": None},
+            self.get(self.user).json(),
+        )
+        read_at = timezone.now() - timedelta(hours=2)
+        EveCorporation.objects.filter(pk=self.corporation.pk).update(
+            esi_refreshed_at=read_at
+        )
+        response = self.get(self.director_user)
+        self.assertEqual(200, response.status_code)
+        self.assertAlmostEqual(
+            read_at,
+            parse_datetime(response.json()["esi_refreshed_at"]),
+            delta=timedelta(milliseconds=1),
+        )
+
+    def test_other_pilots_cannot_see_the_refresh_time(self):
+        self.assertEqual(403, self.get(self.member_user).status_code)

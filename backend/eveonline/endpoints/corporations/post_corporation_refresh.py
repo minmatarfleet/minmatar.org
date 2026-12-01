@@ -36,4 +36,6 @@ def post_corporation_refresh(request, corporation_id: int):
     # The hourly update runs the same task. AppTask drops a copy of the same
     # call that is already queued, so repeated clicks queue one refresh.
     update_corporation.apply_async(args=[corporation.corporation_id])
-    return CorporationRefreshResponse(queued=True)
+    return CorporationRefreshResponse(
+        queued=True, esi_refreshed_at=corporation.esi_refreshed_at
+    )

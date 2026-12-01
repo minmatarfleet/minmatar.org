@@ -3610,7 +3610,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** When this corporation was last read from ESI (CEO and directors) */
+        get: operations["eveonline_endpoints_corporations_get_corporation_refresh_get_corporation_refresh"];
         put?: never;
         /** Refresh this corporation from ESI now (CEO and directors) */
         post: operations["eveonline_endpoints_corporations_post_corporation_refresh_post_corporation_refresh"];
@@ -18045,9 +18046,12 @@ export interface components {
         };
         /**
          * CorporationRefreshResponse
-         * @description A refresh from ESI was queued; the page shows it in a few minutes.
+         * @description A refresh from ESI: whether one was queued, and when the corporation
+         *     was last read from ESI (null before the first read).
          */
         CorporationRefreshResponse: {
+            /** Esi Refreshed At */
+            esi_refreshed_at?: string | null;
             /** Queued */
             queued: boolean;
         };
@@ -46602,6 +46606,46 @@ export interface operations {
             };
             /** @description Too Many Requests */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    eveonline_endpoints_corporations_get_corporation_refresh_get_corporation_refresh: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                corporation_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorporationRefreshResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

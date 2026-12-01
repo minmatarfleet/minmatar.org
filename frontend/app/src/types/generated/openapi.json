@@ -12578,8 +12578,20 @@
         "type": "object"
       },
       "CorporationRefreshResponse": {
-        "description": "A refresh from ESI was queued; the page shows it in a few minutes.",
+        "description": "A refresh from ESI: whether one was queued, and when the corporation\nwas last read from ESI (null before the first read).",
         "properties": {
+          "esi_refreshed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Esi Refreshed At"
+          },
           "queued": {
             "title": "Queued",
             "type": "boolean"
@@ -75416,6 +75428,62 @@
       }
     },
     "/api/eveonline/corporations/corporations/{corporation_id}/refresh": {
+      "get": {
+        "operationId": "eveonline_endpoints_corporations_get_corporation_refresh_get_corporation_refresh",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "corporation_id",
+            "required": true,
+            "schema": {
+              "title": "Corporation Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorporationRefreshResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "When this corporation was last read from ESI (CEO and directors)",
+        "tags": [
+          "Corporations",
+          "Corporations"
+        ]
+      },
       "post": {
         "operationId": "eveonline_endpoints_corporations_post_corporation_refresh_post_corporation_refresh",
         "parameters": [
