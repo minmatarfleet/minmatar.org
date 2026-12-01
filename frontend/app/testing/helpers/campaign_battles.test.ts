@@ -30,6 +30,7 @@ describe('battle_report_status_text', () => {
     it.each([
         ['pending', 'campaigns.battles.status_pending'],
         ['needs_link', 'campaigns.battles.status_needs_link'],
+        ['unavailable', 'campaigns.battles.status_unavailable'],
         ['failed', 'campaigns.battles.status_failed'],
         ['done', ''],
     ])('says what a %s report waits for', (status, expected) => {

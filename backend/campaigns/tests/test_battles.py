@@ -265,7 +265,36 @@ class BattleReportTestCase(TestCase):
             with self.assertRaises(RuntimeError):
                 import_campaign_battle_report(battle.id)
         battle.refresh_from_db()
-        self.assertEqual(battle.report_status, BattleReportStatus.FAILED)
+        self.assertEqual(battle.report_status, BattleReportStatus.UNAVAILABLE)
+
+    def test_zkill_not_answering_says_so(self):
+        # pylint: disable-next=import-outside-toplevel
+        from feed.helpers.zkill_backfill import ZkillUnavailable
+
+        battle = CampaignBattle.objects.create(
+            campaign=self.campaign,
+            source=BattleSource.REPORT,
+            report_url="https://zkillboard.com/related/30003730/202611071800/",
+        )
+        with mock.patch.object(
+            battle_reports,
+            "backfill_system_window",
+            side_effect=ZkillUnavailable("zkill", found=[]),
+        ):
+            status = battle_reports.import_report(battle, sleep_seconds=0)
+        self.assertEqual(status, BattleReportStatus.UNAVAILABLE)
+
+    def test_no_kills_is_failed(self):
+        battle = CampaignBattle.objects.create(
+            campaign=self.campaign,
+            source=BattleSource.REPORT,
+            report_url="https://zkillboard.com/related/30003730/202611071800/",
+        )
+        with mock.patch.object(
+            battle_reports, "backfill_system_window", return_value=[]
+        ):
+            status = battle_reports.import_report(battle, sleep_seconds=0)
+        self.assertEqual(status, BattleReportStatus.FAILED)
 
     def test_import_counts_kills_outside_the_campaign(self):
         moment = timezone.now() - timedelta(hours=2)

@@ -25,6 +25,22 @@ ZKILL_PAST_SECONDS_URL = (
     ZKILL_API_BASE + "/kills/solarSystemID/{system_id}/"
     "pastSeconds/{past_seconds}/page/{page}/"
 )
+# zKill's monthly listing reaches any month and returns full killmails
+# (times included), 200 a page, newest first: no ESI read per mail.
+ZKILL_MONTH_URL = (
+    ZKILL_API_BASE + "/kills/solarSystemID/{system_id}/"
+    "year/{year}/month/{month}/page/{page}/"
+)
+ZKILL_MONTH_MAX_PAGES = 50
+
+
+class ZkillUnavailable(Exception):
+    """zKillboard didn't answer; the kills found before it stopped are
+    kept."""
+
+    def __init__(self, url: str, found: list[int] | None = None):
+        super().__init__(url)
+        self.found = found or []
 
 
 def _empty_stats() -> dict[str, int]:
@@ -180,16 +196,23 @@ def backfill_system_window(
 
     For a battle report (``campaigns/services/battle_reports.py``): the
     system need not be monitored, so the mails are kept with the system as
-    the allowlist. zKill lists newest first and only reaches back
-    ``ZKILL_MAX_PAST_SECONDS``; the walk stops on the first page that ends
-    before ``start``. zKill gives no times, so mails the feed lacks are read
-    from ESI to place them; only the ones inside the window are kept, and
-    at most ``max_fetches`` ESI reads are spent per system. Run it from a
-    task, never a request.
+    the allowlist. A window inside zKill's ``pastSeconds`` reach
+    (``ZKILL_MAX_PAST_SECONDS``) is read from that listing, which gives no
+    times: mails the feed lacks are read from ESI to place them, at most
+    ``max_fetches`` per system. An older window is read from zKill's monthly
+    listing (``_month_window``), which carries full mails. Either walk stops
+    on the first page that ends before ``start``. Raises
+    ``ZkillUnavailable`` when zKill doesn't answer. Run it from a task,
+    never a request.
     """
     past_seconds = int((timezone.now() - start).total_seconds()) + 3600
     if past_seconds > ZKILL_MAX_PAST_SECONDS:
-        return []
+        return _month_window(
+            solar_system_id,
+            start=start,
+            end=end,
+            sleep_seconds=sleep_seconds,
+        )
     allowlist = frozenset({solar_system_id})
     found: list[int] = []
     budget = {"fetches": 0}
@@ -198,14 +221,10 @@ def backfill_system_window(
             entries = fetch_system_kills_past_seconds(
                 solar_system_id, past_seconds=past_seconds, page=page
             )
-        except requests.RequestException as exc:
-            logger.warning(
-                "zKill window fetch failed system=%s page=%s: %s",
-                solar_system_id,
-                page,
-                exc,
-            )
-            break
+        except (requests.RequestException, ValueError) as exc:
+            raise ZkillUnavailable(
+                f"pastSeconds system={solar_system_id} page={page}", found
+            ) from exc
         if not entries:
             break
         reached_start = False
@@ -234,6 +253,87 @@ def backfill_system_window(
         if reached_start:
             break
     return found
+
+
+def window_months(start: datetime, end: datetime) -> list[tuple[int, int]]:
+    """(year, month) of each month the window touches, newest first."""
+    months = []
+    year, month = end.year, end.month
+    while (year, month) >= (start.year, start.month):
+        months.append((year, month))
+        year, month = (year, month - 1) if month > 1 else (year - 1, 12)
+    return months
+
+
+def _month_window(
+    solar_system_id: int,
+    *,
+    start: datetime,
+    end: datetime,
+    sleep_seconds: float,
+    max_pages: int = ZKILL_MONTH_MAX_PAGES,
+) -> list[int]:
+    """The window's mails from zKill's monthly listing. Each month is paged
+    newest first until a page ends before ``start``; the listing carries
+    each mail's time, so pages after the window cost one zKill call and no
+    ESI reads."""
+    allowlist = frozenset({solar_system_id})
+    found: list[int] = []
+    for year, month in window_months(start, end):
+        for page in range(1, max_pages + 1):
+            url = ZKILL_MONTH_URL.format(
+                system_id=solar_system_id, year=year, month=month, page=page
+            )
+            try:
+                response = zkill_get(url)
+                response.raise_for_status()
+                entries = response.json()
+            except (requests.RequestException, ValueError) as exc:
+                raise ZkillUnavailable(url, found) from exc
+            if sleep_seconds > 0:
+                time.sleep(sleep_seconds)
+            if not isinstance(entries, list) or not entries:
+                break
+            oldest = None
+            for entry in entries:
+                killmail_time = parse_datetime(
+                    entry.get("killmail_time") or ""
+                )
+                if killmail_time is None:
+                    continue
+                oldest = min(oldest or killmail_time, killmail_time)
+                if start <= killmail_time <= end and _keep_listed(
+                    entry, allowlist
+                ):
+                    found.append(entry["killmail_id"])
+            if oldest is not None and oldest < start:
+                break
+        else:
+            logger.warning(
+                "zKill month walk stopped at %s pages system=%s %s-%s",
+                max_pages,
+                solar_system_id,
+                year,
+                month,
+            )
+    return found
+
+
+def _keep_listed(entry: dict, allowlist: frozenset[int]) -> bool:
+    """Store one full mail from a zKill listing. False for NPC kills and
+    mails the feed can't keep."""
+    zkb = entry.get("zkb") or {}
+    if not entry.get("killmail_id") or not zkb.get("hash"):
+        return False
+    if is_npc_kill(zkb):
+        return False
+    if FeedKillmail.objects.filter(killmail_id=entry["killmail_id"]).exists():
+        return True
+    raw = {key: value for key, value in entry.items() if key != "zkb"}
+    stored = upsert_feed_killmail_from_raw(
+        raw, zkb_meta=zkb, allowlist=allowlist, source="report"
+    )
+    return stored is not None
 
 
 def _window_entry(
