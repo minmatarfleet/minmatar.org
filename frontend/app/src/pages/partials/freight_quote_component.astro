@@ -18,6 +18,7 @@ import { get_freight_quote, get_freight_standard_routes, type FreightQuoteResult
 import { parse_isk } from '@helpers/market_settings'
 import {
     FREIGHT_QUOTE_ERROR_CODES,
+    capped_freight_quote,
     freight_error_field,
     freight_lane_has_standard_route,
     freight_quote_choices,
@@ -25,7 +26,7 @@ import {
     type FreightErrorField,
 } from '@helpers/fetching/freights'
 import { get_request_user } from '@helpers/request_user'
-import { number_name } from '@helpers/numbers'
+import { number_name, number_thousand_separator } from '@helpers/numbers'
 
 const { auth_token } = get_request_user(Astro)
 Astro.response.headers.set('Cache-Control', 'private, no-store')
@@ -69,6 +70,16 @@ if (routes_outcome.status === 'fulfilled')
 else
     console.log(routes_outcome.reason)
 
+// More than one load: quote the lane's maximum instead, and the field
+// rewrites itself to it (#freight-m3-cap).
+let capped_m3: number | null = null
+if (result) {
+    const choices = freight_quote_choices((name) => params.get(name))
+    const capped = await capped_freight_quote(result, m3, (volume) => get_freight_quote(origin, destination, volume, collateral, auth_token, choices))
+    result = capped.result
+    capped_m3 = capped.capped_m3
+}
+
 const quote = result?.quote ?? null
 const error: FreightQuoteError | null = result?.error ?? null
 
@@ -77,8 +88,10 @@ const per_m3 = !!quote && !locked && (quote.kind === 'core' || freight_lane_has_
 const needs_volume = !!quote && !locked && !m3
 const volume_hint = locked
     ? t('freight.calculator.full_loads_only')
-    : per_m3
-    ? t('freight.calculator.per_m3_lane')
+    : capped_m3 !== null
+    ? t('freight.calculator.volume_capped').replace('~M3', number_thousand_separator(capped_m3))
+    : per_m3 && quote?.max_m3
+    ? t('freight.calculator.volume_max').replace('~M3', number_thousand_separator(quote.max_m3))
     : null
 const collateral_hint = quote
     ? (quote.max_collateral != null
@@ -128,6 +141,7 @@ import FreightStandardRoutes from '@components/blocks/freight/FreightStandardRou
                 : (
                     <Fragment>
                         <FreightFieldHint id="freight-m3-hint" oob={true} text={volume_hint} />
+                        <span id="freight-m3-cap" hidden hx-swap-oob="true" data-value={capped_m3 ?? undefined}></span>
                         <FreightFieldError id="freight-error-m3" oob={true} title={field_errors.m3?.title ?? null} />
                     </Fragment>
                 )

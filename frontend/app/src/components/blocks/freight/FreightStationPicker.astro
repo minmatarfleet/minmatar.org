@@ -2,6 +2,8 @@
 /**
  * The station or structure end of a freight haul, for one picked system: a
  * listbox with each place's render (a structure without a type gets a pin).
+ * Our known locations and the busiest stations come first (backend order);
+ * a busy system lists five, then "Choose from N more" shows the rest.
  * Kickout stations are listed last, disabled, with a Kickout tag (two at
  * most, then "+ N more kickout stations"). A system outside the bank, or one
  * with nowhere to dock, says we don't deliver there, at the field.
@@ -44,11 +46,13 @@ import PlacePinIcon from '@components/icons/PlacePinIcon.astro'
 import FreightFieldError from '@components/blocks/freight/FreightFieldError.astro'
 
 const id = `freight-${side}-location`
-const { open, kickout, kickout_more } = freight_station_options(destinations)
+const { open, shown, more, kickout, kickout_more } = freight_station_options(destinations, selected)
 const current: FreightDestination | null = open.find((destination) => destination.location_id === selected) ?? open[0] ?? null
 const label = side === 'from' ? t('freight.calculator.from_station') : t('freight.calculator.to_station')
 const kickout_tip = t('freight.calculator.kickout_tip')
 const more_text = (kickout_more === 1 ? t('freight.calculator.kickout_more_one') : t('freight.calculator.kickout_more')).replace('~COUNT', String(kickout_more))
+const stations_more = t('freight.calculator.stations_more').replace('~COUNT', String(more.length))
+const listed = [...shown.map((destination) => ({ destination, extra: false })), ...more.map((destination) => ({ destination, extra: true }))]
 const not_served = destinations !== null && (!destinations.served || open.length === 0)
 ---
 
@@ -61,6 +65,12 @@ const not_served = destinations !== null && (!destinations.served || open.length
                 class="[ freight-station__picker ]"
                 x-data={`{
                     selected: '${current.location_id}',
+                    all_listed: ${more.length === 0},
+                    list_all() {
+                        this.all_listed = true
+                        // The rest are shown by x-show: focus once they are painted.
+                        this.$nextTick(() => requestAnimationFrame(() => document.getElementById('${id}-list')?.querySelector('[data-extra]')?.focus()))
+                    },
                     pick(location_id) {
                         if (location_id === this.selected) return
                         this.selected = location_id
@@ -105,7 +115,7 @@ const not_served = destinations !== null && (!destinations.served || open.length
                         @keydown.home.prevent="$focus.within($el).first()"
                         @keydown.end.prevent="$focus.within($el).last()"
                     >
-                        {open.map((destination) =>
+                        {listed.map(({ destination, extra }) => (
                             <StylessButton
                                 type="button"
                                 role="option"
@@ -113,6 +123,7 @@ const not_served = destinations !== null && (!destinations.served || open.length
                                 aria-selected={destination.location_id === current.location_id ? 'true' : 'false'}
                                 x-bind:aria-selected={`(selected === '${destination.location_id}').toString()`}
                                 @click={`pick('${destination.location_id}'); close(); $nextTick(() => $refs.trigger?.focus())`}
+                                {...(extra ? { 'x-show': 'all_listed', 'data-extra': '', style: 'display: none' } : {})}
                             >
                                 <span class="[ freight-station__badge ]">
                                     {destination.station_type_id
@@ -122,11 +133,13 @@ const not_served = destinations !== null && (!destinations.served || open.length
                                     <span class="[ freight-station__name ]">{destination.name}</span>
                                 </span>
                             </StylessButton>
-                        )}
+                        ))}
                         {kickout.map((destination) =>
                             <div
                                 role="option"
                                 class="[ freight-station__option freight-station__option--kickout ]"
+                                x-show="all_listed"
+                                style={more.length > 0 ? 'display: none' : undefined}
                                 aria-disabled="true"
                                 aria-selected="false"
                             >
@@ -148,9 +161,19 @@ const not_served = destinations !== null && (!destinations.served || open.length
                             </div>
                         )}
                         {kickout_more > 0 &&
-                            <p class="[ freight-station__more ]">{more_text}</p>
+                            <p class="[ freight-station__more ]" x-show="all_listed" style={more.length > 0 ? 'display: none' : undefined}>{more_text}</p>
                         }
                     </div>
+                    {more.length > 0 &&
+                        <StylessButton
+                            type="button"
+                            class="[ freight-station__more-button ]"
+                            x-show="!all_listed"
+                            @click="list_all()"
+                        >
+                            {stations_more}
+                        </StylessButton>
+                    }
                 </Dropdown>
             </div>
         )
@@ -182,14 +205,19 @@ const not_served = destinations !== null && (!destinations.served || open.length
     }
 
     .freight-station__picker {
+        display: flex;
         min-width: 0;
     }
 
     // The trigger: a field with the picked station's render and name.
     .freight-station__dropdown:not(.dropdown-panel) {
-        display: block;
+        display: flex;
+        flex: 1;
+        align-items: center;
         min-width: 0;
-        padding: var(--space-2xs) var(--space-xs);
+        // As tall as the system field beside it (FreightRouteEnds).
+        min-block-size: var(--freight-route-field-height, auto);
+        padding: var(--space-3xs) var(--space-xs-s);
         background-color: var(--surface-sunken);
         border: 1px solid var(--border-color);
         color: var(--fleet-yellow);
@@ -276,6 +304,25 @@ const not_served = destinations !== null && (!destinations.served || open.length
 
         img {
             opacity: 0.5;
+        }
+    }
+
+    // "Choose from N more": the rest of a busy system's stations.
+    .freight-station__more-button {
+        width: 100%;
+        padding: var(--space-2xs) var(--space-xs);
+        color: var(--highlight);
+        text-align: start;
+        text-decoration: underline;
+
+        &:hover,
+        &:focus-visible {
+            background-color: var(--border-color-hover);
+        }
+
+        &:focus-visible {
+            outline: solid 2px var(--fleet-yellow);
+            outline-offset: -2px;
         }
     }
 

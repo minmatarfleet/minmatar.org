@@ -161,6 +161,23 @@ export const amamake_destinations: FreightDestinations = {
         ...Array.from({ length: 9 }, (_, index) => station(60005300 + index, `Amamake ${index + 1} - Kickout Station`, 2501, true)),
     ],
 }
+/** Jita: nine places to dock, busiest first, then one kickout station. */
+export const jita_destinations: FreightDestinations = {
+    solar_system_id: 30000142,
+    served: true,
+    destinations: [
+        station(60003760, 'Jita IV - Moon 4 - Caldari Navy Assembly Plant', 52678),
+        station(60003466, 'Jita IV - Moon 4 - Caldari Business Tribunal Bureau Offices', 1529),
+        station(60002242, 'Jita IV - Caldari Business Tribunal Information Center', 1529),
+        station(60000361, 'Jita IV - Moon 10 - Caldari Constructions Production Plant', 1529),
+        station(60000364, 'Jita IV - Moon 11 - Expert Housing Production Plant', 1529),
+        station(60000451, 'Jita IV - Moon 5 - Caldari Navy Assembly Plant', 1529),
+        station(60002959, 'Jita VI - Hyasyoda Corporation Refinery', 1529),
+        station(60015169, 'Jita VI - Paragon Fulfillment Center', 1529),
+        station(60004423, 'Jita VIII - Quafe Company Trade Embassy', 1529),
+        station(60012667, 'Jita II - Sebiestor Tribe Trade Embassy', 2501, true),
+    ],
+}
 /** A system outside the bank. */
 export const not_served_destinations: FreightDestinations = {
     solar_system_id: 30002545,

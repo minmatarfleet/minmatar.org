@@ -45,7 +45,6 @@ import StylessButton from '@components/blocks/StylessButton.astro'
 import DialogButton from '@components/blocks/DialogButton.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
 import Tag from '@components/blocks/Tag.astro'
-import SecurityStatus from '@components/blocks/sde/SecurityStatus.astro'
 import FreightContractInstructions from '@components/blocks/freight/FreightContractInstructions.astro'
 
 const isk = (value: number) => number_thousand_separator(Math.round(value))
@@ -159,7 +158,6 @@ const tags: { text: string, color: 'fleet-yellow' | 'fleet-red' }[] = quote
     ]
     : []
 
-const destination_security = quote ? ([...quote.path].reverse().find((leg) => leg.to_system_id === quote.destination.solar_system_id)?.security ?? null) : null
 const savings = quote ? freight_savings(quote) : []
 
 const error_title = error
@@ -219,7 +217,6 @@ const error_target = error ? ERROR_FIELD_TARGETS[freight_error_field(error.code)
                         <span aria-hidden="true">→</span>
                         <span class="[ visually-hidden ]">{t('freight.calculator.to')}</span>
                         {quote.destination.solar_system_name}
-                        {destination_security !== null && <SecurityStatus security={destination_security} variant="outline" />}
                     </span>
                     <span class="[ freight-summary__load ]">
                         {t('freight.quote.load')

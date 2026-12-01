@@ -218,6 +218,20 @@ const one_corporation = several_corporations
     // field rewrites it readably (volume as a full number, ISK as 3.5B). The
     // quote partial parses the same shorthand. Delegated once, so it keeps
     // working after htmx swaps and client-side navigation.
+    // A volume over one load is quoted at the lane's maximum; the quote
+    // leaves that in #freight-m3-cap and the field shows it, keeping focus.
+    document.addEventListener('htmx:afterSettle', () => {
+        const cap = document.getElementById('freight-m3-cap')
+        const input = document.getElementById('freight-m3')
+        if (!cap?.dataset.value || !(input instanceof HTMLInputElement) || input.disabled)
+            return
+        const max = Number(cap.dataset.value)
+        delete cap.dataset.value
+        // The pilot may have kept typing since: only cap what is still over.
+        if ((parse_isk_shorthand(input.value) ?? 0) > max)
+            input.value = max.toLocaleString('en-US')
+    })
+
     document.addEventListener('focusout', (event) => {
         const input = event.target
         if (!(input instanceof HTMLInputElement) || !input.dataset.freightAmount)

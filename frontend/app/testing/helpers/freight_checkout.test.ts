@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+    capped_freight_quote,
     freight_error_field,
     freight_lane_has_standard_route,
     freight_quote_choices,
@@ -37,7 +38,22 @@ describe('freight_station_options', () => {
     })
 
     it('is empty without destinations', () => {
-        expect(freight_station_options(null)).toEqual({ open: [], kickout: [], kickout_more: 0 })
+        expect(freight_station_options(null)).toEqual({ open: [], shown: [], more: [], kickout: [], kickout_more: 0 })
+    })
+
+    it('lists five open places, then the rest behind a more button, keeping the picked one', () => {
+        const busy = {
+            ...amamake_destinations,
+            destinations: Array.from({ length: 9 }, (_, index) => ({ ...amamake_destinations.destinations[0], location_id: index + 1, name: `Place ${index + 1}` })),
+        }
+        const options = freight_station_options(busy, 8)
+        expect(options.shown.map((place) => place.location_id)).toEqual([1, 2, 3, 4, 5, 8])
+        expect(options.more.map((place) => place.location_id)).toEqual([6, 7, 9])
+    })
+
+    it('lists six open places in full', () => {
+        const six = { ...amamake_destinations, destinations: amamake_destinations.destinations.slice(0, 6).map((place) => ({ ...place, blocked: false })) }
+        expect(freight_station_options(six).more).toEqual([])
     })
 })
 
@@ -116,5 +132,35 @@ describe('freight_quote_choices', () => {
         const form: Record<string, string> = { corporation_id: '98000001', express: 'true' }
         expect(freight_quote_choices((name) => form[name])).toEqual({ corporation_id: 98000001, express: true, urgent: false })
         expect(freight_quote_choices(() => undefined)).toEqual({ corporation_id: null, express: false, urgent: false })
+    })
+})
+
+describe('capped_freight_quote', () => {
+    const too_large = { error: { code: 'too_large', detail: 'That\'s more than one jump freighter load.' } }
+    const quote_with = (max_m3: number | null) => ({ quote: { ...freeform_freight_quote, max_m3 } })
+
+    it('quotes the lane maximum when the volume is over one load', async () => {
+        const asked: number[] = []
+        const capped = await capped_freight_quote(too_large, 400_000, async (m3) => {
+            asked.push(m3)
+            return quote_with(350_000)
+        })
+        expect(asked).toEqual([0, 350_000])
+        expect(capped.capped_m3).toBe(350_000)
+        expect(capped.result.quote).toBeTruthy()
+    })
+
+    it('leaves other results alone', async () => {
+        const result = quote_with(350_000)
+        const quote_at = async () => { throw new Error('not asked') }
+        expect(await capped_freight_quote(result, 1_000, quote_at)).toEqual({ result, capped_m3: null })
+        expect(await capped_freight_quote(too_large, null, quote_at)).toEqual({ result: too_large, capped_m3: null })
+    })
+
+    it('keeps the error when the maximum is unknown or the lookup fails', async () => {
+        expect(await capped_freight_quote(too_large, 400_000, async () => quote_with(null))).toEqual({ result: too_large, capped_m3: null })
+        expect(await capped_freight_quote(too_large, 400_000, async () => quote_with(500_000))).toEqual({ result: too_large, capped_m3: null })
+        expect(await capped_freight_quote(too_large, 400_000, async (m3) => m3 === 0 ? quote_with(350_000) : too_large)).toEqual({ result: too_large, capped_m3: null })
+        expect(await capped_freight_quote(too_large, 400_000, async () => { throw new Error('API down') })).toEqual({ result: too_large, capped_m3: null })
     })
 })
