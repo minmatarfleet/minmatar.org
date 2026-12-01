@@ -17,6 +17,10 @@ from eveonline.helpers.corporations import (
     update_corporation_wallet_journal as refresh_corporation_wallet_journal,
 )
 from eveonline.helpers.alliances import member_corporations
+from eveonline.helpers.standings import (
+    SCOPE_CORPORATION_STANDINGS,
+    update_corporation_standings,
+)
 from eveonline.helpers.corporations import projects
 from eveonline.helpers.corporations.discord_bot import (
     refresh_bot_invite,
@@ -166,6 +170,7 @@ def update_corporation(corporation_id):
             SCOPE_CORPORATION_INDUSTRY_JOBS,
             SCOPE_CORPORATION_BLUEPRINTS,
             SCOPE_CORPORATION_WALLET,
+            SCOPE_CORPORATION_STANDINGS,
         ],
     )
     if directors[tuple(SCOPE_CORPORATION_MEMBERSHIP)] and (
@@ -184,6 +189,9 @@ def update_corporation(corporation_id):
         refresh_corporation_blueprints(corporation_id)
     if directors[tuple(SCOPE_CORPORATION_WALLET)]:
         refresh_corporation_wallet_journal(corporation_id)
+    standings_director = directors[tuple(SCOPE_CORPORATION_STANDINGS)]
+    if standings_director:
+        update_corporation_standings(corporation, standings_director)
 
 
 @app.task

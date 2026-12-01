@@ -44,9 +44,13 @@ export interface TribeCharacterRef {
 }
 
 export type DiscordNickname = ApiResponse<'DiscordNicknameSchema'>
+export type PrimaryCharacter = ApiResponse<'PrimaryCharacterResponse'>
 export type DiscordNicknamePatch = ApiRequest<'DiscordNicknamePatchSchema'>
 export type CampaignStructureOwnerCheck = ApiResponse<'StructureOwnerCheckOut'>
 export type CampaignStructureOwnerCheckRequest = ApiRequest<'StructureOwnerCheckRequest'>
+
+export type AllianceHealthTimezoneRoles = ApiResponse<'HealthTimezoneRolesResponse'>
+export type AllianceHealthTimezoneRole = ApiResponse<'HealthTimezoneRole'>
 export type TimezoneTag = ApiResponse<'TimezoneTag'>
 export type TribeQualifyingAssetType = ApiResponse<'QualifyingAssetTypeSchema'>
 export type FittingBuyCustomFitCheck = ApiResponse<'CustomFitCheckResponse'>
@@ -87,6 +91,13 @@ export type TribeGroupPublisher = ApiResponse<'PublisherSchema'>
 export type TribeGroupPublishing = ApiResponse<'TribeGroupPublishingSchema'>
 export type TribeGroupPublishingPatch = ApiRequest<'TribeGroupPublishingPatch'>
 export type PublishableGroup = ApiResponse<'PublishableGroupSchema'>
+/** A corporation that follows a group's fleet posts in its own Discord. */
+export type GroupCorporationFollow = ApiResponse<'GroupCorporationFollowSchema'>
+export type GroupCorporationFollowDecision = ApiRequest<'CorporationFollowDecisionRequest'>
+/** A corporation's Settings > Fleet pings: its follows and its server's channels. */
+export type CorporationFleetFollows = ApiResponse<'CorporationFleetFollows'>
+export type CorporationFleetFollow = ApiResponse<'CorporationFleetFollow'>
+export type CorporationFleetFollowUpdate = ApiRequest<'CorporationFleetFollowUpdate'>
 export type DiscordChannelKind = ApiResponse<'DiscordChannelKind'>
 export type DiscordChannel = ApiResponse<'DiscordChannelSchema'>
 export type TribeEventRecurrence = ApiResponse<'EventRecurrence'>
@@ -377,18 +388,9 @@ export interface TribeAvailableCharacter {
     missing_token: boolean;
 }
 
-export type TribeExternalGuildSeatStatus =
-    | 'pending_join'
-    | 'present'
-    | 'pending_remove'
-    | 'removed'
-    | 'cleanup_failed'
+export type TribeExternalGuildJoin = ApiResponse<'ExternalGuildJoinSchema'>
 
-export interface TribeExternalGuildJoin {
-    authorize_url: string;
-    group_id: number;
-    status: TribeExternalGuildSeatStatus;
-}
+export type TribeExternalGuildJoinError = ApiResponse<'ExternalGuildJoinErrorSchema'>
 
 export type CorporationType = 'alliance' | 'associate' | 'militia' | 'public'
 
@@ -833,9 +835,16 @@ export interface Fitting {
     recommended_pod:    string;
     latest_version:     string;
     known_key:          KnownFittingKey | null;
+    /** The Fleet Roles guide whose ship card for this hull opens this fit. */
+    fleet_role:         ApiResponse<'FittingResponse'>['fleet_role'];
     refits:             Refit[];
     tags:               FittingTagSlug[];
 }
+
+/** A fit's Minimum and Optimal skill plans from a new character. */
+export type FittingSkillPlan = ApiResponse<'FittingSkillPlanResponse'>
+export type SkillPlanTier = ApiResponse<'SkillPlanTier'>
+export type SkillPlanSkill = ApiResponse<'SkillPlanSkill'>
 
 export type DoctrineTypes = 'shield' | 'armor' | 'armorshield'
 
@@ -1023,30 +1032,6 @@ export interface PostTag {
 
 export const post_states = [ 'draft', 'published', 'trash' ] as const
 export type PostStates = typeof post_states[number]
-
-export interface FreightRoute {
-    orgin:              FreightLocation;
-    destination:        FreightLocation;
-    route_id:           number;
-    expiration_days:    number;
-    days_to_complete:   number;
-    collateral_modifier: number;
-    route_type:         'rate' | 'fixed';
-    max_m3:             number | null;
-    max_collateral:     number | null;
-}
-
-export interface FreightLocation {
-    location_id:    number;
-    name:           string;
-    short_name:     string;
-}
-
-export interface RouteCost {
-    route_id:   number;
-    cost:       number;
-}
-
 
 export type SystemMoon = ApiResponse<'MoonViewResponse'>
 
@@ -2585,15 +2570,7 @@ export interface AllianceHealthLeave {
     pilots:         AllianceHealthLeavePilot[];
 }
 
-export interface AllianceHealthCorporationRow {
-    corporation_id:     number;
-    name:               string;
-    characters:         number;
-    humans:             number;
-    active_90d:         number;
-    active_90d_pct:     number;
-    growth_90d_pct:     number;
-}
+export type AllianceHealthCorporationRow = ApiResponse<'CorporationHealthRow'>
 
 export interface AllianceHealthCorporations {
     computed_at:    string;
@@ -2776,6 +2753,8 @@ export interface CampaignDetail {
     viewer_ally?:               boolean;
     /** What this viewer may change: sides, structures, timers, fleets, roles. */
     can_edit?:                  string[];
+    /** Anyone taking part in the campaign adds timers to it here; no campaign role needed. */
+    can_add_timer?:             boolean;
     coordination_ready:         boolean;
     coordinator_scopes:         string[];
     short_code:                 string;
@@ -3265,6 +3244,28 @@ export type FreightManageRoutes = ApiResponse<'ManageRoutes'>
 export type FreightManageRoute = ApiResponse<'ManageRoute'>
 export type FreightRouteCreate = ApiRequest<'RouteCreateRequest'>
 export type FreightRoutePatch = ApiRequest<'RoutePatchRequest'>
+export type FreightRouteLocation = ApiResponse<'RouteLocation'>
+export type FreightRouteQuote = ApiResponse<'RouteQuote'>
+export type FreightPricingPreview = ApiResponse<'PricingPreview'>
+
+// Freight pricing v2: freeform quotes and the manage banks.
+export type FreightSystem = ApiResponse<'FreightSystemResponse'>
+export type FreightDestinations = ApiResponse<'FreightDestinationsResponse'>
+export type FreightDestination = ApiResponse<'FreightDestinationResponse'>
+export type FreightQuote = ApiResponse<'FreightQuoteResponse'>
+export type FreightQuoteLeg = ApiResponse<'FreightQuoteLeg'>
+export type FreightQuoteBreakdown = ApiResponse<'FreightQuoteBreakdown'>
+export type FreightQuoteError = ApiResponse<'FreightQuoteErrorResponse'>
+export type FreightPricingSettings = ApiResponse<'PricingSettings'>
+export type FreightPricingPatch = ApiRequest<'PricingSettingsPatch'>
+export type FreightManageSystem = ApiResponse<'ManageFreightSystem'>
+export type FreightAddSystemsResult = ApiResponse<'AddSystemsResponse'>
+export type FreightBlockedStationType = ApiResponse<'BlockedStationType'>
+export type FreightQuoteOptions = ApiResponse<'FreightQuoteOptionsResponse'>
+export type FreightQuoteCorporation = ApiResponse<'FreightQuoteCorporation'>
+export type FreightQuotePlace = ApiResponse<'FreightQuotePlace'>
+export type FreightStandardRoute = ApiResponse<'FreightStandardRoute'>
+export type FreightServiceCorporation = ApiResponse<'ServiceCorporation'>
 export type CampaignSettings = ApiResponse<'CampaignSettingsOut'>
 export type CampaignCoordination = ApiResponse<'CampaignCoordinationOut'>
 export type CampaignCoordinationPut = ApiRequest<'CampaignCoordinationRequest'>
@@ -3283,8 +3284,9 @@ export type CampaignDoctrine = ApiResponse<'CampaignDoctrineOut'>
 export type CampaignDoctrines = ApiResponse<'CampaignDoctrinesOut'>
 export type CampaignFeatures = ApiResponse<'CampaignFeatures'>
 export type CampaignTimer = ApiResponse<'CampaignTimerOut'>
-export type CampaignDestruction = ApiResponse<'CampaignDestructionOut'>
-export type CampaignDestructionRow = ApiResponse<'CampaignDestructionRow'>
+export type CampaignWar = ApiResponse<'CampaignWarOut'>
+export type CampaignSideAlliance = ApiResponse<'CampaignSideAllianceOut'>
+export type CampaignBattle = ApiResponse<'CampaignBattleOut'>
 export type CampaignSettingsSystem = ApiResponse<'SettingsSystemOut'>
 export type CampaignCreate = ApiRequest<'CampaignCreateRequest'>
 export type CampaignSettingsPatch = ApiRequest<'CampaignPatchRequest'>

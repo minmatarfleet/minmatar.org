@@ -15,6 +15,18 @@
         agree_tenets: false,
         confirm_auth_chars: false,
         error: true,
+        // Fields the pilot has left: their message shows next to them (#3225).
+        touched: {},
+        // The main's name and alliance from the account, set by the
+        // application prefill partial; they fill a disclosure field when its
+        // box is ticked and it is still empty (#3225).
+        prefill: {},
+        touch(field) {
+            this.touched = { ...this.touched, [field]: true };
+        },
+        showMissing(field) {
+            return Boolean(this.touched[field]) && !String(this[field] ?? '').trim();
+        },
         detectActivityRegion() {
             try {
                 const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -115,7 +127,7 @@
                 0,
             );
             return (
-                620 + userTextLength
+                860 + userTextLength
                 <= 1700
             );
         },
@@ -128,7 +140,6 @@
                 && ['early_morning', 'morning', 'afternoon', 'evening'].includes(this.activity_period)
                 && this.timezone
                 && this.roles?.some((role) => ['fleet_damage', 'fleet_logistics', 'fleet_support', 'solo_combat', 'small_gang_combat', 'resource_harvesting', 'production'].includes(role))
-                && this.doctrines?.trim()
                 && ['reddit_post_seen', 'forum_post_seen', 'reddit_post_made', 'forum_post_made', 'other'].includes(this.how_found)
                 && (this.how_found !== 'other' || this.how_found_other?.trim())
                 && this.agree_tenets
@@ -167,12 +178,16 @@
         onExistingPlayerAltChange() {
             if (!this.is_existing_player_alt) {
                 this.main_character_name = '';
+            } else if (!this.main_character_name && this.prefill.main) {
+                this.main_character_name = this.prefill.main;
             }
             this.updateApplicationStatus();
         },
         onOtherAllianceMemberChange() {
             if (!this.is_other_alliance_member) {
                 this.other_alliance_affiliation = '';
+            } else if (!this.other_alliance_affiliation && this.prefill.alliance) {
+                this.other_alliance_affiliation = this.prefill.alliance;
             }
             this.updateApplicationStatus();
         },

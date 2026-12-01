@@ -6,7 +6,9 @@ from eveonline.endpoints.corporations import (
     put_corporation_affiliation,
     delete_corporation_discord,
     delete_corporation_discord_bot,
+    delete_corporation_fleet_follow,
     get_corporation_discord,
+    get_corporation_fleet_follows,
     get_corporation_page_text,
     get_corporation_discord_bot_callback,
     get_corporation_discord_bot_connect,
@@ -19,6 +21,8 @@ from eveonline.endpoints.corporations import (
     put_corporation_discord,
     put_corporation_discord_members,
     put_corporation_discord_roles,
+    put_corporation_activity_focus,
+    put_corporation_fleet_follow,
     put_corporation_page_text,
 )
 from eveonline.endpoints.corporations.get_corp_member_details import (
@@ -102,6 +106,9 @@ for endpoint in (
     post_corporation_discord_members_exempt,
     post_corporation_discord_members_approve,
     post_corporation_discord_roles_strip_approve,
+    get_corporation_fleet_follows,
+    put_corporation_fleet_follow,
+    delete_corporation_fleet_follow,
 ):
     view = getattr(endpoint, endpoint.__name__.rsplit(".", 1)[-1])
     getattr(discord_router, endpoint.METHOD)(
@@ -111,7 +118,11 @@ router.add_router("", discord_router)
 
 # The page text endpoints share a path too.
 page_text_router = Router(tags=["Corporations"])
-for endpoint in (get_corporation_page_text, put_corporation_page_text):
+for endpoint in (
+    get_corporation_page_text,
+    put_corporation_page_text,
+    put_corporation_activity_focus,
+):
     view = getattr(endpoint, endpoint.__name__.rsplit(".", 1)[-1])
     getattr(page_text_router, endpoint.METHOD)(
         endpoint.PATH, **endpoint.ROUTE_SPEC

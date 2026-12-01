@@ -1,0 +1,263 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+/**
+ * Shows a fitting, or its skill plan, without leaving the page: the slots
+ * with "Copy fit", and the Minimum / Optimal skill plans with "Copy to EVE".
+ * Put one on a page and open it with a FittingViewLink (a Fleet Roles ship
+ * card's "View fitting" and "View skill plan"): a plain click opens the
+ * dialog and htmx loads `/partials/fitting_view_component` into it; a
+ * ctrl/cmd/middle click still opens the fitting page.
+ *
+ * Built like the ContentViewer: a native <dialog> (top layer, focus trap,
+ * Escape) that fills the screen on phones; opening adds a #fitting history
+ * entry, so Back closes it without leaving the page; closing empties the body.
+ */
+interface Props {
+    [propName: string]: any;
+}
+
+const attributes = { ...Astro.props }
+delete attributes.class
+
+// The history entry the open view sits on; no element has this id.
+const HASH = '#fitting'
+
+import StylessButton from '@components/blocks/StylessButton.astro'
+import TrashIcon from '@components/icons/buttons/TrashIcon.astro'
+---
+
+<dialog
+    class:list={['[ fitting-view ]', Astro.props.class]}
+    aria-labelledby="fitting-view-title"
+    x-data={`{
+        dialog: null,
+        is_open: false,
+        loading: false,
+        title: '',
+        subtitle: '',
+        href: '',
+        open(detail) {
+            if (!this.dialog?.isConnected) return
+            this.title = detail.title ?? ''
+            this.subtitle = detail.subtitle ?? ''
+            this.href = detail.href ?? ''
+            this.loading = true
+            if (this.is_open) return
+            if (this.dialog.showModal) this.dialog.showModal(); else this.dialog.setAttribute('open', '')
+            this.is_open = true
+            document.documentElement.classList.add('fitting-view-locked')
+            // Through a #fitting link, clicked: the page router makes it a
+            // same-page hash move, so Back closes the view (popstate below).
+            if (location.hash !== '${HASH}') this.$refs.hash_link.click()
+        },
+        loaded(event) {
+            if (event.target !== this.$refs.body) return
+            this.loading = false
+            this.$refs.body.scrollTop = 0
+        },
+        close() {
+            if (!this.is_open) return
+            this.finish()
+            if (location.hash === '${HASH}') history.back()
+        },
+        finish() {
+            this.is_open = false
+            this.loading = false
+            try { if (this.dialog.open) this.dialog.close() } catch {}
+            this.dialog.removeAttribute('open')
+            this.$refs.body.innerHTML = ''
+            document.documentElement.classList.remove('fitting-view-locked')
+        },
+        init() {
+            this.dialog = this.$el
+            this.$refs.body.addEventListener('htmx:afterSwap', (event) => this.loaded(event))
+            this.$refs.body.addEventListener('htmx:responseError', (event) => this.loaded(event))
+            const popped = () => {
+                if (!this.dialog.isConnected) return window.removeEventListener('popstate', popped)
+                if (this.is_open && location.hash !== '${HASH}') this.finish()
+            }
+            window.addEventListener('popstate', popped)
+            document.addEventListener('astro:before-swap', () => {
+                window.removeEventListener('popstate', popped)
+                document.documentElement.classList.remove('fitting-view-locked')
+            }, { once: true })
+        },
+    }`}
+    x-on:fitting-view-open.window="open($event.detail)"
+    x-on:cancel.prevent="close()"
+    x-on:click.self="close()"
+    x-bind:data-loading="loading"
+    {...attributes}
+>
+    <a href={HASH} x-ref="hash_link" hidden tabindex="-1" aria-hidden="true"></a>
+    <div class="[ fitting-view__panel ]">
+        <header class="[ fitting-view__header ]">
+            <div class="[ fitting-view__heading ]">
+                <h2 id="fitting-view-title" x-text="title"></h2>
+                <p x-show="subtitle" x-text="subtitle"></p>
+            </div>
+            <a class="[ fitting-view__open ]" x-bind:href="href" x-show="href">{t('fitting_view.open_page')}</a>
+            <StylessButton type="button" class="[ fitting-view__close ]" x-on:click="close()" aria-label={t('fitting_view.close')}>
+                <TrashIcon />
+            </StylessButton>
+        </header>
+        <div class="[ fitting-view__skeleton ]" x-show="loading" aria-hidden="true">
+            <span class="[ skel skel-line ]"></span>
+            <span class="[ skel skel-block ]"></span>
+            <span class="[ skel skel-line skel-line--short ]"></span>
+        </div>
+        <div
+            id="fitting-view-body"
+            class="[ fitting-view__body ]"
+            x-ref="body"
+            x-show="!loading"
+            aria-live="polite"
+        ></div>
+    </div>
+</dialog>
+
+<style lang="scss" is:global>
+    @use '../../styles/mixins/skeleton';
+
+    html.fitting-view-locked {
+        overflow: hidden;
+    }
+
+    .fitting-view {
+        // The site's reset zeroes margins; a modal dialog centres on auto ones.
+        margin: auto;
+        width: min(56rem, calc(100vw - var(--space-xl) * 2));
+        max-width: none;
+        max-height: calc(100dvh - var(--space-xl) * 2);
+        padding: 0;
+        border: 1px solid var(--border-color);
+        background: var(--background);
+        color: var(--foreground);
+        overscroll-behavior: contain;
+
+        &::backdrop {
+            background: color-mix(in srgb, var(--background) var(--tint-dense), transparent);
+            backdrop-filter: blur(4px);
+        }
+    }
+
+    .fitting-view__panel {
+        isolation: isolate;
+        display: flex;
+        flex-direction: column;
+        max-height: calc(100dvh - var(--space-xl) * 2);
+    }
+
+    .fitting-view__header {
+        position: sticky;
+        top: 0;
+        display: flex;
+        align-items: center;
+        gap: var(--space-s);
+        padding: var(--space-s) var(--space-m);
+        border-bottom: 1px solid var(--border-color);
+        background: var(--background);
+    }
+
+    .fitting-view__heading {
+        flex: 1;
+        min-width: 0;
+
+        h2 {
+            margin: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-family: var(--heading-font);
+            font-weight: normal;
+            font-size: var(--step-1);
+            color: var(--highlight);
+        }
+
+        p {
+            margin: 0;
+            font-size: var(--step--1);
+            color: var(--faded);
+        }
+    }
+
+    .fitting-view__open {
+        flex: none;
+        font-size: var(--step--1);
+        white-space: nowrap;
+        color: var(--fleet-yellow);
+    }
+
+    .fitting-view__close {
+        flex: none;
+        display: flex;
+        padding: var(--space-2xs);
+        color: var(--highlight);
+
+        svg {
+            width: var(--space-s);
+            height: var(--space-s);
+        }
+    }
+
+    .fitting-view__body,
+    .fitting-view__skeleton {
+        padding: var(--space-m);
+        overflow-y: auto;
+    }
+
+    .fitting-view__skeleton {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+
+        .skel {
+            display: block;
+            border-radius: 2px;
+            @include skeleton.shimmer;
+        }
+
+        .skel-line { height: var(--step-0); width: 60%; }
+        .skel-line--short { width: 35%; }
+        .skel-block { height: calc(var(--space-3xl) * 2); width: 100%; }
+    }
+
+    // Phones: the whole screen, like an app sheet.
+    @media (max-width: 48rem) {
+        .fitting-view {
+            width: 100vw;
+            height: 100dvh;
+            max-height: 100dvh;
+            margin: 0;
+            border: none;
+        }
+
+        .fitting-view__panel {
+            height: 100%;
+            max-height: 100dvh;
+        }
+
+        .fitting-view__body,
+        .fitting-view__skeleton {
+            flex: 1;
+            padding: var(--space-s);
+        }
+
+        .fitting-view__header {
+            padding: var(--space-xs) var(--space-s);
+        }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .fitting-view[open] {
+            animation: fitting-view-in var(--fast-transition, 150ms) ease-out;
+        }
+    }
+
+    @keyframes fitting-view-in {
+        from { opacity: 0; transform: translateY(var(--space-xs)); }
+        to { opacity: 1; transform: none; }
+    }
+</style>

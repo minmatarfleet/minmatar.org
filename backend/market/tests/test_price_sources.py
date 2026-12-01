@@ -21,6 +21,8 @@ ALLOWED = {
     "industry/helpers/build_planner.py",
     # "Has any market" filter for compressed ore candidates.
     "industry/helpers/compressed_ore.py",
+    # Writer: refreshes the prices from ESI every two hours.
+    "market/helpers/eve_market_prices.py",
 }
 
 

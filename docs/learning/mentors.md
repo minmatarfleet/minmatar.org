@@ -32,7 +32,7 @@ Each card shows the mentor's weekday and weekend brackets as `TimezoneTags` (hov
 
 1. **asked**: the mentor gets a DM with Accept (a link to My mentees) and Pass (a bot button).
 2. **passed** / **expired**: if the mentor passes, or doesn't answer in 2 days, the request moves to the next mentor who teaches the class and shares the most hours with the pilot. The new request keeps `passed_from`. When nobody fits, it expires and the pilot gets a DM.
-3. **booked**: the mentor picks a suggested slot (the first hour of each shared evening in the next two weeks) or types a time. A typed time can be as soon as 5 minutes from now, for classes agreed at short notice on Discord, and at most 30 days out. Both get a DM with the time, the other's `@handle` and a Message link. The mentor's DM links to My mentees, where **Change time** picks a new slot or a typed date and time. Both get a DM with the new time. A different time clears the 24-hour reminder, the "I'll be there" answers and any pilot rating, so they apply to the new time. Saving the same time and the same bring does nothing.
+3. **booked**: the mentor picks a suggested slot (the first hour of each shared evening in the next two weeks) or types a time. A typed time can be as soon as 5 minutes from now, for classes agreed at short notice on Discord, and at most 30 days out. Both get a DM with the time, the other's `@handle`, a Message link and **Add to calendar** links (below). The mentor's DM links to My mentees, where **Change time** picks a new slot or a typed date and time. Both get a DM with the new time. A different time clears the 24-hour reminder, the "I'll be there" answers and any pilot rating, so they apply to the new time. Saving the same time and the same bring does nothing.
 4. **24 hours before**: both get a reminder with "I'll be there" and "Cancel the class".
 5. **48 hours after**: the pilot is asked how it went (Really helped / Helped a bit / Didn't help / It didn't happen) and the mentor is asked whether it happened (Yes, done / Yes, needs another class / No-show / We moved it). Both answers go to learning managers under Class reports. "We moved it" puts the request back to asked.
 6. **done** / **no_show** / **unconfirmed**: a mentor's done marks the class's Learning complete for the pilot. With no mentor answer 7 days after the follow-up, the class closes as unconfirmed.
@@ -50,6 +50,12 @@ The background (`MentorClass.cover_image_url`) is picked from the site cover gal
 Requirements (`backend/learning/mentors/requirements.py`) are checked against what the site already knows: days in the alliance, a class done, accounts linked, a doctrine fit ready, a certificate, a tribe group, a corporation. A pilot who misses one sees what to do and can't request yet.
 
 Publishing creates a Learning row (`content_kind = mentor_class`, slug `mentor-<slug>`) that links to the class page, so a certificate can include a mentor class. The guides editor refuses to edit or create these rows; the class owns them.
+
+## Add to calendar
+
+A booked class has three links, in the booked DM, in the DM for a new time, and as **Add to calendar** on Your classes and My mentees: Google Calendar and Outlook "add event" pages, and an `.ics` file for every other calendar (Apple, Yahoo, Outlook desktop). Nobody is asked for an email address, so the site stores none (#3191).
+
+The `.ics` link is `/api/mentors/calendar.ics?request=<id>&key=<signature>` on the website, which passes `GET /api/learning/mentors/requests/{id}/calendar?key=` through. The key is a `django.core.signing` signature of the request id (`backend/learning/mentors/calendar.py`), so the link works from a DM without a login and nobody can read another class by changing the id. Every download carries a newer `SEQUENCE`, so importing it again after **Change time** moves the event; a cancelled class downloads as `STATUS:CANCELLED`.
 
 ## Discord
 

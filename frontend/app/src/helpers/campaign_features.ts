@@ -22,7 +22,7 @@ export type CampaignTab =
     | 'systems'
     | 'fleets'
     | 'people'
-    | 'destruction'
+    | 'battles'
     | 'activity'
     | 'pilots'
     | 'projects'
@@ -37,7 +37,7 @@ export interface CampaignTabsOptions {
     /** Systems or areas are attached: a strategic campaign shows Theater only then. */
     has_systems:    boolean;
     can_manage:     boolean;
-    /** Before the start nothing is counted yet: no Destruction, Activity, Pilots or You. */
+    /** Before the start nothing is counted yet: no Battles, Activity, Pilots or You. */
     before_start?:  boolean;
     /** A coordinator from outside the alliance: only the parts shared with them, and their Discord. */
     coordinator_scopes?: string[] | null;
@@ -52,8 +52,8 @@ export interface CampaignTabsOptions {
 /**
  * The tabs a campaign shows, in order. Overview (briefing, news, sides) comes
  * first for everyone but an invited coordinator. Each switch shows or hides its tab;
- * Activity (the kill feed) gives way to Destruction on a strategic campaign,
- * where the feed is all it holds.
+ * Activity (the kill feed) gives way to Battles on a strategic campaign,
+ * where the feed is all it holds. The `destruction` switch gives Battles.
  */
 export function campaign_tabs({ kind, features, has_systems, can_manage, before_start = false, coordinator_scopes = null, has_roles = false, can_link_discord = false, is_ally = false }: CampaignTabsOptions): CampaignTab[] {
     if (coordinator_scopes) {
@@ -74,7 +74,7 @@ export function campaign_tabs({ kind, features, has_systems, can_manage, before_
     // Diplomats for everyone; the API adds coordinators and FCs for members.
     tabs.push('people')
     if (!before_start) {
-        if (features.destruction) tabs.push('destruction')
+        if (features.destruction) tabs.push('battles')
         if (!(features.destruction && is_strategic)) tabs.push('activity')
         if (features.pilots) tabs.push('pilots')
     }

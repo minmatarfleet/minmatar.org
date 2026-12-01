@@ -9,7 +9,9 @@ Two posts, each switched on in the group's Settings tab (Discord section):
   (``post_daily_summary``).
 
 Both go to the group's channel, or its tribe's when it has none. They
-mention nobody: ``allowed_mentions`` is empty.
+mention nobody (``allowed_mentions`` is empty), except an Urgent contract
+from a Fleet Commander, which pings the Freighters role. URGENT in the
+description of anyone else's contract is ignored (``contract_kind``).
 """
 
 from __future__ import annotations
@@ -23,10 +25,19 @@ from django.utils import timezone
 
 from app.links import site_url
 from discord.client import DiscordClient
+from tribes.helpers.publishing import group_role_mention
 from freight.helpers.contract_display import (
     display_character,
     resolve_characters,
     resolve_location_names,
+)
+from freight.helpers.contract_kind import (
+    CORPORATION,
+    EXPRESS,
+    STANDARD,
+    URGENT,
+    contract_kind,
+    kind_context,
 )
 from freight.models import (
     FREIGHT_CORPORATION_ID,
@@ -158,7 +169,19 @@ class _Lookups:
 # New contract embed ----------------------------------------------------------
 
 
-def new_contract_payload(contract, lookups: _Lookups | None = None) -> dict:
+KIND_LABELS = {
+    URGENT: "Urgent courier contract",
+    EXPRESS: "Express courier contract",
+    CORPORATION: "Corporation courier contract",
+    STANDARD: "New courier contract",
+}
+# Urgent red; the other kinds keep the cargo amber.
+URGENT_COLOR = 0xD0342C
+
+
+def new_contract_payload(
+    contract, lookups: _Lookups | None = None, kind: str = STANDARD
+) -> dict:
     """The embed for one new courier contract."""
     lookups = lookups or _Lookups([contract])
     issuer_name, issuer_id = lookups.pilot(contract.issuer_id)
@@ -199,11 +222,13 @@ def new_contract_payload(contract, lookups: _Lookups | None = None) -> dict:
         field["inline"] = True
 
     embed = {
-        "author": {"name": "Freight · New courier contract"},
+        "author": {
+            "name": f"Freight · {KIND_LABELS.get(kind, KIND_LABELS[STANDARD])}"
+        },
         "title": lookups.route(contract),
         "url": site_url(CONTRACTS_PATH),
         "description": description,
-        "color": FREIGHT_COLOR,
+        "color": URGENT_COLOR if kind == URGENT else FREIGHT_COLOR,
         "fields": fields,
         "footer": {"text": f"Contract {contract.contract_id}"},
     }
@@ -383,6 +408,7 @@ def announce_new_contracts(now: datetime | None = None) -> int:
         return 0
     lookups = _Lookups(contracts)
     channels = {group.effective_discord_channel_id for group in groups}
+    context = kind_context(contracts)
     announced = 0
     for contract in contracts:
         _, claimed = FreightContractAnnouncement.objects.get_or_create(
@@ -390,9 +416,12 @@ def announce_new_contracts(now: datetime | None = None) -> int:
         )
         if not claimed:
             continue
-        payload = new_contract_payload(contract, lookups)
-        context = f"freight contract {contract.contract_id}"
-        sent = [_post(channel, payload, context) for channel in channels]
+        kind = contract_kind(contract, context)
+        payload = new_contract_payload(contract, lookups, kind)
+        if kind == URGENT:
+            payload = _with_urgent_ping(payload, groups)
+        label = f"freight contract {contract.contract_id}"
+        sent = [_post(channel, payload, label) for channel in channels]
         if any(sent):
             announced += 1
         else:
@@ -400,6 +429,21 @@ def announce_new_contracts(now: datetime | None = None) -> int:
                 contract_id=contract.contract_id
             ).delete()
     return announced
+
+
+def _with_urgent_ping(payload: dict, groups) -> dict:
+    """Mention the Freighters role. Only a Fleet Commander's contract is
+    the Urgent kind (``contract_kind``)."""
+    mentions = [group_role_mention(group) for group in groups]
+    mentions = [mention for mention in mentions if mention]
+    if not mentions:
+        return payload
+    role_ids = [mention[3:-1] for mention in mentions]
+    return {
+        **payload,
+        "content": " ".join(mentions) + " urgent haul for content",
+        "allowed_mentions": {"parse": [], "roles": role_ids},
+    }
 
 
 def post_daily_summary(now: datetime | None = None) -> int:

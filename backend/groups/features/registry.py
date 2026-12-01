@@ -127,13 +127,16 @@ FEATURE_DEFINITIONS: dict[str, FeatureDefinition] = {
     "structures.locations.manage": FeatureDefinition(
         code="structures.locations.manage",
         label="Manage alliance locations",
-        scope=FeatureScope.STAFF,
+        scope=FeatureScope.TRIBE_CHIEF,
         description=(
             "Approve structures pilots add to the structure browser and "
-            "edit a location's audience, tags and site settings."
+            "edit a location's audience, tags and site settings; market "
+            "hubs and campaign links need their own access. Held by the "
+            "Freighters chiefs and that tribe's chief."
         ),
         legacy_permission="eveonline.change_evelocation",
         staff_permission="eveonline.change_evelocation",
+        default_tribe_group_codes=_tribe_codes("supply.freighters"),
     ),
     "structures.timers.view": FeatureDefinition(
         code="structures.timers.view",

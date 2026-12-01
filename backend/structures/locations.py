@@ -240,6 +240,25 @@ def can_manage(user) -> bool:
     return can_use_feature(user, MANAGE_FEATURE)
 
 
+# Switching these adds or removes a market hub.
+MARKET_FLAGS = ("market_active", "prices_active")
+
+
+def can_manage_market(user) -> bool:
+    """Managing structures doesn't include market hubs: changing them takes
+    the same feature as Market ops."""
+    return can_use_feature(user, "market.manage")
+
+
+def can_link_campaign(user) -> bool:
+    """An undisclosed campaign's name is secret, so seeing or changing a
+    structure's campaign takes the structure permission or campaign
+    management, not just structure management."""
+    return user.has_perm("eveonline.change_evelocation") or can_use_feature(
+        user, "campaigns.manage"
+    )
+
+
 def can_view_alliance(user) -> bool:
     return can_use_feature(user, VIEW_FEATURE)
 

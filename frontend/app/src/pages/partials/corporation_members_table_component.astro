@@ -16,6 +16,7 @@ import {
     build_member_roster,
     corporation_member_attention,
     corporation_member_characters,
+    corporation_member_lowest_standing,
     corporation_member_primary,
     days_since,
     filter_corporation_member_rows,
@@ -33,6 +34,7 @@ import type {
 import { month_year, short_date } from '@helpers/corporations/about'
 import { readd_label } from '@helpers/esi_health'
 import { query_string } from '@helpers/string'
+import { format_standing, standing_tone } from '@helpers/standings'
 
 import Input from '@components/blocks/Input.astro'
 import Select from '@components/blocks/Select.astro'
@@ -108,6 +110,7 @@ function view_label(view: MemberView): string {
         case 'ready': return t('corporations.members.view_ready')
         case 'unlinked': return t('corporations.members.view_unlinked')
         case 'esi': return t('corporations.members.view_esi')
+        case 'standing': return t('corporations.members.view_standing')
         default: return view
     }
 }
@@ -164,6 +167,31 @@ function alts_label(row: CorporationMemberRow): string {
     return count === 1
         ? t('corporations.members.alts_one')
         : t('corporations.members.alts').replace('~COUNT', String(count))
+}
+
+// Red below 0, yellow at 0, green above; muted until the standings were read.
+function standing_attributes(value: number | null | undefined) {
+    const known = typeof value === 'number'
+    return {
+        'data-tone': known ? standing_tone(value) : 'unknown',
+        title: known ? t('corporations.members.standing_title') : t('corporations.members.standing_unknown'),
+    }
+}
+
+function standing_text(value: number | null | undefined): string {
+    if (typeof value !== 'number')
+        return t('corporations.members.standing_not_read')
+    return t('corporations.members.standing').replace('{value}', format_standing(value))
+}
+
+// The Negative standing view names the character to fix, on the closed row.
+function lowest_standing_text(row: CorporationMemberRow): string | null {
+    const lowest = corporation_member_lowest_standing(row)
+    if (lowest === null || lowest >= 0)
+        return null
+    const name = [{ character_name: row.character_name, minmatar_standing: row.minmatar_standing }, ...row.alts]
+        .find((character) => character.minmatar_standing === lowest)?.character_name ?? row.character_name
+    return t('corporations.members.lowest_standing').replace('{name}', name).replace('{value}', format_standing(lowest))
 }
 
 function bars(weeks: number[]) {
@@ -430,6 +458,7 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
                         const attention = corporation_member_attention(member)
                         const weeks = bars(member.weekly_fleets)
                         const alts = alts_label(member)
+                        const lowest_standing = params.view === 'standing' ? lowest_standing_text(member) : null
                         const last = last_fleet_label(member.last_fleet_at)
                         const last_stale = (days_since(member.last_fleet_at, now) ?? 999) > 14
                         const details_label = t('corporations.members.details').replace('~NAME', primary.character_name)
@@ -453,10 +482,13 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
                                                 <span class="cm-pilot__name">{primary.character_name}</span>
                                                 <span class="cm-pilot__sub">
                                                     {alts && <span class="cm-muted">{alts}</span>}
-                                                    {attention &&
+                                                    {lowest_standing &&
+                                                        <span class="cm-standing" data-tone="danger" title={t('corporations.members.standing_title')}>{lowest_standing}</span>
+                                                    }
+                                                    {!lowest_standing && attention &&
                                                         <span class:list={['cm-attention-text', attention === 'trial_ready' ? 'is-good' : 'is-warn']}>{attention === 'esi_suspended' && member.readd_count > 0 ? readd_label(t, member.needs_readd, member.readd_count) : attention_label(attention)}</span>
                                                     }
-                                                    {!attention &&
+                                                    {!lowest_standing && !attention &&
                                                         <span class="cm-mobile-meta cm-muted">{tenure_label(member.corp_joined_at)} · {last}</span>
                                                     }
                                                 </span>
@@ -544,6 +576,9 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
                                                                     ? t('corporations.members.not_linked')
                                                                     : member.main_registered ? member.token_level || '—' : t('corporations.members.no_token')}
                                                             </span>
+                                                            {!member.primary &&
+                                                                <span class="cm-standing" {...standing_attributes(member.minmatar_standing)}>{standing_text(member.minmatar_standing)}</span>
+                                                            }
                                                         </li>
                                                         {member.hidden_character_count > 0
                                                             ? <li class="cm-muted">{t('corporations.detail.characters_hidden')}</li>
@@ -556,6 +591,7 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
                                                                             ? t('corporations.members.attention_esi_suspended')
                                                                             : alt.registered === false ? t('corporations.members.no_token') : alt.token_level || '—'}
                                                                     </span>
+                                                                    <span class="cm-standing" {...standing_attributes(alt.minmatar_standing)}>{standing_text(alt.minmatar_standing)}</span>
                                                                 </li>
                                                             ))}
                                                         {member.hidden_character_count === 0 && characters.length > VISIBLE_ALT_NAMES &&
@@ -1116,8 +1152,16 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
         }
     }
 
+    // The standing wraps under the name on narrow screens instead of
+    // squeezing it.
+    .cm-characters li {
+        flex-wrap: wrap;
+        column-gap: var(--space-xs);
+        row-gap: 0;
+    }
+
     .cm-characters li > :first-child {
-        flex: 1;
+        flex: 1 1 8rem;
         min-width: 0;
         overflow-wrap: anywhere;
     }
@@ -1142,6 +1186,26 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 
         &.is-warn {
             color: var(--fleet-yellow);
+        }
+    }
+
+    .cm-standing {
+        flex: none;
+        font-size: var(--step--2);
+        font-weight: 600;
+        white-space: nowrap;
+        color: var(--faded);
+
+        &[data-tone='success'] {
+            color: var(--green);
+        }
+
+        &[data-tone='warning'] {
+            color: var(--fleet-yellow);
+        }
+
+        &[data-tone='danger'] {
+            color: var(--fleet-red);
         }
     }
 

@@ -1,0 +1,146 @@
+---
+/**
+ * The Collateral & savings section's checkout preview: a full load on one
+ * lane at 3.5B collateral, its reward, and the "Saved vs PushX" and
+ * "Saved vs Black Frog" rows checkout puts under it (each only when that
+ * competitor would charge more). The lane select reloads it from `url`.
+ */
+import type { FreightQuote } from '@dtypes/api.minmatar.org'
+import type { FreightPreviewLane } from '@helpers/market_settings'
+
+interface Props {
+    quote:          FreightQuote | null;
+    lanes:          FreightPreviewLane[];
+    selected?:      string;
+    /** Partial that renders this preview for another lane (GET, `lane`). */
+    url:            string;
+    error?:         string;
+    oob?:           boolean;
+}
+
+const {
+    quote,
+    lanes,
+    selected = '',
+    url,
+    error,
+    oob = false,
+} = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import { isk_input_text } from '@helpers/market_settings'
+import { format_isk_full } from '@helpers/numbers'
+
+import Select from '@components/blocks/Select.astro'
+import ComponentBlock from '@components/blocks/ComponentBlock.astro'
+
+const saving = (estimate: number | null | undefined) => quote && estimate && estimate > quote.reward
+    ? { amount: estimate - quote.reward, percent: Math.round((estimate - quote.reward) / estimate * 100) }
+    : null
+const rows = quote
+    ? [
+        { label: t('manage.freight.saved_vs_pushx'), saving: saving(quote.pushx_estimate) },
+        { label: t('manage.freight.saved_vs_blackfrog'), saving: saving(quote.blackfrog_estimate) },
+    ].filter((row) => row.saving !== null)
+    : []
+const competitors = quote
+    ? [
+        quote.pushx_estimate ? t('manage.freight.pushx_price').replace('~ISK', format_isk_full(quote.pushx_estimate)) : null,
+        quote.blackfrog_estimate ? t('manage.freight.blackfrog_price').replace('~ISK', format_isk_full(quote.blackfrog_estimate)) : null,
+    ].filter(Boolean).join(' · ')
+    : ''
+---
+
+<ComponentBlock id="freight-savings-preview" class="[ freight-preview ]" {...(oob ? { 'hx-swap-oob': 'true' } : {})}>
+    <h3 class="[ manage-eyebrow ]">{t('manage.freight.checkout_preview')}</h3>
+    {lanes.length > 0 &&
+        <label>
+            <span class="[ visually-hidden ]">{t('manage.freight.preview_lane')}</span>
+            <Select
+                name="lane"
+                size="sm"
+                hx-get={url}
+                hx-trigger="change"
+                hx-target="#freight-savings-preview"
+                hx-swap="outerHTML"
+            >
+                {lanes.map((lane) => <option value={lane.value} selected={lane.value === selected}>{lane.label}</option>)}
+            </Select>
+        </label>
+    }
+    {quote &&
+        <p class="[ manage-muted freight-preview__sample ]">
+            {t('manage.freight.preview_load_sample')
+                .replace('~M3', format_isk_full(quote.m3))
+                .replace('~COLLATERAL', isk_input_text(quote.collateral))}
+        </p>
+    }
+    {error
+        ? <p class="[ manage-field__error ]" role="status">{error}</p>
+        : quote && (
+            <Fragment>
+                <div class="[ freight-preview__total ]">
+                    <span>{t('manage.freight.line_reward')}</span>
+                    <b>{format_isk_full(quote.reward)}</b>
+                </div>
+                {rows.length > 0
+                    ? (
+                        <dl class="[ freight-preview__lines ]">
+                            {rows.map((row) => (
+                                <div class="[ freight-preview__line ]">
+                                    <dt>{row.label}</dt>
+                                    <dd>
+                                        {format_isk_full(row.saving!.amount)}
+                                        {' '}<span class="[ manage-muted ]">{`(${row.saving!.percent}%)`}</span>
+                                    </dd>
+                                </div>
+                            ))}
+                        </dl>
+                    )
+                    : <p class="[ manage-field__hint ]">{t('manage.freight.no_savings')}</p>
+                }
+                {competitors && <p class="[ manage-field__hint ]">{competitors}</p>}
+                {quote.show_savings === false && <p class="[ manage-warn manage-field__hint ]">{t('manage.freight.savings_hidden')}</p>}
+            </Fragment>
+        )
+    }
+</ComponentBlock>
+
+<style lang="scss">
+    .freight-preview {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+    }
+
+    .freight-preview__sample {
+        margin: 0;
+        font-size: var(--step--1);
+    }
+
+    .freight-preview__lines {
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3xs);
+    }
+
+    .freight-preview__line,
+    .freight-preview__total {
+        display: flex;
+        justify-content: space-between;
+        gap: var(--space-s);
+        font-variant-numeric: tabular-nums;
+
+        dd {
+            margin: 0;
+        }
+    }
+
+    .freight-preview__total b {
+        color: var(--highlight);
+        font-size: var(--step-1);
+    }
+</style>

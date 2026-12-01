@@ -106,6 +106,13 @@ class FeedR2z2Cursor(models.Model):
         return obj
 
 
+VICTIM_AFFILIATION_FIELDS = (
+    "victim_corporation_id",
+    "victim_alliance_id",
+    "victim_faction_id",
+)
+
+
 class FeedKillmail(models.Model):
     killmail_id = models.BigIntegerField(unique=True, db_index=True)
     hash = models.CharField(max_length=64)
@@ -113,6 +120,12 @@ class FeedKillmail(models.Model):
     solar_system_id = models.BigIntegerField(db_index=True)
     victim_character_id = models.BigIntegerField(null=True, blank=True)
     victim_ship_type_id = models.BigIntegerField(null=True, blank=True)
+    # Copied from raw_killmail on save, so readers that scan many mails (the
+    # landing page reads a week of the feed every two minutes) don't extract
+    # them from the JSON on every row.
+    victim_corporation_id = models.BigIntegerField(null=True, blank=True)
+    victim_alliance_id = models.BigIntegerField(null=True, blank=True)
+    victim_faction_id = models.BigIntegerField(null=True, blank=True)
     attacker_summary = models.JSONField(default=list)
     raw_killmail = models.JSONField()
     zkb_meta = models.JSONField(default=dict)
@@ -122,11 +135,26 @@ class FeedKillmail(models.Model):
     class Meta:
         indexes = [
             models.Index(fields=["solar_system_id", "killmail_time"]),
+            # Intel sightings read each pass's new mails by created_at.
+            models.Index(fields=["created_at"]),
         ]
         ordering = ["-killmail_time"]
 
     def __str__(self) -> str:
         return f"Killmail {self.killmail_id}"
+
+    def save(self, *args, **kwargs):
+        victim = (self.raw_killmail or {}).get("victim") or {}
+        self.victim_corporation_id = victim.get("corporation_id")
+        self.victim_alliance_id = victim.get("alliance_id")
+        self.victim_faction_id = victim.get("faction_id")
+        update_fields = kwargs.get("update_fields")
+        if update_fields is not None and "raw_killmail" in update_fields:
+            kwargs["update_fields"] = {
+                *update_fields,
+                *VICTIM_AFFILIATION_FIELDS,
+            }
+        super().save(*args, **kwargs)
 
 
 class FeedCharacterAffiliation(models.Model):

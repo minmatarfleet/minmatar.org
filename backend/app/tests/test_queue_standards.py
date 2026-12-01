@@ -53,6 +53,22 @@ def _source_files():
         yield path
 
 
+class WorkerProcessTestCase(SimpleTestCase):
+    def test_every_prod_worker_sets_concurrency(self):
+        # Unset, Celery starts one child per host CPU, each holding the whole
+        # Django app: that ran the production host out of memory.
+        commands = re.findall(
+            r"celery -A app worker .*",
+            COMPOSE_PROD.read_text(encoding="utf-8"),
+        )
+        self.assertTrue(commands)
+        unset = [c for c in commands if "--concurrency" not in c]
+        self.assertEqual(unset, [], "set --concurrency on every worker")
+
+    def test_children_are_recycled_by_memory(self):
+        self.assertTrue(app.conf.worker_max_memory_per_child)
+
+
 class QueueRoutingTestCase(SimpleTestCase):
     def test_every_task_has_a_route(self):
         unrouted = sorted(n for n in _tasks() if matched_route(n) is None)

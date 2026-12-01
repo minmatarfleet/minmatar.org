@@ -2,6 +2,7 @@ import logging
 from typing import List, Sequence
 
 from django.contrib.auth.models import User
+from django.db import models, transaction
 from django.utils import timezone
 from pydantic import BaseModel
 
@@ -75,6 +76,7 @@ def character_primary(character: EveCharacter) -> EveCharacter | None:
     return None
 
 
+@transaction.atomic
 def set_primary_character(user: User, character: EveCharacter):
     """Sets the primary character for a user"""
     current_primary = user_primary_character(user)
@@ -95,6 +97,7 @@ def set_primary_character(user: User, character: EveCharacter):
     character.save()
 
     player = user_player(user)
+    _release_character_from_other_players(character, player)
     if player:
         player.primary_character = character
         player.nickname = character.character_name
@@ -105,6 +108,35 @@ def set_primary_character(user: User, character: EveCharacter):
             primary_character=character,
             nickname=character.character_name,
         )
+
+
+def _release_character_from_other_players(
+    character: EveCharacter, player: EvePlayer | None
+) -> None:
+    """Free the character's name and primary slot from any other player.
+
+    The caller owns the character, so another player holding its name as a
+    nickname (a stale row, or a nickname typed by hand) or as primary loses it.
+    That player's nickname falls back to a unique placeholder.
+    """
+    others = EvePlayer.objects.filter(
+        models.Q(nickname=character.character_name)
+        | models.Q(primary_character=character)
+    )
+    if player:
+        others = others.exclude(pk=player.pk)
+    for other in others:
+        logger.warning(
+            "Releasing character %s from player %s (nickname %r)",
+            character.character_id,
+            other.pk,
+            other.nickname,
+        )
+        if other.primary_character_id == character.pk:
+            other.primary_character = None
+        if other.nickname == character.character_name:
+            other.nickname = f"player-{other.pk}"
+        other.save(update_fields=["nickname", "primary_character"])
 
 
 def user_player(user: User) -> EvePlayer | None:

@@ -1,7 +1,7 @@
 import logging
 import json
 import time
-from datetime import timedelta, datetime
+from datetime import datetime
 
 from ninja import Router
 from typing import List, Optional
@@ -9,7 +9,6 @@ from typing import List, Optional
 from django.contrib.auth.models import User
 from django.conf import settings
 from django.db.models import Count
-from django.http import HttpResponse
 from django.utils import timezone
 from pydantic import BaseModel
 
@@ -34,25 +33,6 @@ from structures.tasks import send_discord_structure_notification
 from structures.models import EveStructurePing
 from fittings.models import EveFitting
 
-try:
-    from tech.docker import (
-        get_containers,
-        container_names,
-        sort_chronologically,
-        DockerContainer,
-        DockerLogQuery,
-        DockerLogEntry,
-    )
-
-    DOCKER_AVAILABLE = True
-except ImportError:
-    DOCKER_AVAILABLE = False
-    get_containers = None
-    container_names = None
-    sort_chronologically = None
-    DockerContainer = None
-    DockerLogQuery = None
-    DockerLogEntry = None
 from tech.dbviews import create_all_views
 from reddit.service import RedditService
 
@@ -154,7 +134,7 @@ def make_test_fleet(request, data: TestFleetCreationRequest):
 
     hidden_audience = EveFleetAudience.objects.filter(hidden=True).first()
     if not hidden_audience:
-        return 404, ErrorResponse.log(detail="No hidden audience found")
+        return 404, ErrorResponse.warn(detail="No hidden audience found")
 
     if data.start_time is None:
         data.start_time = timezone.now()
@@ -174,107 +154,6 @@ def make_test_fleet(request, data: TestFleetCreationRequest):
     logger.info("Test fleet %d created by %s", fleet.id, request.user.username)
 
     return 200, fleet.id
-
-
-@router.get(
-    "/containers",
-    summary="List all Docker containers",
-    auth=AuthBearer(),
-    response={200: List[str], 403: ErrorResponse, 503: ErrorResponse},
-)
-def list_containers(request):
-    if not permitted(request.user):
-        return 403, "Not authorised"
-
-    if not DOCKER_AVAILABLE:
-        return 503, ErrorResponse(detail="Docker module not available")
-
-    return container_names()
-
-
-@router.get(
-    "/containers/{container_match}/logs",
-    summary="Get historic logs for a Docker container",
-    description="Specify a time delta (how long ago to start reading logs from) "
-    "and duration (how long to include logs for from that point) in minutes, "
-    "as well as the name of the container. ",
-    auth=AuthBearer(),
-    response={200: str, 403: ErrorResponse, 503: ErrorResponse},
-)
-def get_logs(
-    request,
-    container_match: str,
-    start_delta_mins: int = 20,
-    duration_mins: Optional[int] = None,
-    search_for: Optional[str] = None,
-):
-    if not permitted(request.user):
-        return 403, "Not authorised"
-
-    if not DOCKER_AVAILABLE:
-        return 503, ErrorResponse(detail="Docker module not available")
-
-    now = timezone.now()
-    start_time = now - timedelta(minutes=start_delta_mins)
-    if not duration_mins:
-        duration_mins = max(start_delta_mins, 60)
-    end_time = start_time + timedelta(minutes=duration_mins)
-
-    query = DockerLogQuery(
-        containers=container_match,
-        start_time=start_time,
-        end_time=end_time,
-        search_for=search_for,
-    )
-    query.abort_after(timedelta(seconds=5))
-
-    all_logs: List[DockerLogEntry] = []
-
-    for container in get_containers(container_match):
-        logger.info("Get logs, fetching %s", container.name)
-        container_logs = DockerContainer(container).log_entries(query)
-        all_logs += container_logs
-
-    if query.aborted():
-        logger.warning("Get logs, query aborted")
-
-    logger.info("Get logs, sorting %d entries", len(all_logs))
-
-    sort_chronologically(all_logs)
-
-    logger.info("Get logs, building response")
-
-    response = ""
-    for log_entry in all_logs:
-        response += str(log_entry) + "\n"
-
-    logger.info("Get logs, complete.")
-
-    return HttpResponse(response, content_type="text/plain")
-
-
-# @router.get(
-#     "/logs/{container_name}",
-#     summary="Stream logs for a specific container",
-#     auth=AuthBearer(),
-#     response={200: str, 403: ErrorResponse},
-# )
-# def stream_logs(request, container_name: str):
-#     if not (
-#         request.user.is_superuser or user_in_team(request.user, TECH_TEAM)
-#     ):
-#         return 403, "Not authorised"
-
-#     client = docker.DockerClient(base_url="unix://var/run/docker.sock")
-#     container = client.containers.get(container_name)
-
-#     def event_stream():
-#         for log in container.logs(stream=True, stdout=True, stderr=True):
-#             yield f"data: {log.decode('utf-8')}\n\n"
-
-#     return StreamingHttpResponse(
-#         event_stream(), content_type="text/event-stream"
-#     )
 
 
 @router.get(
@@ -590,7 +469,7 @@ def force_refresh(request, username: str):
 
     user = User.objects.filter(username=username).first()
     if user is None:
-        return 404, ErrorResponse.log(
+        return 404, ErrorResponse.warn(
             "User not found, cannot refresh", f"User not found: {username}"
         )
 
@@ -679,7 +558,7 @@ def reddit_test(request, subreddit: str):
     """
 
     if not permitted(request.user):
-        return 403, ErrorResponse.log("Not authorised for tech endpoints")
+        return 403, ErrorResponse.warn("Not authorised for tech endpoints")
 
     result = RedditService().post_test(subreddit)
 

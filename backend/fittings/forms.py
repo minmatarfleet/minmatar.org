@@ -2,6 +2,7 @@ from django import forms
 from django.contrib.admin.widgets import FilteredSelectMultiple
 
 from eveonline.models import EveLocation
+from eveuniverse.models import EveType
 
 from fittings.helpers.module_substitutions import (
     fitting_item_types,
@@ -160,7 +161,35 @@ class EveFittingAdminForm(forms.ModelForm):
                     f"known key {known_key!r} is already assigned to another "
                     f"fitting (including pending creates).",
                 )
+        self._check_fleet_role(cleaned)
         return cleaned
+
+    def _check_fleet_role(self, cleaned):
+        """One fit per hull in each Fleet Roles guide."""
+        role = cleaned.get("fleet_role") or None
+        cleaned["fleet_role"] = role
+        if not role:
+            return
+        ship_id = self.instance.ship_id if self.instance.pk else None
+        ship_name = EveFitting.ship_name_from_eft(
+            cleaned.get("eft_format") or ""
+        )
+        if ship_name:
+            eve_type = EveType.objects.filter(name=ship_name).first()
+            if eve_type is not None:
+                ship_id = eve_type.id
+        if not ship_id:
+            return
+        taken = EveFitting.objects.filter(fleet_role=role, ship_id=ship_id)
+        if self.instance.pk:
+            taken = taken.exclude(pk=self.instance.pk)
+        holder = taken.first()
+        if holder:
+            self.add_error(
+                "fleet_role",
+                f"{holder.name!r} is already this hull's fit in that role. "
+                "Clear its fleet role first.",
+            )
 
 
 class EveFittingRefitInlineForm(forms.ModelForm):

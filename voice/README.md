@@ -25,6 +25,8 @@ Murmur calls the authenticator on its main thread and waits for the answer with 
 - A login decision answers within `VOICE_AUTH_DEADLINE_SECONDS` (5 s); a slow Redis or Django, or an unexpected error, becomes "try again later" (-3). The Ice server thread pool has 4 threads, so one slow decision doesn't queue the next.
 - `/health` answers 503 once the main loop hasn't finished an iteration for `VOICE_STALL_SECONDS` (3 ticks, at least 60 s). The watchdog then dumps every thread's stack and exits; `restart: always` brings it back. Docker never restarts a container that is only unhealthy.
 
+The `voice:changed` listener runs on its own Redis client (own connection pool, no idle timeout) and closes every pub/sub it opens. It used to resubscribe every ~10 s and leave the old pub/sub for the garbage collector, whose finalizer could run inside `ConnectionPool.get_connection()` and deadlock the main loop on the pool's non-reentrant lock (redis-py before 6.2; the image now installs 6.4 from pip).
+
 Diagnosing a hang: `docker kill -s USR1 <voice-auth container>` prints every thread's Python stack to the logs. `VOICE_LOG_LEVEL=DEBUG` logs each Ice call to Murmur with its duration.
 
 ## Tests

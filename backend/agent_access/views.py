@@ -1,6 +1,7 @@
-"""The MCP endpoints agents (Claude) use to reach Discord and ESI.
+"""The MCP endpoints agents (Claude) use to reach Discord, ESI and Reddit.
 
-`POST /api/agent/discord/mcp` and `POST /api/agent/esi/mcp`, with
+`POST /api/agent/discord/mcp`, `POST /api/agent/esi/mcp` and
+`POST /api/agent/reddit/mcp`, with
 `Authorization: Bearer <agent key>`. A missing or bad key gets a 404, so the
 endpoints aren't discoverable; so does a key without ESI access on the ESI
 endpoint. Browser requests (any `Origin` header) are refused.
@@ -13,7 +14,12 @@ from django.views.decorators.csrf import csrf_exempt
 
 from . import keys, mcp
 from .esi_tools import ESI
-from .models import AgentDiscordSettings, AgentEsiSettings
+from .models import (
+    AgentDiscordSettings,
+    AgentEsiSettings,
+    AgentRedditSettings,
+)
+from .reddit_tools import REDDIT
 
 MAX_BODY_BYTES = 64 * 1024
 
@@ -79,3 +85,8 @@ def esi_mcp_endpoint(request):
         lambda: AgentEsiSettings.get().enabled,
         allowed=lambda key: key.can_use_esi,
     )
+
+
+@csrf_exempt
+def reddit_mcp_endpoint(request):
+    return _serve(request, REDDIT, lambda: AgentRedditSettings.get().enabled)

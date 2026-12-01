@@ -1,5 +1,5 @@
 {
-    "$comment": "Every site gate: the pilot feature that owns it and the exact Django-permission expression it replaced. legacy.perms is any-of; legacy.superuser ORs the JWT superuser claim; legacy.custom means the call site supplies the old check. parity names why features mode may differ from legacy (see docs/auth/frontend-feature-gating.md). Read by src/helpers/gates.ts, backend/groups/tests/test_feature_gate_manifest.py, and the audit_frontend_gate_parity command.",
+    "$comment": "Every site gate: the pilot feature that owns it and the exact Django-permission expression it replaced. legacy.perms is any-of; legacy.superuser ORs the JWT superuser claim; legacy.custom means the call site supplies the old check; legacy.or_feature also lets in holders of the feature, for access no permission can express. parity names why features mode may differ from legacy (see docs/auth/frontend-feature-gating.md). Read by src/helpers/gates.ts, backend/groups/tests/test_feature_gate_manifest.py, and the audit_frontend_gate_parity command.",
     "gates": {
         "fleets.view": {
             "feature": "fleets.view",
@@ -145,7 +145,8 @@
         },
         "structures.locations.manage": {
             "feature": "structures.locations.manage",
-            "legacy": { "perms": ["eveonline.change_evelocation"], "superuser": true }
+            "legacy": { "perms": ["eveonline.change_evelocation"], "superuser": true, "or_feature": true },
+            "note": "Freighters chiefs hold the feature through their seat. market.manage shares the permission, so the profile cannot list it for them."
         },
         "applications.manage": {
             "feature": "applications.manage",

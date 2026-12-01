@@ -11,6 +11,8 @@ from .models import (
     AgentEsiCharacter,
     AgentEsiSettings,
     AgentKey,
+    AgentRedditCall,
+    AgentRedditSettings,
 )
 
 
@@ -20,6 +22,7 @@ class AgentKeyAdmin(admin.ModelAdmin):
         "name",
         "key_prefix",
         "can_write",
+        "can_send_dms",
         "can_use_esi",
         "esi_all_characters",
         "active",
@@ -179,6 +182,47 @@ class AgentEsiCallAdmin(admin.ModelAdmin):
     )
     list_filter = ("tool", "ok", "key")
     search_fields = ("character_id", "path", "error")
+    date_hierarchy = "created_at"
+    list_select_related = ("key",)
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(AgentRedditSettings)
+class AgentRedditSettingsAdmin(admin.ModelAdmin):
+    list_display = (
+        "__str__",
+        "enabled",
+        "calls_per_minute",
+        "calls_per_day",
+    )
+
+    def has_add_permission(self, request):
+        return not AgentRedditSettings.objects.exists()
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(AgentRedditCall)
+class AgentRedditCallAdmin(admin.ModelAdmin):
+    list_display = (
+        "created_at",
+        "key",
+        "tool",
+        "subreddit",
+        "path",
+        "reddit_status",
+        "ok",
+        "error",
+        "ip",
+    )
+    list_filter = ("tool", "ok", "subreddit", "key")
+    search_fields = ("path", "error")
     date_hierarchy = "created_at"
     list_select_related = ("key",)
 

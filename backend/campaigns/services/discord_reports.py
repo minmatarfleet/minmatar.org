@@ -2,9 +2,9 @@
 
 The bot calls in with the server the command ran in and the reporter's
 Discord id. A server reports to the campaigns it coordinates or is linked
-to. The reporter needs the campaign's Recon or Coordinator role (matched on
-the Discord id, so allies without a site account can report) or, with a
-linked site account, the same rights the website's recon form asks for.
+to. The reporter needs the campaign's Recon, Coordinator or FC role (matched on
+the Discord id, so allies without a site account can report, or through a
+linked site account), or manages the campaign.
 """
 
 from __future__ import annotations
@@ -36,7 +36,11 @@ REPORTING_STATUSES = (
     CampaignStatus.ACTIVE,
     CampaignStatus.PAUSED,
 )
-REPORTING_ROLES = (CampaignRoleKind.COORDINATOR, CampaignRoleKind.RECON)
+REPORTING_ROLES = (
+    CampaignRoleKind.COORDINATOR,
+    CampaignRoleKind.RECON,
+    CampaignRoleKind.FC,
+)
 TIMER_STATES = {choice[0] for choice in EveStructureTimer.state_choices}
 
 # A timer up to this long ago is still taken: the fight may be on now.
@@ -84,7 +88,9 @@ def _site_user(discord_user_id: int):
 
 
 def reporter(campaign: Campaign, discord_user_id: int):
-    """(may report, site user or None) for this Discord user."""
+    """(may report, site user or None) for this Discord user: a Recon, FC or
+    Coordinator role holder, or the campaign's manager. The website lets
+    every participant add a timer; the commands stay with these roles."""
     user = _site_user(discord_user_id)
     holds_role = CampaignRoleMember.objects.filter(
         role__campaign=campaign,
@@ -96,9 +102,11 @@ def reporter(campaign: Campaign, discord_user_id: int):
     if user is None:
         return False, None
     # pylint: disable-next=import-outside-toplevel
-    from campaigns.endpoints.manage import _can_scout
+    from campaigns.services import disclosure, roles
 
-    return _can_scout(user, campaign), user
+    if roles.kinds_for(user, campaign) & set(REPORTING_ROLES):
+        return True, user
+    return disclosure.is_manager(user, campaign), user
 
 
 def reportable_campaigns(guild_id: int, discord_user_id: int) -> list:
@@ -128,7 +136,7 @@ def pick_campaign(
     ]
     if not allowed:
         raise ReportError(
-            "Only the campaign's Recon and Coordinators can report. "
+            "Only the campaign's Recon, FCs and Coordinators can report. "
             "Ask a coordinator for the Recon role."
         )
     if len(allowed) > 1:

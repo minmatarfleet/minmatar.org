@@ -1,3 +1,8 @@
+---
+paths:
+  - "frontend/app/**"
+---
+
 # Frontend design & methodology
 
 Read **`docs/frontend-design.md`** — it is the source of truth. The rules below are the non-negotiables.

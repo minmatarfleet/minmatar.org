@@ -12,6 +12,8 @@ Installed desktop versions can't be changed, so the website keeps these paths
 working, or redirects them, when its pages move.
 """
 
+from urllib.parse import urlencode
+
 from django.conf import settings
 
 PRODUCTION_SITE_URL = "https://my.minmatar.org"
@@ -62,3 +64,10 @@ def new_player_fleet_guide_url() -> str:
 
 def first_fleet_guide_url() -> str:
     return site_url("/learning/guides/onboarding-first-fleet/")
+
+
+def mentor_calendar_ics_url(request_id: int, key: str) -> str:
+    """A booked mentor class as an .ics file; the key is its access check.
+    Handed out in DMs and calendar events, so the path must keep working."""
+    query = urlencode({"request": int(request_id), "key": key})
+    return site_url(f"/api/mentors/calendar.ics?{query}")

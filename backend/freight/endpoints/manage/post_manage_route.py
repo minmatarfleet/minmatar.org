@@ -56,4 +56,27 @@ def post_manage_route(request, payload: RouteCreateRequest):
         return 400, ErrorResponse.new("; ".join(error.messages))
     route.save()
     record_change(request.user, f"Freight route added: {route}")
+    if payload.add_return:
+        _add_return(request.user, route)
     return 200, route_schema(route)
+
+
+def _add_return(user, route: EveFreightRoute) -> None:
+    """The same route the other way, unless that lane already has one."""
+    exists = EveFreightRoute.objects.filter(
+        origin_location=route.destination_location,
+        destination_location=route.origin_location,
+    ).exists()
+    if exists:
+        return
+    reverse = EveFreightRoute(
+        origin_location=route.destination_location,
+        destination_location=route.origin_location,
+        **{field: getattr(route, field) for field in FIELDS},
+    )
+    try:
+        reverse.full_clean()
+    except ValidationError:
+        return
+    reverse.save()
+    record_change(user, f"Freight route added: {reverse}")

@@ -17,6 +17,7 @@ function fitting(partial: Pick<Fitting, 'id' | 'name' | 'ship_id'> & Partial<Fit
         recommended_pod: '',
         latest_version: '',
         known_key: null,
+        fleet_role: null,
         refits: [],
         tags: ['faction_warfare'],
         ...partial,

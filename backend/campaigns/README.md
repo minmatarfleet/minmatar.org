@@ -89,8 +89,8 @@ A role holder sees an undisclosed campaign (viewer role `coordinator`) and:
 
 | Role | Reads | Changes |
 | --- | --- | --- |
-| Coordinator | sides, structures, timers, fleets, fittings | sides, structures, timers, who holds roles, their own Discord server |
-| FC | structures, timers, fleets, fittings | campaign fleets, private ones included; without `fleets.create`, schedules allied fleets ([docs/campaigns/ally-fleets.md](../../docs/campaigns/ally-fleets.md)) |
+| Coordinator | sides, structures, timers, fleets, fittings | sides, structures, timers, battle reports, who holds roles, their own Discord server |
+| FC | structures, timers, fleets, fittings | campaign fleets, private ones included; battle reports; without `fleets.create`, schedules allied fleets ([docs/campaigns/ally-fleets.md](../../docs/campaigns/ally-fleets.md)) |
 | Diplomat | sides | sides |
 | Recon | structures, timers | structures, timers |
 | IT | nothing | their own Discord server |
@@ -202,12 +202,19 @@ linked server; elsewhere the API answers that the server runs no campaign.
   a campaign that names none). With more than one, the reporter picks it
   in the command's `campaign` option (autocomplete from
   `GET /api/campaigns/discord/report-campaigns`).
-- Who may report: a Recon or Coordinator role holder, matched on the
+- Who may report: a Recon, FC or Coordinator role holder, matched on the
   Discord id (allies without a site account can report; their rows have
-  no `created_by`), or a linked site account with the recon form's rights.
+  no `created_by`) or through a linked site account, or the campaign's
+  manager. The Alliance timers feature alone does not let a pilot report
+  with a command.
 - A timer becomes an `EveStructureTimer` linked through `attach_timer`, a
   structure goes through `attach_structure`, so both post to the intel
   channels and refresh the timerboard like a report from the website.
+- On the website every participant adds a timer, no role needed:
+  `disclosure.may_add_timer` (managers, coordinators and role holders, plus
+  for a disclosed campaign the `campaigns.view` feature and its allies)
+  gates `POST /api/structures/timers` with a `campaign_id`. The campaign
+  detail's `can_add_timer` shows them the Add timer button.
 
 Doctrines attach with `CampaignDoctrine` and bring their fittings in as
 `CampaignFitting` rows; `CampaignFitting.enabled` hides one from the page.
@@ -229,6 +236,9 @@ Doctrines attach with `CampaignDoctrine` and bring their fittings in as
 | Points | `services.scoring` + `services.stats` | Recomputed into `CampaignParticipantDay`. Boards include `structure_kills` / `capital_kills`. |
 | Awards | `services.awards` | Six weekly + three campaign awards from day rows. |
 | Corporation projects | ESI corp projects (`eveonline.helpers.corporations.projects`, twice an hour) · `CampaignProject` | A CEO or director attaches an active project of their corporation to a scheduled or active campaign (`endpoints/projects.py`), with no approval. Display only: projects do not score. |
+
+| War by side and battles | zKill stream → `feed.helpers.ingest` → `services.attribution` → `services.battles` | Every killmail in the campaign's kill scope, enlisted pilot or not, is copied to `CampaignSideKillmail` and scored by the side of its parties (`CampaignParty`): `destroyed` when an ally-side pilot killed something not ours, `lost` when an ally-side ship died to anyone else, `other` otherwise (third parties, friendly fire). After each sweep, `rebuild_feed_battles` groups the last 48 hours into `CampaignBattle` rows: kills in one constellation with no gap over 30 minutes, at least 3 of them, one ours. `GET /{slug}/war` and `GET /{slug}/battles` read them. `rebuild_campaign_battles <slug>` covers a longer window (the feed keeps 30 days). |
+| Battle reports | `POST /{slug}/battles/reports` → `tasks.import_campaign_battle_report` → `services.battle_reports` | Managers, Coordinators and FCs (the `battles` area) add a br.evetools or zKillboard related link. The task reads the systems and time (from a related link's URL, or the br.evetools page preview), pulls those systems' kills in that window from zKillboard into the feed (`feed.helpers.zkill_backfill.backfill_system_window`) and records them for the report's battle, so they count even outside the campaign's systems or dates. A br.evetools page that can't be read leaves the report `needs_link`; an import that raises leaves it `failed`. Removing a report (Remove on its Battles row, `DELETE /{slug}/battles/{id}`) takes back the kills only it brought in. |
 
 How the feed records killmails and hands them to campaigns: [docs/architecture/feed-and-rollups.md](../../docs/architecture/feed-and-rollups.md).
 

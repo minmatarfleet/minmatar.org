@@ -694,6 +694,22 @@ Opens a page in the page's `ContentViewer`.
 - Slots: `default`
 - Stories (6): `frontend/app/rust/stories/components/overlays/ContentViewerLink.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-overlays-contentviewerlink--docs: A post, A guide, A report, from its href, Our values, from its href, Any other page: a plain link, A plain click opens the viewer, a ctrl click does not
 
+### FittingView
+
+Shows a fitting, or its skill plan, without leaving the page.
+
+- Import: `import FittingView from '@components/blocks/FittingView.astro'`
+- Stories (4): `frontend/app/rust/stories/components/overlays/FittingView.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-overlays-fittingview--docs: Closed until a link opens it, Opens with the fit, the role line and a link to the fitting page, Close button empties and closes it, Loads a fit through htmx
+
+### FittingViewLink
+
+A button that opens a fitting, or its skill plan, in the page's `FittingView`.
+
+- Import: `import FittingViewLink from '@components/blocks/FittingViewLink.astro'`
+- Props: `fitting_id: number`, `fitting_name: string`, `view?: FittingViewTab = 'fitting'`, `subtitle?: string = ''`, `color?: ButtonColors = 'fleet-red'`, `size?: ButtonSizes = 'sm'`, `outline?: boolean = false`
+- Slots: `default`
+- Stories (3): `frontend/app/rust/stories/components/overlays/FittingViewLink.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-overlays-fittingviewlink--docs: View fitting, View skill plan, A plain click opens the view; a ctrl-click is a link
+
 ### Tippy
 
 A tooltip trigger.
@@ -928,6 +944,8 @@ A full-width vertical stack with a tight `--space-3xs` gap, used to group a head
 
 Not reusable components: the site's feature blocks rendered from typed fixtures, one story per scenario. Reuse the fixtures for realistic data.
 
+- **Campaigns/CampaignBattleCard**: `frontend/app/rust/stories/features/campaigns/CampaignBattleCard.stories.ts`, fixtures `frontend/app/rust/fixtures/features/campaigns`. Scenarios: Found In Feed, Added Report, Needs Link
+- **Campaigns/CampaignBattlesTable**: `frontend/app/rust/stories/features/campaigns/CampaignBattlesTable.stories.ts`, fixtures `frontend/app/rust/fixtures/features/campaigns`. Scenarios: Typical, Removable, Empty
 - **Campaigns/CampaignCard**: `frontend/app/rust/stories/features/campaigns/CampaignCard.stories.ts`, fixtures `frontend/app/rust/fixtures/features/campaigns`. Scenarios: Active, Enlisted, Strategic, Upcoming, Upcoming Undisclosed, Launching Soon, Completed, Long Text, No Tagline No Sides
 - **Campaigns/CampaignCoordinatorsPanel**: `frontend/app/rust/stories/features/campaigns/CampaignCoordinatorsPanel.stories.ts`, fixtures `frontend/app/rust/fixtures/features/campaigns`. Scenarios: Coalition, Role Holders Hidden, Search Filters Rows, Filter By Role, With Invited Coordinators, No Coordination Server, Action Error
 - **Campaigns/CampaignCorporationBoard**: `frontend/app/rust/stories/features/campaigns/CampaignCorporationBoard.stories.ts`, fixtures `frontend/app/rust/fixtures/features/campaigns`. Scenarios: Typical, Single Corporation, Fcs Rolling7, Empty, Switching Period Requests Partial
@@ -941,6 +959,7 @@ Not reusable components: the site's feature blocks rendered from typed fixtures,
 - **Campaigns/CampaignSitesTable**: `frontend/app/rust/stories/features/campaigns/CampaignSitesTable.stories.ts`, fixtures `frontend/app/rust/fixtures/features/campaigns`. Scenarios: Typical, Busy, Empty, Edge Cases
 - **Campaigns/CampaignStatBar**: `frontend/app/rust/stories/features/campaigns/CampaignStatBar.stories.ts`, fixtures `frontend/app/rust/fixtures/features/campaigns`. Scenarios: Boxed, Inline, Single Stat, Long Labels And Values, No Stats
 - **Campaigns/CampaignStructuresTable**: `frontend/app/rust/stories/features/campaigns/CampaignStructuresTable.stories.ts`, fixtures `frontend/app/rust/fixtures/features/campaigns`. Scenarios: Typical, With Intel Buttons, Single Reinforced, Busy, Empty, Edge Cases
+- **Campaigns/CampaignWarProgress**: `frontend/app/rust/stories/features/campaigns/CampaignWarProgress.stories.ts`, fixtures `frontend/app/rust/fixtures/features/campaigns`. Scenarios: Under Way, Nothing Yet
 - **Campaigns/DeploymentBanner**: `frontend/app/rust/stories/features/campaigns/DeploymentBanner.stories.ts`, fixtures `frontend/app/rust/fixtures/features/campaigns`. Scenarios: Member, Public, Without Campaign, Nothing
 - **Campaigns/SystemCard**: `frontend/app/rust/stories/features/campaigns/SystemCard.stories.ts`, fixtures `frontend/app/rust/fixtures/features/campaigns`. Scenarios: Home System, Neighbouring System, Far System No Moons, No Progress, Complete
 - **Content/ChangeDiff**: `frontend/app/rust/stories/features/content/ChangeDiff.stories.ts`, fixtures `frontend/app/rust/fixtures/features/content`. Scenarios: Rename, Context Lines, Fit Change, Several Fields, No Changes
@@ -956,6 +975,7 @@ Not reusable components: the site's feature blocks rendered from typed fixtures,
 - **Content/PropagandaGrid**: `frontend/app/rust/stories/features/content/PropagandaGrid.stories.ts`, fixtures `frontend/app/rust/fixtures/features/content`. Scenarios: Public, Busy, Editing Own Posts, Empty
 - **Content/PropagandaPostCard**: `frontend/app/rust/stories/features/content/PropagandaPostCard.stories.ts`, fixtures `frontend/app/rust/fixtures/features/content`. Scenarios: Public Card, Group Post, Alliance Post, Editing Own Draft, Editing Published, Editing Trashed, Editing Members Only Group Post, Editing Someone Elses Post
 - **Content/RedditRotationPanel**: `frontend/app/rust/stories/features/content/RedditRotationPanel.stories.ts`, fixtures `frontend/app/rust/fixtures/features/content`. Scenarios: Draft And Published, Published Month Statuses, Empty Draft Month, No Months, Error And Notice
+- **Corporations and tribes/AllianceHealthTimezoneRoles**: `frontend/app/rust/stories/features/corporations-and-tribes/AllianceHealthTimezoneRoles.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporations-and-tribes`. Scenarios: Mostly in sync, All In Sync
 - **Corporations and tribes/ApplicationAllianceHistory**: `frontend/app/rust/stories/features/corporations-and-tribes/ApplicationAllianceHistory.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporations-and-tribes`. Scenarios: Flagged, Inactive Kick Only, Left on their own (no note)
 - **Corporations and tribes/ButtonCorpApply**: `frontend/app/rust/stories/features/corporations-and-tribes/ButtonCorpApply.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporations-and-tribes`. Scenarios: Default, Requirements Blocked
 - **Corporations and tribes/CorporationApplicationItem**: `frontend/app/rust/stories/features/corporations-and-tribes/CorporationApplicationItem.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporations-and-tribes`. Scenarios: Pending Application, From Npc University, Pilot Gone Deny Only
@@ -991,11 +1011,16 @@ Not reusable components: the site's feature blocks rendered from typed fixtures,
 - **Fleets/FleetTypeFlag**: `frontend/app/rust/stories/features/fleets/FleetTypeFlag.stories.ts`, fixtures `frontend/app/rust/fixtures/features/fleets`. Scenarios: Strategic, Non Strategic, Training, Npsi, Small, No Type
 - **Fleets/SRPTable**: `frontend/app/rust/stories/features/fleets/SRPTable.stories.ts`, fixtures `frontend/app/rust/fixtures/features/fleets`. Scenarios: Reviewer Queue, Alts Show Their Main, Empty, One Request, Busy Queue, Opening The Review Dialog, My Own Requests, Under AFleet, Fleetless Requests, Corp Ship And Long Name
 - **Fleets/StatusText**: `frontend/app/rust/stories/features/fleets/StatusText.stories.ts`. Scenarios: Default, Danger, Expired, Blinking, Completed, Pass Through Attributes
+- **Freight/FreightPricingPreview**: `frontend/app/rust/stories/features/freight/FreightPricingPreview.stories.ts`, fixtures `frontend/app/rust/fixtures/features/freight-settings`. Scenarios: Jita To Huola, Preview Failed
+- **Freight/FreightQuoteResult**: `frontend/app/rust/stories/features/freight/FreightQuoteResult.stories.ts`, fixtures `frontend/app/rust/fixtures/features/freight`. Scenarios: Freeform, Standard Route, Alliance Logistics, Contract Instructions, Savings Hidden, Corporation At Cost, Collateral Over Limit, Blocked Station, Needs Volume, Nothing Picked
+- **Freight/FreightRouteEditor**: `frontend/app/rust/stories/features/freight/FreightRouteEditor.stories.ts`, fixtures `frontend/app/rust/fixtures/features/freight-settings`. Scenarios: Both Directions, Freeform Cheaper, Priced Each Way, Save Error
+- **Freight/FreightRouteLanes**: `frontend/app/rust/stories/features/freight/FreightRouteLanes.stories.ts`, fixtures `frontend/app/rust/fixtures/features/freight-settings`. Scenarios: Live View, All Routes, Need ALook
+- **Freight/FreightSavingsPreview**: `frontend/app/rust/stories/features/freight/FreightSavingsPreview.stories.ts`, fixtures `frontend/app/rust/fixtures/features/freight-settings`. Scenarios: Both Competitors, Savings Hidden
+- **Freight/FreightStandardRoutes**: `frontend/app/rust/stories/features/freight/FreightStandardRoutes.stories.ts`, fixtures `frontend/app/rust/fixtures/features/freight`. Scenarios: Routes, None Near
+- **Freight/FreightStationPicker**: `frontend/app/rust/stories/features/freight/FreightStationPicker.stories.ts`, fixtures `frontend/app/rust/fixtures/features/freight`. Scenarios: Stations, Pick Another, Busy System, Not Served
 - **Industry/BuybackContractsTable**: `frontend/app/rust/stories/features/industry/BuybackContractsTable.stories.ts`, fixtures `frontend/app/rust/fixtures/features/industry`. Scenarios: Mixed Statuses, Description Link And Blank, Empty, History
 - **Industry/CargoHold**: `frontend/app/rust/stories/features/industry/CargoHold.stories.ts`, fixtures `frontend/app/rust/fixtures/features/industry`. Scenarios: Fleet Fit Cargo, Expands On Click, Single Stack, Without Amounts
-- **Industry/FreightContractsTable**: `frontend/app/rust/stories/features/industry/FreightContractsTable.stories.ts`, fixtures `frontend/app/rust/fixtures/features/industry`. Scenarios: Mixed Statuses, Not Taken Until Accepted, Empty, History
-- **Industry/FreightForm**: `frontend/app/rust/stories/features/industry/FreightForm.stories.ts`, fixtures `frontend/app/rust/fixtures/features/industry`. Scenarios: Available Route, No Available Routes
-- **Industry/FreightRouteRow**: `frontend/app/rust/stories/features/industry/FreightRouteRow.stories.ts`, fixtures `frontend/app/rust/fixtures/features/industry`. Scenarios: Public Route, Shadow Route
+- **Industry/FreightContractsTable**: `frontend/app/rust/stories/features/industry/FreightContractsTable.stories.ts`, fixtures `frontend/app/rust/fixtures/features/industry`. Scenarios: Mixed Statuses, Haul Kinds, Not Taken Until Accepted, Empty, History
 - **Industry/OrderItem**: `frontend/app/rust/stories/features/industry/OrderItem.stories.ts`, fixtures `frontend/app/rust/fixtures/features/industry`. Scenarios: Unclaimed, In Progress, Overdue, Fulfilled, Claiming Window, Long Names And Many Items
 - **Industry/OrdersTable**: `frontend/app/rust/stories/features/industry/OrdersTable.stories.ts`, fixtures `frontend/app/rust/fixtures/features/industry`. Scenarios: Busy Station, Single Order, Empty Station, Station Links, History
 - **Industry/ProductBuildCost**: `frontend/app/rust/stories/features/industry/ProductBuildCost.stories.ts`, fixtures `frontend/app/rust/fixtures/features/industry`. Scenarios: Profitable, Single Hull, Loss Making, Missing Prices, With Invention, Batch Product
@@ -1028,6 +1053,7 @@ Not reusable components: the site's feature blocks rendered from typed fixtures,
 - **Ships/FittingSlot**: `frontend/app/rust/stories/features/ships/FittingSlot.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Tech2Module, Faction Module, Officer Module, Empty Low Slot, Tooltip Loads Module
 - **Ships/KillmailBreakdown**: `frontend/app/rust/stories/features/ships/KillmailBreakdown.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Candidate Fleets, No Candidate Fleet, Wrong Program, Ship Not Eligible
 - **Ships/SkillItem**: `frontend/app/rust/stories/features/ships/SkillItem.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Nothing Trained, Partly Trained, Level One
+- **Ships/SkillPlanTier**: `frontend/app/rust/stories/features/ships/SkillPlanTier.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Minimum, Optimal, Optimal adds nothing
 - **Ships/SkillsetMissingSkills**: `frontend/app/rust/stories/features/ships/SkillsetMissingSkills.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Partly Trained, Repeated Skills, Fully Trained, Character Picker
 - **Ships/SkillsetsList**: `frontend/app/rust/stories/features/ships/SkillsetsList.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Full Catalog, Filter By Category, Filter Chips Report Their State, Only New Player Skillsets, No Skillsets
 - **Ships/TrainingBring**: `frontend/app/rust/stories/features/ships/TrainingBring.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: One Seat, Multiple Seats, Cells Open The Role, No Doctrines

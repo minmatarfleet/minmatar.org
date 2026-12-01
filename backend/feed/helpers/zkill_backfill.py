@@ -164,3 +164,112 @@ def backfill_monitored_systems(
             max_pages_per_system=max_pages_per_system,
         )
     return stats
+
+
+def backfill_system_window(
+    solar_system_id: int,
+    *,
+    start: datetime,
+    end: datetime,
+    sleep_seconds: float = 0.25,
+    max_pages: int = 10,
+    max_fetches: int = 300,
+) -> list[int]:
+    """Pull one system's killmails between ``start`` and ``end`` into the
+    feed and return their ids, ones the feed already held included.
+
+    For a battle report (``campaigns/services/battle_reports.py``): the
+    system need not be monitored, so the mails are kept with the system as
+    the allowlist. zKill lists newest first and only reaches back
+    ``ZKILL_MAX_PAST_SECONDS``; the walk stops on the first page that ends
+    before ``start``. zKill gives no times, so mails the feed lacks are read
+    from ESI to place them; only the ones inside the window are kept, and
+    at most ``max_fetches`` ESI reads are spent per system. Run it from a
+    task, never a request.
+    """
+    past_seconds = int((timezone.now() - start).total_seconds()) + 3600
+    if past_seconds > ZKILL_MAX_PAST_SECONDS:
+        return []
+    allowlist = frozenset({solar_system_id})
+    found: list[int] = []
+    budget = {"fetches": 0}
+    for page in range(1, max_pages + 1):
+        try:
+            entries = fetch_system_kills_past_seconds(
+                solar_system_id, past_seconds=past_seconds, page=page
+            )
+        except requests.RequestException as exc:
+            logger.warning(
+                "zKill window fetch failed system=%s page=%s: %s",
+                solar_system_id,
+                page,
+                exc,
+            )
+            break
+        if not entries:
+            break
+        reached_start = False
+        for entry in entries:
+            if budget["fetches"] >= max_fetches:
+                logger.warning(
+                    "zKill window stopped at %s ESI reads system=%s",
+                    max_fetches,
+                    solar_system_id,
+                )
+                return found
+            moment = _window_entry(
+                entry,
+                allowlist=allowlist,
+                window=(start, end),
+                budget=budget,
+                sleep_seconds=sleep_seconds,
+            )
+            if moment is None:
+                continue
+            killmail_time, killmail_id = moment
+            if killmail_time < start:
+                reached_start = True
+            elif killmail_time <= end:
+                found.append(killmail_id)
+        if reached_start:
+            break
+    return found
+
+
+def _window_entry(
+    entry: dict,
+    *,
+    allowlist: frozenset[int],
+    window: tuple[datetime, datetime],
+    budget: dict[str, int],
+    sleep_seconds: float,
+) -> tuple[datetime, int] | None:
+    """(time, id) of one zKill entry. A mail the feed lacks is read from
+    ESI and ingested only when it falls inside ``window``."""
+    killmail_id = entry.get("killmail_id")
+    zkb = entry.get("zkb") or {}
+    killmail_hash = zkb.get("hash")
+    if not killmail_id or not killmail_hash or is_npc_kill(zkb):
+        return None
+    known = (
+        FeedKillmail.objects.filter(killmail_id=killmail_id)
+        .values_list("killmail_time", flat=True)
+        .first()
+    )
+    if known is not None:
+        return known, killmail_id
+    budget["fetches"] += 1
+    raw = fetch_esi_killmail(killmail_id, killmail_hash)
+    if sleep_seconds > 0:
+        time.sleep(sleep_seconds)
+    if raw is None:
+        return None
+    killmail_time = parse_datetime(raw.get("killmail_time", ""))
+    if killmail_time is None:
+        return None
+    start, end = window
+    if start <= killmail_time <= end:
+        upsert_feed_killmail_from_raw(
+            raw, zkb_meta=zkb, allowlist=allowlist, source="report"
+        )
+    return killmail_time, killmail_id

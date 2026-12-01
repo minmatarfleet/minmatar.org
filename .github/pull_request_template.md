@@ -64,6 +64,28 @@ Human justification:
 
 Justified by: @
 
+## Architecture review
+
+<!--
+Required when the pull request adds a Celery task or schedule, a migration, a backend app, an ESI, Discord, zKillboard or
+other external call, a cache write, or changes the desktop contract. Run the architecture-review skill
+(.claude/skills/architecture-review/SKILL.md) on the final diff, fix what it finds, and paste its result.
+A new pattern (one docs/architecture/patterns.md doesn't list) is justified by a person, not an agent: why the existing
+patterns could not be used. An agent asks for it and records the person's words. The pull request adds its row to patterns.md.
+-->
+
+- [ ] No architecture-relevant changes
+- [ ] Ran the architecture review on the final diff
+- [ ] This pull request adds a new pattern
+
+Result:
+
+New pattern:
+
+Human justification:
+
+Justified by: @
+
 ## Documentation
 
 <!-- Docs that describe what this pull request changes change with it: docs/, READMEs, .claude/rules, skills, the docs index (docs/README.md). -->
@@ -73,13 +95,30 @@ Justified by: @
 
 Docs updated, or why none needed:
 
-## Verification
+## Test plan
 
-<!-- Tick what you ran locally; CI runs these too. Leave a line unticked when it doesn't apply. -->
+<!--
+Each behaviour and edge case this pull request has, and the test that shows it: write the plan before the code.
+Edge cases to look for: the refused case (no access, signed out), empty lists, None/null, a deleted or missing row,
+alts of one person, time boundaries (EVE time, week and month edges), double clicks and retries, 390px.
 
-- [ ] Backend tests and black / flake8 / pylint
-- [ ] `npm run test` and `npm run check` in frontend/app
-- [ ] Migration tests (`--tag migration`) for a changed migration
-- [ ] OpenAPI schema and website API types regenerated for a changed endpoint
-- [ ] Desktop contract files regenerated, or desktop version bumped, when the desktop is affected
-- [ ] Looked at the change in a browser
+Name a test as:
+  Django:   fleets.tests.test_roster.RosterTests.test_fc_sees_hidden
+  bot/voice: bot/tests/test_x.py::Class::test_method
+  vitest, desktop, e2e: frontend/app/testing/pages/roster.test.ts > roster > shows empty state
+            frontend/app/testing/e2e/specs/smoke.e2e.mjs > GET /fleets/ as member
+  no test can show it: manual: <what you checked, where, link to the screenshot>
+
+CI runs every named test on this branch (they must pass) and on the base branch, where at least one of the tests this
+pull request adds or changes must fail: a test that also passes without the change doesn't show it.
+docs/testing/verification.md has the rules.
+-->
+
+- [ ] Changes behaviour or fixes a bug
+- [ ] No behaviour changed
+
+| Behaviour or edge case | Test |
+| --- | --- |
+|  |  |
+
+Why no behaviour changed:

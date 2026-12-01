@@ -4,9 +4,10 @@ import { HTTP_404_Not_Found } from '@helpers/http_responses'
 import { get_request_user } from '@helpers/request_user'
 import { get_fleet_role } from '@/data/fleet-roles'
 import { get_training_hulls, get_training_roles } from '@helpers/api.minmatar.org/training'
-import { doctrine_ships, type RoleShip } from '@helpers/fleet_role_ships'
+import { doctrine_ships, role_fits, type RoleShip } from '@helpers/fleet_role_ships'
+import { get_fittings } from '@helpers/api.minmatar.org/ships'
 import { get_doctrines } from '@helpers/api.minmatar.org/doctrines'
-import type { Doctrine, TrainingHullReadiness, TrainingRoleHullUsage } from '@dtypes/api.minmatar.org'
+import type { Doctrine, Fitting, TrainingHullReadiness, TrainingRoleHullUsage } from '@dtypes/api.minmatar.org'
 
 const guide = get_fleet_role(Astro.url.searchParams.get('role') ?? '')
 if (!guide)
@@ -17,14 +18,17 @@ const { auth_token, user } = get_request_user(Astro)
 // Ladder guides show their hulls only for now; doctrine tags and readiness
 // come back once the ladders match our doctrines.
 let all_doctrines: Doctrine[] = []
-try {
-    all_doctrines = await get_doctrines()
-} catch (error) {
-    console.log(`Ladder doctrines unavailable: ${error.message}`)
-}
+let library: Fitting[] = []
+const [doctrines_result, library_result] = await Promise.allSettled([get_doctrines(), get_fittings()])
+if (doctrines_result.status === 'fulfilled') all_doctrines = doctrines_result.value
+else console.log(`Ladder doctrines unavailable: ${doctrines_result.reason?.message}`)
+// The fittings carry the fleet role hook: which fit each ship card opens.
+if (library_result.status === 'fulfilled') library = library_result.value
+else console.log(`Ladder fittings unavailable: ${library_result.reason?.message}`)
 // Guides built from doctrines list every hull that flies the role today.
 const ships: RoleShip[] = guide.ships_from_doctrines ? await doctrine_ships(all_doctrines, guide.ships_only, guide.ships_from_doctrines) : []
 const hull_ids = guide.ships_from_doctrines ? ships.map((ship) => ship.ship_type_id) : guide.ladder.map((rung) => rung.ship_type_id)
+const fits = role_fits(guide.slug, hull_ids, library, ships)
 
 // null = logged out; [] = the API failed, which shows the ships without states.
 let readiness: TrainingHullReadiness[] | null = null
@@ -51,7 +55,7 @@ import RoleShips from '@components/blocks/role-guide/RoleShips.astro'
 ---
 
 {guide.ships_from_doctrines ? (
-    <RoleShips ships={ships} readiness={readiness} usage={usage} jobs={guide.ship_jobs} />
+    <RoleShips ships={ships} readiness={readiness} usage={usage} jobs={guide.ship_jobs} fits={fits} role_name={guide.name} />
 ) : (
-    <RoleLadder guide={guide} />
+    <RoleLadder guide={guide} fits={fits} />
 )}

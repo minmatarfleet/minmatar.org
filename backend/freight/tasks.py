@@ -5,6 +5,9 @@ from freight.helpers.discord_posts import (
     announce_new_contracts,
     post_daily_summary,
 )
+from freight.helpers.system_bank import (
+    sync_freight_systems as sync_bank,
+)
 
 
 @app.task(expires=10 * 60, exclusive=5 * 60)
@@ -17,3 +20,9 @@ def announce_new_freight_contracts() -> int:
 def post_daily_freight_summary() -> int:
     """Post the outstanding / in-progress freight board once a day."""
     return post_daily_summary()
+
+
+@app.task(expires=6 * 60 * 60, exclusive=60 * 60)
+def sync_freight_systems() -> dict:
+    """Keep the freight system bank's details, gate exits and stations."""
+    return sync_bank()

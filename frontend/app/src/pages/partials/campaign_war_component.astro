@@ -1,0 +1,121 @@
+---
+/**
+ * The campaign Overview's war block: progress by side, the latest battles,
+ * and "Add battle report" (GET). Adding a report (POST `url`) re-renders it
+ * with the report pending.
+ */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { HTTP_403_Forbidden } from '@helpers/http_responses'
+import { get_request_user } from '@helpers/request_user'
+import { get_gates } from '@helpers/gates'
+import { can_view_campaign } from '@helpers/campaign_access'
+import type { CampaignBattle, CampaignWar } from '@dtypes/api.minmatar.org'
+import { add_campaign_battle_report, get_campaign_battles, get_campaign_war } from '@helpers/api.minmatar.org/campaigns'
+import { refusal_text } from '@helpers/campaign_manage'
+import { form_text } from '@helpers/manage_forms'
+
+const RECENT = 4
+
+const { auth_token, user } = get_request_user(Astro)
+if (!user) return HTTP_403_Forbidden()
+
+const slug = Astro.url.searchParams.get('slug') ?? ''
+if (!/^[a-z0-9-]+$/.test(slug)) return HTTP_403_Forbidden()
+
+const gates = await get_gates(Astro)
+if (!await can_view_campaign(gates, slug, auth_token as string))
+    return HTTP_403_Forbidden()
+
+const delay = parseInt(Astro.url.searchParams.get('delay') ?? '0')
+const PARTIAL_URL = translatePath(`/partials/campaign_war_component?slug=${encodeURIComponent(slug)}`)
+const BATTLES_TAB = '#battles'
+
+let message = ''
+let is_error = false
+if (Astro.request.method === 'POST') {
+    const form = await Astro.request.formData()
+    try {
+        await add_campaign_battle_report(slug, auth_token as string, form_text(form, 'url'))
+        message = t('campaigns.battles.report_added')
+    } catch (error) {
+        message = refusal_text(error, t('campaigns.action_failed'))
+        is_error = true
+    }
+}
+
+let war: CampaignWar | null = null
+let battles: CampaignBattle[] = []
+let fetch_error: Error | false = false
+try {
+    [war, battles] = await Promise.all([
+        get_campaign_war(slug, auth_token as string),
+        get_campaign_battles(slug, auth_token as string, RECENT),
+    ])
+} catch (error) {
+    fetch_error = error
+}
+
+import Flexblock from '@components/compositions/Flexblock.astro'
+import FlexInline from '@components/compositions/FlexInline.astro'
+import Grid from '@components/compositions/Grid.astro'
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import CampaignWarProgress from '@components/blocks/CampaignWarProgress.astro'
+import CampaignBattleCard from '@components/blocks/CampaignBattleCard.astro'
+import CampaignAddBattleReport from '@components/blocks/CampaignAddBattleReport.astro'
+---
+
+<div id="campaign-war">
+    {fetch_error || !war ?
+        <ErrorRefetch
+            args={{
+                partial: PARTIAL_URL,
+                error: fetch_error || new Error(t('campaigns.action_failed')),
+                delay,
+                target: '#campaign-war',
+            }}
+        />
+        :
+        <Flexblock gap="var(--space-l)">
+            <Flexblock gap="var(--space-s)">
+                <h3>{t('campaigns.war.title')}</h3>
+                <CampaignWarProgress war={war} />
+            </Flexblock>
+
+            <Flexblock gap="var(--space-s)">
+                <FlexInline justification="space-between">
+                    <h3>{t('campaigns.battles.recent')}</h3>
+                    {battles.length > 0 && <a href={BATTLES_TAB} class="[ campaign-war__all ]">{t('campaigns.battles.all')}</a>}
+                </FlexInline>
+                {battles.length === 0
+                    ? <EmptyState title={t('campaigns.battles.none')} />
+                    : <Grid min_item_width="15rem">
+                        {battles.map((battle) => <CampaignBattleCard battle={battle} />)}
+                    </Grid>
+                }
+                <CampaignAddBattleReport
+                    can_add={war.can_add_report}
+                    partial_url={PARTIAL_URL}
+                    target="#campaign-war"
+                    message={message}
+                    is_error={is_error}
+                />
+            </Flexblock>
+        </Flexblock>
+    }
+</div>
+
+<style lang="scss">
+    h3 {
+        font-family: var(--heading-font);
+        font-size: var(--step-1);
+        color: var(--highlight);
+    }
+
+    .campaign-war__all {
+        font-size: var(--step--1);
+        font-weight: 600;
+    }
+</style>

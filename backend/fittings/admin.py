@@ -591,6 +591,7 @@ class EveFittingAdmin(ApprovalQueuedAdminMixin, SafeDeleteAdmin):
         "highlight_deleted_field",
         "ship_name",
         "known_key",
+        "fleet_role",
         "pod_count",
         "refit_count",
         "substitution_count",
@@ -606,6 +607,7 @@ class EveFittingAdmin(ApprovalQueuedAdminMixin, SafeDeleteAdmin):
         InDoctrineListFilter,
         FittingTagListFilter,
         KnownFittingListFilter,
+        "fleet_role",
     )
     list_per_page = 50
     ordering = ("name",)
@@ -661,6 +663,18 @@ class EveFittingAdmin(ApprovalQueuedAdminMixin, SafeDeleteAdmin):
                     "Saved immediately (not versioned with EFT changes)."
                 ),
                 "fields": ("known_key",),
+            },
+        ),
+        (
+            "Fleet role guide",
+            {
+                "description": (
+                    "The Fleet Roles guide whose ship card for this hull "
+                    "opens this fit (View fitting, View skill plan). One fit "
+                    "per hull in each role. Saved immediately (not versioned "
+                    "with EFT changes)."
+                ),
+                "fields": ("fleet_role",),
             },
         ),
         (
@@ -830,7 +844,7 @@ class EveFittingAdmin(ApprovalQueuedAdminMixin, SafeDeleteAdmin):
                 )
                 return
             if known_key_updated:
-                messages.info(request, "Fitting known key updated.")
+                messages.info(request, "Fitting catalog keys updated.")
                 return
             # Inlines (module substitutions, etc.) still save via save_formset.
             return
@@ -862,7 +876,7 @@ class EveFittingAdmin(ApprovalQueuedAdminMixin, SafeDeleteAdmin):
             _mark_change_request_queued(request, url)
 
     def _sync_unversioned(self, request, original, obj, form) -> bool:
-        """Save fields that skip the approval queue. True if known_key changed."""
+        """Save fields that skip the approval queue. True if a catalog key changed."""
         # save_related compares against this to version requirement edits.
         request._requirement_snapshot = (  # pylint: disable=protected-access
             original.capability,
@@ -870,7 +884,22 @@ class EveFittingAdmin(ApprovalQueuedAdminMixin, SafeDeleteAdmin):
         )
         if self._sync_capability(original, obj, form):
             messages.info(request, "Fleet job updated.")
-        return self._sync_known_key(original, obj, form)
+        known_key = self._sync_known_key(original, obj, form)
+        fleet_role = self._sync_fleet_role(original, obj, form)
+        return known_key or fleet_role
+
+    @staticmethod
+    def _sync_fleet_role(original, obj, form) -> bool:
+        """Persist the fleet role guide immediately, like known_key."""
+        if "fleet_role" not in form.cleaned_data:
+            return False
+        new = form.cleaned_data.get("fleet_role") or None
+        if (original.fleet_role or None) == new:
+            return False
+        original.fleet_role = new
+        original.save(update_fields=["fleet_role"])
+        obj.fleet_role = new
+        return True
 
     @staticmethod
     def _sync_capability(original, obj, form) -> bool:

@@ -3,7 +3,9 @@
 Structure visibility is strict and checked here, never in the page:
 
 - Superusers see every structure.
-- Alliance: every member of the alliance.
+- Alliance: every pilot whose affiliation is Alliance or Associate.
+  Associates (BUILD and other partner corporations) report structures for
+  the intel effort, so they see the alliance-wide list too.
 - Corporation: every member of the owning corporation.
 - Private: directors and station managers of the owning corporation.
 
@@ -25,6 +27,8 @@ from groups.helpers.feature_access import can_use_feature, user_affiliation
 from structures.models import EveStructure
 
 ALLIANCE_AFFILIATION = "Alliance"
+# Affiliations that see alliance-wide structures.
+ALLIANCE_STRUCTURE_AFFILIATIONS = frozenset({"Alliance", "Associate"})
 
 
 def _signed_in(user) -> bool:
@@ -40,6 +44,16 @@ def is_alliance_member(user) -> bool:
         return False
     affiliation = user_affiliation(user)
     return bool(affiliation and affiliation.name == ALLIANCE_AFFILIATION)
+
+
+def sees_alliance_structures(user) -> bool:
+    """Alliance and Associate pilots see structures with alliance visibility."""
+    if not _signed_in(user):
+        return False
+    affiliation = user_affiliation(user)
+    return bool(
+        affiliation and affiliation.name in ALLIANCE_STRUCTURE_AFFILIATIONS
+    )
 
 
 def member_corporation_ids(user) -> set[int]:
@@ -72,7 +86,7 @@ def visible_structures(user, queryset: QuerySet | None = None) -> QuerySet:
     if user.is_superuser:
         return queryset
     rule = Q(pk__in=[])
-    if is_alliance_member(user):
+    if sees_alliance_structures(user):
         rule |= Q(visibility=EveStructure.VISIBILITY_ALLIANCE)
     members = member_corporation_ids(user)
     if members:
@@ -99,7 +113,7 @@ def can_see_structure(user, structure: EveStructure) -> bool:
     if owner is not None and owner in managed_corporation_ids(user):
         return True
     if structure.visibility == EveStructure.VISIBILITY_ALLIANCE:
-        return is_alliance_member(user)
+        return sees_alliance_structures(user)
     if structure.visibility == EveStructure.VISIBILITY_CORPORATION:
         return owner is not None and owner in member_corporation_ids(user)
     return False

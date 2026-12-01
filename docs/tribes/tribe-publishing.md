@@ -23,6 +23,13 @@ file disagree, fix one of them in the same change.
    fleet time. It goes to the group's channel (else its tribe's), mentions
    nobody and is sent as a Discord silent message (flag 4096), so nobody is
    notified. Alliance fleets still have no pre-ping controls on the site.
+   A group may also post a silent **daily roundup** of its fleets in the
+   next 5 days to the same channel, at an hour its chiefs pick. For fleets
+   open to the alliance (rule 4), the roundup, the quiet pre-ping and the
+   start ping are copied to each corporation channel the group's chiefs
+   approved: silently, and the start ping with `@here` instead of the
+   group's role (`docs/tribes/group-fleet-roundup.md`). A members-only
+   fleet is never copied (rule 2).
 4. "Open to the alliance" only makes a group fleet visible. Its ping still
    goes to the group's channel with the group's role.
 5. Strategic fleets are alliance-only. A group fleet's type is
@@ -49,12 +56,16 @@ The two freight switches are in the Discord section of the Settings tab,
 shown and accepted only for the freight group (`supply.freighters`,
 `freight.models.FREIGHT_TRIBE_GROUP_CODE`); the publishing API returns
 `freight_notifications_available` for it. They post to the group's
-effective channel and mention nobody (`freight/helpers/discord_posts.py`):
+effective channel and mention nobody (`freight/helpers/discord_posts.py`),
+except an Urgent contract from a Fleet Commander, which pings the group's
+Discord role:
 
 - **New contract alerts**: after each 10-minute freight contract sync,
   `freight.tasks.announce_new_freight_contracts` posts an embed (route,
   issuer, reward, collateral, volume, expiry, ISK/m³) for each outstanding
-  contract issued in the last two hours. `freight.FreightContractAnnouncement`
+  contract issued in the last two hours, labelled by kind (standard,
+  corporation, express, or a red Urgent; `freight/helpers/contract_kind.py`).
+  Only a Fleet Commander's URGENT contract is Urgent and pings the role, once. `freight.FreightContractAnnouncement`
   records each one so it is posted once; a post that fails is retried at the
   next sync.
 - **Daily contract summary**: `freight.tasks.post_daily_freight_summary`

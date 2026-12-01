@@ -123,6 +123,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/alliance/health/timezone-roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Health Timezone Roles */
+        get: operations["alliance_endpoints_health_get_timezone_roles_get_health_timezone_roles"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/alliance/health/trials": {
         parameters: {
             query?: never;
@@ -1156,6 +1173,68 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/campaigns/{slug}/battles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Campaign Battles
+         * @description The campaign's battles, newest first: fights found in the killfeed
+         *     and battle reports coordinators added.
+         */
+        get: operations["campaigns_endpoints_get_battles_get_campaign_battles"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/campaigns/{slug}/battles/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Campaign Battle Report
+         * @description Add a br.evetools or zKillboard related battle report. Its kills are
+         *     pulled from zKillboard in the background and count toward the war.
+         */
+        post: operations["campaigns_endpoints_post_battle_report_post_campaign_battle_report"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/campaigns/{slug}/battles/{battle_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Campaign Battle Report
+         * @description Take an added battle report off. Feed battles can't be removed.
+         */
+        delete: operations["campaigns_endpoints_delete_battle_report_delete_campaign_battle_report"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/campaigns/{slug}/characters/{character_id}": {
         parameters: {
             query?: never;
@@ -2155,6 +2234,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/campaigns/{slug}/war": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Campaign War
+         * @description The war's totals by side: every kill in the campaign's scope and
+         *     every added battle report, enlisted pilot or not.
+         */
+        get: operations["campaigns_endpoints_get_war_get_campaign_war"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/campaigns/{slug}/week": {
         parameters: {
             query?: never;
@@ -3002,6 +3102,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/eveonline/corporations/corporations/{corporation_id}/activity_focus": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Choose what the Members tab measures: PvP, mining or both (CEO and directors) */
+        put: operations["eveonline_endpoints_corporations_put_corporation_activity_focus_put_corporation_activity_focus"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/eveonline/corporations/corporations/{corporation_id}/admin": {
         parameters: {
             query?: never;
@@ -3136,6 +3253,44 @@ export interface paths {
         /** Check a Discord invite before saving it (CEO and directors) */
         post: operations["eveonline_endpoints_corporations_post_corporation_discord_check_post_corporation_discord_check"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/eveonline/corporations/corporations/{corporation_id}/discord/fleet-follows": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tribe groups whose fleet posts go to this corporation's Discord (CEO and directors) */
+        get: operations["eveonline_endpoints_corporations_get_corporation_fleet_follows_get_corporation_fleet_follows"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/eveonline/corporations/corporations/{corporation_id}/discord/fleet-follows/{tribe_group_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Ask for a tribe group's fleet posts in a channel of this corporation's Discord (CEO and directors)
+         * @description A new follow, or a new channel, waits for a group chief's approval. Errors: not_eligible (not an Alliance or Associate corporation), not_connected (the bot isn't in the server), unknown_channel, discord_unreachable, unknown_group (404).
+         */
+        put: operations["eveonline_endpoints_corporations_put_corporation_fleet_follow_put_corporation_fleet_follow"];
+        post?: never;
+        /** Stop a tribe group's fleet posts in this corporation's Discord (CEO and directors) */
+        delete: operations["eveonline_endpoints_corporations_delete_corporation_fleet_follow_delete_corporation_fleet_follow"];
         options?: never;
         head?: never;
         patch?: never;
@@ -3718,6 +3873,26 @@ export interface paths {
         put?: never;
         /** Post Fitting Change Request */
         post: operations["fittings_endpoints_eve_fittings_post_fitting_change_request_post_fitting_change_request"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fittings/{fitting_id}/skill-plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Skill plan for a fitting
+         * @description Minimum (fly and fit it, core support skills, the alliance core skillset) and Optimal (the further levels worth training), in an order EVE accepts, from a new character.
+         */
+        get: operations["fittings_endpoints_eve_fittings_get_fitting_skill_plan_get_fitting_skill_plan"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -5587,6 +5762,93 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/freight/destinations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Stations and structures in a system */
+        get: operations["freight_endpoints_get_freight_destinations_get_freight_destinations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/freight/manage/blocked-station-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Blocked NPC station models */
+        get: operations["freight_endpoints_manage_get_manage_blocked_station_types_get_manage_blocked_station_types"];
+        put?: never;
+        /** Block an NPC station model */
+        post: operations["freight_endpoints_manage_post_manage_blocked_station_type_post_manage_blocked_station_type"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/freight/manage/blocked-station-types/{blocked_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Unblock an NPC station model */
+        delete: operations["freight_endpoints_manage_delete_manage_blocked_station_type_delete_manage_blocked_station_type"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/freight/manage/pricing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Freight pricing settings */
+        get: operations["freight_endpoints_manage_get_manage_pricing_get_manage_pricing"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Edit freight pricing settings */
+        patch: operations["freight_endpoints_manage_patch_manage_pricing_patch_manage_pricing"];
+        trace?: never;
+    };
+    "/api/freight/manage/pricing/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sample freeform quote at the saved pricing settings */
+        get: operations["freight_endpoints_manage_get_manage_pricing_preview_get_manage_pricing_preview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/freight/manage/routes": {
         parameters: {
             query?: never;
@@ -5639,6 +5901,110 @@ export interface paths {
         patch: operations["freight_endpoints_manage_patch_manage_route_patch_manage_route"];
         trace?: never;
     };
+    "/api/freight/manage/service-corporations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Corporations that get corporation service */
+        get: operations["freight_endpoints_manage_get_manage_service_corporations_get_manage_service_corporations"];
+        put?: never;
+        /** Give a corporation corporation service */
+        post: operations["freight_endpoints_manage_post_manage_service_corporation_post_manage_service_corporation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/freight/manage/service-corporations/{corporation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a corporation from corporation service */
+        delete: operations["freight_endpoints_manage_delete_manage_service_corporation_delete_manage_service_corporation"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/freight/manage/systems": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Freight delivery systems for the editor */
+        get: operations["freight_endpoints_manage_get_manage_systems_get_manage_systems"];
+        put?: never;
+        /** Add freight delivery systems by name */
+        post: operations["freight_endpoints_manage_post_manage_systems_post_manage_systems"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/freight/manage/systems/{solar_system_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a freight delivery system */
+        delete: operations["freight_endpoints_manage_delete_manage_system_delete_manage_system"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/freight/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Price a haul between two stations or structures */
+        get: operations["freight_endpoints_get_freight_quote_get_freight_quote"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/freight/quote-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Alliance logistics, Express and Urgent for this pilot */
+        get: operations["freight_endpoints_get_freight_quote_options_get_freight_quote_options"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/freight/routes": {
         parameters: {
             query?: never;
@@ -5666,9 +6032,44 @@ export interface paths {
         /**
          * Get Route Cost
          * @description Rate: isk_per_m3 * m3 + ceil(collateral_modifier * collateral).
-         *     Fixed: flat fee; rejects if m3 or collateral exceed route maxima.
+         *     Fixed: flat fee; rejects if m3 exceeds the route maximum.
+         *     Either: rejects collateral over the route's maximum, when it has one.
          */
         get: operations["freight_router_get_route_cost"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/freight/standard-routes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Standard routes leaving or reaching a system */
+        get: operations["freight_endpoints_get_freight_standard_routes_get_freight_standard_routes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/freight/systems": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Systems we deliver to */
+        get: operations["freight_endpoints_get_freight_systems_get_freight_systems"];
         put?: never;
         post?: never;
         delete?: never;
@@ -7778,6 +8179,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/learning/mentors/requests/{request_id}/calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A booked mentor class as an iCalendar (.ics) file. */
+        get: operations["learning_endpoints_mentors_get_request_calendar_get_request_calendar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/learning/mentors/requests/{request_id}/cancel": {
         parameters: {
             query?: never;
@@ -8633,6 +9051,28 @@ export interface paths {
          *     may ack on behalf of a Discord user after ownership checks.
          */
         post: operations["notifications_router_ack_delivery"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/notifications/deliveries/{delivery_id}/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer Was this helpful? on a Discord notification (bot / user)
+         * @description Called by the Discord bot when the recipient sends the Was this helpful?
+         *     form. Same ownership rules as Mark as read. Answering again replaces the
+         *     earlier answer.
+         */
+        post: operations["notifications_router_delivery_feedback"];
         delete?: never;
         options?: never;
         head?: never;
@@ -10403,43 +10843,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/tech/containers": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List all Docker containers */
-        get: operations["tech_router_list_containers"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/tech/containers/{container_match}/logs": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get historic logs for a Docker container
-         * @description Specify a time delta (how long ago to start reading logs from) and duration (how long to include logs for from that point) in minutes, as well as the name of the container.
-         */
-        get: operations["tech_router_get_logs"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/tech/dbviews": {
         parameters: {
             query?: never;
@@ -11048,6 +11451,46 @@ export interface paths {
         get: operations["tribes_endpoints_external_guild_get_external_guild_seat_get_external_guild_seat"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tribes/groups/{group_id}/corporation-follows": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Corporations that follow the group's fleet posts.
+         * @description Managers of the group only. A follow forwards the roundup, the quiet pre-ping and the start ping once it is approved.
+         */
+        get: operations["tribes_endpoints_publishing_get_group_corporation_follows_get_group_corporation_follows"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tribes/groups/{group_id}/corporation-follows/{follow_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve or revoke a corporation's follow of the group.
+         * @description Managers of the group only. Approved: the group's roundup, quiet pre-ping and start ping (with @here) are copied to the corporation's channel. Revoked: nothing more is copied.
+         */
+        post: operations["tribes_endpoints_publishing_post_group_corporation_follow_decision_post_group_corporation_follow_decision"];
         delete?: never;
         options?: never;
         head?: never;
@@ -12612,6 +13055,14 @@ export interface components {
              */
             has_responded?: boolean;
         };
+        /**
+         * ActivityFocus
+         * @description What the Members tab measures (#3266): PvP fleets (the default),
+         *     the mining ledger and buyback contracts, or both. The API schemas
+         *     use this type too, so the choices are written once.
+         * @enum {string}
+         */
+        ActivityFocus: "pvp" | "mining" | "both";
         /** ActivityRecordResponse */
         ActivityRecordResponse: {
             /** Ids */
@@ -12621,6 +13072,31 @@ export interface components {
         AddCharacterRequest: {
             /** Character Id */
             character_id: number;
+        };
+        /**
+         * AddServiceCorporationRequest
+         * @description A corporation's name or ticker.
+         */
+        AddServiceCorporationRequest: {
+            /** Name */
+            name: string;
+        };
+        /**
+         * AddSystemsRequest
+         * @description Pasted system names: one per line, or comma separated.
+         */
+        AddSystemsRequest: {
+            /** Names */
+            names: string[];
+        };
+        /** AddSystemsResponse */
+        AddSystemsResponse: {
+            /** Added */
+            added: components["schemas"]["ManageFreightSystem"][];
+            /** Already */
+            already: components["schemas"]["ManageFreightSystem"][];
+            /** Unknown */
+            unknown: string[];
         };
         /** AdminMentorClassSchema */
         AdminMentorClassSchema: {
@@ -13149,6 +13625,34 @@ export interface components {
             questions?: components["schemas"]["QuestionSchema"][];
             /** Title */
             title: string;
+        };
+        /** BlockStationTypeRequest */
+        BlockStationTypeRequest: {
+            /** Name */
+            name: string;
+            /**
+             * Note
+             * @default
+             */
+            note?: string;
+        };
+        /** BlockedStationType */
+        BlockedStationType: {
+            /** Active */
+            active: boolean;
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Note */
+            note: string;
+            /**
+             * Station Count
+             * @default 0
+             */
+            station_count?: number;
+            /** Type Id */
+            type_id?: number | null;
         };
         /**
          * BlueprintCoordinatorEveTypeResponse
@@ -13863,6 +14367,77 @@ export interface components {
             /** Scope */
             scope: string;
         };
+        /** CampaignBattleOut */
+        CampaignBattleOut: {
+            /**
+             * Allies
+             * @default []
+             */
+            allies?: components["schemas"]["CampaignSideAllianceOut"][];
+            /**
+             * Can Remove
+             * @default false
+             */
+            can_remove?: boolean;
+            /** Ended At */
+            ended_at?: string | null;
+            /** Id */
+            id: number;
+            /**
+             * Isk Destroyed
+             * @default 0
+             */
+            isk_destroyed?: number;
+            /**
+             * Killmail Count
+             * @default 0
+             */
+            killmail_count?: number;
+            /**
+             * Other System Names
+             * @default []
+             */
+            other_system_names?: string[];
+            /**
+             * Pilot Count
+             * @default 0
+             */
+            pilot_count?: number;
+            /**
+             * Report Status
+             * @default
+             */
+            report_status?: string;
+            /**
+             * Report Url
+             * @default
+             */
+            report_url?: string;
+            /** Solar System Id */
+            solar_system_id?: number | null;
+            /**
+             * Solar System Name
+             * @default
+             */
+            solar_system_name?: string;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "feed" | "report";
+            /** Started At */
+            started_at?: string | null;
+            /**
+             * Zkillboard Url
+             * @default
+             */
+            zkillboard_url?: string;
+        };
+        /** CampaignBattleReportRequest */
+        CampaignBattleReportRequest: {
+            /** Url */
+            url: string;
+        };
         /** CampaignChoicesOut */
         CampaignChoicesOut: {
             /** Goal */
@@ -14154,6 +14729,11 @@ export interface components {
              * @default []
              */
             areas?: components["schemas"]["CampaignAreaOut"][];
+            /**
+             * Can Add Timer
+             * @default false
+             */
+            can_add_timer?: boolean;
             /**
              * Can Edit
              * @default []
@@ -15227,6 +15807,18 @@ export interface components {
             /** Week Targets */
             week_targets: components["schemas"]["SettingsWeekTargetOut"][];
         };
+        /** CampaignSideAllianceOut */
+        CampaignSideAllianceOut: {
+            /** Alliance Id */
+            alliance_id: number;
+            /** Name */
+            name: string;
+            /**
+             * Ticker
+             * @default
+             */
+            ticker?: string;
+        };
         /** CampaignStructureOut */
         CampaignStructureOut: {
             /**
@@ -15512,6 +16104,55 @@ export interface components {
              * @default 0
              */
             structures_remaining?: number;
+        };
+        /**
+         * CampaignWarOut
+         * @description The war's totals by side, counted from the killfeed and battle
+         *     reports: every kill in the campaign's scope, enlisted pilot or not.
+         */
+        CampaignWarOut: {
+            /**
+             * Allies
+             * @default []
+             */
+            allies?: components["schemas"]["CampaignSideAllianceOut"][];
+            /**
+             * Battles
+             * @default 0
+             */
+            battles?: number;
+            /**
+             * Can Add Report
+             * @default false
+             */
+            can_add_report?: boolean;
+            /** Efficiency */
+            efficiency?: number | null;
+            /**
+             * Enemies
+             * @default []
+             */
+            enemies?: components["schemas"]["CampaignSideAllianceOut"][];
+            /**
+             * Isk Destroyed
+             * @default 0
+             */
+            isk_destroyed?: number;
+            /**
+             * Isk Lost
+             * @default 0
+             */
+            isk_lost?: number;
+            /**
+             * Kills
+             * @default 0
+             */
+            kills?: number;
+            /**
+             * Losses
+             * @default 0
+             */
+            losses?: number;
         };
         /** CandidateFleetCommanderResponse */
         CandidateFleetCommanderResponse: {
@@ -16207,6 +16848,14 @@ export interface components {
              */
             tribe_groups?: components["schemas"]["CorporationTribeGroupCount"][];
         };
+        /** CorporationActivityFocus */
+        CorporationActivityFocus: {
+            activity_focus: components["schemas"]["ActivityFocus"];
+        };
+        /** CorporationActivityFocusUpdate */
+        CorporationActivityFocusUpdate: {
+            activity_focus: components["schemas"]["ActivityFocus"];
+        };
         /** CorporationAdminResponse */
         CorporationAdminResponse: {
             /** Active 90D */
@@ -16488,6 +17137,51 @@ export interface components {
             /** Status */
             status?: string | null;
         };
+        /**
+         * CorporationFleetFollow
+         * @description A tribe group whose fleet posts this corporation's Discord gets.
+         */
+        CorporationFleetFollow: {
+            /** Channel Id */
+            channel_id: string;
+            /** Channel Name */
+            channel_name: string;
+            /** Group Name */
+            group_name: string;
+            /** Last Delivery At */
+            last_delivery_at?: string | null;
+            /**
+             * Last Delivery Error
+             * @default
+             */
+            last_delivery_error?: string;
+            /** Last Delivery Ok */
+            last_delivery_ok?: boolean | null;
+            /** Status */
+            status: string;
+            /** Tribe Group Id */
+            tribe_group_id: number;
+            /** Tribe Name */
+            tribe_name: string;
+            /** Warnings */
+            warnings: string[];
+        };
+        /** CorporationFleetFollowUpdate */
+        CorporationFleetFollowUpdate: {
+            /** Channel Id */
+            channel_id: string;
+        };
+        /** CorporationFleetFollows */
+        CorporationFleetFollows: {
+            /** Bot Ready */
+            bot_ready: boolean;
+            /** Channels */
+            channels: components["schemas"]["FleetFollowChannel"][];
+            /** Followable Groups */
+            followable_groups: components["schemas"]["FleetFollowableGroup"][];
+            /** Follows */
+            follows: components["schemas"]["CorporationFleetFollow"][];
+        };
         /** CorporationFleetParticipationSummary */
         CorporationFleetParticipationSummary: {
             /**
@@ -16518,6 +17212,15 @@ export interface components {
              * @default []
              */
             slices?: components["schemas"]["CorporationSummarySlice"][];
+        };
+        /**
+         * CorporationFollowDecision
+         * @enum {string}
+         */
+        CorporationFollowDecision: "approve" | "revoke";
+        /** CorporationFollowDecisionRequest */
+        CorporationFollowDecisionRequest: {
+            decision: components["schemas"]["CorporationFollowDecision"];
         };
         /** CorporationForumPost */
         CorporationForumPost: {
@@ -16594,6 +17297,8 @@ export interface components {
             growth_90d_pct: number;
             /** Humans */
             humans: number;
+            /** Minmatar Standing */
+            minmatar_standing?: number | null;
             /** Name */
             name: string;
         };
@@ -16771,6 +17476,8 @@ export interface components {
         };
         /** CorporationMemberAccess */
         CorporationMemberAccess: {
+            /** @default pvp */
+            activity_focus?: components["schemas"]["ActivityFocus"];
             /**
              * Can Edit Settings
              * @default false
@@ -16789,6 +17496,11 @@ export interface components {
              */
             can_view_departures?: boolean;
             /**
+             * Can View Economics
+             * @default false
+             */
+            can_view_economics?: boolean;
+            /**
              * Can View Graduation
              * @default false
              */
@@ -16803,6 +17515,12 @@ export interface components {
         };
         /** CorporationMemberDetails */
         CorporationMemberDetails: {
+            /** Buyback Contracts 90D */
+            buyback_contracts_90d?: number | null;
+            /** Buyback Isk 90D */
+            buyback_isk_90d?: number | null;
+            /** Buyback M3 90D */
+            buyback_m3_90d?: number | null;
             /** Character Id */
             character_id: number;
             /** Character Name */
@@ -16846,8 +17564,29 @@ export interface components {
              * @default 0
              */
             kills_90d?: number;
+            /** Last Active At */
+            last_active_at?: string | null;
+            /** Last Buyback At */
+            last_buyback_at?: string | null;
             /** Last Fleet At */
             last_fleet_at?: string | null;
+            /** Last Mined At */
+            last_mined_at?: string | null;
+            /** Last Mining Fleet At */
+            last_mining_fleet_at?: string | null;
+            /** Mined M3 90D */
+            mined_m3_90d?: number | null;
+            /** Mining Days 90D */
+            mining_days_90d?: number | null;
+            /** Mining Fleets 90D */
+            mining_fleets_90d?: number | null;
+            /**
+             * Mining Scope
+             * @default false
+             */
+            mining_scope?: boolean;
+            /** Minmatar Standing */
+            minmatar_standing?: number | null;
             /**
              * Needs Readd
              * @default false
@@ -16900,11 +17639,15 @@ export interface components {
              * @default 0
              */
             voice_hours_90d?: number;
+            /** Weekly Buyback Isk */
+            weekly_buyback_isk?: number[] | null;
             /**
              * Weekly Fleets
              * @default []
              */
             weekly_fleets?: number[];
+            /** Weekly Mined M3 */
+            weekly_mined_m3?: number[] | null;
         };
         /** CorporationMemberPromoteResponse */
         CorporationMemberPromoteResponse: {
@@ -18076,6 +18819,27 @@ export interface components {
             deleted: boolean;
             /** Message */
             message: string;
+        };
+        /** DeliveryFeedbackRequest */
+        DeliveryFeedbackRequest: {
+            /**
+             * Comment
+             * @default
+             */
+            comment?: string;
+            /** Discord User Id */
+            discord_user_id: number;
+            /** Helpful */
+            helpful: boolean;
+        };
+        /** DeliveryFeedbackResponse */
+        DeliveryFeedbackResponse: {
+            /** Comment */
+            comment: string;
+            /** Delivery Id */
+            delivery_id: number;
+            /** Helpful */
+            helpful: boolean;
         };
         /** DepartureAnswerRequest */
         DepartureAnswerRequest: {
@@ -20395,6 +21159,27 @@ export interface components {
             /** Ok */
             ok: boolean;
         };
+        /**
+         * ExternalGuildJoinErrorSchema
+         * @description Why a join can't start. The website shows a message per `code`.
+         */
+        ExternalGuildJoinErrorSchema: {
+            /** Code */
+            code: string;
+            /** Detail */
+            detail: string;
+            /** Return Path */
+            return_path?: string | null;
+        };
+        /** ExternalGuildJoinSchema */
+        ExternalGuildJoinSchema: {
+            /** Authorize Url */
+            authorize_url: string;
+            /** Group Id */
+            group_id: number;
+            /** Status */
+            status: string;
+        };
         /** FacilityDetailSchema */
         FacilityDetailSchema: {
             cost_indices: components["schemas"]["CostIndicesSchema"];
@@ -21109,6 +21894,7 @@ export interface components {
             description: string;
             /** Eft Format */
             eft_format: string;
+            fleet_role?: components["schemas"]["FleetRole"] | null;
             /** Id */
             id: number;
             /** Known Key */
@@ -21132,6 +21918,23 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /**
+         * FittingSkillPlanResponse
+         * @description A fit's skill plan from a new character.
+         */
+        FittingSkillPlanResponse: {
+            /** Core Skillset */
+            core_skillset?: string | null;
+            /** Fitting Id */
+            fitting_id: number;
+            /** Fitting Name */
+            fitting_name: string;
+            fleet_role?: components["schemas"]["FleetRole"] | null;
+            minimum: components["schemas"]["SkillPlanTier"];
+            optimal: components["schemas"]["SkillPlanTier"];
+            /** Ship Id */
+            ship_id: number;
         };
         /** FlagClearResponse */
         FlagClearResponse: {
@@ -21730,6 +22533,22 @@ export interface components {
             /** Ships Lost */
             ships_lost: number;
         };
+        /** FleetFollowChannel */
+        FleetFollowChannel: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /** FleetFollowableGroup */
+        FleetFollowableGroup: {
+            /** Name */
+            name: string;
+            /** Tribe Group Id */
+            tribe_group_id: number;
+            /** Tribe Name */
+            tribe_name: string;
+        };
         /** FleetInvitesResponse */
         FleetInvitesResponse: {
             /**
@@ -22320,6 +23139,11 @@ export interface components {
             mumble_open?: boolean;
             /** Objective */
             objective?: string | null;
+            /**
+             * Open To Alliance
+             * @default false
+             */
+            open_to_alliance?: boolean;
             type: components["schemas"]["EveFleetType"];
             /** Voice Channel Id */
             voice_channel_id?: string | null;
@@ -22331,6 +23155,11 @@ export interface components {
          * @description The start ping exactly as the bot would post it.
          */
         FleetPingPreviewResponse: {
+            /**
+             * Also Posted To
+             * @default []
+             */
+            also_posted_to?: string[];
             /** Channel Name */
             channel_name?: string | null;
             /**
@@ -22417,6 +23246,11 @@ export interface components {
             /** Title */
             title: string;
         };
+        /**
+         * FleetRole
+         * @enum {string}
+         */
+        FleetRole: "damage" | "remote-repair" | "fleet-support" | "capacitor-warfare" | "electronic-warfare" | "fleet-disruption";
         /** FleetVoiceChannelResponse */
         FleetVoiceChannelResponse: {
             /** Category */
@@ -22904,6 +23738,11 @@ export interface components {
             issuer_character_name?: string | null;
             /** Issuer Id */
             issuer_id?: number | null;
+            /**
+             * Kind
+             * @default standard
+             */
+            kind?: string;
             /** Reward */
             reward: number;
             /** Start Location Name */
@@ -22931,6 +23770,250 @@ export interface components {
              * @default 30
              */
             window_days?: number;
+        };
+        /**
+         * FreightDestinationResponse
+         * @description A station or structure a contract can start or end at.
+         */
+        FreightDestinationResponse: {
+            /** Blocked */
+            blocked: boolean;
+            /** Blocked Reason */
+            blocked_reason?: string | null;
+            /** Is Structure */
+            is_structure: boolean;
+            /** Location Id */
+            location_id: number;
+            /** Name */
+            name: string;
+            /** Station Type Id */
+            station_type_id?: number | null;
+            /** Station Type Name */
+            station_type_name: string;
+        };
+        /** FreightDestinationsResponse */
+        FreightDestinationsResponse: {
+            /** Destinations */
+            destinations: components["schemas"]["FreightDestinationResponse"][];
+            /** Served */
+            served: boolean;
+            /** Solar System Id */
+            solar_system_id: number;
+        };
+        /** FreightQuoteBreakdown */
+        FreightQuoteBreakdown: {
+            /**
+             * Collateral
+             * @default 0
+             */
+            collateral?: number;
+            /**
+             * Cynos
+             * @default 0
+             */
+            cynos?: number;
+            /**
+             * Express
+             * @default 0
+             */
+            express?: number;
+            /**
+             * Fuel Back
+             * @default 0
+             */
+            fuel_back?: number;
+            /**
+             * Fuel Out
+             * @default 0
+             */
+            fuel_out?: number;
+            /**
+             * Hauler Pay
+             * @default 0
+             */
+            hauler_pay?: number;
+            /**
+             * Highsec
+             * @default 0
+             */
+            highsec?: number;
+            /**
+             * Volume Cost
+             * @default 0
+             */
+            volume_cost?: number;
+        };
+        /** FreightQuoteCorporation */
+        FreightQuoteCorporation: {
+            /** Corporation Id */
+            corporation_id: number;
+            /** Name */
+            name: string;
+            /** Ticker */
+            ticker: string;
+        };
+        /** FreightQuoteErrorResponse */
+        FreightQuoteErrorResponse: {
+            /** Code */
+            code: string;
+            /** Detail */
+            detail: string;
+        };
+        /** FreightQuoteLeg */
+        FreightQuoteLeg: {
+            /** From System Id */
+            from_system_id: number;
+            /** From System Name */
+            from_system_name: string;
+            /** Ly */
+            ly: number;
+            /** Security */
+            security?: number | null;
+            /** To System Id */
+            to_system_id: number;
+            /** To System Name */
+            to_system_name: string;
+        };
+        /**
+         * FreightQuoteOptionsResponse
+         * @description What a pilot can pick beside the haul.
+         */
+        FreightQuoteOptionsResponse: {
+            /** Can Mark Urgent */
+            can_mark_urgent: boolean;
+            /** Corporations */
+            corporations: components["schemas"]["FreightQuoteCorporation"][];
+            /** Express Days To Complete */
+            express_days_to_complete: number;
+            /** Express Expiration Days */
+            express_expiration_days: number;
+            /** Express Fee */
+            express_fee: number;
+        };
+        /** FreightQuotePlace */
+        FreightQuotePlace: {
+            /** Location Id */
+            location_id: number;
+            /** Name */
+            name: string;
+            /** Solar System Id */
+            solar_system_id: number;
+            /** Solar System Name */
+            solar_system_name: string;
+        };
+        /**
+         * FreightQuoteResponse
+         * @description A priced haul: the cheaper of the lane's standard route and
+         *     freeform, for standard service or alliance logistics (corporation).
+         */
+        FreightQuoteResponse: {
+            /** Blackfrog Estimate */
+            blackfrog_estimate?: number | null;
+            breakdown: components["schemas"]["FreightQuoteBreakdown"];
+            /** Collateral */
+            collateral: number;
+            /**
+             * Contract Title
+             * @default
+             */
+            contract_title?: string;
+            corporation?: components["schemas"]["FreightQuoteCorporation"] | null;
+            /** Cynos */
+            cynos: number;
+            /** Days To Complete */
+            days_to_complete: number;
+            destination: components["schemas"]["FreightQuotePlace"];
+            /** Expiration Days */
+            expiration_days: number;
+            /**
+             * Express
+             * @default false
+             */
+            express?: boolean;
+            /**
+             * Fuel Per Ly
+             * @default 0
+             */
+            fuel_per_ly?: number;
+            /** Highsec Gates */
+            highsec_gates: number;
+            /** Isk Per M3 */
+            isk_per_m3: number;
+            /**
+             * Isotope Price
+             * @default 0
+             */
+            isotope_price?: number;
+            /** Kind */
+            kind: string;
+            /** M3 */
+            m3: number;
+            /** Max Collateral */
+            max_collateral?: number | null;
+            /** Max M3 */
+            max_m3?: number | null;
+            origin: components["schemas"]["FreightQuotePlace"];
+            /** Path */
+            path: components["schemas"]["FreightQuoteLeg"][];
+            /** Pushx Estimate */
+            pushx_estimate?: number | null;
+            /**
+             * Return Ly
+             * @default 0
+             */
+            return_ly?: number;
+            /** Reward */
+            reward: number;
+            /** Route Id */
+            route_id?: number | null;
+            /** Savings Pct */
+            savings_pct?: number | null;
+            /** Service */
+            service: string;
+            /**
+             * Show Savings
+             * @default true
+             */
+            show_savings?: boolean;
+            /** Total Ly */
+            total_ly: number;
+            /**
+             * Urgent
+             * @default false
+             */
+            urgent?: boolean;
+        };
+        /**
+         * FreightStandardRoute
+         * @description A standard route a pilot can pick to fill From and To.
+         */
+        FreightStandardRoute: {
+            destination: components["schemas"]["FreightQuotePlace"];
+            /** Group */
+            group: string;
+            /** Isk Per M3 */
+            isk_per_m3: number;
+            origin: components["schemas"]["FreightQuotePlace"];
+            /** Route Id */
+            route_id: number;
+        };
+        /**
+         * FreightSystemResponse
+         * @description A system in the delivery bank.
+         */
+        FreightSystemResponse: {
+            /** Is Highsec */
+            is_highsec: boolean;
+            /** Is Hub */
+            is_hub: boolean;
+            /** Name */
+            name: string;
+            /** Region Name */
+            region_name: string;
+            /** Security */
+            security?: number | null;
+            /** Solar System Id */
+            solar_system_id: number;
         };
         /** FromDoctrineRequest */
         FromDoctrineRequest: {
@@ -23040,6 +24123,34 @@ export interface components {
             target: string;
             /** Unlocked */
             unlocked: boolean;
+        };
+        /**
+         * GroupCorporationFollowSchema
+         * @description A corporation that asked for (or gets) the group's fleet posts in
+         *     its own Discord.
+         */
+        GroupCorporationFollowSchema: {
+            /** Channel Name */
+            channel_name: string;
+            /** Corporation Id */
+            corporation_id: number;
+            /** Corporation Name */
+            corporation_name: string;
+            /** Decided At */
+            decided_at?: string | null;
+            /** Decided By Name */
+            decided_by_name?: string | null;
+            /** Follow Id */
+            follow_id: number;
+            /** Last Delivery Ok */
+            last_delivery_ok?: boolean | null;
+            /**
+             * Requested At
+             * Format: date-time
+             */
+            requested_at: string;
+            /** Status */
+            status: string;
         };
         /** GroupStat */
         GroupStat: {
@@ -23323,6 +24434,34 @@ export interface components {
             status: string;
             /** User Id */
             user_id: number;
+        };
+        /** HealthTimezoneRole */
+        HealthTimezoneRole: {
+            /** Code */
+            code: string;
+            /** Description */
+            description: string;
+            /** Discord Role */
+            discord_role?: string | null;
+            /** Expected */
+            expected: number;
+            /**
+             * Extra
+             * @default 0
+             */
+            extra?: number;
+            /** Holders */
+            holders: number;
+            /**
+             * Missing
+             * @default 0
+             */
+            missing?: number;
+        };
+        /** HealthTimezoneRolesResponse */
+        HealthTimezoneRolesResponse: {
+            /** Roles */
+            roles: components["schemas"]["HealthTimezoneRole"][];
         };
         /** HealthTrialsResponse */
         HealthTrialsResponse: {
@@ -24907,8 +26046,12 @@ export interface components {
             audience_groups: string[];
             /** Audience Tribe Group Ids */
             audience_tribe_group_ids: number[];
+            /** Can Link Campaign */
+            can_link_campaign: boolean;
             /** Can Manage */
             can_manage: boolean;
+            /** Can Manage Market */
+            can_manage_market: boolean;
             /** Can View Assets */
             can_view_assets: boolean;
             /** Changes */
@@ -25069,6 +26212,8 @@ export interface components {
         LocationManage: {
             /** Attention */
             attention: components["schemas"]["LocationAttention"][];
+            /** Can Manage Market */
+            can_manage_market: boolean;
             /** Locations */
             locations: components["schemas"]["LocationManageRow"][];
             /** Submissions */
@@ -25999,6 +27144,25 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** ManageFreightSystem */
+        ManageFreightSystem: {
+            /** Gate Exit System Id */
+            gate_exit_system_id?: number | null;
+            /** Gate Jumps */
+            gate_jumps?: number | null;
+            /** Has Position */
+            has_position: boolean;
+            /** Name */
+            name: string;
+            /** Region Name */
+            region_name: string;
+            /** Security */
+            security?: number | null;
+            /** Solar System Id */
+            solar_system_id: number;
+            /** Source */
+            source: string;
+        };
         /** ManageItem */
         ManageItem: {
             /** Active */
@@ -26132,6 +27296,8 @@ export interface components {
         ManageRoute: {
             /** Active */
             active: boolean;
+            /** Alliance Isk Per M3 */
+            alliance_isk_per_m3?: number | null;
             /** Collateral Modifier */
             collateral_modifier: number;
             /** Days To Complete */
@@ -26146,12 +27312,24 @@ export interface components {
             fee_never_applies?: boolean;
             /** Fixed Fee Millions */
             fixed_fee_millions: number;
+            /** Freeform Full Load */
+            freeform_full_load?: number | null;
+            /**
+             * Is Core
+             * @default true
+             */
+            is_core?: boolean;
             /** Isk Per M3 */
             isk_per_m3: number;
             /** Max Collateral */
             max_collateral: number | null;
             /** Max M3 */
             max_m3: number | null;
+            /**
+             * Min Fee Millions
+             * @default 0
+             */
+            min_fee_millions?: number;
             origin: components["schemas"]["RouteLocation"] | null;
             quote?: components["schemas"]["RouteQuote"] | null;
             /** Route Id */
@@ -26762,6 +27940,18 @@ export interface components {
              */
             note?: string;
         };
+        /**
+         * MentorCalendarLinksSchema
+         * @description Add a booked class to a calendar (learning.mentors.calendar).
+         */
+        MentorCalendarLinksSchema: {
+            /** Google */
+            google: string;
+            /** Ics */
+            ics: string;
+            /** Outlook */
+            outlook: string;
+        };
         /** MentorCardSchema */
         MentorCardSchema: {
             /** Answer Hours */
@@ -27041,6 +28231,7 @@ export interface components {
             availability: components["schemas"]["AvailabilitySchema"];
             /** Bring */
             bring: string;
+            calendar?: components["schemas"]["MentorCalendarLinksSchema"] | null;
             /** Can Give Feedback */
             can_give_feedback: boolean;
             /**
@@ -29627,6 +30818,221 @@ export interface components {
             report_id: string;
         };
         /**
+         * PricingPreview
+         * @description A freeform quote between two bank systems at the saved settings,
+         *     laid out as checkout's summary lines.
+         */
+        PricingPreview: {
+            /** Cargo */
+            cargo: number;
+            /** Collateral */
+            collateral: number;
+            /** Collateral Fee */
+            collateral_fee: number;
+            /** Cynos */
+            cynos: number;
+            /** Destination System Id */
+            destination_system_id: number;
+            /** Destination System Name */
+            destination_system_name: string;
+            /** Fuel */
+            fuel: number;
+            /** Fuel Back */
+            fuel_back: number;
+            /** Fuel Out */
+            fuel_out: number;
+            /** Highsec */
+            highsec: number;
+            /** Legs */
+            legs: components["schemas"]["PricingPreviewLeg"][];
+            /** Midpoints */
+            midpoints: number;
+            /** Origin System Id */
+            origin_system_id: number;
+            /** Origin System Name */
+            origin_system_name: string;
+            /** Out Ly */
+            out_ly: number;
+            /** Return Ly */
+            return_ly: number;
+            /** Reward */
+            reward: number;
+        };
+        /** PricingPreviewLeg */
+        PricingPreviewLeg: {
+            /** From System Name */
+            from_system_name: string;
+            /** Ly */
+            ly: number;
+            /** To System Name */
+            to_system_name: string;
+        };
+        /** PricingSettings */
+        PricingSettings: {
+            /** Base Fuel Per Ly */
+            base_fuel_per_ly: number;
+            /**
+             * Blackfrog 1Jump 10B Millions
+             * @default 450
+             */
+            blackfrog_1jump_10b_millions?: number;
+            /**
+             * Blackfrog 1Jump 1B Millions
+             * @default 250
+             */
+            blackfrog_1jump_1b_millions?: number;
+            /**
+             * Blackfrog 1Jump 4B Millions
+             * @default 325
+             */
+            blackfrog_1jump_4b_millions?: number;
+            /**
+             * Blackfrog 2Jump 10B Millions
+             * @default 575
+             */
+            blackfrog_2jump_10b_millions?: number;
+            /**
+             * Blackfrog 2Jump 1B Millions
+             * @default 375
+             */
+            blackfrog_2jump_1b_millions?: number;
+            /**
+             * Blackfrog 2Jump 4B Millions
+             * @default 450
+             */
+            blackfrog_2jump_4b_millions?: number;
+            /**
+             * Blackfrog Max M3
+             * @default 340000
+             */
+            blackfrog_max_m3?: number;
+            /** Capacity M3 */
+            capacity_m3: number;
+            /** Charge Return Leg */
+            charge_return_leg: boolean;
+            /** Corporation Collateral Modifier */
+            corporation_collateral_modifier: number;
+            /** Corporation Free Collateral */
+            corporation_free_collateral: number;
+            /** Cyno Fee Millions */
+            cyno_fee_millions: number;
+            /** Express Days To Complete */
+            express_days_to_complete: number;
+            /** Express Expiration Days */
+            express_expiration_days: number;
+            /** Express Fee Millions */
+            express_fee_millions: number;
+            /** Fuel Per Ly */
+            fuel_per_ly: number;
+            /** Hauler Pay Millions */
+            hauler_pay_millions: number;
+            /** Highsec Collateral Modifier */
+            highsec_collateral_modifier: number;
+            /** Highsec Gate Fee Millions */
+            highsec_gate_fee_millions: number;
+            /** Isotope Price */
+            isotope_price: number;
+            /** Jdc Level */
+            jdc_level: number;
+            /** Jf Level */
+            jf_level: number;
+            /** Jfc Level */
+            jfc_level: number;
+            /** Jump Range Ly */
+            jump_range_ly: number;
+            /**
+             * Pushx Base Millions
+             * @default 200
+             */
+            pushx_base_millions?: number;
+            /**
+             * Pushx Per System Millions
+             * @default 100
+             */
+            pushx_per_system_millions?: number;
+            /**
+             * Show Savings
+             * @default true
+             */
+            show_savings?: boolean;
+            /** Standard Collateral Modifier */
+            standard_collateral_modifier: number;
+            /** Standard Max Collateral */
+            standard_max_collateral?: number | null;
+            /** Updated At */
+            updated_at?: string | null;
+            /** Updated By */
+            updated_by?: string | null;
+        };
+        /** PricingSettingsPatch */
+        PricingSettingsPatch: {
+            /** Base Fuel Per Ly */
+            base_fuel_per_ly?: number | null;
+            /** Blackfrog 1Jump 10B Millions */
+            blackfrog_1jump_10b_millions?: number | null;
+            /** Blackfrog 1Jump 1B Millions */
+            blackfrog_1jump_1b_millions?: number | null;
+            /** Blackfrog 1Jump 4B Millions */
+            blackfrog_1jump_4b_millions?: number | null;
+            /** Blackfrog 2Jump 10B Millions */
+            blackfrog_2jump_10b_millions?: number | null;
+            /** Blackfrog 2Jump 1B Millions */
+            blackfrog_2jump_1b_millions?: number | null;
+            /** Blackfrog 2Jump 4B Millions */
+            blackfrog_2jump_4b_millions?: number | null;
+            /** Blackfrog Max M3 */
+            blackfrog_max_m3?: number | null;
+            /** Capacity M3 */
+            capacity_m3?: number | null;
+            /** Charge Return Leg */
+            charge_return_leg?: boolean | null;
+            /** Corporation Collateral Modifier */
+            corporation_collateral_modifier?: number | null;
+            /** Corporation Free Collateral */
+            corporation_free_collateral?: number | null;
+            /** Cyno Fee Millions */
+            cyno_fee_millions?: number | null;
+            /** Express Days To Complete */
+            express_days_to_complete?: number | null;
+            /** Express Expiration Days */
+            express_expiration_days?: number | null;
+            /** Express Fee Millions */
+            express_fee_millions?: number | null;
+            /** Hauler Pay Millions */
+            hauler_pay_millions?: number | null;
+            /** Highsec Collateral Modifier */
+            highsec_collateral_modifier?: number | null;
+            /** Highsec Gate Fee Millions */
+            highsec_gate_fee_millions?: number | null;
+            /** Jdc Level */
+            jdc_level?: number | null;
+            /** Jf Level */
+            jf_level?: number | null;
+            /** Jfc Level */
+            jfc_level?: number | null;
+            /** Pushx Base Millions */
+            pushx_base_millions?: number | null;
+            /** Pushx Per System Millions */
+            pushx_per_system_millions?: number | null;
+            /** Show Savings */
+            show_savings?: boolean | null;
+            /** Standard Collateral Modifier */
+            standard_collateral_modifier?: number | null;
+            /** Standard Max Collateral */
+            standard_max_collateral?: number | null;
+        };
+        /** PrimaryCharacterResponse */
+        PrimaryCharacterResponse: {
+            /** Alliance Id */
+            alliance_id?: number | null;
+            /** Alliance Name */
+            alliance_name?: string | null;
+            /** Character Id */
+            character_id: number;
+            /** Character Name */
+            character_name: string;
+        };
+        /**
          * ProductBuild
          * @description One run of the product's blueprint or reaction at average prices.
          *
@@ -31697,6 +33103,13 @@ export interface components {
              */
             active?: boolean;
             /**
+             * Add Return
+             * @default false
+             */
+            add_return?: boolean;
+            /** Alliance Isk Per M3 */
+            alliance_isk_per_m3?: number | null;
+            /**
              * Collateral Modifier
              * @default 0
              */
@@ -31719,6 +33132,11 @@ export interface components {
              */
             fixed_fee_millions?: number;
             /**
+             * Is Core
+             * @default true
+             */
+            is_core?: boolean;
+            /**
              * Isk Per M3
              * @default 0
              */
@@ -31727,6 +33145,11 @@ export interface components {
             max_collateral?: number | null;
             /** Max M3 */
             max_m3?: number | null;
+            /**
+             * Min Fee Millions
+             * @default 0
+             */
+            min_fee_millions?: number;
             /** Origin Location Id */
             origin_location_id: number;
             /**
@@ -31751,13 +33174,24 @@ export interface components {
             location_id: number;
             /** Name */
             name: string;
+            /** Security */
+            security?: number | null;
             /** Short Name */
             short_name: string;
+            /** Solar System Id */
+            solar_system_id?: number | null;
+            /**
+             * Solar System Name
+             * @default
+             */
+            solar_system_name?: string;
         };
         /** RoutePatchRequest */
         RoutePatchRequest: {
             /** Active */
             active?: boolean | null;
+            /** Alliance Isk Per M3 */
+            alliance_isk_per_m3?: number | null;
             /** Collateral Modifier */
             collateral_modifier?: number | null;
             /** Days To Complete */
@@ -31766,12 +33200,16 @@ export interface components {
             expiration_days?: number | null;
             /** Fixed Fee Millions */
             fixed_fee_millions?: number | null;
+            /** Is Core */
+            is_core?: boolean | null;
             /** Isk Per M3 */
             isk_per_m3?: number | null;
             /** Max Collateral */
             max_collateral?: number | null;
             /** Max M3 */
             max_m3?: number | null;
+            /** Min Fee Millions */
+            min_fee_millions?: number | null;
             /** Route Type */
             route_type?: string | null;
             /** Shadow Contracts */
@@ -31817,6 +33255,11 @@ export interface components {
             max_collateral?: number | null;
             /** Max M3 */
             max_m3?: number | null;
+            /**
+             * Min Fee Millions
+             * @default 0
+             */
+            min_fee_millions?: number;
             /**
              * Route Type
              * @default rate
@@ -32204,6 +33647,15 @@ export interface components {
             note?: string;
             /** User Ids */
             user_ids: number[];
+        };
+        /** ServiceCorporation */
+        ServiceCorporation: {
+            /** Corporation Id */
+            corporation_id: number;
+            /** Name */
+            name: string;
+            /** Ticker */
+            ticker: string;
         };
         /** SessionSchema */
         SessionSchema: {
@@ -32654,6 +34106,29 @@ export interface components {
             site_kind: string;
             /** System */
             system: string;
+        };
+        /** SkillPlanSkill */
+        SkillPlanSkill: {
+            /**
+             * Group
+             * @enum {string}
+             */
+            group: "fly" | "fit" | "core_skillset" | "support" | "prerequisite";
+            /** Level */
+            level: number;
+            /** Name */
+            name: string;
+            /** Skill Id */
+            skill_id: number;
+        };
+        /** SkillPlanTier */
+        SkillPlanTier: {
+            /** Days */
+            days: number;
+            /** Eve Text */
+            eve_text: string;
+            /** Skills */
+            skills: components["schemas"]["SkillPlanSkill"][];
         };
         /** SplitSide */
         SplitSide: {
@@ -34578,6 +36053,10 @@ export interface components {
             post_policy?: components["schemas"]["PublishingPolicy"] | null;
             /** Post Publisher Character Ids */
             post_publisher_character_ids?: number[] | null;
+            /** Roundup Enabled */
+            roundup_enabled?: boolean | null;
+            /** Roundup Hour */
+            roundup_hour?: number | null;
             /** Track Mining By Default */
             track_mining_by_default?: boolean | null;
         };
@@ -34631,6 +36110,16 @@ export interface components {
             post_policy: components["schemas"]["PublishingPolicy"];
             /** Post Publishers */
             post_publishers: components["schemas"]["PublisherSchema"][];
+            /**
+             * Roundup Enabled
+             * @default false
+             */
+            roundup_enabled?: boolean;
+            /**
+             * Roundup Hour
+             * @default 20
+             */
+            roundup_hour?: number;
             /**
              * Track Mining By Default
              * @default false
@@ -36400,6 +37889,35 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    alliance_endpoints_health_get_timezone_roles_get_health_timezone_roles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HealthTimezoneRolesResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -38848,6 +40366,134 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["AwardOut"][];
                 };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    campaigns_endpoints_get_battles_get_campaign_battles: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignBattleOut"][];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    campaigns_endpoints_post_battle_report_post_campaign_battle_report: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CampaignBattleReportRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignBattleOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    campaigns_endpoints_delete_battle_report_delete_campaign_battle_report: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                battle_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Forbidden */
             403: {
@@ -41356,6 +43002,44 @@ export interface operations {
             };
         };
     };
+    campaigns_endpoints_get_war_get_campaign_war: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignWarOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     campaigns_endpoints_public_get_week: {
         parameters: {
             query?: never;
@@ -42725,7 +44409,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["BasicCharacterResponse"];
+                    "application/json": components["schemas"]["PrimaryCharacterResponse"];
                 };
             };
             /** @description Not Found */
@@ -43375,6 +45059,50 @@ export interface operations {
             };
         };
     };
+    eveonline_endpoints_corporations_put_corporation_activity_focus_put_corporation_activity_focus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                corporation_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CorporationActivityFocusUpdate"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorporationActivityFocus"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorporationPageTextError"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorporationPageTextError"];
+                };
+            };
+        };
+    };
     eveonline_endpoints_corporations_get_corporation_admin_get_corporation_admin: {
         parameters: {
             query?: never;
@@ -43830,6 +45558,141 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    eveonline_endpoints_corporations_get_corporation_fleet_follows_get_corporation_fleet_follows: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                corporation_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorporationFleetFollows"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    eveonline_endpoints_corporations_put_corporation_fleet_follow_put_corporation_fleet_follow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                corporation_id: number;
+                tribe_group_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CorporationFleetFollowUpdate"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorporationFleetFollows"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    eveonline_endpoints_corporations_delete_corporation_fleet_follow_delete_corporation_fleet_follow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                corporation_id: number;
+                tribe_group_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorporationFleetFollows"];
                 };
             };
             /** @description Forbidden */
@@ -45390,6 +47253,37 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    fittings_endpoints_eve_fittings_get_fitting_skill_plan_get_fitting_skill_plan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fitting_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FittingSkillPlanResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -49370,6 +51264,243 @@ export interface operations {
             };
         };
     };
+    freight_endpoints_get_freight_destinations_get_freight_destinations: {
+        parameters: {
+            query: {
+                system_id: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FreightDestinationsResponse"];
+                };
+            };
+        };
+    };
+    freight_endpoints_manage_get_manage_blocked_station_types_get_manage_blocked_station_types: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BlockedStationType"][];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    freight_endpoints_manage_post_manage_blocked_station_type_post_manage_blocked_station_type: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BlockStationTypeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BlockedStationType"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    freight_endpoints_manage_delete_manage_blocked_station_type_delete_manage_blocked_station_type: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                blocked_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BlockedStationType"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    freight_endpoints_manage_get_manage_pricing_get_manage_pricing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PricingSettings"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    freight_endpoints_manage_patch_manage_pricing_patch_manage_pricing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PricingSettingsPatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PricingSettings"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    freight_endpoints_manage_get_manage_pricing_preview_get_manage_pricing_preview: {
+        parameters: {
+            query?: {
+                origin_system_id?: number | null;
+                destination_system_id?: number | null;
+                collateral?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PricingPreview"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     freight_endpoints_manage_get_manage_routes_get_manage_routes: {
         parameters: {
             query?: never;
@@ -49545,6 +51676,281 @@ export interface operations {
             };
         };
     };
+    freight_endpoints_manage_get_manage_service_corporations_get_manage_service_corporations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceCorporation"][];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    freight_endpoints_manage_post_manage_service_corporation_post_manage_service_corporation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddServiceCorporationRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceCorporation"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    freight_endpoints_manage_delete_manage_service_corporation_delete_manage_service_corporation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                corporation_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    freight_endpoints_manage_get_manage_systems_get_manage_systems: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManageFreightSystem"][];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    freight_endpoints_manage_post_manage_systems_post_manage_systems: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddSystemsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AddSystemsResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    freight_endpoints_manage_delete_manage_system_delete_manage_system: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                solar_system_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    freight_endpoints_get_freight_quote_get_freight_quote: {
+        parameters: {
+            query: {
+                origin_location_id: number;
+                destination_location_id: number;
+                m3: number;
+                collateral?: number;
+                corporation_id?: number | null;
+                express?: boolean;
+                urgent?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FreightQuoteResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FreightQuoteErrorResponse"];
+                };
+            };
+        };
+    };
+    freight_endpoints_get_freight_quote_options_get_freight_quote_options: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FreightQuoteOptionsResponse"];
+                };
+            };
+        };
+    };
     freight_router_get_routes: {
         parameters: {
             query?: never;
@@ -49608,6 +52014,49 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    freight_endpoints_get_freight_standard_routes_get_freight_standard_routes: {
+        parameters: {
+            query?: {
+                origin_system_id?: number | null;
+                destination_system_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FreightStandardRoute"][];
+                };
+            };
+        };
+    };
+    freight_endpoints_get_freight_systems_get_freight_systems: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FreightSystemResponse"][];
                 };
             };
         };
@@ -54997,6 +57446,32 @@ export interface operations {
             };
         };
     };
+    learning_endpoints_mentors_get_request_calendar_get_request_calendar: {
+        parameters: {
+            query?: {
+                key?: string;
+            };
+            header?: never;
+            path: {
+                request_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
     learning_endpoints_mentors_post_request_cancel_post_request_cancel: {
         parameters: {
             query?: never;
@@ -57162,6 +59637,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AckDeliveryResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    notifications_router_delivery_feedback: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                delivery_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeliveryFeedbackRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliveryFeedbackResponse"];
                 };
             };
             /** @description Bad Request */
@@ -61627,88 +64155,6 @@ export interface operations {
             };
         };
     };
-    tech_router_list_containers: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": string[];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Service Unavailable */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    tech_router_get_logs: {
-        parameters: {
-            query?: {
-                start_delta_mins?: number;
-                duration_mins?: number | null;
-                search_for?: string | null;
-            };
-            header?: never;
-            path: {
-                container_match: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": string;
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Service Unavailable */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
     tech_router_create_db_views: {
         parameters: {
             query?: never;
@@ -63056,9 +65502,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["ExternalGuildJoinSchema"];
                 };
             };
             /** @description Bad Request */
@@ -63067,9 +65511,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["ExternalGuildJoinErrorSchema"];
                 };
             };
             /** @description Not Found */
@@ -63078,9 +65520,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["ExternalGuildJoinErrorSchema"];
                 };
             };
         };
@@ -63116,6 +65556,91 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    tribes_endpoints_publishing_get_group_corporation_follows_get_group_corporation_follows: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupCorporationFollowSchema"][];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    tribes_endpoints_publishing_post_group_corporation_follow_decision_post_group_corporation_follow_decision: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: number;
+                follow_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CorporationFollowDecisionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupCorporationFollowSchema"][];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };

@@ -25,6 +25,26 @@ After appending, **fold any new durable rule into [SKILL.md](SKILL.md)**
 (Known failure classes or the workflow). If the rule already lives there,
 do not duplicate it — one clarifying clause at most.
 
+## 2026-12-01 — Fleet invite sign-up page hides a non-doctrine hull
+
+**Category:** private fleet thread (not a HelpTicket)
+**Verdict:** bug
+**Discord:** none from the agent (`can_post` is false in fleet threads); the decision owner relays
+**PR:** fix + skill
+**Symptom vs cause:** On an invite-only fleet with no doctrine, a pilot could not pick the fleet's main hull on the sign-up page opened from I'm available, but could pick it later through Change my ships. `build_form` keeps a catalog fit only when `CharacterFittingReadiness.doctrine_ready` is true, and the engine only writes readiness for doctrine fittings, so a catalog fit outside any doctrine had no rows for anyone. Production data was not reachable this run; the code path alone explains it.
+**Durable rule:** a readiness filter must let through fittings the engine never rates. Check for a current `FittingRequirementSet` before reading a missing readiness row as "cannot fly".
+**Skill update:** added the RSVP unrated-fit row.
+
+## 2026-12-01 — Campaign Add a timer: Next and by-hand do nothing (ally)
+
+**Category:** campaign timerboard channel (not a HelpTicket)
+**Verdict:** bug (+ product call made in chat by the decision owner)
+**Discord:** fix reply in the channel with the PR URL
+**PR:** fix + skill
+**Symptom vs cause:** An allied pilot opened Add a timer on a campaign's Timers tab, pasted a Mercenary Den, and Next (and "enter it by hand") did nothing. The tab showed the button to every viewer, but `structure_timer_add_component` and `POST /structures/timers` require `structures.timers.manage` (Alliance only). htmx does not swap a 403, so the click looked dead. `/campaign-timer` refused them too: it took Recon and Coordinators only. Decision: on the site any campaign participant adds timers to that campaign; Discord commands take Recon, FC and Coordinator.
+**Durable rule:** a button whose partial 403s is a dead click with no error. Check the partial's gate against who sees the button.
+**Skill update:** added the campaign Add a timer row; noted three-id URLs for non-ticket channels.
+
 ## 2026-11-29 — "Undisclosed Character" on the homepage live feed
 
 **Category:** pulse.technology
@@ -124,6 +144,7 @@ do not duplicate it — one clarifying clause at most.
 **Symptom vs cause:** A BUILD-corp pilot (affiliation Associate) reported structures but saw zero on `/universe/#structures`, even their own. `structures.view` defaults to Alliance and Associate, but `visible_structures` shows `visibility=alliance` rows only when the affiliation is exactly Alliance. Every reported row is alliance-wide. An alt in an Alliance corp does not change the account's affiliation.
 **Durable rule:** When a page is visible but its list is empty, compare the feature's default affiliations with the row filter in `universe/access.py`. Whether Associates see alliance-wide intel is a product call.
 **Skill update:** added the empty-structures row.
+**Decision (2026-12-01, #3193):** Associates see alliance-wide structures, the same as Alliance pilots.
 
 ## 2026-11-24 — Chief DM for a tribe application has no link
 
@@ -215,7 +236,7 @@ do not duplicate it — one clarifying clause at most.
 **Verdict:** clarify, plus needs-decision on the written question
 **Discord:** clarify posted after merge (directors can edit Settings; written question not re-asked)
 **PR:** skill-only
-**Symptom vs cause:** The academy recruitment page does not show which doctrine ships an applicant can fly, and other corps do. The automatic check is `CorporationRequirement` rows. The academy has none, so the Apply tab is interview topics only. Corps with `ships` rules show the check. Directors add rules under Settings. The written doctrine-ships question on the shared application form was left off the academy form on purpose.
+**Symptom vs cause:** The academy recruitment page does not show which doctrine ships an applicant can fly, and other corps do. The automatic check is `CorporationRequirement` rows. The academy has none, so the Apply tab is interview topics only. Corps with `ships` rules show the check. Directors add rules under Settings. The shared application form's doctrine section (ready ships from skills plus an optional comment since #3225) was left off the academy form on purpose.
 **Durable rule:** Compare `CorporationRequirement` rows before calling the skill check disabled. The written question is a separate, intentional academy-form gap.
 **Skill update:** added the L3ARN recruitment skill-check row, and the note to edit `.claude/skills/` then sync.
 

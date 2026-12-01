@@ -61,6 +61,15 @@ class DiscordError(Exception):
         e.id = create_error_id()
         return e
 
+    @property
+    def log_level(self) -> int:
+        """400 is a used or expired OAuth code (double-click, refresh,
+        link prefetch): the pilot just retries. Anything else (401 bad
+        client secret, 5xx) is a fault."""
+        if getattr(self, "status_code", None) == 400:
+            return logging.WARNING
+        return logging.ERROR
+
 
 def _assert_discord_http_allowed() -> None:
     """
@@ -675,6 +684,10 @@ class DiscordClient(DiscordBaseClient):
         """A guild's channels as Discord sends them (with positions,
         parents and permission overwrites)."""
         return self.get(f"{BASE_URL}/guilds/{guild_id}/channels")
+
+    def get_guild_member_raw(self, guild_id, user_id) -> dict:
+        """One member of a guild as Discord sends it (with role ids)."""
+        return self.get(f"{BASE_URL}/guilds/{guild_id}/members/{user_id}")
 
     def delete_invite(self, code: str):
         """Revoke an invite; a missing one is already gone."""

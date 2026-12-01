@@ -6,6 +6,8 @@ from pydantic import BaseModel
 class FreightContractResponse(BaseModel):
     """Single freight contract for list/views."""
 
+    # standard | corporation | express | urgent: what the list colours by.
+    kind: str = "standard"
     contract_id: int
     status: str
     start_location_name: str
@@ -37,3 +39,128 @@ class FreightContractsStatsResponse(BaseModel):
     average_delivery_seconds: Optional[int] = None
     active_haulers_count: int
     window_days: int = 30
+
+
+class FreightSystemResponse(BaseModel):
+    """A system in the delivery bank."""
+
+    solar_system_id: int
+    name: str
+    security: Optional[float] = None
+    region_name: str
+    is_hub: bool
+    is_highsec: bool
+
+
+class FreightDestinationResponse(BaseModel):
+    """A station or structure a contract can start or end at."""
+
+    location_id: int
+    name: str
+    is_structure: bool
+    station_type_id: Optional[int] = None
+    station_type_name: str
+    blocked: bool
+    blocked_reason: Optional[str] = None
+
+
+class FreightDestinationsResponse(BaseModel):
+    solar_system_id: int
+    served: bool
+    destinations: list[FreightDestinationResponse]
+
+
+class FreightQuotePlace(BaseModel):
+    location_id: int
+    name: str
+    solar_system_id: int
+    solar_system_name: str
+
+
+class FreightQuoteLeg(BaseModel):
+    from_system_id: int
+    from_system_name: str
+    to_system_id: int
+    to_system_name: str
+    security: Optional[float] = None
+    ly: float
+
+
+class FreightQuoteBreakdown(BaseModel):
+    fuel_out: int = 0
+    fuel_back: int = 0
+    cynos: int = 0
+    highsec: int = 0
+    hauler_pay: int = 0
+    volume_cost: int = 0
+    express: int = 0
+    collateral: int = 0
+
+
+class FreightQuoteCorporation(BaseModel):
+    corporation_id: int
+    name: str
+    ticker: str
+
+
+class FreightQuoteOptionsResponse(BaseModel):
+    """What a pilot can pick beside the haul."""
+
+    corporations: list[FreightQuoteCorporation]
+    can_mark_urgent: bool
+    express_fee: int
+    express_expiration_days: int
+    express_days_to_complete: int
+
+
+class FreightQuoteResponse(BaseModel):
+    """A priced haul: the cheaper of the lane's standard route and
+    freeform, for standard service or alliance logistics (corporation)."""
+
+    kind: str
+    service: str
+    corporation: Optional[FreightQuoteCorporation] = None
+    express: bool = False
+    urgent: bool = False
+    contract_title: str = ""
+    route_id: Optional[int] = None
+    origin: FreightQuotePlace
+    destination: FreightQuotePlace
+    m3: int
+    collateral: int
+    reward: int
+    isk_per_m3: int
+    total_ly: float
+    cynos: int
+    highsec_gates: int
+    path: list[FreightQuoteLeg]
+    breakdown: FreightQuoteBreakdown
+    pushx_estimate: Optional[int] = None
+    savings_pct: Optional[float] = None
+    blackfrog_estimate: Optional[int] = None
+    # Whether checkout shows the saved-vs rows at all.
+    show_savings: bool = True
+    # For the Fuel line's breakdown.
+    isotope_price: float = 0
+    fuel_per_ly: float = 0
+    return_ly: float = 0
+    max_m3: Optional[int] = None
+    max_collateral: Optional[int] = None
+    expiration_days: int
+    days_to_complete: int
+
+
+class FreightQuoteErrorResponse(BaseModel):
+    code: str
+    detail: str
+
+
+class FreightStandardRoute(BaseModel):
+    """A standard route a pilot can pick to fill From and To."""
+
+    route_id: int
+    origin: FreightQuotePlace
+    destination: FreightQuotePlace
+    isk_per_m3: int
+    # from: leaves the pilot's From system; into: reaches their To system.
+    group: str

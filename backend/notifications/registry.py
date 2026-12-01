@@ -27,6 +27,9 @@ class NotificationType:
     render: RenderFn | None = None
     # If True, audience may include topic subscribers (broadcast types).
     supports_topic_subscription: bool = False
+    # If True, Discord deliveries carry a "Was this helpful?" button; the
+    # answers are NotificationFeedback rows (docs/notifications/README.md).
+    ask_helpful: bool = False
 
     def allowed_channels(self) -> tuple[ChannelName, ...]:
         return self.channels

@@ -106,6 +106,16 @@ class UniverseFixture(TestCase):
         self.alliance_affiliation = AffiliationType.objects.create(
             name="Alliance", group=group, priority=10
         )
+        self.associate_affiliation = AffiliationType.objects.create(
+            name="Associate",
+            group=Group.objects.create(name="Associate"),
+            priority=8,
+        )
+        self.militia_affiliation = AffiliationType.objects.create(
+            name="Militia",
+            group=Group.objects.create(name="Militia"),
+            priority=5,
+        )
         self.pilots = {
             "superuser": self._pilot("superuser", superuser=True),
             "director": self._pilot("director", corp=self.corp, director=True),
@@ -117,6 +127,13 @@ class UniverseFixture(TestCase):
                 "sibling_steward", corp=self.sibling, steward_of=self.sibling
             ),
             "outsider": self._pilot("outsider", corp=None, alliance=False),
+            # A BUILD-style partner corporation outside the alliance.
+            "associate": self._pilot(
+                "associate", affiliation=self.associate_affiliation
+            ),
+            "militia": self._pilot(
+                "militia", affiliation=self.militia_affiliation
+            ),
         }
         # The alt director's main is in the sibling corp; an alt is a
         # director of Rattini Tribe.
@@ -156,12 +173,13 @@ class UniverseFixture(TestCase):
         steward=False,
         steward_of=None,
         alliance=True,
+        affiliation=None,
     ):
         user = User.objects.create(username=name, is_superuser=superuser)
-        if alliance:
-            UserAffiliation.objects.create(
-                user=user, affiliation=self.alliance_affiliation
-            )
+        if affiliation is None and alliance:
+            affiliation = self.alliance_affiliation
+        if affiliation is not None:
+            UserAffiliation.objects.create(user=user, affiliation=affiliation)
         UniverseFixture._next_character += 1
         character = EveCharacter.objects.create(
             character_id=UniverseFixture._next_character,
@@ -213,6 +231,8 @@ MATRIX = {
     "member": {"alliance", "corporation", "reported"},
     "sibling_member": {"alliance", "reported"},
     "sibling_steward": {"alliance", "reported"},
+    "associate": {"alliance", "reported"},
+    "militia": set(),
     "outsider": set(),
 }
 
@@ -277,6 +297,14 @@ class StructureApiTests(UniverseFixture):
             names,
             {"Amamake - alliance", "Amamake - corporation", "Cerulean Cave"},
         )
+
+    def test_associate_lists_alliance_wide_structures(self, _):
+        response = self.get(
+            self.pilots["associate"], "/api/universe/structures"
+        )
+        self.assertEqual(response.status_code, 200)
+        names = {row["name"] for row in response.json()["structures"]}
+        self.assertEqual(names, {"Amamake - alliance", "Cerulean Cave"})
 
     def test_hidden_structure_is_404(self, _):
         private = self.structures["private"]

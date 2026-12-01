@@ -89,8 +89,12 @@ class GateTest(unittest.TestCase):
         self.body = mock.patch.object(
             self.hooks, "_check_body", return_value=(True, "")
         )
+        self.plan = mock.patch.object(
+            self.hooks, "_verify_plan", return_value=(True, "")
+        )
         self.ci_mock = self.ci.start()
         self.body_mock = self.body.start()
+        self.plan_mock = self.plan.start()
         self.addCleanup(mock.patch.stopall)
 
     def gate(self, command):
@@ -151,6 +155,18 @@ class GateTest(unittest.TestCase):
         self.ci_mock.assert_not_called()
         self.body_mock.assert_called_once()
 
+    def test_create_runs_the_test_plan_after_the_checklist_passes(self):
+        self.plan_mock.return_value = (False, "`x.tests.T.test_a` fails")
+        reason = self.gate(HEREDOC_CREATE)
+        self.assertIn("The test plan doesn't hold", reason)
+        self.assertIn("fails", reason)
+        self.plan_mock.assert_called_once()
+
+    def test_a_failing_checklist_skips_the_test_plan_run(self):
+        self.body_mock.return_value = (False, "- Frontend review missing")
+        self.gate(HEREDOC_CREATE)
+        self.plan_mock.assert_not_called()
+
     def test_create_without_a_readable_body_is_blocked(self):
         self.ci_mock.return_value = (True, "")
         self.assertIn("--body-file", self.gate("gh pr create --fill"))
@@ -199,6 +215,66 @@ class GateTest(unittest.TestCase):
         self.ci_mock.return_value = (True, "")
         self.assertIsNone(self.gate("gh pr create --draft --fill"))
         self.body_mock.assert_not_called()
+
+
+class DesignCheckTest(unittest.TestCase):
+    """post-edit runs the frontend convention rules on a website file."""
+
+    def setUp(self):
+        self.hooks = _load("agent_hooks")
+        self.repo = Path(tempfile.mkdtemp()).resolve()
+        (self.repo / "scripts").mkdir()
+        (self.repo / "scripts" / "ci_local.py").write_text("")
+        self.bin = self.repo / "frontend/app/node_modules/.bin"
+        self.bin.mkdir(parents=True)
+        (self.bin / "jiti").write_text("")
+        self.source = self.repo / "frontend/app/src/components/X.astro"
+        self.source.parent.mkdir(parents=True)
+        self.source.write_text("<div />")
+
+    def run_check(self, rel, returncode=1, stdout="hex_colour: why\n  x"):
+        done = mock.Mock(returncode=returncode, stdout=stdout)
+        with mock.patch.object(
+            self.hooks.subprocess, "run", return_value=done
+        ) as run:
+            found = self.hooks.design_check(self.repo, rel)
+        return found, run
+
+    def test_reports_broken_rules(self):
+        found, run = self.run_check("frontend/app/src/components/X.astro")
+        self.assertIn("hex_colour: why", found)
+        self.assertIn(
+            "testing/conventions/check_files.ts", run.call_args.args[0]
+        )
+
+    def test_quiet_when_the_file_passes_or_node_fails(self):
+        rel = "frontend/app/src/components/X.astro"
+        self.assertIsNone(self.run_check(rel, returncode=0, stdout="")[0])
+        self.assertIsNone(self.run_check(rel, returncode=2, stdout="boom")[0])
+
+    def test_skips_files_the_rules_do_not_scan(self):
+        for rel in ("frontend/app/README.md", "frontend/app/testing/x.ts"):
+            found, run = self.run_check(rel)
+            self.assertIsNone(found)
+            run.assert_not_called()
+
+    def test_skips_without_node_modules(self):
+        (self.bin / "jiti").unlink()
+        found, run = self.run_check("frontend/app/src/components/X.astro")
+        self.assertIsNone(found)
+        run.assert_not_called()
+
+    def test_post_edit_blocks_on_a_website_file(self):
+        with mock.patch.object(
+            self.hooks, "_repo", return_value=self.repo
+        ), mock.patch.object(
+            self.hooks, "design_check", return_value="hex_colour: why"
+        ) as check:
+            message, act = self.hooks.post_edit(str(self.source))
+        self.assertEqual((message, act), ("hex_colour: why", True))
+        check.assert_called_once_with(
+            self.repo, "frontend/app/src/components/X.astro"
+        )
 
 
 class ClientOutputTest(unittest.TestCase):

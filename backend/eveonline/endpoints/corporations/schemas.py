@@ -6,6 +6,8 @@ from typing import List, Literal, Optional
 
 from ninja import Field, Schema
 
+from eveonline.models import EveCorporation
+
 from timezones.schemas import TimezoneTag
 
 
@@ -247,6 +249,9 @@ class CorporationMemberDetails(Schema):
     needs_readd: bool = False
     token_count: int = 0
     token_level: str = None
+    # Toward the Minmatar Republic; null until the character's standings
+    # were read (needs esi-characters.read_standings.v1) (#3191).
+    minmatar_standing: Optional[float] = None
     fleets_90d: int = 0
     kills_90d: int = 0
     voice_hours_90d: float = 0
@@ -260,6 +265,30 @@ class CorporationMemberDetails(Schema):
     weekly_fleets: List[int] = []
     top_hull_id: Optional[int] = None
     top_hull_name: Optional[str] = None
+    # Mining and buyback (#3266) are per-pilot ISK and ore: null for anyone
+    # but the CEO, directors and superusers (can_view_member_economics).
+    # Mining: from the personal mining ledger, per person (alts folded),
+    # repeated on each character. m³ at raw ore volume.
+    last_mined_at: Optional[str] = None
+    mined_m3_90d: Optional[float] = None
+    # m³ per week, oldest first, like weekly_fleets.
+    weekly_mined_m3: Optional[List[float]] = None
+    mining_days_90d: Optional[int] = None
+    # Fleets that tracked mining.
+    mining_fleets_90d: Optional[int] = None
+    last_mining_fleet_at: Optional[str] = None
+    # False when no character's token can read the mining ledger: show
+    # "No mining access", not zero.
+    mining_scope: bool = False
+    # Buyback (#3266): finished contracts to M-EXC the person issued.
+    buyback_contracts_90d: Optional[int] = None
+    # What M-EXC paid.
+    buyback_isk_90d: Optional[int] = None
+    buyback_m3_90d: Optional[float] = None
+    weekly_buyback_isk: Optional[List[int]] = None
+    last_buyback_at: Optional[str] = None
+    # The latest of a fleet, a mining day or a buyback contract.
+    last_active_at: Optional[str] = None
     tribe_groups: List[str] = []
     status_history: List["CorporationMemberStatusChange"] = []
     # From the latest alliance health snapshot's trial review.
@@ -293,6 +322,20 @@ class CorporationMemberAccess(Schema):
     can_view_departures: bool = False
     # Graduation tab: the Academy only, for whoever sees its Members tab.
     can_view_graduation: bool = False
+    # Members tab mining and buyback figures: CEO, directors, superusers.
+    can_view_economics: bool = False
+    # What the Members tab measures (#3266).
+    activity_focus: EveCorporation.ActivityFocus = (
+        EveCorporation.ActivityFocus.PVP
+    )
+
+
+class CorporationActivityFocusUpdate(Schema):
+    activity_focus: EveCorporation.ActivityFocus
+
+
+class CorporationActivityFocus(Schema):
+    activity_focus: EveCorporation.ActivityFocus
 
 
 class CorporationDiscordBot(Schema):
@@ -686,3 +729,46 @@ class CorporationAffiliations(Schema):
     corporation_groups: list[CorporationGroupOut]
     # Newest first, last 20.
     history: list[CorporationAffiliationChangeOut]
+
+
+class FleetFollowChannel(Schema):
+    # Discord ids are strings: they don't fit a JavaScript number.
+    id: str
+    name: str
+
+
+class FleetFollowableGroup(Schema):
+    tribe_group_id: int
+    name: str
+    tribe_name: str
+
+
+class CorporationFleetFollow(Schema):
+    """A tribe group whose fleet posts this corporation's Discord gets."""
+
+    tribe_group_id: int
+    group_name: str
+    tribe_name: str
+    channel_id: str
+    channel_name: str
+    # requested (waiting for a group chief), approved or revoked.
+    status: str
+    # channel_missing, or what the bot lacks there: cant_post, no_embeds,
+    # no_here.
+    warnings: List[str]
+    last_delivery_ok: Optional[bool] = None
+    # unknown_channel, missing_access, missing_permissions or error.
+    last_delivery_error: str = ""
+    last_delivery_at: Optional[datetime] = None
+
+
+class CorporationFleetFollows(Schema):
+    # False until the bot is in the corporation's server.
+    bot_ready: bool
+    channels: List[FleetFollowChannel]
+    followable_groups: List[FleetFollowableGroup]
+    follows: List[CorporationFleetFollow]
+
+
+class CorporationFleetFollowUpdate(Schema):
+    channel_id: str

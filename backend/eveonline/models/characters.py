@@ -69,6 +69,10 @@ class EveCharacter(models.Model):
     # Used when no jump clone is marked is_active (home/medical body).
     active_implants = models.JSONField(default=list, blank=True)
     clones_synced_at = models.DateTimeField(null=True, blank=True)
+    # Raw standing toward the Minmatar Republic (-10..10); null until a
+    # token with esi-characters.read_standings.v1 has been read (#3191).
+    minmatar_standing = models.FloatField(null=True, blank=True)
+    standings_synced_at = models.DateTimeField(null=True, blank=True)
     corporation_history_synced_at = models.DateTimeField(
         null=True,
         blank=True,
