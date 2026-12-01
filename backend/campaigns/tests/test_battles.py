@@ -248,6 +248,25 @@ class BattleReportTestCase(TestCase):
             status = battle_reports.import_report(battle)
         self.assertEqual(status, BattleReportStatus.NEEDS_LINK)
 
+    def test_failed_import_is_marked_failed(self):
+        # pylint: disable-next=import-outside-toplevel
+        from campaigns.tasks import import_campaign_battle_report
+
+        battle = CampaignBattle.objects.create(
+            campaign=self.campaign,
+            source=BattleSource.REPORT,
+            report_url="https://zkillboard.com/related/30003730/202611301800/",
+        )
+        with mock.patch.object(
+            battle_reports,
+            "backfill_system_window",
+            side_effect=RuntimeError("ESI 502"),
+        ):
+            with self.assertRaises(RuntimeError):
+                import_campaign_battle_report(battle.id)
+        battle.refresh_from_db()
+        self.assertEqual(battle.report_status, BattleReportStatus.FAILED)
+
     def test_import_counts_kills_outside_the_campaign(self):
         moment = timezone.now() - timedelta(hours=2)
         _killmail(
@@ -364,6 +383,13 @@ class BattleEndpointsTestCase(TestCase):
             source=BattleSource.REPORT,
             report_url="https://zkillboard.com/related/30003069/202611301800/",
         )
+        refused = self.client.delete(
+            f"/api/campaigns/war/battles/{battle.id}",
+            **auth_headers(self.member),
+        )
+        self.assertEqual(refused.status_code, 403)
+        self.assertTrue(CampaignBattle.objects.exists())
+
         response = self.client.delete(
             f"/api/campaigns/war/battles/{battle.id}",
             **auth_headers(self.admin),

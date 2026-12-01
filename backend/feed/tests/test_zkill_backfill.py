@@ -171,3 +171,31 @@ class BackfillSystemWindowTestCase(TestCase):
         self.assertEqual(found, [1])
         self.assertEqual(mock_list.call_count, 1)
         self.assertTrue(FeedKillmail.objects.filter(killmail_id=1).exists())
+        # Read to place it, but outside the fight: not stored.
+        self.assertFalse(FeedKillmail.objects.filter(killmail_id=2).exists())
+
+    @patch("feed.helpers.zkill_backfill.timezone.now")
+    @patch("feed.helpers.zkill_backfill.fetch_esi_killmail")
+    @patch("feed.helpers.zkill_backfill.fetch_system_kills_past_seconds")
+    def test_stops_at_the_esi_read_cap(self, mock_list, mock_esi, mock_now):
+        # pylint: disable=import-outside-toplevel
+        from feed.helpers.zkill_backfill import backfill_system_window
+
+        mock_now.return_value = datetime(
+            2026, 12, 1, 0, 0, tzinfo=timezone.utc
+        )
+        mock_list.return_value = [
+            {"killmail_id": i, "zkb": {"hash": f"h{i}"}} for i in range(1, 6)
+        ]
+        mock_esi.return_value = None
+
+        backfill_system_window(
+            30003730,
+            start=datetime(2026, 11, 30, 18, 0, tzinfo=timezone.utc),
+            end=datetime(2026, 11, 30, 19, 30, tzinfo=timezone.utc),
+            sleep_seconds=0,
+            max_fetches=2,
+        )
+
+        self.assertEqual(mock_esi.call_count, 2)
+        self.assertEqual(mock_list.call_count, 1)

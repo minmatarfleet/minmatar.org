@@ -1,5 +1,6 @@
 /** Shared by the campaign battle card and the Battles table. */
 import type { CampaignBattle } from '@dtypes/api.minmatar.org'
+import { escape_html } from '@helpers/string'
 
 type Translate = (key: any) => string
 
@@ -25,4 +26,19 @@ export function battle_report_status_text(battle: CampaignBattle, t: Translate):
         case 'failed': return t('campaigns.battles.status_failed')
         default: return ''
     }
+}
+
+/**
+ * The Alpine call that asks before taking a report off, then posts
+ * `op=remove_report` to the Battles partial and swaps it back. The dialog
+ * renders `content` as HTML, so the system name is escaped.
+ */
+export function remove_report_dialog_call(battle: CampaignBattle, t: Translate, partial_url: string, target: string): string {
+    const name = battle.solar_system_name || t('campaigns.battles.report')
+    const url = `${partial_url}&op=remove_report&battle_id=${battle.id}`
+    return `show_confirm_dialog(${JSON.stringify({
+        title: t('campaigns.battles.remove_title').replace('~NAME', name),
+        content: `<p>${escape_html(t('campaigns.battles.remove_confirm'))}</p>`,
+        hx: { method: 'post', url, target, swap: 'outerHTML' },
+    })})`
 }

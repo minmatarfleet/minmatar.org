@@ -1,7 +1,8 @@
 ---
 /**
  * The campaign Battles tab body, loaded when the tab opens (GET). Adding a
- * battle report (POST `url`) re-renders it with the report pending.
+ * battle report (POST `url`) re-renders it with the report pending; a POST
+ * with `?op=remove_report&battle_id=` (from the confirm dialog) takes one off.
  */
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
@@ -11,7 +12,7 @@ import { get_request_user } from '@helpers/request_user'
 import { get_gates } from '@helpers/gates'
 import { can_view_campaign } from '@helpers/campaign_access'
 import type { CampaignBattle, CampaignWar } from '@dtypes/api.minmatar.org'
-import { add_campaign_battle_report, get_campaign_battles, get_campaign_war } from '@helpers/api.minmatar.org/campaigns'
+import { add_campaign_battle_report, get_campaign_battles, get_campaign_war, remove_campaign_battle_report } from '@helpers/api.minmatar.org/campaigns'
 import { refusal_text } from '@helpers/campaign_manage'
 import { form_text } from '@helpers/manage_forms'
 
@@ -33,8 +34,13 @@ let is_error = false
 if (Astro.request.method === 'POST') {
     const form = await Astro.request.formData()
     try {
-        await add_campaign_battle_report(slug, auth_token as string, form_text(form, 'url'))
-        message = t('campaigns.battles.report_added')
+        if (Astro.url.searchParams.get('op') === 'remove_report') {
+            await remove_campaign_battle_report(slug, auth_token as string, parseInt(Astro.url.searchParams.get('battle_id') ?? ''))
+            message = t('campaigns.battles.report_removed')
+        } else {
+            await add_campaign_battle_report(slug, auth_token as string, form_text(form, 'url'))
+            message = t('campaigns.battles.report_added')
+        }
     } catch (error) {
         message = refusal_text(error, t('campaigns.action_failed'))
         is_error = true
@@ -72,7 +78,7 @@ import CampaignAddBattleReport from '@components/blocks/CampaignAddBattleReport.
         :
         <Flexblock gap="var(--space-s)">
             <h3>{t('campaigns.battles.title')}</h3>
-            <CampaignBattlesTable battles={battles} />
+            <CampaignBattlesTable battles={battles} partial_url={PARTIAL_URL} target="#campaign-battles" />
             <CampaignAddBattleReport
                 can_add={war.can_add_report}
                 partial_url={PARTIAL_URL}

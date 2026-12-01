@@ -6,15 +6,20 @@ const { lang, t } = i18n(Astro.url)
 import type { CampaignBattle } from '@dtypes/api.minmatar.org'
 import { format_isk } from '@helpers/numbers'
 import { eve_date_time } from '@helpers/campaign_manage'
-import { battle_href, battle_report_status_text, more_systems_text } from '@helpers/campaign_battles'
+import { battle_href, battle_report_status_text, more_systems_text, remove_report_dialog_call } from '@helpers/campaign_battles'
 
 interface Props {
-    battles:    CampaignBattle[];
+    battles:        CampaignBattle[];
+    /** The partial a report's Remove posts to after the confirm dialog; no Remove without it. */
+    partial_url?:   string;
+    target?:        string;
     [propName: string]: any;
 }
 
 const {
     battles,
+    partial_url = '',
+    target = '',
     ...attributes
 } = Astro.props
 
@@ -22,6 +27,7 @@ delete attributes.class
 
 import DataGrid from '@components/blocks/DataGrid.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
+import Button from '@components/blocks/Button.astro'
 ---
 
 {battles.length === 0 ?
@@ -65,6 +71,12 @@ import EmptyState from '@components/blocks/EmptyState.astro'
                     <span role="cell" class="[ campaign-battles-links ]">
                         {battle.zkillboard_url && <a href={battle.zkillboard_url} target="_blank" rel="noopener noreferrer">zKillboard</a>}
                         {battle.report_url && <a href={battle.report_url} target="_blank" rel="noopener noreferrer">{t('campaigns.battles.report')}</a>}
+                        {partial_url && battle.can_remove &&
+                            <Button type="button" size="sm" color="transparent" narrow
+                                x-data="{}"
+                                x-on:click.prevent={remove_report_dialog_call(battle, t, partial_url, target)}
+                            >{t('campaigns.battles.remove')}</Button>
+                        }
                     </span>
                 </div>
             )

@@ -18,6 +18,7 @@ from app.celery import app
 from campaigns.helpers import campaign_day, campaign_week_start
 from campaigns.models import (
     COUNTING_STATUSES,
+    BattleReportStatus,
     BattleSource,
     Campaign,
     CampaignBattle,
@@ -110,7 +111,15 @@ def import_campaign_battle_report(battle_id: int) -> str:
     )
     if battle is None:
         return "missing"
-    return battle_reports.import_report(battle)
+    try:
+        return battle_reports.import_report(battle)
+    except Exception:
+        # A report never stays "pending": say it failed, then let Sentry
+        # see why.
+        CampaignBattle.objects.filter(id=battle_id).update(
+            report_status=BattleReportStatus.FAILED
+        )
+        raise
 
 
 @app.task()
