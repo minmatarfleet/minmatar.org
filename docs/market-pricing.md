@@ -13,6 +13,12 @@ How we store and choose EVE market prices. Agents and developers should use this
 
 There is **no** Django model named `ItemPrice`.
 
+`EveMarketPrice` is refreshed every two hours by `market.tasks.update_eve_market_prices`
+(`backend/market/helpers/eve_market_prices.py`), which reads ESI `/markets/prices/` through `EsiClient` and upserts a
+row per known type. It replaced eveuniverse's `update_market_prices`, whose fetch-then-write task chain couldn't pass
+django-esi 9's response models through Celery's JSON serializer, so prices stopped updating after that upgrade
+(#3328). A type ESI stops pricing keeps its last price.
+
 ## Two different “Jita” concepts
 
 ### 1. Jita / Forge **guide** price (preferred for “what is this worth in Jita?”)

@@ -20,7 +20,7 @@ CELERYBEAT_MARKET = [
     (
         "[Market] Update Eve Universe Market Prices",
         {
-            "task": "eveuniverse.tasks.update_market_prices",
+            "task": "market.tasks.update_eve_market_prices",
             "schedule": crontab(minute=10, hour="*/2"),
         },
     ),

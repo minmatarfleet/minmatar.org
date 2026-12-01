@@ -29,7 +29,7 @@ Children don't live forever. `worker_max_memory_per_child` (`backend/app/celery.
 `app.queues` decides every task's queue. The Celery router (`task_routes`) asks it, so it covers `delay`, `apply_async`, beat and `send_task` alike.
 
 1. A task listed in `FAST_TASKS` goes to the fast lane (`celery`).
-2. Otherwise the longest matching prefix in `ROUTES` wins (`market.` goes to `market`, `eveuniverse.tasks.update_market_prices` overrides `eveuniverse.`).
+2. Otherwise the longest matching prefix in `ROUTES` wins (`market.` goes to `market`, `eveonline.tasks.notifications.` overrides `eveonline.`).
 3. A task name with no route goes to `community` with a warning log. A registered task never gets there: the standards test fails first.
 
 Nothing else picks a queue. Task decorators, beat entries and call sites never pass `queue=`.
