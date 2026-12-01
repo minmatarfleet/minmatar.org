@@ -56,10 +56,34 @@ def attribute_feed_killmail(
     for campaign in counting_campaigns(
         feed_killmail.solar_system_id, moment, kill_scope=True
     ):
+        _record_sides(campaign, feed_killmail, rosters)
         roster = _roster_for(campaign, rosters)
         if _attribute_one(campaign, feed_killmail, raw, zkb, source, roster):
             count += 1
     return count
+
+
+def _record_sides(campaign: Campaign, feed_killmail, cache: dict | None):
+    """Score the mail by side for the war totals and battles
+    (``services/battles.py``). Every mail in scope counts there, enlisted
+    pilot or not. A failure here never stops enlisted attribution."""
+    # pylint: disable-next=import-outside-toplevel
+    from campaigns.services import battles
+
+    try:
+        sides = None
+        if cache is not None:
+            key = ("sides", campaign.id)
+            if key not in cache:
+                cache[key] = battles.Sides(campaign)
+            sides = cache[key]
+        battles.record_feed_killmail(campaign, feed_killmail, sides=sides)
+    except Exception:  # pylint: disable=broad-except
+        logger.exception(
+            "Side scoring failed for killmail %s in campaign %s",
+            feed_killmail.killmail_id,
+            campaign.id,
+        )
 
 
 def _roster_for(campaign: Campaign, rosters: dict | None) -> CampaignRoster:

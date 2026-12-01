@@ -1,0 +1,88 @@
+---
+/**
+ * "Add battle report": a quiet button under a campaign's battles that
+ * opens a form in a dialog. Managers, Coordinators and FCs use it; everyone
+ * else sees it disabled. The form posts to `partial_url`, which re-renders
+ * `target` with the report pending.
+ */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+interface Props {
+    can_add:        boolean;
+    partial_url:    string;
+    target:         string;
+    message?:       string;
+    is_error?:      boolean;
+    [propName: string]: any;
+}
+
+const {
+    can_add,
+    partial_url,
+    target,
+    message = '',
+    is_error = false,
+    ...attributes
+} = Astro.props
+
+delete attributes.class
+
+const field_id = `${target.replace('#', '')}-report-url`
+
+import Button from '@components/blocks/Button.astro'
+import DialogButton from '@components/blocks/DialogButton.astro'
+import Flexblock from '@components/compositions/Flexblock.astro'
+import FlexInline from '@components/compositions/FlexInline.astro'
+import Input from '@components/blocks/Input.astro'
+---
+
+<div class:list={['[ campaign-add-report ]', Astro.props.class]} {...attributes}>
+    {message && <p class:list={['[ campaign-add-report__message ]', { 'campaign-add-report__message--error': is_error }]} role="status">{message}</p>}
+    {can_add ?
+        <DialogButton size="sm" color="transparent" max_width="32rem">
+            {t('campaigns.battles.add_report')}
+            <h3 slot="header">{t('campaigns.battles.add_report')}</h3>
+            <form slot="dialog" hx-post={partial_url} hx-target={target} hx-swap="outerHTML">
+                <Flexblock gap="var(--space-s)">
+                    <label for={field_id}>{t('campaigns.battles.report_link')}</label>
+                    <Input
+                        id={field_id}
+                        name="url"
+                        type="url"
+                        required
+                        placeholder="https://br.evetools.org/br/…"
+                    />
+                    <small>{t('campaigns.battles.report_hint')}</small>
+                    <FlexInline justification="flex-end">
+                        <Button type="submit" size="sm">{t('campaigns.battles.add_report_submit')}</Button>
+                    </FlexInline>
+                </Flexblock>
+            </form>
+        </DialogButton>
+        :
+        <Button size="sm" color="transparent" disabled data-tippy-content={t('campaigns.battles.add_report_denied')}>
+            {t('campaigns.battles.add_report')}
+        </Button>
+    }
+</div>
+
+<style lang="scss">
+    .campaign-add-report {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: flex-end;
+        gap: var(--space-xs);
+    }
+
+    .campaign-add-report__message {
+        margin: 0;
+        font-size: var(--step--1);
+        color: var(--faded);
+    }
+
+    .campaign-add-report__message--error {
+        color: var(--fleet-red-text);
+    }
+</style>

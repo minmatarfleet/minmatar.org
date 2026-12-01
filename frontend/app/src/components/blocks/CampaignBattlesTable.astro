@@ -1,0 +1,160 @@
+---
+/** The Battles tab: one row per battle, newest first, linking out to its report. */
+import { i18n } from '@helpers/i18n'
+const { lang, t } = i18n(Astro.url)
+
+import type { CampaignBattle } from '@dtypes/api.minmatar.org'
+import { format_isk } from '@helpers/numbers'
+import { eve_date_time } from '@helpers/campaign_manage'
+import { battle_href, battle_report_status_text, more_systems_text, remove_report_dialog_call } from '@helpers/campaign_battles'
+
+interface Props {
+    battles:        CampaignBattle[];
+    /** The partial a report's Remove posts to after the confirm dialog; no Remove without it. */
+    partial_url?:   string;
+    target?:        string;
+    [propName: string]: any;
+}
+
+const {
+    battles,
+    partial_url = '',
+    target = '',
+    ...attributes
+} = Astro.props
+
+delete attributes.class
+
+import DataGrid from '@components/blocks/DataGrid.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import Button from '@components/blocks/Button.astro'
+---
+
+{battles.length === 0 ?
+    <EmptyState title={t('campaigns.battles.none')} />
+    :
+    <DataGrid
+        variant="ledger"
+        stack={true}
+        min_width="0"
+        template="minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, 0.6fr) minmax(0, 1fr) minmax(0, 1.4fr)"
+        columns={[
+            t('campaigns.battles.col.system'),
+            t('campaigns.battles.col.when'),
+            t('campaigns.battles.col.pilots'),
+            t('campaigns.battles.col.isk'),
+            t('campaigns.battles.col.links'),
+        ]}
+        numeric={[2, 3]}
+        hidden_columns={[4]}
+        aria-label={t('campaigns.battles.title')}
+        class:list={['[ campaign-battles ]', Astro.props.class]}
+        {...attributes}
+    >
+        {battles.map((battle) => {
+            const href = battle_href(battle)
+            const more = more_systems_text(battle, t)
+            const status = battle_report_status_text(battle, t)
+            return (
+                <div class="[ campaign-battles-row data-grid-row ]" role="row">
+                    <span role="cell" class="[ campaign-battles-system ]">
+                        {href
+                            ? <a href={href} target="_blank" rel="noopener noreferrer">{battle.solar_system_name || t('campaigns.battles.report')}</a>
+                            : <span>{battle.solar_system_name || t('campaigns.battles.report')}</span>
+                        }
+                        {more && <span class="[ campaign-battles-more ]" tabindex="0" data-tippy-content={battle.other_system_names.join(', ')}>{more}</span>}
+                        {status && <small>{status}</small>}
+                    </span>
+                    <span role="cell" class="[ campaign-battles-muted ]">{battle.started_at ? eve_date_time(lang, battle.started_at) : '–'}</span>
+                    <span role="cell" class="[ campaign-battles-num ]">{status ? '–' : battle.pilot_count.toLocaleString(lang)}</span>
+                    <span role="cell" class="[ campaign-battles-num campaign-battles-isk ]">{status ? '–' : format_isk(battle.isk_destroyed)}</span>
+                    <span role="cell" class="[ campaign-battles-links ]">
+                        {battle.zkillboard_url && <a href={battle.zkillboard_url} target="_blank" rel="noopener noreferrer">zKillboard</a>}
+                        {battle.report_url && <a href={battle.report_url} target="_blank" rel="noopener noreferrer">{t('campaigns.battles.report')}</a>}
+                        {partial_url && battle.can_remove &&
+                            <Button type="button" size="sm" color="transparent" narrow
+                                x-data="{}"
+                                x-on:click.prevent={remove_report_dialog_call(battle, t, partial_url, target)}
+                            >{t('campaigns.battles.remove')}</Button>
+                        }
+                    </span>
+                </div>
+            )
+        })}
+    </DataGrid>
+}
+
+<style lang="scss">
+    .campaign-battles-row {
+        font-size: var(--step--1);
+        padding-block: var(--space-3xs);
+        align-items: center;
+    }
+
+    .campaign-battles-system {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 0 var(--space-3xs);
+
+        a, > span:first-child {
+            color: var(--highlight);
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+        small {
+            flex-basis: 100%;
+            color: var(--faded);
+        }
+    }
+
+    .campaign-battles-more {
+        font-size: var(--step--2);
+        color: var(--faded);
+        border-bottom: 1px dotted var(--faded);
+        cursor: help;
+    }
+
+    .campaign-battles-num {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .campaign-battles-isk {
+        color: var(--highlight);
+        font-weight: 600;
+    }
+
+    .campaign-battles-muted {
+        color: var(--faded);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .campaign-battles-links {
+        display: flex;
+        justify-content: flex-end;
+        gap: var(--space-2xs);
+        font-size: var(--step--2);
+
+        a {
+            color: var(--faded);
+        }
+
+        a:hover,
+        a:focus-visible {
+            color: var(--highlight);
+        }
+    }
+
+    @media (max-width: 48rem) {
+        .campaign-battles-row {
+            grid-template-columns: 1fr auto;
+        }
+
+        .campaign-battles-row > :nth-child(2),
+        .campaign-battles-row > :nth-child(3) {
+            display: none;
+        }
+    }
+</style>

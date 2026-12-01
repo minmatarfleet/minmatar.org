@@ -944,6 +944,8 @@ A full-width vertical stack with a tight `--space-3xs` gap, used to group a head
 
 Not reusable components: the site's feature blocks rendered from typed fixtures, one story per scenario. Reuse the fixtures for realistic data.
 
+- **Campaigns/CampaignBattleCard**: `frontend/app/rust/stories/features/campaigns/CampaignBattleCard.stories.ts`, fixtures `frontend/app/rust/fixtures/features/campaigns`. Scenarios: Found In Feed, Added Report, Needs Link
+- **Campaigns/CampaignBattlesTable**: `frontend/app/rust/stories/features/campaigns/CampaignBattlesTable.stories.ts`, fixtures `frontend/app/rust/fixtures/features/campaigns`. Scenarios: Typical, Removable, Empty
 - **Campaigns/CampaignCard**: `frontend/app/rust/stories/features/campaigns/CampaignCard.stories.ts`, fixtures `frontend/app/rust/fixtures/features/campaigns`. Scenarios: Active, Enlisted, Strategic, Upcoming, Upcoming Undisclosed, Launching Soon, Completed, Long Text, No Tagline No Sides
 - **Campaigns/CampaignCoordinatorsPanel**: `frontend/app/rust/stories/features/campaigns/CampaignCoordinatorsPanel.stories.ts`, fixtures `frontend/app/rust/fixtures/features/campaigns`. Scenarios: Coalition, Role Holders Hidden, Search Filters Rows, Filter By Role, With Invited Coordinators, No Coordination Server, Action Error
 - **Campaigns/CampaignCorporationBoard**: `frontend/app/rust/stories/features/campaigns/CampaignCorporationBoard.stories.ts`, fixtures `frontend/app/rust/fixtures/features/campaigns`. Scenarios: Typical, Single Corporation, Fcs Rolling7, Empty, Switching Period Requests Partial
@@ -957,6 +959,7 @@ Not reusable components: the site's feature blocks rendered from typed fixtures,
 - **Campaigns/CampaignSitesTable**: `frontend/app/rust/stories/features/campaigns/CampaignSitesTable.stories.ts`, fixtures `frontend/app/rust/fixtures/features/campaigns`. Scenarios: Typical, Busy, Empty, Edge Cases
 - **Campaigns/CampaignStatBar**: `frontend/app/rust/stories/features/campaigns/CampaignStatBar.stories.ts`, fixtures `frontend/app/rust/fixtures/features/campaigns`. Scenarios: Boxed, Inline, Single Stat, Long Labels And Values, No Stats
 - **Campaigns/CampaignStructuresTable**: `frontend/app/rust/stories/features/campaigns/CampaignStructuresTable.stories.ts`, fixtures `frontend/app/rust/fixtures/features/campaigns`. Scenarios: Typical, With Intel Buttons, Single Reinforced, Busy, Empty, Edge Cases
+- **Campaigns/CampaignWarProgress**: `frontend/app/rust/stories/features/campaigns/CampaignWarProgress.stories.ts`, fixtures `frontend/app/rust/fixtures/features/campaigns`. Scenarios: Under Way, Nothing Yet
 - **Campaigns/DeploymentBanner**: `frontend/app/rust/stories/features/campaigns/DeploymentBanner.stories.ts`, fixtures `frontend/app/rust/fixtures/features/campaigns`. Scenarios: Member, Public, Without Campaign, Nothing
 - **Campaigns/SystemCard**: `frontend/app/rust/stories/features/campaigns/SystemCard.stories.ts`, fixtures `frontend/app/rust/fixtures/features/campaigns`. Scenarios: Home System, Neighbouring System, Far System No Moons, No Progress, Complete
 - **Content/ChangeDiff**: `frontend/app/rust/stories/features/content/ChangeDiff.stories.ts`, fixtures `frontend/app/rust/fixtures/features/content`. Scenarios: Rename, Context Lines, Fit Change, Several Fields, No Changes

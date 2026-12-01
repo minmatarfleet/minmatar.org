@@ -4206,6 +4206,133 @@
         "title": "CampaignAreaOut",
         "type": "object"
       },
+      "CampaignBattleOut": {
+        "properties": {
+          "allies": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CampaignSideAllianceOut"
+            },
+            "title": "Allies",
+            "type": "array"
+          },
+          "can_remove": {
+            "default": false,
+            "title": "Can Remove",
+            "type": "boolean"
+          },
+          "ended_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended At"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "isk_destroyed": {
+            "default": 0,
+            "title": "Isk Destroyed",
+            "type": "integer"
+          },
+          "killmail_count": {
+            "default": 0,
+            "title": "Killmail Count",
+            "type": "integer"
+          },
+          "other_system_names": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Other System Names",
+            "type": "array"
+          },
+          "pilot_count": {
+            "default": 0,
+            "title": "Pilot Count",
+            "type": "integer"
+          },
+          "report_status": {
+            "default": "",
+            "title": "Report Status",
+            "type": "string"
+          },
+          "report_url": {
+            "default": "",
+            "title": "Report Url",
+            "type": "string"
+          },
+          "solar_system_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Solar System Id"
+          },
+          "solar_system_name": {
+            "default": "",
+            "title": "Solar System Name",
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "feed",
+              "report"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "zkillboard_url": {
+            "default": "",
+            "title": "Zkillboard Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "source"
+        ],
+        "title": "CampaignBattleOut",
+        "type": "object"
+      },
+      "CampaignBattleReportRequest": {
+        "properties": {
+          "url": {
+            "maxLength": 500,
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "title": "CampaignBattleReportRequest",
+        "type": "object"
+      },
       "CampaignChoicesOut": {
         "properties": {
           "goal": {
@@ -6971,6 +7098,29 @@
         "title": "CampaignSettingsOut",
         "type": "object"
       },
+      "CampaignSideAllianceOut": {
+        "properties": {
+          "alliance_id": {
+            "title": "Alliance Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "ticker": {
+            "default": "",
+            "title": "Ticker",
+            "type": "string"
+          }
+        },
+        "required": [
+          "alliance_id",
+          "name"
+        ],
+        "title": "CampaignSideAllianceOut",
+        "type": "object"
+      },
       "CampaignStructureOut": {
         "properties": {
           "affiliation": {
@@ -7598,6 +7748,70 @@
           }
         },
         "title": "CampaignTotals",
+        "type": "object"
+      },
+      "CampaignWarOut": {
+        "description": "The war's totals by side, counted from the killfeed and battle\nreports: every kill in the campaign's scope, enlisted pilot or not.",
+        "properties": {
+          "allies": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CampaignSideAllianceOut"
+            },
+            "title": "Allies",
+            "type": "array"
+          },
+          "battles": {
+            "default": 0,
+            "title": "Battles",
+            "type": "integer"
+          },
+          "can_add_report": {
+            "default": false,
+            "title": "Can Add Report",
+            "type": "boolean"
+          },
+          "efficiency": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Efficiency"
+          },
+          "enemies": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CampaignSideAllianceOut"
+            },
+            "title": "Enemies",
+            "type": "array"
+          },
+          "isk_destroyed": {
+            "default": 0,
+            "title": "Isk Destroyed",
+            "type": "integer"
+          },
+          "isk_lost": {
+            "default": 0,
+            "title": "Isk Lost",
+            "type": "integer"
+          },
+          "kills": {
+            "default": 0,
+            "title": "Kills",
+            "type": "integer"
+          },
+          "losses": {
+            "default": 0,
+            "title": "Losses",
+            "type": "integer"
+          }
+        },
+        "title": "CampaignWarOut",
         "type": "object"
       },
       "CandidateFleetCommanderResponse": {
@@ -65422,6 +65636,195 @@
         ]
       }
     },
+    "/api/campaigns/{slug}/battles": {
+      "get": {
+        "description": "The campaign's battles, newest first: fights found in the killfeed\nand battle reports coordinators added.",
+        "operationId": "campaigns_endpoints_get_battles_get_campaign_battles",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CampaignBattleOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthOptional": []
+          }
+        ],
+        "summary": "Get Campaign Battles",
+        "tags": [
+          "Campaigns"
+        ]
+      }
+    },
+    "/api/campaigns/{slug}/battles/reports": {
+      "post": {
+        "description": "Add a br.evetools or zKillboard related battle report. Its kills are\npulled from zKillboard in the background and count toward the war.",
+        "operationId": "campaigns_endpoints_post_battle_report_post_campaign_battle_report",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CampaignBattleReportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignBattleOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Post Campaign Battle Report",
+        "tags": [
+          "Campaigns"
+        ]
+      }
+    },
+    "/api/campaigns/{slug}/battles/{battle_id}": {
+      "delete": {
+        "description": "Take an added battle report off. Feed battles can't be removed.",
+        "operationId": "campaigns_endpoints_delete_battle_report_delete_campaign_battle_report",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "battle_id",
+            "required": true,
+            "schema": {
+              "title": "Battle Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Delete Campaign Battle Report",
+        "tags": [
+          "Campaigns"
+        ]
+      }
+    },
     "/api/campaigns/{slug}/characters/{character_id}": {
       "delete": {
         "description": "Stop counting this character. History already attributed stays.",
@@ -69202,6 +69605,57 @@
           }
         ],
         "summary": "Get Campaign Timers",
+        "tags": [
+          "Campaigns"
+        ]
+      }
+    },
+    "/api/campaigns/{slug}/war": {
+      "get": {
+        "description": "The war's totals by side: every kill in the campaign's scope and\nevery added battle report, enlisted pilot or not.",
+        "operationId": "campaigns_endpoints_get_war_get_campaign_war",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignWarOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthOptional": []
+          }
+        ],
+        "summary": "Get Campaign War",
         "tags": [
           "Campaigns"
         ]

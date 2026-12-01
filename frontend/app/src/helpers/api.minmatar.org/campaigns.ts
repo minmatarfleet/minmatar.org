@@ -1,4 +1,4 @@
-import type { CampaignChoices, CampaignCoordination, CampaignCoordinationPut, CampaignDestruction, CampaignDiscordLink, CampaignRoles, CampaignRoleSuggestions, CampaignTimer,
+import type { CampaignChoices, CampaignCoordination, CampaignCoordinationPut, CampaignBattle, CampaignWar, CampaignDiscordLink, CampaignRoles, CampaignRoleSuggestions, CampaignTimer,
     CampaignPeople,
     CampaignContent,
 } from '@dtypes/api.minmatar.org'
@@ -129,10 +129,34 @@ export async function get_campaign_timers(slug:string, access_token:string | fal
     })
 }
 
-export async function get_campaign_destruction(slug:string, access_token:string | false = false, limit:number = 50) {
-    return await api_request<CampaignDestruction>(`${API_ENDPOINT}/${slug}/destruction?limit=${limit}`, {
+export async function get_campaign_war(slug:string, access_token:string | false = false) {
+    return await api_request<CampaignWar>(`${API_ENDPOINT}/${slug}/war`, {
         token: access_token,
-        error: 'Error fetching campaign destruction',
+        error: 'Error fetching campaign war',
+    })
+}
+
+export async function get_campaign_battles(slug:string, access_token:string | false = false, limit:number = 50) {
+    return await api_request<CampaignBattle[]>(`${API_ENDPOINT}/${slug}/battles?limit=${limit}`, {
+        token: access_token,
+        error: 'Error fetching campaign battles',
+    })
+}
+
+export async function add_campaign_battle_report(slug:string, access_token:string, url:string) {
+    return await api_request<CampaignBattle>(`${API_ENDPOINT}/${slug}/battles/reports`, {
+        method: 'POST',
+        token: access_token,
+        body: { url },
+        error: 'Error adding campaign battle report',
+    })
+}
+
+export async function remove_campaign_battle_report(slug:string, access_token:string, battle_id:number) {
+    return await api_request<unknown>(`${API_ENDPOINT}/${slug}/battles/${battle_id}`, {
+        method: 'DELETE',
+        token: access_token,
+        error: 'Error removing campaign battle report',
     })
 }
 

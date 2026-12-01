@@ -1168,3 +1168,54 @@ class CampaignPeopleOut(Schema):
 
     is_member: bool = False
     groups: list[CampaignPeopleGroup] = []
+
+
+# Battles ----------------------------------------------------------------
+
+
+class CampaignSideAllianceOut(Schema):
+    alliance_id: int
+    name: str
+    ticker: str = ""
+
+
+class CampaignWarOut(Schema):
+    """The war's totals by side, counted from the killfeed and battle
+    reports: every kill in the campaign's scope, enlisted pilot or not."""
+
+    isk_destroyed: int = 0
+    isk_lost: int = 0
+    kills: int = 0
+    losses: int = 0
+    # Percent of ISK that died on the other side; null before any kill.
+    efficiency: int | None = None
+    battles: int = 0
+    allies: list[CampaignSideAllianceOut] = []
+    enemies: list[CampaignSideAllianceOut] = []
+    # Managers, Coordinators and FCs add battle reports.
+    can_add_report: bool = False
+
+
+class CampaignBattleOut(Schema):
+    id: int
+    source: Literal["feed", "report"]
+    # "" for a feed battle; pending, imported, needs_link or failed.
+    report_status: str = ""
+    report_url: str = ""
+    started_at: datetime | None = None
+    ended_at: datetime | None = None
+    solar_system_id: int | None = None
+    solar_system_name: str = ""
+    # The other systems, by ISK destroyed.
+    other_system_names: list[str] = []
+    killmail_count: int = 0
+    pilot_count: int = 0
+    isk_destroyed: int = 0
+    # Friendly alliances on it: ours first, then most killmails.
+    allies: list[CampaignSideAllianceOut] = []
+    zkillboard_url: str = ""
+    can_remove: bool = False
+
+
+class CampaignBattleReportRequest(Schema):
+    url: str = Field(max_length=500)

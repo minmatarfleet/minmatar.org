@@ -175,7 +175,7 @@ class RolesTestCase(TestCase):
         ).json()
         self.assertEqual(body["viewer_role"], "coordinator")
         self.assertEqual(body["viewer_roles"], ["fc"])
-        self.assertEqual(body["can_edit"], ["fleets"])
+        self.assertEqual(body["can_edit"], ["battles", "fleets"])
         self.assertIn("fleets", body["coordinator_scopes"])
         self.assertNotIn("sides", body["coordinator_scopes"])
 

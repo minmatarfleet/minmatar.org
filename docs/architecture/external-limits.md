@@ -46,6 +46,11 @@ Rules:
 - **R2Z2** (the live stream, `backend/feed/helpers/r2z2.py`): wait 100 ms after a hit and 6 seconds after a 404 (no new sequence yet). A 429 or a ban stops polling for an hour (`backend/feed/constants.py`).
 - **The zKill API** (history, backfills) has no published budget we rely on. Walk it one request at a time with a sleep between pages, as the backfills do, and never from a request.
 - zKill returns full killmails; don't fetch each one again from ESI when the zKill payload has what you need.
+- **Campaign battle reports** (`backend/campaigns/services/battle_reports.py`) walk one system's `pastSeconds` list for each system in a report, up to 10 pages, from a task on the `campaigns` queue. zKill lists no times, so each mail the feed lacks costs one ESI killmail fetch (`killmail` group, 3,600 tokens per 15 minutes) to place it, kills after the fight included, with a 0.25 second sleep between them; only mails inside the fight's window are stored. Reads are capped at 300 per system (`max_fetches`), so a report costs at most 300 tokens per system, about 75 seconds. Reports are added by hand, a few a day.
+
+## br.evetools
+
+- **No published API.** A battle report's systems and start time come from its page preview (`og:title`), read once per added report from a task with a 15-second timeout and the feed's User-Agent. It answers 404 to some server clients; the report then waits for its zKillboard related link instead of retrying.
 
 ## Our infrastructure
 
