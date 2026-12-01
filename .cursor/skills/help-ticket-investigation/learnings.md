@@ -25,6 +25,16 @@ After appending, **fold any new durable rule into [SKILL.md](SKILL.md)**
 (Known failure classes or the workflow). If the rule already lives there,
 do not duplicate it — one clarifying clause at most.
 
+## 2026-12-01 — Fleet invite sign-up page hides a non-doctrine hull
+
+**Category:** private fleet thread (not a HelpTicket)
+**Verdict:** bug
+**Discord:** none from the agent (`can_post` is false in fleet threads); the decision owner relays
+**PR:** fix + skill
+**Symptom vs cause:** On an invite-only fleet with no doctrine, a pilot could not pick the fleet's main hull on the sign-up page opened from I'm available, but could pick it later through Change my ships. `build_form` keeps a catalog fit only when `CharacterFittingReadiness.doctrine_ready` is true, and the engine only writes readiness for doctrine fittings, so a catalog fit outside any doctrine had no rows for anyone. Production data was not reachable this run; the code path alone explains it.
+**Durable rule:** a readiness filter must let through fittings the engine never rates. Check for a current `FittingRequirementSet` before reading a missing readiness row as "cannot fly".
+**Skill update:** added the RSVP unrated-fit row.
+
 ## 2026-12-01 — Campaign Add a timer: Next and by-hand do nothing (ally)
 
 **Category:** campaign timerboard channel (not a HelpTicket)
