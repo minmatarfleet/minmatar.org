@@ -135,6 +135,8 @@ class FeedKillmail(models.Model):
     class Meta:
         indexes = [
             models.Index(fields=["solar_system_id", "killmail_time"]),
+            # Intel sightings read each pass's new mails by created_at.
+            models.Index(fields=["created_at"]),
         ]
         ordering = ["-killmail_time"]
 

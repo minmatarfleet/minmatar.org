@@ -321,7 +321,12 @@ class EveCorporationContract(EsiContractFields):
     )
 
     class Meta:
-        indexes = [models.Index(fields=["corporation", "status"])]
+        indexes = [
+            models.Index(fields=["corporation", "status"]),
+            # FreightContract, BuybackContract and the alliance health
+            # rollups all filter on the assignee corporation and type.
+            models.Index(fields=["assignee_id", "type"]),
+        ]
 
 
 class EveCorporationIndustryJob(models.Model):
