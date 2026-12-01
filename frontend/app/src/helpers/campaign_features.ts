@@ -47,6 +47,8 @@ export interface CampaignTabsOptions {
     can_link_discord?: boolean;
     /** Reads the campaign only as an ally: no enlisting, so no You tab. */
     is_ally?:       boolean;
+    /** Outside the alliance and the campaign (signed out included): Overview and Battles only. */
+    is_public?:     boolean;
 }
 
 /**
@@ -54,8 +56,10 @@ export interface CampaignTabsOptions {
  * first for everyone but an invited coordinator. Each switch shows or hides its tab;
  * Activity (the kill feed) gives way to Battles on a strategic campaign,
  * where the feed is all it holds. The `destruction` switch gives Battles.
+ * The public sees only Overview and Battles.
  */
-export function campaign_tabs({ kind, features, has_systems, can_manage, before_start = false, coordinator_scopes = null, has_roles = false, can_link_discord = false, is_ally = false }: CampaignTabsOptions): CampaignTab[] {
+export function campaign_tabs({ kind, features, has_systems, can_manage, before_start = false, coordinator_scopes = null, has_roles = false, can_link_discord = false, is_ally = false, is_public = false }: CampaignTabsOptions): CampaignTab[] {
+    if (is_public) return features.destruction && !before_start ? ['overview', 'battles'] : ['overview']
     if (coordinator_scopes) {
         const shared: CampaignTab[] = []
         if (features.structures && coordinator_scopes.includes('structures')) shared.push('structures')

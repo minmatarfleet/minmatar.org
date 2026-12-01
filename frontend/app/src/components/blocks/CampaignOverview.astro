@@ -71,8 +71,8 @@ const dates = [
 const show_war = campaign.features?.destruction ?? false
 const WAR_PARTIAL_URL = translatePath(`/partials/campaign_war_component?slug=${encodeURIComponent(campaign.slug)}`)
 
-/** Destruction totals under the briefing, when they are not in the hero above the tabs and the war block doesn't replace them. */
-const show_totals = totals_in_overview(campaign) && !show_war
+/** Destruction totals under the briefing, when they are not in the hero above the tabs and the war block doesn't replace them. The public page has none. */
+const show_totals = totals_in_overview(campaign) && !show_war && !campaign.redacted
 const destruction_stats = show_totals ? destruction_totals_stats(campaign.totals, t, format_isk) : []
 
 const HINTS = {

@@ -294,9 +294,13 @@ How the feed records killmails and hands them to campaigns: [docs/architecture/f
   names pilots and the coverage chart shows when the alliance is *not* online, so
   only a campaign explicitly marked `public` is readable without the
   `campaigns.view` feature, except by its allies (below). Anyone else may
-  still open a disclosed campaign's page: the detail answers with its name,
-  tagline, kind and dates (`serializers.public_detail`, `redacted` but not
-  `undisclosed`) and nothing else, until public tracking is added.
+  still open a disclosed campaign's page, signed out included, and read its
+  Overview and Battles tabs: the detail answers with the briefing, dates,
+  sides, pinned post and feature switches (`serializers.public_detail`,
+  `redacted` but not `undisclosed`), and `GET /{slug}/war` and
+  `GET /{slug}/battles` answer anyone (`public._may_read_public`). Every other
+  sub-resource stays behind the feature. An undisclosed campaign shows none of
+  this.
 - **Allies read the campaign as members do.** A pilot whose character,
   corporation or alliance is on the campaign's Ally side (`CampaignParty`,
   side `ally`; faction parties do not count) passes the `campaigns.view`

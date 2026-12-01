@@ -7,6 +7,8 @@ import { HTTP_403_Forbidden, HTTP_404_Not_Found, login_redirect } from '@helpers
 import { get_request_user } from '@helpers/request_user'
 
 import { get_gates, can } from '@helpers/gates'
+import { get_site_origin } from '@helpers/seo'
+import { strip_markdown } from '@helpers/string'
 import type {
     CampaignDetail,
     CampaignWeek,
@@ -49,7 +51,6 @@ import CampaignDetailBody from '@components/blocks/CampaignDetail.astro'
 import CampaignEnlistBar from '@components/blocks/CampaignEnlistBar.astro'
 import Tag from '@components/blocks/Tag.astro'
 import CampaignComingSoon from '@components/blocks/CampaignComingSoon.astro'
-import EmptyState from '@components/blocks/EmptyState.astro'
 
 const { auth_token, user } = get_request_user(Astro)
 
@@ -92,17 +93,18 @@ try {
     fetch_campaign_error = error
 }
 
-// Anyone may open a campaign: without the campaigns gate the API answers
-// with its name and dates only (redacted, not undisclosed). Coordinators and
-// allies from outside the alliance have no gate; the API says who they are.
+// Anyone may open a disclosed campaign: without the campaigns gate the API
+// answers with what its Overview and Battles tabs show (redacted, not
+// undisclosed). Coordinators and allies from outside the alliance have no
+// gate; the API says who they are.
 const viewer_role = campaign?.viewer_role ?? 'member'
 
 /** Per-object rights come from the API: managers of this campaign. */
 const can_manage_campaign = viewer_role === 'manager'
 const is_coordinator = viewer_role === 'coordinator'
 const is_redacted = campaign?.redacted ?? false
-/** The public page: a disclosed campaign seen from outside the alliance and the campaign. */
-const is_public_view = is_redacted && !(campaign?.undisclosed ?? false)
+/** An undisclosed campaign seen by anyone but its managers and coordinators: an Upcoming Campaign. */
+const is_coming_soon = is_redacted && (campaign?.undisclosed ?? false)
 const before_start = campaign !== null && new Date(campaign.start_at).getTime() > Date.now()
 /** Before the start the header counts to the start, then to the end. */
 const header_time = campaign ? (before_start ? campaign.start_at : campaign.end_at) : ''
@@ -146,6 +148,12 @@ const CAMPAIGN_DETAIL_PARTIAL_URL = translatePath(`/partials/campaign_detail_com
 
 const page_title = campaign ? campaign.name : t('campaigns.page_title')
 
+/** Links shared on Discord and Reddit preview the campaign: its tagline (or briefing) and cover. */
+const meta_description = (campaign && !is_coming_soon && (campaign.tagline || (await strip_markdown(campaign.description_md ?? '')).trim())) || t('campaigns.meta_description')
+const meta_image = campaign?.cover_image_url && !is_coming_soon
+    ? new URL(campaign.cover_image_url, get_site_origin(Astro.url.origin)).href
+    : undefined
+
 const breadcrumbs = [
     { page_title: t('campaigns.page_title'), accumulated_path: '/campaigns/' },
     { page_title, accumulated_path: `/campaigns/${slug}/` },
@@ -155,7 +163,8 @@ const breadcrumbs = [
 <Viewport
     title={page_title}
     deployment_banner={false}
-    meta_description={campaign ? campaign.tagline : t('campaigns.meta_description')}
+    meta_description={meta_description}
+    meta_image={meta_image}
     components={{
         alert_dialog: true,
         confirm_dialog: true,
@@ -215,10 +224,7 @@ const breadcrumbs = [
             </PageActions>
         </FlexInline>
 
-        {campaign && is_public_view ?
-            <EmptyState title={t('campaigns.public_title')} hint={t('campaigns.public_hint')} />
-            :
-        campaign && is_redacted ?
+        {campaign && is_coming_soon ?
             <CampaignComingSoon />
             :
         fetch_campaign_error || !campaign ?

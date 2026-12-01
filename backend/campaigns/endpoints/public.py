@@ -98,6 +98,15 @@ def _may_read(request, campaign: Campaign, scope: str = ""):
     return _require_view(request.user, campaign)
 
 
+def _may_read_public(request, campaign: Campaign):
+    """The Overview and Battles tabs: anyone may read a disclosed campaign's
+    war score and battles, signed out included. An undisclosed campaign
+    keeps every rule of ``_may_read``."""
+    if not campaign.undisclosed:
+        return None
+    return _may_read(request, campaign)
+
+
 def _content_curator(user, campaign: Campaign) -> bool:
     """Managers and the campaigns.content feature curate the news."""
     # pylint: disable-next=import-outside-toplevel
@@ -235,7 +244,8 @@ def get_campaign(request, slug: str):
     if viewer != disclosure.COORDINATOR:
         if _may_read(request, campaign):
             # Anyone may open a disclosed campaign; without the feature
-            # they get its name and dates, not the alliance's plans.
+            # they get its Overview (briefing, dates, sides), not the
+            # alliance's plans.
             return serializers.public_detail(campaign, user)
 
     enlistment = (
