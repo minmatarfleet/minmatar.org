@@ -95,6 +95,10 @@ if (partial_params) {
 }
 content_attributes['x-bind:hx-trigger'] = `${name}_partial ? '${partial_once ? 'intersect once' : 'intersect'}' : false`
 content_attributes['x-bind:hx-swap'] = `${name}_partial ? 'innerHTML transition:true' : false`
+// htmx 1.x re-reads an element's hx-* only when its attributes change. Reopening
+// with the same partial binds the same values, so without this its `once`
+// trigger, spent on the last opening, never fires and the spinner stays.
+content_attributes['x-bind:data-opening'] = `${name}_shown`
 if (partial_once) {
     // The partial has arrived: drop it, so reopening with the same one loads it again.
     content_attributes['x-on:htmx:after-swap'] = `if ($event.target === $el) { ${name}_partial = ''; ${name}_partial_params = '' }`
