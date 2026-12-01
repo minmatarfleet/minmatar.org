@@ -39738,6 +39738,18 @@
             "title": "Corporation Name",
             "type": "string"
           },
+          "last_confirmed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Confirmed At"
+          },
           "reported_at": {
             "anyOf": [
               {
@@ -39752,6 +39764,20 @@
           }
         },
         "title": "MoonDrill",
+        "type": "object"
+      },
+      "MoonDrillClearResponse": {
+        "properties": {
+          "status": {
+            "const": "cleared",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "MoonDrillClearResponse",
         "type": "object"
       },
       "MoonMetenoxKill": {
@@ -58998,6 +59024,16 @@
                 "type": "null"
               }
             ]
+          },
+          "has_current_drill": {
+            "default": false,
+            "title": "Has Current Drill",
+            "type": "boolean"
+          },
+          "has_drill": {
+            "default": false,
+            "title": "Has Drill",
+            "type": "boolean"
           },
           "id": {
             "title": "Id",
@@ -107680,6 +107716,74 @@
           }
         ],
         "summary": "Report Moons",
+        "tags": [
+          "Universe"
+        ]
+      }
+    },
+    "/api/universe/moons/{moon_id}/clear-drill": {
+      "post": {
+        "description": "Clear a reported drill or unlink an ESI row when nothing is on the moon.",
+        "operationId": "universe_router_clear_moon_drill_endpoint",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "moon_id",
+            "required": true,
+            "schema": {
+              "title": "Moon Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoonDrillClearResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Clear Moon Drill Endpoint",
         "tags": [
           "Universe"
         ]

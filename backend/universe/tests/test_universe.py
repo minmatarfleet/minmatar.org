@@ -847,10 +847,12 @@ class MoonApiTests(UniverseFixture):
         self.assertEqual(own["rarity"], 64)
         self.assertNotEqual(own["monthly_revenue"], 9_999_999_999)
         self.assertNotEqual(own["monthly_net"], 2_600_000_000)
-        self.assertIsNotNone(own["profit"])
+        # PRICES has no Xenotime products, so ISK is omitted rather than
+        # falling back to the stored manager scan.
+        self.assertIsNone(own["profit"])
+        self.assertIsNone(own["monthly_revenue"])
         self.assertEqual(len(own["ores"]), 1)
         self.assertEqual(own["ores"][0]["ore"], "Xenotime")
-        self.assertLess(own["profit"]["output"][0]["isk"], 9_999_999_999)
         self.assertEqual(len(own["scans"]), 1)
         self.assertFalse(own["has_drill"])
         self.assertFalse(own["has_current_drill"])
@@ -874,13 +876,22 @@ class MoonApiTests(UniverseFixture):
         self.assertIsNone(row["rarity"])
 
     @patch("universe.router.get_prices", return_value=PRICES)
-    def test_member_junk_scan_does_not_leak_stored_manager_isk(self, _prices, _):
+    def test_member_junk_scan_does_not_leak_stored_manager_isk(
+        self, _prices, _
+    ):
         member = self.pilots["member"]
         director = self.pilots["director"]
         self.moon.monthly_revenue = 50_000_000_000
         self.moon.monthly_net = 49_000_000_000
         self.moon.profit = {
-            "output": [{"name": "Xenotime", "units": 1, "price": 1.0, "isk": 50_000_000_000}],
+            "output": [
+                {
+                    "name": "Xenotime",
+                    "units": 1,
+                    "price": 1.0,
+                    "isk": 50_000_000_000,
+                }
+            ],
             "fuel": [],
             "priced_at": None,
         }
@@ -890,7 +901,9 @@ class MoonApiTests(UniverseFixture):
             moon=self.moon, ore="Xenotime", yield_percent=0.31
         )
         self.assertIsNotNone(
-            self.get(director, "/api/universe/moons").json()["moons"][0]["monthly_revenue"]
+            self.get(director, "/api/universe/moons").json()["moons"][0][
+                "monthly_revenue"
+            ]
         )
         _store_scan(
             self.moon,
@@ -1067,6 +1080,12 @@ class MetenoxDrillTests(UniverseFixture):
         self.moon = EveMoon.objects.create(
             system="Amamake", planet="VII", moon=3
         )
+        # universe.router.can_use_feature (ALLOW) does not cover this import.
+        reported_allow = patch(
+            "structures.reported.can_use_feature", return_value=True
+        )
+        self.reported_allow = reported_allow.start()
+        self.addCleanup(reported_allow.stop)
 
     def _report(self, user, **overrides):
         payload = {
@@ -1081,7 +1100,7 @@ class MetenoxDrillTests(UniverseFixture):
             user, "post", "/api/universe/structures/report", payload
         )
 
-    def test_report_stores_the_moon(self, _):
+    def test_report_stores_the_moon(self, _, _catalog):
         response = self._report(self.pilots["member"])
         self.assertEqual(response.status_code, 200, response.content)
         row = EveStructure.objects.get(moon=self.moon)
@@ -1090,13 +1109,13 @@ class MetenoxDrillTests(UniverseFixture):
         self.assertEqual(row.owner_alliance_name, "Hostile Alliance")
         self.assertEqual(row.system_name, "Amamake")
 
-    def test_report_without_a_moon_leaves_the_link_empty(self, _):
+    def test_report_without_a_moon_leaves_the_link_empty(self, _, _catalog):
         response = self._report(self.pilots["member"], moon_id=None)
         self.assertEqual(response.status_code, 200, response.content)
         row = EveStructure.objects.get(type_id=METENOX_MOON_DRILL)
         self.assertIsNone(row.moon_id)
 
-    def test_other_types_ignore_the_moon(self, _):
+    def test_other_types_ignore_the_moon(self, _, _catalog):
         response = self._report(
             self.pilots["member"],
             type_id=35833,
@@ -1106,7 +1125,7 @@ class MetenoxDrillTests(UniverseFixture):
         row = EveStructure.objects.get(name="Amamake - Fortizar")
         self.assertIsNone(row.moon_id)
 
-    def test_report_creates_a_moon_from_planet_and_number(self, _):
+    def test_report_creates_a_moon_from_planet_and_number(self, _, _catalog):
         before = EveMoon.objects.count()
         response = self._report(
             self.pilots["member"],
@@ -1121,7 +1140,7 @@ class MetenoxDrillTests(UniverseFixture):
         row = EveStructure.objects.get(moon=moon)
         self.assertEqual(row.type_id, METENOX_MOON_DRILL)
 
-    def test_report_reuses_an_existing_moon(self, _):
+    def test_report_reuses_an_existing_moon(self, _, _catalog):
         existing = EveMoon.objects.create(
             system="Amamake",
             planet="IX",
@@ -1140,7 +1159,7 @@ class MetenoxDrillTests(UniverseFixture):
         row = EveStructure.objects.get(moon=existing)
         self.assertEqual(row.moon_id, existing.id)
 
-    def test_report_normalizes_planet_spacing_and_case(self, _):
+    def test_report_normalizes_planet_spacing_and_case(self, _, _catalog):
         before = EveMoon.objects.count()
         response = self._report(
             self.pilots["member"],
@@ -1154,7 +1173,7 @@ class MetenoxDrillTests(UniverseFixture):
         row = EveStructure.objects.get(moon=moon)
         self.assertEqual(row.moon_id, moon.id)
 
-    def test_report_reuses_canonical_planet_numeral(self, _):
+    def test_report_reuses_canonical_planet_numeral(self, _, _catalog):
         existing = EveMoon.objects.create(
             system="Amamake",
             planet="IV",
@@ -1173,7 +1192,7 @@ class MetenoxDrillTests(UniverseFixture):
         row = EveStructure.objects.get(moon=existing)
         self.assertEqual(row.moon_id, existing.id)
 
-    def test_report_reuses_moon_when_system_case_differs(self, _):
+    def test_report_reuses_moon_when_system_case_differs(self, _, _catalog):
         existing = EveMoon.objects.create(
             system="Amamake",
             planet="V",
@@ -1194,7 +1213,7 @@ class MetenoxDrillTests(UniverseFixture):
         self.assertEqual(row.moon_id, existing.id)
         self.assertEqual(row.system_name, "amamake")
 
-    def test_bad_planet_is_rejected(self, _):
+    def test_bad_planet_is_rejected(self, _, _catalog):
         before = EveStructure.objects.count()
         response = self._report(
             self.pilots["member"],
@@ -1206,7 +1225,7 @@ class MetenoxDrillTests(UniverseFixture):
         self.assertIn("Roman numeral", response.json()["detail"])
         self.assertEqual(EveStructure.objects.count(), before)
 
-    def test_bad_moon_number_is_rejected(self, _):
+    def test_bad_moon_number_is_rejected(self, _, _catalog):
         before = EveStructure.objects.count()
         response = self._report(
             self.pilots["member"],
@@ -1218,7 +1237,7 @@ class MetenoxDrillTests(UniverseFixture):
         self.assertIn("1 to 200", response.json()["detail"])
         self.assertEqual(EveStructure.objects.count(), before)
 
-    def test_other_types_ignore_planet_and_number(self, _):
+    def test_other_types_ignore_planet_and_number(self, _, _catalog):
         before = EveMoon.objects.count()
         response = self._report(
             self.pilots["member"],
@@ -1233,7 +1252,9 @@ class MetenoxDrillTests(UniverseFixture):
         self.assertEqual(EveMoon.objects.count(), before)
         self.assertFalse(EveMoon.objects.filter(planet="X", moon=99).exists())
 
-    def test_reported_moon_stays_visible_when_unprofitable_hidden(self, _):
+    def test_reported_moon_stays_visible_when_unprofitable_hidden(
+        self, _, _catalog
+    ):
         response = self._report(
             self.pilots["member"],
             moon_id=None,
@@ -1250,13 +1271,13 @@ class MetenoxDrillTests(UniverseFixture):
         ).json()
         self.assertIn(moon.id, [row["id"] for row in body["moons"]])
 
-    def test_unknown_moon_is_rejected_and_stores_nothing(self, _):
+    def test_unknown_moon_is_rejected_and_stores_nothing(self, _, _catalog):
         before = EveStructure.objects.count()
         response = self._report(self.pilots["member"], moon_id=999999)
         self.assertEqual(response.status_code, 400)
         self.assertEqual(EveStructure.objects.count(), before)
 
-    def test_moon_in_another_system_is_rejected(self, _):
+    def test_moon_in_another_system_is_rejected(self, _, _catalog):
         other = EveMoon.objects.create(system="Teonusude", planet="I", moon=1)
         before = EveStructure.objects.count()
         response = self._report(self.pilots["member"], moon_id=other.id)
@@ -1264,7 +1285,7 @@ class MetenoxDrillTests(UniverseFixture):
         self.assertIn("cannot link", response.json()["detail"])
         self.assertEqual(EveStructure.objects.count(), before)
 
-    def test_picking_an_existing_drill_links_the_moon(self, _):
+    def test_picking_an_existing_drill_links_the_moon(self, _, _catalog):
         row = _drill(self.moon, name="Amamake - standing drill")
         row.moon = None
         row.save(update_fields=["moon"])
@@ -1273,7 +1294,7 @@ class MetenoxDrillTests(UniverseFixture):
         row.refresh_from_db()
         self.assertEqual(row.moon_id, self.moon.id)
 
-    def test_rereport_does_not_move_a_drill_that_has_a_moon(self, _):
+    def test_rereport_does_not_move_a_drill_that_has_a_moon(self, _, _catalog):
         other = EveMoon.objects.create(system="Amamake", planet="VIII", moon=2)
         row = _drill(self.moon, name="Amamake - standing drill")
         response = self._report(
@@ -1283,10 +1304,14 @@ class MetenoxDrillTests(UniverseFixture):
         row.refresh_from_db()
         self.assertEqual(row.moon_id, self.moon.id)
 
-    def test_reporting_another_moon_upserts_without_moving_picked_drill(self, _):
+    def test_reporting_another_moon_upserts_without_moving_picked_drill(
+        self, _, _catalog
+    ):
         other = EveMoon.objects.create(system="Amamake", planet="VIII", moon=2)
         row = _drill(self.moon, name="Amamake - standing drill")
-        before = EveStructure.objects.filter(type_id=METENOX_MOON_DRILL).count()
+        before = EveStructure.objects.filter(
+            type_id=METENOX_MOON_DRILL
+        ).count()
         response = self._report(
             self.pilots["member"],
             structure_id=row.id,
@@ -1303,7 +1328,7 @@ class MetenoxDrillTests(UniverseFixture):
         self.assertEqual(row.moon_id, self.moon.id)
         self.assertEqual(EveStructure.objects.filter(moon=other).count(), 1)
 
-    def test_moon_choices_list_one_system(self, _):
+    def test_moon_choices_list_one_system(self, _, _catalog):
         EveMoon.objects.create(system="Amamake", planet="VIII", moon=9)
         EveMoon.objects.create(system="amamake", planet="II", moon=1)
         EveMoon.objects.create(system="Taisy", planet="I", moon=3)
@@ -1318,7 +1343,7 @@ class MetenoxDrillTests(UniverseFixture):
         self.assertEqual(labels, [("II", 1), ("VII", 3), ("VIII", 9)])
         self.assertTrue(all(row["system"] for row in response.json()["moons"]))
 
-    def test_moon_choices_for_an_unknown_system_are_empty(self, _):
+    def test_moon_choices_for_an_unknown_system_are_empty(self, _, _catalog):
         response = self.get(
             self.pilots["member"], "/api/universe/moons/choices?system_name="
         )
@@ -1329,7 +1354,7 @@ class MetenoxDrillTests(UniverseFixture):
         )
         self.assertEqual(response.json()["moons"], [])
 
-    def test_moon_choices_need_moons_view(self, allow):
+    def test_moon_choices_need_moons_view(self, allow, _catalog):
         allow.side_effect = lambda _user, feature: feature != "moons.view"
         response = self.get(
             self.pilots["member"],
@@ -1337,14 +1362,14 @@ class MetenoxDrillTests(UniverseFixture):
         )
         self.assertEqual(response.status_code, 403)
 
-    def test_refused_reporter_stores_nothing(self, allow):
+    def test_refused_reporter_stores_nothing(self, allow, _catalog):
         allow.return_value = False
         before = EveStructure.objects.count()
         response = self._report(self.pilots["member"])
         self.assertEqual(response.status_code, 403)
         self.assertEqual(EveStructure.objects.count(), before)
 
-    def test_contents_viewer_sees_the_updated_drill(self, _):
+    def test_contents_viewer_sees_the_updated_drill(self, _, _catalog):
         empty = self.get(self.pilots["director"], "/api/universe/moons")
         self.assertIsNone(empty.json()["moons"][0]["drill"])
         _drill(
@@ -1371,7 +1396,7 @@ class MetenoxDrillTests(UniverseFixture):
         self.assertEqual(body["alliance_name"], "New Alliance")
         self.assertIsNotNone(body["last_confirmed_at"])
 
-    def test_rereport_on_moon_updates_one_row(self, _):
+    def test_rereport_on_moon_updates_one_row(self, _, _catalog):
         _drill(self.moon, owner_corporation_name="First")
         self._report(self.pilots["member"], corporation_name="Second")
         self.assertEqual(
@@ -1383,12 +1408,14 @@ class MetenoxDrillTests(UniverseFixture):
         row = EveStructure.objects.get(moon=self.moon)
         self.assertEqual(row.owner_corporation_name, "Second")
 
-    def test_member_rereport_does_not_duplicate_drill(self, _):
+    def test_member_rereport_does_not_duplicate_drill(self, _, _catalog):
         _drill(self.moon, owner_corporation_name="Seen Corp")
         self._report(self.pilots["member"], corporation_name="Updated Corp")
-        self.assertEqual(EveStructure.objects.filter(moon=self.moon).count(), 1)
+        self.assertEqual(
+            EveStructure.objects.filter(moon=self.moon).count(), 1
+        )
 
-    def test_rereport_after_kill_sets_current_again(self, _):
+    def test_rereport_after_kill_sets_current_again(self, _, _catalog):
         now = timezone.now()
         drill = _drill(
             self.moon,
@@ -1400,24 +1427,25 @@ class MetenoxDrillTests(UniverseFixture):
             killmail_id=101,
             killed_at=now - timedelta(days=1),
         )
-        listing = self.get(self.pilots["director"], "/api/universe/moons").json()[
-            "moons"
-        ][0]
+        listing = self.get(
+            self.pilots["director"], "/api/universe/moons"
+        ).json()["moons"][0]
         self.assertFalse(listing["has_current_drill"])
         self._report(self.pilots["member"])
-        listing = self.get(self.pilots["director"], "/api/universe/moons").json()[
-            "moons"
-        ][0]
+        listing = self.get(
+            self.pilots["director"], "/api/universe/moons"
+        ).json()["moons"][0]
         self.assertTrue(listing["has_current_drill"])
         drill.refresh_from_db()
         self.assertEqual(drill.id, EveStructure.objects.get(moon=self.moon).id)
 
-    def test_clear_reported_drill(self, _):
+    def test_clear_reported_drill(self, _, _catalog):
         _drill(self.moon)
         response = self.send(
             self.pilots["member"],
             "post",
             f"/api/universe/moons/{self.moon.id}/clear-drill",
+            {},
         )
         self.assertEqual(response.status_code, 200, response.content)
         moon = self.get(self.pilots["director"], "/api/universe/moons").json()[
@@ -1425,7 +1453,36 @@ class MetenoxDrillTests(UniverseFixture):
         ][0]
         self.assertFalse(moon["has_drill"])
 
-    def test_unknown_catalog_moon_is_rejected(self, _catalog, _):
+    def test_clear_requires_structures_view(self, allow, _catalog):
+        allow.side_effect = lambda _user, feature: feature != "structures.view"
+        _drill(self.moon)
+        response = self.send(
+            self.pilots["member"],
+            "post",
+            f"/api/universe/moons/{self.moon.id}/clear-drill",
+            {},
+        )
+        self.assertEqual(response.status_code, 403)
+        self.assertTrue(
+            EveStructure.objects.filter(
+                moon=self.moon, deleted__isnull=True
+            ).exists()
+        )
+
+    def test_clear_unlinks_esi_drill(self, _, _catalog):
+        drill = _drill(self.moon, id=1050000000099, source="esi")
+        response = self.send(
+            self.pilots["member"],
+            "post",
+            f"/api/universe/moons/{self.moon.id}/clear-drill",
+            {},
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        drill.refresh_from_db()
+        self.assertIsNone(drill.moon_id)
+        self.assertTrue(EveStructure.objects.filter(pk=drill.pk).exists())
+
+    def test_unknown_catalog_moon_is_rejected(self, _, _catalog):
         _catalog.return_value = False
         before = EveMoon.objects.count()
         response = self._report(
@@ -1437,8 +1494,12 @@ class MetenoxDrillTests(UniverseFixture):
         self.assertEqual(response.status_code, 400)
         self.assertEqual(EveMoon.objects.count(), before)
 
-    def test_adding_a_moon_requires_moons_view(self, _catalog, allow, _):
-        allow.side_effect = lambda _user, feature: feature != "moons.view"
+    def test_adding_a_moon_requires_moons_view(self, allow, _catalog):
+        def deny(_user, feature):
+            return feature != "moons.view"
+
+        allow.side_effect = deny
+        self.reported_allow.side_effect = deny
         before = EveStructure.objects.count()
         response = self._report(
             self.pilots["member"],
@@ -1447,13 +1508,19 @@ class MetenoxDrillTests(UniverseFixture):
         self.assertEqual(response.status_code, 400)
         self.assertEqual(EveStructure.objects.count(), before)
 
-    def test_structure_view_without_moons_can_report_metenox(self, _catalog, allow, _):
+    def test_structure_view_without_moons_can_report_metenox(
+        self, allow, _catalog
+    ):
         allow.side_effect = lambda _user, feature: feature == "structures.view"
         response = self._report(self.pilots["member"], moon_id=None)
         self.assertEqual(response.status_code, 200, response.content)
-        self.assertIsNone(EveStructure.objects.get().moon_id)
+        self.assertIsNone(
+            EveStructure.objects.get(type_id=METENOX_MOON_DRILL).moon_id
+        )
 
-    def test_destroyed_drill_does_not_keep_unprofitable_moon_visible(self, _):
+    def test_destroyed_drill_does_not_keep_unprofitable_moon_visible(
+        self, _, _catalog
+    ):
         moon = EveMoon.objects.create(
             system="Amamake",
             planet="IX",
@@ -1477,7 +1544,7 @@ class MetenoxDrillTests(UniverseFixture):
         ).json()
         self.assertNotIn(moon.id, [row["id"] for row in body["moons"]])
 
-    def test_pilot_does_not_see_drill_owners(self, _):
+    def test_pilot_does_not_see_drill_owners(self, _, _catalog):
         _drill(self.moon)
         moon = self.get(self.pilots["member"], "/api/universe/moons").json()[
             "moons"
@@ -1487,7 +1554,7 @@ class MetenoxDrillTests(UniverseFixture):
         self.assertEqual(moon["drill"]["alliance_name"], "")
         self.assertIsNone(moon["ores"])
 
-    def test_a_soft_deleted_drill_is_omitted(self, _):
+    def test_a_soft_deleted_drill_is_omitted(self, _, _catalog):
         drill = _drill(
             self.moon,
             owner_corporation_name="Gone Corp",
@@ -1499,7 +1566,7 @@ class MetenoxDrillTests(UniverseFixture):
         self.assertFalse(moon["has_drill"])
         self.assertIsNone(moon["drill"])
 
-    def test_esi_sync_keeps_the_moon(self, _):
+    def test_esi_sync_keeps_the_moon(self, _, _catalog):
         self.reported.moon = self.moon
         self.reported.save()
         esi = EveStructure.objects.create(

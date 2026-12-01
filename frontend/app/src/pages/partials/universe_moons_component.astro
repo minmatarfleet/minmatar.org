@@ -36,7 +36,6 @@ if (!can(gates, 'moons.view')) return HTTP_403_Forbidden()
 // hidden from anyone who cannot see moon contents.
 const can_report_drill = can(gates, 'universe.structures')
 // Metenox Moon Drill, REPORTABLE_TYPES in backend/structures/reported.py.
-const METENOX_MOON_DRILL = 81826
 
 const PARTIAL_URL = translatePath('/partials/universe_moons_component/')
 const REPORT_URL = translatePath('/partials/universe_moon_report_component/')
@@ -171,8 +170,7 @@ import MoonProfitTable from '@components/blocks/universe/MoonProfitTable.astro'
 import MoonMetenoxKills from '@components/blocks/universe/MoonMetenoxKills.astro'
 import MoonDrillSummary from '@components/blocks/universe/MoonDrillSummary.astro'
 import UniverseMoonOwnScanRow from '@components/blocks/universe/UniverseMoonOwnScanRow.astro'
-import StructureReportDialog from '@components/blocks/structures/StructureReportDialog.astro'
-import { moon_choice_label } from '@helpers/universe_moon_label'
+import UniverseMoonDrillActions from '@components/blocks/universe/UniverseMoonDrillActions.astro'
 ---
 
 <div id="universe-moons">
@@ -224,27 +222,11 @@ import { moon_choice_label } from '@helpers/universe_moon_label'
                                     ? <CharacterPicture character_id={moon.reported_by.character_id} character_name={moon.reported_by.name} size={32} />
                                     : null
                                 const drill_actions = can_report_drill && (
-                                    <div class="[ universe-drill-actions ]">
-                                        <StructureReportDialog
-                                            label={drill_label(moon)}
-                                            size="sm"
-                                            color="transparent"
-                                            styless
-                                            form_id={`moon-drill-${moon.id}`}
-                                            type_id={METENOX_MOON_DRILL}
-                                            system_name={moon.system}
-                                            moon_id={moon.id}
-                                            moon_label={moon_choice_label(moon.system, moon.planet, moon.moon)}
-                                        />
-                                        {moon.has_drill && (
-                                            <StylessButton
-                                                type="button"
-                                                class="[ universe-link ]"
-                                                x-data
-                                                x-on:click={clear_drill_confirm(moon)}
-                                            >{t('universe.moons.no_drill_here')}</StylessButton>
-                                        )}
-                                    </div>
+                                    <UniverseMoonDrillActions
+                                        moon={moon}
+                                        label={drill_label(moon)}
+                                        clear_confirm={clear_drill_confirm(moon)}
+                                    />
                                 )
                                 return contents
                                     ? (
@@ -441,16 +423,6 @@ import { moon_choice_label } from '@helpers/universe_moon_label'
         gap: var(--space-xs);
     }
 
-    .universe-drill-actions {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: baseline;
-        gap: var(--space-2xs);
-        margin: var(--space-2xs) 0 0;
-        font-size: var(--step--1);
-        font-weight: normal;
-    }
-
     .universe-moon-holder--phone {
         display: none;
     }
@@ -464,14 +436,6 @@ import { moon_choice_label } from '@helpers/universe_moon_label'
     .universe-moon-cell {
         min-width: 0;
         overflow: hidden;
-    }
-
-    .universe-drill-actions :global(.styless-button) {
-        padding: 0;
-        line-height: 1;
-        color: var(--highlight);
-        text-decoration: underline;
-        white-space: normal;
     }
 
     .universe-moon-detail {

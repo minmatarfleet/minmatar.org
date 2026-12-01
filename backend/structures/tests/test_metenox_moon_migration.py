@@ -54,7 +54,9 @@ class MetenoxMoonUniqueMigrationTest(TransactionTestCase):
 
         after = executor.loader.project_state(migrate_to).apps
         Structure = after.get_model("structures", "EveStructure")
-        linked = Structure.objects.filter(moon_id=moon.id, deleted__isnull=True)
+        linked = Structure.objects.filter(
+            moon_id=moon.id, deleted__isnull=True
+        )
         self.assertEqual(linked.count(), 1)
         self.assertEqual(linked.get().pk, newer_id)
         self.assertIsNone(Structure.objects.get(pk=older_id).moon_id)

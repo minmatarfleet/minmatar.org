@@ -514,10 +514,7 @@ def _resolve_target_moon(
     if moon_id is not None:
         _require_moons_view(user)
         moon = EveMoon.objects.filter(pk=moon_id).first()
-        if (
-            moon is None
-            or moon.system.strip().lower() != system_key.lower()
-        ):
+        if moon is None or moon.system.strip().lower() != system_key.lower():
             raise ReportError("We cannot link that moon.")
         return moon
     if moon_planet is None and moon_number is None:

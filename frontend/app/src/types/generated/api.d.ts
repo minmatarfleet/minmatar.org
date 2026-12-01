@@ -12204,6 +12204,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/universe/moons/{moon_id}/clear-drill": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Clear Moon Drill Endpoint
+         * @description Clear a reported drill or unlink an ESI row when nothing is on the moon.
+         */
+        post: operations["universe_router_clear_moon_drill_endpoint"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/universe/structures": {
         parameters: {
             query?: never;
@@ -28622,8 +28642,18 @@ export interface components {
              * @default
              */
             corporation_name?: string;
+            /** Last Confirmed At */
+            last_confirmed_at?: string | null;
             /** Reported At */
             reported_at?: string | null;
+        };
+        /** MoonDrillClearResponse */
+        MoonDrillClearResponse: {
+            /**
+             * Status
+             * @constant
+             */
+            status: "cleared";
         };
         /** MoonMetenoxKill */
         MoonMetenoxKill: {
@@ -36611,6 +36641,16 @@ export interface components {
         /** UniverseMoon */
         UniverseMoon: {
             drill?: components["schemas"]["MoonDrill"] | null;
+            /**
+             * Has Current Drill
+             * @default false
+             */
+            has_current_drill?: boolean;
+            /**
+             * Has Drill
+             * @default false
+             */
+            has_drill?: boolean;
             /** Id */
             id: number;
             /** Last Scanned At */
@@ -67972,6 +68012,55 @@ export interface operations {
             };
             /** @description Forbidden */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    universe_router_clear_moon_drill_endpoint: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                moon_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoonDrillClearResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

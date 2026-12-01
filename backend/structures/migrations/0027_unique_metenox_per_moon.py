@@ -3,7 +3,6 @@
 from django.db import migrations, models
 from django.db.models import Count, F, Q
 
-
 METENOX_MOON_DRILL = 81826
 
 
@@ -41,14 +40,16 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
-        migrations.RunPython(_dedupe_metenox_on_moons, migrations.RunPython.noop),
+        migrations.RunPython(
+            _dedupe_metenox_on_moons, migrations.RunPython.noop
+        ),
         migrations.AddConstraint(
             model_name="evestructure",
             constraint=models.UniqueConstraint(
                 condition=Q(
-                    ("type_id", METENOX_MOON_DRILL),
-                    ("moon__isnull", False),
                     ("deleted__isnull", True),
+                    ("moon__isnull", False),
+                    ("type_id", METENOX_MOON_DRILL),
                 ),
                 fields=("moon",),
                 name="unique_active_metenox_per_moon",

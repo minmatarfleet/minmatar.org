@@ -1,0 +1,67 @@
+---
+/**
+ * Report / update / clear drill controls for one moon row. Isolated so the
+ * moons list map does not assign JSX to a const (Astro compile limit).
+ */
+import type { UniverseMoon } from '@dtypes/api.minmatar.org'
+import { i18n } from '@helpers/i18n'
+import { moon_choice_label } from '@helpers/universe_moon_label'
+import StructureReportDialog from '@components/blocks/structures/StructureReportDialog.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+
+const { t } = i18n(Astro.url)
+
+const METENOX_MOON_DRILL = 81826
+
+interface Props {
+    moon: UniverseMoon
+    label: string
+    clear_confirm: string
+    [propName: string]: any
+}
+
+const { moon, label, clear_confirm, ...attributes } = Astro.props
+delete attributes.class
+---
+
+<div class="[ universe-drill-actions ]" {...attributes}>
+    <StructureReportDialog
+        label={label}
+        size="sm"
+        color="transparent"
+        styless
+        form_id={`moon-drill-${moon.id}`}
+        type_id={METENOX_MOON_DRILL}
+        system_name={moon.system}
+        moon_id={moon.id}
+        moon_label={moon_choice_label(moon.system, moon.planet, moon.moon)}
+    />
+    {moon.has_drill && (
+        <StylessButton
+            type="button"
+            class="[ universe-link ]"
+            x-data
+            x-on:click={clear_confirm}
+        >{t('universe.moons.no_drill_here')}</StylessButton>
+    )}
+</div>
+
+<style lang="scss">
+    .universe-drill-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: var(--space-2xs);
+        margin: var(--space-2xs) 0 0;
+        font-size: var(--step--1);
+        font-weight: normal;
+    }
+
+    .universe-drill-actions :global(.styless-button) {
+        padding: 0;
+        line-height: 1;
+        color: var(--highlight);
+        text-decoration: underline;
+        white-space: normal;
+    }
+</style>
