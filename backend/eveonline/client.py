@@ -791,6 +791,11 @@ class EsiClient:
             )
         return response
 
+    def get_market_prices(self) -> EsiResponse:
+        """CCP's average and adjusted price per type (public, one page)."""
+        operation = esi_provider.client.Market.GetMarketsPrices()
+        return self._operation_results(operation)
+
     def get_structure_market_orders_page(
         self, structure_id: int, page: int
     ) -> EsiResponse:
