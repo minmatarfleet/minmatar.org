@@ -178,6 +178,14 @@ CELERYBEAT_CORPORATIONS = [
         },
     ),
     (
+        "[Corporations] Sync freight delivery systems",
+        {
+            "task": "freight.tasks.sync_freight_systems",
+            # An hour after downtime, when ESI has settled.
+            "schedule": crontab(minute=20, hour=12),
+        },
+    ),
+    (
         "[Corporations] Import Corporations",
         {
             "task": "eveonline.tasks.corporations.sync_alliance_corporations",

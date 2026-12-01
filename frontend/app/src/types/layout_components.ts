@@ -689,29 +689,6 @@ export interface StructureTimerUI {
 
 export type MemberStatus = 'registered' | 'unregistered'
 
-export interface FreightRouteDetails {
-    expiration_days:     number;
-    days_to_complete:   number;
-    collateral_modifier: number;
-    route_type:         'rate' | 'fixed';
-    max_m3:             number | null;
-    max_collateral:     number | null;
-}
-
-export interface FreightRoutesData {
-    routes:             SelectOptions[];
-    route_translation:  RouteTranslate;
-    stations:           RouteStations;
-    route_details:      Record<string, FreightRouteDetails>;
-}
-
-export interface RouteTranslate {
-    [propName: string]: number;
-}
-export interface RouteStations {
-    [propName: string]: string[];
-}
-
 export type DoctrineTypes = typeof doctrine_types[number]
 
 export const doctrine_types = [

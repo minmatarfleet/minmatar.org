@@ -1,0 +1,143 @@
+---
+/**
+ * The freight checkout's summary "Your haul" (FreightQuoteResult), priced by
+ * the backend: alliance logistics at cost, else the cheaper of the lane's
+ * standard route and freeform. Out of band it also refills what depends on
+ * the quote: the volume field (re-rendered only when its full-load lock
+ * changes, so typing is never interrupted; otherwise just its hint), the
+ * collateral hint, the error at each field, and the standard routes near the
+ * picked systems.
+ *
+ * Query (the checkout form): from_location, to_location, m3 (empty on a
+ * locked full load: priced as one), collateral, volume_locked (the field's
+ * current lock), from_system, to_system, and optional corporation_id,
+ * express, urgent. Amounts take "100k", "3b" or "3,000,000,000".
+ */
+import type { FreightQuoteError, FreightStandardRoute } from '@dtypes/api.minmatar.org'
+import { get_freight_quote, get_freight_standard_routes, type FreightQuoteResult as QuoteResult } from '@helpers/api.minmatar.org/freights'
+import { parse_isk } from '@helpers/market_settings'
+import {
+    FREIGHT_QUOTE_ERROR_CODES,
+    freight_error_field,
+    freight_lane_has_standard_route,
+    freight_quote_choices,
+    freight_volume_locked,
+    type FreightErrorField,
+} from '@helpers/fetching/freights'
+import { get_request_user } from '@helpers/request_user'
+import { number_name } from '@helpers/numbers'
+
+const { auth_token } = get_request_user(Astro)
+Astro.response.headers.set('Cache-Control', 'private, no-store')
+
+import { i18n, t_key } from '@helpers/i18n'
+const { t, lang, translatePath } = i18n(Astro.url)
+
+const params = Astro.url.searchParams
+const origin = parseInt(params.get('from_location') ?? '') || 0
+const destination = parseInt(params.get('to_location') ?? '') || 0
+const from_system = parseInt(params.get('from_system') ?? '') || null
+const to_system = parseInt(params.get('to_system') ?? '') || null
+// No volume yet still quotes: a freeform lane prices the full load, and a
+// standard route then asks for the volume.
+const m3 = parse_isk(params.get('m3'))
+const collateral = parse_isk(params.get('collateral')) ?? 0
+const m3_valid = m3 === null || (Number.isFinite(m3) && m3 >= 0)
+const collateral_valid = Number.isFinite(collateral) && collateral >= 0
+const was_locked = params.get('volume_locked') === '1'
+
+const ready = origin > 0 && destination > 0 && m3_valid && collateral_valid
+
+let result: QuoteResult | null = null
+let routes: FreightStandardRoute[] = []
+let fetch_error: Error | false = false
+const [quote_outcome, routes_outcome] = await Promise.allSettled([
+    ready
+        ? get_freight_quote(origin, destination, m3 ?? 0, collateral, auth_token, freight_quote_choices((name) => params.get(name)))
+        : Promise.resolve(null),
+    from_system || to_system
+        ? get_freight_standard_routes(from_system, to_system, auth_token)
+        : Promise.resolve([]),
+])
+if (quote_outcome.status === 'fulfilled')
+    result = quote_outcome.value
+else
+    fetch_error = quote_outcome.reason as Error
+// The standard routes are a suggestion: the checkout works without them.
+if (routes_outcome.status === 'fulfilled')
+    routes = routes_outcome.value
+else
+    console.log(routes_outcome.reason)
+
+const quote = result?.quote ?? null
+const error: FreightQuoteError | null = result?.error ?? null
+
+const locked = freight_volume_locked(quote, routes)
+const per_m3 = !!quote && !locked && (quote.kind === 'core' || freight_lane_has_standard_route(routes, quote.origin.location_id, quote.destination.location_id))
+const needs_volume = !!quote && !locked && !m3
+const volume_hint = locked
+    ? t('freight.calculator.full_loads_only')
+    : per_m3
+    ? t('freight.calculator.per_m3_lane')
+    : null
+const collateral_hint = quote
+    ? (quote.max_collateral != null
+        ? t('freight.calculator.collateral_max').replace('~ISK', number_name(quote.max_collateral, lang) || String(quote.max_collateral))
+        : quote.service === 'corporation' ? t('freight.calculator.collateral_no_limit') : null)
+    : null
+
+// Each field's error slot: the quote's error at the field that caused it,
+// or a volume / collateral the shorthand can't read. Empty slots clear.
+const field_errors: Partial<Record<FreightErrorField, { title: string, hint: string | null }>> = {}
+if (!m3_valid)
+    field_errors.m3 = { title: t('freight.calculator.invalid_volume'), hint: null }
+if (!collateral_valid)
+    field_errors.collateral = { title: t('freight.calculator.invalid_collateral'), hint: null }
+if (error)
+    field_errors[freight_error_field(error.code)] = {
+        title: (FREIGHT_QUOTE_ERROR_CODES as readonly string[]).includes(error.code) ? t(t_key('freight.quote.error_', error.code)) : error.detail,
+        hint: error.code === 'station_blocked' ? error.detail : error.code === 'system_not_served' ? t('freight.calculator.not_served_hint') : null,
+    }
+const summary_error: FreightQuoteError | null = error
+    ?? (!m3_valid ? { code: 'invalid_volume', detail: t('freight.calculator.invalid_volume') } : null)
+    ?? (!collateral_valid ? { code: 'invalid_collateral', detail: t('freight.calculator.invalid_collateral') } : null)
+
+// Standard routes are worth suggesting until the haul is on one (or is
+// alliance logistics, priced at cost).
+const suggest_routes = !(quote && (quote.kind === 'core' || quote.service === 'corporation')) && !freight_lane_has_standard_route(routes, origin, destination)
+    ? routes
+    : []
+
+const SELF_URL = `${translatePath('/partials/freight_quote_component')}?${params.toString()}`
+
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import FreightQuoteResult from '@components/blocks/freight/FreightQuoteResult.astro'
+import FreightVolumeField from '@components/blocks/freight/FreightVolumeField.astro'
+import FreightFieldHint from '@components/blocks/freight/FreightFieldHint.astro'
+import FreightFieldError from '@components/blocks/freight/FreightFieldError.astro'
+import FreightStandardRoutes from '@components/blocks/freight/FreightStandardRoutes.astro'
+---
+
+{fetch_error
+    ? <ErrorRefetch args={{ partial: SELF_URL, error: fetch_error, delay: 0, target: '#freight-quote' }} />
+    : (
+        <Fragment>
+            <FreightQuoteResult quote={quote} error={summary_error} needs_volume={needs_volume} full_load={locked} />
+            {locked !== was_locked
+                ? <FreightVolumeField oob={true} locked={locked} max_m3={quote?.max_m3 ?? null} hint={volume_hint} error={field_errors.m3?.title ?? null} />
+                : (
+                    <Fragment>
+                        <FreightFieldHint id="freight-m3-hint" oob={true} text={volume_hint} />
+                        <FreightFieldError id="freight-error-m3" oob={true} title={field_errors.m3?.title ?? null} />
+                    </Fragment>
+                )
+            }
+            <FreightFieldHint id="freight-collateral-hint" oob={true} text={collateral_hint} />
+            <FreightFieldError id="freight-error-collateral" oob={true} title={field_errors.collateral?.title ?? null} />
+            <FreightFieldError id="freight-error-route" oob={true} title={field_errors.route?.title ?? null} hint={field_errors.route?.hint ?? null} />
+            <FreightFieldError id="freight-error-to" oob={true} title={field_errors.to?.title ?? null} />
+            <FreightFieldError id="freight-error-addons" oob={true} title={field_errors.addons?.title ?? null} />
+            <FreightStandardRoutes oob={true} routes={suggest_routes} />
+        </Fragment>
+    )
+}

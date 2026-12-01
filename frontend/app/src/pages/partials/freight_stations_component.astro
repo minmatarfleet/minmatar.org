@@ -1,0 +1,50 @@
+---
+/**
+ * The station picker for one end of the freight calculator, after its
+ * system changes. Query: side (from|to), from_system or to_system.
+ * The picker asks for a fresh quote once it is in the page.
+ */
+import { i18n } from '@helpers/i18n'
+const { translatePath } = i18n(Astro.url)
+
+import type { FreightDestinations } from '@dtypes/api.minmatar.org'
+import { get_freight_destinations } from '@helpers/api.minmatar.org/freights'
+import { first_open_destination } from '@helpers/fetching/freights'
+import { get_request_user } from '@helpers/request_user'
+
+const { auth_token } = get_request_user(Astro)
+Astro.response.headers.set('Cache-Control', 'private, no-store')
+
+const params = Astro.url.searchParams
+const side = params.get('side') === 'from' ? 'from' : 'to'
+const system_id = parseInt(params.get(`${side}_system`) ?? '') || 0
+
+let destinations: FreightDestinations | null = null
+let fetch_error: Error | false = false
+if (system_id) {
+    try {
+        destinations = await get_freight_destinations(system_id, auth_token)
+    } catch (error) {
+        fetch_error = error as Error
+    }
+}
+
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import FreightStationPicker from '@components/blocks/freight/FreightStationPicker.astro'
+---
+
+{fetch_error
+    ? (
+        <div id={`freight-${side}-stations`}>
+            <ErrorRefetch args={{ partial: translatePath(`/partials/freight_stations_component?side=${side}&${side}_system=${system_id}`), error: fetch_error, delay: 0, target: `#freight-${side}-stations` }} />
+        </div>
+    )
+    : (
+        <FreightStationPicker
+            side={side}
+            destinations={destinations}
+            selected={first_open_destination(destinations)}
+            refresh_quote={translatePath('/partials/freight_quote_component')}
+        />
+    )
+}
