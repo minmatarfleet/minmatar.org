@@ -57,7 +57,7 @@ class VictimAffiliationTestCase(TestCase):
 
     def test_migration_backfills_existing_mails(self):
         _mail(3, VICTIM)
-        _mail(4, {"corporation_id": 98000003})
+        _mail(4, {"corporation_id": 98000003, "faction_id": None})
         # Rows written before the columns existed.
         FeedKillmail.objects.update(
             victim_corporation_id=None,
