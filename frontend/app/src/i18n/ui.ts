@@ -49,7 +49,7 @@ export const ui = {
         'universe.structures.open': "Open ~NAME",
         'universe.visibility.title': "Who can see this structure",
         'universe.visibility.alliance': "Alliance",
-        'universe.visibility.alliance_hint': "Every member of the alliance",
+        'universe.visibility.alliance_hint': "Every member and Associate of the alliance",
         'universe.visibility.corporation': "Corporation",
         'universe.visibility.corporation_hint': "Every member of ~CORP",
         'universe.visibility.private': "Private",
