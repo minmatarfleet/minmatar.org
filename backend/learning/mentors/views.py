@@ -9,6 +9,7 @@ from django.utils import timezone
 
 from groups.helpers.feature_access import can_use_feature
 from learning.mentors import availability as avail
+from learning.mentors import calendar
 from learning.mentors import requirements as reqs
 from learning.mentors import service
 from learning.models import (
@@ -198,6 +199,19 @@ def request_rows(requests, viewer=None) -> list[dict]:
                 "pilot_rating": req.pilot_rating,
                 "mentor_outcome": req.mentor_outcome,
                 "can_give_feedback": can_feedback,
+                "calendar": (
+                    calendar.calendar_links(
+                        req,
+                        mentor_name=idents.get(req.mentor.user_id, {}).get(
+                            "name", ""
+                        ),
+                        pilot_name=idents.get(req.pilot_id, {}).get(
+                            "name", ""
+                        ),
+                    )
+                    if role
+                    else None
+                ),
             }
         )
     return rows

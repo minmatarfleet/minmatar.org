@@ -373,6 +373,97 @@ class LoyaltyBuybackApiTestCase(AppTestCase):
         self.assertIn("100,000", response.json()["detail"])
         self.assertFalse(IndustryLoyaltyPointMarketOrder.objects.exists())
 
+    def _post_sell_as(self, quantity=1_000_000, currency=None, token=None):
+        return self.client.post(
+            "/api/industry/loyalty/orders",
+            data=json.dumps(
+                {
+                    "loyalty_point_id": (currency or self.currency).pk,
+                    "side": "sell",
+                    "quantity": quantity,
+                }
+            ),
+            content_type="application/json",
+            HTTP_AUTHORIZATION=f"Bearer {token or self.token}",
+        )
+
+    @patch("industry.tasks.notify_lp_buyback_order_created_task.delay")
+    def test_post_second_sell_rejected_while_one_active(self, unused_notify):
+        first = self._post_sell_as()
+        self.assertEqual(first.status_code, 201, first.content)
+        order = IndustryLoyaltyPointMarketOrder.objects.get(
+            pk=first.json()["id"]
+        )
+        for status in (
+            IndustryLoyaltyPointMarketOrder.Status.OPEN,
+            IndustryLoyaltyPointMarketOrder.Status.CLAIMED,
+            IndustryLoyaltyPointMarketOrder.Status.AWAITING_LP,
+            IndustryLoyaltyPointMarketOrder.Status.AWAITING_ISK,
+        ):
+            order.status = status
+            order.save(update_fields=["status"])
+            second = self._post_sell_as()
+            self.assertEqual(second.status_code, 400, status)
+            self.assertIn(
+                "already have a sell order in progress",
+                second.json()["detail"],
+            )
+        self.assertEqual(IndustryLoyaltyPointMarketOrder.objects.count(), 1)
+
+    @patch("industry.tasks.notify_lp_buyback_order_created_task.delay")
+    def test_sell_limit_applies_across_currencies(self, unused_notify):
+        other = IndustryLoyaltyPoint.objects.get(corporation_id=1000180)
+        other.allow_sell = True
+        other.save(update_fields=["allow_sell"])
+        self.assertEqual(self._post_sell_as().status_code, 201)
+        response = self._post_sell_as(currency=other)
+        self.assertEqual(response.status_code, 400, response.content)
+
+    @patch("industry.tasks.notify_lp_buyback_order_created_task.delay")
+    def test_sell_allowed_again_after_order_finishes(self, unused_notify):
+        first = self._post_sell_as()
+        order = IndustryLoyaltyPointMarketOrder.objects.get(
+            pk=first.json()["id"]
+        )
+        for status in (
+            IndustryLoyaltyPointMarketOrder.Status.CANCELLED,
+            IndustryLoyaltyPointMarketOrder.Status.COMPLETED,
+        ):
+            order.status = status
+            order.save(update_fields=["status"])
+            response = self._post_sell_as()
+            self.assertEqual(response.status_code, 201, response.content)
+            order = IndustryLoyaltyPointMarketOrder.objects.get(
+                pk=response.json()["id"]
+            )
+
+    @patch("industry.tasks.notify_lp_buyback_order_created_task.delay")
+    def test_sell_limit_is_per_pilot_and_ignores_buys(self, unused_notify):
+        self.assertEqual(self._post_sell_as().status_code, 201)
+        buy = self.client.post(
+            "/api/industry/loyalty/orders",
+            data=json.dumps(
+                {
+                    "loyalty_point_id": self.currency.pk,
+                    "side": "buy",
+                    "quantity": 500_000,
+                    "destination_character_name": "LP Buyer",
+                }
+            ),
+            content_type="application/json",
+            HTTP_AUTHORIZATION=f"Bearer {self.manager_token}",
+        )
+        self.assertEqual(buy.status_code, 201, buy.content)
+        UserAffiliation.objects.create(
+            user=self.manager,
+            affiliation=UserAffiliation.objects.get(
+                user=self.user
+            ).affiliation,
+        )
+        clear_feature_cache()
+        other_seller = self._post_sell_as(token=self.manager_token)
+        self.assertEqual(other_seller.status_code, 201, other_seller.content)
+
     @patch("industry.tasks.notify_lp_buyback_order_created_task.delay")
     def test_post_buy_not_bound_to_100k_increment(self, unused_notify):
         response = self.client.post(
@@ -1023,6 +1114,12 @@ class LoyaltyBuybackApiTestCase(AppTestCase):
         missing = self.client.get("/api/industry/loyalty/orders/999999")
         self.assertEqual(missing.status_code, 404)
 
+    # Six live orders from one seller; the one-active-sell limit isn't under
+    # test here.
+    @patch(
+        "industry.helpers.lp_market_orders.MAX_ACTIVE_SELL_ORDERS_PER_PILOT",
+        99,
+    )
     def test_order_list_queries_do_not_grow_with_orders(self):
         def count_queries():
             with CaptureQueriesContext(connection) as ctx:

@@ -27,16 +27,20 @@ Every pull request description follows `.github/pull_request_template.md`, inclu
   justification in the "Rust component library" section. **Never write it yourself.** Ask the person why the
   existing library could not be used as is (or why the shared component must change), and record their words and
   GitHub handle. Without one, the pull request isn't ready: say so instead of filling the section.
+- **Test plan**: list each behaviour and edge case the change has, with the test that shows it, before writing the
+  code (the `verify-feature` skill). CI runs every named test on the branch and on the base branch, where at least
+  one of the new tests must fail (`docs/testing/verification.md`). "No behaviour changed" needs a reason.
 - **Documentation**: when the change alters anything a doc describes (`docs/`, READMEs, `.claude/rules`, skills),
   update that doc in the same pull request. The check lists docs that name the files you changed.
 - Re-run the reviews after the last change, not before it: the results describe the final diff.
 
 A hook (`scripts/agent_hooks.py`, see `docs/agent-ci-hooks.md`) runs `scripts/ci_local.py` before `git push`, and checks
-the description on `gh pr create`, `gh pr ready` and `gh pr edit --body`. When it blocks a command, fix what it reports; never bypass it with `CI_LOCAL_SKIP=1` unless the person asks. Pass the
+the description on `gh pr create`, `gh pr ready` and `gh pr edit --body`, then runs its test plan. When it blocks a command, fix what it reports; never bypass it with `CI_LOCAL_SKIP=1` unless the person asks. Pass the
 description with `--body-file` so the hook can read it.
 
 Check the description locally before opening the pull request:
 
 ```bash
 python3 scripts/check_pull_request.py --body-file body.md
+python3 scripts/verify_test_plan.py --body-file body.md
 ```

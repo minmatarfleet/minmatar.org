@@ -392,8 +392,10 @@ def run(cfg: config.Config) -> None:  # pragma: no cover - needs Murmur
             reconciler = Reconciler(ice, store, redis, ids, layout)
             logger.info("Voice service connected; authenticator registered")
             while not stop.is_set():
-                health.sessions = reconciler.tick()
+                # Beat before reconciling: a slow tick plus the wait
+                # otherwise reads as a stale heartbeat in Django.
                 health.beat(redis)
+                health.sessions = reconciler.tick()
                 certs.check()
                 health.tick()
                 wake.wait(cfg.tick_seconds)

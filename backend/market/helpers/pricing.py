@@ -29,6 +29,12 @@ logger = logging.getLogger(__name__)
 JITA_REGION_ID = 10000002
 VOLUME_LOOKBACK_DAYS = 90
 VOLUME_WINDOWS: tuple[int, ...] = (1, 7, 30)
+# How far back the latest-row lookup checks (item, date) pairs before it
+# falls back to MAX(date) for a type. History is fetched daily.
+RECENT_HISTORY_DAYS = 7
+# Bounds each (item, date) IN list, for MySQL's range optimizer and SQLite's
+# variable limit.
+HISTORY_PAIRS_PER_QUERY = 1000
 
 
 def baseline_location() -> Optional[EveLocation]:
@@ -122,49 +128,86 @@ def enqueue_history_for_types(
     return queued
 
 
+def _history_rows_for_pairs(region_id: int, pairs: list[tuple]):
+    """(item_id, date, average) of the rows matching (item, date) pairs.
+
+    Matching pairs lets MySQL read them from the (region, item, date) index.
+    `item IN (...) AND date IN (...)` makes it range-scan the (region, date)
+    index instead: ~300k rows, seconds.
+    """
+    columns = ", ".join(
+        connection.ops.quote_name(c) for c in ("item_id", "date")
+    )
+    for start in range(0, len(pairs), HISTORY_PAIRS_PER_QUERY):
+        chunk = pairs[start : start + HISTORY_PAIRS_PER_QUERY]
+        yield from (
+            EveMarketItemHistory.objects.filter(region_id=region_id)
+            .extra(
+                where=[
+                    f"({columns}) IN ({', '.join(['(%s, %s)'] * len(chunk))})"
+                ],
+                params=[value for pair in chunk for value in pair],
+            )
+            .values_list("item_id", "date", "average")
+        )
+
+
+def _latest_history_rows(
+    region_id: int, type_ids: list[int]
+) -> dict[int, tuple[date, Optional[Decimal]]]:
+    """Each type's latest history row in the region: {type: (date, average)}.
+
+    History is fetched daily, so almost every priced type has a row in the
+    last few days: look those days up as (item, date) pairs, a few index
+    entries per type. Only types with nothing recent fall back to
+    MAX(date) ... GROUP BY item, which reads every row of a type's history
+    (a year of rows each, for hundreds of types per order book).
+    """
+    today = timezone.now().date()
+    recent_days = [
+        today - timedelta(days=n) for n in range(RECENT_HISTORY_DAYS + 1)
+    ]
+    latest: dict[int, tuple[date, Optional[Decimal]]] = {}
+
+    def keep_latest(rows):
+        for type_id, day, average in rows:
+            if type_id not in latest or day > latest[type_id][0]:
+                latest[type_id] = (day, average)
+
+    keep_latest(
+        _history_rows_for_pairs(
+            region_id, [(t, d) for t in type_ids for d in recent_days]
+        )
+    )
+    older = [tid for tid in type_ids if tid not in latest]
+    if older:
+        older_dates = (
+            EveMarketItemHistory.objects.filter(
+                region_id=region_id, item_id__in=older
+            )
+            .values("item_id")
+            .annotate(max_date=Max("date"))
+            .values_list("item_id", "max_date")
+        )
+        keep_latest(_history_rows_for_pairs(region_id, list(older_dates)))
+    return latest
+
+
 def get_history_averages_by_type_id(type_ids: list[int]) -> dict[int, Decimal]:
     """
     Latest EveMarketItemHistory.average (Decimal) for the price_baseline
     region, with EveMarketPrice.average_price fallback.
-
-    MySQL-safe Max(date) per item + second filter (not correlated OuterRef).
     """
     if not type_ids:
         return {}
 
     unique_ids = list({int(tid) for tid in type_ids})
     prices: dict[int, Decimal] = {}
-    region_id = baseline_region_id()
 
-    latest = dict(
-        EveMarketItemHistory.objects.filter(
-            region_id=region_id,
-            item_id__in=unique_ids,
-        )
-        .values("item_id")
-        .annotate(max_date=Max("date"))
-        .values_list("item_id", "max_date")
-    )
-    # Each item's latest row by (item, date) pairs, so MySQL reads them from
-    # the (region, item, date) index. `item IN (...) AND date IN (...)` makes
-    # it range-scan the (region, date) index instead: ~300k rows, seconds.
-    if latest:
-        pairs = list(latest.items())
-        columns = ", ".join(
-            connection.ops.quote_name(c) for c in ("item_id", "date")
-        )
-        for type_id, average in (
-            EveMarketItemHistory.objects.filter(region_id=region_id)
-            .extra(
-                where=[
-                    f"({columns}) IN ({', '.join(['(%s, %s)'] * len(pairs))})"
-                ],
-                params=[value for pair in pairs for value in pair],
-            )
-            .values_list("item_id", "average")
-        ):
-            if average is None:
-                continue
+    for type_id, (_, average) in _latest_history_rows(
+        baseline_region_id(), unique_ids
+    ).items():
+        if average is not None:
             prices[int(type_id)] = Decimal(str(average))
 
     missing = [tid for tid in unique_ids if tid not in prices]

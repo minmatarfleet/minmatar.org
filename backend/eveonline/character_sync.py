@@ -43,6 +43,7 @@ from eveonline.helpers.characters import (
     update_character_planets as refresh_character_planets,
     update_character_skills as refresh_character_skills,
 )
+from eveonline.helpers.standings import update_character_standings
 from eveonline.models import (
     EveCharacter,
     EveCharacterMiningDelta,
@@ -70,6 +71,7 @@ SCOPE_PLANETS = ["esi-planets.manage_planets.v1"]
 SCOPE_BLUEPRINTS = ["esi-characters.read_blueprints.v1"]
 SCOPE_CLONES = ["esi-clones.read_clones.v1"]
 SCOPE_IMPLANTS = ["esi-clones.read_implants.v1"]
+SCOPE_STANDINGS = ["esi-characters.read_standings.v1"]
 
 # Audience intervals. Which one applies, highest priority first: active
 # fleet, industry, on leave, then the section's own interval.
@@ -198,6 +200,10 @@ def _run_clones(character: EveCharacter) -> None:
     refresh_character_clones(character.character_id)
 
 
+def _run_standings(character: EveCharacter) -> None:
+    update_character_standings(character.character_id)
+
+
 @dataclass(frozen=True)
 class Section:
     name: str
@@ -219,6 +225,7 @@ MINING = "mining"
 PLANETS = "planets"
 BLUEPRINTS = "blueprints"
 CLONES = "clones"
+STANDINGS = "standings"
 
 # Today's order in update_character.
 SECTIONS: tuple[Section, ...] = (
@@ -260,6 +267,14 @@ SECTIONS: tuple[Section, ...] = (
         CLONES,
         (tuple(SCOPE_CLONES), tuple(SCOPE_IMPLANTS)),
         _run_clones,
+        timedelta(hours=24),
+    ),
+    # Standings move slowly (missions, FW plexing); Corporation Health
+    # shows the Minmatar one (#3191).
+    Section(
+        STANDINGS,
+        (tuple(SCOPE_STANDINGS),),
+        _run_standings,
         timedelta(hours=24),
     ),
 )

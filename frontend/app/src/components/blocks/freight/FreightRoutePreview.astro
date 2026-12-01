@@ -1,0 +1,162 @@
+---
+/**
+ * The checkout preview under a standard route's price boxes: what the
+ * sample haul (200,000 m³, 2B collateral, cut to the route's limits) costs
+ * on this route, struck through against the saved price while the boxes
+ * differ, beside a freeform full load on the same systems, and up to which
+ * load the route stays the cheaper one.
+ *
+ * With `url`, the box re-prices itself as its form changes (the partial
+ * answers with this component again).
+ */
+import type { FreightRouteQuote } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    id:                 string;
+    quote:              FreightRouteQuote | null;
+    /** The saved route's sample price, struck through when it differs. */
+    saved_cost?:        number | null;
+    /** Freeform full load on the same systems, before collateral. */
+    freeform_full_load?: number | null;
+    /** Freeform collateral fee (share), to price the freeform line like checkout. */
+    freeform_collateral_share?: number;
+    route_type?:        string;
+    isk_per_m3?:        number;
+    /** One jump freighter's cargo: the largest freeform load. */
+    capacity_m3?:       number;
+    /** XL fee in ISK, for the "never applies" warning. */
+    xl_fee?:            number;
+    /** A box that is not an amount: its label. */
+    invalid?:           string;
+    /** Partial that re-prices the unsaved boxes (POST, the closest form). */
+    url?:               string;
+}
+
+const {
+    id,
+    quote,
+    saved_cost = null,
+    freeform_full_load = null,
+    freeform_collateral_share = 0,
+    route_type = 'rate',
+    isk_per_m3 = 0,
+    capacity_m3 = 0,
+    xl_fee = 0,
+    invalid,
+    url,
+} = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import { FREIGHT_STANDARD_MAX_M3, freight_freeform_above, isk_input_text } from '@helpers/market_settings'
+import { format_isk_full, number_thousand_separator } from '@helpers/numbers'
+
+const refresh = url
+    ? {
+        'hx-post': url,
+        'hx-trigger': "input delay:400ms from:closest form, change[target.name!='direction'] from:closest form",
+        'hx-include': 'closest form',
+        'hx-target': 'this',
+        'hx-swap': 'outerHTML',
+        'hx-sync': 'this:replace',
+    }
+    : {}
+
+const freeform = quote && freeform_full_load != null
+    ? freeform_full_load + Math.round(quote.collateral * freeform_collateral_share)
+    : null
+const crossover = freeform_full_load != null && capacity_m3 > 0
+    ? freight_freeform_above({ route_type, isk_per_m3, freeform_full_load }, capacity_m3)
+    : undefined
+const sentence = invalid || crossover === undefined || route_type === 'fixed' || !isk_per_m3
+    ? null
+    : crossover === null
+        ? t('manage.freight.preview_always_cheaper')
+        : t('manage.freight.preview_crossover').replace('~M3', number_thousand_separator(crossover))
+const changed = quote && saved_cost != null && saved_cost !== quote.cost
+---
+
+<div id={id} class="[ freight-route-preview ]" aria-live="polite" {...refresh}>
+    <div class="[ freight-route-preview__head ]">
+        <span class="[ manage-eyebrow ]">{t('manage.freight.checkout_preview')}</span>
+        {quote &&
+            <span class="[ manage-muted ]">
+                {t('manage.freight.preview_sample')
+                    .replace('~M3', number_thousand_separator(quote.m3))
+                    .replace('~COLLATERAL', isk_input_text(quote.collateral))}
+            </span>
+        }
+    </div>
+    {invalid
+        ? <p class="[ manage-field__error ]" role="status">{t('manage.freight.not_an_amount').replace('~FIELD', invalid)}</p>
+        : quote && (
+            <dl class="[ freight-route-preview__lines ]">
+                <div>
+                    <dt>{t('manage.freight.preview_this_route')}</dt>
+                    <dd>
+                        {changed && <s class="[ manage-muted ]">{format_isk_full(saved_cost)}</s>}
+                        {' '}<b>{format_isk_full(quote.cost)}</b>
+                    </dd>
+                </div>
+                {freeform !== null &&
+                    <div>
+                        <dt>{t('manage.freight.preview_freeform')}</dt>
+                        <dd>{format_isk_full(freeform)}</dd>
+                    </div>
+                }
+            </dl>
+        )
+    }
+    {sentence && <p class="[ manage-field__hint ]">{sentence}</p>}
+    {!invalid && quote?.fee_never_applies &&
+        <p class="[ manage-warn manage-field__hint ]" role="status">
+            {t('manage.freight.fee_never_warning')
+                .replace('~FEE', isk_input_text(xl_fee))
+                .replaceAll('~M3', number_thousand_separator(FREIGHT_STANDARD_MAX_M3))}
+        </p>
+    }
+</div>
+
+<style lang="scss">
+    .freight-route-preview {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3xs);
+        padding: var(--space-s);
+        background-color: var(--surface-sunken);
+        border: 1px solid var(--border-color);
+    }
+
+    .freight-route-preview__head {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: var(--space-3xs) var(--space-s);
+        font-size: var(--step--1);
+    }
+
+    .freight-route-preview__lines {
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3xs);
+
+        div {
+            display: flex;
+            justify-content: space-between;
+            gap: var(--space-s);
+        }
+
+        dd {
+            margin: 0;
+            font-variant-numeric: tabular-nums;
+            text-align: end;
+        }
+
+        b {
+            color: var(--highlight);
+            font-weight: 600;
+        }
+    }
+</style>

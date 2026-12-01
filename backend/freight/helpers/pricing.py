@@ -24,10 +24,11 @@ def route_max_m3(route: EveFreightRoute) -> Optional[int]:
 
 
 def route_max_collateral(route: EveFreightRoute) -> Optional[int]:
-    """Effective max collateral for API/UI. Rate routes have no cap."""
-    if route.route_type == EveFreightRoute.RouteType.FIXED:
-        return route.max_collateral
-    return None
+    """The route's own collateral maximum, or None (no cap).
+
+    Freight managers set it per route, for both route types.
+    """
+    return route.max_collateral
 
 
 def validate_route_contract(
@@ -36,17 +37,16 @@ def validate_route_contract(
     collateral: int = 0,
 ) -> None:
     """
-    Reject contracts that exceed fixed-route limits.
+    Reject contracts over the route's limits: a fixed route's max volume,
+    and any route's collateral maximum.
 
     Raises FreightContractValidationError with a clear message.
     """
-    if route.route_type != EveFreightRoute.RouteType.FIXED:
-        return
-
     volume = max(0, int(m3))
     coll = max(0, int(collateral))
+    is_fixed = route.route_type == EveFreightRoute.RouteType.FIXED
 
-    if route.max_m3 is not None and volume > route.max_m3:
+    if is_fixed and route.max_m3 is not None and volume > route.max_m3:
         raise FreightContractValidationError(
             f"Volume {volume} m³ exceeds route maximum of {route.max_m3} m³."
         )
@@ -57,11 +57,18 @@ def validate_route_contract(
         )
 
 
-def _millions_to_isk(millions: Union[int, float]) -> int:
+def millions_to_isk(millions: Union[int, float]) -> int:
     """Convert a fee expressed in millions of ISK to whole ISK."""
     # Rounded rather than truncated: 2.9 * 1_000_000 is 2899999.9999999995
     # in binary floating point, which would truncate to one ISK short.
     return round(float(millions) * 1_000_000)
+
+
+def route_collateral_fee(route: EveFreightRoute, collateral: int) -> int:
+    """Collateral part of a route's reward: its modifier on all of it."""
+    return math.ceil(
+        float(route.collateral_modifier) * max(0, int(collateral))
+    )
 
 
 def route_cost_isk(
@@ -70,23 +77,25 @@ def route_cost_isk(
     collateral: int = 0,
 ) -> int:
     """
-    Courier reward for a route.
+    Courier reward for a route (standard service).
 
-    Rate: ``isk_per_m3 * m3 + ceil(collateral_modifier * collateral)``.
+    Rate: ``max(min_fee, isk_per_m3 * m3) + ceil(collateral_modifier *
+    collateral)``.
     Fixed: ``fixed_fee_millions + xl_fee_millions (when volume exceeds
     STANDARD_MAX_M3) + ceil(collateral_modifier * collateral)``.
     """
     volume = max(0, int(m3))
-    coll = max(0, int(collateral))
-    collateral_fee = math.ceil(float(route.collateral_modifier) * coll)
+    collateral_fee = route_collateral_fee(route, collateral)
 
     if route.route_type == EveFreightRoute.RouteType.FIXED:
-        reward = _millions_to_isk(route.fixed_fee_millions)
+        reward = millions_to_isk(route.fixed_fee_millions)
         if volume > STANDARD_MAX_M3:
-            reward += _millions_to_isk(route.xl_fee_millions)
+            reward += millions_to_isk(route.xl_fee_millions)
         return reward + collateral_fee
 
-    return int(route.isk_per_m3) * volume + collateral_fee
+    volume_cost = int(route.isk_per_m3) * volume
+    min_fee = millions_to_isk(route.min_fee_millions or 0)
+    return max(min_fee, volume_cost) + collateral_fee
 
 
 def xl_fee_never_applies(route: EveFreightRoute) -> bool:

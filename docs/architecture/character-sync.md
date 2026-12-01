@@ -27,6 +27,7 @@ Until November 2026, `update_alliance_characters` queued `update_character` for 
 | Skills (+ readiness re-rate) | 24 h | — | The tribes refresh button refreshes on demand; a corp application blocked by a requirement queues `refresh_character_skills_now` for characters whose skills are over 6 h old |
 | Clones and implants | 24 h | — | Fleets poll implants live separately |
 | Blueprints | 24 h | — | |
+| Standings | 24 h | — | Stores the Minmatar Republic standing for Corporation Health; skipped for tokens without `esi-characters.read_standings.v1` |
 | Planets | weekly | **72 h** for active members of the PI tribe group (`supply.planetary-interaction`) | |
 
 - **Mining ledger tiers** (first match wins):

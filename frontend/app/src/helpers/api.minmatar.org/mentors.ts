@@ -16,7 +16,7 @@ import type {
     MentorsMe,
     MentorsMetrics,
 } from '@dtypes/api.minmatar.org'
-import { api_request } from '@helpers/api.minmatar.org/client'
+import { api_request, api_response } from '@helpers/api.minmatar.org/client'
 
 const API_ENDPOINT = `${import.meta.env.API_URL}/api/learning/mentors`
 
@@ -75,3 +75,14 @@ export const set_mentor_status = (token: string, mentor_id: number, status: stri
     send<MentorAction>('PUT', `/admin/mentors/${mentor_id}/status`, token, { status })
 export const make_mentor = (token: string, character_name: string) =>
     send<MentorAction>('POST', '/admin/mentors', token, { character_name })
+
+/**
+ * A booked class as .ics text, or null. No login: the signed key from the
+ * calendar link is the access check (#3191).
+ */
+export async function get_mentor_calendar_ics(request_id: number, key: string): Promise<string | null> {
+    const url = `${API_ENDPOINT}/requests/${request_id}/calendar?${new URLSearchParams({ key })}`
+    // A wrong key or a missing class is a 404; anything else throws.
+    const response = await api_response(url, { allow: [404], error: 'Error fetching mentor calendar' })
+    return response.ok ? await response.text() : null
+}

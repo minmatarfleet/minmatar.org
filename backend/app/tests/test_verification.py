@@ -1,0 +1,575 @@
+"""The verification scripts: the pull request's test plan
+(scripts/test_plan.py, its rules in check_pull_request.py, the runs in
+verify_test_plan.py), changed-line coverage (check_diff_coverage.py) and how
+ci_local.py runs them.
+
+They read the repo checkout, so they skip when only `backend/` is present
+(the backend Docker image).
+"""
+
+import importlib.util
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+REPO = Path(__file__).resolve().parents[3]
+SCRIPTS = REPO / "scripts"
+TEMPLATE = REPO / ".github" / "pull_request_template.md"
+HAS_REPO = (SCRIPTS / "verify_test_plan.py").exists() and TEMPLATE.exists()
+
+
+def _load(name):
+    if str(SCRIPTS) not in sys.path:
+        sys.path.insert(0, str(SCRIPTS))
+    spec = importlib.util.spec_from_file_location(name, SCRIPTS / f"{name}.py")
+    module = importlib.util.module_from_spec(spec)
+    # dataclasses look their module up in sys.modules.
+    sys.modules[name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+TESTS_PY = """
+class RosterTests(TestCase):
+    def test_fc_sees_hidden(self):
+        pass
+"""
+VITEST = """
+describe('roster', () => {
+    it('shows the empty state', () => {})
+})
+"""
+FILES = {
+    "backend/fleets/tests/test_roster.py": TESTS_PY,
+    "frontend/app/testing/pages/roster.test.ts": VITEST,
+}
+
+
+def _read(path):
+    return FILES.get(path)
+
+
+def plan_body(rows, box="Changes behaviour or fixes a bug", reason=""):
+    """The real template with the test plan filled in, and every other
+    section answered."""
+    text = TEMPLATE.read_text(encoding="utf-8")
+    for phrase in (
+        "No issue for this change",
+        "No website changes",
+        "No changes under frontend/app/src/",
+        "No backend changes",
+        "No shared component or token changed",
+        "No documented behaviour changed",
+        box,
+    ):
+        text = text.replace(f"- [ ] {phrase}", f"- [x] {phrase}", 1)
+    text = text.replace("Issue:", "Issue: tooling, no issue", 1)
+    table = "\n".join(f"| {behaviour} | {test} |" for behaviour, test in rows)
+    text = text.replace("|  |  |", table or "|  |  |", 1)
+    text = text.replace(
+        "Why no behaviour changed:", f"Why no behaviour changed: {reason}", 1
+    )
+    return text
+
+
+@unittest.skipUnless(HAS_REPO, "needs the full repository checkout")
+class TestPlanParseTest(unittest.TestCase):
+    def setUp(self):
+        self.plan = _load("test_plan")
+
+    def parse(self, cell):
+        return self.plan.parse(cell, exists=lambda path: path in FILES)
+
+    def test_django_label_resolves_to_its_file(self):
+        ref = self.parse(
+            "`fleets.tests.test_roster.RosterTests.test_fc_sees_hidden`"
+        )
+        self.assertEqual(ref.kind, "django")
+        self.assertEqual(ref.path, "backend/fleets/tests/test_roster.py")
+        self.assertEqual(ref.name, "RosterTests.test_fc_sees_hidden")
+        self.assertEqual(
+            ref.label,
+            "fleets.tests.test_roster.RosterTests.test_fc_sees_hidden",
+        )
+
+    def test_python_path_form(self):
+        ref = self.parse("bot/tests/test_timer.py::TimerTests::test_off_loop")
+        self.assertEqual(ref.kind, "unittest")
+        self.assertEqual(
+            ref.label, "tests.test_timer.TimerTests.test_off_loop"
+        )
+        self.assertEqual(ref.project, "bot")
+        ref = self.parse(
+            "backend/fleets/tests/test_roster.py::RosterTests::test_x"
+        )
+        self.assertEqual(ref.kind, "django")
+        self.assertEqual(
+            ref.label, "fleets.tests.test_roster.RosterTests.test_x"
+        )
+
+    def test_js_forms_pick_their_runner(self):
+        cases = {
+            "frontend/app/testing/pages/roster.test.ts > roster > shows": "vitest",
+            "frontend/app/testing/e2e/specs/smoke.e2e.mjs > GET / as member": "e2e",
+            "desktop/test/intel.test.js > parses local": "node",
+        }
+        for cell, kind in cases.items():
+            self.assertEqual(self.parse(cell).kind, kind, cell)
+
+    def test_manual_rows(self):
+        ref = self.parse("manual: checked in the EVE client at 1080p")
+        self.assertFalse(ref.automated)
+        self.assertEqual(ref.note, "checked in the EVE client at 1080p")
+
+    def test_unreadable_names_say_why(self):
+        for cell in (
+            "",
+            "the roster test",
+            "bot/x.py::OnlyClass",
+            "README.md > x",
+        ):
+            self.assertIsInstance(self.parse(cell), str, cell)
+        self.assertIn(
+            "no module", self.parse("nothere.tests.test_x.Class.test_y")
+        )
+
+    def test_rows_skip_the_header_and_the_empty_template_row(self):
+        section = (
+            "| Behaviour or edge case | Test |\n| --- | --- |\n|  |  |\n"
+            "| empty roster | `a.b.c.D.e` |\n"
+        )
+        self.assertEqual(
+            self.plan.rows(section), [("empty roster", "`a.b.c.D.e`")]
+        )
+
+    def test_exists_reads_python_and_js(self):
+        plan = self.plan
+        ok = self.parse(
+            "fleets.tests.test_roster.RosterTests.test_fc_sees_hidden"
+        )
+        self.assertTrue(plan.exists(ok, _read))
+        missing = self.parse("fleets.tests.test_roster.RosterTests.test_nope")
+        self.assertFalse(plan.exists(missing, _read))
+        js = self.parse(
+            "frontend/app/testing/pages/roster.test.ts > roster > shows the empty state"
+        )
+        self.assertTrue(plan.exists(js, _read))
+        js = self.parse(
+            "frontend/app/testing/pages/roster.test.ts > roster > nope"
+        )
+        self.assertFalse(plan.exists(js, _read))
+        e2e = self.parse(
+            "frontend/app/testing/e2e/specs/smoke.e2e.mjs > GET / as member"
+        )
+        self.assertIsNone(plan.exists(e2e, _read, None))
+        self.assertTrue(plan.exists(e2e, _read, {e2e.cited}))
+
+    def test_e2e_names_lists_the_real_specs(self):
+        names = self.plan.e2e_names(REPO)
+        if names is None:
+            self.skipTest("node isn't installed")
+        self.assertIn(
+            "frontend/app/testing/e2e/specs/smoke.e2e.mjs > GET / as anonymous",
+            names,
+        )
+
+
+@unittest.skipUnless(HAS_REPO, "needs the full repository checkout")
+class TestPlanCheckTest(unittest.TestCase):
+    """The Test plan rules in check_pull_request.py."""
+
+    def setUp(self):
+        self.module = _load("check_pull_request")
+
+    def errors(self, body, changed=(), added=(), e2e=None):
+        found, _ = self.module.check(
+            body,
+            list(changed),
+            [],
+            {},
+            new_files=list(added),
+            read=_read,
+            e2e=e2e,
+        )
+        return [e for e in found if e.startswith("Test plan")]
+
+    def test_one_box(self):
+        text = plan_body([], box="nothing")
+        self.assertIn("tick exactly one", self.errors(text)[0])
+
+    def test_no_behaviour_change_needs_a_reason(self):
+        self.assertTrue(self.errors(plan_body([], box="No behaviour changed")))
+        self.assertEqual(
+            self.errors(
+                plan_body([], box="No behaviour changed", reason="rename only")
+            ),
+            [],
+        )
+
+    def test_a_new_page_or_endpoint_is_a_behaviour_change(self):
+        text = plan_body([], box="No behaviour changed", reason="rename only")
+        for added in (
+            "frontend/app/src/pages/fleets/new.astro",
+            "backend/fleets/endpoints/get_fleet_roster.py",
+        ):
+            errors = self.errors(text, changed=[added], added=[added])
+            self.assertTrue(any("new behaviour" in e for e in errors), added)
+
+    def test_behaviour_change_needs_rows(self):
+        self.assertIn("list each behaviour", self.errors(plan_body([]))[0])
+
+    def test_named_tests_must_exist_and_one_be_in_the_diff(self):
+        good = "fleets.tests.test_roster.RosterTests.test_fc_sees_hidden"
+        changed = ["backend/fleets/tests/test_roster.py"]
+        self.assertEqual(
+            self.errors(plan_body([("FC sees", good)]), changed), []
+        )
+        # Exists, but nothing this pull request touches.
+        errors = self.errors(
+            plan_body([("FC sees", good)]), ["backend/fleets/x.py"]
+        )
+        self.assertIn(
+            "at least one test that this pull request adds", errors[0]
+        )
+        missing = "fleets.tests.test_roster.RosterTests.test_gone"
+        errors = self.errors(plan_body([("FC sees", missing)]), changed)
+        self.assertIn("doesn't exist", errors[0])
+
+    def test_rows_need_a_behaviour_and_manual_rows_a_note(self):
+        good = "fleets.tests.test_roster.RosterTests.test_fc_sees_hidden"
+        changed = ["backend/fleets/tests/test_roster.py"]
+        errors = self.errors(plan_body([("", good)]), changed)
+        self.assertIn("say which behaviour", errors[0])
+        errors = self.errors(
+            plan_body([("FC sees", good), ("client", "manual: ok")]), changed
+        )
+        self.assertIn("manual row says what was checked", errors[0])
+
+    def test_e2e_names_are_checked_when_node_lists_them(self):
+        name = "frontend/app/testing/e2e/specs/fleets.e2e.mjs > member opens the live fleet"
+        changed = ["frontend/app/testing/e2e/specs/fleets.e2e.mjs"]
+        self.assertEqual(
+            self.errors(plan_body([("opens", name)]), changed, e2e={name}), []
+        )
+        self.assertIn(
+            "doesn't exist",
+            self.errors(plan_body([("opens", name)]), changed, e2e=set())[0],
+        )
+        # Without node, the run still checks it; only a notice here.
+        self.assertEqual(
+            self.errors(plan_body([("opens", name)]), changed, e2e=None), []
+        )
+
+
+@unittest.skipUnless(HAS_REPO, "needs the full repository checkout")
+class VerifyTestPlanTest(unittest.TestCase):
+    def setUp(self):
+        self.verify = _load("verify_test_plan")
+        self.plan = _load("test_plan")
+
+    def test_unittest_results_read_python_310_and_311(self):
+        output = (
+            "test_a (fleets.tests.test_x.XTests) ... ok\n"
+            "test_b (fleets.tests.test_x.XTests.test_b) ... FAIL\n"
+            "test_c (fleets.tests.test_x.XTests)\nDocstring line ... ERROR\n"
+            "test_d (fleets.tests.test_x.XTests) ... skipped 'slow'\n"
+            "test_e (fleets.tests.test_x.XTests) ... Disabling signals\n"
+            "User 'AdminDude' (ID 1) created\n"
+            "ok\n"
+        )
+        self.assertEqual(
+            self.verify.unittest_results(output),
+            {
+                "fleets.tests.test_x.XTests.test_a": "passed",
+                "fleets.tests.test_x.XTests.test_b": "failed",
+                "fleets.tests.test_x.XTests.test_c": "failed",
+                "fleets.tests.test_x.XTests.test_d": "skipped",
+                "fleets.tests.test_x.XTests.test_e": "passed",
+            },
+        )
+
+    def test_tap_results_nest_describe_blocks(self):
+        output = (
+            "# Subtest: intel\n"
+            "    # Subtest: parses local\n"
+            "    ok 1 - parses local\n"
+            "    not ok 2 - parses dscan\n"
+            "ok 1 - intel\n"
+            "not ok 2 - flat test\n"
+        )
+        found = self.verify.tap_results(output)
+        self.assertEqual(found["intel > parses local"], "passed")
+        self.assertEqual(found["intel > parses dscan"], "failed")
+        self.assertEqual(found["flat test"], "failed")
+
+    def test_vitest_results_match_title_or_full_path(self):
+        report = {
+            "testResults": [
+                {
+                    "name": str(REPO / "frontend/app/testing/x.test.ts"),
+                    "assertionResults": [
+                        {
+                            "ancestorTitles": ["roster"],
+                            "title": "empty",
+                            "status": "failed",
+                        }
+                    ],
+                }
+            ]
+        }
+        found = self.verify.vitest_results(report, REPO)
+        self.assertEqual(
+            found[("frontend/app/testing/x.test.ts", "roster > empty")],
+            "failed",
+        )
+        self.assertEqual(
+            found[("frontend/app/testing/x.test.ts", "empty")], "failed"
+        )
+
+    def _refs(self, *names):
+        return [
+            self.plan.TestRef(
+                f"a.tests.test_x.T.{n}",
+                "django",
+                "backend/a/tests/test_x.py",
+                f"T.{n}",
+            )
+            for n in names
+        ]
+
+    def test_every_named_test_must_pass_here(self):
+        refs = self._refs("test_a", "test_b", "test_c")
+        head = {
+            refs[0].cited: "passed",
+            refs[1].cited: "failed",
+            refs[2].cited: "skipped",
+        }
+        errors, _ = self.verify.verify(refs, head, None, set(), True)
+        self.assertEqual(len(errors), 2)
+        self.assertIn("fails on this branch", errors[0])
+        self.assertIn("is skipped on this branch", errors[1])
+
+    def test_an_e2e_test_skipped_for_the_sde_is_a_notice(self):
+        ref = self.plan.TestRef(
+            "frontend/app/testing/e2e/specs/x.e2e.mjs > t",
+            "e2e",
+            "frontend/app/testing/e2e/specs/x.e2e.mjs",
+            "t",
+        )
+        errors, notices = self.verify.verify(
+            [ref], {ref.cited: "skipped"}, None, set(), True
+        )
+        self.assertEqual(errors, [])
+        self.assertIn("SDE", notices[0])
+
+    def test_a_new_test_must_fail_on_the_base_branch(self):
+        refs = self._refs("test_a")
+        head = {refs[0].cited: "passed"}
+        changed = {"backend/a/tests/test_x.py"}
+        for base_status in ("passed", "skipped"):
+            errors, _ = self.verify.verify(
+                refs, head, {refs[0].cited: base_status}, changed, True
+            )
+            self.assertIn("fails on the base branch", errors[0], base_status)
+        for base_status in ("failed", "missing"):
+            errors, _ = self.verify.verify(
+                refs, head, {refs[0].cited: base_status}, changed, True
+            )
+            self.assertEqual(errors, [], base_status)
+
+    def test_an_existing_test_is_no_evidence(self):
+        refs = self._refs("test_a")
+        errors, _ = self.verify.verify(
+            refs,
+            {refs[0].cited: "passed"},
+            {refs[0].cited: "failed"},
+            set(),
+            True,
+        )
+        self.assertIn("No named test is in a file", errors[0])
+
+    def test_overlay_takes_test_files_only(self):
+        pattern = self.verify.TEST_SUPPORT
+        for path in (
+            "backend/fleets/tests/test_x.py",
+            "backend/app/test.py",
+            "frontend/app/testing/pages/x.test.ts",
+            "frontend/app/testing/e2e/specs/x.e2e.mjs",
+            "desktop/test/intel.test.js",
+        ):
+            self.assertTrue(pattern.search(path), path)
+        for path in (
+            "backend/fleets/router.py",
+            "frontend/app/src/pages/x.astro",
+        ):
+            self.assertFalse(pattern.search(path), path)
+
+    def test_needs_run(self):
+        good = plan_body([("x", "a.tests.test_x.T.test_a")])
+        with mock.patch("builtins.print") as printed:
+            self.verify.needs_run(good)
+        printed.assert_called_with("run=true")
+        with mock.patch("builtins.print") as printed:
+            self.verify.needs_run(
+                plan_body([], box="No behaviour changed", reason="docs")
+            )
+        printed.assert_called_with("run=false")
+
+
+@unittest.skipUnless(HAS_REPO, "needs the full repository checkout")
+class DiffCoverageTest(unittest.TestCase):
+    def setUp(self):
+        self.cov = _load("check_diff_coverage")
+
+    def test_python_report_paths(self):
+        report = {
+            "files": {
+                "fleets/router.py": {
+                    "executed_lines": [1, 2],
+                    "missing_lines": [3],
+                },
+                str(REPO / "backend/app/x.py"): {
+                    "executed_lines": [5],
+                    "missing_lines": [],
+                },
+            }
+        }
+        found = self.cov.python_lines(report)
+        self.assertEqual(
+            found["backend/fleets/router.py"], ({1, 2, 3}, {1, 2})
+        )
+        self.assertEqual(found["backend/app/x.py"], ({5}, {5}))
+
+    def test_istanbul_report(self):
+        report = {
+            "x": {
+                "path": str(REPO / "frontend/app/src/helpers/x.ts"),
+                "statementMap": {
+                    "0": {"start": {"line": 3}},
+                    "1": {"start": {"line": 4}},
+                },
+                "s": {"0": 1, "1": 0},
+            }
+        }
+        self.assertEqual(
+            self.cov.istanbul_lines(report)["frontend/app/src/helpers/x.ts"],
+            ({3, 4}, {3}),
+        )
+
+    def test_measure_counts_only_changed_executable_lines(self):
+        changed = {"backend/fleets/router.py": {2, 3, 10}}
+        coverage = {"backend/fleets/router.py": ({1, 2, 3}, {1, 2})}
+        with mock.patch.object(Path, "exists", return_value=True):
+            covered, total, missed, _ = self.cov.measure(
+                changed, coverage, ("backend/*.py",), ()
+            )
+        self.assertEqual((covered, total), (1, 2))
+        self.assertEqual(missed, {"backend/fleets/router.py": [3]})
+
+    def test_a_module_no_test_imports_counts_as_not_run(self):
+        changed = {"backend/fleets/orphan.py": {1, 2, 3}}
+        with mock.patch.object(Path, "exists", return_value=True):
+            covered, total, _, unreported = self.cov.measure(
+                changed, {}, ("backend/*.py",), (), unrun=lambda path: {1, 3}
+            )
+        self.assertEqual((covered, total, unreported), (0, 2, []))
+
+    def test_python_statements_skip_docstrings(self):
+        source = '"""Doc."""\n\nimport os\n\n\ndef f():\n    """Doc."""\n    return 1\n'
+        self.assertEqual(self.cov.python_statements(source), {3, 6, 8})
+
+    def test_coveragerc_omits_apply(self):
+        omit = self.cov.coveragerc_omit()
+        self.assertIn("*/migrations/*", omit)
+        self.assertIn("backend/eveonline/client.py", omit)
+
+    def test_threshold(self):
+        ok, lines = self.cov.report_area(
+            "Backend", (7, 10, {"a.py": [1, 2, 3]}, []), 80, ""
+        )
+        self.assertFalse(ok)
+        self.assertIn("7 of 10", lines[0])
+        ok, _ = self.cov.report_area("Backend", (8, 10, {}, []), 80, "")
+        self.assertTrue(ok)
+        ok, lines = self.cov.report_area("Backend", (0, 0, {}, []), 80, "")
+        self.assertTrue(ok)
+
+
+@unittest.skipUnless(HAS_REPO, "needs the full repository checkout")
+class CiLocalVerificationTest(unittest.TestCase):
+    def setUp(self):
+        self.ci = _load("ci_local")
+
+    def names(self, changed, **kwargs):
+        return {
+            c.name: c
+            for c in self.ci.plan(changed, False, False, {}, **kwargs)
+        }
+
+    def test_backend_tests_run_under_coverage_then_the_diff_check(self):
+        check = self.names(["backend/fleets/router.py"])["backend-tests"]
+        commands = [" ".join(step) for step in check.steps]
+        self.assertTrue(any(" -m coverage run " in c for c in commands))
+        self.assertTrue(
+            any(
+                "check_diff_coverage.py" in c and "--python" in c
+                for c in commands
+            )
+        )
+
+    def test_frontend_tests_measure_changed_lines(self):
+        check = self.names(["frontend/app/src/helpers/x.ts"])["frontend-tests"]
+        commands = [" ".join(step) for step in check.steps]
+        self.assertTrue(any("--coverage.enabled" in c for c in commands))
+        self.assertTrue(any("--istanbul" in c for c in commands))
+
+    def test_test_plan_runs_with_a_description_and_code(self):
+        with tempfile.NamedTemporaryFile(
+            "w", suffix=".md", encoding="utf-8"
+        ) as body:
+            body.write("## Test plan\n")
+            body.flush()
+            checks = self.names(
+                ["backend/fleets/router.py"], pr_body=body.name
+            )
+            self.assertIn("test-plan", checks)
+            self.assertEqual(checks["test-plan"].before, "backend-tests")
+            self.assertNotIn(
+                "test-plan", self.names(["docs/x.md"], pr_body=body.name)
+            )
+        self.assertNotIn("test-plan", self.names(["backend/fleets/router.py"]))
+
+    def test_e2e_only_when_asked(self):
+        self.assertNotIn("e2e", self.names(["frontend/app/src/x.ts"]))
+        self.assertIn("e2e", self.names(["frontend/app/src/x.ts"], e2e=True))
+
+    def test_pr_body_file_saves_the_open_pull_requests(self):
+        done = mock.Mock(
+            returncode=0,
+            stdout=json.dumps({"body": "## Test plan", "isDraft": False}),
+        )
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(
+            self.ci, "_state_dir", return_value=Path(tmp)
+        ), mock.patch.object(
+            self.ci.shutil, "which", return_value="/usr/bin/gh"
+        ), mock.patch.object(
+            self.ci.subprocess, "run", return_value=done
+        ), mock.patch.dict(
+            "os.environ", {"CI_LOCAL_NO_PR_BODY": ""}
+        ):
+            path = self.ci.pr_body_file(None)
+            self.assertEqual(
+                Path(path).read_text(encoding="utf-8"), "## Test plan"
+            )
+        done.stdout = json.dumps({"body": "x", "isDraft": True})
+        with mock.patch.object(
+            self.ci.shutil, "which", return_value="/usr/bin/gh"
+        ), mock.patch.object(
+            self.ci.subprocess, "run", return_value=done
+        ), mock.patch.dict(
+            "os.environ", {"CI_LOCAL_NO_PR_BODY": ""}
+        ):
+            self.assertIsNone(self.ci.pr_body_file(None))

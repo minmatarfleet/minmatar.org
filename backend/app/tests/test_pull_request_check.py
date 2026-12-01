@@ -67,11 +67,14 @@ def body(
     issue="Closes #3200",
     no_issue=False,
     usability="ran",
+    plan="none",
     architecture="none",
     **reviews,
 ):
     """A description from the real template: issue and reviews."""
     text = _reviews_body(**reviews)
+    if plan == "none":
+        text = _no_behaviour_change(text)
     if architecture == "none":
         text = _tick(text, "No architecture-relevant changes")
     elif architecture == "ran":
@@ -151,6 +154,19 @@ def _reviews_body(
     return text
 
 
+def _no_behaviour_change(text):
+    """Answer the Test plan: a refactor the existing tests cover."""
+    text = text.replace(
+        "- [ ] No behaviour changed", "- [x] No behaviour changed", 1
+    )
+    return _fill(
+        text,
+        "Test plan",
+        "Why no behaviour changed",
+        "a refactor the existing tests cover",
+    )
+
+
 @unittest.skipUnless(HAS_REPO, "needs the full repository checkout")
 class PullRequestCheckTest(unittest.TestCase):
     def setUp(self):
@@ -176,6 +192,8 @@ class PullRequestCheckTest(unittest.TestCase):
             "This pull request adds or changes a shared component or token",
             "Updated the docs this change affects",
             "No documented behaviour changed",
+            "Changes behaviour or fixes a bug",
+            "No behaviour changed",
             "No issue for this change",
             "No architecture-relevant changes",
             "Ran the architecture review on the final diff",
@@ -189,9 +207,10 @@ class PullRequestCheckTest(unittest.TestCase):
         errors, _ = self.run_check(
             TEMPLATE.read_text(encoding="utf-8"), ["README.md"]
         )
-        self.assertEqual(len(errors), 2)
+        self.assertEqual(len(errors), 3)
         self.assertIn("Issue", errors[0])
-        self.assertIn("Documentation", errors[1])
+        self.assertIn("Test plan", errors[1])
+        self.assertIn("Documentation", errors[2])
 
     def test_description_without_the_template_fails(self):
         errors, _ = self.run_check(

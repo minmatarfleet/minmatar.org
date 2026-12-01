@@ -3,6 +3,8 @@
 from datetime import date, timedelta
 from decimal import Decimal
 
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 from eveuniverse.models import EveCategory, EveGroup, EveMarketPrice, EveType
 
@@ -127,3 +129,46 @@ class GetPricesByTypeIdTestCase(TestCase):
         )
         prices = get_prices_by_type_id([self.trit.id])
         self.assertEqual(prices[self.trit.id], 3)
+
+
+class LatestHistoryLookupTestCase(TestCase):
+    """The order book prices hundreds of types every 30 minutes, so the
+    latest-row lookup must not aggregate each type's whole history."""
+
+    def setUp(self):
+        self.trit = _ensure_type(type_id=34, name="Tritanium")
+        self.pyx = _ensure_type(type_id=35, name="Pyerite")
+        self.today = timezone.now().date()
+
+    def _history(self, item, day, average):
+        EveMarketItemHistory.objects.create(
+            region_id=10000002,
+            item=item,
+            date=day,
+            average=Decimal(average),
+            highest=Decimal(average),
+            lowest=Decimal(average),
+            volume=1,
+        )
+
+    def test_recent_history_is_read_without_aggregating(self):
+        self._history(self.trit, self.today - timedelta(days=30), "1.00")
+        self._history(self.trit, self.today - timedelta(days=1), "4.00")
+
+        with CaptureQueriesContext(connection) as queries:
+            averages = get_history_averages_by_type_id([self.trit.id])
+
+        self.assertEqual(averages, {self.trit.id: Decimal("4.00")})
+        self.assertFalse(
+            [q["sql"] for q in queries if "MAX(" in q["sql"].upper()]
+        )
+
+    def test_types_with_only_old_history_use_their_latest_row(self):
+        self._history(self.trit, self.today, "4.00")
+        self._history(self.pyx, self.today - timedelta(days=60), "7.00")
+        self._history(self.pyx, self.today - timedelta(days=40), "8.00")
+
+        self.assertEqual(
+            get_history_averages_by_type_id([self.trit.id, self.pyx.id]),
+            {self.trit.id: Decimal("4.00"), self.pyx.id: Decimal("8.00")},
+        )

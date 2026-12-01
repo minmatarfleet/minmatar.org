@@ -1,0 +1,222 @@
+# Freight pricing
+
+Freight quotes any served system or station to any other (**freeform**),
+priced from what the haul costs. **Standard routes** (`is_core` routes in
+code, "core routes" in older text) are chief-set prices on busy lanes. On a
+standard route's lane the customer pays the cheaper of the two.
+
+The calculator is laid out as a checkout: Route, Cargo, Add-ons, then a
+summary whose lines (Fuel, Midpoints, Cargo size, Collateral, Express) match
+the groups on the Freeform pricing settings page.
+
+Code: `backend/freight/helpers/freeform.py` (quotes, paths, PushX),
+`backend/freight/helpers/pricing.py` (core route price),
+`backend/freight/helpers/system_bank.py` (banks and ESI sync).
+
+## Services
+
+| Service | Who | Price |
+|---|---|---|
+| **Standard** | Everyone: outsiders and alliance members' personal hauls | The cheaper of the lane's standard route (per m³, any amount) and the freeform price (a full load: fuel, cynos, gates **plus hauler pay**) |
+| **Alliance logistics** (`service: corporation`) | The CEO of a corporation on the list (Settings › Add-ons, `FreightServiceCorporation`), issuing a corporation contract | The cheaper of the lane's standard route at its **alliance logistics price** (`alliance_isk_per_m3`, else the standard price) and freeform **at cost**: a full load of fuel, cynos and gates, no hauler pay |
+
+Core routes are the busy lanes: a hauler can stack contracts, so they charge
+per m³ with a minimum fee and should be the cheaper option. Freeform lanes see
+little traffic, so a freeform contract pays for the whole trip whatever its
+volume.
+
+Seeded with Rattini Tribe and Minmatar Fleet Holdings (when the database knows
+them). Alliance logistics is for CEOs: a pilot can pick it only when one of
+their characters is the CEO (`EveCorporation.ceo`) of a listed corporation.
+A CEO of one listed corporation gets one Alliance logistics card; a CEO of
+several gets a card per corporation ("Alliance logistics: Rattini Tribe"),
+and ticking one unticks the others.
+
+**Express** (anyone): adds `express_fee_millions` (150M) to the reward and
+sets the contract windows to `express_expiration_days` /
+`express_days_to_complete` (1 / 1), so a late contract expires instead of
+paying the bonus. PushX's rush, for comparison, is a flat +200M with no time
+guarantee.
+
+**Urgent** (Fleet Commanders, `pulse.fleet-commanders`, on any haul): no
+extra cost. The Discord post pings the Freighters role.
+
+### Contract tags
+
+The calculator's "Get contract instructions" puts `EXPRESS` and/or `URGENT`
+in the contract's description. The contract sync reads them back
+(`freight/helpers/contract_kind.py`) to colour each contract by kind
+(standard, corporation, express, urgent) in the contract list and in its
+Discord post. A description is free text, so a word alone isn't enough:
+
+- **Urgent** only when the issuing character's pilot may mark a haul Urgent
+  (an active Fleet Commander). Then the post is the red "Urgent courier
+  contract" and pings the Freighters role. From anyone else the word is
+  ignored.
+- **Express** only when the reward covers `express_fee_millions`.
+
+## Quote
+
+`GET /api/freight/quote?origin_location_id=&destination_location_id=&m3=&collateral=&corporation_id=&express=&urgent=`
+
+`GET /api/freight/quote-options` tells the calculator which alliance
+logistics corporations the pilot runs, whether they may mark a haul Urgent,
+and the Express fee and windows.
+
+`GET /api/freight/standard-routes?origin_system_id=&destination_system_id=`
+lists the live standard routes leaving the From system (`group: from`) and
+reaching the To system (`group: into`), for the "Choose a standard route"
+suggestion.
+
+1. Both ends resolve to an `EveLocation` (structures and stations we know)
+   or an NPC `eveuniverse.EveStation`.
+2. Freeform needs both systems in the delivery bank, and neither end may
+   be an NPC station of a blocked model (`kind: freeform`).
+3. When an active, visible **standard** route (`is_core`) joins those
+   exact locations, it is priced too (`kind: core`; alliance logistics at
+   its alliance price and collateral rule), and the quote is whichever
+   reward is lower. If only one of them can quote, that one is used.
+4. The quote carries `pushx_estimate`, `blackfrog_estimate` and
+   `show_savings` for the "Saved vs" rows, and `isotope_price`,
+   `fuel_per_ly` and `return_ly` for the Fuel line's breakdown.
+
+Failures return 400 with a `code`: `unknown_location`, `same_system`,
+`system_not_served`, `station_blocked`, `too_large`, `collateral_over_cap`,
+`no_path`, `not_service_corporation`, `urgent_not_allowed`.
+
+The website turns `too_large` into a quote at the lane's maximum: it asks for
+the maximum (a quote with `m3=0`), quotes that, rewrites the Volume field to
+it and says so under the field ("Capped at one full load: 350,000 m³."). The
+API itself still refuses the larger volume.
+
+## Freeform formula
+
+All inputs are `FreightPricingSettings` (Settings › Freeform pricing, Add-ons, and Collateral & savings).
+
+```
+fuel_per_ly    = base_fuel_per_ly × (1 − 0.1 × JFC) × (1 − 0.1 × JF)   # 3,600 at IV/IV
+jump_range_ly  = 5 × (1 + 0.2 × JDC)                                     # 10 LY at V
+isotope_price  = max Jita sell of Helium, Nitrogen, Oxygen, Hydrogen Isotopes
+fuel(leg)      = leg_ly × fuel_per_ly × isotope_price
+
+trip_cost      = fuel(path out)
+               + fuel(path back)            if charge_return_leg
+               + cynos × cyno_fee           # one per jump
+               + highsec_gates × highsec_gate_fee
+               + hauler_pay                 # standard service only
+isk_per_m3     = ceil(trip_cost / capacity_m3)   # shown for comparison
+reward         = trip_cost                  # a full load, whatever the m³
+               + collateral_fee
+               + express_fee                # Express only
+```
+
+- The isotope price comes from the stored Jita book
+  (`market.helpers.pricing.baseline_book`), then Forge history. With
+  neither, it is 730 ISK. A quote never calls ESI. The fallback, or a price
+  older than three days, logs a warning (Sentry logs, at most once an hour)
+  without changing the price.
+- The way back skips legs into or out of highsec: an empty freighter can't
+  jump into a hub.
+
+### Path
+
+Dijkstra over active bank systems that have coordinates. Two systems are
+linked when at most `jump_range_ly` apart; a leg costs its fuel plus one
+cyno. A highsec system (security 0.45 and up) is only ever a start point.
+Arriving at a highsec hub means jumping to the hub's `gate_exit_system_id`
+and taking `gate_jumps` highsec gates, each charged `highsec_gate_fee`.
+
+### Collateral
+
+| Service | Rate | Limit |
+|---|---|---|
+| Standard, freeform | `standard_collateral_modifier` (1%) on all of it; on a path through highsec gates at least `highsec_collateral_modifier` | `standard_max_collateral` (10B) |
+| Standard, standard route | the route's `collateral_modifier` | the route's own `max_collateral`, set per route by freight managers (rate and fixed routes); empty: none |
+| Corporation (alliance logistics) | free up to `corporation_free_collateral` (5B), then `corporation_collateral_modifier` (0.5%) on the part above | none, on any lane |
+
+On a lane with a standard route, a haul over one option's limit is quoted by
+the other: over the route's maximum it is freeform (when under 10B), over 10B
+it is the route (when it has no maximum, or a higher one).
+
+## Standard routes
+
+Rate routes charge
+`max(min_fee_millions, isk_per_m3 × m3) + collateral_modifier × collateral`;
+alliance logistics pays `alliance_isk_per_m3` (when set) per m³ and its own
+collateral rule. Fixed-fee routes price as before. Every route has an
+optional collateral maximum (`max_collateral`, "Max collateral" in the
+editor, both modes) for standard service; empty means no limit. Before
+checkout, rate routes ignored it, so migration 0022 cleared values left on
+rate routes. `GET /api/freight/routes` returns it as `max_collateral` and
+`/routes/{id}/cost` rejects a collateral over it.
+
+Prices are set by freight managers in Settings › Standard routes, which
+groups both directions of a lane together. Adding a route can add its return
+(`add_return`). Each route carries `freeform_full_load`, the freeform price of
+a full load on its systems: above `freeform_full_load / isk_per_m3` m³ the
+freeform price is cheaper and the list flags the lane. The editor previews a
+sample haul against freeform.
+
+## Supported systems
+
+`FreightSystem` rows (Settings › Supported systems; pilots see the list as
+"View supported systems"). Seeded with the
+Amarr/Minmatar warzone (`feed.FeedMonitoredSystem`, `fw_warzone`), the hubs
+Jita, Hek and Rens, the hub gate exits (Ignoitton, Otou), and the cyno
+midpoints and freight ends outside the warzone (Olettiers, Basgerin, Assah).
+Chiefs paste names to add systems and remove them. Removing a midpoint can
+make lanes longer or unquotable.
+
+## Kickout stations
+
+`FreightBlockedStationType` (Settings › Kickout stations). NPC stations of an
+active model are listed last in the picker, greyed with a Kickout tag that
+explains why, and are refused by freeform quotes. Structures are never blocked. Seeded with the seven kickout models.
+
+The picker's other places come in this order, and the first is the default:
+our known locations (any `EveLocation` in the system the viewer may see, not
+only freight ones, so a market hub like Jita IV - Moon 4 counts), then the stations and structures with
+the most courier contracts starting or ending there (non-shadow contracts,
+counted per system and cached for six hours), then by name. A busy system
+lists five (plus the picked one), then "Choose from N more", which also
+reveals the kickout stations. Structures we track show their hull
+render (from `EveStructure.type_id`); others get a pin.
+
+## Savings vs PushX and Black Frog
+
+Settings › Collateral & savings. `show_savings` turns the rows off.
+
+`pushx_estimate`: `pushx_base_millions` (200M) + `pushx_per_system_millions`
+(100M) per lowsec/nullsec system on the path (start and destination
+included), plus collateral: free to 5B, +50M to 10B, +150M to 15B, +100M per
+further 5B, at most +850M.
+
+`blackfrog_estimate`: Black Frog's JF price (red-frog.org's quote API, read
+2026-11-30) by straight-line distance and collateral: one jump (10 LY or
+less) 250M / 325M / 450M up to 1B / 4B / 10B, two jumps (20 LY or less)
+375M / 450M / 575M (`blackfrog_{1,2}jump_{1b,4b,10b}_millions`). None for
+longer trips, over 10B collateral, or loads over `blackfrog_max_m3`
+(340,000 m³).
+`freight.tests_freeform.PushxGuardTests` fails if a freeform hub lane at the
+seeded settings is less than 30% under it (a test guard, not a setting).
+
+## Sync
+
+```bash
+pipenv run python manage.py sync_freight_systems
+```
+
+Fills missing coordinates, security and regions through eveuniverse/ESI,
+finds each hub's nearest lowsec system by gate (adding it to the bank),
+loads NPC stations for bank systems, and resolves blocked models'
+`type_id`s. Celery runs it daily at 12:20 EVE time, an hour after downtime
+(`freight.tasks.sync_freight_systems`). Each step runs only while its data is
+missing (a hub's gate exit, a system's stations, loaded once even when there
+are none), so a settled bank makes no ESI calls; the run stops at the first
+failure or when the ESI error budget is low. A paste adds at most 100 systems.
+
+## Industry planner
+
+`industry.helpers.freight_costs.estimate_freight_cost` uses the core route
+from the price-baseline hub into the facility. With no route, freight costs
+nothing (`has_route` false): the planner never prices a freeform trip.

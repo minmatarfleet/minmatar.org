@@ -80,7 +80,11 @@ task, migration, external call or cache write also needs. Run both on the same f
 ## 7. Tests
 
 - New behaviour has tests, including the refused-access case and the empty case; a fixed bug has a test that
-  failed before the fix.
+  failed before the fix. Each is in the pull request's Test plan, and `scripts/verify_test_plan.py` passes
+  (`docs/testing/verification.md`; the `verify-feature` skill writes the plan and the edge cases).
+- An endpoint that lists rows has an `assertNumQueries` test with more than one row, so a query per row fails here
+  instead of on production data.
+- The changed lines run in the tests (`scripts/check_diff_coverage.py`, run by `scripts/ci_local.py`).
 - Tests don't depend on order or wall-clock time; they seed or mock what they need instead of reaching ESI,
   zKill or Discord (`backend/app/test_network_guard.py` blocks it).
 

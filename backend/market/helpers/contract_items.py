@@ -17,6 +17,7 @@ from market.helpers.contract_match import (
     is_match_accepted,
     match_contract_to_fitting,
     normalize_contract_items,
+    valid_contract_item_rows,
 )
 from market.helpers.contracts import record_unmatched_market_contract
 from market.models import EveMarketContract, EveMarketContractItem
@@ -25,9 +26,10 @@ logger = logging.getLogger(__name__)
 
 
 def store_contract_items(
-    contract: EveMarketContract, raw_items: list[dict]
+    contract: EveMarketContract, raw_items: list[dict | None]
 ) -> dict[int, int]:
     EveMarketContractItem.objects.filter(contract=contract).delete()
+    raw_items = valid_contract_item_rows(raw_items, contract.pk)
     rows = []
     for row in raw_items:
         rows.append(

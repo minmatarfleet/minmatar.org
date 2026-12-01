@@ -6,6 +6,7 @@ from django.utils import timezone
 from django.db.models import signals
 
 from app.test import TestCase
+from esi.exceptions import ESIErrorLimitException
 from esi.models import Token, Scope
 
 from eveonline.client import EsiResponse, EsiClient
@@ -253,22 +254,33 @@ class EveOnlineTaskTests(TestCase):
             )
         )
 
+        mock_esi_client.get_corporation_standings.return_value = EsiResponse(
+            response_code=0,
+            data=[
+                {"from_id": 500002, "from_type": "faction", "standing": 1.5}
+            ],
+        )
+
         with patch(
             "eveonline.models.corporations.EsiClient"
-        ) as esi_mock_model:
-            with patch(
-                "eveonline.helpers.corporations.update.EsiClient"
-            ) as esi_mock_helper:
-                esi_mock_model.return_value = mock_esi_client
-                esi_mock_helper.return_value = mock_esi_client
+        ) as esi_mock_model, patch(
+            "eveonline.helpers.corporations.update.EsiClient"
+        ) as esi_mock_helper, patch(
+            "eveonline.helpers.standings.EsiClient"
+        ) as esi_mock_standings:
+            esi_mock_model.return_value = mock_esi_client
+            esi_mock_helper.return_value = mock_esi_client
+            esi_mock_standings.return_value = mock_esi_client
 
-                update_corporation(corp.corporation_id)
+            update_corporation(corp.corporation_id)
 
-                updated_corp = EveCorporation.objects.filter(
-                    corporation_id=corp.corporation_id
-                ).first()
+            updated_corp = EveCorporation.objects.filter(
+                corporation_id=corp.corporation_id
+            ).first()
 
-                self.assertEqual("TICK", updated_corp.ticker)
+            self.assertEqual("TICK", updated_corp.ticker)
+            # The director token holds the standings scope (#3191).
+            self.assertEqual(1.5, updated_corp.minmatar_standing)
 
     @factory.django.mute_signals(signals.pre_save, signals.post_save)
     def test_setup_players(self):
@@ -425,3 +437,57 @@ class EveOnlineTaskTests(TestCase):
         )
         update_character(char.character_id)
         clones_mock.assert_called_once_with(2001)
+
+
+class CorporationHistoryTaskTests(TestCase):
+    """A paused ESI budget is expected: the task returns instead of failing."""
+
+    @factory.django.mute_signals(signals.pre_save, signals.post_save)
+    def setUp(self):
+        super().setUp()
+        EveCharacter.objects.create(character_id=7001, character_name="Pilot")
+
+    @patch(
+        "eveonline.tasks.characters.sync_character_corporation_history",
+        side_effect=ESIErrorLimitException(reset=30),
+    )
+    def test_esi_error_limit_returns_false(self, sync):
+        # pylint: disable=import-outside-toplevel
+        from eveonline.tasks.characters import (
+            sync_character_corporation_history_task,
+        )
+
+        self.assertFalse(sync_character_corporation_history_task(7001))
+        sync.assert_called_once()
+
+    @patch("eveonline.tasks.characters.sync_character_corporation_history")
+    @patch(
+        "eveonline.tasks.characters.character_sync.budget_available",
+        return_value=False,
+    )
+    def test_paused_budget_skips_esi(self, budget, sync):
+        # pylint: disable=import-outside-toplevel
+        from eveonline.tasks.characters import (
+            sync_character_corporation_history_task,
+        )
+
+        self.assertFalse(sync_character_corporation_history_task(7001))
+        budget.assert_called_once()
+        sync.assert_not_called()
+
+    @patch(
+        "eveonline.tasks.characters.sync_character_corporation_history_task.apply_async"
+    )
+    def test_backfill_spaces_out_the_batch(self, apply_async):
+        # pylint: disable=import-outside-toplevel
+        from eveonline.tasks.characters import (
+            CORPORATION_HISTORY_SPACING_SECONDS,
+            queue_stale_character_corporation_history,
+        )
+
+        EveCharacter.objects.create(character_id=7002, character_name="Two")
+        self.assertEqual(queue_stale_character_corporation_history(), 2)
+        countdowns = sorted(
+            call.kwargs["countdown"] for call in apply_async.call_args_list
+        )
+        self.assertEqual(countdowns, [0, CORPORATION_HISTORY_SPACING_SECONDS])

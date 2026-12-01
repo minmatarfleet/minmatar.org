@@ -23,6 +23,20 @@ export async function get_system_id(solar_system:string) {
     }
 }
 
+/** A system's raw SDE security, or null when the id is unknown. */
+export async function get_system_security(solar_system_id: number): Promise<number | null> {
+    const q = await sde_db.select({
+        security: schema.mapSolarSystems.security,
+    })
+    .from(schema.mapSolarSystems)
+    .where(
+        eq(schema.mapSolarSystems.solarSystemId, solar_system_id),
+    )
+    .limit(1)
+
+    return q[0]?.security ?? null
+}
+
 export interface sde_system {
     regionId:           number;
     regionName:         string;

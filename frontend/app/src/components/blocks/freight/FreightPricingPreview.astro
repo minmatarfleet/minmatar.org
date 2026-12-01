@@ -1,0 +1,173 @@
+---
+/**
+ * The Freeform pricing section's checkout preview: a sample freeform haul
+ * at the saved settings, in the lines a pilot sees in checkout (Fuel out
+ * and home, Midpoints with their cynos, Cargo size, Collateral) and the
+ * reward. The lane select reloads it from `url` (`?lane=`).
+ */
+import type { FreightPricingPreview } from '@dtypes/api.minmatar.org'
+import type { FreightPreviewLane } from '@helpers/market_settings'
+
+interface Props {
+    preview:        FreightPricingPreview | null;
+    /** One cyno's fee in ISK, for "2 cynos × 8,000,000". */
+    cyno_fee:       number;
+    lanes:          FreightPreviewLane[];
+    selected?:      string;
+    /** Partial that renders this preview for another lane (GET, `lane`). */
+    url:            string;
+    error?:         string;
+    oob?:           boolean;
+}
+
+const {
+    preview,
+    cyno_fee,
+    lanes,
+    selected = '',
+    url,
+    error,
+    oob = false,
+} = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import { isk_input_text } from '@helpers/market_settings'
+import { format_isk_full } from '@helpers/numbers'
+
+import Select from '@components/blocks/Select.astro'
+import ComponentBlock from '@components/blocks/ComponentBlock.astro'
+
+const ly = (value: number) => String(Number(value.toFixed(1)))
+const lines = preview
+    ? [
+        {
+            label: t('manage.freight.line_fuel'),
+            value: preview.fuel,
+            parts: [
+                { label: t('manage.freight.line_fuel_out').replace('~LY', ly(preview.out_ly)), value: preview.fuel_out },
+                ...(preview.fuel_back > 0 ? [{ label: t('manage.freight.line_fuel_home').replace('~LY', ly(preview.return_ly)), value: preview.fuel_back }] : []),
+            ],
+        },
+        {
+            label: t('manage.freight.line_midpoints'),
+            value: preview.midpoints,
+            parts: [
+                ...(preview.cynos > 0 ? [{
+                    label: t('manage.freight.line_cynos').replace('~COUNT', String(preview.cynos)).replace('~FEE', format_isk_full(cyno_fee)),
+                    value: preview.cynos * cyno_fee,
+                }] : []),
+                ...(preview.highsec > 0 ? [{ label: t('manage.freight.line_highsec'), value: preview.highsec }] : []),
+            ],
+        },
+        { label: t('manage.freight.line_cargo'), value: preview.cargo, parts: [] },
+        { label: t('manage.freight.line_collateral'), value: preview.collateral_fee, parts: [] },
+    ]
+    : []
+const lane_label = t('manage.freight.preview_lane')
+---
+
+<ComponentBlock id="freight-pricing-preview" class="[ freight-preview ]" {...(oob ? { 'hx-swap-oob': 'true' } : {})}>
+    <h3 class="[ manage-eyebrow ]">{t('manage.freight.checkout_preview')}</h3>
+    {lanes.length > 0 &&
+        <label class="[ freight-preview__lane ]">
+            <span class="[ visually-hidden ]">{lane_label}</span>
+            <Select
+                name="lane"
+                size="sm"
+                hx-get={url}
+                hx-trigger="change"
+                hx-target="#freight-pricing-preview"
+                hx-swap="outerHTML"
+            >
+                {lanes.map((lane) => <option value={lane.value} selected={lane.value === selected}>{lane.label}</option>)}
+            </Select>
+        </label>
+    }
+    {preview &&
+        <p class="[ manage-muted freight-preview__sample ]">
+            {t('manage.freight.preview_lane_sample')
+                .replace('~FROM', preview.origin_system_name)
+                .replace('~TO', preview.destination_system_name)
+                .replace('~COLLATERAL', isk_input_text(preview.collateral))}
+        </p>
+    }
+    {error
+        ? <p class="[ manage-field__error ]" role="status">{error}</p>
+        : preview && (
+            <Fragment>
+                <dl class="[ freight-preview__lines ]">
+                    {lines.map((line) => (
+                        <Fragment>
+                            <div class="[ freight-preview__line ]">
+                                <dt>{line.label}</dt>
+                                <dd>{format_isk_full(line.value)}</dd>
+                            </div>
+                            {line.parts.map((sub) => (
+                                <div class="[ freight-preview__part ]">
+                                    <dt>{sub.label}</dt>
+                                    <dd>{format_isk_full(sub.value)}</dd>
+                                </div>
+                            ))}
+                        </Fragment>
+                    ))}
+                </dl>
+                <div class="[ freight-preview__total ]">
+                    <span>{t('manage.freight.line_reward')}</span>
+                    <b>{format_isk_full(preview.reward)}</b>
+                </div>
+            </Fragment>
+        )
+    }
+    <p class="[ manage-field__hint ]">{t('manage.freight.preview_collateral_hint')}</p>
+</ComponentBlock>
+
+<style lang="scss">
+    .freight-preview {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+    }
+
+    .freight-preview__sample {
+        margin: 0;
+        font-size: var(--step--1);
+    }
+
+    .freight-preview__lines {
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3xs);
+    }
+
+    .freight-preview__line,
+    .freight-preview__part,
+    .freight-preview__total {
+        display: flex;
+        justify-content: space-between;
+        gap: var(--space-s);
+        font-variant-numeric: tabular-nums;
+
+        dd {
+            margin: 0;
+        }
+    }
+
+    .freight-preview__part {
+        padding-inline-start: var(--space-s);
+        font-size: var(--step--1);
+        color: var(--faded);
+    }
+
+    .freight-preview__total {
+        padding-block-start: var(--space-2xs);
+        border-block-start: 1px solid var(--border-color);
+
+        b {
+            color: var(--highlight);
+            font-size: var(--step-1);
+        }
+    }
+</style>

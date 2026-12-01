@@ -249,6 +249,9 @@ class CorporationMemberDetails(Schema):
     needs_readd: bool = False
     token_count: int = 0
     token_level: str = None
+    # Toward the Minmatar Republic; null until the character's standings
+    # were read (needs esi-characters.read_standings.v1) (#3191).
+    minmatar_standing: Optional[float] = None
     fleets_90d: int = 0
     kills_90d: int = 0
     voice_hours_90d: float = 0

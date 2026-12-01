@@ -24,6 +24,13 @@ fails when a control that applies is missing:
   a component listed there or a composition, or changing a design token
   (`frontend/app/src/styles/properties/`) needs the box ticked, the
   components named, a human justification and who gave it.
+- Test plan: "Changes behaviour or fixes a bug" lists each behaviour and
+  edge case with the test that shows it (scripts/test_plan.py says how a
+  test is named). Every named test must exist, and at least one must be in
+  a file the pull request changes. "No behaviour changed" needs a reason,
+  and can't be ticked when the pull request adds a page, partial or
+  endpoint. scripts/verify_test_plan.py then runs the tests, here and on
+  the base branch.
 - Documentation: one of the two boxes ticked. "Updated the docs" needs a doc
   in the diff; "No documented behaviour changed" needs a reason when a doc
   names a file the pull request changes.
@@ -46,6 +53,9 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import test_plan  # noqa: E402  pylint: disable=wrong-import-position
 
 FRONTEND_PREFIXES = ("frontend/app/",)
 # What pilots see: pages, partials, components, copy, styles (#3227).
@@ -155,9 +165,16 @@ LABELS = {
         "Human justification",
         "Justified by",
     ],
+    "test plan": [test_plan.REASON_LABEL],
     "documentation": ["Docs updated, or why none needed"],
 }
 MIN_JUSTIFICATION = 40
+# A new file here is new behaviour: a page, a partial or an endpoint.
+NEW_BEHAVIOUR = re.compile(
+    r"^(frontend/app/src/pages/.+\.(astro|ts)"
+    r"|backend/\w+/(endpoints|routers?)/(?!__init__)\w+\.py"
+    r"|backend/\w+/router\.py)$"
+)
 
 
 # --- Description parsing ---------------------------------------------------
@@ -322,8 +339,15 @@ def check(
     *,
     new_files: list[str] | None = None,
     added: dict[str, str] | None = None,
+    read=None,
+    e2e: set[str] | None = None,
 ) -> tuple[list[str], list[str]]:
-    """Return (errors, notices) for this description and diff."""
+    """Return (errors, notices) for this description and diff.
+
+    new_files: the files the pull request adds; added: the lines it adds to
+    architecture code, by path. read(path) -> the text of a file
+    at the pull request's head, or None; e2e: the e2e test names.
+    """
     errors: list[str] = []
     notices: list[str] = []
     found = sections(body)
@@ -372,8 +396,99 @@ def check(
         changed,
         architecture_triggers(changed, new_files, added),
     )
+    _test_plan(
+        errors,
+        notices,
+        found["test plan"],
+        changed,
+        new_files or [],
+        read or _read_head,
+        e2e,
+    )
     _docs(errors, notices, found["documentation"], changed, docs)
     return errors, notices
+
+
+def _read_head(path: str) -> str | None:
+    try:
+        return (ROOT / path).read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return None
+
+
+def _test_plan(errors, notices, section, changed, added, read, e2e):
+    changes = ticked(section, test_plan.CHANGES_BOX)
+    unchanged = ticked(section, test_plan.NO_CHANGE_BOX)
+    if changes == unchanged:
+        errors.append(
+            f'Test plan: tick exactly one of "{test_plan.CHANGES_BOX}" and '
+            f'"{test_plan.NO_CHANGE_BOX}".'
+        )
+        return
+    if unchanged:
+        reason = field(section, test_plan.REASON_LABEL, LABELS["test plan"])
+        if len(reason) < MIN_REASON:
+            errors.append(
+                f'Test plan: say under "{test_plan.REASON_LABEL}:" what the '
+                "pull request changes instead (a refactor the existing "
+                "tests cover, docs, tooling)."
+            )
+        new = [path for path in added if NEW_BEHAVIOUR.match(path)]
+        if new:
+            errors.append(
+                f'Test plan: "{test_plan.NO_CHANGE_BOX}" is ticked, but the '
+                f"pull request adds {', '.join(new[:3])}: a new page, "
+                "partial or endpoint is new behaviour. List its tests."
+            )
+        return
+
+    table = test_plan.rows(section)
+    if not table:
+        errors.append(
+            "Test plan: list each behaviour and edge case with the test "
+            "that shows it, one table row each (docs/testing/verification.md)."
+        )
+        return
+    in_diff, unknown = [], []
+    for behaviour, cell in table:
+        ref = test_plan.parse(cell, exists=lambda p: read(p) is not None)
+        if isinstance(ref, str):
+            errors.append(f"Test plan: {ref}")
+            continue
+        if not behaviour:
+            errors.append(
+                f"Test plan: say which behaviour `{ref.cited}` shows."
+            )
+        if not ref.automated:
+            if len(ref.note) < MIN_REASON:
+                errors.append(
+                    "Test plan: a manual row says what was checked and "
+                    f"where (`{ref.cited}`)."
+                )
+            continue
+        found = test_plan.exists(ref, read, e2e)
+        if found is None:
+            unknown.append(ref.cited)
+        elif not found:
+            errors.append(
+                f"Test plan: `{ref.cited}` doesn't exist ({ref.kind} test "
+                f"in {ref.path or test_plan.E2E_DIR})."
+            )
+        if ref.path in changed:
+            in_diff.append(ref)
+    if unknown:
+        notices.append(
+            "Test plan: couldn't list the e2e tests (node), so these weren't "
+            "checked here: " + ", ".join(unknown)
+        )
+    if not in_diff and not any(
+        error.startswith("Test plan:") for error in errors
+    ):
+        errors.append(
+            "Test plan: name at least one test that this pull request adds "
+            "or changes. A behaviour change without a new test isn't shown "
+            "to work."
+        )
 
 
 def _issue(errors, section):
@@ -628,6 +743,7 @@ def main(argv: list[str] | None = None) -> int:
         _current_docs(),
         new_files=_new_files(args.base),
         added=_added(args.base),
+        e2e=test_plan.e2e_names(ROOT),
     )
 
     for notice in notices:

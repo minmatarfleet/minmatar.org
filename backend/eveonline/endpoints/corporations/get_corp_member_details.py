@@ -120,6 +120,7 @@ MEMBER_FIELDS = (
     "esi_suspended",
     "exempt",
     "esi_token_level",
+    "minmatar_standing",
 )
 
 
@@ -191,6 +192,7 @@ def member_details(
             needs_readd=needs_readd(character),
             token_count=character.token_count,
             token_level=character.esi_token_level or "",
+            minmatar_standing=character.minmatar_standing,
             fleets_90d=metrics.get("fleets_90d", 0),
             kills_90d=metrics.get("kills_90d", 0),
             voice_hours_90d=metrics.get("voice_hours_90d", 0),
