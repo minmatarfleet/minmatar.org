@@ -217,3 +217,38 @@ class AllyAccessTestCase(TestCase):
         self.assertEqual(
             self._add_timer(self.stranger, self.campaign.id).status_code, 403
         )
+
+    def test_unknown_system_is_refused_and_leaves_no_timer(self):
+        from structures.models import (  # pylint: disable=C0415
+            EveStructureTimer,
+        )
+
+        response = self.client.post(
+            "/api/structures/timers",
+            json.dumps(
+                {
+                    "selected_item_window": "",
+                    "structure_name": "Mercenary Den",
+                    "location": "Nowhere",
+                    "timer": (
+                        timezone.now() + timedelta(hours=20)
+                    ).isoformat(),
+                    "corporation_name": "Enemy Corp",
+                    "state": "armor",
+                    "type": "mercenary_den",
+                    "campaign_id": self.campaign.id,
+                }
+            ),
+            content_type="application/json",
+            **auth_headers(self.ally),
+        )
+        self.assertEqual(response.status_code, 400, response.content)
+        self.assertIn("unknown solar system", response.json()["detail"])
+        self.assertFalse(EveStructureTimer.objects.exists())
+
+    def test_finished_campaign_takes_no_timer_from_an_ally(self):
+        self.campaign.status = CampaignStatus.COMPLETED
+        self.campaign.save(update_fields=["status"])
+        self.assertEqual(
+            self._add_timer(self.ally, self.campaign.id).status_code, 403
+        )

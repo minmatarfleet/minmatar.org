@@ -178,14 +178,22 @@ def scopes(user, campaign: Campaign) -> set[str]:
 
 def may_add_timer(user, campaign: Campaign) -> bool:
     """The website's Add a timer, sent to this campaign: anyone taking part
-    in it. Managers, invited coordinators and role holders; for a disclosed
-    campaign also pilots with the campaigns feature and its allies. No
-    campaign role is needed (``/campaign-timer`` on Discord still asks for
-    Recon, FC or Coordinator)."""
+    in it while it is live (managers any time): invited coordinators, role
+    holders and, for a disclosed campaign, pilots with the campaigns feature
+    and its allies. No campaign role is needed (``/campaign-timer`` on
+    Discord still asks for Recon, FC or Coordinator)."""
     user = _user(user)
     if user is None:
         return False
-    if role(user, campaign) != MEMBER:
+    viewer = role(user, campaign)
+    if viewer == MANAGER:
+        return True
+    # pylint: disable-next=import-outside-toplevel
+    from campaigns.services.discord_reports import REPORTING_STATUSES
+
+    if campaign.status not in REPORTING_STATUSES:
+        return False
+    if viewer == COORDINATOR:
         return True
     if campaign.undisclosed:
         return False

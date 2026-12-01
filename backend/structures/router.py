@@ -3,6 +3,7 @@ from datetime import datetime
 from enum import Enum
 from typing import List
 
+from django.db import transaction
 from ninja import Router
 from pydantic import BaseModel
 
@@ -209,21 +210,27 @@ def create_structure_timer(request, payload: EveStructureTimerRequest):
     except ValueError as e:
         return 400, ErrorResponse.log("Invalid request", str(e))
 
-    # Create the structure timer
-    timer = EveStructureTimer.objects.create(
-        state=payload.state.value,
-        type=payload.type.value,
-        timer=structure_response.timer,
-        created_by=request.user,
-        corporation_name=payload.corporation_name,
-        system_name=structure_response.location,
-        name=structure_response.structure_name,
-        campaign_id=payload.campaign_id,
-        fitting=payload.fitting or None,
-    )
-
-    if payload.campaign_id:
-        _attach_timer_to_campaign(payload.campaign_id, timer, request.user)
+    # Create the structure timer. A campaign that cannot take it (a system
+    # name nobody knows) refuses the whole timer, so none is left unlinked.
+    try:
+        with transaction.atomic():
+            timer = EveStructureTimer.objects.create(
+                state=payload.state.value,
+                type=payload.type.value,
+                timer=structure_response.timer,
+                created_by=request.user,
+                corporation_name=payload.corporation_name,
+                system_name=structure_response.location,
+                name=structure_response.structure_name,
+                campaign_id=payload.campaign_id,
+                fitting=payload.fitting or None,
+            )
+            if payload.campaign_id:
+                _attach_timer_to_campaign(
+                    payload.campaign_id, timer, request.user
+                )
+    except ValueError as e:
+        return 400, ErrorResponse(detail=str(e))
 
     logger.info("Timer %d submitted by %s", timer.id, request.user.username)
 
