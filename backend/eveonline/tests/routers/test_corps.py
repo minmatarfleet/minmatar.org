@@ -547,6 +547,8 @@ class CorporationRouterTestCase(TestCase):
                 "can_manage_projects": False,
                 "can_view_departures": False,
                 "can_view_graduation": False,
+                "can_view_economics": False,
+                "activity_focus": "pvp",
             },
             access,
         )
@@ -580,6 +582,8 @@ class CorporationRouterTestCase(TestCase):
                 "can_manage_projects": True,
                 "can_view_departures": False,
                 "can_view_graduation": False,
+                "can_view_economics": True,
+                "activity_focus": "pvp",
             },
             access,
         )

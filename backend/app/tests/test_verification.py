@@ -186,7 +186,13 @@ class TestPlanCheckTest(unittest.TestCase):
 
     def errors(self, body, changed=(), added=(), e2e=None):
         found, _ = self.module.check(
-            body, list(changed), [], {}, added=list(added), read=_read, e2e=e2e
+            body,
+            list(changed),
+            [],
+            {},
+            new_files=list(added),
+            read=_read,
+            e2e=e2e,
         )
         return [e for e in found if e.startswith("Test plan")]
 

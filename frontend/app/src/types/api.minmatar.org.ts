@@ -1042,30 +1042,6 @@ export interface PostTag {
 export const post_states = [ 'draft', 'published', 'trash' ] as const
 export type PostStates = typeof post_states[number]
 
-export interface FreightRoute {
-    orgin:              FreightLocation;
-    destination:        FreightLocation;
-    route_id:           number;
-    expiration_days:    number;
-    days_to_complete:   number;
-    collateral_modifier: number;
-    route_type:         'rate' | 'fixed';
-    max_m3:             number | null;
-    max_collateral:     number | null;
-}
-
-export interface FreightLocation {
-    location_id:    number;
-    name:           string;
-    short_name:     string;
-}
-
-export interface RouteCost {
-    route_id:   number;
-    cost:       number;
-}
-
-
 export type SystemMoon = ApiResponse<'MoonViewResponse'>
 
 export interface SystemMoonDetails {
@@ -3285,6 +3261,28 @@ export type FreightManageRoutes = ApiResponse<'ManageRoutes'>
 export type FreightManageRoute = ApiResponse<'ManageRoute'>
 export type FreightRouteCreate = ApiRequest<'RouteCreateRequest'>
 export type FreightRoutePatch = ApiRequest<'RoutePatchRequest'>
+export type FreightRouteLocation = ApiResponse<'RouteLocation'>
+export type FreightRouteQuote = ApiResponse<'RouteQuote'>
+export type FreightPricingPreview = ApiResponse<'PricingPreview'>
+
+// Freight pricing v2: freeform quotes and the manage banks.
+export type FreightSystem = ApiResponse<'FreightSystemResponse'>
+export type FreightDestinations = ApiResponse<'FreightDestinationsResponse'>
+export type FreightDestination = ApiResponse<'FreightDestinationResponse'>
+export type FreightQuote = ApiResponse<'FreightQuoteResponse'>
+export type FreightQuoteLeg = ApiResponse<'FreightQuoteLeg'>
+export type FreightQuoteBreakdown = ApiResponse<'FreightQuoteBreakdown'>
+export type FreightQuoteError = ApiResponse<'FreightQuoteErrorResponse'>
+export type FreightPricingSettings = ApiResponse<'PricingSettings'>
+export type FreightPricingPatch = ApiRequest<'PricingSettingsPatch'>
+export type FreightManageSystem = ApiResponse<'ManageFreightSystem'>
+export type FreightAddSystemsResult = ApiResponse<'AddSystemsResponse'>
+export type FreightBlockedStationType = ApiResponse<'BlockedStationType'>
+export type FreightQuoteOptions = ApiResponse<'FreightQuoteOptionsResponse'>
+export type FreightQuoteCorporation = ApiResponse<'FreightQuoteCorporation'>
+export type FreightQuotePlace = ApiResponse<'FreightQuotePlace'>
+export type FreightStandardRoute = ApiResponse<'FreightStandardRoute'>
+export type FreightServiceCorporation = ApiResponse<'ServiceCorporation'>
 export type CampaignSettings = ApiResponse<'CampaignSettingsOut'>
 export type CampaignCoordination = ApiResponse<'CampaignCoordinationOut'>
 export type CampaignCoordinationPut = ApiRequest<'CampaignCoordinationRequest'>

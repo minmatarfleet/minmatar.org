@@ -1,0 +1,517 @@
+---
+/**
+ * "Your haul": the checkout's summary aside, rendered on the server from a
+ * freight quote (`/partials/freight_quote_component`).
+ *
+ * - `quote`: the route line and service tags, then what the reward is made
+ *   of, one line each (Fuel, Midpoints, Cargo size, Collateral, Express), with
+ *   the working in a tooltip; on a standard route Fuel and Midpoints are
+ *   included in the price per m³. Then the reward, the savings against PushX
+ *   and Black Frog (when shown and real), and "Get contract instructions",
+ *   which opens the contract fields in a dialog. On a phone the reward and the
+ *   button stay docked at the bottom of the screen.
+ * - `error`: the field to fix, linked (the field shows the error too).
+ * - `needs_volume`: a per-m³ lane with no volume yet asks for it.
+ * - neither: what to fill in first.
+ */
+import type { FreightQuote, FreightQuoteError } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    quote?:         FreightQuote | null;
+    error?:         FreightQuoteError | null;
+    /** The lane prices per m³ and the pilot hasn't typed a volume yet. */
+    needs_volume?:  boolean;
+    /** The volume is locked to a full load (a freeform lane). */
+    full_load?:     boolean;
+}
+
+const {
+    quote = null,
+    error = null,
+    needs_volume = false,
+    full_load = false,
+} = Astro.props
+
+import { i18n, t_key } from '@helpers/i18n'
+const { t, lang } = i18n(Astro.url)
+
+import { format_compact, number_name, number_thousand_separator, type CompactFormat } from '@helpers/numbers'
+import { format_isk_shorthand } from '@helpers/isk_shorthand'
+import { escape_html } from '@helpers/string'
+import { FREIGHT_QUOTE_ERROR_CODES, freight_error_field, freight_savings } from '@helpers/fetching/freights'
+
+import Button from '@components/blocks/Button.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+import DialogButton from '@components/blocks/DialogButton.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import Tag from '@components/blocks/Tag.astro'
+import SecurityStatus from '@components/blocks/sde/SecurityStatus.astro'
+import FreightContractInstructions from '@components/blocks/freight/FreightContractInstructions.astro'
+
+const isk = (value: number) => number_thousand_separator(Math.round(value))
+// The phone's docked bar shortens savings: 258.6M.
+const SAVING_SHORT: CompactFormat = {
+    tiers: [
+        { min: 1e9, divisor: 1e9, digits: 1, suffix: 'B' },
+        { min: 1e6, divisor: 1e6, digits: 1, suffix: 'M' },
+        { min: 1e3, divisor: 1e3, digits: 0, suffix: 'k' },
+    ],
+    small: 'plain',
+    trim_zeros: true,
+}
+const ly = (value: number) => `${Number(value.toFixed(1))} LY`
+const days = (count: number) => t(count === 1 ? 'freight.calculator.day' : 'freight.calculator.days').replace('~COUNT', String(count))
+
+interface SummaryLine {
+    key:    string;
+    label:  string;
+    value:  string;
+    /** The working behind the number: label and value pairs, shown on hover or focus. */
+    tip:    [string, string][];
+}
+
+// The tooltip is HTML (tippy, allowHTML): every value is escaped.
+const tip_html = (rows: [string, string][]) => rows
+    .map(([label, value]) => `<span class="freight-summary-tip"><span>${escape_html(label)}</span><span>${escape_html(value)}</span></span>`)
+    .join('')
+
+const lines: SummaryLine[] = []
+if (quote) {
+    const b = quote.breakdown
+    const core = quote.kind === 'core'
+    const legs: [string, string][] = quote.path.map((leg) => [`${leg.from_system_name} → ${leg.to_system_name}`, ly(leg.ly)])
+    lines.push(core
+        ? { key: 'fuel', label: t('freight.quote.fuel'), value: t('freight.quote.included'), tip: [[t('freight.quote.core_prices_per_m3'), t('freight.quote.fuel_included')]] }
+        : {
+            key: 'fuel',
+            label: t('freight.quote.fuel'),
+            value: isk(b.fuel_out + b.fuel_back),
+            tip: [
+                [t('freight.quote.fuel_out').replace('~LY', ly(quote.total_ly)), isk(b.fuel_out)],
+                ...(b.fuel_back > 0 ? [[t('freight.quote.fuel_home').replace('~LY', ly(quote.return_ly)), isk(b.fuel_back)] as [string, string]] : []),
+                [t('freight.quote.isotopes_per_ly'), isk(quote.fuel_per_ly)],
+                [t('freight.quote.isotope_price'), `${isk(quote.isotope_price)} ISK`],
+            ],
+        })
+    const cyno_fee = quote.cynos > 0 ? b.cynos / quote.cynos : 0
+    lines.push(core
+        ? { key: 'midpoints', label: t('freight.quote.midpoints'), value: t('freight.quote.included'), tip: [...legs, [t('freight.quote.core_prices_per_m3'), t('freight.quote.cynos_included')]] }
+        : {
+            key: 'midpoints',
+            label: t('freight.quote.midpoints'),
+            value: isk(b.cynos + b.highsec),
+            tip: [
+                ...legs,
+                ...(quote.cynos > 0 ? [[t('freight.quote.cynos').replace('~COUNT', String(quote.cynos)).replace('~FEE', isk(cyno_fee)), isk(b.cynos)] as [string, string]] : []),
+                ...(quote.highsec_gates > 0 ? [[t('freight.quote.highsec_gates').replace('~COUNT', String(quote.highsec_gates)), isk(b.highsec)] as [string, string]] : []),
+            ],
+        })
+    lines.push(core
+        ? {
+            key: 'cargo',
+            label: t('freight.quote.cargo'),
+            value: isk(b.volume_cost),
+            tip: [
+                [t('freight.quote.core_rate'), t('freight.quote.rate_value').replace('~RATE', isk(quote.isk_per_m3))],
+                [t('freight.quote.your_cargo'), `${isk(quote.m3)} m³`],
+            ],
+        }
+        : {
+            key: 'cargo',
+            label: t('freight.quote.cargo'),
+            value: isk(b.hauler_pay),
+            tip: quote.service === 'corporation'
+                ? [[t('freight.quote.hauler_pay'), t('freight.quote.at_cost')]]
+                : [
+                    [t('freight.quote.hauler_pay_trip'), isk(b.hauler_pay)],
+                    ...(quote.max_m3 ? [[t('freight.quote.holds_up_to'), `${isk(quote.max_m3)} m³`] as [string, string]] : []),
+                ],
+        })
+    const collateral_pct = quote.collateral > 0 ? Number((b.collateral / quote.collateral * 100).toFixed(2)) : 0
+    lines.push({
+        key: 'collateral',
+        label: t('collateral'),
+        value: isk(b.collateral),
+        tip: quote.collateral === 0
+            ? [[t('freight.quote.no_collateral'), '0']]
+            : b.collateral === 0
+            ? [[t('freight.quote.collateral_free'), '0']]
+            : [[t('freight.quote.collateral_pct').replace('~PCT', String(collateral_pct)).replace('~ISK', isk(quote.collateral)), isk(b.collateral)]],
+    })
+    if (quote.express)
+        lines.push({
+            key: 'express',
+            label: t('freight.quote.express'),
+            value: isk(b.express),
+            tip: [
+                [t('freight.quote.accept_within'), days(quote.expiration_days)],
+                [t('freight.quote.deliver_within'), days(quote.days_to_complete)],
+            ],
+        })
+}
+
+const tags: { text: string, color: 'fleet-yellow' | 'fleet-red' }[] = quote
+    ? [
+        quote.service === 'corporation'
+            ? { text: t('freight.quote.tag_alliance_logistics'), color: 'fleet-yellow' as const }
+            : { text: quote.kind === 'core' ? t('freight.quote.tag_core') : t('freight.quote.tag_freeform'), color: 'fleet-yellow' as const },
+        ...(quote.urgent ? [{ text: t('freight.quote.urgent'), color: 'fleet-red' as const }] : []),
+    ]
+    : []
+
+const destination_security = quote ? ([...quote.path].reverse().find((leg) => leg.to_system_id === quote.destination.solar_system_id)?.security ?? null) : null
+const savings = quote ? freight_savings(quote) : []
+
+const error_title = error
+    ? ((FREIGHT_QUOTE_ERROR_CODES as readonly string[]).includes(error.code) ? t(t_key('freight.quote.error_', error.code)) : error.detail)
+    : ''
+const ERROR_FIELD_TARGETS = {
+    route: { href: '#freight-route-heading', label: t('freight.calculator.route') },
+    to: { href: '#freight-to-location', label: t('freight.calculator.to') },
+    m3: { href: '#freight-m3', label: t('freight.calculator.volume') },
+    collateral: { href: '#freight-collateral', label: t('freight.calculator.collateral') },
+    addons: { href: '#freight-addons-heading', label: t('freight.calculator.addons') },
+}
+const error_target = error ? ERROR_FIELD_TARGETS[freight_error_field(error.code)] : null
+---
+
+<div class="[ freight-summary ]">
+    <div class="[ freight-summary__head ]">
+        <h2 id="freight-summary-heading">{t('freight.quote.title')}</h2>
+        {tags.length > 0 &&
+            <span class="[ freight-summary__tags ]">
+                {tags.map((tag) => <Tag variant="outline" color={tag.color} text={tag.text} />)}
+            </span>
+        }
+    </div>
+
+    {error && error_target
+        ? (
+            <div class="[ freight-summary__fix ]">
+                <p>{t('freight.quote.fix_field')}</p>
+                <ul>
+                    <li><a href={error_target.href}>{error_target.label}: {error_title}</a></li>
+                </ul>
+                <Button size="lg" color="fleet-red" disabled class="[ freight-summary__cta ]">
+                    {t('freight.quote.get_instructions')}
+                </Button>
+            </div>
+        )
+        : !quote || needs_volume
+        ? (
+            <Fragment>
+                {quote &&
+                    <p class="[ freight-summary__route ]">
+                        <span>{quote.origin.solar_system_name} <span aria-hidden="true">→</span><span class="[ visually-hidden ]">{t('freight.calculator.to')}</span> {quote.destination.solar_system_name}</span>
+                    </p>
+                }
+                <EmptyState title={needs_volume ? t('freight.quote.needs_volume') : t('freight.quote.prompt')} />
+                <Button size="lg" color="fleet-red" disabled class="[ freight-summary__cta ]">
+                    {t('freight.quote.get_instructions')}
+                </Button>
+            </Fragment>
+        )
+        : (
+            <Fragment>
+                <p class="[ freight-summary__route ]">
+                    <span class="[ freight-summary__lane ]">
+                        {quote.origin.solar_system_name}
+                        <span aria-hidden="true">→</span>
+                        <span class="[ visually-hidden ]">{t('freight.calculator.to')}</span>
+                        {quote.destination.solar_system_name}
+                        {destination_security !== null && <SecurityStatus security={destination_security} variant="outline" />}
+                    </span>
+                    <span class="[ freight-summary__load ]">
+                        {t('freight.quote.load')
+                            .replace('~M3', isk(full_load || quote.m3 <= 0 ? quote.max_m3 ?? quote.m3 : quote.m3))
+                            .replace('~COLLATERAL', format_isk_shorthand(quote.collateral))}
+                    </span>
+                </p>
+
+                <dl class="[ freight-summary__lines ]">
+                    {lines.map((line) =>
+                        <div>
+                            <dt>
+                                <StylessButton
+                                    type="button"
+                                    class="[ freight-summary__tip ]"
+                                    data-tippy-content={tip_html(line.tip)}
+                                    data-tippy-allowhtml="true"
+                                    data-tippy-placement="bottom-start"
+                                    aria-describedby={`freight-line-${line.key}`}
+                                >{line.label}</StylessButton>
+                                <span id={`freight-line-${line.key}`} class="[ visually-hidden ]">
+                                    {line.tip.map(([label, value]) => `${label}: ${value}`).join('. ')}
+                                </span>
+                            </dt>
+                            <dd>{line.value}</dd>
+                        </div>
+                    )}
+                </dl>
+
+                <div class="[ freight-summary__dock ]">
+                    <div class="[ freight-summary__total ]">
+                        <div class="[ freight-summary__reward ]">
+                            <span>{t('reward')}</span>
+                            <span class="[ freight-summary__reward-value ]" data-tippy-content={number_name(quote.reward, lang)}>{isk(quote.reward)}</span>
+                        </div>
+                        {savings.length > 0 &&
+                            <dl class="[ freight-summary__savings ]">
+                                {savings.map((saving) =>
+                                    <div>
+                                        <dt>
+                                            <svg class="[ freight-summary__tag ]" aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"></path><circle cx="7.5" cy="7.5" r="1.5"></circle></svg>
+                                            {saving.key === 'pushx' ? t('freight.quote.saved_pushx') : t('freight.quote.saved_blackfrog')}
+                                        </dt>
+                                        <dd>
+                                            <span class="[ freight-summary__saving-full ]">{isk(saving.amount)}</span>
+                                            <span class="[ freight-summary__saving-short ]">{format_compact(saving.amount, SAVING_SHORT)}</span>
+                                            {' '}<span class="[ freight-summary__pct ]">({saving.pct}%)</span>
+                                        </dd>
+                                    </div>
+                                )}
+                            </dl>
+                        }
+                    </div>
+                    <DialogButton size="lg" color="fleet-red" class="[ freight-summary__cta ]" max_width="44rem">
+                            {t('freight.quote.get_instructions')}
+                        <div slot="header" class="[ freight-summary__dialog-head ]">
+                            <h2>{t('freight.quote.instructions_title')}</h2>
+                            <p>{t('freight.quote.instructions_lead')}</p>
+                        </div>
+                        <FreightContractInstructions slot="dialog" quote={quote} />
+                        <Button slot="footer" type="button" size="sm" color="transparent" class="[ freight-summary__done ]" @click="close_dialog()">{t('freight.quote.instructions_done')}</Button>
+                    </DialogButton>
+                </div>
+            </Fragment>
+        )
+    }
+</div>
+
+<style lang="scss">
+    .freight-summary {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+    }
+
+    .freight-summary__head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-2xs);
+
+        h2 {
+            margin: 0;
+        }
+    }
+
+    .freight-summary__tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-3xs);
+    }
+
+    .freight-summary__route {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3xs);
+        margin: 0;
+        color: var(--highlight);
+    }
+
+    .freight-summary__lane {
+        display: inline-flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-3xs);
+    }
+
+    .freight-summary__load {
+        color: var(--faded);
+        font-size: var(--step--1);
+    }
+
+    .freight-summary__lines,
+    .freight-summary__savings {
+        display: flex;
+        flex-direction: column;
+        margin: 0;
+
+        div {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            gap: var(--space-s);
+            padding-block: var(--space-3xs);
+        }
+
+        dd {
+            margin: 0;
+            text-align: end;
+            white-space: nowrap;
+            color: var(--fleet-yellow);
+            font-variant-numeric: tabular-nums;
+        }
+    }
+
+    .freight-summary__tip {
+        font: inherit;
+        color: var(--faded);
+        text-decoration: underline dotted;
+        text-underline-offset: 0.3em;
+        cursor: help;
+
+        &:focus-visible {
+            outline: solid 2px var(--fleet-yellow);
+            outline-offset: 2px;
+        }
+    }
+
+    .freight-summary__dock {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+    }
+
+    .freight-summary__total {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3xs);
+        padding-block-start: var(--space-s);
+        border-block-start: 1px solid var(--border-color-hover);
+    }
+
+    .freight-summary__reward {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: var(--space-s);
+        color: var(--highlight);
+    }
+
+    .freight-summary__reward-value {
+        font-family: var(--heading-font);
+        font-size: var(--step-3);
+        line-height: 1;
+        color: var(--fleet-yellow);
+    }
+
+    .freight-summary__savings {
+        font-size: var(--step--1);
+
+        dt {
+            display: inline-flex;
+            align-items: center;
+            gap: var(--space-2xs);
+            color: var(--faded);
+        }
+
+        dd {
+            color: var(--green);
+            font-weight: 600;
+        }
+    }
+
+    .freight-summary__tag {
+        flex: none;
+        color: var(--green);
+    }
+
+    .freight-summary__pct {
+        opacity: 0.8;
+    }
+
+    .freight-summary__saving-short {
+        display: none;
+    }
+
+    .freight-summary__fix {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-xs);
+
+        p,
+        ul {
+            margin: 0;
+        }
+
+        ul {
+            padding-inline-start: var(--space-s);
+        }
+
+        a {
+            color: var(--fleet-red);
+        }
+    }
+
+    .freight-summary :global(.freight-summary__cta) {
+        width: 100%;
+        padding-inline: var(--space-s);
+        text-align: center;
+    }
+
+    .freight-summary__dialog-head {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3xs);
+
+        h2,
+        p {
+            margin: 0;
+        }
+
+        p {
+            color: var(--faded);
+            font-size: var(--step--1);
+        }
+    }
+
+    // On a phone the reward and the button stay docked at the bottom of the
+    // screen, above the page's own docked actions.
+    @media (max-width: 48rem) {
+        .freight-summary__dock {
+            position: fixed;
+            inset-inline: 0;
+            inset-block-end: var(--subheader-bar-height, 0px);
+            z-index: var(--sticky-z-index);
+            gap: var(--space-2xs);
+            padding: var(--space-xs) var(--space-s);
+            background-color: var(--background);
+            border-block-start: 1px solid var(--border-color-hover);
+        }
+
+        .freight-summary__total {
+            padding-block-start: 0;
+            border: 0;
+        }
+
+        .freight-summary__reward-value {
+            font-size: var(--step-2);
+        }
+
+        .freight-summary__saving-full {
+            display: none;
+        }
+
+        .freight-summary__saving-short {
+            display: inline;
+        }
+    }
+</style>
+
+<style lang="scss" is:global>
+    // Inside the tippy tooltip of a summary line.
+    .freight-summary-tip {
+        display: flex;
+        justify-content: space-between;
+        gap: var(--space-s);
+        padding-block: var(--space-3xs);
+
+        > :last-child {
+            color: var(--fleet-yellow);
+            white-space: nowrap;
+        }
+    }
+</style>

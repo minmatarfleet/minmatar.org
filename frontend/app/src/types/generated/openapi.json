@@ -733,6 +733,16 @@
         "title": "ActiveSurveySchema",
         "type": "object"
       },
+      "ActivityFocus": {
+        "description": "What the Members tab measures (#3266): PvP fleets (the default),\nthe mining ledger and buyback contracts, or both. The API schemas\nuse this type too, so the choices are written once.",
+        "enum": [
+          "pvp",
+          "mining",
+          "both"
+        ],
+        "title": "ActivityFocus",
+        "type": "string"
+      },
       "ActivityRecordResponse": {
         "properties": {
           "ids": {
@@ -760,6 +770,73 @@
           "character_id"
         ],
         "title": "AddCharacterRequest",
+        "type": "object"
+      },
+      "AddServiceCorporationRequest": {
+        "description": "A corporation's name or ticker.",
+        "properties": {
+          "name": {
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "AddServiceCorporationRequest",
+        "type": "object"
+      },
+      "AddSystemsRequest": {
+        "description": "Pasted system names: one per line, or comma separated.",
+        "properties": {
+          "names": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Names",
+            "type": "array"
+          }
+        },
+        "required": [
+          "names"
+        ],
+        "title": "AddSystemsRequest",
+        "type": "object"
+      },
+      "AddSystemsResponse": {
+        "properties": {
+          "added": {
+            "items": {
+              "$ref": "#/components/schemas/ManageFreightSystem"
+            },
+            "title": "Added",
+            "type": "array"
+          },
+          "already": {
+            "items": {
+              "$ref": "#/components/schemas/ManageFreightSystem"
+            },
+            "title": "Already",
+            "type": "array"
+          },
+          "unknown": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Unknown",
+            "type": "array"
+          }
+        },
+        "required": [
+          "added",
+          "already",
+          "unknown"
+        ],
+        "title": "AddSystemsResponse",
         "type": "object"
       },
       "AdminMentorClassSchema": {
@@ -2087,6 +2164,71 @@
           "title"
         ],
         "title": "BlockSchema",
+        "type": "object"
+      },
+      "BlockStationTypeRequest": {
+        "properties": {
+          "name": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "note": {
+            "default": "",
+            "maxLength": 128,
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "BlockStationTypeRequest",
+        "type": "object"
+      },
+      "BlockedStationType": {
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "station_count": {
+            "default": 0,
+            "title": "Station Count",
+            "type": "integer"
+          },
+          "type_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type Id"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "note",
+          "active"
+        ],
+        "title": "BlockedStationType",
         "type": "object"
       },
       "BlueprintCoordinatorEveTypeResponse": {
@@ -9049,6 +9191,30 @@
         "title": "CorporationAbout",
         "type": "object"
       },
+      "CorporationActivityFocus": {
+        "properties": {
+          "activity_focus": {
+            "$ref": "#/components/schemas/ActivityFocus"
+          }
+        },
+        "required": [
+          "activity_focus"
+        ],
+        "title": "CorporationActivityFocus",
+        "type": "object"
+      },
+      "CorporationActivityFocusUpdate": {
+        "properties": {
+          "activity_focus": {
+            "$ref": "#/components/schemas/ActivityFocus"
+          }
+        },
+        "required": [
+          "activity_focus"
+        ],
+        "title": "CorporationActivityFocusUpdate",
+        "type": "object"
+      },
       "CorporationAdminResponse": {
         "properties": {
           "active_90d": {
@@ -10758,6 +10924,14 @@
       },
       "CorporationMemberAccess": {
         "properties": {
+          "activity_focus": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ActivityFocus"
+              }
+            ],
+            "default": "pvp"
+          },
           "can_edit_settings": {
             "default": false,
             "title": "Can Edit Settings",
@@ -10775,6 +10949,11 @@
           "can_view_departures": {
             "default": false,
             "title": "Can View Departures",
+            "type": "boolean"
+          },
+          "can_view_economics": {
+            "default": false,
+            "title": "Can View Economics",
             "type": "boolean"
           },
           "can_view_graduation": {
@@ -10801,6 +10980,39 @@
       },
       "CorporationMemberDetails": {
         "properties": {
+          "buyback_contracts_90d": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buyback Contracts 90D"
+          },
+          "buyback_isk_90d": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buyback Isk 90D"
+          },
+          "buyback_m3_90d": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buyback M3 90D"
+          },
           "character_id": {
             "title": "Character Id",
             "type": "integer"
@@ -10866,6 +11078,28 @@
             "title": "Kills 90D",
             "type": "integer"
           },
+          "last_active_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Active At"
+          },
+          "last_buyback_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Buyback At"
+          },
           "last_fleet_at": {
             "anyOf": [
               {
@@ -10876,6 +11110,66 @@
               }
             ],
             "title": "Last Fleet At"
+          },
+          "last_mined_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Mined At"
+          },
+          "last_mining_fleet_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Mining Fleet At"
+          },
+          "mined_m3_90d": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mined M3 90D"
+          },
+          "mining_days_90d": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mining Days 90D"
+          },
+          "mining_fleets_90d": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mining Fleets 90D"
+          },
+          "mining_scope": {
+            "default": false,
+            "title": "Mining Scope",
+            "type": "boolean"
           },
           "needs_readd": {
             "default": false,
@@ -11006,6 +11300,20 @@
             "title": "Voice Hours 90D",
             "type": "number"
           },
+          "weekly_buyback_isk": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weekly Buyback Isk"
+          },
           "weekly_fleets": {
             "default": [],
             "items": {
@@ -11013,6 +11321,20 @@
             },
             "title": "Weekly Fleets",
             "type": "array"
+          },
+          "weekly_mined_m3": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weekly Mined M3"
           }
         },
         "required": [
@@ -26429,6 +26751,11 @@
             ],
             "title": "Issuer Id"
           },
+          "kind": {
+            "default": "standard",
+            "title": "Kind",
+            "type": "string"
+          },
           "reward": {
             "title": "Reward",
             "type": "integer"
@@ -26503,6 +26830,556 @@
           "active_haulers_count"
         ],
         "title": "FreightContractsStatsResponse",
+        "type": "object"
+      },
+      "FreightDestinationResponse": {
+        "description": "A station or structure a contract can start or end at.",
+        "properties": {
+          "blocked": {
+            "title": "Blocked",
+            "type": "boolean"
+          },
+          "blocked_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blocked Reason"
+          },
+          "is_structure": {
+            "title": "Is Structure",
+            "type": "boolean"
+          },
+          "location_id": {
+            "title": "Location Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "station_type_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Station Type Id"
+          },
+          "station_type_name": {
+            "title": "Station Type Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "location_id",
+          "name",
+          "is_structure",
+          "station_type_name",
+          "blocked"
+        ],
+        "title": "FreightDestinationResponse",
+        "type": "object"
+      },
+      "FreightDestinationsResponse": {
+        "properties": {
+          "destinations": {
+            "items": {
+              "$ref": "#/components/schemas/FreightDestinationResponse"
+            },
+            "title": "Destinations",
+            "type": "array"
+          },
+          "served": {
+            "title": "Served",
+            "type": "boolean"
+          },
+          "solar_system_id": {
+            "title": "Solar System Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "solar_system_id",
+          "served",
+          "destinations"
+        ],
+        "title": "FreightDestinationsResponse",
+        "type": "object"
+      },
+      "FreightQuoteBreakdown": {
+        "properties": {
+          "collateral": {
+            "default": 0,
+            "title": "Collateral",
+            "type": "integer"
+          },
+          "cynos": {
+            "default": 0,
+            "title": "Cynos",
+            "type": "integer"
+          },
+          "express": {
+            "default": 0,
+            "title": "Express",
+            "type": "integer"
+          },
+          "fuel_back": {
+            "default": 0,
+            "title": "Fuel Back",
+            "type": "integer"
+          },
+          "fuel_out": {
+            "default": 0,
+            "title": "Fuel Out",
+            "type": "integer"
+          },
+          "hauler_pay": {
+            "default": 0,
+            "title": "Hauler Pay",
+            "type": "integer"
+          },
+          "highsec": {
+            "default": 0,
+            "title": "Highsec",
+            "type": "integer"
+          },
+          "volume_cost": {
+            "default": 0,
+            "title": "Volume Cost",
+            "type": "integer"
+          }
+        },
+        "title": "FreightQuoteBreakdown",
+        "type": "object"
+      },
+      "FreightQuoteCorporation": {
+        "properties": {
+          "corporation_id": {
+            "title": "Corporation Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "ticker": {
+            "title": "Ticker",
+            "type": "string"
+          }
+        },
+        "required": [
+          "corporation_id",
+          "name",
+          "ticker"
+        ],
+        "title": "FreightQuoteCorporation",
+        "type": "object"
+      },
+      "FreightQuoteErrorResponse": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "detail"
+        ],
+        "title": "FreightQuoteErrorResponse",
+        "type": "object"
+      },
+      "FreightQuoteLeg": {
+        "properties": {
+          "from_system_id": {
+            "title": "From System Id",
+            "type": "integer"
+          },
+          "from_system_name": {
+            "title": "From System Name",
+            "type": "string"
+          },
+          "ly": {
+            "title": "Ly",
+            "type": "number"
+          },
+          "security": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Security"
+          },
+          "to_system_id": {
+            "title": "To System Id",
+            "type": "integer"
+          },
+          "to_system_name": {
+            "title": "To System Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "from_system_id",
+          "from_system_name",
+          "to_system_id",
+          "to_system_name",
+          "ly"
+        ],
+        "title": "FreightQuoteLeg",
+        "type": "object"
+      },
+      "FreightQuoteOptionsResponse": {
+        "description": "What a pilot can pick beside the haul.",
+        "properties": {
+          "can_mark_urgent": {
+            "title": "Can Mark Urgent",
+            "type": "boolean"
+          },
+          "corporations": {
+            "items": {
+              "$ref": "#/components/schemas/FreightQuoteCorporation"
+            },
+            "title": "Corporations",
+            "type": "array"
+          },
+          "express_days_to_complete": {
+            "title": "Express Days To Complete",
+            "type": "integer"
+          },
+          "express_expiration_days": {
+            "title": "Express Expiration Days",
+            "type": "integer"
+          },
+          "express_fee": {
+            "title": "Express Fee",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "corporations",
+          "can_mark_urgent",
+          "express_fee",
+          "express_expiration_days",
+          "express_days_to_complete"
+        ],
+        "title": "FreightQuoteOptionsResponse",
+        "type": "object"
+      },
+      "FreightQuotePlace": {
+        "properties": {
+          "location_id": {
+            "title": "Location Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "solar_system_id": {
+            "title": "Solar System Id",
+            "type": "integer"
+          },
+          "solar_system_name": {
+            "title": "Solar System Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "location_id",
+          "name",
+          "solar_system_id",
+          "solar_system_name"
+        ],
+        "title": "FreightQuotePlace",
+        "type": "object"
+      },
+      "FreightQuoteResponse": {
+        "description": "A priced haul: the cheaper of the lane's standard route and\nfreeform, for standard service or alliance logistics (corporation).",
+        "properties": {
+          "blackfrog_estimate": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blackfrog Estimate"
+          },
+          "breakdown": {
+            "$ref": "#/components/schemas/FreightQuoteBreakdown"
+          },
+          "collateral": {
+            "title": "Collateral",
+            "type": "integer"
+          },
+          "contract_title": {
+            "default": "",
+            "title": "Contract Title",
+            "type": "string"
+          },
+          "corporation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FreightQuoteCorporation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cynos": {
+            "title": "Cynos",
+            "type": "integer"
+          },
+          "days_to_complete": {
+            "title": "Days To Complete",
+            "type": "integer"
+          },
+          "destination": {
+            "$ref": "#/components/schemas/FreightQuotePlace"
+          },
+          "expiration_days": {
+            "title": "Expiration Days",
+            "type": "integer"
+          },
+          "express": {
+            "default": false,
+            "title": "Express",
+            "type": "boolean"
+          },
+          "fuel_per_ly": {
+            "default": 0,
+            "title": "Fuel Per Ly",
+            "type": "number"
+          },
+          "highsec_gates": {
+            "title": "Highsec Gates",
+            "type": "integer"
+          },
+          "isk_per_m3": {
+            "title": "Isk Per M3",
+            "type": "integer"
+          },
+          "isotope_price": {
+            "default": 0,
+            "title": "Isotope Price",
+            "type": "number"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "m3": {
+            "title": "M3",
+            "type": "integer"
+          },
+          "max_collateral": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Collateral"
+          },
+          "max_m3": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max M3"
+          },
+          "origin": {
+            "$ref": "#/components/schemas/FreightQuotePlace"
+          },
+          "path": {
+            "items": {
+              "$ref": "#/components/schemas/FreightQuoteLeg"
+            },
+            "title": "Path",
+            "type": "array"
+          },
+          "pushx_estimate": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pushx Estimate"
+          },
+          "return_ly": {
+            "default": 0,
+            "title": "Return Ly",
+            "type": "number"
+          },
+          "reward": {
+            "title": "Reward",
+            "type": "integer"
+          },
+          "route_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Route Id"
+          },
+          "savings_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Savings Pct"
+          },
+          "service": {
+            "title": "Service",
+            "type": "string"
+          },
+          "show_savings": {
+            "default": true,
+            "title": "Show Savings",
+            "type": "boolean"
+          },
+          "total_ly": {
+            "title": "Total Ly",
+            "type": "number"
+          },
+          "urgent": {
+            "default": false,
+            "title": "Urgent",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "kind",
+          "service",
+          "origin",
+          "destination",
+          "m3",
+          "collateral",
+          "reward",
+          "isk_per_m3",
+          "total_ly",
+          "cynos",
+          "highsec_gates",
+          "path",
+          "breakdown",
+          "expiration_days",
+          "days_to_complete"
+        ],
+        "title": "FreightQuoteResponse",
+        "type": "object"
+      },
+      "FreightStandardRoute": {
+        "description": "A standard route a pilot can pick to fill From and To.",
+        "properties": {
+          "destination": {
+            "$ref": "#/components/schemas/FreightQuotePlace"
+          },
+          "group": {
+            "title": "Group",
+            "type": "string"
+          },
+          "isk_per_m3": {
+            "title": "Isk Per M3",
+            "type": "integer"
+          },
+          "origin": {
+            "$ref": "#/components/schemas/FreightQuotePlace"
+          },
+          "route_id": {
+            "title": "Route Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "route_id",
+          "origin",
+          "destination",
+          "isk_per_m3",
+          "group"
+        ],
+        "title": "FreightStandardRoute",
+        "type": "object"
+      },
+      "FreightSystemResponse": {
+        "description": "A system in the delivery bank.",
+        "properties": {
+          "is_highsec": {
+            "title": "Is Highsec",
+            "type": "boolean"
+          },
+          "is_hub": {
+            "title": "Is Hub",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "region_name": {
+            "title": "Region Name",
+            "type": "string"
+          },
+          "security": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Security"
+          },
+          "solar_system_id": {
+            "title": "Solar System Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "solar_system_id",
+          "name",
+          "region_name",
+          "is_hub",
+          "is_highsec"
+        ],
+        "title": "FreightSystemResponse",
         "type": "object"
       },
       "FromDoctrineRequest": {
@@ -34544,6 +35421,72 @@
         "title": "ManageEntityMatchResponse",
         "type": "object"
       },
+      "ManageFreightSystem": {
+        "properties": {
+          "gate_exit_system_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gate Exit System Id"
+          },
+          "gate_jumps": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gate Jumps"
+          },
+          "has_position": {
+            "title": "Has Position",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "region_name": {
+            "title": "Region Name",
+            "type": "string"
+          },
+          "security": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Security"
+          },
+          "solar_system_id": {
+            "title": "Solar System Id",
+            "type": "integer"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "solar_system_id",
+          "name",
+          "region_name",
+          "source",
+          "has_position"
+        ],
+        "title": "ManageFreightSystem",
+        "type": "object"
+      },
       "ManageItem": {
         "properties": {
           "active": {
@@ -34816,6 +35759,17 @@
             "title": "Active",
             "type": "boolean"
           },
+          "alliance_isk_per_m3": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alliance Isk Per M3"
+          },
           "collateral_modifier": {
             "title": "Collateral Modifier",
             "type": "number"
@@ -34847,6 +35801,22 @@
             "title": "Fixed Fee Millions",
             "type": "number"
           },
+          "freeform_full_load": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Freeform Full Load"
+          },
+          "is_core": {
+            "default": true,
+            "title": "Is Core",
+            "type": "boolean"
+          },
           "isk_per_m3": {
             "title": "Isk Per M3",
             "type": "integer"
@@ -34872,6 +35842,11 @@
               }
             ],
             "title": "Max M3"
+          },
+          "min_fee_millions": {
+            "default": 0,
+            "title": "Min Fee Millions",
+            "type": "number"
           },
           "origin": {
             "anyOf": [
@@ -43815,6 +44790,647 @@
         "title": "PreviousLocalSchema",
         "type": "object"
       },
+      "PricingPreview": {
+        "description": "A freeform quote between two bank systems at the saved settings,\nlaid out as checkout's summary lines.",
+        "properties": {
+          "cargo": {
+            "title": "Cargo",
+            "type": "integer"
+          },
+          "collateral": {
+            "title": "Collateral",
+            "type": "integer"
+          },
+          "collateral_fee": {
+            "title": "Collateral Fee",
+            "type": "integer"
+          },
+          "cynos": {
+            "title": "Cynos",
+            "type": "integer"
+          },
+          "destination_system_id": {
+            "title": "Destination System Id",
+            "type": "integer"
+          },
+          "destination_system_name": {
+            "title": "Destination System Name",
+            "type": "string"
+          },
+          "fuel": {
+            "title": "Fuel",
+            "type": "integer"
+          },
+          "fuel_back": {
+            "title": "Fuel Back",
+            "type": "integer"
+          },
+          "fuel_out": {
+            "title": "Fuel Out",
+            "type": "integer"
+          },
+          "highsec": {
+            "title": "Highsec",
+            "type": "integer"
+          },
+          "legs": {
+            "items": {
+              "$ref": "#/components/schemas/PricingPreviewLeg"
+            },
+            "title": "Legs",
+            "type": "array"
+          },
+          "midpoints": {
+            "title": "Midpoints",
+            "type": "integer"
+          },
+          "origin_system_id": {
+            "title": "Origin System Id",
+            "type": "integer"
+          },
+          "origin_system_name": {
+            "title": "Origin System Name",
+            "type": "string"
+          },
+          "out_ly": {
+            "title": "Out Ly",
+            "type": "number"
+          },
+          "return_ly": {
+            "title": "Return Ly",
+            "type": "number"
+          },
+          "reward": {
+            "title": "Reward",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "origin_system_id",
+          "origin_system_name",
+          "destination_system_id",
+          "destination_system_name",
+          "collateral",
+          "fuel",
+          "fuel_out",
+          "fuel_back",
+          "out_ly",
+          "return_ly",
+          "midpoints",
+          "cynos",
+          "highsec",
+          "legs",
+          "cargo",
+          "collateral_fee",
+          "reward"
+        ],
+        "title": "PricingPreview",
+        "type": "object"
+      },
+      "PricingPreviewLeg": {
+        "properties": {
+          "from_system_name": {
+            "title": "From System Name",
+            "type": "string"
+          },
+          "ly": {
+            "title": "Ly",
+            "type": "number"
+          },
+          "to_system_name": {
+            "title": "To System Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "from_system_name",
+          "to_system_name",
+          "ly"
+        ],
+        "title": "PricingPreviewLeg",
+        "type": "object"
+      },
+      "PricingSettings": {
+        "properties": {
+          "base_fuel_per_ly": {
+            "title": "Base Fuel Per Ly",
+            "type": "integer"
+          },
+          "blackfrog_1jump_10b_millions": {
+            "default": 450,
+            "title": "Blackfrog 1Jump 10B Millions",
+            "type": "number"
+          },
+          "blackfrog_1jump_1b_millions": {
+            "default": 250,
+            "title": "Blackfrog 1Jump 1B Millions",
+            "type": "number"
+          },
+          "blackfrog_1jump_4b_millions": {
+            "default": 325,
+            "title": "Blackfrog 1Jump 4B Millions",
+            "type": "number"
+          },
+          "blackfrog_2jump_10b_millions": {
+            "default": 575,
+            "title": "Blackfrog 2Jump 10B Millions",
+            "type": "number"
+          },
+          "blackfrog_2jump_1b_millions": {
+            "default": 375,
+            "title": "Blackfrog 2Jump 1B Millions",
+            "type": "number"
+          },
+          "blackfrog_2jump_4b_millions": {
+            "default": 450,
+            "title": "Blackfrog 2Jump 4B Millions",
+            "type": "number"
+          },
+          "blackfrog_max_m3": {
+            "default": 340000,
+            "title": "Blackfrog Max M3",
+            "type": "integer"
+          },
+          "capacity_m3": {
+            "title": "Capacity M3",
+            "type": "integer"
+          },
+          "charge_return_leg": {
+            "title": "Charge Return Leg",
+            "type": "boolean"
+          },
+          "corporation_collateral_modifier": {
+            "title": "Corporation Collateral Modifier",
+            "type": "number"
+          },
+          "corporation_free_collateral": {
+            "title": "Corporation Free Collateral",
+            "type": "integer"
+          },
+          "cyno_fee_millions": {
+            "title": "Cyno Fee Millions",
+            "type": "number"
+          },
+          "express_days_to_complete": {
+            "title": "Express Days To Complete",
+            "type": "integer"
+          },
+          "express_expiration_days": {
+            "title": "Express Expiration Days",
+            "type": "integer"
+          },
+          "express_fee_millions": {
+            "title": "Express Fee Millions",
+            "type": "number"
+          },
+          "fuel_per_ly": {
+            "title": "Fuel Per Ly",
+            "type": "number"
+          },
+          "hauler_pay_millions": {
+            "title": "Hauler Pay Millions",
+            "type": "number"
+          },
+          "highsec_collateral_modifier": {
+            "title": "Highsec Collateral Modifier",
+            "type": "number"
+          },
+          "highsec_gate_fee_millions": {
+            "title": "Highsec Gate Fee Millions",
+            "type": "number"
+          },
+          "isotope_price": {
+            "title": "Isotope Price",
+            "type": "number"
+          },
+          "jdc_level": {
+            "title": "Jdc Level",
+            "type": "integer"
+          },
+          "jf_level": {
+            "title": "Jf Level",
+            "type": "integer"
+          },
+          "jfc_level": {
+            "title": "Jfc Level",
+            "type": "integer"
+          },
+          "jump_range_ly": {
+            "title": "Jump Range Ly",
+            "type": "number"
+          },
+          "pushx_base_millions": {
+            "default": 200,
+            "title": "Pushx Base Millions",
+            "type": "number"
+          },
+          "pushx_per_system_millions": {
+            "default": 100,
+            "title": "Pushx Per System Millions",
+            "type": "number"
+          },
+          "show_savings": {
+            "default": true,
+            "title": "Show Savings",
+            "type": "boolean"
+          },
+          "standard_collateral_modifier": {
+            "title": "Standard Collateral Modifier",
+            "type": "number"
+          },
+          "standard_max_collateral": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Standard Max Collateral"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          },
+          "updated_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated By"
+          }
+        },
+        "required": [
+          "jfc_level",
+          "jf_level",
+          "jdc_level",
+          "base_fuel_per_ly",
+          "cyno_fee_millions",
+          "highsec_gate_fee_millions",
+          "hauler_pay_millions",
+          "capacity_m3",
+          "charge_return_leg",
+          "corporation_free_collateral",
+          "corporation_collateral_modifier",
+          "standard_collateral_modifier",
+          "highsec_collateral_modifier",
+          "express_fee_millions",
+          "express_expiration_days",
+          "express_days_to_complete",
+          "fuel_per_ly",
+          "jump_range_ly",
+          "isotope_price"
+        ],
+        "title": "PricingSettings",
+        "type": "object"
+      },
+      "PricingSettingsPatch": {
+        "properties": {
+          "base_fuel_per_ly": {
+            "anyOf": [
+              {
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Fuel Per Ly"
+          },
+          "blackfrog_1jump_10b_millions": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blackfrog 1Jump 10B Millions"
+          },
+          "blackfrog_1jump_1b_millions": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blackfrog 1Jump 1B Millions"
+          },
+          "blackfrog_1jump_4b_millions": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blackfrog 1Jump 4B Millions"
+          },
+          "blackfrog_2jump_10b_millions": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blackfrog 2Jump 10B Millions"
+          },
+          "blackfrog_2jump_1b_millions": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blackfrog 2Jump 1B Millions"
+          },
+          "blackfrog_2jump_4b_millions": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blackfrog 2Jump 4B Millions"
+          },
+          "blackfrog_max_m3": {
+            "anyOf": [
+              {
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blackfrog Max M3"
+          },
+          "capacity_m3": {
+            "anyOf": [
+              {
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Capacity M3"
+          },
+          "charge_return_leg": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Charge Return Leg"
+          },
+          "corporation_collateral_modifier": {
+            "anyOf": [
+              {
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corporation Collateral Modifier"
+          },
+          "corporation_free_collateral": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corporation Free Collateral"
+          },
+          "cyno_fee_millions": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cyno Fee Millions"
+          },
+          "express_days_to_complete": {
+            "anyOf": [
+              {
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Express Days To Complete"
+          },
+          "express_expiration_days": {
+            "anyOf": [
+              {
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Express Expiration Days"
+          },
+          "express_fee_millions": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Express Fee Millions"
+          },
+          "hauler_pay_millions": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hauler Pay Millions"
+          },
+          "highsec_collateral_modifier": {
+            "anyOf": [
+              {
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Highsec Collateral Modifier"
+          },
+          "highsec_gate_fee_millions": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Highsec Gate Fee Millions"
+          },
+          "jdc_level": {
+            "anyOf": [
+              {
+                "maximum": 5,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Jdc Level"
+          },
+          "jf_level": {
+            "anyOf": [
+              {
+                "maximum": 5,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Jf Level"
+          },
+          "jfc_level": {
+            "anyOf": [
+              {
+                "maximum": 5,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Jfc Level"
+          },
+          "pushx_base_millions": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pushx Base Millions"
+          },
+          "pushx_per_system_millions": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pushx Per System Millions"
+          },
+          "show_savings": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Show Savings"
+          },
+          "standard_collateral_modifier": {
+            "anyOf": [
+              {
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Standard Collateral Modifier"
+          },
+          "standard_max_collateral": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Standard Max Collateral"
+          }
+        },
+        "title": "PricingSettingsPatch",
+        "type": "object"
+      },
       "PrimaryCharacterResponse": {
         "properties": {
           "alliance_id": {
@@ -48374,6 +49990,23 @@
             "title": "Active",
             "type": "boolean"
           },
+          "add_return": {
+            "default": false,
+            "title": "Add Return",
+            "type": "boolean"
+          },
+          "alliance_isk_per_m3": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alliance Isk Per M3"
+          },
           "collateral_modifier": {
             "default": 0,
             "minimum": 0,
@@ -48401,6 +50034,11 @@
             "minimum": 0,
             "title": "Fixed Fee Millions",
             "type": "number"
+          },
+          "is_core": {
+            "default": true,
+            "title": "Is Core",
+            "type": "boolean"
           },
           "isk_per_m3": {
             "default": 0,
@@ -48431,6 +50069,12 @@
               }
             ],
             "title": "Max M3"
+          },
+          "min_fee_millions": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Min Fee Millions",
+            "type": "number"
           },
           "origin_location_id": {
             "title": "Origin Location Id",
@@ -48470,8 +50114,35 @@
             "title": "Name",
             "type": "string"
           },
+          "security": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Security"
+          },
           "short_name": {
             "title": "Short Name",
+            "type": "string"
+          },
+          "solar_system_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Solar System Id"
+          },
+          "solar_system_name": {
+            "default": "",
+            "title": "Solar System Name",
             "type": "string"
           }
         },
@@ -48495,6 +50166,18 @@
               }
             ],
             "title": "Active"
+          },
+          "alliance_isk_per_m3": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alliance Isk Per M3"
           },
           "collateral_modifier": {
             "anyOf": [
@@ -48544,6 +50227,17 @@
             ],
             "title": "Fixed Fee Millions"
           },
+          "is_core": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Core"
+          },
           "isk_per_m3": {
             "anyOf": [
               {
@@ -48579,6 +50273,18 @@
               }
             ],
             "title": "Max M3"
+          },
+          "min_fee_millions": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Fee Millions"
           },
           "route_type": {
             "anyOf": [
@@ -48691,6 +50397,12 @@
               }
             ],
             "title": "Max M3"
+          },
+          "min_fee_millions": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Min Fee Millions",
+            "type": "number"
           },
           "route_type": {
             "default": "rate",
@@ -49695,6 +51407,29 @@
           "user_ids"
         ],
         "title": "SendInvitationsRequest",
+        "type": "object"
+      },
+      "ServiceCorporation": {
+        "properties": {
+          "corporation_id": {
+            "title": "Corporation Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "ticker": {
+            "title": "Ticker",
+            "type": "string"
+          }
+        },
+        "required": [
+          "corporation_id",
+          "name",
+          "ticker"
+        ],
+        "title": "ServiceCorporation",
         "type": "object"
       },
       "SessionSchema": {
@@ -70647,6 +72382,74 @@
         ]
       }
     },
+    "/api/eveonline/corporations/corporations/{corporation_id}/activity_focus": {
+      "put": {
+        "operationId": "eveonline_endpoints_corporations_put_corporation_activity_focus_put_corporation_activity_focus",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "corporation_id",
+            "required": true,
+            "schema": {
+              "title": "Corporation Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorporationActivityFocusUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorporationActivityFocus"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorporationPageTextError"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorporationPageTextError"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Choose what the Members tab measures: PvP, mining or both (CEO and directors)",
+        "tags": [
+          "Corporations",
+          "Corporations"
+        ]
+      }
+    },
     "/api/eveonline/corporations/corporations/{corporation_id}/admin": {
       "get": {
         "operationId": "eveonline_endpoints_corporations_get_corporation_admin_get_corporation_admin",
@@ -79469,6 +81272,375 @@
         ]
       }
     },
+    "/api/freight/destinations": {
+      "get": {
+        "operationId": "freight_endpoints_get_freight_destinations_get_freight_destinations",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "system_id",
+            "required": true,
+            "schema": {
+              "title": "System Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FreightDestinationsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "AuthLenient": []
+          }
+        ],
+        "summary": "Stations and structures in a system",
+        "tags": [
+          "Freight",
+          "Freight"
+        ]
+      }
+    },
+    "/api/freight/manage/blocked-station-types": {
+      "get": {
+        "operationId": "freight_endpoints_manage_get_manage_blocked_station_types_get_manage_blocked_station_types",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/BlockedStationType"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Blocked NPC station models",
+        "tags": [
+          "Freight",
+          "Freight"
+        ]
+      },
+      "post": {
+        "operationId": "freight_endpoints_manage_post_manage_blocked_station_type_post_manage_blocked_station_type",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BlockStationTypeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlockedStationType"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Block an NPC station model",
+        "tags": [
+          "Freight",
+          "Freight"
+        ]
+      }
+    },
+    "/api/freight/manage/blocked-station-types/{blocked_id}": {
+      "delete": {
+        "operationId": "freight_endpoints_manage_delete_manage_blocked_station_type_delete_manage_blocked_station_type",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "blocked_id",
+            "required": true,
+            "schema": {
+              "title": "Blocked Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlockedStationType"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Unblock an NPC station model",
+        "tags": [
+          "Freight",
+          "Freight"
+        ]
+      }
+    },
+    "/api/freight/manage/pricing": {
+      "get": {
+        "operationId": "freight_endpoints_manage_get_manage_pricing_get_manage_pricing",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PricingSettings"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Freight pricing settings",
+        "tags": [
+          "Freight",
+          "Freight"
+        ]
+      },
+      "patch": {
+        "operationId": "freight_endpoints_manage_patch_manage_pricing_patch_manage_pricing",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PricingSettingsPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PricingSettings"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Edit freight pricing settings",
+        "tags": [
+          "Freight",
+          "Freight"
+        ]
+      }
+    },
+    "/api/freight/manage/pricing/preview": {
+      "get": {
+        "operationId": "freight_endpoints_manage_get_manage_pricing_preview_get_manage_pricing_preview",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "origin_system_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Origin System Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "destination_system_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Destination System Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "collateral",
+            "required": false,
+            "schema": {
+              "default": 3500000000,
+              "title": "Collateral",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PricingPreview"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Sample freeform quote at the saved pricing settings",
+        "tags": [
+          "Freight",
+          "Freight"
+        ]
+      }
+    },
     "/api/freight/manage/routes": {
       "get": {
         "operationId": "freight_endpoints_manage_get_manage_routes_get_manage_routes",
@@ -79709,6 +81881,444 @@
         ]
       }
     },
+    "/api/freight/manage/service-corporations": {
+      "get": {
+        "operationId": "freight_endpoints_manage_get_manage_service_corporations_get_manage_service_corporations",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ServiceCorporation"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Corporations that get corporation service",
+        "tags": [
+          "Freight",
+          "Freight"
+        ]
+      },
+      "post": {
+        "operationId": "freight_endpoints_manage_post_manage_service_corporation_post_manage_service_corporation",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddServiceCorporationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceCorporation"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Give a corporation corporation service",
+        "tags": [
+          "Freight",
+          "Freight"
+        ]
+      }
+    },
+    "/api/freight/manage/service-corporations/{corporation_id}": {
+      "delete": {
+        "operationId": "freight_endpoints_manage_delete_manage_service_corporation_delete_manage_service_corporation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "corporation_id",
+            "required": true,
+            "schema": {
+              "title": "Corporation Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Remove a corporation from corporation service",
+        "tags": [
+          "Freight",
+          "Freight"
+        ]
+      }
+    },
+    "/api/freight/manage/systems": {
+      "get": {
+        "operationId": "freight_endpoints_manage_get_manage_systems_get_manage_systems",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ManageFreightSystem"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Freight delivery systems for the editor",
+        "tags": [
+          "Freight",
+          "Freight"
+        ]
+      },
+      "post": {
+        "operationId": "freight_endpoints_manage_post_manage_systems_post_manage_systems",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddSystemsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AddSystemsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Add freight delivery systems by name",
+        "tags": [
+          "Freight",
+          "Freight"
+        ]
+      }
+    },
+    "/api/freight/manage/systems/{solar_system_id}": {
+      "delete": {
+        "operationId": "freight_endpoints_manage_delete_manage_system_delete_manage_system",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "solar_system_id",
+            "required": true,
+            "schema": {
+              "title": "Solar System Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Remove a freight delivery system",
+        "tags": [
+          "Freight",
+          "Freight"
+        ]
+      }
+    },
+    "/api/freight/quote": {
+      "get": {
+        "operationId": "freight_endpoints_get_freight_quote_get_freight_quote",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "origin_location_id",
+            "required": true,
+            "schema": {
+              "title": "Origin Location Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "destination_location_id",
+            "required": true,
+            "schema": {
+              "title": "Destination Location Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "m3",
+            "required": true,
+            "schema": {
+              "title": "M3",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "collateral",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "title": "Collateral",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "corporation_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Corporation Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "express",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Express",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "urgent",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Urgent",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FreightQuoteResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FreightQuoteErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          }
+        },
+        "security": [
+          {
+            "AuthLenient": []
+          }
+        ],
+        "summary": "Price a haul between two stations or structures",
+        "tags": [
+          "Freight",
+          "Freight"
+        ]
+      }
+    },
+    "/api/freight/quote-options": {
+      "get": {
+        "operationId": "freight_endpoints_get_freight_quote_options_get_freight_quote_options",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FreightQuoteOptionsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "AuthLenient": []
+          }
+        ],
+        "summary": "Alliance logistics, Express and Urgent for this pilot",
+        "tags": [
+          "Freight",
+          "Freight"
+        ]
+      }
+    },
     "/api/freight/routes": {
       "get": {
         "operationId": "freight_router_get_routes",
@@ -79742,7 +82352,7 @@
     },
     "/api/freight/routes/{route_id}/cost": {
       "get": {
-        "description": "Rate: isk_per_m3 * m3 + ceil(collateral_modifier * collateral).\nFixed: flat fee; rejects if m3 or collateral exceed route maxima.",
+        "description": "Rate: isk_per_m3 * m3 + ceil(collateral_modifier * collateral).\nFixed: flat fee; rejects if m3 exceeds the route maximum.\nEither: rejects collateral over the route's maximum, when it has one.",
         "operationId": "freight_router_get_route_cost",
         "parameters": [
           {
@@ -79817,6 +82427,103 @@
         ],
         "summary": "Get Route Cost",
         "tags": [
+          "Freight"
+        ]
+      }
+    },
+    "/api/freight/standard-routes": {
+      "get": {
+        "operationId": "freight_endpoints_get_freight_standard_routes_get_freight_standard_routes",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "origin_system_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Origin System Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "destination_system_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Destination System Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/FreightStandardRoute"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "AuthLenient": []
+          }
+        ],
+        "summary": "Standard routes leaving or reaching a system",
+        "tags": [
+          "Freight",
+          "Freight"
+        ]
+      }
+    },
+    "/api/freight/systems": {
+      "get": {
+        "operationId": "freight_endpoints_get_freight_systems_get_freight_systems",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/FreightSystemResponse"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "AuthLenient": []
+          }
+        ],
+        "summary": "Systems we deliver to",
+        "tags": [
+          "Freight",
           "Freight"
         ]
       }

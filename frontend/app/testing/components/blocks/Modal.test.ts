@@ -31,3 +31,12 @@ test("persistent Modal has no backdrop action, the plain one has", async () => {
   expect(persistent).not.toMatch(/persistent-modal-backdrop[^>]*persistent-modal-action/);
   expect(persistent).toContain('persistent-modal-action="cancel"');
 });
+
+test("reopening the same partial changes the content's attributes, so htmx re-arms its once trigger", async () => {
+  const container = await AstroContainer.create();
+  const plain = await container.renderToString(Modal, {});
+  const persistent = await container.renderToString(Modal, { props: { persistent: true } });
+
+  expect(plain).toMatch(/id="modal-description"[^>]*x-bind:data-opening="modal_shown"/);
+  expect(persistent).toMatch(/id="persistent-modal-description"[^>]*x-bind:data-opening="persistent_modal_shown"/);
+});

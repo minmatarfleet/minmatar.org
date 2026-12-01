@@ -19,11 +19,11 @@
       }
     },
     "reddit": {
-      "type": "stdio",
-      "command": "bash",
-      "args": [
-        "${CLAUDE_PROJECT_DIR:-.}/mcps/run-reddit-mcp.sh"
-      ]
+      "type": "http",
+      "url": "https://api.minmatar.org/api/agent/reddit/mcp",
+      "headers": {
+        "Authorization": "Bearer ${MINMATAR_AGENT_KEY:-set-by-cloud-proxy}"
+      }
     }
   }
 }

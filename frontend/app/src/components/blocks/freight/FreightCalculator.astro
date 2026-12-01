@@ -1,0 +1,424 @@
+---
+/**
+ * The freight checkout's steps, as one form:
+ *
+ * 1. Route: From and To (a system, then a station or structure in it), the
+ *    "View supported systems" dialog, and the standard routes near them
+ *    (filled in by the quote partial).
+ * 2. Cargo: the volume (locked to a full load on a freeform lane) and the
+ *    collateral ("3.5b"), with hints from the quote.
+ * 3. Add-ons: Express (a fee, short windows), Urgent (fleet commanders: pings
+ *    the Freighters tribe) and Alliance logistics (CEOs of alliance logistics
+ *    corporations: issued from their corporation, at reduced prices). A CEO
+ *    of several listed corporations gets one Alliance logistics card per
+ *    corporation, and ticking one unticks the others. The ones a pilot
+ *    can't use stay visible, locked, saying who can.
+ *
+ * htmx does the rest: a new system swaps its station picker in (which then
+ * asks for a quote), and any other change re-renders the summary
+ * (`/partials/freight_quote_component` into `#freight-quote`), which also
+ * refills the field hints, errors and standard routes out of band.
+ */
+import type { FreightQuoteOptions, FreightSystem } from '@dtypes/api.minmatar.org'
+import type { FreightCalculatorEnd } from '@helpers/fetching/freights'
+
+interface Props {
+    systems:    FreightSystem[];
+    from:       FreightCalculatorEnd;
+    to:         FreightCalculatorEnd;
+    options:    FreightQuoteOptions;
+    signed_in:  boolean;
+}
+
+const {
+    systems,
+    from,
+    to,
+    options,
+    signed_in,
+} = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { login_url } from '@helpers/http_responses'
+import { number_thousand_separator } from '@helpers/numbers'
+
+import Input from '@components/blocks/Input.astro'
+import OptionCard from '@components/blocks/OptionCard.astro'
+import LockIcon from '@components/icons/LockIcon.astro'
+import FreightRouteEnds from '@components/blocks/freight/FreightRouteEnds.astro'
+import FreightStandardRoutes from '@components/blocks/freight/FreightStandardRoutes.astro'
+import FreightSupportedSystems from '@components/blocks/freight/FreightSupportedSystems.astro'
+import FreightVolumeField from '@components/blocks/freight/FreightVolumeField.astro'
+import FreightFieldHint from '@components/blocks/freight/FreightFieldHint.astro'
+import FreightFieldError from '@components/blocks/freight/FreightFieldError.astro'
+
+const quote_url = translatePath('/partials/freight_quote_component')
+const days = (count: number) => t(count === 1 ? 'freight.calculator.day' : 'freight.calculator.days').replace('~COUNT', String(count))
+const express_terms = options.express_expiration_days === options.express_days_to_complete
+    ? t('freight.calculator.express_hint_same').replace('~DAYS', days(options.express_days_to_complete))
+    : t('freight.calculator.express_hint')
+        .replace('~ACCEPT', days(options.express_expiration_days))
+        .replace('~COMPLETE', days(options.express_days_to_complete))
+const corporations = options.corporations
+const several_corporations = corporations.length > 1
+// Several cards post the same `corporation_id`: only one may stay ticked.
+const one_corporation = several_corporations
+    ? {
+        'x-data': true,
+        'x-on:change': `if ($event.target.name === 'corporation_id' && $event.target.checked) $el.querySelectorAll('input[name=corporation_id]').forEach((input) => { if (input !== $event.target) input.checked = false })`,
+    }
+    : {}
+---
+
+<form
+    id="freight-calculator-form"
+    class="[ freight-calculator ]"
+    method="POST"
+    action={translatePath('/market/freight/contract')}
+    hx-get={quote_url}
+    hx-trigger="load, change[target.name.endsWith('_location') || ['corporation_id', 'express', 'urgent'].includes(target.name)], input[target.name === 'm3' || target.name === 'collateral'] delay:500ms"
+    hx-target="#freight-quote"
+    hx-swap="innerHTML"
+    hx-sync="this:replace"
+>
+    <section class="[ freight-step ]" aria-labelledby="freight-route-heading">
+        <div class="[ freight-step__head ]">
+            <h2 id="freight-route-heading" class="[ freight-step__title ]" tabindex="-1">
+                <span class="[ freight-step__number ]" aria-hidden="true">1</span>
+                {t('freight.calculator.route')}
+            </h2>
+            <FreightSupportedSystems systems={systems} />
+        </div>
+        <FreightRouteEnds from={from} to={to} />
+        <FreightFieldError id="freight-error-route" />
+        <FreightStandardRoutes routes={[]} />
+    </section>
+
+    <section class="[ freight-step ]" aria-labelledby="freight-cargo-heading">
+        <h2 id="freight-cargo-heading" class="[ freight-step__title ]">
+            <span class="[ freight-step__number ]" aria-hidden="true">2</span>
+            {t('freight.calculator.cargo')}
+        </h2>
+        <div class="[ freight-step__fields ]">
+            <FreightVolumeField />
+            <div class="[ freight-amount ]">
+                <label for="freight-collateral">{t('freight.calculator.collateral')}</label>
+                <div class="[ freight-amount__field ]">
+                    <Input
+                        id="freight-collateral"
+                        name="collateral"
+                        type="text"
+                        inputmode="decimal"
+                        autocomplete="off"
+                        placeholder={t('freight.calculator.collateral_placeholder')}
+                        data-freight-amount="isk"
+                        aria-describedby="freight-collateral-hint"
+                    />
+                    <span class="[ freight-amount__unit ]">ISK</span>
+                </div>
+                <FreightFieldHint id="freight-collateral-hint" />
+                <FreightFieldError id="freight-error-collateral" />
+            </div>
+        </div>
+    </section>
+
+    <section class="[ freight-step ]" aria-labelledby="freight-addons-heading">
+        <h2 id="freight-addons-heading" class="[ freight-step__title ]" tabindex="-1">
+            <span class="[ freight-step__number ]" aria-hidden="true">3</span>
+            {t('freight.calculator.addons')}
+        </h2>
+        <fieldset class="[ freight-addons ]" {...one_corporation}>
+            <legend class="[ visually-hidden ]">{t('freight.calculator.addons')}</legend>
+
+            <OptionCard type="checkbox" name="express" value="true" class="[ freight-addon ]">
+                <span class="[ freight-addon__box ]" aria-hidden="true" />
+                <span class="[ freight-addon__text ]">
+                    <span class="[ freight-addon__title ]">{t('freight.calculator.express')}</span>
+                    <span class="[ freight-addon__description ]">{express_terms}</span>
+                </span>
+                <span class="[ freight-addon__price ]">+{number_thousand_separator(options.express_fee)}</span>
+            </OptionCard>
+
+            <OptionCard
+                type="checkbox"
+                name="urgent"
+                value="true"
+                class:list={['[ freight-addon ]', { 'freight-addon--locked': !options.can_mark_urgent }]}
+                input_attributes={options.can_mark_urgent ? {} : { disabled: true, 'aria-describedby': 'freight-urgent-locked' }}
+            >
+                <span class="[ freight-addon__box ]" aria-hidden="true" />
+                <span class="[ freight-addon__text ]">
+                    <span class="[ freight-addon__title ]">{t('freight.calculator.urgent')}</span>
+                    <span class="[ freight-addon__description ]">{t('freight.calculator.urgent_hint')}</span>
+                    {!options.can_mark_urgent &&
+                        <span id="freight-urgent-locked" class="[ freight-addon__why ]"><LockIcon />{t('freight.calculator.urgent_locked')}</span>
+                    }
+                </span>
+                <span class="[ freight-addon__price ]">{t('freight.calculator.no_charge')}</span>
+            </OptionCard>
+
+            {corporations.length > 0
+                ? corporations.map((corporation) => (
+                    <OptionCard
+                        type="checkbox"
+                        name="corporation_id"
+                        value={String(corporation.corporation_id)}
+                        class="[ freight-addon ]"
+                    >
+                        <span class="[ freight-addon__box ]" aria-hidden="true" />
+                        <span class="[ freight-addon__text ]">
+                            <span class="[ freight-addon__title ]">
+                                {several_corporations
+                                    ? t('freight.calculator.alliance_logistics_for').replace('~NAME', corporation.name)
+                                    : t('freight.calculator.alliance_logistics')
+                                }
+                            </span>
+                            <span class="[ freight-addon__description ]">{t('freight.calculator.alliance_logistics_hint')}</span>
+                            <span class="[ freight-addon__issued ]">{t('freight.calculator.alliance_logistics_issued').replace('~NAME', corporation.name)}</span>
+                        </span>
+                        <span class="[ freight-addon__price ]">{t('freight.calculator.reduced')}</span>
+                    </OptionCard>
+                ))
+                : (
+                    <OptionCard
+                        type="checkbox"
+                        name="corporation_id"
+                        value=""
+                        class="[ freight-addon ][ freight-addon--locked ]"
+                        input_attributes={{ disabled: true, 'aria-describedby': 'freight-logistics-locked' }}
+                    >
+                        <span class="[ freight-addon__box ]" aria-hidden="true" />
+                        <span class="[ freight-addon__text ]">
+                            <span class="[ freight-addon__title ]">{t('freight.calculator.alliance_logistics')}</span>
+                            <span class="[ freight-addon__description ]">{t('freight.calculator.alliance_logistics_hint')}</span>
+                            <span id="freight-logistics-locked" class="[ freight-addon__why ]"><LockIcon />{t('freight.calculator.alliance_logistics_locked')}</span>
+                        </span>
+                        <span class="[ freight-addon__price ]">{t('freight.calculator.reduced')}</span>
+                    </OptionCard>
+                )
+            }
+        </fieldset>
+
+        {!signed_in &&
+            <p class="[ freight-addons__sign-in ]">
+                {t('freight.calculator.addons_sign_in')}
+                {' '}<a href={login_url(Astro)}>{t('freight.calculator.sign_in')}</a>
+            </p>
+        }
+        <FreightFieldError id="freight-error-addons" />
+    </section>
+</form>
+
+<script>
+    import { parse_isk_shorthand, format_isk_shorthand } from '@helpers/isk_shorthand'
+
+    // Volume and collateral take "60k", "3.5b" or "1,500,000"; leaving the
+    // field rewrites it readably (volume as a full number, ISK as 3.5B). The
+    // quote partial parses the same shorthand. Delegated once, so it keeps
+    // working after htmx swaps and client-side navigation.
+    document.addEventListener('focusout', (event) => {
+        const input = event.target
+        if (!(input instanceof HTMLInputElement) || !input.dataset.freightAmount)
+            return
+        const value = parse_isk_shorthand(input.value)
+        if (value === null)
+            return
+        const text = input.dataset.freightAmount === 'isk' ? format_isk_shorthand(value) : value.toLocaleString('en-US')
+        if (text !== input.value) {
+            input.value = text
+            input.dispatchEvent(new Event('input', { bubbles: true }))
+        }
+    })
+</script>
+
+<style lang="scss">
+    .freight-calculator {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+        min-width: 0;
+    }
+
+    .freight-step {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+        padding: var(--space-m);
+        background-color: var(--component-background);
+        border: 1px solid var(--border-color-hover);
+    }
+
+    .freight-step__head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-2xs);
+    }
+
+    .freight-step__title {
+        display: flex;
+        align-items: center;
+        gap: var(--space-xs);
+        margin: 0;
+    }
+
+    .freight-step__number {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex: none;
+        width: var(--space-l);
+        height: var(--space-l);
+        border: 1px solid var(--fleet-yellow);
+        border-radius: 50%;
+        color: var(--fleet-yellow);
+        font-family: var(--default-font);
+        font-size: var(--step--1);
+    }
+
+    .freight-step__fields {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+        gap: var(--space-s);
+    }
+
+    .freight-addons {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+        margin: 0;
+        padding: 0;
+        border: 0;
+        min-width: 0;
+    }
+
+    .freight-addon {
+        :global(.option-card__body) {
+            align-items: flex-start;
+            padding: var(--space-xs) var(--space-s);
+            border-width: 1px;
+        }
+    }
+
+    .freight-addon__box {
+        display: inline-flex;
+        flex: none;
+        width: var(--space-s);
+        height: var(--space-s);
+        margin-block-start: var(--space-3xs);
+        border: 1px solid var(--faded);
+    }
+
+    .freight-addon:has(:global(input:checked)) .freight-addon__box {
+        background-color: var(--fleet-yellow);
+        border-color: var(--fleet-yellow);
+        box-shadow: inset 0 0 0 var(--space-3xs) var(--background);
+    }
+
+    .freight-addon__text {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3xs);
+        flex: 1;
+        min-width: 0;
+    }
+
+    .freight-addon__title {
+        color: var(--highlight);
+        font-weight: 600;
+    }
+
+    .freight-addon__description,
+    .freight-addon__why,
+    .freight-addon__issued {
+        color: var(--faded);
+        font-size: var(--step--1);
+    }
+
+    .freight-addon__why {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-3xs);
+    }
+
+    // Who the add-on is issued from, once Alliance logistics is ticked.
+    .freight-addon__issued {
+        display: none;
+    }
+
+    .freight-addon:has(:global(input:checked)) .freight-addon__issued {
+        display: block;
+    }
+
+    .freight-addon__price {
+        flex: none;
+        color: var(--fleet-yellow);
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .freight-addon--locked {
+        opacity: 0.55;
+        cursor: not-allowed;
+
+        :global(input) {
+            cursor: not-allowed;
+        }
+
+        .freight-addon__box {
+            border-style: dashed;
+        }
+    }
+
+    .freight-addons__sign-in {
+        margin: 0;
+        color: var(--faded);
+        font-size: var(--step--1);
+    }
+
+    @media (max-width: 48rem) {
+        .freight-step {
+            padding: var(--space-s);
+        }
+    }
+</style>
+
+<style lang="scss" is:global>
+    // Volume and collateral: the label, the field with its unit inside, then
+    // the hint and the error. Global: the volume field is re-rendered by the
+    // quote partial.
+    .freight-amount {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3xs);
+        min-width: 0;
+    }
+
+    .freight-amount__field {
+        position: relative;
+
+        input {
+            padding-inline-end: var(--space-2xl);
+        }
+
+        input:disabled {
+            color: var(--faded);
+            border-style: dashed;
+        }
+    }
+
+    .freight-amount__unit {
+        position: absolute;
+        inset-block: 0;
+        inset-inline-end: var(--space-xs);
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-3xs);
+        color: var(--faded);
+        font-size: var(--step--1);
+        pointer-events: none;
+    }
+</style>

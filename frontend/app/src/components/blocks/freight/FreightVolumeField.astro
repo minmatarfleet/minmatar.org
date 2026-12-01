@@ -1,0 +1,75 @@
+---
+/**
+ * The checkout's Volume field. On a freeform lane a contract pays for the
+ * whole jump freighter, so the field is locked to the full load (disabled,
+ * with a lock) and the hint says so; elsewhere the pilot types any amount
+ * ("60k", "60,000"). Whether it is locked comes from the quote: the quote
+ * partial re-renders this field out of band only when the lock changes
+ * (the `volume_locked` field tells it the current state), so typing in the
+ * free field is never interrupted, and refills the hint every time.
+ */
+interface Props {
+    locked?:    boolean;
+    /** The full load the locked field shows. */
+    max_m3?:    number | null;
+    hint?:      string | null;
+    /** A quote error about the volume (too large for one load). */
+    error?:     string | null;
+    /** Render as an htmx out-of-band swap (from the quote partial). */
+    oob?:       boolean;
+}
+
+const {
+    locked = false,
+    max_m3 = null,
+    hint = null,
+    error = null,
+    oob = false,
+} = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import { number_thousand_separator } from '@helpers/numbers'
+
+import Input from '@components/blocks/Input.astro'
+import LockIcon from '@components/icons/LockIcon.astro'
+import FreightFieldHint from '@components/blocks/freight/FreightFieldHint.astro'
+import FreightFieldError from '@components/blocks/freight/FreightFieldError.astro'
+---
+
+<div id="freight-volume" class="[ freight-amount ]" hx-swap-oob={oob ? 'true' : undefined}>
+    <label for="freight-m3">{t('freight.calculator.volume')}</label>
+    <input type="hidden" name="volume_locked" value={locked ? '1' : '0'} />
+    <div class="[ freight-amount__field ]">
+        {locked
+            ? (
+                <Input
+                    id="freight-m3"
+                    type="text"
+                    value={number_thousand_separator(max_m3 ?? 0)}
+                    disabled
+                    aria-describedby="freight-m3-hint"
+                />
+            )
+            : (
+                <Input
+                    id="freight-m3"
+                    name="m3"
+                    type="text"
+                    inputmode="decimal"
+                    autocomplete="off"
+                    placeholder={t('freight.volume_placeholder')}
+                    data-freight-amount="volume"
+                    aria-describedby="freight-m3-hint"
+                />
+            )
+        }
+        <span class="[ freight-amount__unit ]">
+            {locked && <LockIcon />}
+            {locked ? t('freight.calculator.full_load_unit') : t('freight.calculator.m3_unit')}
+        </span>
+    </div>
+    <FreightFieldHint id="freight-m3-hint" text={hint} />
+    <FreightFieldError id="freight-error-m3" title={error} />
+</div>
