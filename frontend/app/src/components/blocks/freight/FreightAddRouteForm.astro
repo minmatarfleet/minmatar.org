@@ -1,0 +1,167 @@
+---
+/**
+ * The Add route dialog's form: From and To stations, "Also add the way
+ * back" (on: two routes with the same prices), "Start from" another
+ * lane's prices (filled in place, local UI only), the price boxes and the
+ * sample-haul preview. It posts to the routes list, which comes back with
+ * the new lane; the dialog then closes.
+ */
+import type { FreightPricingSettings } from '@dtypes/api.minmatar.org'
+import type { FreightLane } from '@helpers/market_settings'
+
+interface Props {
+    lanes:      FreightLane[];
+    pricing?:   FreightPricingSettings | null;
+}
+
+const {
+    lanes,
+    pricing = null,
+} = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { isk_input_text, share_to_percent } from '@helpers/market_settings'
+import { query_string } from '@helpers/string'
+
+import Button from '@components/blocks/Button.astro'
+import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
+import Select from '@components/blocks/Select.astro'
+import EntityPicker from '@components/blocks/manage/EntityPicker.astro'
+import FreightPricingFields from '@components/blocks/market_settings/FreightPricingFields.astro'
+import FreightRoutePreview from '@components/blocks/freight/FreightRoutePreview.astro'
+
+const partial_url = (values: Record<string, string>) => translatePath(`/partials/freight_routes_component/?${query_string(values)}`)
+const failed = t('manage.kit.confirm_failed')
+const place = (location: FreightLane['from']) => location?.short_name ?? '?'
+// The boxes a lane's first route fills when picked under "Start from".
+const start_values = (lane: FreightLane) => {
+    const route = lane.routes[0]
+    return {
+        route_type: route.route_type === 'fixed' ? 'fixed' : 'rate',
+        isk_per_m3: String(route.isk_per_m3),
+        alliance_isk_per_m3: route.alliance_isk_per_m3 != null ? String(route.alliance_isk_per_m3) : '',
+        min_fee: route.min_fee_millions ? isk_input_text(route.min_fee_millions * 1e6) : '',
+        fixed_fee: isk_input_text(route.fixed_fee_millions * 1e6),
+        xl_fee: route.xl_fee_millions ? isk_input_text(route.xl_fee_millions * 1e6) : '',
+        max_m3: route.max_m3 != null ? String(route.max_m3) : '',
+        max_collateral: isk_input_text(route.max_collateral),
+        collateral_percent: share_to_percent(route.collateral_modifier),
+        expiration_days: String(route.expiration_days),
+        days_to_complete: String(route.days_to_complete),
+    }
+}
+const return_label = t('manage.freight.add_return_named')
+const x_data = `{
+    submitting: false,
+    add_return: true,
+    from: '',
+    to: '',
+    fill(form, values) {
+        if (!values) return
+        for (const [name, value] of Object.entries(values)) {
+            const field = form.elements.namedItem(name)
+            if (!field) continue
+            if (field instanceof RadioNodeList) {
+                for (const radio of field) {
+                    radio.checked = radio.value === value
+                    if (radio.checked) radio.dispatchEvent(new Event('change', { bubbles: true }))
+                }
+            } else field.value = value
+        }
+        form.dispatchEvent(new Event('input', { bubbles: true }))
+    },
+}`
+---
+
+<form
+    class="[ manage-form freight-add-route ]"
+    hx-post={partial_url({ part: 'list' })}
+    hx-target="#freight-routes-root"
+    hx-select="#freight-routes-root"
+    hx-swap="outerHTML"
+    hx-include="#freight-filters"
+    x-data={x_data}
+    {...{
+        // Only this form's own request: the pickers' searches and the preview bubble up too.
+        'x-on:htmx:before-request': 'if ($event.target === $el) submitting = true',
+        'x-on:htmx:after-request': `if ($event.target !== $el) return; submitting = false; if ($event.detail.successful) { $el.reset(); add_return = true; close_dialog() } else $refs.error.textContent = $event.detail.xhr.responseText.replace(/<[^>]*>/g, '').trim() || ${JSON.stringify(failed)}`,
+        'x-on:manage-entity-picked': "if ($event.target.closest('[data-end=from]')) from = $event.detail.name; else to = $event.detail.name",
+    }}
+>
+    <input type="hidden" name="action" value="add_route" />
+    <input type="hidden" name="capacity_m3" value={String(pricing?.capacity_m3 ?? 0)} />
+    <h2 class="[ freight-add-route__title ]">{t('manage.freight.add_route_title')}</h2>
+
+    <div class="[ manage-fields ]">
+        <div data-end="from">
+            <EntityPicker id="freight-add-origin" kind="location" name="origin_location_id" label={t('freight.routes.origin')} required={true} />
+        </div>
+        <div data-end="to">
+            <EntityPicker id="freight-add-destination" kind="location" name="destination_location_id" label={t('freight.routes.destination')} required={true} />
+        </div>
+    </div>
+
+    <div class="[ freight-add-route__return ]">
+        <RadioCheckInput type="checkbox" name="add_return" checked x-model="add_return">
+            <span x-text={`from && to ? ${JSON.stringify(return_label)}.replace('~FROM', to).replace('~TO', from) : ${JSON.stringify(t('manage.freight.add_return'))}`}>{t('manage.freight.add_return')}</span>
+        </RadioCheckInput>
+        <p class="[ manage-field__hint ]">{t('manage.freight.add_return_hint')}</p>
+    </div>
+
+    {lanes.length > 0 &&
+        <label class="[ freight-add-route__start ]">
+            <span class="[ manage-field__hint ]">{t('manage.freight.start_from')}</span>
+            <Select
+                name="start_from"
+                size="sm"
+                width="16rem"
+                x-on:change="fill($el.form, JSON.parse($event.target.selectedOptions[0].dataset.values || 'null'))"
+            >
+                <option value="">{t('manage.freight.start_blank')}</option>
+                {lanes.map((lane) => (
+                    <option value={lane.key} data-values={JSON.stringify(start_values(lane))}>
+                        {`${place(lane.from)} ${lane.two_way ? '⇄' : '→'} ${place(lane.to)}`}
+                    </option>
+                ))}
+            </Select>
+        </label>
+    }
+
+    <FreightPricingFields key="freight-add" hints={false} />
+
+    <FreightRoutePreview
+        id="freight-add-preview"
+        url={partial_url({ part: 'add_preview' })}
+        quote={null}
+    />
+
+    <p class="[ manage-field__error ]" role="alert" x-ref="error"></p>
+    <div class="[ manage-actions ]">
+        <span class="[ manage-muted manage-field__hint ]">{t('manage.freight.goes_live')}</span>
+        <span class="[ manage-actions__end ]"></span>
+        <Button type="button" size="sm" color="transparent" x-on:click="close_dialog()">{t('cancel')}</Button>
+        <Button type="submit" size="sm" color="fleet-red" x-bind:disabled="submitting">
+            <span x-text={`add_return ? ${JSON.stringify(t('manage.freight.add_two_routes'))} : ${JSON.stringify(t('freight.routes.add_button'))}`}>{t('manage.freight.add_two_routes')}</span>
+        </Button>
+    </div>
+</form>
+
+<style lang="scss">
+    .freight-add-route__title {
+        margin: 0;
+        font-size: var(--step-2);
+    }
+
+    .freight-add-route__return,
+    .freight-add-route__start {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3xs);
+    }
+
+    .freight-add-route__return p {
+        margin: 0;
+    }
+</style>

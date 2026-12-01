@@ -14,6 +14,11 @@ from freight.helpers.contract_display import (
     resolve_characters,
     resolve_location_names,
 )
+from freight.helpers.contract_kind import (
+    KindContext,
+    contract_kind,
+    kind_context,
+)
 from freight.models import FREIGHT_CORPORATION_ID, FreightContract
 
 router = Router(tags=["Freight"])
@@ -27,7 +32,7 @@ _freight_corp_display_name = freight_corp_display_name
 
 
 def _build_contract_response(
-    c, location_names, char_lookup, freight_corp_name=None
+    c, location_names, char_lookup, freight_corp_name=None, context=None
 ):
     start_name = (
         location_names.get(int(c.start_location_id), "Unknown")
@@ -60,6 +65,7 @@ def _build_contract_response(
             completed_by_id = c.acceptor_id
 
     return FreightContractResponse(
+        kind=contract_kind(c, context or KindContext()),
         contract_id=c.contract_id,
         status=c.status,
         start_location_name=start_name,
@@ -103,10 +109,11 @@ def prepare_contract_responses(contracts):
     freight_corp_name = (
         freight_corp_display_name() if has_freight_corp_acceptor else None
     )
+    context = kind_context(contracts)
 
     return [
         _build_contract_response(
-            c, location_names, char_lookup, freight_corp_name
+            c, location_names, char_lookup, freight_corp_name, context
         )
         for c in contracts
     ]

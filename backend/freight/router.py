@@ -86,7 +86,8 @@ def get_routes(request):
 def get_route_cost(request, route_id: int, m3: int, collateral: int = 0):
     """
     Rate: isk_per_m3 * m3 + ceil(collateral_modifier * collateral).
-    Fixed: flat fee; rejects if m3 or collateral exceed route maxima.
+    Fixed: flat fee; rejects if m3 exceeds the route maximum.
+    Either: rejects collateral over the route's maximum, when it has one.
     """
     route = (
         EveFreightRoute.objects.available()

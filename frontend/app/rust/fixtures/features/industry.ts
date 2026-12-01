@@ -3,7 +3,6 @@
 import type {
     BuybackContract,
     FreightContract,
-    FreightManageRoute,
     Product,
     ProductBuild,
     ProductBuildMaterial,
@@ -11,7 +10,7 @@ import type {
     ProductOrderLine,
     ProductRunningJob,
 } from '@dtypes/api.minmatar.org'
-import type { CargoItem, FreightRoutesData, IndustryOrderUI, OrderLocation } from '@dtypes/layout_components'
+import type { CargoItem, IndustryOrderUI, OrderLocation } from '@dtypes/layout_components'
 import { EVE } from '../../stories/_controls'
 
 // Dates are relative to "now" so deadlines and claim windows stay in the state the story is about.
@@ -33,62 +32,9 @@ export const builders = [
 ]
 const [kel, rattini, hek, amamake, auga, vard] = builders
 
-// Freight route editor and calculator
-const freight_origin = {
-    location_id: 60003760,
-    name: 'Jita IV - Moon 4 - Caldari Navy Assembly Plant',
-    short_name: 'Jita',
-}
-const freight_destination = {
-    location_id: 1022167642188,
-    name: 'Amamake - Rattini Tribe Freeport',
-    short_name: 'Amamake',
-}
-export const public_freight_route: FreightManageRoute = {
-    route_id: 12,
-    origin: freight_origin,
-    destination: freight_destination,
-    route_type: 'rate',
-    isk_per_m3: 650,
-    collateral_modifier: 0,
-    fixed_fee_millions: 0,
-    xl_fee_millions: 0,
-    max_m3: null,
-    max_collateral: null,
-    expiration_days: 3,
-    days_to_complete: 3,
-    active: true,
-    shadow_contracts: false,
-    fee_never_applies: false,
-    quote: null,
-}
-export const shadow_freight_route: FreightManageRoute = {
-    ...public_freight_route,
-    shadow_contracts: true,
-}
+// Freight route settings: rust/fixtures/features/freight-settings.ts.
+// Freight quotes, destinations and standard routes: rust/fixtures/features/freight.ts.
 
-export const freight_calculator_route_key = `${freight_origin.location_id}-${freight_destination.location_id}`
-export const freight_calculator_routes: FreightRoutesData = {
-    routes: [{ label: 'Jita → Amamake', value: freight_calculator_route_key }],
-    route_translation: { [freight_calculator_route_key]: public_freight_route.route_id },
-    stations: { [freight_calculator_route_key]: [freight_origin.name, freight_destination.name] },
-    route_details: {
-        [freight_calculator_route_key]: {
-            route_type: 'rate',
-            collateral_modifier: 0,
-            expiration_days: 3,
-            days_to_complete: 3,
-            max_m3: 350_000,
-            max_collateral: null,
-        },
-    },
-}
-export const no_freight_calculator_routes: FreightRoutesData = {
-    routes: [],
-    route_translation: {},
-    stations: {},
-    route_details: {},
-}
 
 // ---------------------------------------------------------------------------
 // Product build (one run at Jita prices): ProductBuildCost, ProductBuildMaterials
@@ -583,6 +529,7 @@ export const buyback_history: BuybackContract[] = Array.from({ length: 14 }, (_,
 }))
 
 const freight = (id: number, over: Partial<FreightContract>): FreightContract => ({
+    kind: 'standard',
     contract_id: 195_000_000 + id,
     status: 'outstanding',
     start_location_name: 'Jita IV - Moon 4 - Caldari Navy Assembly Plant',
@@ -603,6 +550,7 @@ const freight = (id: number, over: Partial<FreightContract>): FreightContract =>
 export const freight_mixed: FreightContract[] = [
     freight(1, {}),
     freight(2, {
+        kind: 'corporation',
         status: 'in_progress',
         issuer_id: rattini.id,
         issuer_character_name: rattini.name,
@@ -615,6 +563,7 @@ export const freight_mixed: FreightContract[] = [
         completed_by_character_name: auga.name,
     }),
     freight(3, {
+        kind: 'express',
         status: 'finished',
         issuer_id: hek.id,
         issuer_character_name: hek.name,
@@ -628,6 +577,17 @@ export const freight_mixed: FreightContract[] = [
         completed_by_character_name: auga.name,
     }),
 ]
+
+/** An Urgent corporation haul: tinted red and tagged. */
+export const freight_urgent: FreightContract = freight(4, {
+    kind: 'urgent',
+    issuer_id: rattini.id,
+    issuer_character_name: rattini.name,
+    start_location_name: 'Huola - Bombeldo\'s Freeport Factory',
+    end_location_name: 'Assah VI - Paragon Fulfillment Center',
+    volume: 290_000,
+    reward: 41_000_000,
+})
 
 export const freight_history: FreightContract[] = Array.from({ length: 12 }, (_, index) => freight(100 + index, {
     status: 'finished',
