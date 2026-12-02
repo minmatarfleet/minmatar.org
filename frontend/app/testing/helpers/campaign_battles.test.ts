@@ -37,6 +37,11 @@ describe('battle_report_status_text', () => {
         const report = battle({ source: 'report', report_status: status } as Partial<CampaignBattle>)
         expect(battle_report_status_text(report, t)).toBe(expected)
     })
+
+    it('asks to retry a report that did not finish importing', () => {
+        const report = battle({ source: 'report', report_status: 'unavailable' } as Partial<CampaignBattle>)
+        expect(battle_report_status_text(report, t)).toBe('campaigns.battles.status_unavailable')
+    })
 })
 
 describe('battle_href and more_systems_text', () => {
