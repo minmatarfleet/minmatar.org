@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { CampaignBattle } from '@dtypes/api.minmatar.org'
-import { battle_href, brtools_system_links, battle_report_status_text, more_systems_text, remove_report_dialog_call } from '@helpers/campaign_battles'
+import { battle_href, battle_system_rows, brtools_system_links, battle_report_status_text, more_systems_text, remove_report_dialog_call } from '@helpers/campaign_battles'
 import {
     add_campaign_battle_report,
     get_campaign_battles,
@@ -21,6 +21,33 @@ function battle(overrides: Partial<CampaignBattle> = {}): CampaignBattle {
         ...overrides,
     } as CampaignBattle
 }
+
+describe('battle_system_rows', () => {
+    const system = (id: number, name: string) => ({
+        solar_system_id: id,
+        solar_system_name: name,
+        started_at: '2026-11-30T18:41:00Z',
+        isk_destroyed: id * 100,
+        allies: [{ alliance_id: 99011978, name: 'Minmatar Fleet Alliance', ticker: 'FL33T' }],
+        brtools_url: `https://br.evetools.org/related/${id}/202611301800`,
+    })
+
+    it('gives each system its own row and its own br.evetools link', () => {
+        const rows = battle_system_rows(battle({ id: 7, systems: [system(1, 'XHQ-7V'), system(2, 'Kamela')] }), t)
+        expect(rows.map((row) => [row.first, row.system_name, row.isk_destroyed, row.brtools_url])).toEqual([
+            [true, 'XHQ-7V', 100, 'https://br.evetools.org/related/1/202611301800'],
+            [false, 'Kamela', 200, 'https://br.evetools.org/related/2/202611301800'],
+        ])
+    })
+
+    it('keeps a battle without systems as one row from its totals', () => {
+        const rows = battle_system_rows(battle({ id: 3, solar_system_name: '', started_at: null, isk_destroyed: 0, allies: [] }), t)
+        expect(rows).toEqual([{
+            first: true, system_name: 'campaigns.battles.report', started_at: null,
+            isk_destroyed: 0, allies: [], brtools_url: '',
+        }])
+    })
+})
 
 describe('brtools_system_links', () => {
     const link = (id: number, name: string) => ({ solar_system_id: id, solar_system_name: name, url: `https://br.evetools.org/related/${id}/202611301800` })

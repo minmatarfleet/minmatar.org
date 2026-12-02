@@ -8926,7 +8926,7 @@ export const ui = {
         'campaigns.battles.more_alliances': '~COUNT more: ~NAMES',
         'campaigns.battles.col.system': 'System',
         'campaigns.battles.col.when': 'When',
-        'campaigns.battles.col.pilots': 'Pilots',
+        'campaigns.battles.col.groups': 'Groups',
         'campaigns.battles.col.isk': 'ISK destroyed',
         'campaigns.battles.col.links': 'Links',
         'campaigns.battles.add_report': 'Add battle report',

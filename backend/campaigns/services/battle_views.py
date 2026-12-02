@@ -2,10 +2,8 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone as dt_timezone
-
-from django.db.models import Count
-from django.db.models.functions import TruncHour
+from collections import Counter, defaultdict
+from datetime import datetime
 
 from campaigns.models import (
     BattleSource,
@@ -75,43 +73,95 @@ def battle_rows(campaign: Campaign, user, limit: int) -> list[dict]:
     return battle_rows_for(rows, campaign, user)
 
 
-def busiest_hours(rows) -> dict[tuple[int, int], datetime]:
-    """{(battle id, system id): the hour with the most kills there}, the
-    earlier hour on a tie. br.evetools' related page covers one system
-    around one hour, so each system links to its own busiest hour."""
-    counted = (
-        CampaignSideKillmail.objects.filter(
-            battle_id__in=[battle.id for battle in rows]
-        )
-        .annotate(hour=TruncHour("killmail_time", tzinfo=dt_timezone.utc))
-        .values("battle_id", "solar_system_id", "hour")
-        .annotate(kills=Count("id"))
-        .order_by("battle_id", "solar_system_id", "-kills", "hour")
-    )
-    best: dict[tuple[int, int], datetime] = {}
-    for row in counted:
-        best.setdefault(
-            (row["battle_id"], row["solar_system_id"]), row["hour"]
-        )
-    return best
+class _SystemStats:
+    """One system of one battle, from its killmails."""
+
+    def __init__(self):
+        self.started_at: datetime | None = None
+        self.isk = 0
+        self.hours: Counter = Counter()
+        self.alliances: Counter = Counter()
+
+    def add(self, mail: dict) -> None:
+        moment = mail["killmail_time"]
+        if self.started_at is None or moment < self.started_at:
+            self.started_at = moment
+        self.isk += mail["isk_value"] or 0
+        self.hours[moment.replace(minute=0, second=0, microsecond=0)] += 1
+        self.alliances.update(mail["ally_alliance_ids"] or [])
+
+    def busiest_hour(self) -> datetime | None:
+        """The hour with the most kills, the earlier hour on a tie."""
+        if not self.hours:
+            return None
+        return min(self.hours, key=lambda hour: (-self.hours[hour], hour))
+
+
+def system_stats(rows) -> dict[tuple[int, int], _SystemStats]:
+    """{(battle id, system id): its stats}, one query for the whole list.
+    br.evetools' related page covers one system around one hour, so each
+    system links to its own busiest hour."""
+    stats: dict[tuple[int, int], _SystemStats] = defaultdict(_SystemStats)
+    for mail in CampaignSideKillmail.objects.filter(
+        battle_id__in=[battle.id for battle in rows]
+    ).values(
+        "battle_id",
+        "solar_system_id",
+        "killmail_time",
+        "isk_value",
+        "ally_alliance_ids",
+    ):
+        stats[(mail["battle_id"], mail["solar_system_id"])].add(mail)
+    return stats
 
 
 def brtools_links(
-    battle: CampaignBattle, names: list[str], hours
+    battle: CampaignBattle, names: list[str], stats
 ) -> list[dict]:
     """One br.evetools related link per system, busiest system first."""
     if not battle.started_at:
         return []
-    return [
-        {
-            "solar_system_id": system_id,
-            "solar_system_name": name,
-            "url": brtools_related_url(
-                system_id, hours.get((battle.id, system_id), battle.started_at)
-            ),
-        }
-        for system_id, name in zip(battle.system_ids or [], names)
-    ]
+    links = []
+    for system_id, name in zip(battle.system_ids or [], names):
+        found = stats.get((battle.id, system_id))
+        hour = (found and found.busiest_hour()) or battle.started_at
+        links.append(
+            {
+                "solar_system_id": system_id,
+                "solar_system_name": name,
+                "url": brtools_related_url(system_id, hour),
+            }
+        )
+    return links
+
+
+def battle_systems(
+    battle: CampaignBattle, links: list[dict], stats, alliances
+) -> list[dict]:
+    """A row per system: when the fighting there started, what died there,
+    which of our alliances were on its mails, and its br.evetools link."""
+    systems = []
+    for link in links:
+        found = stats.get((battle.id, link["solar_system_id"]))
+        systems.append(
+            {
+                "solar_system_id": link["solar_system_id"],
+                "solar_system_name": link["solar_system_name"],
+                "brtools_url": link["url"],
+                "started_at": (found and found.started_at)
+                or battle.started_at,
+                "isk_destroyed": found.isk if found else 0,
+                "allies": _alliances(
+                    (
+                        [aid for aid, _ in found.alliances.most_common()]
+                        if found
+                        else []
+                    ),
+                    alliances,
+                ),
+            }
+        )
+    return sorted(systems, key=lambda system: system["started_at"])
 
 
 def battle_rows_for(rows, campaign: Campaign, user) -> list[dict]:
@@ -122,22 +172,23 @@ def battle_rows_for(rows, campaign: Campaign, user) -> list[dict]:
             "id", "name"
         )
     )
+    stats = system_stats(rows)
     alliances = _alliance_names(
-        {aid for battle in rows for aid in battle.ally_alliance_ids or []},
+        {aid for battle in rows for aid in battle.ally_alliance_ids or []}
+        | {aid for found in stats.values() for aid in found.alliances},
         campaign,
     )
     can_remove = may_add_report(user, campaign)
-    hours = busiest_hours(rows)
     return [
-        _row(battle, systems, alliances, can_remove, hours) for battle in rows
+        _row(battle, systems, alliances, can_remove, stats) for battle in rows
     ]
 
 
 def _row(
-    battle: CampaignBattle, systems, alliances, can_remove, hours
+    battle: CampaignBattle, systems, alliances, can_remove, stats
 ) -> dict:
     names = [systems.get(sid, str(sid)) for sid in battle.system_ids or []]
-    links = brtools_links(battle, names, hours)
+    links = brtools_links(battle, names, stats)
     return {
         "id": battle.id,
         "source": battle.source,
@@ -154,5 +205,6 @@ def _row(
         "allies": _alliances(list(battle.ally_alliance_ids or []), alliances),
         "brtools_url": links[0]["url"] if links else "",
         "brtools_links": links,
+        "systems": battle_systems(battle, links, stats, alliances),
         "can_remove": can_remove and battle.source == BattleSource.REPORT,
     }

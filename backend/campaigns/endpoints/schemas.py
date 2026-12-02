@@ -1202,6 +1202,20 @@ class CampaignBattleBrtoolsLinkOut(Schema):
     url: str
 
 
+class CampaignBattleSystemOut(Schema):
+    """One system of a battle: a row of its own on the Battles tab."""
+
+    solar_system_id: int
+    solar_system_name: str
+    # The first kill in this system.
+    started_at: datetime | None = None
+    isk_destroyed: int = 0
+    # Our alliances on this system's mails: ours first, then most mails.
+    allies: list[CampaignSideAllianceOut] = []
+    # br.evetools related page for this system at its busiest hour.
+    brtools_url: str = ""
+
+
 class CampaignBattleOut(Schema):
     id: int
     source: Literal["feed", "report"]
@@ -1226,6 +1240,8 @@ class CampaignBattleOut(Schema):
     # One br.evetools related page per system, busiest system first, each
     # at the hour with the most kills there.
     brtools_links: list[CampaignBattleBrtoolsLinkOut] = []
+    # The battle per system, in the order the fighting reached them.
+    systems: list[CampaignBattleSystemOut] = []
     can_remove: bool = False
 
 

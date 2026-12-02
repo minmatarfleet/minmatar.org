@@ -22,6 +22,44 @@ export function more_systems_text(battle: CampaignBattle, t: Translate): string 
         .replace('~COUNT', String(count))
 }
 
+export interface BattleSystemRow {
+    /** The battle's first row carries its report link, status and Remove. */
+    first:          boolean;
+    system_name:    string;
+    started_at:     string | null;
+    isk_destroyed:  number;
+    allies:         CampaignBattle['allies'];
+    brtools_url:    string;
+}
+
+/**
+ * The Battles table's rows: one per system of each battle, in the order the
+ * fighting reached them, so each row has a single br.evetools link. A battle
+ * the API sends without systems (an older backend, or a report still waiting
+ * for its kills) stays one row from its totals.
+ */
+export function battle_system_rows(battle: CampaignBattle, t: Translate): BattleSystemRow[] {
+    const systems = battle.systems ?? []
+    if (systems.length === 0) {
+        return [{
+            first: true,
+            system_name: battle.solar_system_name || t('campaigns.battles.report'),
+            started_at: battle.started_at,
+            isk_destroyed: battle.isk_destroyed,
+            allies: battle.allies,
+            brtools_url: battle.brtools_url,
+        }]
+    }
+    return systems.map((system, index) => ({
+        first: index === 0,
+        system_name: system.solar_system_name,
+        started_at: system.started_at,
+        isk_destroyed: system.isk_destroyed,
+        allies: system.allies,
+        brtools_url: system.brtools_url,
+    }))
+}
+
 /** What an added report still waits for, or "" once it counts. */
 export function battle_report_status_text(battle: CampaignBattle, t: Translate): string {
     if (battle.source !== 'report') return ''

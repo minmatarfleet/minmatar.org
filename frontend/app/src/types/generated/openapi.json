@@ -4341,6 +4341,14 @@
               }
             ],
             "title": "Started At"
+          },
+          "systems": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CampaignBattleSystemOut"
+            },
+            "title": "Systems",
+            "type": "array"
           }
         },
         "required": [
@@ -4362,6 +4370,55 @@
           "url"
         ],
         "title": "CampaignBattleReportRequest",
+        "type": "object"
+      },
+      "CampaignBattleSystemOut": {
+        "description": "One system of a battle: a row of its own on the Battles tab.",
+        "properties": {
+          "allies": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CampaignSideAllianceOut"
+            },
+            "title": "Allies",
+            "type": "array"
+          },
+          "brtools_url": {
+            "default": "",
+            "title": "Brtools Url",
+            "type": "string"
+          },
+          "isk_destroyed": {
+            "default": 0,
+            "title": "Isk Destroyed",
+            "type": "integer"
+          },
+          "solar_system_id": {
+            "title": "Solar System Id",
+            "type": "integer"
+          },
+          "solar_system_name": {
+            "title": "Solar System Name",
+            "type": "string"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          }
+        },
+        "required": [
+          "solar_system_id",
+          "solar_system_name"
+        ],
+        "title": "CampaignBattleSystemOut",
         "type": "object"
       },
       "CampaignChoicesOut": {
