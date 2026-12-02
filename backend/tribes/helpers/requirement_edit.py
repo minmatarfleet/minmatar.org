@@ -9,9 +9,11 @@ its staging locations. A group's requirements are OR'd. See
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 
 from django.db import transaction
+from django.db.models import Q
 
 from audit.helpers import record_audit
 from eveonline.helpers.universe import ensure_eve_types
@@ -24,11 +26,17 @@ from tribes.models import (
 )
 from tribes.helpers.structure import StructureError
 
+logger = logging.getLogger(__name__)
+
 SKILL_CATEGORY_ID = 16
 SHIP_CATEGORY_ID = 6
 MAX_SKILLS = 20
 MAX_SHIPS = 50
 MAX_REQUIREMENTS = 20
+ESI_FAILED = (
+    "ESI didn't answer while checking the skills and ships, so nothing was "
+    "saved. Try again in a minute."
+)
 
 
 @dataclass(frozen=True)
@@ -50,6 +58,21 @@ def staging_locations():
     )
 
 
+def editor_locations(group: TribeGroup):
+    """The active stagings, plus the inactive ones the group's requirements
+    still name, so the editor shows them by name and a chief can untick
+    them. ``(EveLocation, active)`` pairs, active first."""
+    rows = (
+        EveLocation.objects.filter(
+            Q(staging_active=True)
+            | Q(tribegrouprequirementassettype__requirement__tribe_group=group)
+        )
+        .distinct()
+        .order_by("-staging_active", "location_name")
+    )
+    return [(loc, loc.staging_active) for loc in rows]
+
+
 def _category_id(eve_type) -> int | None:
     group = getattr(eve_type, "eve_group", None)
     return getattr(group, "eve_category_id", None) if group else None
@@ -65,23 +88,6 @@ def _stored(requirement: TribeGroupRequirement | None):
         for row in requirement.asset_types.prefetch_related("locations")
         if row.eve_type_id
     }
-
-
-def _keep_inactive_locations(
-    ships: list[ShipInput], stored
-) -> list[ShipInput]:
-    """A ship keeps the stored staging locations that are no longer active:
-    the editor has no checkbox for them, so saving would turn the ship into
-    "anywhere"."""
-    if not stored:
-        return ships
-    active = set(staging_locations().values_list("location_id", flat=True))
-    kept = []
-    for ship in ships:
-        inactive = sorted(stored.get(ship.type_id, set()) - active)
-        location_ids = tuple(dict.fromkeys([*ship.location_ids, *inactive]))
-        kept.append(ShipInput(type_id=ship.type_id, location_ids=location_ids))
-    return kept
 
 
 def _clean(skills: list[SkillInput], ships: list[ShipInput], stored=None):
@@ -104,7 +110,13 @@ def _clean(skills: list[SkillInput], ships: list[ShipInput], stored=None):
     for skill in skills:
         if not 1 <= skill.minimum_level <= 5:
             raise StructureError("A skill level is 1 to 5.")
-    types = ensure_eve_types(skill_ids + ship_ids)
+    try:
+        # Up to MAX_SKILLS + MAX_SHIPS types; only ones not stored yet go to
+        # ESI. Raise, so an outage isn't reported as "isn't a ship".
+        types = ensure_eve_types(skill_ids + ship_ids, raise_on_error=True)
+    except Exception as exc:  # pylint: disable=broad-exception-caught
+        logger.warning("ESI failed checking requirement types", exc_info=True)
+        raise StructureError(ESI_FAILED, status_code=502) from exc
     for type_id, category, kind in [
         *((i, SKILL_CATEGORY_ID, "skill") for i in skill_ids),
         *((i, SHIP_CATEGORY_ID, "ship") for i in ship_ids if i not in stored),
@@ -146,11 +158,38 @@ def _write(requirement, skills, ships) -> None:
             row.locations.set(ship.location_ids)
 
 
-def _audit(by, requirement: TribeGroupRequirement, verb: str) -> None:
+ROMAN = ("", "I", "II", "III", "IV", "V")
+
+
+def describe(requirement: TribeGroupRequirement) -> str:
+    """What a requirement holds, for the audit log: "Skill V, Other IV;
+    Ship A, Ship B @ Staging" ("nothing" when empty)."""
+    skills = [
+        f"{row.eve_type.name if row.eve_type else row.eve_type_id} "
+        f"{ROMAN[row.minimum_level] if 0 < row.minimum_level < len(ROMAN) else row.minimum_level}"
+        for row in requirement.qualifying_skills.select_related(
+            "eve_type"
+        ).order_by("eve_type_id")
+    ]
+    ships = []
+    for row in (
+        requirement.asset_types.select_related("eve_type")
+        .prefetch_related("locations")
+        .order_by("eve_type_id")
+    ):
+        name = row.eve_type.name if row.eve_type else str(row.eve_type_id)
+        where = sorted(loc.location_name for loc in row.locations.all())
+        ships.append(name + " @ " + ", ".join(where) if where else name)
+    parts = [", ".join(part) for part in (skills, ships) if part]
+    return "; ".join(parts) or "nothing"
+
+
+def _audit(by, requirement: TribeGroupRequirement, change: str) -> None:
     group = requirement.tribe_group
     record_audit(
         by,
-        f"{verb} requirement {requirement.pk} of {group.tribe.name} / {group.name}",
+        f"Requirement {requirement.pk} of {group.tribe.name} / {group.name}: "
+        f"{change}",
     )
 
 
@@ -165,7 +204,7 @@ def add_requirement(
             )
         requirement = TribeGroupRequirement.objects.create(tribe_group=group)
         _write(requirement, skills, ships)
-        _audit(by, requirement, "Added")
+        _audit(by, requirement, f"added {describe(requirement)}")
     return requirement
 
 
@@ -176,14 +215,14 @@ def replace_requirement(
     by,
 ) -> None:
     stored = _stored(requirement)
-    ships = _keep_inactive_locations(ships, stored)
     _clean(skills, ships, stored)
     with transaction.atomic():
+        before = describe(requirement)
         _write(requirement, skills, ships)
-        _audit(by, requirement, "Changed")
+        _audit(by, requirement, f"{before} -> {describe(requirement)}")
 
 
 def remove_requirement(requirement: TribeGroupRequirement, by) -> None:
     with transaction.atomic():
-        _audit(by, requirement, "Removed")
+        _audit(by, requirement, f"removed {describe(requirement)}")
         requirement.delete()

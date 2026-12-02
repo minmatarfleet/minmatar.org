@@ -6,7 +6,7 @@ from tribes.helpers.permissions import load_managed_group
 from tribes.helpers.requirement_edit import (
     ShipInput,
     SkillInput,
-    staging_locations,
+    editor_locations,
 )
 from tribes.models import TribeGroup
 
@@ -36,7 +36,11 @@ def requirements_payload(group: TribeGroup) -> dict:
     return {
         "requirements": serialize_requirements(group),
         "locations": [
-            {"location_id": loc.location_id, "name": loc.location_name}
-            for loc in staging_locations()
+            {
+                "location_id": loc.location_id,
+                "name": loc.location_name,
+                "active": active,
+            }
+            for loc, active in editor_locations(group)
         ],
     }

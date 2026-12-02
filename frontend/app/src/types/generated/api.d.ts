@@ -34331,6 +34331,11 @@ export interface components {
         };
         /** StagingLocationSchema */
         StagingLocationSchema: {
+            /**
+             * Active
+             * @default true
+             */
+            active?: boolean;
             /** Location Id */
             location_id: number;
             /** Name */
@@ -66042,6 +66047,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     tribes_endpoints_requirements_put_group_requirement_put_group_requirement: {
@@ -66089,6 +66103,15 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
                 headers: {
                     [name: string]: unknown;
                 };

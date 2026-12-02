@@ -372,8 +372,24 @@ export const tribe_group_requirements: TribeGroupRequirements = {
         },
     ],
     locations: [
-        { location_id: 1022167642188, name: 'Amamake - Staging' },
-        { location_id: 1030049082711, name: 'Huola - Forward' },
+        { location_id: 1022167642188, name: 'Amamake - Staging', active: true },
+        { location_id: 1030049082711, name: 'Huola - Forward', active: true },
+    ],
+}
+
+// A ship still names a staging that is no longer active (#3276 review).
+export const tribe_group_requirements_inactive_staging: TribeGroupRequirements = {
+    requirements: [
+        {
+            ...tribe_group_requirements.requirements[0],
+            asset_types: [
+                { type_id: 19722, type_name: 'Naglfar', location_ids: [1022167642188, 1022734985679] },
+            ],
+        },
+    ],
+    locations: [
+        ...tribe_group_requirements.locations,
+        { location_id: 1022734985679, name: 'Old Hek - Staging', active: false },
     ],
 }
 
