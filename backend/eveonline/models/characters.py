@@ -180,6 +180,14 @@ class EveCharacterSkill(models.Model):
     created_at = models.DateTimeField(auto_now_add=True, null=True)
     updated_at = models.DateTimeField(auto_now=True, null=True)
 
+    class Meta:
+        indexes = [
+            # Who has a skill, across every character: the character sync's
+            # mining-skill audience. The table holds every skill of every
+            # character, so without this it is read in full.
+            models.Index(fields=["skill_id", "skill_level", "character"]),
+        ]
+
 
 class EveCharacterKillmail(models.Model):
     id = models.BigIntegerField(primary_key=True)
