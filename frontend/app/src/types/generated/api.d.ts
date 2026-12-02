@@ -30856,6 +30856,11 @@ export interface components {
              */
             blackfrog_2jump_4b_millions?: number;
             /**
+             * Blackfrog Express Millions
+             * @default 0
+             */
+            blackfrog_express_millions?: number;
+            /**
              * Blackfrog Max M3
              * @default 340000
              */
@@ -30900,6 +30905,11 @@ export interface components {
              */
             pushx_base_millions?: number;
             /**
+             * Pushx Express Millions
+             * @default 200
+             */
+            pushx_express_millions?: number;
+            /**
              * Pushx Per System Millions
              * @default 100
              */
@@ -30934,6 +30944,8 @@ export interface components {
             blackfrog_2jump_1b_millions?: number | null;
             /** Blackfrog 2Jump 4B Millions */
             blackfrog_2jump_4b_millions?: number | null;
+            /** Blackfrog Express Millions */
+            blackfrog_express_millions?: number | null;
             /** Blackfrog Max M3 */
             blackfrog_max_m3?: number | null;
             /** Capacity M3 */
@@ -30966,6 +30978,8 @@ export interface components {
             jfc_level?: number | null;
             /** Pushx Base Millions */
             pushx_base_millions?: number | null;
+            /** Pushx Express Millions */
+            pushx_express_millions?: number | null;
             /** Pushx Per System Millions */
             pushx_per_system_millions?: number | null;
             /** Show Savings */

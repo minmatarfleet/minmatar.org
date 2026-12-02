@@ -826,6 +826,15 @@ def _apply_options(result: FreightQuote, options: QuoteOptions, settings):
         result.express = True
         result.reward += fee
         result.breakdown["express"] = fee
+        # Compare like with like: the competitors' rush fees on their price.
+        if result.pushx_estimate is not None:
+            result.pushx_estimate += millions_to_isk(
+                settings.pushx_express_millions
+            )
+        if result.blackfrog_estimate is not None:
+            result.blackfrog_estimate += millions_to_isk(
+                settings.blackfrog_express_millions
+            )
         result.expiration_days = settings.express_expiration_days
         result.days_to_complete = settings.express_days_to_complete
     return result

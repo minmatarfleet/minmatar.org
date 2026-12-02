@@ -384,6 +384,8 @@ const FREIGHT_PRICING_MILLIONS = [
     'express_fee_millions',
     'pushx_base_millions',
     'pushx_per_system_millions',
+    'pushx_express_millions',
+    'blackfrog_express_millions',
     'blackfrog_1jump_1b_millions',
     'blackfrog_1jump_4b_millions',
     'blackfrog_1jump_10b_millions',
@@ -416,7 +418,7 @@ export const FREIGHT_PRICING_SECTIONS = {
     ],
     collateral: [
         'standard_collateral_modifier', 'highsec_collateral_modifier', 'standard_max_collateral', 'show_savings',
-        'pushx_base_millions', 'pushx_per_system_millions',
+        'pushx_base_millions', 'pushx_per_system_millions', 'pushx_express_millions', 'blackfrog_express_millions',
         'blackfrog_1jump_1b_millions', 'blackfrog_1jump_4b_millions', 'blackfrog_1jump_10b_millions',
         'blackfrog_2jump_1b_millions', 'blackfrog_2jump_4b_millions', 'blackfrog_2jump_10b_millions',
         'blackfrog_max_m3',

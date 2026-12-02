@@ -187,9 +187,9 @@ class FormulaTests(FreeformBase):
         b = result.breakdown
         self.assertAlmostEqual(b["fuel_out"] / M, 37.9, places=1)
         self.assertAlmostEqual(b["fuel_back"] / M, 18.5, places=1)
-        self.assertEqual(b["cynos"], 15 * M)
-        self.assertEqual(b["hauler_pay"], 25 * M)
-        self.assertAlmostEqual(result.isk_per_m3, 275, delta=1)
+        self.assertEqual(b["cynos"], 20 * M)
+        self.assertEqual(b["hauler_pay"], 100 * M)
+        self.assertAlmostEqual(result.isk_per_m3, 504, delta=1)
 
     def test_jita_to_huola_matches_worked_numbers(self):
         self.only_bank(JITA, OLETTIERS, AMAMAKE, HUOLA)
@@ -200,8 +200,8 @@ class FormulaTests(FreeformBase):
         )
         self.assertAlmostEqual(result.path.total_ly, 19.1, places=1)
         self.assertAlmostEqual(result.breakdown["fuel_back"] / M, 31.0, 1)
-        self.assertEqual(result.breakdown["cynos"], 22_500_000)
-        self.assertAlmostEqual(result.isk_per_m3, 368, delta=1)
+        self.assertEqual(result.breakdown["cynos"], 30 * M)
+        self.assertAlmostEqual(result.isk_per_m3, 604, delta=1)
 
     def test_huola_to_assah_is_one_jump(self):
         result = quote(
@@ -209,12 +209,12 @@ class FormulaTests(FreeformBase):
         )
         self.assertEqual(result.path.cynos, 1)
         self.assertAlmostEqual(result.path.total_ly, 8.1, places=1)
-        self.assertAlmostEqual(result.isk_per_m3, 214, delta=1)
+        self.assertAlmostEqual(result.isk_per_m3, 436, delta=1)
 
     def test_full_bank_finds_a_cheaper_path_than_olettiers(self):
         result = quote(JITA_44, self.amamake.location_id, FULL, 0, None)
         self.assertLess(result.path.total_ly, 14.4)
-        self.assertLessEqual(result.isk_per_m3, 275)
+        self.assertLessEqual(result.isk_per_m3, 504)
 
     def test_path_never_lands_in_highsec_and_respects_range(self):
         settings = FreightPricingSettings.load()
@@ -379,11 +379,11 @@ class StandardServiceTests(FreeformBase):
         self.assertIsNotNone(result.pushx_estimate)
 
     def test_freeform_wins_when_cheaper_than_the_core_route(self):
-        self.route.isk_per_m3 = 400
+        self.route.isk_per_m3 = 600
         self.route.save()
         result = quote(JITA_44, self.amamake.location_id, FULL, 0, None)
         self.assertEqual(result.kind, "freeform")
-        self.assertLess(result.isk_per_m3, 400)
+        self.assertLess(result.isk_per_m3, 600)
 
     def test_small_haul_on_a_core_lane_pays_per_m3(self):
         result = quote(JITA_44, self.amamake.location_id, 10_000, 0, None)
@@ -1218,7 +1218,7 @@ class SystemSyncTests(FreeformBase):
             gate_exit_system_id=None
         )
         _, _, gate_exit = self.run_sync()
-        gate_exit.assert_called_once_with(JITA)
+        gate_exit.assert_called_once_with(JITA, set())
 
     def test_stops_at_the_first_failure(self):
         with self.assertLogs(SYSTEM_BANK, level="WARNING"):

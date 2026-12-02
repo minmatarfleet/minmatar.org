@@ -97,6 +97,8 @@ export const freight_pricing_settings: FreightPricingSettings = {
     express_days_to_complete: 1,
     pushx_base_millions: 200,
     pushx_per_system_millions: 100,
+    pushx_express_millions: 200,
+    blackfrog_express_millions: 0,
     show_savings: true,
     blackfrog_1jump_1b_millions: 250,
     blackfrog_1jump_4b_millions: 325,

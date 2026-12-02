@@ -6,8 +6,10 @@ code, "core routes" in older text) are chief-set prices on busy lanes. On a
 standard route's lane the customer pays the cheaper of the two.
 
 The calculator is laid out as a checkout: Route, Cargo, Add-ons, then a
-summary whose lines (Fuel, Midpoints, Cargo size, Collateral, Express) match
-the groups on the Freeform pricing settings page.
+summary whose lines (Fuel, Cyno cost, Gate cost, Cargo size, Collateral,
+Express) match the groups on the Freeform pricing settings page. Gate cost
+shows only on a freeform haul into a hub. The add-ons are cards with no
+checkbox: the whole card lights up when it is picked.
 
 Code: `backend/freight/helpers/freeform.py` (quotes, paths, PushX),
 `backend/freight/helpers/pricing.py` (core route price),
@@ -35,8 +37,11 @@ and ticking one unticks the others.
 **Express** (anyone): adds `express_fee_millions` (150M) to the reward and
 sets the contract windows to `express_expiration_days` /
 `express_days_to_complete` (1 / 1), so a late contract expires instead of
-paying the bonus. PushX's rush, for comparison, is a flat +200M with no time
-guarantee.
+paying the bonus. On an Express quote the "Saved vs" rows add the
+competitors' rush fees to their prices (`pushx_express_millions`, 200M: PushX's
+flat rush fee, read from pushx.net/rates.php 2026-12-01, with no time
+guarantee; `blackfrog_express_millions`, 0 until a chief sets it: Black Frog's
+site doesn't publish one).
 
 **Urgent** (Fleet Commanders, `pulse.fleet-commanders`, on any haul): no
 extra cost. The Discord post pings the Freighters role.
@@ -124,7 +129,8 @@ Dijkstra over active bank systems that have coordinates. Two systems are
 linked when at most `jump_range_ly` apart; a leg costs its fuel plus one
 cyno. A highsec system (security 0.45 and up) is only ever a start point.
 Arriving at a highsec hub means jumping to the hub's `gate_exit_system_id`
-and taking `gate_jumps` highsec gates, each charged `highsec_gate_fee`.
+and taking `gate_jumps` highsec gates, each charged `highsec_gate_fee`. The
+gate exit prefers a system with an alliance structure (see Sync).
 
 ### Collateral
 
@@ -139,6 +145,21 @@ the other: over the route's maximum it is freeform (when under 10B), over 10B
 it is the route (when it has no maximum, or a higher one).
 
 ## Standard routes
+
+Freighter Pricing 2.0 (migration 0024, set once; chiefs change them on the
+site after) priced the rate routes by the jumps the freighter makes:
+
+| Jumps | Per m³ | Collateral | Minimum |
+|---|---|---|---|
+| 1 | 300 ISK | 1% | 40M |
+| 2 | 400 ISK | 1% | 60M |
+| 3 | 500 ISK | 1% | 80M |
+
+and alliance logistics at 0 ISK/m³, so it pays the minimum plus its own
+collateral rule (free to 5B, 0.5% above). Routes with more jumps, fixed-fee
+routes and routes whose ends aren't in the bank kept their prices. The same
+migration set freeform to 10M per cyno, 10M per highsec gate, 100M hauler pay
+and 1% collateral.
 
 Rate routes charge
 `max(min_fee_millions, isk_per_m3 × m3) + collateral_modifier × collateral`;
@@ -207,13 +228,23 @@ pipenv run python manage.py sync_freight_systems
 ```
 
 Fills missing coordinates, security and regions through eveuniverse/ESI,
-finds each hub's nearest lowsec system by gate (adding it to the bank),
+finds each hub's gate exit (adding it to the bank),
 loads NPC stations for bank systems, and resolves blocked models'
 `type_id`s. Celery runs it daily at 12:20 EVE time, an hour after downtime
 (`freight.tasks.sync_freight_systems`). Each step runs only while its data is
 missing (a hub's gate exit, a system's stations, loaded once even when there
 are none), so a settled bank makes no ESI calls; the run stops at the first
 failure or when the ESI error budget is low. A paste adds at most 100 systems.
+
+A hub's gate exit is the lowsec system nearest it by gate, through highsec
+only, unless a system with an alliance structure a freighter can dock at (a
+large or extra large Upwell structure owned by a FL33T or BUILD corporation,
+anchored and online, from the universe page's list) is at most
+`PREFERRED_EXTRA_GATES` (3) gates further: then that one, so Jita's haulers
+land at Olettiers rather than Ignoitton. A hub whose exit has no alliance
+structure is searched again on every run, so a new structure near a hub
+moves its exit; stargates are stored after the first search, so later
+searches make no ESI calls.
 
 ## Industry planner
 

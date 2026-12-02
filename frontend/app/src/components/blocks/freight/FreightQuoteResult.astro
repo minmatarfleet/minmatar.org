@@ -4,8 +4,9 @@
  * freight quote (`/partials/freight_quote_component`).
  *
  * - `quote`: the route line and service tags, then what the reward is made
- *   of, one line each (Fuel, Midpoints, Cargo size, Collateral, Express), with
- *   the working in a tooltip; on a standard route Fuel and Midpoints are
+ *   of, one line each (Fuel, Cyno cost, Gate cost when there are gates,
+ *   Cargo size, Collateral, Express), with the working in a tooltip; on a
+ *   standard route Fuel and Cyno cost are
  *   included in the price per m³. Then the reward, the savings against PushX
  *   and Black Frog (when shown and real), and "Get contract instructions",
  *   which opens the contract fields in a dialog. On a phone the reward and the
@@ -94,16 +95,22 @@ if (quote) {
         })
     const cyno_fee = quote.cynos > 0 ? b.cynos / quote.cynos : 0
     lines.push(core
-        ? { key: 'midpoints', label: t('freight.quote.midpoints'), value: t('freight.quote.included'), tip: [...legs, [t('freight.quote.core_prices_per_m3'), t('freight.quote.cynos_included')]] }
+        ? { key: 'cynos', label: t('freight.quote.cyno_cost'), value: t('freight.quote.included'), tip: [...legs, [t('freight.quote.core_prices_per_m3'), t('freight.quote.cynos_included')]] }
         : {
-            key: 'midpoints',
-            label: t('freight.quote.midpoints'),
-            value: isk(b.cynos + b.highsec),
+            key: 'cynos',
+            label: t('freight.quote.cyno_cost'),
+            value: isk(b.cynos),
             tip: [
                 ...legs,
                 ...(quote.cynos > 0 ? [[t('freight.quote.cynos').replace('~COUNT', String(quote.cynos)).replace('~FEE', isk(cyno_fee)), isk(b.cynos)] as [string, string]] : []),
-                ...(quote.highsec_gates > 0 ? [[t('freight.quote.highsec_gates').replace('~COUNT', String(quote.highsec_gates)), isk(b.highsec)] as [string, string]] : []),
             ],
+        })
+    if (!core && quote.highsec_gates > 0)
+        lines.push({
+            key: 'gates',
+            label: t('freight.quote.gate_cost'),
+            value: isk(b.highsec),
+            tip: [[t('freight.quote.highsec_gates').replace('~COUNT', String(quote.highsec_gates)), isk(b.highsec)]],
         })
     lines.push(core
         ? {
