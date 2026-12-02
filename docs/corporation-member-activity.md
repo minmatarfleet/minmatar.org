@@ -39,7 +39,7 @@ The CEO and directors pick the view under the corporation page's **Settings › 
 | Focus | Columns after Pilot and Status |
 | --- | --- |
 | PvP | In corp, Fleets (13 wk), Last fleet, Kills, Voice, Timezone (unchanged) |
-| Mining | In corp, Mined (13 wk) in m³, Last mined, Buyback (ISK, contracts under it), Mining fleets, Voice, Timezone; opens sorted by Mined |
+| Mining | In corp, Mined (13 wk) in m³, Last mined, Buyback (ISK, contracts under it), Mining fleets, Voice, Timezone; opens sorted by Mined; every column sorts |
 | Both | the PvP columns with Last active instead of Last fleet, plus Last mined and Buyback |
 
 A pilot whose characters can't share their mining ledger shows **No mining access** in Last mined instead of a date, and the **No mining access** attention chip (Mining and Both only) lists them.
@@ -48,5 +48,6 @@ A pilot whose characters can't share their mining ledger shows **No mining acces
 - **null is "—", never 0.** Before the first stats refresh after deploy, or for a person whose characters have no figure, the cells read "—" and the person sorts last.
 - **Flying and Quiet follow the view.** PvP: 3+ fleets / no fleets in 90 days. Mining: 3+ mining days or mining fleets / no mining day and no mining fleet. Both: flying by either, quiet only when idle at both. A person with unknown (`null`) mining figures is neither.
 - **CSV export** (`pages/api/corporations/members.csv.ts`) takes the same `focus=`; Mining and Both add mined m³, mining days, mining fleets, last mined, buyback ISK and contracts, last buyback and No mining access (empty cells for `null`).
+- **A failed save shows in the form.** Settings › Members view swaps back "Couldn't save. Try again." when the API refuses (403, 404), errors (5xx) or can't be reached, and when the pilot lost the right to edit the settings mid-save.
 - **Saving the view** sends a fresh Members table loader into the page's members slot (`hx-swap-oob` on `corporation-members-slot`), so the tab shows the new columns without a reload.
 
