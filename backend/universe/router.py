@@ -43,12 +43,16 @@ from moons.models import (
     MetenoxKill,
 )
 from moons.parser import MoonParsingResult, process_moon_paste
+from moons.profit import profit_breakdown
+from moons.tasks import get_prices
 from structures.models import EveStructure, EveStructureTimer
 from structures.reported import (
+    METENOX_MOON_DRILL,
     REPORTABLE_TYPES,
     ReportDetails,
     ReportError,
     candidates,
+    clear_moon_drill,
     record_report,
     solar_system_id,
 )
@@ -112,6 +116,8 @@ class StructureMatchRequest(Schema):
     system_name: str
     type_id: int
     name: str = ""
+    # When set, only the Metenox already linked to this moon is offered.
+    moon_id: Optional[int] = None
 
 
 class StructureMatchResponse(Schema):
@@ -131,6 +137,13 @@ class StructureReportRequest(Schema):
     alliance_name: str = ""
     reinforce_hour: Optional[int] = None
     fitting: str = ""
+    # The moon this Metenox drill sits on, from Universe > Moons. Ignored
+    # unless the structure is a Metenox Moon Drill.
+    moon_id: Optional[int] = None
+    # When no scan exists yet: planet Roman numeral (for example VII) and
+    # moon number instead of moon_id.
+    moon_planet: Optional[str] = None
+    moon_number: Optional[int] = None
 
 
 class StructureReportResponse(Schema):
@@ -193,6 +206,15 @@ class MoonProfit(Schema):
     priced_at: Optional[datetime] = None
 
 
+class MoonDrill(Schema):
+    """A Metenox Moon Drill a pilot reported on this moon."""
+
+    corporation_name: str = ""
+    alliance_name: str = ""
+    reported_at: Optional[datetime] = None
+    last_confirmed_at: Optional[datetime] = None
+
+
 class MoonMetenoxKill(Schema):
     killmail_id: int
     killed_at: datetime
@@ -223,6 +245,11 @@ class UniverseMoon(Schema):
     scans: Optional[List[MoonScanRef]] = None
     # Metenox drills killed here, newest first.
     metenox_kills: Optional[List[MoonMetenoxKill]] = None
+    # The drill on this moon. Owners are contents-only; timestamps may be
+    # present for everyone so the UI can show Report vs Update.
+    drill: Optional[MoonDrill] = None
+    has_drill: bool = False
+    has_current_drill: bool = False
 
 
 class MoonRarityCount(Schema):
@@ -246,8 +273,25 @@ class UniverseMoonList(Schema):
     unprofitable_hidden: int = 0
 
 
+class MoonChoice(Schema):
+    """One known moon a Metenox report can be tied to."""
+
+    id: int
+    system: str
+    planet: str
+    moon: int
+
+
+class MoonChoiceList(Schema):
+    moons: List[MoonChoice]
+
+
 class MoonReportRequest(Schema):
     paste: str
+
+
+class MoonDrillClearResponse(Schema):
+    status: Literal["cleared"]
 
 
 # Rarity class of each moon ore (R4 ... R64).
@@ -429,6 +473,8 @@ def match_structures(request, payload: StructureMatchRequest):
     if system_id is None:
         return StructureMatchResponse(system_found=False, candidates=[])
     rows = _visible(request.user).filter(system_id=system_id)
+    if payload.moon_id is not None:
+        rows = rows.filter(moon_id=payload.moon_id)
     picked = candidates(
         rows, payload.type_id, payload.name, payload.system_name
     )
@@ -465,7 +511,15 @@ def report_structure(request, payload: StructureReportRequest):
         fitting=payload.fitting,
     )
     try:
-        record_report(request.user, details, picked, visible)
+        record_report(
+            request.user,
+            details,
+            picked,
+            visible,
+            moon_id=payload.moon_id,
+            moon_planet=payload.moon_planet,
+            moon_number=payload.moon_number,
+        )
     except ReportError as error:
         return 400, ErrorResponse(detail=str(error))
     return StructureReportResponse(status="recorded")
@@ -606,6 +660,35 @@ def list_timers(request):
 
 
 @router.get(
+    "/moons/choices",
+    auth=AuthBearer(),
+    response={200: MoonChoiceList, 403: ErrorResponse},
+)
+def moon_choices(request, system_name: str = ""):
+    """Moons we have scanned in one system, for the Metenox report picker.
+
+    Only pilots who can see moons get the list. An unknown system, or one
+    with no scans, is an empty list so the report can still be saved.
+    """
+    if not can_use_feature(request.user, MOONS_FEATURE):
+        return 403, ErrorResponse(detail="You cannot view moons")
+    name = system_name.strip()
+    if not name:
+        return MoonChoiceList(moons=[])
+    rows = EveMoon.objects.filter(system__iexact=name).order_by(
+        "planet", "moon"
+    )
+    return MoonChoiceList(
+        moons=[
+            MoonChoice(
+                id=row.id, system=row.system, planet=row.planet, moon=row.moon
+            )
+            for row in rows
+        ]
+    )
+
+
+@router.get(
     "/moons",
     auth=AuthBearer(),
     response={200: UniverseMoonList, 403: ErrorResponse},
@@ -620,9 +703,9 @@ def list_moons(
 ):
     """One page of the moons we know about, searched by system, planet,
     moon number and (for those who see contents) ore. Contents (ores,
-    scans, ISK a month, Metenox kills) are null unless the caller may see
-    them, so the shape never changes; only they can filter by rarity and
-    hide moons whose fuel costs more than they earn."""
+    scans, ISK a month, Metenox kills, the reported drill) are null unless
+    the caller may see them, so the shape never changes; only they can
+    filter by rarity and hide moons whose fuel costs more than they earn."""
     if not can_use_feature(request.user, MOONS_FEATURE):
         return 403, ErrorResponse(detail="You cannot view moons")
     contents = can_see_moon_contents(request.user)
@@ -647,11 +730,14 @@ def list_moons(
     if contents:
         moons = moons.annotate(rarity=_moon_rarity())
         if hide_unprofitable:
-            losing = moons.filter(monthly_net__lte=0)
+            moons = moons.annotate(
+                has_reported_drill=_current_drill_exists(),
+            )
+            losing = moons.filter(monthly_net__lte=0, has_reported_drill=False)
             if rarity:
                 losing = losing.filter(rarity=rarity)
             unprofitable_hidden = losing.count()
-            moons = moons.exclude(monthly_net__lte=0)
+            moons = moons.exclude(monthly_net__lte=0, has_reported_drill=False)
         counts = dict(
             moons.order_by()
             .values_list("rarity")
@@ -678,25 +764,7 @@ def list_moons(
     offset = (page - 1) * page_size
     moons = list(
         moons[offset : offset + page_size].prefetch_related(
-            Prefetch(
-                "evemoondistribution_set",
-                queryset=EveMoonDistribution.objects.order_by(
-                    "-yield_percent"
-                ),
-                to_attr="ores",
-            ),
-            Prefetch(
-                "scans",
-                queryset=EveMoonScan.objects.order_by("-reported_at", "-id"),
-                to_attr="scan_rows",
-            ),
-            Prefetch(
-                "metenox_kills",
-                queryset=MetenoxKill.objects.order_by(
-                    "-killed_at", "-killmail_id"
-                ),
-                to_attr="kill_rows",
-            ),
+            *_moon_prefetches(contents)
         )
     )
     user_ids = {m.reported_by_id for m in moons if m.reported_by_id}
@@ -716,38 +784,10 @@ def list_moons(
             reported_by=_pilot(refs, moon.reported_by_id),
             last_scanned_at=latest.reported_at if latest else None,
         )
-        if contents:
-            row.rarity = moon.rarity or None
-            row.monthly_revenue = moon.monthly_revenue
-            row.monthly_net = moon.monthly_net
-            if moon.profit.get("output"):
-                row.profit = MoonProfit(**moon.profit)
-            row.metenox_kills = [
-                MoonMetenoxKill(
-                    killmail_id=k.killmail_id,
-                    killed_at=k.killed_at,
-                    owner_corporation_id=k.owner_corporation_id,
-                    owner_corporation_name=k.owner_corporation_name,
-                    owner_alliance_id=k.owner_alliance_id,
-                    owner_alliance_name=k.owner_alliance_name,
-                    killer_id=k.killer_id,
-                    killer_name=k.killer_name,
-                    attacker_count=k.attacker_count,
-                )
-                for k in moon.kill_rows
-            ]
-            row.ores = [
-                MoonOre(ore=o.ore, yield_percent=float(o.yield_percent))
-                for o in moon.ores
-            ]
-            row.scans = [
-                MoonScanRef(
-                    reported_at=s.reported_at,
-                    reported_by=_pilot(refs, s.reported_by_id),
-                    revenue=s.revenue,
-                )
-                for s in moon.scan_rows
-            ]
+        _fill_list_moon_row_contents(
+            row, moon, latest, contents, request.user.id, refs
+        )
+        _fill_list_moon_drill_state(row, moon, contents)
         rows.append(row)
     return UniverseMoonList(
         moons=rows,
@@ -759,6 +799,171 @@ def list_moons(
         rarity_counts=rarity_counts,
         unprofitable_hidden=unprofitable_hidden,
     )
+
+
+def _fill_list_moon_row_contents(row, moon, latest, contents, viewer_id, refs):
+    """Ores, ISK and drill on one list row when the caller may see them."""
+    if contents:
+        row.rarity = moon.rarity or None
+        row.monthly_revenue = moon.monthly_revenue
+        row.monthly_net = moon.monthly_net
+        if moon.profit.get("output"):
+            row.profit = MoonProfit(**moon.profit)
+        row.metenox_kills = [
+            MoonMetenoxKill(
+                killmail_id=k.killmail_id,
+                killed_at=k.killed_at,
+                owner_corporation_id=k.owner_corporation_id,
+                owner_corporation_name=k.owner_corporation_name,
+                owner_alliance_id=k.owner_alliance_id,
+                owner_alliance_name=k.owner_alliance_name,
+                killer_id=k.killer_id,
+                killer_name=k.killer_name,
+                attacker_count=k.attacker_count,
+            )
+            for k in moon.kill_rows
+        ]
+        row.ores = [
+            MoonOre(ore=o.ore, yield_percent=float(o.yield_percent))
+            for o in moon.ores
+        ]
+        row.scans = [
+            MoonScanRef(
+                reported_at=s.reported_at,
+                reported_by=_pilot(refs, s.reported_by_id),
+                revenue=s.revenue,
+            )
+            for s in moon.scan_rows
+        ]
+    elif latest and latest.reported_by_id == viewer_id:
+        rarity = _rarity_from_ores(o.ore for o in moon.ores)
+        row.rarity = rarity or None
+        breakdown = profit_breakdown(moon.ores, get_prices())
+        if breakdown is not None:
+            row.monthly_revenue = breakdown["revenue"]
+            row.monthly_net = breakdown["net"]
+            if breakdown["output"]:
+                row.profit = MoonProfit(
+                    output=[
+                        MoonProfitLine(**line) for line in breakdown["output"]
+                    ],
+                    fuel=[
+                        MoonProfitLine(**line) for line in breakdown["fuel"]
+                    ],
+                    priced_at=timezone.now(),
+                )
+        row.ores = [
+            MoonOre(ore=o.ore, yield_percent=float(o.yield_percent))
+            for o in moon.ores
+        ]
+        row.scans = [
+            MoonScanRef(
+                reported_at=s.reported_at,
+                reported_by=_pilot(refs, s.reported_by_id),
+                revenue=s.revenue,
+            )
+            for s in moon.scan_rows
+            if s.reported_by_id == viewer_id
+        ]
+
+
+def _moon_prefetches(contents: bool):
+    """Ores, scans, drills and kills for one page (kills for drill state)."""
+    del contents  # drill and kill prefetches are the same for every caller
+    return [
+        Prefetch(
+            "evemoondistribution_set",
+            queryset=EveMoonDistribution.objects.order_by("-yield_percent"),
+            to_attr="ores",
+        ),
+        Prefetch(
+            "scans",
+            queryset=EveMoonScan.objects.order_by("-reported_at", "-id"),
+            to_attr="scan_rows",
+        ),
+        Prefetch(
+            "metenox_kills",
+            queryset=MetenoxKill.objects.order_by(
+                "-killed_at", "-killmail_id"
+            ),
+            to_attr="kill_rows",
+        ),
+        _drill_prefetch(),
+    ]
+
+
+def _drill_prefetch():
+    """Metenox drills on a moon, most recently confirmed first."""
+    return Prefetch(
+        "drills",
+        queryset=EveStructure.objects.filter(type_id=METENOX_MOON_DRILL)
+        .select_related("corporation", "corporation__alliance")
+        .order_by(
+            F("last_confirmed_at").desc(nulls_last=True),
+            F("reported_at").desc(nulls_last=True),
+            "-id",
+        ),
+        to_attr="drill_rows",
+    )
+
+
+def _drill_is_current(drill, kill_rows) -> bool:
+    confirmed = drill.last_confirmed_at or drill.reported_at
+    if confirmed is None:
+        return True
+    for kill in kill_rows:
+        if kill.killed_at > confirmed:
+            return False
+    return True
+
+
+def _fill_list_moon_drill_state(row, moon, contents: bool) -> None:
+    rows = getattr(moon, "drill_rows", None) or []
+    kills = getattr(moon, "kill_rows", None) or []
+    if not rows:
+        row.has_drill = False
+        row.has_current_drill = False
+        row.drill = None
+        return
+    drill = rows[0]
+    row.has_drill = True
+    row.has_current_drill = _drill_is_current(drill, kills)
+    if contents:
+        row.drill = MoonDrill(
+            corporation_name=drill.owner_name or "",
+            alliance_name=_alliance_name(drill),
+            reported_at=drill.reported_at,
+            last_confirmed_at=drill.last_confirmed_at,
+        )
+    else:
+        row.drill = MoonDrill(
+            reported_at=drill.reported_at,
+            last_confirmed_at=drill.last_confirmed_at,
+        )
+
+
+def _current_drill_exists():
+    """A Metenox on the moon that no newer kill has removed."""
+    kill_after_drill = MetenoxKill.objects.filter(
+        moon_id=OuterRef("moon_id"),
+        killed_at__gt=Coalesce(
+            OuterRef("last_confirmed_at"),
+            OuterRef("reported_at"),
+        ),
+    )
+    return Exists(
+        EveStructure.objects.filter(
+            moon_id=OuterRef("pk"),
+            type_id=METENOX_MOON_DRILL,
+            deleted__isnull=True,
+        ).filter(~Exists(kill_after_drill))
+    )
+
+
+def _rarity_from_ores(ore_names) -> int:
+    """Rarest ore class on a moon from ore names (0 when none match)."""
+    values = [ORE_RARITY.get(name, 0) for name in ore_names]
+    return max(values) if values else 0
 
 
 def _moon_rarity():
@@ -782,6 +987,34 @@ def _moon_rarity():
         .values("r")[:1]
     )
     return Coalesce(Subquery(rarest), Value(0))
+
+
+@router.post(
+    "/moons/{moon_id}/clear-drill",
+    auth=AuthBearer(),
+    response={
+        200: MoonDrillClearResponse,
+        400: ErrorResponse,
+        403: ErrorResponse,
+        404: ErrorResponse,
+    },
+)
+def clear_moon_drill_endpoint(request, moon_id: int):
+    """Clear a reported drill or unlink an ESI row when nothing is on
+    the moon. Only callers who may see moon contents (Strategic FCs,
+    the alliance's structure managers, and superusers) can remove a
+    drill; reporting and updating stay open to anyone who can report
+    structures."""
+    if not can_use_feature(request.user, STRUCTURES_FEATURE):
+        return 403, ErrorResponse(detail="You cannot report structures")
+    if not can_see_moon_contents(request.user):
+        return 403, ErrorResponse(detail="You cannot remove moon drills")
+    moon = EveMoon.objects.filter(pk=moon_id).first()
+    if moon is None:
+        return 404, ErrorResponse(detail="Moon not found")
+    if not clear_moon_drill(moon):
+        return 400, ErrorResponse(detail="No drill is reported on this moon")
+    return MoonDrillClearResponse(status="cleared")
 
 
 @router.post(

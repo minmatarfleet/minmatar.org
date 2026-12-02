@@ -3,10 +3,16 @@
  * The Report a structure button and its stepped dialog (Find → Match →
  * Details → Sent, with clips of each step in the client). Every page that
  * reports an enemy structure opens this one: Universe > Structures, a
- * campaign's Structures tab and the intel structure pages. Pass
- * campaign_slug to attach the report to that campaign too.
+ * campaign's Structures tab, the intel structure pages and a moon row
+ * (Report drill). Pass campaign_slug to attach the report to that
+ * campaign too. Pass type_id, system_name and moon_id to start the first
+ * step already filled in; moon_id is stored on a Metenox Moon Drill.
+ * From a moon row, Update drill (the moon already has a drill) opens on
+ * the match step; Report drill (no drill yet) skips match and opens on
+ * Owner as a new Metenox on that moon.
  */
 import { i18n } from '@helpers/i18n'
+import { moon_row_report_step } from '@helpers/universe_moon_drill'
 const { t, translatePath } = i18n(Astro.url)
 
 import type { ButtonColors, ButtonSizes } from '@dtypes/layout_components'
@@ -16,6 +22,22 @@ interface Props {
     label?:             string;
     size?:              ButtonSizes;
     color?:             ButtonColors;
+    /** Prefilled structure type (a Metenox Moon Drill from a moon row). */
+    type_id?:           number | null;
+    /** Prefilled solar system. */
+    system_name?:       string;
+    /** Moon to store on a Metenox Moon Drill. */
+    moon_id?:           number | null;
+    /** Shown when moon_id is locked, e.g. "Amamake VII-1". */
+    moon_label?:        string;
+    /** Stem for the button and form ids, so one page can open several. */
+    form_id?:           string;
+    /** This moon already has a drill; Update drill opens on the match step. */
+    has_drill?:         boolean;
+    /** Show "Structure no longer present" (contents viewers only). */
+    can_clear_drill?:   boolean;
+    /** Moons list partial, refreshed after a drill is cleared. */
+    moons_list_url?:    string;
     [propName: string]: any;
 }
 
@@ -24,21 +46,57 @@ const {
     label,
     size = 'sm',
     color = 'fleet-red',
+    type_id = null,
+    system_name = '',
+    moon_id = null,
+    moon_label = '',
+    form_id = 'universe-report',
+    has_drill = false,
+    can_clear_drill = false,
+    moons_list_url = '',
     ...attributes
 } = Astro.props
 
 delete attributes.class
 
 const URL = translatePath('/partials/universe_structure_report_component/')
+const skip_find = moon_id !== null
+const first_step = moon_row_report_step(has_drill)
+const first_seed = {
+    go: first_step,
+    campaign_slug,
+    type_id: type_id ?? '',
+    system_name,
+    moon_id: moon_id ?? '',
+    moon_locked: '1',
+    moon_label,
+    has_drill: has_drill ? '1' : '',
+    can_clear_drill: can_clear_drill ? '1' : '',
+    moons_list_url,
+}
+const load_first_step = skip_find
+    ? `$watch('button_dialog_open', (open) => { if (open) htmx.ajax('POST', ${JSON.stringify(URL)}, { source: $el, target: $el, swap: 'innerHTML', values: ${JSON.stringify(first_seed)} }) })`
+    : undefined
 
 import DialogButton from '@components/blocks/DialogButton.astro'
 import UniverseReportSteps from '@components/blocks/universe/UniverseReportSteps.astro'
 ---
 
-<DialogButton size={size} color={color} max_width="52rem" id="universe-report-button" class={Astro.props.class} {...attributes}>
+<DialogButton size={size} color={color} max_width="52rem" id={`${form_id}-button`} class={Astro.props.class} {...attributes}>
     <slot name="icon" slot="icon" />
     {label ?? t('universe.structures.report')}
-    <form slot="dialog" id="universe-report" hx-post={URL} hx-target="this" hx-swap="innerHTML" x-on:submit.prevent="">
-        <UniverseReportSteps step="find" state={{ campaign_slug }} />
+    <form
+        slot="dialog"
+        id={form_id}
+        hx-post={URL}
+        hx-target="this"
+        hx-swap="innerHTML"
+        x-on:submit.prevent=""
+        x-init={load_first_step}
+    >
+        {skip_find
+            ? <p class="[ universe-muted ]">{t('loading')}</p>
+            : <UniverseReportSteps step="find" state={{ campaign_slug, type_id, system_name, moon_id, moon_locked: false, moon_label }} />
+        }
     </form>
 </DialogButton>

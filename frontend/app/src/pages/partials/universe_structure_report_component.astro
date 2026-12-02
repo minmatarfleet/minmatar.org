@@ -12,14 +12,15 @@
 import { i18n } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
 
-import type { UniverseStructure } from '@dtypes/api.minmatar.org'
+import type { UniverseMoonChoice, UniverseStructure } from '@dtypes/api.minmatar.org'
 import { get_request_user } from '@helpers/request_user'
 import { HTTP_403_Forbidden } from '@helpers/http_responses'
-import { match_universe_structures, report_universe_structure } from '@helpers/api.minmatar.org/universe'
-import { attach_campaign_structure, check_campaign_structure_owner } from '@helpers/api.minmatar.org/campaigns'
 import type { CampaignStructureOwnerCheck } from '@dtypes/api.minmatar.org'
+import { clear_universe_moon_drill, get_universe_moon_choices, match_universe_structures, report_universe_structure } from '@helpers/api.minmatar.org/universe'
+import { attach_campaign_structure, check_campaign_structure_owner } from '@helpers/api.minmatar.org/campaigns'
 import { get_structure_type } from '@helpers/eve'
 import { parse_selected_item_timer } from '@helpers/selected_item_timer'
+import { moon_row_skips_match } from '@helpers/universe_moon_drill'
 import UniverseReportSteps from '@components/blocks/universe/UniverseReportSteps.astro'
 import type { UniverseReportState, UniverseReportStep } from '@components/blocks/universe/UniverseReportSteps.astro'
 
@@ -33,6 +34,7 @@ const number = (name: string) => {
     return Number.isFinite(value) ? value : null
 }
 
+const raw_moon_id = text('moon_id')
 const state: UniverseReportState = {
     system_name: text('system_name'),
     type_id: number('type_id'),
@@ -42,12 +44,27 @@ const state: UniverseReportState = {
     corporation_name: text('corporation_name'),
     fitting: text('fitting'),
     reinforce_hour: number('reinforce_hour'),
+    moon_id: raw_moon_id === 'add' ? null : number('moon_id'),
+    moon_locked: text('moon_locked') === '1',
+    moon_label: text('moon_label'),
+    moon_planet: text('moon_planet'),
+    moon_number: number('moon_number'),
+    moon_add_mode: raw_moon_id === 'add' || text('moon_add_mode') === '1',
+    has_drill: text('has_drill') === '1',
+    can_clear_drill: text('can_clear_drill') === '1',
+    moons_list_url: text('moons_list_url'),
+}
+if (!state.moon_add_mode) {
+    state.moon_planet = ''
+    state.moon_number = null
 }
 
 let step: UniverseReportStep = 'find'
 let candidates: UniverseStructure[] = []
 let picked: UniverseStructure | null = null
+let moon_choices: UniverseMoonChoice[] | null = null
 let error: string | null = null
+const METENOX_MOON_DRILL = 81826
 let owner_check: CampaignStructureOwnerCheck | null = null
 let sent_to_campaign = false
 const go = text('go') || 'find'
@@ -56,9 +73,26 @@ const go = text('go') || 'find'
 const find_candidates = async () => {
     if (state.type_id === null) throw new Error(t('universe.report.no_type'))
     if (!state.system_name) throw new Error(t('universe.report.unknown_system'))
-    const match = await match_universe_structures(auth_token, state.system_name, state.type_id, state.name)
+    const match = await match_universe_structures(
+        auth_token,
+        state.system_name,
+        state.type_id,
+        state.name,
+        state.has_drill ? state.moon_id : null,
+    )
     if (!match?.system_found) throw new Error(t('universe.report.unknown_system'))
     return match.candidates
+}
+
+// Known moons in this system, for an optional Metenox picker. Null when the
+// pilot cannot see moons: the report still goes through.
+const load_moon_choices = async () => {
+    if (state.moon_locked || state.type_id !== METENOX_MOON_DRILL || !state.system_name) return
+    const list = await get_universe_moon_choices(auth_token, state.system_name)
+    if (!list) return
+    moon_choices = list.moons
+    if (state.moon_id !== null && !moon_choices.some((moon) => moon.id === state.moon_id))
+        state.moon_id = null
 }
 
 // The Selected Item window gives the system and the name on its first line;
@@ -76,9 +110,22 @@ const read_selected_item = () => {
 
 try {
     if (go === 'match') {
-        read_selected_item()
-        candidates = await find_candidates()
-        step = 'match'
+        if (moon_row_skips_match(state.moon_locked, state.has_drill)) {
+            // Report drill on a moon with no drill: it is a new Metenox on
+            // that moon, not a match against other drills in the system.
+            state.structure_id = null
+            step = 'owner'
+        } else {
+            read_selected_item()
+            candidates = await find_candidates()
+            await load_moon_choices()
+            step = 'match'
+        }
+    } else if (go === 'owner' && text('structure_id') === 'clear') {
+        if (!state.can_clear_drill || state.moon_id === null) {
+            throw new Error(t('universe.report.cannot_clear_drill'))
+        }
+        step = 'clear-confirm'
     } else if (go === 'owner') {
         if (text('prefill') && state.structure_id !== null) {
             // Picked a known structure: start from what we already hold, keep what the pilot typed.
@@ -103,6 +150,12 @@ try {
             corporation_name: state.corporation_name,
             reinforce_hour: state.reinforce_hour,
             fitting: state.fitting,
+            moon_id: state.moon_id,
+            moon_planet:
+                state.moon_add_mode && state.moon_id === null && state.moon_planet
+                    ? state.moon_planet
+                    : null,
+            moon_number: state.moon_add_mode && state.moon_id === null ? state.moon_number : null,
         }
         await report_universe_structure(auth_token, report)
         const structure_type = state.type_id === null ? null : get_structure_type(state.type_id)
@@ -121,10 +174,21 @@ try {
             sent_to_campaign = true
         }
         step = 'sent'
+    } else if (go === 'clear-confirm') {
+        if (!state.can_clear_drill || state.moon_id === null) {
+            throw new Error(t('universe.report.cannot_clear_drill'))
+        }
+        step = 'clear-confirm'
+    } else if (go === 'clear') {
+        if (!state.can_clear_drill || state.moon_id === null) {
+            throw new Error(t('universe.report.cannot_clear_drill'))
+        }
+        await clear_universe_moon_drill(auth_token, state.moon_id)
+        step = 'cleared'
     }
 } catch (failure) {
     error = (failure as Error).message
-    step = go === 'send' ? 'reinforce' : 'find'
+    step = go === 'send' ? 'reinforce' : go === 'clear' || go === 'clear-confirm' ? 'clear-confirm' : moon_row_skips_match(state.moon_locked, state.has_drill) ? 'owner' : state.moon_locked ? 'match' : 'find'
 }
 
 // Before the report is sent to a campaign, ask whether its owner is one of the enemies.
@@ -141,4 +205,4 @@ if (step === 'reinforce' && state.campaign_slug && state.corporation_name) {
 }
 ---
 
-<UniverseReportSteps step={step} state={state} candidates={candidates} picked={picked} error={error} owner_check={owner_check} sent_to_campaign={sent_to_campaign} selected_item={error && step === 'find' ? text('selected_item') : ''} />
+<UniverseReportSteps step={step} state={state} candidates={candidates} picked={picked} moon_choices={moon_choices} error={error} owner_check={owner_check} sent_to_campaign={sent_to_campaign} selected_item={error && step === 'find' ? text('selected_item') : ''} />

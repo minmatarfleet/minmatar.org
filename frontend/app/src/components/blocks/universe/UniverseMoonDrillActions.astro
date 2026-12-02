@@ -1,0 +1,102 @@
+---
+/**
+ * Report / update drill control for one moon row. Isolated so the moons
+ * list map does not assign JSX to a const (Astro compile limit).
+ * `column` sits under the Metenox state on wide layouts; `phone` is the
+ * same dialog's trigger, shown in the moon cell when that column is hidden.
+ * `cell` is unused by the moons list (kept for a single always-visible control).
+ */
+import type { UniverseMoon } from '@dtypes/api.minmatar.org'
+import { i18n } from '@helpers/i18n'
+import { moon_choice_label } from '@helpers/universe_moon_label'
+import { moon_row_can_clear_drill } from '@helpers/universe_moon_drill'
+import StructureReportDialog from '@components/blocks/structures/StructureReportDialog.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+
+const { t } = i18n(Astro.url)
+
+const METENOX_MOON_DRILL = 81826
+
+interface Props {
+    moon: UniverseMoon
+    label: string
+    moons_list_url: string
+    /** Contents viewers may remove a drill; members may only report or update. */
+    can_view_contents?: boolean
+    placement?: 'column' | 'phone' | 'cell'
+    [propName: string]: any
+}
+
+const { moon, label, moons_list_url, can_view_contents = false, placement = 'cell', ...attributes } = Astro.props
+delete attributes.class
+
+const actions_id = `moon-drill-actions-${moon.id}`
+---
+
+{placement === 'phone' ? (
+    <div class="[ universe-drill-actions universe-drill-actions--phone ]" {...attributes}>
+        <StylessButton
+            type="button"
+            class="[ universe-link ]"
+            x-data
+            x-on:click={`document.querySelector(${JSON.stringify(`#${actions_id} button`)})?.click()`}
+        >{label}</StylessButton>
+    </div>
+) : (
+    <div
+        class:list={['[ universe-drill-actions ]', { 'universe-drill-actions--column': placement === 'column' }]}
+        id={actions_id}
+        {...attributes}
+    >
+        <StructureReportDialog
+            label={label}
+            size="sm"
+            color="transparent"
+            styless
+            form_id={`moon-drill-${moon.id}`}
+            type_id={METENOX_MOON_DRILL}
+            system_name={moon.system}
+            moon_id={moon.id}
+            moon_label={moon_choice_label(moon.system, moon.planet, moon.moon)}
+            has_drill={Boolean(moon.has_drill)}
+            can_clear_drill={moon_row_can_clear_drill(Boolean(moon.has_drill), can_view_contents)}
+            moons_list_url={moons_list_url}
+        />
+    </div>
+)}
+
+<style lang="scss">
+    .universe-drill-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: var(--space-2xs);
+        margin: var(--space-2xs) 0 0;
+        font-size: var(--step--1);
+        font-weight: normal;
+    }
+
+    .universe-drill-actions--column {
+        margin-block-start: calc(var(--space-2xs) / 2);
+    }
+
+    .universe-drill-actions--phone {
+        display: none;
+        margin-block-start: var(--space-2xs);
+    }
+
+    /* Same width ManageTable uses to hide .is-wide columns. */
+    @media (max-width: 48rem) {
+        .universe-drill-actions--phone {
+            display: flex;
+        }
+    }
+
+    .universe-drill-actions :global(.styless-button) {
+        padding: 0;
+        line-height: 1;
+        color: var(--highlight);
+        text-decoration: underline;
+        white-space: normal;
+    }
+</style>
