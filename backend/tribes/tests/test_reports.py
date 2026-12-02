@@ -409,7 +409,7 @@ class IndustryOrdersReportTestCase(TestCase):
         # No EvePlayer: the row falls back to the builder's character.
         self.assertEqual(rows[0]["primary_character"], "Builder")
 
-    def test_row_names_the_main_in_one_batch(self):
+    def test_row_names_the_main(self):
         main = EveCharacter.objects.create(
             character_id=9002, character_name="Builder Main", user=self.builder
         )
