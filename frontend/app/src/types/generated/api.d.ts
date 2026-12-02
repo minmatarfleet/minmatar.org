@@ -14423,11 +14423,43 @@ export interface components {
             source: "feed" | "report";
             /** Started At */
             started_at?: string | null;
+            /**
+             * Systems
+             * @default []
+             */
+            systems?: components["schemas"]["CampaignBattleSystemOut"][];
         };
         /** CampaignBattleReportRequest */
         CampaignBattleReportRequest: {
             /** Url */
             url: string;
+        };
+        /**
+         * CampaignBattleSystemOut
+         * @description One system of a battle: a row of its own on the Battles tab.
+         */
+        CampaignBattleSystemOut: {
+            /**
+             * Allies
+             * @default []
+             */
+            allies?: components["schemas"]["CampaignSideAllianceOut"][];
+            /**
+             * Brtools Url
+             * @default
+             */
+            brtools_url?: string;
+            /**
+             * Isk Destroyed
+             * @default 0
+             */
+            isk_destroyed?: number;
+            /** Solar System Id */
+            solar_system_id: number;
+            /** Solar System Name */
+            solar_system_name: string;
+            /** Started At */
+            started_at?: string | null;
         };
         /** CampaignChoicesOut */
         CampaignChoicesOut: {

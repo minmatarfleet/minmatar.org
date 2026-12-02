@@ -718,6 +718,9 @@ const battle = (overrides: Partial<CampaignBattle>): CampaignBattle => ({
     brtools_links: [
         { solar_system_id: 30003729, solar_system_name: 'KBP7-G', url: 'https://br.evetools.org/related/30003729/202611301700' },
     ],
+    systems: [
+        { solar_system_id: 30003729, solar_system_name: 'KBP7-G', started_at: iso(-10 * HOUR), isk_destroyed: 11_520_000_000, allies: [camelot], brtools_url: 'https://br.evetools.org/related/30003729/202611301700' },
+    ],
     can_remove: false,
     ...overrides,
 })
@@ -733,6 +736,10 @@ export const battle_report = battle({
     brtools_links: [
         { solar_system_id: 30003729, solar_system_name: 'KBP7-G', url: 'https://br.evetools.org/related/30003729/202611301700' },
         { solar_system_id: 30003730, solar_system_name: 'XHQ-7V', url: 'https://br.evetools.org/related/30003730/202611301800' },
+    ],
+    systems: [
+        { solar_system_id: 30003729, solar_system_name: 'KBP7-G', started_at: iso(-10 * HOUR), isk_destroyed: 3_610_000_000, allies: [fl33t, camelot, front], brtools_url: 'https://br.evetools.org/related/30003729/202611301700' },
+        { solar_system_id: 30003730, solar_system_name: 'XHQ-7V', started_at: iso(-9.5 * HOUR), isk_destroyed: 1_210_000_000, allies: [fl33t, cryonic], brtools_url: 'https://br.evetools.org/related/30003730/202611301800' },
     ],
     pilot_count: 79,
     isk_destroyed: 4_820_000_000,
@@ -752,11 +759,17 @@ export const battle_pending = battle({
     allies: [],
     brtools_url: '',
     brtools_links: [],
+    systems: [],
 })
 
 export const battles_typical: CampaignBattle[] = [
     battle_report,
     battle_feed,
-    battle({ id: 4, started_at: iso(-30 * HOUR), solar_system_name: 'Kamela', solar_system_id: 30003069, pilot_count: 7, isk_destroyed: 250_000_000, allies: [fl33t] }),
+    battle({
+        id: 4, started_at: iso(-30 * HOUR), solar_system_name: 'Kamela', solar_system_id: 30003069, pilot_count: 7, isk_destroyed: 250_000_000, allies: [fl33t],
+        brtools_url: 'https://br.evetools.org/related/30003069/202611291200',
+        brtools_links: [{ solar_system_id: 30003069, solar_system_name: 'Kamela', url: 'https://br.evetools.org/related/30003069/202611291200' }],
+        systems: [{ solar_system_id: 30003069, solar_system_name: 'Kamela', started_at: iso(-30 * HOUR), isk_destroyed: 250_000_000, allies: [fl33t], brtools_url: 'https://br.evetools.org/related/30003069/202611291200' }],
+    }),
     battle_pending,
 ]

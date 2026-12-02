@@ -467,6 +467,67 @@ class BattleEndpointsTestCase(TestCase):
         )
         self.assertEqual(row["brtools_url"], row["brtools_links"][0]["url"])
 
+    def test_battle_lists_each_system_with_its_own_numbers(self):
+        battle = CampaignBattle.objects.create(
+            campaign=self.campaign,
+            source=BattleSource.FEED,
+            anchor_killmail_id=1,
+            started_at=datetime(2026, 11, 30, 18, 41, tzinfo=dt_timezone.utc),
+            ended_at=datetime(2026, 11, 30, 20, 5, tzinfo=dt_timezone.utc),
+            solar_system_id=KAMELA,
+            system_ids=[KAMELA, XHQ],
+            ally_alliance_ids=[ALLY],
+            killmail_count=3,
+        )
+        for killmail_id, system, hour, minute, isk, allies in (
+            (1, XHQ, 18, 41, 100, [ALLY]),
+            (2, KAMELA, 20, 1, 400, []),
+            (3, KAMELA, 20, 5, 500, [ALLY]),
+        ):
+            CampaignSideKillmail.objects.create(
+                campaign=self.campaign,
+                killmail_id=killmail_id,
+                killmail_time=datetime(
+                    2026, 11, 30, hour, minute, tzinfo=dt_timezone.utc
+                ),
+                solar_system_id=system,
+                isk_value=isk,
+                ally_alliance_ids=allies,
+                battle=battle,
+            )
+        response = self.client.get(
+            "/api/campaigns/war/battles", **auth_headers(self.admin)
+        )
+        [row] = response.json()
+        self.assertEqual(
+            [
+                (
+                    system["solar_system_id"],
+                    system["started_at"][:16],
+                    system["isk_destroyed"],
+                    [ally["alliance_id"] for ally in system["allies"]],
+                    system["brtools_url"],
+                )
+                for system in row["systems"]
+            ],
+            [
+                (
+                    XHQ,
+                    "2026-11-30T18:41",
+                    100,
+                    [ALLY],
+                    f"https://br.evetools.org/related/{XHQ}/202611301800",
+                ),
+                (
+                    KAMELA,
+                    "2026-11-30T20:01",
+                    900,
+                    [ALLY],
+                    f"https://br.evetools.org/related/{KAMELA}/202611302000",
+                ),
+            ],
+        )
+
     def test_battle_rows_cost_the_same_queries_for_more_battles(self):
         def add(anchor):
             battle = CampaignBattle.objects.create(

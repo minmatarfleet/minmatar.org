@@ -1,12 +1,16 @@
 ---
-/** The Battles tab: one row per battle, newest first, linking out to its report. */
+/**
+ * The Battles tab: one row per system of each battle, newest battle first,
+ * with when the fighting there started, our alliances on its mails, the ISK
+ * destroyed there and its br.evetools related page.
+ */
 import { i18n } from '@helpers/i18n'
 const { lang, t } = i18n(Astro.url)
 
 import type { CampaignBattle } from '@dtypes/api.minmatar.org'
 import { format_isk } from '@helpers/numbers'
 import { eve_date_time } from '@helpers/campaign_manage'
-import { battle_href, brtools_system_links, battle_report_status_text, more_systems_text, remove_report_dialog_call } from '@helpers/campaign_battles'
+import { battle_system_rows, battle_report_status_text, remove_report_dialog_call } from '@helpers/campaign_battles'
 
 interface Props {
     battles:        CampaignBattle[];
@@ -28,6 +32,7 @@ delete attributes.class
 import DataGrid from '@components/blocks/DataGrid.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
 import Button from '@components/blocks/Button.astro'
+import CampaignAllianceLogos from '@components/blocks/CampaignAllianceLogos.astro'
 ---
 
 {battles.length === 0 ?
@@ -37,49 +42,39 @@ import Button from '@components/blocks/Button.astro'
         variant="ledger"
         stack={true}
         min_width="0"
-        template="minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, 0.6fr) minmax(0, 1fr) minmax(0, 1.4fr)"
+        template="minmax(0, 1.1fr) minmax(0, 1.3fr) minmax(0, 1.1fr) minmax(0, 0.9fr) minmax(0, 1.6fr)"
         columns={[
-            t('campaigns.battles.col.system'),
             t('campaigns.battles.col.when'),
-            t('campaigns.battles.col.pilots'),
+            t('campaigns.battles.col.system'),
+            t('campaigns.battles.col.groups'),
             t('campaigns.battles.col.isk'),
             t('campaigns.battles.col.links'),
         ]}
-        numeric={[2, 3]}
+        numeric={[3]}
         hidden_columns={[4]}
         aria-label={t('campaigns.battles.title')}
         class:list={['[ campaign-battles ]', Astro.props.class]}
         {...attributes}
     >
-        {battles.map((battle) => {
-            const href = battle_href(battle)
-            const more = more_systems_text(battle, t)
+        {battles.flatMap((battle) => {
             const status = battle_report_status_text(battle, t)
-            return (
+            return battle_system_rows(battle, t).map((row) =>
                 <div class="[ campaign-battles-row data-grid-row ]" role="row">
+                    <span role="cell" class="[ campaign-battles-muted ]">{row.started_at ? eve_date_time(lang, row.started_at) : '–'}</span>
                     <span role="cell" class="[ campaign-battles-system ]">
-                        {href
-                            ? <a href={href} target="_blank" rel="noopener noreferrer">{battle.solar_system_name || t('campaigns.battles.report')}</a>
-                            : <span>{battle.solar_system_name || t('campaigns.battles.report')}</span>
-                        }
-                        {more && <span class="[ campaign-battles-more ]" tabindex="0" data-tippy-content={battle.other_system_names.join(', ')}>{more}</span>}
-                        {status && <small>{status}</small>}
+                        <span>{row.system_name}</span>
+                        {row.first && status && <small>{status}</small>}
                     </span>
-                    <span role="cell" class="[ campaign-battles-muted ]">{battle.started_at ? eve_date_time(lang, battle.started_at) : '–'}</span>
-                    <span role="cell" class="[ campaign-battles-num ]">{status ? '–' : battle.pilot_count.toLocaleString(lang)}</span>
-                    <span role="cell" class="[ campaign-battles-num campaign-battles-isk ]">{status ? '–' : format_isk(battle.isk_destroyed)}</span>
-                    <span role="cell" class="[ campaign-battles-links ]">
-                        {brtools_system_links(battle).length > 0
-                            ? <span class="[ campaign-battles-brtools ]">
-                                {t('campaigns.battles.brtools_label')}
-                                {brtools_system_links(battle).map((link) =>
-                                    <a href={link.url} target="_blank" rel="noopener noreferrer" aria-label={t('campaigns.battles.brtools_system').replace('~NAME', link.solar_system_name)}>{link.solar_system_name}</a>
-                                )}
-                            </span>
-                            : battle.brtools_url && <a href={battle.brtools_url} target="_blank" rel="noopener noreferrer">{t('fleets.fights.brtools')}</a>
+                    <span role="cell" class="[ campaign-battles-groups ]">
+                        {!status && row.allies.length > 0 &&
+                            <CampaignAllianceLogos alliances={row.allies} max={4} size={24} label={t('campaigns.battles.col.groups')} />
                         }
-                        {battle.report_url && <a href={battle.report_url} target="_blank" rel="noopener noreferrer">{t('campaigns.battles.report')}</a>}
-                        {partial_url && battle.can_remove &&
+                    </span>
+                    <span role="cell" class="[ campaign-battles-num campaign-battles-isk ]">{status ? '–' : format_isk(row.isk_destroyed)}</span>
+                    <span role="cell" class="[ campaign-battles-links ]">
+                        {row.brtools_url && <a href={row.brtools_url} target="_blank" rel="noopener noreferrer" aria-label={t('campaigns.battles.brtools_system').replace('~NAME', row.system_name)}>{t('fleets.fights.brtools')}</a>}
+                        {row.first && battle.report_url && <a href={battle.report_url} target="_blank" rel="noopener noreferrer">{t('campaigns.battles.report')}</a>}
+                        {row.first && partial_url && battle.can_remove &&
                             <Button type="button" size="sm" color="transparent" narrow
                                 x-data="{}"
                                 x-on:click.prevent={remove_report_dialog_call(battle, t, partial_url, target)}
@@ -105,10 +100,9 @@ import Button from '@components/blocks/Button.astro'
         align-items: baseline;
         gap: 0 var(--space-3xs);
 
-        a, > span:first-child {
+        > span:first-child {
             color: var(--highlight);
             font-weight: 600;
-            text-decoration: none;
         }
 
         small {
@@ -117,11 +111,9 @@ import Button from '@components/blocks/Button.astro'
         }
     }
 
-    .campaign-battles-more {
-        font-size: var(--step--2);
-        color: var(--faded);
-        border-bottom: 1px dotted var(--faded);
-        cursor: help;
+    .campaign-battles-groups {
+        display: flex;
+        align-items: center;
     }
 
     .campaign-battles-num {
@@ -142,6 +134,7 @@ import Button from '@components/blocks/Button.astro'
     .campaign-battles-links {
         display: flex;
         flex-wrap: wrap;
+        align-items: center;
         justify-content: flex-end;
         gap: var(--space-2xs);
         font-size: var(--step--2);
@@ -156,19 +149,21 @@ import Button from '@components/blocks/Button.astro'
         }
     }
 
-    .campaign-battles-brtools {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0 var(--space-3xs);
-        color: var(--faded);
-    }
-
+    /* Phones: system and ISK on top, when and links under them. */
     @media (max-width: 48rem) {
         .campaign-battles-row {
             grid-template-columns: 1fr auto;
+            grid-template-areas:
+                "system isk"
+                "when links";
+            row-gap: var(--space-3xs);
         }
 
-        .campaign-battles-row > :nth-child(2),
+        .campaign-battles-row > :nth-child(1) { grid-area: when; }
+        .campaign-battles-row > :nth-child(2) { grid-area: system; }
+        .campaign-battles-row > :nth-child(4) { grid-area: isk; }
+        .campaign-battles-row > :nth-child(5) { grid-area: links; }
+
         .campaign-battles-row > :nth-child(3) {
             display: none;
         }
