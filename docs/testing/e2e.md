@@ -30,7 +30,7 @@ Both listen on `127.0.0.1` (ports 8090 and 4390; `--backend-port`, `--frontend-p
 | `member` | an alliance pilot with a main character and no extra rights |
 | `admin` | superuser, CEO of the member corporation, FC of the seeded fleets |
 
-The data: the alliance and a member corporation, the Homebase staging, a doctrine fitting, a live fleet (123, "Whelp fleet") and a finished one (124). Add what a new test needs to `seed_e2e`, not to the test.
+The data: the alliance and a member corporation, the Homebase staging, a doctrine fitting, a live fleet (123, "Whelp fleet") and a finished one (124), and a live disclosed campaign (`e2e-push`, "E2E Push") with Battles on. Add what a new test needs to `seed_e2e`, not to the test.
 
 ## What every page load checks
 

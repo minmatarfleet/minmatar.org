@@ -15,6 +15,18 @@ const ALL_TODAY: CampaignFeatures = {
 }
 
 describe('campaign tabs', () => {
+    it('shows the public only Overview and Battles', () => {
+        const features = { ...ALL_TODAY, destruction: true, structures: true, timers: true }
+        expect(campaign_tabs({ kind: 'strategic', features, has_systems: true, can_manage: false, is_public: true }))
+            .toEqual(['overview', 'battles'])
+    })
+
+    it('shows the public Battles only when the campaign has them and has started', () => {
+        const options = { kind: 'faction_warfare' as const, has_systems: true, can_manage: false, is_public: true }
+        expect(campaign_tabs({ ...options, features: ALL_TODAY })).toEqual(['overview'])
+        expect(campaign_tabs({ ...options, features: { ...ALL_TODAY, destruction: true }, before_start: true })).toEqual(['overview'])
+    })
+
     it('keeps the tabs an existing faction warfare campaign shows today', () => {
         expect(campaign_tabs({ kind: 'faction_warfare', features: ALL_TODAY, has_systems: true, can_manage: false }))
             .toEqual(['overview', 'systems', 'fleets', 'people', 'activity', 'pilots', 'projects', 'you'])

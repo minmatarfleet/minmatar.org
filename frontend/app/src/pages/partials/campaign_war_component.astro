@@ -19,14 +19,16 @@ import { form_text } from '@helpers/manage_forms'
 const RECENT = 4
 
 const { auth_token, user } = get_request_user(Astro)
-if (!user) return HTTP_403_Forbidden()
 
 const slug = Astro.url.searchParams.get('slug') ?? ''
 if (!/^[a-z0-9-]+$/.test(slug)) return HTTP_403_Forbidden()
 
-const gates = await get_gates(Astro)
-if (!await can_view_campaign(gates, slug, auth_token as string))
-    return HTTP_403_Forbidden()
+// Reading is the API's call: anyone, signed out included, reads a disclosed
+// campaign's war and battles. Reports are added and removed from inside the
+// campaign, so the public doesn't see Add battle report at all.
+const is_insider = Boolean(user) && await can_view_campaign(await get_gates(Astro), slug, auth_token as string)
+const is_post = Astro.request.method === 'POST'
+if (is_post && !is_insider) return HTTP_403_Forbidden()
 
 const delay = parseInt(Astro.url.searchParams.get('delay') ?? '0')
 const PARTIAL_URL = translatePath(`/partials/campaign_war_component?slug=${encodeURIComponent(slug)}`)
@@ -34,7 +36,7 @@ const BATTLES_TAB = '#battles'
 
 let message = ''
 let is_error = false
-if (Astro.request.method === 'POST') {
+if (is_post) {
     const form = await Astro.request.formData()
     try {
         await add_campaign_battle_report(slug, auth_token as string, form_text(form, 'url'))
@@ -50,10 +52,12 @@ let battles: CampaignBattle[] = []
 let fetch_error: Error | false = false
 try {
     [war, battles] = await Promise.all([
-        get_campaign_war(slug, auth_token as string),
-        get_campaign_battles(slug, auth_token as string, RECENT),
+        get_campaign_war(slug, auth_token || false),
+        get_campaign_battles(slug, auth_token || false, RECENT),
     ])
 } catch (error) {
+    // Not this viewer's to read (an undisclosed campaign, or one they can't open): retrying won't help.
+    if (error?.cause === 403 || error?.cause === 404) return HTTP_403_Forbidden()
     fetch_error = error
 }
 
@@ -95,13 +99,13 @@ import CampaignAddBattleReport from '@components/blocks/CampaignAddBattleReport.
                         {battles.map((battle) => <CampaignBattleCard battle={battle} />)}
                     </Grid>
                 }
-                <CampaignAddBattleReport
+                {is_insider && <CampaignAddBattleReport
                     can_add={war.can_add_report}
                     partial_url={PARTIAL_URL}
                     target="#campaign-war"
                     message={message}
                     is_error={is_error}
-                />
+                />}
             </Flexblock>
         </Flexblock>
     }

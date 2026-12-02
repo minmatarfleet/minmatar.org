@@ -7,7 +7,7 @@ from authentication import AuthOptional
 
 from campaigns.endpoints import schemas
 from campaigns.endpoints.base import router
-from campaigns.endpoints.public import _get, _may_read
+from campaigns.endpoints.public import _get, _may_read_public
 from campaigns.services import battle_views
 
 
@@ -20,7 +20,7 @@ def get_campaign_war(request, slug: str):
     """The war's totals by side: every kill in the campaign's scope and
     every added battle report, enlisted pilot or not."""
     campaign = _get(request, slug)
-    denied = _may_read(request, campaign)
+    denied = _may_read_public(request, campaign)
     if denied:
         return denied
     return battle_views.war(campaign, request.user)
