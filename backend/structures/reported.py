@@ -18,6 +18,7 @@ from django.db import IntegrityError, transaction
 from django.db.models import Min
 from django.utils import timezone
 
+from campaigns.constants import FACTION_HULLS, hull_type_id
 from eveonline.models import EveCorporation
 from structures.models import EveStructure, EveStructureTimer
 
@@ -46,25 +47,14 @@ REPORTABLE_TYPES = {
     40340: "Upwell Palatine Keepstar",
 }
 
-# Faction variant -> the hull it is built on. A pilot who reports a
-# 'Draccous' Fortizar as a plain Fortizar (or the other way round) still
-# describes the same structure.
-FACTION_HULLS = {
-    47512: 35833,
-    47513: 35833,
-    47514: 35833,
-    47515: 35833,
-    47516: 35833,
-    40340: 35834,
-}
-
-
-def hull_type_id(type_id: Optional[int]) -> Optional[int]:
-    """The base hull of a structure type: 47513 ('Draccous' Fortizar) -> 35833."""
-    return FACTION_HULLS.get(type_id, type_id)
-
 
 def same_hull(a: Optional[int], b: Optional[int]) -> bool:
+    """The same type, or a plain hull and one of its faction variants. Two
+    different variants ('Moreau' and 'Draccous') are different structures."""
+    if a == b:
+        return True
+    if a in FACTION_HULLS and b in FACTION_HULLS:
+        return False
     return hull_type_id(a) == hull_type_id(b)
 
 

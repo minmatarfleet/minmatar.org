@@ -724,6 +724,23 @@ class ReportRulesTests(UniverseFixture):
         )
         self.assertIsNone(match_structure(rows, 35834, "", "TU-O0T").structure)
 
+    def test_two_faction_variants_are_different_structures(self):
+        moreau = EveStructure.objects.create(
+            id=EveStructure.REPORTED_ID_BASE - 1,
+            system_id=TU_O0T,
+            system_name="TU-O0T",
+            type_id=47512,
+            type_name="'Moreau' Fortizar",
+            name="TU-O0T - 'Moreau' Fortizar",
+            visibility="alliance",
+            source="reported",
+        )
+        rows = EveStructure.objects.filter(id=moreau.id)
+        self.assertIsNone(match_structure(rows, 47513, "", "TU-O0T").structure)
+        self.assertEqual(
+            match_structure(rows, 35833, "", "TU-O0T").structure, moreau
+        )
+
 
 @patch(ALLOW, return_value=True)
 class TimerApiTests(UniverseFixture):
