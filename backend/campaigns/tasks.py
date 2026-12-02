@@ -114,10 +114,10 @@ def import_campaign_battle_report(battle_id: int) -> str:
     try:
         return battle_reports.import_report(battle)
     except Exception:
-        # A report never stays "pending": say it failed, then let Sentry
-        # see why.
+        # A report never stays "pending": say the import didn't finish (a
+        # retry may), then let Sentry see why.
         CampaignBattle.objects.filter(id=battle_id).update(
-            report_status=BattleReportStatus.FAILED
+            report_status=BattleReportStatus.UNAVAILABLE
         )
         raise
 

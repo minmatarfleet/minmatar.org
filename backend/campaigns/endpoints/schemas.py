@@ -1205,7 +1205,8 @@ class CampaignBattleBrtoolsLinkOut(Schema):
 class CampaignBattleOut(Schema):
     id: int
     source: Literal["feed", "report"]
-    # "" for a feed battle; pending, imported, needs_link or failed.
+    # "" for a feed battle; pending, imported, needs_link, unavailable
+    # (zKillboard didn't answer) or failed (no kills found).
     report_status: str = ""
     report_url: str = ""
     started_at: datetime | None = None

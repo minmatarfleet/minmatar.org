@@ -28,6 +28,7 @@ export function battle_report_status_text(battle: CampaignBattle, t: Translate):
     switch (battle.report_status) {
         case 'pending': return t('campaigns.battles.status_pending')
         case 'needs_link': return t('campaigns.battles.status_needs_link')
+        case 'unavailable': return t('campaigns.battles.status_unavailable')
         case 'failed': return t('campaigns.battles.status_failed')
         default: return ''
     }

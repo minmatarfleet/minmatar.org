@@ -47,11 +47,17 @@ describe('battle_report_status_text', () => {
     it.each([
         ['pending', 'campaigns.battles.status_pending'],
         ['needs_link', 'campaigns.battles.status_needs_link'],
+        ['unavailable', 'campaigns.battles.status_unavailable'],
         ['failed', 'campaigns.battles.status_failed'],
         ['done', ''],
     ])('says what a %s report waits for', (status, expected) => {
         const report = battle({ source: 'report', report_status: status } as Partial<CampaignBattle>)
         expect(battle_report_status_text(report, t)).toBe(expected)
+    })
+
+    it('asks to retry a report that did not finish importing', () => {
+        const report = battle({ source: 'report', report_status: 'unavailable' } as Partial<CampaignBattle>)
+        expect(battle_report_status_text(report, t)).toBe('campaigns.battles.status_unavailable')
     })
 })
 

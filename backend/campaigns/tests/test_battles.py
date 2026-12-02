@@ -250,7 +250,7 @@ class BattleReportTestCase(TestCase):
             status = battle_reports.import_report(battle)
         self.assertEqual(status, BattleReportStatus.NEEDS_LINK)
 
-    def test_failed_import_is_marked_failed(self):
+    def test_crashed_import_is_unavailable(self):
         # pylint: disable-next=import-outside-toplevel
         from campaigns.tasks import import_campaign_battle_report
 
@@ -267,7 +267,62 @@ class BattleReportTestCase(TestCase):
             with self.assertRaises(RuntimeError):
                 import_campaign_battle_report(battle.id)
         battle.refresh_from_db()
-        self.assertEqual(battle.report_status, BattleReportStatus.FAILED)
+        self.assertEqual(battle.report_status, BattleReportStatus.UNAVAILABLE)
+
+    def test_zkill_not_answering_says_so(self):
+        # pylint: disable-next=import-outside-toplevel
+        from feed.helpers.zkill_backfill import ZkillUnavailable
+
+        battle = CampaignBattle.objects.create(
+            campaign=self.campaign,
+            source=BattleSource.REPORT,
+            report_url="https://zkillboard.com/related/30003730/202611071800/",
+        )
+        with mock.patch.object(
+            battle_reports,
+            "backfill_system_window",
+            side_effect=ZkillUnavailable("zkill", found=[]),
+        ):
+            status = battle_reports.import_report(battle, sleep_seconds=0)
+        self.assertEqual(status, BattleReportStatus.UNAVAILABLE)
+
+    def test_kills_found_before_zkill_stopped_still_count(self):
+        # pylint: disable-next=import-outside-toplevel
+        from feed.helpers.zkill_backfill import ZkillUnavailable
+
+        _killmail(
+            7,
+            victim_alliance=ENEMY,
+            attacker_alliances=[ALLY],
+            system=XHQ,
+            base=timezone.now() - timedelta(days=20),
+        )
+        battle = CampaignBattle.objects.create(
+            campaign=self.campaign,
+            source=BattleSource.REPORT,
+            report_url="https://zkillboard.com/related/30003730/202611071800/",
+        )
+        with mock.patch.object(
+            battle_reports,
+            "backfill_system_window",
+            side_effect=ZkillUnavailable("zkill", found=[7]),
+        ):
+            status = battle_reports.import_report(battle, sleep_seconds=0)
+        self.assertEqual(status, BattleReportStatus.UNAVAILABLE)
+        battle.refresh_from_db()
+        self.assertEqual(battle.killmail_count, 1)
+
+    def test_no_kills_is_failed(self):
+        battle = CampaignBattle.objects.create(
+            campaign=self.campaign,
+            source=BattleSource.REPORT,
+            report_url="https://zkillboard.com/related/30003730/202611071800/",
+        )
+        with mock.patch.object(
+            battle_reports, "backfill_system_window", return_value=[]
+        ):
+            status = battle_reports.import_report(battle, sleep_seconds=0)
+        self.assertEqual(status, BattleReportStatus.FAILED)
 
     def test_import_counts_kills_outside_the_campaign(self):
         moment = timezone.now() - timedelta(hours=2)
