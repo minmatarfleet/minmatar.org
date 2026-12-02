@@ -6,9 +6,9 @@ code, "core routes" in older text) are chief-set prices on busy lanes. On a
 standard route's lane the customer pays the cheaper of the two.
 
 The calculator is laid out as a checkout: Route, Cargo, Add-ons, then a
-summary whose lines (Fuel, Cyno cost, Highsec gates, Cargo size, Collateral,
-Express) match the groups on the Freeform pricing settings page. Highsec
-gates shows only on a freeform haul into a hub. The add-ons are cards with no
+summary whose lines (Fuel, Cyno cost, Gate cost, Cargo size, Collateral,
+Express) match the groups on the Freeform pricing settings page. Gate cost
+shows only on a freeform haul into a hub. The add-ons are cards with no
 checkbox: the whole card lights up when it is picked.
 
 Code: `backend/freight/helpers/freeform.py` (quotes, paths, PushX),
@@ -237,8 +237,9 @@ are none), so a settled bank makes no ESI calls; the run stops at the first
 failure or when the ESI error budget is low. A paste adds at most 100 systems.
 
 A hub's gate exit is the lowsec system nearest it by gate, through highsec
-only, unless a system with an alliance structure (a structure owned by a
-FL33T or BUILD corporation, as listed on the universe page) is at most
+only, unless a system with an alliance structure a freighter can dock at (a
+large or extra large Upwell structure owned by a FL33T or BUILD corporation,
+anchored and online, from the universe page's list) is at most
 `PREFERRED_EXTRA_GATES` (3) gates further: then that one, so Jita's haulers
 land at Olettiers rather than Ignoitton. A hub whose exit has no alliance
 structure is searched again on every run, so a new structure near a hub

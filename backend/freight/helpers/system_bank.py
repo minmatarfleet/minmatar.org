@@ -204,11 +204,39 @@ def _neighbours(system_id: int) -> list[int]:
     ]
 
 
-def alliance_structure_system_ids() -> set[int]:
-    """Systems with a structure owned by a FL33T or BUILD corporation.
+# Upwell structures a freighter can dock at: large and extra large only
+# (Astrahus, Raitaru and Athanor are medium and refuse freighters).
+FREIGHTER_DOCKABLE_STRUCTURE_TYPES = frozenset(
+    {
+        35826,  # Azbel
+        35827,  # Sotiyo
+        35833,  # Fortizar
+        35834,  # Keepstar
+        35836,  # Tatara
+        40340,  # Upwell Palatine Keepstar
+        47512,  # 'Moreau' Fortizar
+        47513,  # 'Draccous' Fortizar
+        47514,  # 'Horizon' Fortizar
+        47515,  # 'Marginis' Fortizar
+        47516,  # 'Prometheus' Fortizar
+    }
+)
+# Not up yet, or going away: no landing there.
+NOT_DOCKABLE_STATES = (
+    "anchoring",
+    "deploy_vulnerable",
+    "onlining_vulnerable",
+    "unanchored",
+)
 
-    The structure list on the universe page. A hub's gate exit prefers one
-    of these: the haulers' own Keepstars and Fortizars are safer to land at.
+
+def alliance_structure_system_ids() -> set[int]:
+    """Systems with an alliance structure a freighter can dock at.
+
+    Large and extra large Upwell structures owned by a FL33T or BUILD
+    corporation (the universe page's list), anchored and online. A hub's
+    gate exit prefers one: the haulers can dock there instead of sitting
+    on the undock.
     """
     # pylint: disable=import-outside-toplevel
     from eveonline.helpers.alliances import member_corporations
@@ -216,8 +244,11 @@ def alliance_structure_system_ids() -> set[int]:
 
     return set(
         EveStructure.objects.filter(
-            corporation__in=member_corporations()
-        ).values_list("system_id", flat=True)
+            corporation__in=member_corporations(),
+            type_id__in=FREIGHTER_DOCKABLE_STRUCTURE_TYPES,
+        )
+        .exclude(state__in=NOT_DOCKABLE_STATES)
+        .values_list("system_id", flat=True)
     )
 
 

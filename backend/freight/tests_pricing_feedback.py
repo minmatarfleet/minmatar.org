@@ -1,7 +1,11 @@
 """Freighter Pricing 2.0 feedback: competitors' rush fees on Express quotes,
 and hub gate exits that prefer alliance structures."""
 
+import importlib
+from types import SimpleNamespace
 from unittest.mock import patch
+
+from django.test import SimpleTestCase
 
 from freight.helpers.freeform import quote, resolve_options
 from freight.helpers.system_bank import (
@@ -13,6 +17,8 @@ from freight.helpers.system_bank import (
 from freight.models import FreightSystem
 from freight.tests_freeform import (
     AMAMAKE,
+    BASGERIN,
+    HUOLA,
     JITA,
     M,
     OLETTIERS,
@@ -23,6 +29,10 @@ from eveonline.models import EveAlliance, EveCorporation
 from structures.models import EveStructure
 
 SYSTEM_BANK = "freight.helpers.system_bank"
+LY = 9_460_730_472_580_800
+values_migration = importlib.import_module(
+    "freight.migrations.0024_freight_pricing_v2_values"
+)
 
 
 class ExpressSavingsTests(FreeformBase):
@@ -114,20 +124,66 @@ class GateExitTests(FreeformBase):
         theirs = EveCorporation.objects.create(
             corporation_id=98000124, name="Theirs"
         )
-        for structure_id, system_id, corporation in (
-            (1, OLETTIERS, ours),
-            (2, AMAMAKE, theirs),
+        for structure_id, system_id, corporation, type_id, state in (
+            (1, OLETTIERS, ours, 35833, "shield_vulnerable"),  # Fortizar
+            (2, AMAMAKE, theirs, 35833, "shield_vulnerable"),
+            # Freighters can't dock at an Astrahus.
+            (3, BASGERIN, ours, 35832, "shield_vulnerable"),
+            # Not online yet.
+            (4, HUOLA, ours, 35834, "anchoring"),
         ):
             EveStructure.objects.create(
                 id=structure_id,
                 system_id=system_id,
                 system_name="",
-                type_id=35833,
-                type_name="Fortizar",
+                type_id=type_id,
+                type_name="",
                 name=f"Structure {structure_id}",
                 corporation=corporation,
+                state=state,
             )
         self.assertEqual(alliance_structure_system_ids(), {OLETTIERS})
+
+
+def _bank_system(system_id, x_ly, security=0.3):
+    return SimpleNamespace(
+        solar_system_id=system_id,
+        security=security,
+        x=x_ly * LY,
+        y=0.0,
+        z=0.0,
+        gate_exit_system_id=None,
+    )
+
+
+class MigrationJumpCountTests(SimpleTestCase):
+    """0024 tiers routes by jumps: systems 9 LY apart in a line, 10 LY range."""
+
+    def jumps(self, count):
+        systems = {n: _bank_system(n, 9 * n) for n in range(count + 1)}
+        return values_migration.fewest_jumps(
+            systems[0], systems[count], systems, 10
+        )
+
+    def test_counts_three_and_four_jumps(self):
+        self.assertEqual(self.jumps(3), 3)
+        self.assertEqual(self.jumps(4), 4)
+        self.assertIsNone(values_migration.ROUTE_TIERS.get(self.jumps(4)))
+
+    def test_highsec_end_counts_to_its_gate_exit(self):
+        systems = {n: _bank_system(n, 9 * n) for n in range(3)}
+        hub = _bank_system(99, 30, security=0.9)
+        hub.gate_exit_system_id = 2
+        systems[99] = hub
+        self.assertEqual(
+            values_migration.fewest_jumps(systems[0], hub, systems, 10), 2
+        )
+
+    def test_out_of_range_is_none(self):
+        systems = {0: _bank_system(0, 0), 1: _bank_system(1, 25)}
+        self.assertIsNone(
+            values_migration.fewest_jumps(systems[0], systems[1], systems, 10)
+        )
 
 
 class HubResyncTests(FreeformBase):

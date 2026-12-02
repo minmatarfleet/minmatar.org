@@ -4,7 +4,7 @@
  * freight quote (`/partials/freight_quote_component`).
  *
  * - `quote`: the route line and service tags, then what the reward is made
- *   of, one line each (Fuel, Cyno cost, Highsec gates when there are any,
+ *   of, one line each (Fuel, Cyno cost, Gate cost when there are gates,
  *   Cargo size, Collateral, Express), with the working in a tooltip; on a
  *   standard route Fuel and Cyno cost are
  *   included in the price per m³. Then the reward, the savings against PushX
@@ -102,7 +102,7 @@ if (quote) {
             value: isk(b.cynos),
             tip: [
                 ...legs,
-                [t('freight.quote.cynos').replace('~COUNT', String(quote.cynos)).replace('~FEE', isk(cyno_fee)), isk(b.cynos)],
+                ...(quote.cynos > 0 ? [[t('freight.quote.cynos').replace('~COUNT', String(quote.cynos)).replace('~FEE', isk(cyno_fee)), isk(b.cynos)] as [string, string]] : []),
             ],
         })
     if (!core && quote.highsec_gates > 0)

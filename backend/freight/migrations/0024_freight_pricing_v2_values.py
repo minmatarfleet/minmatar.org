@@ -87,6 +87,11 @@ def set_values(apps, schema_editor):
     settings = settings_model.objects.order_by("pk").first()
     if settings is None:
         settings = settings_model.objects.create()
+    # The old prices aren't kept: print them so the deploy log can restore.
+    print(
+        "\n  freight pricing before 2.0:",
+        {name: getattr(settings, name) for name in FREEFORM},
+    )
     for name, value in FREEFORM.items():
         setattr(settings, name, value)
     settings.save()
@@ -105,11 +110,17 @@ def set_values(apps, schema_editor):
         destination = systems.get(route.destination_location.solar_system_id)
         if origin is None or destination is None:
             continue
-        tier = ROUTE_TIERS.get(
-            fewest_jumps(origin, destination, systems, reach)
-        )
+        jumps = fewest_jumps(origin, destination, systems, reach)
+        tier = ROUTE_TIERS.get(jumps)
         if tier is None:
             continue
+        print(
+            f"  route {route.pk} ({jumps} jumps) before 2.0:",
+            route.isk_per_m3,
+            route.min_fee_millions,
+            route.collateral_modifier,
+            route.alliance_isk_per_m3,
+        )
         route.isk_per_m3, route.min_fee_millions = tier
         route.collateral_modifier = ROUTE_COLLATERAL
         route.alliance_isk_per_m3 = ALLIANCE_ISK_PER_M3

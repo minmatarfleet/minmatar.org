@@ -64,6 +64,13 @@ class FreightPricingV2ValuesMigrationTestCase(TransactionTestCase):
             isk_per_m3=900,
             alliance_isk_per_m3=700,
         )
+        # An end outside the delivery bank: no jump count, price kept.
+        elsewhere = place(1100, 30000001, "Tanoo")
+        outside = route.objects.create(
+            origin_location=huola,
+            destination_location=elsewhere,
+            isk_per_m3=900,
+        )
         fixed = route.objects.create(
             origin_location=amamake,
             destination_location=jita,
@@ -100,5 +107,6 @@ class FreightPricingV2ValuesMigrationTestCase(TransactionTestCase):
 
         self.assertEqual(prices(one_jump.pk), (300, 40, 0.01, 0))
         self.assertEqual(prices(two_jumps.pk), (400, 60, 0.01, 0))
+        self.assertEqual(prices(outside.pk)[0], 900)
         kept = routes.objects.get(pk=fixed.pk)
         self.assertEqual((kept.isk_per_m3, kept.fixed_fee_millions), (0, 300))
