@@ -166,6 +166,7 @@ const carried = (Object.entries(state) as [string, string | number | boolean | n
 import Button from '@components/blocks/Button.astro'
 import StylessButton from '@components/blocks/StylessButton.astro'
 import Input from '@components/blocks/Input.astro'
+import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
 import Select from '@components/blocks/Select.astro'
 import Textarea from '@components/blocks/Textarea.astro'
 import ManageField from '@components/blocks/manage/ManageField.astro'
@@ -328,10 +329,13 @@ import Flexblock from '@components/compositions/Flexblock.astro'
             {move_warning &&
                 <Flexblock gap="var(--space-3xs)" class="[ universe-report__owner-warning ]" role="alert">
                     <b>{move_warning}</b>
-                    <label class="[ universe-report__move-confirm ]">
-                        <input type="checkbox" name="move_confirmed" value="1" checked={state.move_confirmed} />
-                        {t('universe.report.move_drill_confirm').replace('~TO', target_moon_label)}
-                    </label>
+                    <RadioCheckInput
+                        type="checkbox"
+                        name="move_confirmed"
+                        value="1"
+                        checked={state.move_confirmed || undefined}
+                        label={t('universe.report.move_drill_confirm').replace('~TO', target_moon_label)}
+                    />
                 </Flexblock>
             }
             {owner_warning ?
@@ -429,13 +433,6 @@ import Flexblock from '@components/compositions/Flexblock.astro'
         small {
             color: var(--faded);
         }
-    }
-
-    .universe-report__move-confirm {
-        display: flex;
-        align-items: flex-start;
-        gap: var(--space-2xs);
-        font-size: var(--step--1);
     }
 
     .universe-report__moon-note {
