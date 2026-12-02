@@ -68,7 +68,7 @@ test("the help line doesn't promise an in-game change shows at once", async () =
   get_corporation_refresh.mockResolvedValue({ esi_refreshed_at: null });
   const html = await render();
 
-  expect(html).toContain("ESI can take a while to show an in-game change.");
+  expect(html).toContain("In-game changes can take a while to show.");
   expect(html).not.toContain("Refresh to see an in-game change now");
 });
 

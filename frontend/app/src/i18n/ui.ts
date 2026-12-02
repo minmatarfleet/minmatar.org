@@ -5805,7 +5805,7 @@ export const ui = {
         'corporations.settings.group_data': 'Data',
         'corporations.refresh.section': 'ESI refresh',
         'corporations.refresh.title': 'Refresh from ESI',
-        'corporations.refresh.help': 'The site reads your corporation from ESI every hour. ESI can take a while to show an in-game change.',
+        'corporations.refresh.help': 'Read from ESI every hour. In-game changes can take a while to show.',
         'corporations.refresh.button': 'Refresh now',
         'corporations.refresh.queued': 'Refresh queued. New data shows once it runs.',
         'corporations.refresh.last_read': 'Last read from ESI',

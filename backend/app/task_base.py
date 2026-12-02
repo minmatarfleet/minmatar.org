@@ -19,7 +19,8 @@ And these when the decorator asks for them:
 
 - ``expires=<s>``: drop a copy that waited longer than this.
 - ``cooldown=<s>``: skip a run when the same call started less than this
-  long ago, however it was queued.
+  long ago, however it was queued. ``task.cooling_down(*args)`` says
+  whether a call is inside that window.
 - ``exclusive=<s>``: skip a run while the same call is still running
   elsewhere. Set it to the longest expected runtime plus margin; a worker
   that dies holds it until then.
