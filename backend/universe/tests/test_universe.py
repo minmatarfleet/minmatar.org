@@ -28,6 +28,7 @@ from structures.reported import (
     ReportDetails,
     absorb_reported_structure,
     candidates,
+    match_structure,
     normalise_name,
     record_report,
 )
@@ -690,6 +691,54 @@ class ReportRulesTests(UniverseFixture):
         self.assertEqual(esi.visibility, "alliance")
         self.assertFalse(
             EveStructure.objects.filter(id=self.reported.id).exists()
+        )
+
+    def test_faction_fortizar_is_reportable_by_its_own_name(self):
+        row = record_report(
+            self.pilots["member"],
+            ReportDetails(system_name="TU-O0T", type_id=47513),
+            None,
+            visible_structures(self.pilots["member"]),
+        )
+        self.assertEqual(row.type_id, 47513)
+        self.assertEqual(row.type_name, "'Draccous' Fortizar")
+        self.assertEqual(row.name, "TU-O0T - 'Draccous' Fortizar")
+
+    def test_faction_variant_matches_its_plain_hull(self):
+        """A pilot who reported a 'Draccous' Fortizar as a plain Fortizar
+        still described it: a report of the faction type finds that row."""
+        plain = EveStructure.objects.create(
+            id=EveStructure.REPORTED_ID_BASE - 1,
+            system_id=TU_O0T,
+            system_name="TU-O0T",
+            type_id=35833,
+            type_name="Fortizar",
+            name="Crossing the Rubicon",
+            visibility="alliance",
+            source="reported",
+        )
+        rows = EveStructure.objects.filter(system_id=TU_O0T)
+        self.assertEqual(candidates(rows, 47513, "", "TU-O0T")[0], plain)
+        self.assertEqual(
+            match_structure(rows, 47513, "", "TU-O0T").structure, plain
+        )
+        self.assertIsNone(match_structure(rows, 35834, "", "TU-O0T").structure)
+
+    def test_two_faction_variants_are_different_structures(self):
+        moreau = EveStructure.objects.create(
+            id=EveStructure.REPORTED_ID_BASE - 1,
+            system_id=TU_O0T,
+            system_name="TU-O0T",
+            type_id=47512,
+            type_name="'Moreau' Fortizar",
+            name="TU-O0T - 'Moreau' Fortizar",
+            visibility="alliance",
+            source="reported",
+        )
+        rows = EveStructure.objects.filter(id=moreau.id)
+        self.assertIsNone(match_structure(rows, 47513, "", "TU-O0T").structure)
+        self.assertEqual(
+            match_structure(rows, 35833, "", "TU-O0T").structure, moreau
         )
 
 
