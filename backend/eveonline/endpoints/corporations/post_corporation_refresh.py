@@ -7,7 +7,7 @@ from eveonline.helpers.corporations.permissions import (
     can_edit_corporation_settings,
 )
 from eveonline.models import EveCorporation
-from eveonline.tasks.corporations import update_corporation
+from eveonline.tasks.corporations import refresh_corporation_on_request
 
 PATH = "corporations/{corporation_id}/refresh"
 METHOD = "post"
@@ -33,9 +33,16 @@ def post_corporation_refresh(request, corporation_id: int):
         return 404, ErrorResponse(detail="Corporation not found")
     if not can_edit_corporation_settings(request.user, corporation):
         return 403, ErrorResponse(detail="Not authorised")
-    # The hourly update runs the same task. AppTask drops a copy of the same
-    # call that is already queued, so repeated clicks queue one refresh.
-    update_corporation.apply_async(args=[corporation.corporation_id])
+    # The task's cooldown reads a corporation at most once per window, and
+    # AppTask drops a copy that is already queued, so repeated clicks queue
+    # one refresh. Inside the window nothing is queued.
+    if refresh_corporation_on_request.cooling_down(corporation.corporation_id):
+        return CorporationRefreshResponse(
+            queued=False, esi_refreshed_at=corporation.esi_refreshed_at
+        )
+    refresh_corporation_on_request.apply_async(
+        args=[corporation.corporation_id]
+    )
     return CorporationRefreshResponse(
         queued=True, esi_refreshed_at=corporation.esi_refreshed_at
     )

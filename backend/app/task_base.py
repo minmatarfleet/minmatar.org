@@ -133,6 +133,21 @@ class AppTask(Task):
                 return super().__call__(*args, **kwargs)
         return super().__call__(*args, **kwargs)
 
+    def cooling_down(self, *args, **kwargs) -> bool:
+        """True while ``cooldown=`` would skip this call (it started less than
+        ``cooldown`` seconds ago). False when the task has no cooldown or the
+        cache can't be read."""
+        if not self.cooldown:
+            return False
+        try:
+            key = self.call_key("task-cooldown", args, kwargs)
+            return cache.get(key) is not None
+        except Exception:  # pylint: disable=broad-exception-caught
+            logger.warning(
+                "Task guard unavailable for %s", self.name, exc_info=True
+            )
+            return False
+
     def _skip(self, reason: str, args) -> None:
         logger.info("Skipping %s%s: %s", self.name, tuple(args), reason)
         monitoring.record_task_skip(self.name, reason)

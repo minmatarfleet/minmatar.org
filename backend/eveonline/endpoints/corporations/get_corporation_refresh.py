@@ -2,7 +2,9 @@
 
 from app.errors import ErrorResponse
 from authentication import AuthBearer
-from eveonline.endpoints.corporations.schemas import CorporationRefreshResponse
+from eveonline.endpoints.corporations.schemas import (
+    CorporationRefreshStatusResponse,
+)
 from eveonline.helpers.corporations.permissions import (
     can_edit_corporation_settings,
 )
@@ -12,7 +14,7 @@ PATH = "corporations/{corporation_id}/refresh"
 METHOD = "get"
 ROUTE_SPEC = {
     "response": {
-        200: CorporationRefreshResponse,
+        200: CorporationRefreshStatusResponse,
         403: ErrorResponse,
         404: ErrorResponse,
     },
@@ -32,6 +34,6 @@ def get_corporation_refresh(request, corporation_id: int):
         return 404, ErrorResponse(detail="Corporation not found")
     if not can_edit_corporation_settings(request.user, corporation):
         return 403, ErrorResponse(detail="Not authorised")
-    return CorporationRefreshResponse(
-        queued=False, esi_refreshed_at=corporation.esi_refreshed_at
+    return CorporationRefreshStatusResponse(
+        esi_refreshed_at=corporation.esi_refreshed_at
     )

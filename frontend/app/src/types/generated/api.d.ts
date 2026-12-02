@@ -18046,14 +18046,24 @@ export interface components {
         };
         /**
          * CorporationRefreshResponse
-         * @description A refresh from ESI: whether one was queued, and when the corporation
-         *     was last read from ESI (null before the first read).
+         * @description A refresh from ESI: whether one was queued (false while the last read
+         *     is still inside the cooldown), and when the corporation was last read
+         *     from ESI (null before the first read).
          */
         CorporationRefreshResponse: {
             /** Esi Refreshed At */
             esi_refreshed_at?: string | null;
             /** Queued */
             queued: boolean;
+        };
+        /**
+         * CorporationRefreshStatusResponse
+         * @description When the corporation was last read from ESI (null before the first
+         *     read).
+         */
+        CorporationRefreshStatusResponse: {
+            /** Esi Refreshed At */
+            esi_refreshed_at?: string | null;
         };
         /** CorporationRequirements */
         CorporationRequirements: {
@@ -46632,7 +46642,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CorporationRefreshResponse"];
+                    "application/json": components["schemas"]["CorporationRefreshStatusResponse"];
                 };
             };
             /** @description Forbidden */

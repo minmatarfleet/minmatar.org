@@ -194,6 +194,20 @@ def update_corporation(corporation_id):
         update_corporation_standings(corporation, standings_director)
 
 
+# A CEO's or director's "Refresh now" reads one corporation at most once per
+# window (#3244).
+MANUAL_REFRESH_COOLDOWN = 10 * 60
+
+
+@app.task(cooldown=MANUAL_REFRESH_COOLDOWN)
+def refresh_corporation_on_request(corporation_id):
+    """Run update_corporation for one corporation now, at most once per
+    MANUAL_REFRESH_COOLDOWN. Its own task, so clicks don't queue behind or
+    hold up the hourly fan-out, and admin or override refreshes of
+    update_corporation never hit this cooldown."""
+    update_corporation(corporation_id)
+
+
 @app.task
 def refresh_corporation_profile_stats(corporation_id=None):
     """Recompute cached public profile stats for one or all allied corps."""

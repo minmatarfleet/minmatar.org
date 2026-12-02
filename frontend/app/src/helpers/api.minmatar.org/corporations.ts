@@ -1,4 +1,4 @@
-import type { Corporation, CorporationType, CorporationInfo, CorporationMemberDetails, CorporationOpenApplication, CorporationProjects, AcademyGraduationPipeline, AcademyGraduationReviewRequest, CorporationDiscordSettings, CorporationDiscordInvitePreview, CorporationMemberPromote, CorporationMemberStatus, CorporationMemberStatusAction, MemberInsights, CorporationPageText, CorporationPageTextUpdate, DiscordRoleMappingUpdate, DiscordMemberAccessUpdate, CorporationFleetFollows, CorporationFleetFollowUpdate, CorporationRefresh } from '@dtypes/api.minmatar.org' // pragma: allowlist secret
+import type { Corporation, CorporationType, CorporationInfo, CorporationMemberDetails, CorporationOpenApplication, CorporationProjects, AcademyGraduationPipeline, AcademyGraduationReviewRequest, CorporationDiscordSettings, CorporationDiscordInvitePreview, CorporationMemberPromote, CorporationMemberStatus, CorporationMemberStatusAction, MemberInsights, CorporationPageText, CorporationPageTextUpdate, DiscordRoleMappingUpdate, DiscordMemberAccessUpdate, CorporationFleetFollows, CorporationFleetFollowUpdate, CorporationRefresh, CorporationRefreshStatus } from '@dtypes/api.minmatar.org' // pragma: allowlist secret
 import { api_request, api_response, type ApiToken } from '@helpers/api.minmatar.org/client'
 
 const API_ENDPOINT =  `${import.meta.env.API_URL}/api/eveonline/corporations`
@@ -248,10 +248,11 @@ export async function get_corporation_refresh(access_token: string, corporation_
     )
     if (response.status === 403) throw new Error('Not authorised')
     if (!response.ok) throw new Error(`Refresh status not loaded (${response.status})`)
-    return await response.json() as CorporationRefresh
+    return await response.json() as CorporationRefreshStatus
 }
 
-/** Queue a refresh of the corporation from ESI (CEO and directors). Throws when it isn't queued. */
+/** Queue a refresh of the corporation from ESI (CEO and directors). `queued` is false while the last
+ *  refresh is inside its cooldown. Throws on 403/404 and other errors. */
 export async function refresh_corporation(access_token: string, corporation_id: number) {
     const response = await api_response(
         `${API_ENDPOINT}/corporations/${corporation_id}/refresh`,

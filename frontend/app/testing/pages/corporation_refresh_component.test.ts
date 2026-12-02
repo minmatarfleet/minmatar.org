@@ -30,7 +30,7 @@ beforeEach(() => {
 });
 
 test("shows when ESI last read the corporation", async () => {
-  get_corporation_refresh.mockResolvedValue({ queued: false, esi_refreshed_at: "2026-12-01T10:00:00Z" });
+  get_corporation_refresh.mockResolvedValue({ esi_refreshed_at: "2026-12-01T10:00:00Z" });
   const html = await render();
 
   expect(html).toContain('id="corporation-refresh"');
@@ -40,7 +40,7 @@ test("shows when ESI last read the corporation", async () => {
 });
 
 test("a corporation ESI never read says so", async () => {
-  get_corporation_refresh.mockResolvedValue({ queued: false, esi_refreshed_at: null });
+  get_corporation_refresh.mockResolvedValue({ esi_refreshed_at: null });
   const html = await render();
 
   expect(html).toContain("Not read from ESI yet.");
@@ -52,6 +52,24 @@ test("a queued refresh says it shows once it runs, not in minutes", async () => 
 
   expect(html).toContain("Refresh queued. New data shows once it runs.");
   expect(get_corporation_refresh).not.toHaveBeenCalled();
+});
+
+test("a refresh inside the cooldown says so and keeps the button off", async () => {
+  refresh_corporation.mockResolvedValue({ queued: false, esi_refreshed_at: "2026-12-01T10:00:00Z" });
+  const html = await render("POST");
+
+  expect(html).toContain("Refreshed less than 10 minutes ago. Try again later.");
+  expect(html).not.toContain("Refresh queued.");
+  expect(html).not.toContain('role="alert"');
+  expect(html).toMatch(/<button[^>]*disabled/);
+});
+
+test("the help line doesn't promise an in-game change shows at once", async () => {
+  get_corporation_refresh.mockResolvedValue({ esi_refreshed_at: null });
+  const html = await render();
+
+  expect(html).toContain("ESI can take a while to show an in-game change.");
+  expect(html).not.toContain("Refresh to see an in-game change now");
 });
 
 test("a pilot without access is refused", async () => {

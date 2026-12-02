@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("eveonline", "0126_corporation_contract_assignee_index"),
+        ("eveonline", "0127_skill_and_freight_indexes"),
     ]
 
     operations = [

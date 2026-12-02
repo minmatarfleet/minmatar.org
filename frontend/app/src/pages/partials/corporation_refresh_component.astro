@@ -5,7 +5,7 @@ const { t, translatePath } = i18n(Astro.url)
 
 import { HTTP_403_Forbidden } from '@helpers/http_responses'
 import { get_corporation_refresh, refresh_corporation } from '@helpers/api.minmatar.org/corporations'
-import type { CorporationRefresh } from '@dtypes/api.minmatar.org'
+import type { CorporationRefreshStatus } from '@dtypes/api.minmatar.org'
 import { query_string } from '@helpers/string'
 import type { ui } from '@i18n/ui'
 
@@ -32,13 +32,15 @@ const PARTIAL_URL = translatePath(`/partials/corporation_refresh_component/?${qu
 
 let flash: { kind: 'success' | 'error', key: keyof typeof ui['en'] } | null = null
 
-let data: CorporationRefresh | null = null
+let data: CorporationRefreshStatus | null = null
 let load_error: Error | null = null
 
 if (Astro.request.method === 'POST') {
     try {
-        data = await refresh_corporation(auth_token, corporation_id)
-        flash = { kind: 'success', key: 'corporations.refresh.queued' }
+        const result = await refresh_corporation(auth_token, corporation_id)
+        data = result
+        // Not queued inside the cooldown: a status, not an error.
+        flash = { kind: 'success', key: result.queued ? 'corporations.refresh.queued' : 'corporations.refresh.cooldown' }
     } catch {
         flash = { kind: 'error', key: 'corporations.refresh.error' }
     }

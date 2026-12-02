@@ -12578,7 +12578,7 @@
         "type": "object"
       },
       "CorporationRefreshResponse": {
-        "description": "A refresh from ESI: whether one was queued, and when the corporation\nwas last read from ESI (null before the first read).",
+        "description": "A refresh from ESI: whether one was queued (false while the last read\nis still inside the cooldown), and when the corporation was last read\nfrom ESI (null before the first read).",
         "properties": {
           "esi_refreshed_at": {
             "anyOf": [
@@ -12601,6 +12601,25 @@
           "queued"
         ],
         "title": "CorporationRefreshResponse",
+        "type": "object"
+      },
+      "CorporationRefreshStatusResponse": {
+        "description": "When the corporation was last read from ESI (null before the first\nread).",
+        "properties": {
+          "esi_refreshed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Esi Refreshed At"
+          }
+        },
+        "title": "CorporationRefreshStatusResponse",
         "type": "object"
       },
       "CorporationRequirements": {
@@ -75446,7 +75465,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CorporationRefreshResponse"
+                  "$ref": "#/components/schemas/CorporationRefreshStatusResponse"
                 }
               }
             },

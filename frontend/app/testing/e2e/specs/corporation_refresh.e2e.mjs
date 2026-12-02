@@ -20,6 +20,6 @@ for (const width of ['desktop', 'phone']) {
 }
 
 // Clicking Refresh now isn't tested here: the e2e backend runs Celery inline
-// with the network blocked, so the queued update_corporation would call ESI
+// with the network blocked, so the queued refresh (update_corporation) would call ESI
 // inside the request. The queued line is covered by
 // testing/pages/corporation_refresh_component.test.ts.
