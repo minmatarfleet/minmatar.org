@@ -649,26 +649,67 @@ def record_report(
     system_id = solar_system_id(details.system_name)
     if system_id is None:
         raise ReportError("We do not know that system. Check its spelling.")
+    names_a_moon = details.type_id == METENOX_MOON_DRILL and (
+        moon_id is not None
+        or moon_planet is not None
+        or moon_number is not None
+    )
+    if names_a_moon:
+        return _record_metenox_on_moon(
+            user,
+            details,
+            picked,
+            visible,
+            system_id,
+            moon_id,
+            moon_planet,
+            moon_number,
+        )
     with transaction.atomic():
-        target_moon = None
-        if details.type_id == METENOX_MOON_DRILL and (
-            moon_id is not None
-            or moon_planet is not None
-            or moon_number is not None
-        ):
-            target_moon = _resolve_target_moon(
-                user,
-                details.system_name,
-                system_id,
-                moon_id,
-                moon_planet,
-                moon_number,
-            )
-        if target_moon is not None:
-            return _store_metenox_on_moon(
-                user, details, picked, visible, system_id, target_moon
-            )
         return _store_report(user, details, picked, visible, system_id)
+
+
+def _record_metenox_on_moon(
+    user,
+    details: ReportDetails,
+    picked: Optional[EveStructure],
+    visible,
+    system_id: int,
+    moon_id: Optional[int],
+    moon_planet: Optional[str],
+    moon_number: Optional[int],
+) -> EveStructure:
+    """Upsert the one drill on a named moon.
+
+    Production is MariaDB, which ignores the partial unique constraint
+    in migration 0027, so two reports can both see no drill and create
+    two rows. Lock the moon before the lookup, and if a concurrent
+    insert still collides, retry as an update.
+    """
+    for _ in range(2):
+        try:
+            with transaction.atomic():
+                target_moon = _resolve_target_moon(
+                    user,
+                    details.system_name,
+                    system_id,
+                    moon_id,
+                    moon_planet,
+                    moon_number,
+                )
+                if target_moon is None:
+                    return _store_report(
+                        user, details, picked, visible, system_id
+                    )
+                target_moon = EveMoon.objects.select_for_update().get(
+                    pk=target_moon.id
+                )
+                return _store_metenox_on_moon(
+                    user, details, picked, visible, system_id, target_moon
+                )
+        except IntegrityError:
+            continue
+    raise ReportError("Could not save the report. Try again.")
 
 
 def _store_report(

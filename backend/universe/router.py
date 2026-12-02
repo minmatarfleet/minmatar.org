@@ -773,6 +773,15 @@ def list_moons(
             s.reported_by_id for s in moon.scan_rows if s.reported_by_id
         }
     refs = primary_refs_for_users(user_ids)
+    # Own-scan ISK uses get_prices(); call it once for the page, and only
+    # when this viewer has an own-scan row. Each call is several queries
+    # and can enqueue history fetches.
+    prices = None
+    if not contents and any(
+        moon.scan_rows and moon.scan_rows[0].reported_by_id == request.user.id
+        for moon in moons
+    ):
+        prices = get_prices()
     rows = []
     for moon in moons:
         latest = moon.scan_rows[0] if moon.scan_rows else None
@@ -785,7 +794,7 @@ def list_moons(
             last_scanned_at=latest.reported_at if latest else None,
         )
         _fill_list_moon_row_contents(
-            row, moon, latest, contents, request.user.id, refs
+            row, moon, latest, contents, request.user.id, refs, prices
         )
         _fill_list_moon_drill_state(row, moon, contents)
         rows.append(row)
@@ -801,7 +810,9 @@ def list_moons(
     )
 
 
-def _fill_list_moon_row_contents(row, moon, latest, contents, viewer_id, refs):
+def _fill_list_moon_row_contents(
+    row, moon, latest, contents, viewer_id, refs, prices=None
+):
     """Ores, ISK and drill on one list row when the caller may see them."""
     if contents:
         row.rarity = moon.rarity or None
@@ -838,7 +849,7 @@ def _fill_list_moon_row_contents(row, moon, latest, contents, viewer_id, refs):
     elif latest and latest.reported_by_id == viewer_id:
         rarity = _rarity_from_ores(o.ore for o in moon.ores)
         row.rarity = rarity or None
-        breakdown = profit_breakdown(moon.ores, get_prices())
+        breakdown = profit_breakdown(moon.ores, prices) if prices else None
         if breakdown is not None:
             row.monthly_revenue = breakdown["revenue"]
             row.monthly_net = breakdown["net"]

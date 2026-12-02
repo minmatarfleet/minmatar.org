@@ -8,8 +8,10 @@ from unittest.mock import patch
 
 from django.contrib.auth.models import AnonymousUser, Group, User
 from django.core.cache import cache
+from django.db import connection
 from django.db.models import signals
 from django.test import Client
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 from eveuniverse.models import EveConstellation, EveRegion, EveSolarSystem
 
@@ -31,6 +33,7 @@ from structures.models import EveStructure, EveStructureTimer
 from structures.reported import (
     METENOX_MOON_DRILL,
     ReportDetails,
+    _active_metenox_on_moon,
     absorb_reported_structure,
     candidates,
     normalise_name,
@@ -255,9 +258,7 @@ class VisibilityTests(UniverseFixture):
 
     def test_queryset_matches_row_check(self):
         for pilot, user in self.pilots.items():
-            visible = set(
-                visible_structures(user).values_list("id", flat=True)
-            )
+            visible = set(visible_structures(user).values_list("id", flat=True))
             for key, structure in self._rows().items():
                 with self.subTest(pilot=pilot, structure=key):
                     self.assertEqual(
@@ -270,9 +271,7 @@ class VisibilityTests(UniverseFixture):
 
     def test_only_owning_managers_change_visibility(self):
         private = self.structures["private"]
-        self.assertTrue(
-            can_change_visibility(self.pilots["director"], private)
-        )
+        self.assertTrue(can_change_visibility(self.pilots["director"], private))
         self.assertTrue(can_change_visibility(self.pilots["steward"], private))
         self.assertTrue(
             can_change_visibility(self.pilots["alt_director"], private)
@@ -483,9 +482,7 @@ class StructureApiTests(UniverseFixture):
     def test_report_asks_esi_for_an_unknown_corporations_alliance(self, _):
         with patch(ESI) as esi:
             client = esi.return_value
-            client.resolve_universe_ids.return_value.success.return_value = (
-                True
-            )
+            client.resolve_universe_ids.return_value.success.return_value = True
             client.resolve_universe_ids.return_value.results.return_value = {
                 "corporations": [{"id": 98000001, "name": "Far Away Corp"}]
             }
@@ -562,9 +559,7 @@ class StructureApiTests(UniverseFixture):
         )
         self.assertEqual(response.status_code, 200)
         self.reported.refresh_from_db()
-        self.assertEqual(
-            self.reported.last_confirmed_by, self.pilots["member"]
-        )
+        self.assertEqual(self.reported.last_confirmed_by, self.pilots["member"])
 
 
 class ReportRulesTests(UniverseFixture):
@@ -947,6 +942,45 @@ class MoonApiTests(UniverseFixture):
         self.assertEqual(body["rarity_counts"], [])
         self.assertEqual(body["unprofitable_hidden"], 0)
 
+    def _own_scan_moon(self, system, number, ore="Bitumens"):
+        moon = self._moon(system, number, ore, 1)
+        EveMoonScan.objects.create(
+            moon=moon,
+            raw_text=f"{ore}\t0.2",
+            reported_by=self.pilots["member"],
+        )
+        return moon
+
+    @patch("universe.router.get_prices", return_value=PRICES)
+    def test_own_scan_list_fetches_prices_once(self, get_prices, _):
+        member = self.pilots["member"]
+        for number in range(1, 3):
+            self._own_scan_moon("Teonusude", number)
+        with CaptureQueriesContext(connection) as few:
+            body = self.get(member, "/api/universe/moons").json()
+        self.assertEqual(get_prices.call_count, 1)
+        self.assertEqual(sum(1 for row in body["moons"] if row["ores"]), 2)
+        for number in range(3, 6):
+            self._own_scan_moon("Teonusude", number)
+        with CaptureQueriesContext(connection) as many:
+            body = self.get(member, "/api/universe/moons").json()
+        self.assertEqual(get_prices.call_count, 2)
+        self.assertEqual(sum(1 for row in body["moons"] if row["ores"]), 5)
+        # Prefetch already loads ores and scans, so extra own-scan rows
+        # must not add get_prices queries (several each). A one-query
+        # swing between requests is fine (first-request cache warmup).
+        self.assertLessEqual(
+            abs(len(many.captured_queries) - len(few.captured_queries)),
+            2,
+        )
+
+    @patch("universe.router.get_prices", return_value=PRICES)
+    def test_moons_list_skips_prices_without_own_scan(self, get_prices, _):
+        self.get(self.pilots["member"], "/api/universe/moons")
+        get_prices.assert_not_called()
+        self.get(self.pilots["director"], "/api/universe/moons")
+        get_prices.assert_not_called()
+
     def test_net_orders_and_hides_unprofitable_moons(self, _):
         self.moon.monthly_net = 2_600_000_000
         self.moon.save()
@@ -1162,9 +1196,7 @@ class MetenoxDrillTests(UniverseFixture):
         row = EveStructure.objects.get(moon=existing)
         self.assertEqual(row.moon_id, existing.id)
 
-    def test_report_normalizes_planet_spacing_and_case(
-        self, _, unused_catalog
-    ):
+    def test_report_normalizes_planet_spacing_and_case(self, _, unused_catalog):
         before = EveMoon.objects.count()
         response = self._report(
             self.pilots["member"],
@@ -1320,9 +1352,7 @@ class MetenoxDrillTests(UniverseFixture):
     ):
         other = EveMoon.objects.create(system="Amamake", planet="VIII", moon=2)
         row = _drill(self.moon, name="Amamake - standing drill")
-        before = EveStructure.objects.filter(
-            type_id=METENOX_MOON_DRILL
-        ).count()
+        before = EveStructure.objects.filter(type_id=METENOX_MOON_DRILL).count()
         response = self._report(
             self.pilots["member"],
             structure_id=row.id,
@@ -1368,9 +1398,7 @@ class MetenoxDrillTests(UniverseFixture):
         self.assertEqual(response.json()["moons"], [])
 
     def test_moon_choices_need_moons_view(self, allow, unused_catalog):
-        allow.side_effect = (
-            lambda unused_user, feature: feature != "moons.view"
-        )
+        allow.side_effect = lambda unused_user, feature: feature != "moons.view"
         response = self.get(
             self.pilots["member"],
             "/api/universe/moons/choices?system_name=Amamake",
@@ -1423,12 +1451,45 @@ class MetenoxDrillTests(UniverseFixture):
         row = EveStructure.objects.get(moon=self.moon)
         self.assertEqual(row.owner_corporation_name, "Second")
 
+    def test_rereport_after_missed_lookup_keeps_one_row(
+        self, _, unused_catalog
+    ):
+        # Two reports can both see no drill before either writes. MariaDB
+        # ignores the partial unique constraint, so we lock the moon and
+        # retry as an update if the attach still collides. SQLite does
+        # enforce the index: hide the existing row on the first lookup
+        # so the second report hits that collision path.
+        _drill(self.moon, owner_corporation_name="First")
+        real = _active_metenox_on_moon
+        lookups = {"n": 0}
+
+        def miss_once(moon_id):
+            lookups["n"] += 1
+            if lookups["n"] == 1:
+                return None
+            return real(moon_id)
+
+        with patch(
+            "structures.reported._active_metenox_on_moon",
+            side_effect=miss_once,
+        ):
+            response = self._report(
+                self.pilots["director"], corporation_name="Second"
+            )
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(
+            EveStructure.objects.filter(
+                moon=self.moon, type_id=METENOX_MOON_DRILL
+            ).count(),
+            1,
+        )
+        row = EveStructure.objects.get(moon=self.moon)
+        self.assertEqual(row.owner_corporation_name, "Second")
+
     def test_member_rereport_does_not_duplicate_drill(self, _, unused_catalog):
         _drill(self.moon, owner_corporation_name="Seen Corp")
         self._report(self.pilots["member"], corporation_name="Updated Corp")
-        self.assertEqual(
-            EveStructure.objects.filter(moon=self.moon).count(), 1
-        )
+        self.assertEqual(EveStructure.objects.filter(moon=self.moon).count(), 1)
 
     def test_rereport_after_kill_sets_current_again(self, _, unused_catalog):
         now = timezone.now()
@@ -1617,9 +1678,7 @@ class MetenoxDrillTests(UniverseFixture):
         self.assertEqual([row["id"] for row in only_ours], [ours.id])
         self.assertEqual(only_ours[0]["name"], ours.name)
 
-    def test_match_for_a_moon_without_a_drill_is_empty(
-        self, _, unused_catalog
-    ):
+    def test_match_for_a_moon_without_a_drill_is_empty(self, _, unused_catalog):
         empty = EveMoon.objects.create(system="Amamake", planet="V", moon=1)
         _drill(
             EveMoon.objects.create(system="Amamake", planet="I", moon=4),
