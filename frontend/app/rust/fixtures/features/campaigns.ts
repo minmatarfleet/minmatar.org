@@ -715,6 +715,9 @@ const battle = (overrides: Partial<CampaignBattle>): CampaignBattle => ({
     isk_destroyed: 11_520_000_000,
     allies: [camelot],
     brtools_url: 'https://br.evetools.org/related/30003729/202611301700',
+    brtools_links: [
+        { solar_system_id: 30003729, solar_system_name: 'KBP7-G', url: 'https://br.evetools.org/related/30003729/202611301700' },
+    ],
     can_remove: false,
     ...overrides,
 })
@@ -727,6 +730,10 @@ export const battle_report = battle({
     report_status: 'imported',
     report_url: 'https://br.evetools.org/br/6b0dbf11ef09ed58e1b0bff0',
     other_system_names: ['XHQ-7V'],
+    brtools_links: [
+        { solar_system_id: 30003729, solar_system_name: 'KBP7-G', url: 'https://br.evetools.org/related/30003729/202611301700' },
+        { solar_system_id: 30003730, solar_system_name: 'XHQ-7V', url: 'https://br.evetools.org/related/30003730/202611301800' },
+    ],
     pilot_count: 79,
     isk_destroyed: 4_820_000_000,
     allies: [fl33t, camelot, front, cryonic],
@@ -744,6 +751,7 @@ export const battle_pending = battle({
     isk_destroyed: 0,
     allies: [],
     brtools_url: '',
+    brtools_links: [],
 })
 
 export const battles_typical: CampaignBattle[] = [

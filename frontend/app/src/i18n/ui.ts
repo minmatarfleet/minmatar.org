@@ -8920,6 +8920,8 @@ export const ui = {
         'campaigns.battles.report': 'Battle report',
         'campaigns.battles.more_system': '+~COUNT system',
         'campaigns.battles.more_systems': '+~COUNT systems',
+        'campaigns.battles.brtools_label': 'br.evetools:',
+        'campaigns.battles.brtools_system': 'br.evetools for ~NAME',
         'campaigns.battles.more_alliances': '~COUNT more: ~NAMES',
         'campaigns.battles.col.system': 'System',
         'campaigns.battles.col.when': 'When',

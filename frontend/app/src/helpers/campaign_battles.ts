@@ -9,6 +9,11 @@ export function battle_href(battle: CampaignBattle): string {
     return battle.report_url || battle.brtools_url || ''
 }
 
+/** A battle over several systems links br.evetools once per system; one system keeps the single link. */
+export function brtools_system_links(battle: CampaignBattle): CampaignBattle['brtools_links'] {
+    return (battle.brtools_links ?? []).length > 1 ? battle.brtools_links : []
+}
+
 /** "+2 systems" for a battle over several systems, else "". */
 export function more_systems_text(battle: CampaignBattle, t: Translate): string {
     const count = battle.other_system_names.length

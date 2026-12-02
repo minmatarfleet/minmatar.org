@@ -14344,6 +14344,15 @@ export interface components {
             /** Scope */
             scope: string;
         };
+        /** CampaignBattleBrtoolsLinkOut */
+        CampaignBattleBrtoolsLinkOut: {
+            /** Solar System Id */
+            solar_system_id: number;
+            /** Solar System Name */
+            solar_system_name: string;
+            /** Url */
+            url: string;
+        };
         /** CampaignBattleOut */
         CampaignBattleOut: {
             /**
@@ -14351,6 +14360,11 @@ export interface components {
              * @default []
              */
             allies?: components["schemas"]["CampaignSideAllianceOut"][];
+            /**
+             * Brtools Links
+             * @default []
+             */
+            brtools_links?: components["schemas"]["CampaignBattleBrtoolsLinkOut"][];
             /**
              * Brtools Url
              * @default

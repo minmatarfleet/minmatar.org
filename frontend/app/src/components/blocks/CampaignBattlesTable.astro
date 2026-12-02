@@ -6,7 +6,7 @@ const { lang, t } = i18n(Astro.url)
 import type { CampaignBattle } from '@dtypes/api.minmatar.org'
 import { format_isk } from '@helpers/numbers'
 import { eve_date_time } from '@helpers/campaign_manage'
-import { battle_href, battle_report_status_text, more_systems_text, remove_report_dialog_call } from '@helpers/campaign_battles'
+import { battle_href, brtools_system_links, battle_report_status_text, more_systems_text, remove_report_dialog_call } from '@helpers/campaign_battles'
 
 interface Props {
     battles:        CampaignBattle[];
@@ -69,7 +69,15 @@ import Button from '@components/blocks/Button.astro'
                     <span role="cell" class="[ campaign-battles-num ]">{status ? '–' : battle.pilot_count.toLocaleString(lang)}</span>
                     <span role="cell" class="[ campaign-battles-num campaign-battles-isk ]">{status ? '–' : format_isk(battle.isk_destroyed)}</span>
                     <span role="cell" class="[ campaign-battles-links ]">
-                        {battle.brtools_url && <a href={battle.brtools_url} target="_blank" rel="noopener noreferrer">{t('fleets.fights.brtools')}</a>}
+                        {brtools_system_links(battle).length > 0
+                            ? <span class="[ campaign-battles-brtools ]">
+                                {t('campaigns.battles.brtools_label')}
+                                {brtools_system_links(battle).map((link) =>
+                                    <a href={link.url} target="_blank" rel="noopener noreferrer" aria-label={t('campaigns.battles.brtools_system').replace('~NAME', link.solar_system_name)}>{link.solar_system_name}</a>
+                                )}
+                            </span>
+                            : battle.brtools_url && <a href={battle.brtools_url} target="_blank" rel="noopener noreferrer">{t('fleets.fights.brtools')}</a>
+                        }
                         {battle.report_url && <a href={battle.report_url} target="_blank" rel="noopener noreferrer">{t('campaigns.battles.report')}</a>}
                         {partial_url && battle.can_remove &&
                             <Button type="button" size="sm" color="transparent" narrow
@@ -133,6 +141,7 @@ import Button from '@components/blocks/Button.astro'
 
     .campaign-battles-links {
         display: flex;
+        flex-wrap: wrap;
         justify-content: flex-end;
         gap: var(--space-2xs);
         font-size: var(--step--2);
@@ -145,6 +154,13 @@ import Button from '@components/blocks/Button.astro'
         a:focus-visible {
             color: var(--highlight);
         }
+    }
+
+    .campaign-battles-brtools {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0 var(--space-3xs);
+        color: var(--faded);
     }
 
     @media (max-width: 48rem) {

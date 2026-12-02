@@ -4,7 +4,9 @@ from datetime import datetime, timedelta, timezone as dt_timezone
 from unittest import mock
 
 from django.contrib.auth.models import User
+from django.db import connection
 from django.test import Client, TestCase
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from campaigns.models import (
@@ -17,7 +19,7 @@ from campaigns.models import (
     PartySide,
     SideOutcome,
 )
-from campaigns.services import battle_reports, battles
+from campaigns.services import battle_reports, battle_views, battles
 from campaigns.services.attribution import attribute_feed_killmail
 from campaigns.tests.helpers import KAMELA, auth_headers, make_campaign
 from eveonline.constants import MINMATAR_FLEET_ALLIANCE_ID
@@ -365,6 +367,84 @@ class BattleEndpointsTestCase(TestCase):
             "https://br.evetools.org/related/30003730/202611301800",
         )
         self.assertNotIn("zkillboard_url", battle)
+
+    def test_battle_links_brtools_once_per_system_at_its_busiest_hour(self):
+        battle = CampaignBattle.objects.create(
+            campaign=self.campaign,
+            source=BattleSource.FEED,
+            anchor_killmail_id=1,
+            started_at=datetime(2026, 11, 30, 18, 41, tzinfo=dt_timezone.utc),
+            ended_at=datetime(2026, 11, 30, 20, 5, tzinfo=dt_timezone.utc),
+            solar_system_id=XHQ,
+            system_ids=[XHQ, KAMELA],
+            killmail_count=5,
+        )
+        for killmail_id, system, hour, minute in (
+            (1, XHQ, 18, 41),
+            (2, XHQ, 19, 5),
+            (3, XHQ, 19, 40),
+            (4, KAMELA, 20, 1),
+            (5, KAMELA, 20, 5),
+        ):
+            CampaignSideKillmail.objects.create(
+                campaign=self.campaign,
+                killmail_id=killmail_id,
+                killmail_time=datetime(
+                    2026, 11, 30, hour, minute, tzinfo=dt_timezone.utc
+                ),
+                solar_system_id=system,
+                battle=battle,
+            )
+        response = self.client.get(
+            "/api/campaigns/war/battles", **auth_headers(self.admin)
+        )
+        [row] = response.json()
+        self.assertEqual(
+            [link["url"] for link in row["brtools_links"]],
+            [
+                f"https://br.evetools.org/related/{XHQ}/202611301900",
+                f"https://br.evetools.org/related/{KAMELA}/202611302000",
+            ],
+        )
+        self.assertEqual(
+            [link["solar_system_id"] for link in row["brtools_links"]],
+            [XHQ, KAMELA],
+        )
+        self.assertEqual(row["brtools_url"], row["brtools_links"][0]["url"])
+
+    def test_battle_rows_cost_the_same_queries_for_more_battles(self):
+        def add(anchor):
+            battle = CampaignBattle.objects.create(
+                campaign=self.campaign,
+                source=BattleSource.FEED,
+                anchor_killmail_id=anchor,
+                started_at=datetime(
+                    2026, 11, 30, 18, anchor, tzinfo=dt_timezone.utc
+                ),
+                solar_system_id=XHQ,
+                system_ids=[XHQ, KAMELA],
+                ally_alliance_ids=[ALLY],
+                killmail_count=1,
+            )
+            CampaignSideKillmail.objects.create(
+                campaign=self.campaign,
+                killmail_id=anchor,
+                killmail_time=battle.started_at,
+                solar_system_id=KAMELA,
+                battle=battle,
+            )
+
+        def count():
+            rows = list(battles.visible_battles(self.campaign))
+            with CaptureQueriesContext(connection) as queries:
+                battle_views.battle_rows_for(rows, self.campaign, self.admin)
+            return len(queries)
+
+        add(1)
+        one = count()
+        add(2)
+        add(3)
+        self.assertEqual(count(), one)
 
     def test_add_report_needs_coordinator(self):
         url = "/api/campaigns/war/battles/reports"

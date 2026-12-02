@@ -4206,6 +4206,29 @@
         "title": "CampaignAreaOut",
         "type": "object"
       },
+      "CampaignBattleBrtoolsLinkOut": {
+        "properties": {
+          "solar_system_id": {
+            "title": "Solar System Id",
+            "type": "integer"
+          },
+          "solar_system_name": {
+            "title": "Solar System Name",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "solar_system_id",
+          "solar_system_name",
+          "url"
+        ],
+        "title": "CampaignBattleBrtoolsLinkOut",
+        "type": "object"
+      },
       "CampaignBattleOut": {
         "properties": {
           "allies": {
@@ -4214,6 +4237,14 @@
               "$ref": "#/components/schemas/CampaignSideAllianceOut"
             },
             "title": "Allies",
+            "type": "array"
+          },
+          "brtools_links": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CampaignBattleBrtoolsLinkOut"
+            },
+            "title": "Brtools Links",
             "type": "array"
           },
           "brtools_url": {
