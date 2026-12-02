@@ -34597,6 +34597,11 @@ export interface components {
             /** Moon Planet */
             moon_planet?: string | null;
             /**
+             * Move Confirmed
+             * @default false
+             */
+            move_confirmed?: boolean;
+            /**
              * Name
              * @default
              */
@@ -36749,6 +36754,10 @@ export interface components {
             /** Last Confirmed At */
             last_confirmed_at?: string | null;
             last_confirmed_by?: components["schemas"]["PilotRef"] | null;
+            /** Moon Id */
+            moon_id?: number | null;
+            /** Moon Label */
+            moon_label?: string | null;
             /** Name */
             name: string;
             /** Reinforce Hour */

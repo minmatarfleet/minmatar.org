@@ -1335,19 +1335,28 @@ class MetenoxDrillTests(UniverseFixture):
         row.refresh_from_db()
         self.assertEqual(row.moon_id, self.moon.id)
 
-    def test_rereport_does_not_move_a_drill_that_has_a_moon(
+    def test_reporting_another_moon_requires_move_confirmation(
         self, _, unused_catalog
     ):
         other = EveMoon.objects.create(system="Amamake", planet="VIII", moon=2)
         row = _drill(self.moon, name="Amamake - standing drill")
+        before = EveStructure.objects.filter(type_id=METENOX_MOON_DRILL).count()
         response = self._report(
             self.pilots["member"], structure_id=row.id, moon_id=other.id
         )
-        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(response.status_code, 400, response.content)
+        detail = response.json()["detail"]
+        self.assertIn("Amamake VII-3", detail)
+        self.assertIn("Amamake VIII-2", detail)
+        self.assertIn("Confirm the move to continue", detail)
+        self.assertEqual(
+            EveStructure.objects.filter(type_id=METENOX_MOON_DRILL).count(),
+            before,
+        )
         row.refresh_from_db()
         self.assertEqual(row.moon_id, self.moon.id)
 
-    def test_reporting_another_moon_upserts_without_moving_picked_drill(
+    def test_reporting_another_moon_moves_picked_drill_when_confirmed(
         self, _, unused_catalog
     ):
         other = EveMoon.objects.create(system="Amamake", planet="VIII", moon=2)
@@ -1359,11 +1368,34 @@ class MetenoxDrillTests(UniverseFixture):
             moon_id=None,
             moon_planet="VIII",
             moon_number=2,
+            move_confirmed=True,
         )
         self.assertEqual(response.status_code, 200, response.content)
         self.assertEqual(
             EveStructure.objects.filter(type_id=METENOX_MOON_DRILL).count(),
-            before + 1,
+            before,
+        )
+        row.refresh_from_db()
+        self.assertEqual(row.moon_id, other.id)
+        self.assertEqual(EveStructure.objects.filter(moon=self.moon).count(), 0)
+        self.assertEqual(EveStructure.objects.filter(moon=other).count(), 1)
+
+    def test_reporting_another_moon_refuses_when_target_has_a_drill(
+        self, _, unused_catalog
+    ):
+        other = EveMoon.objects.create(system="Amamake", planet="VIII", moon=2)
+        row = _drill(self.moon, name="Amamake - standing drill")
+        _drill(other, name="Amamake - other drill")
+        response = self._report(
+            self.pilots["member"],
+            structure_id=row.id,
+            moon_id=other.id,
+            move_confirmed=True,
+        )
+        self.assertEqual(response.status_code, 400, response.content)
+        self.assertEqual(
+            response.json()["detail"],
+            "Amamake VIII-2 already has a drill. Clear it first.",
         )
         row.refresh_from_db()
         self.assertEqual(row.moon_id, self.moon.id)

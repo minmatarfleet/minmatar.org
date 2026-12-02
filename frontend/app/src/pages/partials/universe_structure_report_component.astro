@@ -20,7 +20,8 @@ import { clear_universe_moon_drill, get_universe_moon_choices, match_universe_st
 import { attach_campaign_structure, check_campaign_structure_owner } from '@helpers/api.minmatar.org/campaigns'
 import { get_structure_type } from '@helpers/eve'
 import { parse_selected_item_timer } from '@helpers/selected_item_timer'
-import { moon_row_skips_match } from '@helpers/universe_moon_drill'
+import { moon_choice_label } from '@helpers/universe_moon_label'
+import { drill_move_needed, drill_move_warning, moon_row_skips_match } from '@helpers/universe_moon_drill'
 import UniverseReportSteps from '@components/blocks/universe/UniverseReportSteps.astro'
 import type { UniverseReportState, UniverseReportStep } from '@components/blocks/universe/UniverseReportSteps.astro'
 
@@ -47,6 +48,9 @@ const state: UniverseReportState = {
     moon_id: raw_moon_id === 'add' ? null : number('moon_id'),
     moon_locked: text('moon_locked') === '1',
     moon_label: text('moon_label'),
+    picked_moon_id: number('picked_moon_id'),
+    picked_moon_label: text('picked_moon_label'),
+    move_confirmed: text('move_confirmed') === '1',
     moon_planet: text('moon_planet'),
     moon_number: number('moon_number'),
     moon_add_mode: raw_moon_id === 'add' || text('moon_add_mode') === '1',
@@ -95,6 +99,28 @@ const load_moon_choices = async () => {
         state.moon_id = null
 }
 
+const sync_target_moon_label = () => {
+    if (state.moon_locked && state.moon_label) return
+    if (state.moon_id !== null && moon_choices) {
+        const moon = moon_choices.find((row) => row.id === state.moon_id)
+        if (moon) state.moon_label = moon_choice_label(moon.system, moon.planet, moon.moon)
+        return
+    }
+    if (state.moon_add_mode && state.moon_planet && state.moon_number != null) {
+        state.moon_label = moon_choice_label(state.system_name, state.moon_planet, state.moon_number)
+    }
+}
+
+const remember_picked_moon = (structure: UniverseStructure | null) => {
+    if (structure?.moon_id) {
+        state.picked_moon_id = structure.moon_id
+        state.picked_moon_label = structure.moon_label ?? ''
+        return
+    }
+    state.picked_moon_id = null
+    state.picked_moon_label = ''
+}
+
 // The Selected Item window gives the system and the name on its first line;
 // the distance (and any timer) under it is dropped.
 const read_selected_item = () => {
@@ -114,11 +140,13 @@ try {
             // Report drill on a moon with no drill: it is a new Metenox on
             // that moon, not a match against other drills in the system.
             state.structure_id = null
+            remember_picked_moon(null)
             step = 'owner'
         } else {
             read_selected_item()
             candidates = await find_candidates()
             await load_moon_choices()
+            sync_target_moon_label()
             step = 'match'
         }
     } else if (go === 'owner' && text('structure_id') === 'clear') {
@@ -135,6 +163,9 @@ try {
                 state.fitting ||= picked.fitting ?? ''
                 state.reinforce_hour ??= picked.reinforce_hour ?? null
             }
+            remember_picked_moon(picked)
+            await load_moon_choices()
+            sync_target_moon_label()
         }
         step = 'owner'
     } else if (go === 'fitting') {
@@ -142,6 +173,22 @@ try {
     } else if (go === 'reinforce') {
         step = 'reinforce'
     } else if (go === 'send') {
+        const target_label = state.moon_label || (
+            state.moon_add_mode && state.moon_planet && state.moon_number != null
+                ? moon_choice_label(state.system_name, state.moon_planet, state.moon_number)
+                : ''
+        )
+        const needs_move = drill_move_needed(
+            state.picked_moon_id,
+            state.moon_id,
+            state.picked_moon_label,
+            target_label,
+        )
+        if (needs_move && !state.move_confirmed) {
+            throw new Error(
+                `${drill_move_warning(t('universe.report.move_drill'), state.picked_moon_label, target_label)} ${t('universe.report.move_drill_needed')}`
+            )
+        }
         const report = {
             structure_id: state.structure_id,
             system_name: state.system_name,
@@ -156,6 +203,7 @@ try {
                     ? state.moon_planet
                     : null,
             moon_number: state.moon_add_mode && state.moon_id === null ? state.moon_number : null,
+            move_confirmed: needs_move && state.move_confirmed,
         }
         await report_universe_structure(auth_token, report)
         const structure_type = state.type_id === null ? null : get_structure_type(state.type_id)

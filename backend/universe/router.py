@@ -105,6 +105,9 @@ class UniverseStructure(Schema):
     last_confirmed_by: Optional[PilotRef] = None
     last_confirmed_at: Optional[datetime] = None
     can_change_visibility: bool = False
+    # Set when this row is a Metenox already linked to a moon.
+    moon_id: Optional[int] = None
+    moon_label: Optional[str] = None
 
 
 class UniverseStructureList(Schema):
@@ -144,6 +147,10 @@ class StructureReportRequest(Schema):
     # moon number instead of moon_id.
     moon_planet: Optional[str] = None
     moon_number: Optional[int] = None
+    # Required when the picked drill is already linked to a different moon
+    # and that move is allowed. Without it, the API asks for confirmation
+    # instead of moving the drill silently.
+    move_confirmed: bool = False
 
 
 class StructureReportResponse(Schema):
@@ -421,6 +428,12 @@ def _structure(
         last_confirmed_by=_pilot(refs, structure.last_confirmed_by_id),
         last_confirmed_at=structure.last_confirmed_at,
         can_change_visibility=can_change_visibility(user, structure),
+        moon_id=structure.moon_id,
+        moon_label=(
+            f"{structure.moon.system} {structure.moon.planet}-{structure.moon.moon}"
+            if structure.moon_id and structure.moon is not None
+            else None
+        ),
     )
 
 
@@ -438,7 +451,7 @@ def _visible(user):
     return visible_structures(
         user,
         EveStructure.objects.select_related(
-            "corporation", "corporation__alliance"
+            "corporation", "corporation__alliance", "moon"
         ),
     )
 
@@ -519,6 +532,7 @@ def report_structure(request, payload: StructureReportRequest):
             moon_id=payload.moon_id,
             moon_planet=payload.moon_planet,
             moon_number=payload.moon_number,
+            move_confirmed=payload.move_confirmed,
         )
     except ReportError as error:
         return 400, ErrorResponse(detail=str(error))

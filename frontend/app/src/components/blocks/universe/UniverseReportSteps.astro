@@ -14,7 +14,7 @@ const { t, translatePath } = i18n(Astro.url)
 import type { CampaignStructureOwnerCheck, UniverseMoonChoice, UniverseStructure } from '@dtypes/api.minmatar.org'
 import { get_item_icon } from '@helpers/eve_image'
 import { moon_choice_label } from '@helpers/universe_moon_label'
-import { moon_row_skips_match } from '@helpers/universe_moon_drill'
+import { drill_move_needed, drill_move_warning, moon_row_skips_match } from '@helpers/universe_moon_drill'
 
 export interface UniverseReportState {
     system_name:                string;
@@ -29,8 +29,13 @@ export interface UniverseReportState {
     moon_id:                    number | null;
     /** The moon row locked this report to moon_id. */
     moon_locked:                boolean;
-    /** "Amamake VII-1", shown when the moon is locked. */
+    /** "Amamake VII-1", shown when the moon is locked or a picker moon was chosen. */
     moon_label:                 string;
+    /** Moon the picked drill is already listed on, when it differs. */
+    picked_moon_id:             number | null;
+    picked_moon_label:          string;
+    /** The pilot confirmed moving that drill to the named moon. */
+    move_confirmed:             boolean;
     /** When the pilot adds a moon we have not scanned yet. */
     moon_planet:                string;
     moon_number:                number | null;
@@ -74,7 +79,8 @@ const owner_warning = owner_check?.needs_confirm
 const state: UniverseReportState = {
     system_name: '', type_id: null, name: '', structure_id: null, campaign_slug: '',
     corporation_name: '', fitting: '', reinforce_hour: null, moon_id: null,
-    moon_locked: false, moon_label: '', moon_planet: '', moon_number: null,
+    moon_locked: false, moon_label: '', picked_moon_id: null, picked_moon_label: '',
+    move_confirmed: false, moon_planet: '', moon_number: null,
     moon_add_mode: false, has_drill: false, can_clear_drill: false, moons_list_url: '',
     ...(Astro.props.state ?? {}),
 }
@@ -118,7 +124,7 @@ const VISIBLE: Record<UniverseReportStep, string[]> = {
     match: ['structure_id'],
     owner: ['corporation_name'],
     fitting: ['fitting'],
-    reinforce: ['reinforce_hour'],
+    reinforce: ['reinforce_hour', 'move_confirmed'],
     sent: [],
     'clear-confirm': [],
     cleared: [],
@@ -136,8 +142,22 @@ if (picker_moons !== null) {
 }
 const moon_picker_add = state.moon_add_mode
 const skip_match = moon_row_skips_match(state.moon_locked, state.has_drill)
+const target_moon_label = state.moon_label || (
+    state.moon_add_mode && state.moon_planet && state.moon_number != null
+        ? moon_choice_label(state.system_name, state.moon_planet, state.moon_number)
+        : ''
+)
+const needs_drill_move = drill_move_needed(
+    state.picked_moon_id,
+    state.moon_id,
+    state.picked_moon_label,
+    target_moon_label,
+)
+const move_warning = needs_drill_move
+    ? drill_move_warning(t('universe.report.move_drill'), state.picked_moon_label, target_moon_label)
+    : ''
 const field_value = (key: string, value: string | number | boolean | null): string | number => {
-    if (key === 'moon_locked' || key === 'moon_add_mode' || typeof value === 'boolean') return value ? '1' : ''
+    if (key === 'moon_locked' || key === 'moon_add_mode' || key === 'move_confirmed' || typeof value === 'boolean') return value ? '1' : ''
     return value ?? ''
 }
 const carried = (Object.entries(state) as [string, string | number | boolean | null][])
@@ -203,7 +223,7 @@ import Flexblock from '@components/compositions/Flexblock.astro'
                         <img src={get_item_icon(structure.type_id, 64)} alt="" width="56" height="56" />
                         <div>
                             <b>{structure.name}</b>
-                            <small>{[structure.type_name, structure.system_name, structure.corporation_name].filter(Boolean).join(' · ')}</small>
+                            <small>{[structure.type_name, structure.system_name, structure.corporation_name, structure.moon_label ? t('universe.report.moon_locked').replace('~MOON', structure.moon_label) : ''].filter(Boolean).join(' · ')}</small>
                         </div>
                     </OptionCard>
                 ))}
@@ -305,6 +325,15 @@ import Flexblock from '@components/compositions/Flexblock.astro'
                     ))}
                 </Select>
             </ManageField>
+            {move_warning &&
+                <Flexblock gap="var(--space-3xs)" class="[ universe-report__owner-warning ]" role="alert">
+                    <b>{move_warning}</b>
+                    <label class="[ universe-report__move-confirm ]">
+                        <input type="checkbox" name="move_confirmed" value="1" checked={state.move_confirmed} />
+                        {t('universe.report.move_drill_confirm').replace('~TO', target_moon_label)}
+                    </label>
+                </Flexblock>
+            }
             {owner_warning ?
                 <Flexblock gap="var(--space-3xs)" class="[ universe-report__owner-warning ]" role="alert">
                     <b>{owner_warning}</b>
@@ -400,6 +429,13 @@ import Flexblock from '@components/compositions/Flexblock.astro'
         small {
             color: var(--faded);
         }
+    }
+
+    .universe-report__move-confirm {
+        display: flex;
+        align-items: flex-start;
+        gap: var(--space-2xs);
+        font-size: var(--step--1);
     }
 
     .universe-report__moon-note {

@@ -54134,6 +54134,11 @@
             ],
             "title": "Moon Planet"
           },
+          "move_confirmed": {
+            "default": false,
+            "title": "Move Confirmed",
+            "type": "boolean"
+          },
           "name": {
             "default": "",
             "title": "Name",
@@ -59313,6 +59318,28 @@
                 "type": "null"
               }
             ]
+          },
+          "moon_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Moon Id"
+          },
+          "moon_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Moon Label"
           },
           "name": {
             "title": "Name",

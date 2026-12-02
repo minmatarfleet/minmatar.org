@@ -37,3 +37,23 @@ export function moon_row_skips_match(moon_locked: boolean, has_drill: boolean): 
 export function moon_row_can_clear_drill(has_drill: boolean, can_view_contents: boolean): boolean {
     return Boolean(has_drill) && Boolean(can_view_contents)
 }
+
+
+/** True when the picked drill is already listed on a different named moon. */
+export function drill_move_needed(
+    picked_moon_id?: number | null,
+    target_moon_id?: number | null,
+    picked_label?: string,
+    target_label?: string,
+): boolean {
+    const picked = picked_label?.trim() ?? ''
+    const target = target_label?.trim() ?? ''
+    if (picked_moon_id && target_moon_id) return picked_moon_id !== target_moon_id
+    if (picked && target) return picked !== target
+    return false
+}
+
+/** Plain warning before moving a picked drill from one moon to another. */
+export function drill_move_warning(template: string, from_label: string, to_label: string): string {
+    return template.replaceAll('~FROM', from_label).replaceAll('~TO', to_label)
+}

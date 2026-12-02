@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { moon_drill_state, moon_row_can_clear_drill, moon_row_report_step, moon_row_skips_match } from '@helpers/universe_moon_drill'
+import { drill_move_needed, drill_move_warning, moon_drill_state, moon_row_can_clear_drill, moon_row_report_step, moon_row_skips_match } from '@helpers/universe_moon_drill'
+import { ui } from '@i18n/ui'
 
 describe('moon_drill_state', () => {
     it('returns none when there is no reported drill', () => {
@@ -84,5 +85,31 @@ describe('moon row clear drill', () => {
     it('does not offer removal when the moon has no drill', () => {
         expect(moon_row_can_clear_drill(false, true)).toBe(false)
         expect(moon_row_can_clear_drill(false, false)).toBe(false)
+    })
+})
+
+
+describe('drill move warning', () => {
+    it('is needed when the picked drill sits on another moon', () => {
+        expect(drill_move_needed(10, 20, 'Amamake VII-3', 'Amamake VIII-2')).toBe(true)
+        expect(drill_move_needed(null, 20, 'Amamake VII-3', 'Amamake VIII-2')).toBe(true)
+    })
+
+    it('is not needed when the pick is already on the named moon, or no moon is named', () => {
+        expect(drill_move_needed(10, 10, 'Amamake VII-3', 'Amamake VII-3')).toBe(false)
+        expect(drill_move_needed(10, null, 'Amamake VII-3', '')).toBe(false)
+        expect(drill_move_needed(null, 20, '', 'Amamake VIII-2')).toBe(false)
+        expect(drill_move_needed(null, null)).toBe(false)
+    })
+
+    it('builds the dialog warning from the report copy', () => {
+        const text = drill_move_warning(
+            ui.en['universe.report.move_drill'],
+            'Amamake VII-3',
+            'Amamake VIII-2',
+        )
+        expect(text).toBe('This drill is listed on Amamake VII-3. Reporting it here moves it to Amamake VIII-2.')
+        expect(ui.en['universe.report.move_drill_confirm']).toContain('~TO')
+        expect(ui.en['universe.report.move_drill_needed']).toEqual(expect.any(String))
     })
 })

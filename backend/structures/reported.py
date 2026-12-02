@@ -576,6 +576,11 @@ def clear_moon_drill(moon: EveMoon) -> bool:
     return True
 
 
+def _moon_label(moon: EveMoon) -> str:
+    """The same label the moons tab and report picker use: 'Amamake VII-3'."""
+    return f"{moon.system} {moon.planet}-{moon.moon}"
+
+
 def _store_metenox_on_moon(
     user,
     details: ReportDetails,
@@ -583,21 +588,40 @@ def _store_metenox_on_moon(
     visible,
     system_id: int,
     target_moon: EveMoon,
+    move_confirmed: bool = False,
 ) -> EveStructure:
-    """One Metenox per moon: update the row already on it, or attach or create."""
+    """One Metenox per moon: update the row already on it, or attach or create.
+
+    A picked drill already on another moon is moved here when the target is
+    free and the reporter confirmed the move. If the target already has a
+    different drill, the report is refused.
+    """
     existing = _active_metenox_on_moon(target_moon.id)
+    if (
+        picked is not None
+        and picked.moon_id
+        and picked.moon_id != target_moon.id
+    ):
+        if existing is not None and existing.id != picked.id:
+            raise ReportError(
+                f"{_moon_label(target_moon)} already has a drill. Clear it first."
+            )
+        source = picked.moon
+        if source is None:
+            source = EveMoon.objects.filter(pk=picked.moon_id).first()
+        source_label = _moon_label(source) if source else "another moon"
+        if not move_confirmed:
+            raise ReportError(
+                f"This drill is listed on {source_label}. "
+                f"Reporting it here moves it to {_moon_label(target_moon)}. "
+                "Confirm the move to continue."
+            )
+        structure = apply_report(picked, details, user)
+        return _attach_moon(structure, target_moon)
     if existing is not None:
         structure = apply_report(existing, details, user)
         return _attach_moon(structure, target_moon)
     if picked is not None:
-        if picked.moon_id and picked.moon_id != target_moon.id:
-            structure = create_reported(
-                details,
-                system_id,
-                user,
-                possible_duplicate=False,
-            )
-            return _attach_moon(structure, target_moon)
         structure = apply_report(picked, details, user)
         return _attach_moon(structure, target_moon)
     in_system = EveStructure.objects.filter(system_id=system_id)
@@ -632,6 +656,7 @@ def record_report(
     moon_id: Optional[int] = None,
     moon_planet: Optional[str] = None,
     moon_number: Optional[int] = None,
+    move_confirmed: bool = False,
 ) -> EveStructure:
     """
     Store a report. `picked` is the row the reporter chose from the
@@ -641,7 +666,8 @@ def record_report(
     way, so a report never tells them a hidden structure exists.
 
     A Metenox report that names a moon upserts the single drill on that
-    moon. Other types ignore moon fields. Bad moon data is an error and the
+    moon, or moves a picked drill here when the reporter confirmed.
+    Other types ignore moon fields. Bad moon data is an error and the
     report is not stored.
     """
     # Name lookup (ESI) stays outside the transaction.
@@ -664,9 +690,21 @@ def record_report(
             moon_id,
             moon_planet,
             moon_number,
+            move_confirmed,
         )
     with transaction.atomic():
         return _store_report(user, details, picked, visible, system_id)
+
+
+def _lock_moons(*moons: Optional[EveMoon]) -> dict[int, EveMoon]:
+    """Lock moons in id order so a move cannot deadlock with another report."""
+    ids = sorted({moon.id for moon in moons if moon is not None})
+    if not ids:
+        return {}
+    return {
+        moon.id: moon
+        for moon in EveMoon.objects.select_for_update().filter(pk__in=ids)
+    }
 
 
 def _record_metenox_on_moon(
@@ -678,13 +716,15 @@ def _record_metenox_on_moon(
     moon_id: Optional[int],
     moon_planet: Optional[str],
     moon_number: Optional[int],
+    move_confirmed: bool = False,
 ) -> EveStructure:
-    """Upsert the one drill on a named moon.
+    """Upsert the one drill on a named moon, or move a confirmed pick.
 
     Production is MariaDB, which ignores the partial unique constraint
     in migration 0027, so two reports can both see no drill and create
-    two rows. Lock the moon before the lookup, and if a concurrent
-    insert still collides, retry as an update.
+    two rows. Lock the target moon — and the picked drill's moon, when
+    moving — before the lookup, and if a concurrent insert still
+    collides, retry as an update.
     """
     for _ in range(2):
         try:
@@ -701,11 +741,36 @@ def _record_metenox_on_moon(
                     return _store_report(
                         user, details, picked, visible, system_id
                     )
-                target_moon = EveMoon.objects.select_for_update().get(
-                    pk=target_moon.id
-                )
+                source_moon = None
+                if (
+                    picked is not None
+                    and picked.moon_id
+                    and picked.moon_id != target_moon.id
+                ):
+                    source_moon = picked.moon
+                    if source_moon is None or source_moon.id != picked.moon_id:
+                        source_moon = EveMoon.objects.filter(
+                            pk=picked.moon_id
+                        ).first()
+                locked = _lock_moons(target_moon, source_moon)
+                target_moon = locked[target_moon.id]
+                if picked is not None:
+                    locked_picked = (
+                        EveStructure.objects.select_for_update()
+                        .select_related("moon")
+                        .filter(pk=picked.id)
+                        .first()
+                    )
+                    if locked_picked is not None:
+                        picked = locked_picked
                 return _store_metenox_on_moon(
-                    user, details, picked, visible, system_id, target_moon
+                    user,
+                    details,
+                    picked,
+                    visible,
+                    system_id,
+                    target_moon,
+                    move_confirmed,
                 )
         except IntegrityError:
             continue
