@@ -25,6 +25,16 @@ After appending, **fold any new durable rule into [SKILL.md](SKILL.md)**
 (Known failure classes or the workflow). If the rule already lives there,
 do not duplicate it — one clarifying clause at most.
 
+## 2026-12-01 — Morning triage: Fishermen server, Associate group fleets, two follow-ups
+
+**Category:** pulse.technology (five tickets)
+**Verdict:** clarify ×4 / auto-closed ×1
+**Discord:** replies with the auto-close line; one ticket auto-closed after 24 hours with no reply
+**PR:** skill only
+**Symptom vs cause:** (1) A Fishermen member saw nothing for the group on the main Discord. Fishermen is a separate server joined through the invite DM or the external-guild join link; they had not joined it. The opener replied that the link did nothing: every join outcome comes back as an `external_guild=` query parameter that no page reads, filed as a bug (#3347). (2) An Associate corp asked whether Associates are hardcoded out of fleet pings to a tribe group channel and forwarding to their corp Discord. They are not: group fleets use the group's fleet policy and active membership, and forwarding needs an approved follow, a linked bot and an alliance-open fleet. Asked which step failed. (3) The LP sell-order cap issue was decided and merged after the agent's first reply; posted the PR and what changes on deploy. (4) A by-hand server request was done by a maintainer; confirmed. Production data was not reachable this run.
+**Durable rule:** a maintainer comment after the auto-close notice resets the clock like any other reply; answer it with the current status rather than acting on it as a command.
+**Skill update:** extended the secondary-guild row with the join link; added the Associate group-fleet row; added the maintainer-comment rule.
+
 ## 2026-12-01 — Fleet invite sign-up page hides a non-doctrine hull
 
 **Category:** private fleet thread (not a HelpTicket)
