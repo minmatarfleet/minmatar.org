@@ -1,11 +1,17 @@
 """The one-time Freighter Pricing 2.0 values (0024)."""
 
+import importlib
+
 from django.db import connection
 from django.db.migrations.executor import MigrationExecutor
 from django.test import TransactionTestCase, tag
 
 BEFORE = [("freight", "0023_freight_express_comparisons")]
 AFTER = [("freight", "0024_freight_pricing_v2_values")]
+
+seed_v2 = importlib.import_module(
+    "freight.migrations.0020_seed_freight_pricing_v2"
+)
 
 JITA, AMAMAKE, HUOLA, ASSAH = 30000142, 30002537, 30003067, 30000075
 
@@ -26,6 +32,8 @@ class FreightPricingV2ValuesMigrationTestCase(TransactionTestCase):
         executor = self._executor()
         executor.migrate(BEFORE)
         old = executor.loader.project_state(BEFORE).apps
+        # Another TransactionTestCase may have emptied the seeded bank.
+        seed_v2.seed(old, None)
         location = old.get_model("eveonline", "EveLocation")
         route = old.get_model("freight", "EveFreightRoute")
 
