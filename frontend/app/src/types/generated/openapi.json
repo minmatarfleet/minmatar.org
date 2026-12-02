@@ -107734,7 +107734,7 @@
     },
     "/api/universe/moons/{moon_id}/clear-drill": {
       "post": {
-        "description": "Clear a reported drill or unlink an ESI row when nothing is on the moon.",
+        "description": "Clear a reported drill or unlink an ESI row when nothing is on\nthe moon. Only callers who may see moon contents (Strategic FCs,\nthe alliance's structure managers, and superusers) can remove a\ndrill; reporting and updating stay open to anyone who can report\nstructures.",
         "operationId": "universe_router_clear_moon_drill_endpoint",
         "parameters": [
           {

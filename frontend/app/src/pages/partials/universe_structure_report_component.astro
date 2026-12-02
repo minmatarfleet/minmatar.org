@@ -50,6 +50,7 @@ const state: UniverseReportState = {
     moon_planet: text('moon_planet'),
     moon_number: number('moon_number'),
     moon_add_mode: raw_moon_id === 'add' || text('moon_add_mode') === '1',
+    has_drill: text('has_drill') === '1',
     can_clear_drill: text('can_clear_drill') === '1',
     moons_list_url: text('moons_list_url'),
 }
@@ -77,7 +78,7 @@ const find_candidates = async () => {
         state.system_name,
         state.type_id,
         state.name,
-        state.can_clear_drill ? state.moon_id : null,
+        state.has_drill ? state.moon_id : null,
     )
     if (!match?.system_found) throw new Error(t('universe.report.unknown_system'))
     return match.candidates
@@ -109,7 +110,7 @@ const read_selected_item = () => {
 
 try {
     if (go === 'match') {
-        if (moon_row_skips_match(state.moon_locked, state.can_clear_drill)) {
+        if (moon_row_skips_match(state.moon_locked, state.has_drill)) {
             // Report drill on a moon with no drill: it is a new Metenox on
             // that moon, not a match against other drills in the system.
             state.structure_id = null
@@ -187,7 +188,7 @@ try {
     }
 } catch (failure) {
     error = (failure as Error).message
-    step = go === 'send' ? 'reinforce' : go === 'clear' || go === 'clear-confirm' ? 'clear-confirm' : moon_row_skips_match(state.moon_locked, state.can_clear_drill) ? 'owner' : state.moon_locked ? 'match' : 'find'
+    step = go === 'send' ? 'reinforce' : go === 'clear' || go === 'clear-confirm' ? 'clear-confirm' : moon_row_skips_match(state.moon_locked, state.has_drill) ? 'owner' : state.moon_locked ? 'match' : 'find'
 }
 
 // Before the report is sent to a campaign, ask whether its owner is one of the enemies.

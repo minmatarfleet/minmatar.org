@@ -36,7 +36,9 @@ export interface UniverseReportState {
     moon_number:                number | null;
     /** The pilot chose Add moon in the picker. */
     moon_add_mode:              boolean;
-    /** This moon already has a drill; offer "Structure no longer present". */
+    /** This moon already has a drill; the match list is only that drill. */
+    has_drill:                  boolean;
+    /** Offer "Structure no longer present" (contents viewers only). */
     can_clear_drill:            boolean;
     /** Moons list partial, refreshed after a drill is cleared. */
     moons_list_url:             string;
@@ -73,7 +75,7 @@ const state: UniverseReportState = {
     system_name: '', type_id: null, name: '', structure_id: null, campaign_slug: '',
     corporation_name: '', fitting: '', reinforce_hour: null, moon_id: null,
     moon_locked: false, moon_label: '', moon_planet: '', moon_number: null,
-    moon_add_mode: false, can_clear_drill: false, moons_list_url: '',
+    moon_add_mode: false, has_drill: false, can_clear_drill: false, moons_list_url: '',
     ...(Astro.props.state ?? {}),
 }
 const METENOX_MOON_DRILL = 81826
@@ -133,7 +135,7 @@ if (picker_moons !== null) {
     if (step === 'match') shown.add('moon_add_mode')
 }
 const moon_picker_add = state.moon_add_mode
-const skip_match = moon_row_skips_match(state.moon_locked, state.can_clear_drill)
+const skip_match = moon_row_skips_match(state.moon_locked, state.has_drill)
 const field_value = (key: string, value: string | number | boolean | null): string | number => {
     if (key === 'moon_locked' || key === 'moon_add_mode' || typeof value === 'boolean') return value ? '1' : ''
     return value ?? ''
@@ -205,7 +207,7 @@ import Flexblock from '@components/compositions/Flexblock.astro'
                         </div>
                     </OptionCard>
                 ))}
-                {!state.can_clear_drill && (
+                {!state.has_drill && (
                     <OptionCard name="structure_id" value="" checked={candidates.length === 0}>
                         <span class="[ structure-add__glyph ]" aria-hidden="true"></span>
                         <div>

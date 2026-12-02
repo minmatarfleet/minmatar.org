@@ -12215,7 +12215,11 @@ export interface paths {
         put?: never;
         /**
          * Clear Moon Drill Endpoint
-         * @description Clear a reported drill or unlink an ESI row when nothing is on the moon.
+         * @description Clear a reported drill or unlink an ESI row when nothing is on
+         *     the moon. Only callers who may see moon contents (Strategic FCs,
+         *     the alliance's structure managers, and superusers) can remove a
+         *     drill; reporting and updating stay open to anyone who can report
+         *     structures.
          */
         post: operations["universe_router_clear_moon_drill_endpoint"];
         delete?: never;

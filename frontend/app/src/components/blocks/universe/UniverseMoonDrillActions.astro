@@ -9,6 +9,7 @@
 import type { UniverseMoon } from '@dtypes/api.minmatar.org'
 import { i18n } from '@helpers/i18n'
 import { moon_choice_label } from '@helpers/universe_moon_label'
+import { moon_row_can_clear_drill } from '@helpers/universe_moon_drill'
 import StructureReportDialog from '@components/blocks/structures/StructureReportDialog.astro'
 import StylessButton from '@components/blocks/StylessButton.astro'
 
@@ -20,11 +21,13 @@ interface Props {
     moon: UniverseMoon
     label: string
     moons_list_url: string
+    /** Contents viewers may remove a drill; members may only report or update. */
+    can_view_contents?: boolean
     placement?: 'column' | 'phone' | 'cell'
     [propName: string]: any
 }
 
-const { moon, label, moons_list_url, placement = 'cell', ...attributes } = Astro.props
+const { moon, label, moons_list_url, can_view_contents = false, placement = 'cell', ...attributes } = Astro.props
 delete attributes.class
 
 const actions_id = `moon-drill-actions-${moon.id}`
@@ -55,7 +58,8 @@ const actions_id = `moon-drill-actions-${moon.id}`
             system_name={moon.system}
             moon_id={moon.id}
             moon_label={moon_choice_label(moon.system, moon.planet, moon.moon)}
-            can_clear_drill={Boolean(moon.has_drill)}
+            has_drill={Boolean(moon.has_drill)}
+            can_clear_drill={moon_row_can_clear_drill(Boolean(moon.has_drill), can_view_contents)}
             moons_list_url={moons_list_url}
         />
     </div>

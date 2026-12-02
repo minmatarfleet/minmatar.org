@@ -32,7 +32,9 @@ interface Props {
     moon_label?:        string;
     /** Stem for the button and form ids, so one page can open several. */
     form_id?:           string;
-    /** Show "Structure no longer present" when this moon already has a drill. */
+    /** This moon already has a drill; Update drill opens on the match step. */
+    has_drill?:         boolean;
+    /** Show "Structure no longer present" (contents viewers only). */
     can_clear_drill?:   boolean;
     /** Moons list partial, refreshed after a drill is cleared. */
     moons_list_url?:    string;
@@ -49,6 +51,7 @@ const {
     moon_id = null,
     moon_label = '',
     form_id = 'universe-report',
+    has_drill = false,
     can_clear_drill = false,
     moons_list_url = '',
     ...attributes
@@ -58,7 +61,7 @@ delete attributes.class
 
 const URL = translatePath('/partials/universe_structure_report_component/')
 const skip_find = moon_id !== null
-const first_step = moon_row_report_step(can_clear_drill)
+const first_step = moon_row_report_step(has_drill)
 const first_seed = {
     go: first_step,
     campaign_slug,
@@ -67,6 +70,7 @@ const first_seed = {
     moon_id: moon_id ?? '',
     moon_locked: '1',
     moon_label,
+    has_drill: has_drill ? '1' : '',
     can_clear_drill: can_clear_drill ? '1' : '',
     moons_list_url,
 }

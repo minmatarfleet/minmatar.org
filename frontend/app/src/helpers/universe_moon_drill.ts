@@ -31,3 +31,9 @@ export function moon_row_report_step(has_drill: boolean): 'match' | 'owner' {
 export function moon_row_skips_match(moon_locked: boolean, has_drill: boolean): boolean {
     return Boolean(moon_locked) && !has_drill
 }
+
+
+/** "Structure no longer present" is only for contents viewers. */
+export function moon_row_can_clear_drill(has_drill: boolean, can_view_contents: boolean): boolean {
+    return Boolean(has_drill) && Boolean(can_view_contents)
+}

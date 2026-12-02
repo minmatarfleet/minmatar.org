@@ -1457,7 +1457,7 @@ class MetenoxDrillTests(UniverseFixture):
     def test_clear_reported_drill(self, _, unused_catalog):
         _drill(self.moon)
         response = self.send(
-            self.pilots["member"],
+            self.pilots["director"],
             "post",
             f"/api/universe/moons/{self.moon.id}/clear-drill",
             {},
@@ -1467,6 +1467,24 @@ class MetenoxDrillTests(UniverseFixture):
             "moons"
         ][0]
         self.assertFalse(moon["has_drill"])
+
+    def test_member_cannot_clear_drill(self, _, unused_catalog):
+        _drill(self.moon)
+        response = self.send(
+            self.pilots["member"],
+            "post",
+            f"/api/universe/moons/{self.moon.id}/clear-drill",
+            {},
+        )
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(
+            response.json()["detail"], "You cannot remove moon drills"
+        )
+        self.assertTrue(
+            EveStructure.objects.filter(
+                moon=self.moon, deleted__isnull=True
+            ).exists()
+        )
 
     def test_clear_requires_structures_view(self, allow, unused_catalog):
         allow.side_effect = (
@@ -1489,7 +1507,7 @@ class MetenoxDrillTests(UniverseFixture):
     def test_clear_unlinks_esi_drill(self, _, unused_catalog):
         drill = _drill(self.moon, id=1050000000099, source="esi")
         response = self.send(
-            self.pilots["member"],
+            self.pilots["director"],
             "post",
             f"/api/universe/moons/{self.moon.id}/clear-drill",
             {},

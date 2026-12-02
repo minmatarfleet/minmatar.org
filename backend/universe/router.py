@@ -1000,9 +1000,15 @@ def _moon_rarity():
     },
 )
 def clear_moon_drill_endpoint(request, moon_id: int):
-    """Clear a reported drill or unlink an ESI row when nothing is on the moon."""
+    """Clear a reported drill or unlink an ESI row when nothing is on
+    the moon. Only callers who may see moon contents (Strategic FCs,
+    the alliance's structure managers, and superusers) can remove a
+    drill; reporting and updating stay open to anyone who can report
+    structures."""
     if not can_use_feature(request.user, STRUCTURES_FEATURE):
         return 403, ErrorResponse(detail="You cannot report structures")
+    if not can_see_moon_contents(request.user):
+        return 403, ErrorResponse(detail="You cannot remove moon drills")
     moon = EveMoon.objects.filter(pk=moon_id).first()
     if moon is None:
         return 404, ErrorResponse(detail="Moon not found")

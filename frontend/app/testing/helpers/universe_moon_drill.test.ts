@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { moon_drill_state, moon_row_report_step, moon_row_skips_match } from '@helpers/universe_moon_drill'
+import { moon_drill_state, moon_row_can_clear_drill, moon_row_report_step, moon_row_skips_match } from '@helpers/universe_moon_drill'
 
 describe('moon_drill_state', () => {
     it('returns none when there is no reported drill', () => {
@@ -65,5 +65,24 @@ describe('moon row report dialog', () => {
 
     it('does not skip match for the generic Report a structure flow', () => {
         expect(moon_row_skips_match(false, false)).toBe(false)
+    })
+})
+
+describe('moon row clear drill', () => {
+    it('lets a contents viewer remove a drill that is already there', () => {
+        expect(moon_row_can_clear_drill(true, true)).toBe(true)
+        expect(moon_row_report_step(true)).toBe('match')
+        expect(moon_row_skips_match(true, true)).toBe(false)
+    })
+
+    it('hides removal for a member and still opens Update drill on match', () => {
+        expect(moon_row_can_clear_drill(true, false)).toBe(false)
+        expect(moon_row_report_step(true)).toBe('match')
+        expect(moon_row_skips_match(true, true)).toBe(false)
+    })
+
+    it('does not offer removal when the moon has no drill', () => {
+        expect(moon_row_can_clear_drill(false, true)).toBe(false)
+        expect(moon_row_can_clear_drill(false, false)).toBe(false)
     })
 })
