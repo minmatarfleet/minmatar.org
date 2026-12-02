@@ -9,7 +9,7 @@ import { get_request_user } from '@helpers/request_user'
 import { HTTP_403_Forbidden } from '@helpers/http_responses'
 import { query_string } from '@helpers/string'
 import { get_corporation_member_access, set_corporation_activity_focus } from '@helpers/api.minmatar.org/corporations'
-import { CORPORATION_MEMBERS_SLOT_ID, corporation_members_partial_url, member_view_focus, type MemberActivityFocus } from '@helpers/corporations/detail'
+import { CORPORATION_MEMBERS_SLOT_ID, MEMBER_FOCUSES, corporation_members_partial_url, member_view_focus, type MemberActivityFocus } from '@helpers/corporations/detail'
 
 import Flexblock from '@components/compositions/Flexblock.astro'
 import FlexInline from '@components/compositions/FlexInline.astro'
@@ -19,7 +19,6 @@ import Button from '@components/blocks/Button.astro'
 
 const ROOT_ID = 'corporation-activity-focus'
 type Focus = MemberActivityFocus
-const FOCUSES: Focus[] = ['pvp', 'mining', 'both']
 
 const { auth_token } = get_request_user(Astro)
 if (!auth_token) return HTTP_403_Forbidden()
@@ -36,8 +35,15 @@ let saved: Focus | null = null
 
 if (Astro.request.method === 'POST') {
     const form = await Astro.request.formData()
-    const wanted = FOCUSES.find((value) => value === form.get('activity_focus'))
-    const result = wanted ? await set_corporation_activity_focus(auth_token, corporation_id, wanted) : null
+    // Only a value the form offers; anything else is refused, not saved as PvP.
+    const wanted = MEMBER_FOCUSES.find((value) => value === form.get('activity_focus'))
+    let result: Awaited<ReturnType<typeof set_corporation_activity_focus>> = null
+    try {
+        result = wanted ? await set_corporation_activity_focus(auth_token, corporation_id, wanted) : null
+    } catch {
+        // A 5xx or a network error: say so in the form instead of a broken swap.
+        result = null
+    }
     if (result) {
         saved = result.activity_focus
         status = { kind: 'success', message: t('corporations.focus.saved') }
@@ -46,12 +52,17 @@ if (Astro.request.method === 'POST') {
     }
 }
 
-const access = await get_corporation_member_access(auth_token, corporation_id)
-if (!access?.can_edit_settings) return HTTP_403_Forbidden()
-const current: Focus = saved ?? access.activity_focus ?? 'pvp'
+// After a failed save the form still swaps back with its error, even when the
+// pilot lost their rights or the access check fails too.
+const access = await get_corporation_member_access(auth_token, corporation_id).catch((error) => {
+    if (status?.kind === 'error') return null
+    throw error
+})
+if (!access?.can_edit_settings && status?.kind !== 'error') return HTTP_403_Forbidden()
+const current: Focus = saved ?? access?.activity_focus ?? 'pvp'
 // After a save, the Members tab reloads with the new columns (out of band).
-const members_reload_url = saved && access.can_view_members
-    ? corporation_members_partial_url(translatePath, corporation_id, member_view_focus(saved, access.can_view_economics ?? false))
+const members_reload_url = saved && access?.can_view_members
+    ? corporation_members_partial_url(translatePath, corporation_id, member_view_focus(saved, access?.can_view_economics ?? false))
     : null
 
 const options: { value: Focus, title: string, hint: string }[] = [

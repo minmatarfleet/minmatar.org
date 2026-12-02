@@ -16,6 +16,9 @@ import {
     member_columns,
     member_view_focus,
     corporation_members_partial_url,
+    parse_member_focus,
+    MEMBER_FOCUSES,
+    FLYING_MIN_MINING_FLEETS,
 } from '@helpers/corporations/detail'
 
 function member(overrides: Partial<CorporationMemberDetails> & Pick<CorporationMemberDetails, 'character_id' | 'character_name'>): CorporationMemberDetails {
@@ -528,6 +531,33 @@ describe('members CSV follows the Members view (#3266 review)', () => {
         const [blank] = group_corporation_members([member({ character_id: 2, character_name: 'Hidden', user_name: 'h' })])
         const line = corporation_members_csv([blank], 'both').split('\n')[1]
         expect(line.endsWith(',,,,,,,yes')).toBe(true)
+    })
+})
+
+describe('Members view parsing and sorting (#3284 review)', () => {
+    it('parses a focus from a query or form value, PvP for anything else', () => {
+        expect(MEMBER_FOCUSES).toEqual(['pvp', 'mining', 'both'])
+        expect(parse_member_focus('mining')).toBe('mining')
+        expect(parse_member_focus('both')).toBe('both')
+        expect(parse_member_focus('industry')).toBe('pvp')
+        expect(parse_member_focus(null)).toBe('pvp')
+    })
+
+    it('sorts by mining fleets, most first, unknown last', () => {
+        const rows = group_corporation_members([
+            member({ character_id: 1, character_name: 'Few', user_name: 'few', mining_fleets_90d: 1 }),
+            member({ character_id: 2, character_name: 'Unknown', user_name: 'unknown' }),
+            member({ character_id: 3, character_name: 'Many', user_name: 'many', mining_fleets_90d: 6 }),
+        ])
+        expect(sort_corporation_member_rows(rows, 'mining_fleets').map((row) => row.character_name)).toEqual(['Many', 'Few', 'Unknown'])
+        expect(parse_member_params(new URLSearchParams('sort=mining_fleets'), 'mining').sort).toBe('mining_fleets')
+    })
+
+    it('mining fleets count toward Flying on their own threshold', () => {
+        const [fleets_only] = group_corporation_members([
+            member({ character_id: 1, character_name: 'Fleets', user_name: 'fleets', mining_days_90d: 0, mining_fleets_90d: FLYING_MIN_MINING_FLEETS }),
+        ])
+        expect(corporation_member_in_view(fleets_only, 'flying', new Date(), 'mining')).toBe(true)
     })
 })
 

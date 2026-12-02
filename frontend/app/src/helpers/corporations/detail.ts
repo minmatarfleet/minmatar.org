@@ -14,7 +14,7 @@ export function corporation_path(corporation_id: number, name?: string | null): 
 // The detail page header's apply control; other Apply buttons on the page point here.
 export const CORPORATION_APPLY_ID = 'corporation-apply'
 
-export const MEMBER_SORTS = ['fleets', 'kills', 'voice', 'timezone', 'name', 'status', 'joined', 'last', 'mined', 'buyback', 'last_mined', 'last_active'] as const
+export const MEMBER_SORTS = ['fleets', 'kills', 'voice', 'timezone', 'name', 'status', 'joined', 'last', 'mined', 'buyback', 'last_mined', 'mining_fleets', 'last_active'] as const
 export type MemberSortMetric = typeof MEMBER_SORTS[number]
 export const MEMBER_SORT_DIRECTIONS = ['asc', 'desc'] as const
 export type MemberSortDirection = typeof MEMBER_SORT_DIRECTIONS[number]
@@ -33,11 +33,18 @@ export const MEMBER_SORT_DEFAULT_DIRECTION: Record<MemberSortMetric, MemberSortD
     mined: 'desc',
     buyback: 'desc',
     last_mined: 'desc',
+    mining_fleets: 'desc',
     last_active: 'desc',
 }
 
 // What the Members tab measures (#3266): the corporation's activity_focus.
 export type MemberActivityFocus = CorporationActivityFocus['activity_focus']
+export const MEMBER_FOCUSES = ['pvp', 'mining', 'both'] as const satisfies readonly MemberActivityFocus[]
+
+/** A focus from a query string or form value; PvP for anything else. */
+export function parse_member_focus(value: FormDataEntryValue | string | null | undefined): MemberActivityFocus {
+    return MEMBER_FOCUSES.find((focus) => focus === value) ?? 'pvp'
+}
 
 export type MemberColumn =
     | 'joined' | 'fleets' | 'last' | 'kills' | 'voice' | 'timezone'
@@ -167,9 +174,10 @@ export const MEMBER_VIEWS = ['all', 'flying', 'quiet', 'new'] as const
 export const MEMBER_ATTENTION_VIEWS = ['ready', 'unlinked', 'esi', 'standing', 'no_mining'] as const
 export type MemberView = typeof MEMBER_VIEWS[number] | typeof MEMBER_ATTENTION_VIEWS[number]
 export const FLYING_MIN_FLEETS = 3
-// Mining focus: a pilot who mined on this many days (or flew this many
-// mining fleets) in 90 days is flying.
+// Mining focus: a pilot who mined on this many days, or flew this many
+// mining fleets, in 90 days is flying.
 export const FLYING_MIN_MINING_DAYS = 3
+export const FLYING_MIN_MINING_FLEETS = 3
 export const NEW_MEMBER_DAYS = 90
 
 export type MemberAttention = 'esi_suspended' | 'no_account' | 'token_missing' | 'trial_ready'
@@ -373,7 +381,7 @@ function flying_pvp(row: CorporationMemberRow): boolean {
 
 function flying_mining(row: CorporationMemberRow): boolean {
     return (row.mining_days_90d ?? 0) >= FLYING_MIN_MINING_DAYS
-        || (row.mining_fleets_90d ?? 0) >= FLYING_MIN_MINING_DAYS
+        || (row.mining_fleets_90d ?? 0) >= FLYING_MIN_MINING_FLEETS
 }
 
 function quiet_mining(row: CorporationMemberRow): boolean {
@@ -540,6 +548,7 @@ function sort_value(row: CorporationMemberRow, metric: MemberSortMetric): number
         case 'mined': return row.mined_m3_90d
         case 'buyback': return row.buyback_isk_90d
         case 'last_mined': return row.last_mined_at ? Date.parse(row.last_mined_at) : null
+        case 'mining_fleets': return row.mining_fleets_90d
         case 'last_active': return row.last_active_at ? Date.parse(row.last_active_at) : null
         default: {
             const unexpected: never = metric
@@ -561,6 +570,7 @@ const SORT_TIEBREAKS: Record<MemberSortMetric, MemberSortMetric[]> = {
     mined: ['buyback'],
     buyback: ['mined'],
     last_mined: [],
+    mining_fleets: ['mined'],
     last_active: [],
 }
 

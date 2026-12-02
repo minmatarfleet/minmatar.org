@@ -76,12 +76,14 @@ export async function get_corporation_member_access(access_token: string, id: nu
     })
 }
 
-/** What the Members tab measures: PvP, mining or both (CEO and directors, #3266). null when refused. */
+/** What the Members tab measures: PvP, mining or both (CEO and directors, #3266).
+ *  null when refused (403) or the corporation is gone (404); throws on other failures. */
 export async function set_corporation_activity_focus(access_token: string, id: number, activity_focus: CorporationActivityFocusUpdate['activity_focus']) {
-    return await api_request<CorporationActivityFocus>(`${API_ENDPOINT}/corporations/${id}/activity_focus`, {
+    return await api_request<CorporationActivityFocus | null>(`${API_ENDPOINT}/corporations/${id}/activity_focus`, {
         method: 'PUT',
         token: access_token,
         body: { activity_focus },
+        allow: [403, 404],
     })
 }
 

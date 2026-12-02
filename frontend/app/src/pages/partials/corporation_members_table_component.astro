@@ -22,6 +22,7 @@ import {
     filter_corporation_member_rows,
     group_corporation_members,
     paginate_corporation_member_rows,
+    parse_member_focus,
     parse_member_params,
     member_columns,
 } from '@helpers/corporations/detail'
@@ -66,8 +67,7 @@ const corporation_id = parseInt(Astro.url.searchParams.get('corporation_id') ?? 
 if (!corporation_id) return HTTP_403_Forbidden()
 
 // What the Members tab measures (#3266), from the page (the corporation's activity_focus).
-const FOCUSES: MemberActivityFocus[] = ['pvp', 'mining', 'both']
-const focus: MemberActivityFocus = FOCUSES.find((value) => value === Astro.url.searchParams.get('focus')) ?? 'pvp'
+const focus: MemberActivityFocus = parse_member_focus(Astro.url.searchParams.get('focus'))
 const columns = member_columns(focus)
 const params = parse_member_params(Astro.url.searchParams, focus)
 let members_result: Awaited<ReturnType<typeof get_corporation_members>> = null
@@ -253,8 +253,7 @@ const sorted_by_label = params.direction === MEMBER_SORT_DEFAULT_DIRECTION[param
     : t('corporations.members.sort_reversed').replace('~SORT', sort_label(params.sort))
 
 interface SortHeader {
-    // null: the column doesn't sort.
-    key: MemberSortMetric | null
+    key: MemberSortMetric
     label: string
     short_label?: string
     css: string
@@ -269,8 +268,8 @@ const COLUMN_HEADERS: Record<MemberColumn, SortHeader> = {
     timezone: { key: 'timezone', label: t('corporations.detail.timezone'), css: 'col-prime' },
     mined: { key: 'mined', label: t('corporations.members.mined_weeks'), short_label: t('corporations.members.mined'), css: 'col-fleets' },
     last_mined: { key: 'last_mined', label: t('corporations.members.last_mined'), css: 'col-last' },
-    buyback: { key: 'buyback', label: t('corporations.members.buyback'), css: 'col-kills is-numeric' },
-    mining_fleets: { key: null, label: t('corporations.members.mining_fleets'), css: 'col-voice is-numeric' },
+    buyback: { key: 'buyback', label: t('corporations.members.buyback'), css: 'col-buyback is-numeric' },
+    mining_fleets: { key: 'mining_fleets', label: t('corporations.members.mining_fleets'), css: 'col-mining-fleets is-numeric' },
     last_active: { key: 'last_active', label: t('corporations.members.last_active'), css: 'col-last' },
 }
 
@@ -430,9 +429,7 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
                                     x-on:change="toggle_all($event.target.checked)"
                                 />
                             </th>
-                            {sort_headers.map((header) => header.key === null ? (
-                                <th scope="col" class={header.css}><span class="cm-sort cm-sort--static">{header.label}</span></th>
-                            ) : (
+                            {sort_headers.map((header) => (
                                 <th scope="col" class={header.css} aria-sort={aria_sort(header.key)}>
                                     <StylessButton
                                         type="button"
@@ -595,7 +592,7 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
                                                 </td>
                                             )
                                             case 'buyback': return (
-                                                <td class="col-kills is-numeric">
+                                                <td class="col-buyback is-numeric">
                                                     <span class="cm-buyback">
                                                         <span class="cm-number">{member.buyback_isk_90d === null ? '—' : member.buyback_isk_90d > 0 ? format_isk(member.buyback_isk_90d) : '0'}</span>
                                                         {(member.buyback_contracts_90d ?? 0) > 0 &&
@@ -604,7 +601,7 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
                                                     </span>
                                                 </td>
                                             )
-                                            case 'mining_fleets': return <td class="col-voice is-numeric"><span class="cm-number">{member.mining_fleets_90d ?? '—'}</span></td>
+                                            case 'mining_fleets': return <td class="col-mining-fleets is-numeric"><span class="cm-number">{member.mining_fleets_90d ?? '—'}</span></td>
                                             case 'last_active': return <td class:list={['col-last', { 'is-stale': last_active_stale }]}>{last_active}</td>
                                             default: return null
                                         }
@@ -889,6 +886,9 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
     .col-last { width: 6.5rem; }
     .col-kills,
     .col-voice { width: 3.5rem; }
+    // An ISK amount over "N contracts".
+    .col-buyback { width: 7rem; }
+    .col-mining-fleets { width: 5.5rem; }
     .cm-table .col-prime {
         width: 8.5rem;
         padding-inline-start: var(--space-m);
@@ -899,6 +899,8 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
     .col-joined,
     .col-last,
     .col-voice,
+    .col-buyback,
+    .col-mining-fleets,
     .col-prime {
         white-space: nowrap;
     }
@@ -949,13 +951,6 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
                 color: var(--highlight);
             }
         }
-    }
-
-    // Looks like the sort buttons beside it, without being one.
-    .cm-sort--static {
-        cursor: default;
-        text-transform: none;
-        letter-spacing: normal;
     }
 
     th[aria-sort] .cm-sort {
@@ -1329,6 +1324,8 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
         .col-last,
         .col-kills,
         .col-voice,
+        .col-buyback,
+        .col-mining-fleets,
         .col-prime {
             display: none;
         }
