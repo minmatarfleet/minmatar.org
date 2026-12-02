@@ -34,16 +34,16 @@ describe('battle_system_rows', () => {
 
     it('gives each system its own row and its own br.evetools link', () => {
         const rows = battle_system_rows(battle({ id: 7, systems: [system(1, 'XHQ-7V'), system(2, 'Kamela')] }), t)
-        expect(rows.map((row) => [row.key, row.first, row.system_name, row.isk_destroyed, row.brtools_url])).toEqual([
-            ['7-1', true, 'XHQ-7V', 100, 'https://br.evetools.org/related/1/202611301800'],
-            ['7-2', false, 'Kamela', 200, 'https://br.evetools.org/related/2/202611301800'],
+        expect(rows.map((row) => [row.first, row.system_name, row.isk_destroyed, row.brtools_url])).toEqual([
+            [true, 'XHQ-7V', 100, 'https://br.evetools.org/related/1/202611301800'],
+            [false, 'Kamela', 200, 'https://br.evetools.org/related/2/202611301800'],
         ])
     })
 
     it('keeps a battle without systems as one row from its totals', () => {
         const rows = battle_system_rows(battle({ id: 3, solar_system_name: '', started_at: null, isk_destroyed: 0, allies: [] }), t)
         expect(rows).toEqual([{
-            key: '3', first: true, system_name: 'campaigns.battles.report', started_at: null,
+            first: true, system_name: 'campaigns.battles.report', started_at: null,
             isk_destroyed: 0, allies: [], brtools_url: '',
         }])
     })

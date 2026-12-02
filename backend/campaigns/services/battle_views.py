@@ -161,10 +161,7 @@ def battle_systems(
                 ),
             }
         )
-    return sorted(
-        systems,
-        key=lambda system: system["started_at"] or battle.started_at,
-    )
+    return sorted(systems, key=lambda system: system["started_at"])
 
 
 def battle_rows_for(rows, campaign: Campaign, user) -> list[dict]:

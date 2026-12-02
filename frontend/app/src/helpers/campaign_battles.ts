@@ -23,7 +23,6 @@ export function more_systems_text(battle: CampaignBattle, t: Translate): string 
 }
 
 export interface BattleSystemRow {
-    key:            string;
     /** The battle's first row carries its report link, status and Remove. */
     first:          boolean;
     system_name:    string;
@@ -43,7 +42,6 @@ export function battle_system_rows(battle: CampaignBattle, t: Translate): Battle
     const systems = battle.systems ?? []
     if (systems.length === 0) {
         return [{
-            key: `${battle.id}`,
             first: true,
             system_name: battle.solar_system_name || t('campaigns.battles.report'),
             started_at: battle.started_at,
@@ -53,7 +51,6 @@ export function battle_system_rows(battle: CampaignBattle, t: Translate): Battle
         }]
     }
     return systems.map((system, index) => ({
-        key: `${battle.id}-${system.solar_system_id}`,
         first: index === 0,
         system_name: system.solar_system_name,
         started_at: system.started_at,
