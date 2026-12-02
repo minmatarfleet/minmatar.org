@@ -37,7 +37,35 @@ REPORTABLE_TYPES = {
     35840: "Pharolux Cyno Beacon",
     37534: "Tenebrex Cyno Jammer",
     81826: "Metenox Moon Drill",
+    # Faction variants: the same hull with a different look and bonuses.
+    47512: "'Moreau' Fortizar",
+    47513: "'Draccous' Fortizar",
+    47514: "'Horizon' Fortizar",
+    47515: "'Marginis' Fortizar",
+    47516: "'Prometheus' Fortizar",
+    40340: "Upwell Palatine Keepstar",
 }
+
+# Faction variant -> the hull it is built on. A pilot who reports a
+# 'Draccous' Fortizar as a plain Fortizar (or the other way round) still
+# describes the same structure.
+FACTION_HULLS = {
+    47512: 35833,
+    47513: 35833,
+    47514: 35833,
+    47515: 35833,
+    47516: 35833,
+    40340: 35834,
+}
+
+
+def hull_type_id(type_id: Optional[int]) -> Optional[int]:
+    """The base hull of a structure type: 47513 ('Draccous' Fortizar) -> 35833."""
+    return FACTION_HULLS.get(type_id, type_id)
+
+
+def same_hull(a: Optional[int], b: Optional[int]) -> bool:
+    return hull_type_id(a) == hull_type_id(b)
 
 
 class ReportError(ValueError):
@@ -127,7 +155,7 @@ def candidates(
     wanted = normalise_name(name, system_name)
     picked = []
     for structure in structures:
-        same_type = structure.type_id == type_id
+        same_type = same_hull(structure.type_id, type_id)
         theirs = normalise_name(structure.name, structure.system_name)
         similar = bool(wanted) and (wanted in theirs or theirs in wanted)
         if same_type or similar or _has_default_name(structure):
@@ -135,6 +163,7 @@ def candidates(
     picked.sort(
         key=lambda s: (
             normalise_name(s.name, s.system_name) != wanted,
+            not same_hull(s.type_id, type_id),
             s.type_id != type_id,
             s.name,
         )
@@ -176,7 +205,7 @@ def match_structure(
         owned = [
             s
             for s in rows
-            if s.type_id == type_id
+            if same_hull(s.type_id, type_id)
             and s.owner_name.strip().lower()
             == corporation_name.strip().lower()
         ]
@@ -185,7 +214,7 @@ def match_structure(
         if len(owned) > 1:
             return Match(None, ambiguous=True)
     if not wanted:
-        same_type = [s for s in rows if s.type_id == type_id]
+        same_type = [s for s in rows if same_hull(s.type_id, type_id)]
         if len(same_type) == 1:
             return Match(same_type[0])
         if len(same_type) > 1:
