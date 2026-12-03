@@ -6253,6 +6253,7 @@ export const ui = {
         'freight.quote.your_cargo': 'Your cargo',
         'freight.quote.min_fee': 'Minimum fee',
         'freight.quote.min_fee_applies': 'Minimum applies under',
+        'freight.quote.min_fee_note': 'Minimum fee applies under ~M3 m³',
         'freight.quote.rate_value': '~RATE ISK/m³',
         'freight.quote.included': 'Included',
         'freight.quote.core_prices_per_m3': 'Standard routes price per m³',

@@ -84,6 +84,7 @@ export const StandardRoute = {
         await expect(canvas.getByText('9,000,000')).toBeVisible()
         await expect(canvas.getByText('24,000,000')).toBeVisible()
         await expect(canvas.getByRole('button', { name: 'Cargo size' }).getAttribute('data-tippy-content')).not.toContain('Minimum')
+        await expect(canvas.queryByText(/Minimum fee applies/)).toBeNull()
     },
 }
 
@@ -98,6 +99,8 @@ export const StandardRouteMinimumFee = {
         await expect(tip).toContain('Minimum applies under')
         await expect(tip).toContain('133,334 m³')
         await expect(canvas.getByText('75,000,000')).toBeVisible()
+        // Visible without a hover: the pilot who changes the volume and sees no change reads why.
+        await expect(canvas.getByText('Minimum fee applies under 133,334 m³')).toBeVisible()
     },
 }
 

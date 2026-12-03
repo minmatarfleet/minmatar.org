@@ -93,6 +93,7 @@ export const core_freight_quote_minimum: FreightQuote = {
     m3: 40_000,
     reward: 75_000_000,
     breakdown: { ...core_freight_quote.breakdown, volume_cost: 60_000_000, min_fee: 60_000_000 },
+    savings_pct: 81.3,
 }
 const rattini_corporation = { corporation_id: 98000001, name: 'Rattini Tribe', ticker: 'RAT' }
 /** Alliance logistics, Huola → Assah: the trip at cost, collateral free. */
