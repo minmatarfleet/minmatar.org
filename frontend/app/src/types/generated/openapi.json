@@ -27375,6 +27375,11 @@
             "title": "Highsec",
             "type": "integer"
           },
+          "min_fee": {
+            "default": 0,
+            "title": "Min Fee",
+            "type": "integer"
+          },
           "volume_cost": {
             "default": 0,
             "title": "Volume Cost",

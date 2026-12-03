@@ -765,6 +765,9 @@ def _core_quote(
         path=path,
         breakdown={
             "volume_cost": reward - collateral_fee,
+            "min_fee": (
+                millions_to_isk(route.min_fee_millions or 0) if is_rate else 0
+            ),
             "collateral": collateral_fee,
         },
         pushx_estimate=pushx,

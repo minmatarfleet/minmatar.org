@@ -170,6 +170,7 @@ export const freight_savings_quote: FreightQuote = {
         highsec: 0,
         hauler_pay: 25_000_000,
         volume_cost: 106_400_000,
+        min_fee: 0,
         collateral: 35_000_000,
         express: 0,
     },

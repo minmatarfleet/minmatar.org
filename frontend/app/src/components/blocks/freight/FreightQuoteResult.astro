@@ -79,6 +79,8 @@ const lines: SummaryLine[] = []
 if (quote) {
     const b = quote.breakdown
     const core = quote.kind === 'core'
+    // A standard route's price floor: under it, a bigger cargo costs the same.
+    const minimum_applies = core && b.min_fee > 0 && quote.isk_per_m3 > 0 && quote.m3 * quote.isk_per_m3 < b.min_fee
     const legs: [string, string][] = quote.path.map((leg) => [`${leg.from_system_name} → ${leg.to_system_name}`, ly(leg.ly)])
     lines.push(core
         ? { key: 'fuel', label: t('freight.quote.fuel'), value: t('freight.quote.included'), tip: [[t('freight.quote.core_prices_per_m3'), t('freight.quote.fuel_included')]] }
@@ -120,6 +122,8 @@ if (quote) {
             tip: [
                 [t('freight.quote.core_rate'), t('freight.quote.rate_value').replace('~RATE', isk(quote.isk_per_m3))],
                 [t('freight.quote.your_cargo'), `${isk(quote.m3)} m³`],
+                ...(b.min_fee > 0 ? [[t('freight.quote.min_fee'), isk(b.min_fee)] as [string, string]] : []),
+                ...(minimum_applies ? [[t('freight.quote.min_fee_applies'), `${isk(Math.ceil(b.min_fee / quote.isk_per_m3))} m³`] as [string, string]] : []),
             ],
         }
         : {

@@ -6251,6 +6251,8 @@ export const ui = {
         'freight.quote.holds_up_to': 'Holds up to',
         'freight.quote.core_rate': 'Standard route rate',
         'freight.quote.your_cargo': 'Your cargo',
+        'freight.quote.min_fee': 'Minimum fee',
+        'freight.quote.min_fee_applies': 'Minimum applies under',
         'freight.quote.rate_value': '~RATE ISK/m³',
         'freight.quote.included': 'Included',
         'freight.quote.core_prices_per_m3': 'Standard routes price per m³',
