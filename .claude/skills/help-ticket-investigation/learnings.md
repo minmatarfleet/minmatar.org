@@ -25,6 +25,16 @@ After appending, **fold any new durable rule into [SKILL.md](SKILL.md)**
 (Known failure classes or the workflow). If the rule already lives there,
 do not duplicate it — one clarifying clause at most.
 
+## 2026-12-03 — Morning triage: high-sec miner undisclosed, freight requests, two auto-closes
+
+**Category:** pulse.technology (five tickets, plus one bug handed to its own fix PR)
+**Verdict:** bug (issue) ×1 / needs-decision (issue) ×2 / auto-closed ×2
+**Discord:** replies with the auto-close line; two tickets auto-closed after 24 hours with no reply
+**PR:** skill only
+**Symptom vs cause:** (1) After a clarify reply about the high-sec-only rule, the opener said the mining was in high sec. Public ESI showed both systems at or above 0.45, and the screenshot's undisclosed lines had no region while a placed line did. No region plus undisclosed is the "system we can't place" branch: `EveCharacterMiningDelta.solar_system_id` is a plain integer and nothing loads the system into eveuniverse, so a high-sec system without an `EveSolarSystem` row stays undisclosed. Filed as a bug (fix needs an ESI-load call). (2) Freight calculator preset stations, and (3) freight contracts own-contract visibility, FIFO with express first, expiry highlighting and a note box: feature requests filed with the decisions they need; the reward-vs-quote part already had its own issue. Production data was not reachable this run.
+**Durable rule:** when a pilot disputes a clarify, check the inputs before repeating the rule: look up the system's security on public ESI and look for the missing region in their screenshot.
+**Skill update:** learnings only; the "Undisclosed Character" row already gains the no-region case in an open skill PR (#3366). Once both land, point that row at #3369.
+
 ## 2026-12-01 — Morning triage: Fishermen server, Associate group fleets, two follow-ups
 
 **Category:** pulse.technology (five tickets)
