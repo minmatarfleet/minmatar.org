@@ -25,6 +25,16 @@ After appending, **fold any new durable rule into [SKILL.md](SKILL.md)**
 (Known failure classes or the workflow). If the rule already lives there,
 do not duplicate it — one clarifying clause at most.
 
+## 2026-12-03 — Pilot ended their own trial from the corp Members tab
+
+**Category:** pulse.technology
+**Verdict:** bug
+**Discord:** handled by the maintainer
+**PR:** fix + skill
+**Symptom vs cause:** A pilot on trial who was also CEO or director of their own small corp opened its Members tab, expanded their own row and pressed promote, moving their account from trial to active. `post_corp_member_promote` and the insights `can_promote` flag checked only `can_promote_corporation_trials` (CEO, directors, People team), and the alliance health `promote` action checked only `can_mutate_status`, so an officer whose primary sat in their own corp could promote themselves there too. Neither looked at whether the actor was the target.
+**Durable rule:** an officer action that changes a member's standing must refuse when the actor is the target user (any character of the account); check the user, not the character.
+**Skill update:** added the self-promote row to Known failure classes.
+
 ## 2026-12-01 — Morning triage: Fishermen server, Associate group fleets, two follow-ups
 
 **Category:** pulse.technology (five tickets)

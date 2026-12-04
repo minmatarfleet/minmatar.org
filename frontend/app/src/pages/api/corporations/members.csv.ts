@@ -10,7 +10,6 @@ import {
     parse_member_params,
 } from '@helpers/corporations/detail'
 
-
 // The roster table's CSV: same filters, sort and (optionally) picked rows.
 // The API decides who may read the roster; this route only reformats it.
 export const GET: APIRoute = async ({ cookies, url, locals }) => {

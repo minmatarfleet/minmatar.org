@@ -213,6 +213,7 @@ function bars(weeks: number[]) {
 
 function sort_label(sort: MemberSortMetric): string {
     switch (sort) {
+        case 'fleets': return t('corporations.members.sort_fleets')
         case 'kills': return t('corporations.members.sort_kills')
         case 'voice': return t('corporations.members.sort_voice')
         case 'timezone': return t('corporations.members.sort_timezone')
@@ -223,8 +224,12 @@ function sort_label(sort: MemberSortMetric): string {
         case 'mined': return t('corporations.members.sort_mined')
         case 'buyback': return t('corporations.members.sort_buyback')
         case 'last_mined': return t('corporations.members.sort_last_mined')
+        case 'mining_fleets': return t('corporations.members.sort_mining_fleets')
         case 'last_active': return t('corporations.members.sort_last_active')
-        default: return t('corporations.members.sort_fleets')
+        default: {
+            const unexpected: never = sort
+            return unexpected
+        }
     }
 }
 

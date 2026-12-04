@@ -18,6 +18,7 @@ from eveonline.helpers.corporations.permissions import (
 )
 from eveonline.helpers.corporations.profile import load_corporation
 from eveonline.models import EveCharacter
+from groups.helpers import is_self_promotion
 from groups.models import UserCommunityStatus
 
 router = Router(tags=["Corporations"])
@@ -63,6 +64,7 @@ def get_corp_member_insights(request, corporation_id: int, character_id: int):
         corporation_ticker=corporation.ticker,
         on_trial=on_trial,
         can_promote=on_trial
+        and not is_self_promotion(request.user, character.user)
         and can_promote_corporation_trials(request.user, corporation),
         community_status=status,
         status_actions=(

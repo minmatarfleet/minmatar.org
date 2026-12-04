@@ -32,6 +32,8 @@ interface Props {
     can_manage?:        boolean;
     /** Nothing counts yet: the hero is the checklist (managers) or the fittings. */
     before_start?:      boolean;
+    /** Has the campaigns feature: a role holder in the alliance keeps the member tabs. */
+    can_view_campaigns?: boolean;
     [propName: string]: any;
 }
 
@@ -48,6 +50,7 @@ const {
     token_error = false,
     can_manage = false,
     before_start = false,
+    can_view_campaigns = false,
     ...attributes
 } = Astro.props
 
@@ -77,6 +80,7 @@ const TABS = campaign_tabs({
     can_manage,
     before_start,
     coordinator_scopes: is_coordinator ? campaign.coordinator_scopes : null,
+    reads_as_member: (can_view_campaigns || campaign.viewer_ally === true) && !campaign.undisclosed,
     has_roles: (campaign.viewer_roles ?? []).length > 0,
     can_link_discord: (campaign.can_edit ?? []).includes('discord'),
     is_ally: campaign.viewer_ally === true,

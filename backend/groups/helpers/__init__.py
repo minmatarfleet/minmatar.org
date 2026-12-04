@@ -213,6 +213,20 @@ def process_bulk_community_status_row(
     return (True, None, None)
 
 
+SELF_PROMOTE_ERROR = (
+    "You can't end your own trial: another officer or the People team "
+    "reviews it"
+)
+
+
+def is_self_promotion(actor: User, target: User | None) -> bool:
+    """Trial review is someone else's call: a pilot can't move their own
+    account (any of its characters) off trial. Superusers are exempt."""
+    if actor is None or target is None or actor.is_superuser:
+        return False
+    return actor.pk == target.pk
+
+
 def promote_from_trial(user: User, changed_by: User, reason: str) -> bool:
     """Move a trial member to active, recording who did it. False when the
     user isn't on trial."""

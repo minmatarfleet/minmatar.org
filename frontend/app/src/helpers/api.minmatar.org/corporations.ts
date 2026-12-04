@@ -1,4 +1,4 @@
-import type { Corporation, CorporationType, CorporationInfo, CorporationMemberDetails, CorporationOpenApplication, CorporationProjects, AcademyGraduationPipeline, AcademyGraduationReviewRequest, CorporationDiscordSettings, CorporationDiscordInvitePreview, CorporationMemberPromote, CorporationMemberStatus, CorporationMemberStatusAction, MemberInsights, CorporationPageText, CorporationPageTextUpdate, DiscordRoleMappingUpdate, DiscordMemberAccessUpdate, CorporationFleetFollows, CorporationFleetFollowUpdate, CorporationMemberAccess, CorporationActivityFocus, CorporationActivityFocusUpdate } from '@dtypes/api.minmatar.org' // pragma: allowlist secret
+import type { Corporation, CorporationType, CorporationInfo, CorporationMemberDetails, CorporationOpenApplication, CorporationProjects, AcademyGraduationPipeline, AcademyGraduationReviewRequest, CorporationDiscordSettings, CorporationDiscordInvitePreview, CorporationMemberPromote, CorporationMemberStatus, CorporationMemberStatusAction, MemberInsights, CorporationPageText, CorporationPageTextUpdate, DiscordRoleMappingUpdate, DiscordMemberAccessUpdate, CorporationFleetFollows, CorporationFleetFollowUpdate, CorporationMemberAccess, CorporationActivityFocus, CorporationActivityFocusUpdate, CorporationRefresh, CorporationRefreshStatus } from '@dtypes/api.minmatar.org' // pragma: allowlist secret
 import { api_request, api_response, type ApiToken } from '@helpers/api.minmatar.org/client'
 
 const API_ENDPOINT =  `${import.meta.env.API_URL}/api/eveonline/corporations`
@@ -241,6 +241,28 @@ export async function save_corporation_discord_roles(
         throw new DiscordRoleError(body.detail ?? 'invalid')
     }
     return await response.json() as CorporationDiscordSettings
+}
+
+/** When the corporation was last read from ESI (CEO and directors). Throws on 403/404. */
+export async function get_corporation_refresh(access_token: string, corporation_id: number) {
+    const response = await api_response(
+        `${API_ENDPOINT}/corporations/${corporation_id}/refresh`,
+        { token: access_token, allow: [403, 404] },
+    )
+    if (response.status === 403) throw new Error('Not authorised')
+    if (!response.ok) throw new Error(`Refresh status not loaded (${response.status})`)
+    return await response.json() as CorporationRefreshStatus
+}
+
+/** Queue a refresh of the corporation from ESI (CEO and directors). `queued` is false while the last
+ *  refresh is inside its cooldown. Throws on 403/404 and other errors. */
+export async function refresh_corporation(access_token: string, corporation_id: number) {
+    const response = await api_response(
+        `${API_ENDPOINT}/corporations/${corporation_id}/refresh`,
+        { method: 'POST', token: access_token, allow: [403, 404] },
+    )
+    if (!response.ok) throw new Error(`Refresh not queued (${response.status})`)
+    return await response.json() as CorporationRefresh
 }
 
 /** Queue a fresh read of the server's roles. The form keeps the roles it already has. */

@@ -18,7 +18,6 @@ import OptionCard from '@components/blocks/OptionCard.astro'
 import Button from '@components/blocks/Button.astro'
 
 const ROOT_ID = 'corporation-activity-focus'
-type Focus = MemberActivityFocus
 
 const { auth_token } = get_request_user(Astro)
 if (!auth_token) return HTTP_403_Forbidden()
@@ -31,7 +30,7 @@ const PARTIAL_URL = translatePath(`/partials/corporation_activity_focus_componen
 })}`)
 
 let status: { kind: 'success' | 'error', message: string } | null = null
-let saved: Focus | null = null
+let saved: MemberActivityFocus | null = null
 
 if (Astro.request.method === 'POST') {
     const form = await Astro.request.formData()
@@ -59,13 +58,13 @@ const access = await get_corporation_member_access(auth_token, corporation_id).c
     throw error
 })
 if (!access?.can_edit_settings && status?.kind !== 'error') return HTTP_403_Forbidden()
-const current: Focus = saved ?? access?.activity_focus ?? 'pvp'
+const current: MemberActivityFocus = saved ?? access?.activity_focus ?? 'pvp'
 // After a save, the Members tab reloads with the new columns (out of band).
 const members_reload_url = saved && access?.can_view_members
     ? corporation_members_partial_url(translatePath, corporation_id, member_view_focus(saved, access?.can_view_economics ?? false))
     : null
 
-const options: { value: Focus, title: string, hint: string }[] = [
+const options: { value: MemberActivityFocus, title: string, hint: string }[] = [
     { value: 'pvp', title: t('corporations.focus.pvp'), hint: t('corporations.focus.pvp_hint') },
     { value: 'mining', title: t('corporations.focus.mining'), hint: t('corporations.focus.mining_hint') },
     { value: 'both', title: t('corporations.focus.both'), hint: t('corporations.focus.both_hint') },
