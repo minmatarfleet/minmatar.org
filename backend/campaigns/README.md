@@ -54,9 +54,13 @@ it marked every strategic campaign that had not started.
 
 Coordinators (`CampaignCoordinator`) are EVE characters invited by name, in
 the alliance or not; whoever owns the character on the site gets the
-coordinator view. They read only the parts in `coordinator_scopes` (sides,
-structures, timers, fleets, fittings) and can link their own Discord server
-(`CampaignDiscordLink`). Adding the bot goes through Discord's OAuth2 code
+coordinator view. Like everyone, they read the Overview and Battles
+(`GET /{slug}/war` and `/battles`, on an undisclosed campaign too); beyond
+that, only the parts in `coordinator_scopes` (sides, structures, timers,
+fleets, fittings), and they can link their own Discord server
+(`CampaignDiscordLink`). A role or an invite only adds: an alliance member
+who holds a role keeps every member tab on a disclosed campaign
+(`campaign_tabs` in `frontend/app/src/helpers/campaign_features.ts`). Adding the bot goes through Discord's OAuth2 code
 grant (`DISCORD_CAMPAIGN_BOT_REDIRECT_URL`), for our server and theirs.
 Inviting a coordinator DMs the character's owner (notification type
 `campaigns.coordinator_invited`) with a link to the campaign page; a
@@ -300,7 +304,7 @@ How the feed records killmails and hands them to campaigns: [docs/architecture/f
   `redacted` but not `undisclosed`), and `GET /{slug}/war` and
   `GET /{slug}/battles` answer anyone (`public._may_read_public`). Every other
   sub-resource stays behind the feature. An undisclosed campaign shows none of
-  this.
+  this, except to its managers, coordinators and role holders.
 - **Allies read the campaign as members do.** A pilot whose character,
   corporation or alliance is on the campaign's Ally side (`CampaignParty`,
   side `ally`; faction parties do not count) passes the `campaigns.view`
