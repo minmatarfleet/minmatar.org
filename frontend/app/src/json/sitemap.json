@@ -270,6 +270,13 @@
         "keywords": ["warzone", "frontline report", "October YC128", "Amamake", "Huola", "Frerstorn", "faction warfare"]
     },
     {
+        "slug": "warzone.yc128_11",
+        "path": "/warzone/yc128-11/",
+        "publish": true,
+        "description": "page_finder.warzone.yc128_11.description",
+        "keywords": ["warzone", "frontline report", "November YC128", "Amamake", "Kamela", "Ardar", "faction warfare"]
+    },
+    {
         "slug": "warzone.gallente_caldari_yc128_10",
         "path": "/warzone/gallente-caldari-yc128-10/",
         "publish": false,
