@@ -159,6 +159,20 @@ class UndisclosedTestCase(TestCase):
             403,
         )
 
+    def test_coordinator_reads_battles_whatever_is_shared(self):
+        # Overview and Battles are every viewer's base; a role only adds.
+        self._coordinate(scopes=[])
+        for path in ("battles", "war"):
+            response = self._get(
+                f"/{self.campaign.slug}/{path}", self.outsider
+            )
+            self.assertEqual(response.status_code, 200, path)
+        for path in ("battles", "war"):
+            response = self._get(
+                f"/{self.campaign.public_key}/{path}", self.member
+            )
+            self.assertEqual(response.status_code, 404, path)
+
     def test_coordinator_finds_the_campaign_without_the_feature(self):
         self._coordinate()
         [row] = self._get("", self.outsider).json()
