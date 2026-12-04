@@ -335,6 +335,13 @@
         "keywords": ["Amamake", "amamake economic report", "October YC128", "market report", "keepstar", "warzone"]
     },
     {
+        "slug": "amamake_market.yc128_11",
+        "path": "/amamake-market/yc128-11/",
+        "publish": true,
+        "description": "page_finder.amamake_market.yc128_11.description",
+        "keywords": ["Amamake", "amamake economic report", "November YC128", "market report", "keepstar", "warzone"]
+    },
+    {
         "slug": "campaigns.providence",
         "path": "/campaigns/providence/",
         "publish": true,

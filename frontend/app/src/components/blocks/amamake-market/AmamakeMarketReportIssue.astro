@@ -44,7 +44,8 @@ const strip = Array.from({ length: days_in_month }, (_, i) => {
         isk: row?.isk ?? 0,
         fills: row?.fills ?? 0,
         empty: !row,
-        labelled: dom === 1 || dom % 7 === 1 || dom === days_in_month,
+        // Weekly ticks plus the last day; drop a tick that would sit beside the last day (29 in a 30-day month).
+        labelled: dom === 1 || dom === days_in_month || (dom % 7 === 1 && days_in_month - dom > 1),
         loudest: row?.date === loudest_day,
     }
 })

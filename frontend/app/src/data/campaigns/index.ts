@@ -23,6 +23,10 @@ import {
     PERMALINK_PATH as AMAMAKE_10_PATH,
     YC128_10 as AMAMAKE_YC128_10,
 } from '@/data/amamake-market/yc128-10'
+import {
+    PERMALINK_PATH as AMAMAKE_11_PATH,
+    YC128_11 as AMAMAKE_YC128_11,
+} from '@/data/amamake-market/yc128-11'
 
 export type CampaignKind = 'campaign' | 'siege' | 'warzone'
 export type WarzoneReportType = 'frontline' | 'economic'
@@ -229,6 +233,20 @@ export const campaigns: CampaignMeta[] = [
         warzone_type: 'economic',
         isk_label_key: 'sold',
         published_at: AMAMAKE_YC128_10.published_at,
+    },
+    {
+        slug: 'amamake-market-yc128-11',
+        path: AMAMAKE_11_PATH,
+        nameKey: 'amamake_market.yc128_11.name',
+        periodKey: 'amamake_market.yc128_11.period',
+        excerptKey: 'amamake_market.yc128_11.leading_text',
+        coverImage: AMAMAKE_COVER,
+        iskDestroyed: AMAMAKE_YC128_11.sales.isk,
+        sortOrder: 0,
+        kind: 'warzone',
+        warzone_type: 'economic',
+        isk_label_key: 'sold',
+        published_at: AMAMAKE_YC128_11.published_at,
     },
 ]
 
