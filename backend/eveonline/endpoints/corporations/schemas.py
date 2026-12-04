@@ -772,3 +772,19 @@ class CorporationFleetFollows(Schema):
 
 class CorporationFleetFollowUpdate(Schema):
     channel_id: str
+
+
+class CorporationRefreshStatusResponse(Schema):
+    """When the corporation was last read from ESI (null before the first
+    read)."""
+
+    esi_refreshed_at: Optional[datetime] = None
+
+
+class CorporationRefreshResponse(Schema):
+    """A refresh from ESI: whether one was queued (false while the last read
+    is still inside the cooldown), and when the corporation was last read
+    from ESI (null before the first read)."""
+
+    queued: bool
+    esi_refreshed_at: Optional[datetime] = None

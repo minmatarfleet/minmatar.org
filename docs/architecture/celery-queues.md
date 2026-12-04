@@ -74,7 +74,7 @@ Never deduped: retries (`self.retry`), chord and group members, linked callbacks
 | Option | Use it when |
 | --- | --- |
 | `expires=<s>` | A copy that waited this long is stale. Required (as `expire_seconds` in the beat entry) for beat entries every 15 minutes or faster; set it on fan-out children to about their schedule interval. |
-| `cooldown=<s>` | The same call must not run twice within this window however it was queued, e.g. per-character ESI polls. |
+| `cooldown=<s>` | The same call must not run twice within this window however it was queued, e.g. per-character ESI polls. `task.cooling_down(*args)` says whether a call is inside its window, so an endpoint can answer "not queued" instead of queuing a run that would be skipped (`post_corporation_refresh.py`). |
 | `exclusive=<s>` | Two runs of the same call must never overlap. Set it to the longest expected runtime plus margin; a worker that dies holds it that long. |
 | `dedupe=False` | Every copy is distinct work. A call site can pass `apply_async(..., dedupe=False)` for one call. |
 
