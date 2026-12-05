@@ -1,4 +1,4 @@
-import type { Corporation, CorporationType, CorporationInfo, CorporationMemberDetails, CorporationOpenApplication, CorporationProjects, AcademyGraduationPipeline, AcademyGraduationReviewRequest, CorporationDiscordSettings, CorporationDiscordInvitePreview, CorporationMemberPromote, CorporationMemberStatus, CorporationMemberStatusAction, MemberInsights, CorporationPageText, CorporationPageTextUpdate, DiscordRoleMappingUpdate, DiscordMemberAccessUpdate, CorporationFleetFollows, CorporationFleetFollowUpdate, CorporationMemberAccess, CorporationActivityFocus, CorporationActivityFocusUpdate, CorporationRefresh, CorporationRefreshStatus } from '@dtypes/api.minmatar.org' // pragma: allowlist secret
+import type { Corporation, CorporationType, CorporationInfo, CorporationMemberDetails, CorporationOpenApplication, CorporationProjects, AcademyGraduationPipeline, AcademyGraduationReviewRequest, CorporationDiscordSettings, CorporationDiscordInvitePreview, CorporationMemberPromote, CorporationMemberStatus, CorporationMemberStatusAction, MemberInsights, CorporationPageText, CorporationPageTextUpdate, DiscordRoleMappingUpdate, DiscordMemberAccessUpdate, CorporationFleetFollows, CorporationFleetFollowUpdate, CorporationMemberAccess, CorporationActivityFocus, CorporationActivityFocusUpdate, CorporationRefresh, CorporationRefreshStatus, CorporationAffiliations } from '@dtypes/api.minmatar.org' // pragma: allowlist secret
 import { api_request, api_response, type ApiToken } from '@helpers/api.minmatar.org/client'
 
 const API_ENDPOINT =  `${import.meta.env.API_URL}/api/eveonline/corporations`
@@ -17,10 +17,12 @@ export async function get_corporation_by_id(access_token:string, id:number) {
 }
 
 /** Signed in, the Discord link of a corporation-members-only server shows
- *  only to members of that corporation. */
+ *  only to members of that corporation. An unknown corporation is null (the
+ *  pages answer 404); other failures, a 502 included, still throw. */
 export async function get_corporation_info(id:number, access_token?:ApiToken) {
-    return await api_request<CorporationInfo>(`${API_ENDPOINT}/corporations/${id}/info`, {
+    return await api_request<CorporationInfo | null>(`${API_ENDPOINT}/corporations/${id}/info`, {
         token: access_token,
+        allow: [404],
         error: 'Error fetching corporation',
     })
 }
@@ -175,6 +177,19 @@ export async function update_corporation_page_text(
         throw new PageTextError(body.detail ?? 'invalid', body.field ?? '', body.words ?? [])
     }
     return await response.json() as CorporationPageText
+}
+
+/** Put the corporation on an affiliation type's list, or take it off. */
+export async function set_corporation_affiliation(
+    access_token: string,
+    corporation_id: number,
+    affiliation_id: number,
+    listed: boolean,
+) {
+    return await api_request<CorporationAffiliations>(
+        `${API_ENDPOINT}/corporations/${corporation_id}/affiliations/${affiliation_id}`,
+        { method: listed ? 'PUT' : 'DELETE', token: access_token },
+    )
 }
 
 /** Thrown for a 400: `message` is the API's error code (e.g. `invite_expires`). */

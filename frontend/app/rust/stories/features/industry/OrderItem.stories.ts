@@ -1,7 +1,6 @@
 import { expect, within } from 'storybook/test'
 import OrderItem from '@components/blocks/OrderItem.astro'
 import {
-    order_claiming,
     order_fulfilled,
     order_in_progress,
     order_long,
@@ -19,13 +18,13 @@ export default {
             description: {
                 component: [
                     'One row of an industry order: who asked for it, the hulls and modules wanted (with quantities), the builders on it, and the date it is needed by with how much time is left. The whole row links to the order page (`/industry/orders/<id>/`). It is the unit of the order lists at `/industry/orders/` and `/industry/orders/history/`.',
-                    'Scenarios show an order nobody has claimed, one in progress with several hulls and two builders, one past its deadline, a delivered one, a provisional order still in its claiming window, and an order with a very long item list and pilot name.',
+                    'Scenarios show an order nobody has claimed, one in progress with several hulls and two builders, one past its deadline, a delivered one, and an order with a very long item list and pilot name.',
                 ].join('\n\n'),
             },
         },
     },
     argTypes: {
-        order: { control: 'object', description: 'The order row (`IndustryOrderUI`): items, builders in `assigned_to`, deadline, fulfilment and provisional state.' },
+        order: { control: 'object', description: 'The order row (`IndustryOrderUI`): items, builders in `assigned_to`, deadline and fulfilment.' },
         order_breakdown: { control: 'object', description: 'Per-item breakdown rendered under the row (the order detail view). Omitted in lists.' },
         primary_character_id: { control: 'number', description: 'The viewer\'s primary character, for the breakdown\'s claim buttons.' },
         claim_disabled_reason: { control: 'text', description: 'Why claiming is unavailable, shown in the breakdown.' },
@@ -80,15 +79,6 @@ export const Fulfilled = {
         await expect(canvas.getByText(/^Completed on /)).toBeVisible()
         await expect(canvas.queryByText(/overdue/)).toBeNull()
         await expect(canvas.getByText('Vagabond')).toBeInTheDocument()
-    },
-}
-
-export const ClaimingWindow = {
-    args: { order: order_claiming },
-    play: async ({ canvasElement }: Ctx) => {
-        const canvas = within(canvasElement)
-        await expect(canvas.getByText(/^Claiming · \d+ hours$/)).toBeVisible()
-        await expect(canvas.queryByText(/left \(/)).toBeNull()
     },
 }
 

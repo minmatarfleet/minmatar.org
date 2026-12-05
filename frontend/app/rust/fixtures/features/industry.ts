@@ -333,8 +333,6 @@ const order_ui = (over: Partial<IndustryOrderUI> & Pick<IndustryOrderUI, 'id' | 
     character_name: kel.name,
     location: AMAMAKE_STATION,
     assigned_to: [],
-    provisional: false,
-    starts_at: null,
     ...over,
 })
 
@@ -385,16 +383,6 @@ export const order_fulfilled: IndustryOrderUI = order_ui({
     created_at: iso_from_now(-14 * DAY),
     needed_by: day_from_now(-2),
     fulfilled_at: iso_from_now(-3 * DAY),
-})
-
-/** Provisional order inside its claiming window: the status reads "Claiming" with the hours left. */
-export const order_claiming: IndustryOrderUI = order_ui({
-    id: 8420,
-    items: [{ eve_type_id: 16231, eve_type_name: 'Cyclone', quantity: 25, target_unit_price: '19500000', estimated_profit_per_unit: 1_100_000 }],
-    provisional: true,
-    starts_at: iso_from_now(5 * HOUR + 30 * 60_000),
-    created_at: iso_from_now(-2 * HOUR),
-    needed_by: day_from_now(8),
 })
 
 /** An unusually long item list and a very long pilot name, to check wrapping. */

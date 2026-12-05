@@ -1,0 +1,62 @@
+---
+// Which corporations are on each affiliation type (#3004), for the People Team.
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { get_request_user } from '@helpers/request_user'
+import { HTTP_403_Forbidden, login_redirect } from '@helpers/http_responses'
+import { can, get_gates } from '@helpers/gates'
+import { query_string } from '@helpers/string'
+import { get_affiliation_types } from '@helpers/api.minmatar.org/affiliation_types'
+import type { AffiliationTypeSummary } from '@dtypes/api.minmatar.org'
+import type { SettingsNavGroup } from '@components/blocks/SettingsLayout.astro'
+
+import Viewport from '@layouts/Viewport.astro'
+import Flexblock from '@components/compositions/Flexblock.astro'
+import PageDefault from '@components/page/PageDefault.astro'
+import PageTitle from '@components/page/PageTitle.astro'
+import SettingsLayout from '@components/blocks/SettingsLayout.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+
+const { auth_token, user } = get_request_user(Astro)
+if (!user || !auth_token) return login_redirect(Astro)
+if (!can(await get_gates(Astro), 'corporations.affiliation.manage')) return HTTP_403_Forbidden()
+
+let types: AffiliationTypeSummary[] | null = null
+let data_fetching_error: any = null
+try {
+    types = await get_affiliation_types(auth_token)
+} catch (error) {
+    data_fetching_error = error
+}
+
+const items = (types ?? []).map((type) => ({
+    id: String(type.affiliation_id),
+    // The corporation count is in the section, so it follows each change.
+    label: type.default ? t('affiliation_types.nav_default').replace('~TYPE', type.name) : type.name,
+    href: translatePath(`/alliance/affiliation-types/?${query_string({ type: String(type.affiliation_id) })}`),
+    url: translatePath(`/partials/affiliation_type_component/?${query_string({ affiliation_id: String(type.affiliation_id) })}`),
+}))
+const groups: SettingsNavGroup[] = [{ label: t('affiliation_types.order'), items }]
+const requested = Astro.url.searchParams.get('type')
+const active = items.find((item) => item.id === requested)?.id ?? items[0]?.id ?? ''
+
+const page_title = t('alliance.affiliation_types.page_title')
+---
+
+<Viewport title={page_title}>
+    <PageDefault>
+        <Flexblock slot="header" gap="var(--space-3xs)">
+            <PageTitle>{page_title}</PageTitle>
+            <p>{t('affiliation_types.lead')}</p>
+        </Flexblock>
+        {data_fetching_error || !types ? (
+            <ErrorRefetch args={{ partial: translatePath('/alliance/affiliation-types/'), error: data_fetching_error, delay: 0 }} />
+        ) : types.length === 0 ? (
+            <EmptyState title={t('affiliation_types.empty')} />
+        ) : (
+            <SettingsLayout id="affiliation-types" aria_label={page_title} active={active} groups={groups} />
+        )}
+    </PageDefault>
+</Viewport>

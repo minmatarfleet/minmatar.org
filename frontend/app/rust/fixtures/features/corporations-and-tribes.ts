@@ -7,7 +7,7 @@ import type {
     TribeEventRowUI,
     TribeGroupRefUI,
 } from '@dtypes/layout_components'
-import type { AllianceHealthTimezoneRole, CorporationLeadershipMember, DepartureGroup, ExitSurveyForm, FlaggedJoin, HistoryEntry, TrialProgress, TribeMembership, TribeGroupRequirements, TribeGroupRanks } from '@dtypes/api.minmatar.org'
+import type { AllianceHealthTimezoneRole, CorporationLeadershipMember, DepartureGroup, ExitSurveyForm, FlaggedJoin, HistoryEntry, TrialProgress, TribeMembership, TribeGroupRequirements, AffiliationImpact, AffiliationTypeDetail, TribeGroupRanks } from '@dtypes/api.minmatar.org'
 import { EVE } from '../../stories/_controls'
 
 // Corporations -----------------------------------------------------------------------------
@@ -348,6 +348,38 @@ export const timezone_roles: AllianceHealthTimezoneRole[] = [
     { code: 'AUTZ', description: 'AU evening, 18:00-23:00 Sydney', discord_role: 'AUTZ', holders: 18, expected: 18, missing: 0, extra: 0 },
     { code: 'AUTZ+', description: 'AU late night, 23:00-03:00 Sydney', discord_role: null, holders: 0, expected: 3, missing: 3, extra: 0 },
 ]
+
+// Affiliation types page (#3004) -------------------------------------------------------------
+
+export const affiliation_type: AffiliationTypeDetail = {
+    affiliation_id: 1,
+    name: 'Alliance',
+    default: false,
+    requires_trial: true,
+    corporations: [
+        { corporation_id: 98000001, name: 'Example Corp', ticker: 'EXMPL', registered_pilots: 42 },
+        { corporation_id: 98000002, name: 'Sample Academy', ticker: 'SMPL', registered_pilots: 58 },
+    ],
+    alliance_count: 1,
+    faction_count: 0,
+    pilot_count: 3,
+    history: [
+        { corporation_name: 'Example Corp', action: 'added', changed_by: 'Arkan Veld', changed_at: '2026-12-02T19:04:00Z' },
+        { corporation_name: 'Test Corp', action: 'removed', changed_by: null, changed_at: '2026-11-28T11:20:00Z' },
+    ],
+}
+
+export const affiliation_removal: AffiliationImpact = {
+    pilots: 42,
+    moves: [
+        { from_type: 'Alliance', to_type: 'Associate', count: 36 },
+        { from_type: 'Alliance', to_type: 'Guest', count: 4 },
+    ],
+    keeps: [{ affiliation: 'Alliance', via: 'character', count: 2 }],
+    trials_starting: 0,
+    trials_ending: 3,
+    leave_ending: 2,
+}
 
 // Tribe group requirements editor (#3001) ---------------------------------------------------
 

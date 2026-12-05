@@ -7,9 +7,14 @@ from django.conf import settings
 
 from app.dev_switches import mock_esi_enabled
 from esi.errors import TokenInvalidError
-from esi.exceptions import ESIErrorLimitException, HTTPClientError
+from esi.exceptions import (
+    ESIBucketLimitException,
+    ESIErrorLimitException,
+    HTTPClientError,
+)
 from esi.models import Token
 from esi.openapi_clients import ESIClientProvider
+from esi.rate_limiting import ESIRateLimitBucket
 from oauthlib.oauth2.rfc6749.errors import InvalidGrantError
 from eveonline import esi_budget
 from eveonline.esi_http import (  # noqa: F401 - re-exported constants
@@ -38,6 +43,9 @@ NO_CLIENT_CHAR = 903
 NO_VALID_ACCESS_TOKEN = 904
 NO_VALID_ESI_TOKEN = 905
 ERROR_CALLING_ESI = 906
+# django-esi refused the call because the operation's rate-limit bucket is
+# empty, or esi_budget is holding that bucket. No request reached ESI.
+RATE_LIMITED = 429
 
 SCOPE_CORPORATION_PROJECTS = ["esi-corporations.read_projects.v1"]
 # Cursor routes return at most 100 rows a page; stop a runaway walk.
@@ -137,11 +145,16 @@ class EsiResponse:
     # True when the client already reported this response to esi_budget,
     # so esi_budget.note_response must not count it again.
     budget_observed: bool = False
+    # Seconds until a rate-limited call may be tried again.
+    retry_after: int | None = None
 
-    def __init__(self, response_code, data=None, response=None):
+    def __init__(
+        self, response_code, data=None, response=None, retry_after=None
+    ):
         self.data = data
         self.response = response
         self.response_code = response_code
+        self.retry_after = retry_after
         outcomes = _esi_outcomes.get()
         if outcomes is not None:
             outcomes.append(response_code)
@@ -149,6 +162,14 @@ class EsiResponse:
     def success(self):
         """Returns true of the ESI call was successful."""
         return self.response_code < 400
+
+    def rate_limited(self) -> bool:
+        """True when ESI's bucket or error limit refused this call.
+
+        A loop over one bucket should stop here: every further call fails
+        the same way until ``retry_after`` has passed.
+        """
+        return self.response_code in (420, RATE_LIMITED)
 
     def results(self):
         """Returns the data provided by the ESI call"""
@@ -202,6 +223,55 @@ def _observed(response: EsiResponse, headers: dict) -> EsiResponse:
     esi_budget.observe_response(response.response_code, headers)
     response.budget_observed = True
     return response
+
+
+def _bucket_group_and_character(bucket) -> tuple[str, int | None]:
+    """Split a django-esi bucket slug, ``<group>`` or ``<group>:<char>``."""
+    group, _, character = str(getattr(bucket, "slug", "")).partition(":")
+    try:
+        return group, int(character) if character else None
+    except ValueError:
+        return group, None
+
+
+def _bucket_hold(operation) -> EsiResponse | None:
+    """A 429 without calling ESI while esi_budget holds the bucket.
+
+    django-esi logs a warning on every call it refuses for an empty bucket,
+    so a loop that keeps calling logs once per item. ``_bucket_limited``
+    records the wait in esi_budget; until it ends, refuse here quietly.
+    Only that bucket's own hold counts: an app-wide 420 hold is django-esi's
+    to enforce, as it was before.
+    """
+    bucket = getattr(operation, "bucket", None)
+    if not isinstance(bucket, ESIRateLimitBucket):
+        return None
+    group, character_id = _bucket_group_and_character(bucket)
+    if not group:
+        return None
+    remaining = esi_budget.pause_remaining(
+        group, character_id, include_global=False
+    )
+    if remaining <= 0:
+        return None
+    return EsiResponse(response_code=RATE_LIMITED, retry_after=remaining)
+
+
+def _bucket_limited(operation, error: ESIBucketLimitException) -> EsiResponse:
+    """Hold the bucket in esi_budget for django-esi's wait and answer 429."""
+    seconds = max(int(getattr(error, "reset", 0) or 0), 1)
+    group, character_id = _bucket_group_and_character(error.bucket)
+    if group:
+        esi_budget.pause(group, character_id, seconds)
+    logger.info(
+        "ESI bucket %s empty for %s, holding it for %ss",
+        getattr(error.bucket, "slug", error.bucket),
+        getattr(getattr(operation, "operation", None), "operationId", None),
+        seconds,
+    )
+    return EsiResponse(
+        response_code=RATE_LIMITED, response=error, retry_after=seconds
+    )
 
 
 class EsiClient:
@@ -320,11 +390,16 @@ class EsiClient:
         # django-esi raises HTTPNotModified on 304 instead of returning the
         # cached body, which surfaces as opaque 906. Default off for sync paths.
         kwargs.setdefault("use_etag", False)
+        held = _bucket_hold(operation)
+        if held is not None:
+            return held
         try:
             return EsiResponse(
                 response_code=SUCCESS,
                 data=_esi_to_python(operation.results(**kwargs)),
             )
+        except ESIBucketLimitException as e:
+            return _bucket_limited(operation, e)
         except (InvalidGrantError, TokenInvalidError) as e:
             logger.info(
                 "ESI operation.results() token invalid for %s: %s",
@@ -371,6 +446,9 @@ class EsiClient:
     def _operation_result(self, operation, **kwargs) -> EsiResponse:
         # See _operation_results — same 304/ETag pitfall for single-object ops.
         kwargs.setdefault("use_etag", False)
+        held = _bucket_hold(operation)
+        if held is not None:
+            return held
         try:
             data = _esi_to_python(operation.result(**kwargs))
             # Belt-and-suspenders: some operations return a one-element list
@@ -385,6 +463,8 @@ class EsiClient:
                 response_code=SUCCESS,
                 data=data,
             )
+        except ESIBucketLimitException as e:
+            return _bucket_limited(operation, e)
         except (InvalidGrantError, TokenInvalidError) as e:
             logger.info(
                 "ESI operation.result() token invalid for %s: %s",
