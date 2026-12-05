@@ -200,6 +200,14 @@ class AffiliationTypesPageTestCase(TestCase):
             preview["keeps"],
         )
 
+    def test_adding_says_how_a_keeper_holds_the_type_today(self):
+        self._member("b", 95002, alliance=True)
+        preview = self._impact(self.associate, "add").json()
+        self.assertEqual(
+            preview["keeps"],
+            [{"affiliation": "Associate", "via": "alliance", "count": 1}],
+        )
+
     def test_the_preview_writes_nothing(self):
         self._seed_pilots()
         with CaptureQueriesContext(connection) as queries:
