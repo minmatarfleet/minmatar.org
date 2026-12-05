@@ -25,6 +25,16 @@ After appending, **fold any new durable rule into [SKILL.md](SKILL.md)**
 (Known failure classes or the workflow). If the rule already lives there,
 do not duplicate it — one clarifying clause at most.
 
+## 2026-12-05 — Afternoon triage: corp bot setup, a quiet Mumble channel
+
+**Category:** pulse.technology (two tickets; one still inside its 24 hours, the maintainer's note-to-self skipped)
+**Verdict:** clarify ×1 / feature request (issue) ×1
+**Discord:** two replies with the auto-close line
+**PR:** skill only
+**Symptom vs cause:** (1) A CEO asked how to get the alliance bot onto their corp server to assign roles. Answered with the corporation page's Discord section (Add our bot, role mapping, nicknames, a never-expiring invite). (2) A pilot asked for a Mumble channel that hears only Command because Mainline is noisy. Every subchannel gives the fleet Enter and Speak; a listen-only subchannel is a layout and Broadcast change, filed as #3389 with the decisions it needs. Production data was not reachable this run, and none was needed.
+**Durable rule:** Mumble channel and ACL asks live in `voice/voice_auth/layout.py`, not in Discord or Django groups; check there before answering.
+**Skill update:** added the listen-only Mumble row; widened the corp-channel row to cover "how do I add the bot".
+
 ## 2026-12-05 — Morning triage: one auto-close, a corp Discord channel request
 
 **Category:** pulse.technology (two tickets, plus the maintainer's own note-to-self skipped)
