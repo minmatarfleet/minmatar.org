@@ -40,7 +40,9 @@ try {
     const action = Astro.url.searchParams.get('action')
     const affiliation_id = parseInt(Astro.url.searchParams.get('affiliation_id') ?? '')
     if (Astro.request.method === 'POST' && (action === 'add' || action === 'remove') && affiliation_id) {
+        // A 5xx or network error is still a failed save: say so over the current state.
         data = await set_corporation_affiliation(auth_token, corporation_id, affiliation_id, action === 'add')
+            .catch(() => null)
         save_failed = data === null
     }
     // null (refused or not found) renders ErrorRefetch below.
