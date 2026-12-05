@@ -1,6 +1,8 @@
 ---
 // A bulk status change picked on the corp Members tab (#3000). The API
 // checks the viewer's right for every member.
+// no-error-refetch: a mutation, so a retry could change twice; the answer
+// says it couldn't confirm and offers a refresh.
 import { i18n } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
 
