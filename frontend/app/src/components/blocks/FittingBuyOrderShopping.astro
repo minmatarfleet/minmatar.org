@@ -828,24 +828,13 @@ import Textarea from '@components/blocks/Textarea.astro'
         border-top: 1px solid var(--border-color);
     }
 
-    /* [data-size] outranks Input's sm padding, which leaves no room for digits. */
     :global(.input-group input.fitting-buy-alloc-qty[data-size]) {
         width: 8ch;
         max-width: 8ch;
-        padding-inline: var(--space-2xs);
         text-align: right;
-        font-variant-numeric: tabular-nums;
-        appearance: textfield;
-        -moz-appearance: textfield;
 
         &[aria-invalid="true"] {
             border-color: var(--fleet-red);
-        }
-
-        &::-webkit-outer-spin-button,
-        &::-webkit-inner-spin-button {
-            -webkit-appearance: none;
-            margin: 0;
         }
     }
 

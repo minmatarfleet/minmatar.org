@@ -29,6 +29,8 @@ export const append_extraction_corporation = async (api_corporations:Corporation
 
     try {
         const extraction_info = await get_corporation_info(MINMATAR_EXTRACTION_COMPANY_ID)
+        if (!extraction_info)
+            return
 
         // The public info endpoint carries the profile, not the roster,
         // leadership or stats the list rows have, so those stay empty.

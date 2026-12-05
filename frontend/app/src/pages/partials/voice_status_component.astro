@@ -286,7 +286,8 @@ const progress: VoiceProgressStep[] = [
                                                     <Flexblock gap="var(--space-xs)">
                                                         <strong>{t('voice.install.step_download')}</strong>
                                                         <FlexInline>
-                                                            <Button href={download_url(option)} external={true} new_tab={true} size="sm" outline={true}>
+                                                            {/* A plain new-tab link: the leaving-site dialog never opened here, so Download did nothing. */}
+                                                            <Button href={download_url(option)} new_tab={true} size="sm" outline={true}>
                                                                 {t('voice.install.download')}
                                                             </Button>
                                                         </FlexInline>

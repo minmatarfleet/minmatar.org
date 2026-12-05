@@ -109,7 +109,7 @@ try {
             const members = await get_fleet_members(auth_token as string, fleet_id)
             return {
                 composition: await group_members_by_ship(members),
-                radar: await group_members_by_location(members, staging_solar_system_id as number),
+                radar: await group_members_by_location(members, staging_solar_system_id),
             }
         }
 
@@ -142,7 +142,10 @@ try {
         ])
         if (fights_result.status === 'fulfilled') fights = fights_result.value
 
-        const fc_view = settled_value(fc_view_result)
+        // The FC's composition and radar are extras: the fleet page still renders without them.
+        const fc_view = fc_view_result.status === 'fulfilled' ? fc_view_result.value : null
+        if (fc_view_result.status === 'rejected')
+            console.log(`Skipping FC view: ${fc_view_result.reason?.message}`)
         if (fc_view) {
             fleet_composition = fc_view.composition
             fleet_radar = fc_view.radar

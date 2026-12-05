@@ -1029,6 +1029,196 @@
         "title": "AdvantageResponse",
         "type": "object"
       },
+      "AffiliationCorporationMatch": {
+        "properties": {
+          "corporation_id": {
+            "title": "Corporation Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "ticker": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ticker"
+          }
+        },
+        "required": [
+          "corporation_id",
+          "name"
+        ],
+        "title": "AffiliationCorporationMatch",
+        "type": "object"
+      },
+      "AffiliationImpact": {
+        "properties": {
+          "keeps": {
+            "items": {
+              "$ref": "#/components/schemas/AffiliationImpactKeep"
+            },
+            "title": "Keeps",
+            "type": "array"
+          },
+          "leave_ending": {
+            "title": "Leave Ending",
+            "type": "integer"
+          },
+          "moves": {
+            "items": {
+              "$ref": "#/components/schemas/AffiliationImpactMove"
+            },
+            "title": "Moves",
+            "type": "array"
+          },
+          "pilots": {
+            "title": "Pilots",
+            "type": "integer"
+          },
+          "trials_ending": {
+            "title": "Trials Ending",
+            "type": "integer"
+          },
+          "trials_starting": {
+            "title": "Trials Starting",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "pilots",
+          "moves",
+          "keeps",
+          "trials_starting",
+          "trials_ending",
+          "leave_ending"
+        ],
+        "title": "AffiliationImpact",
+        "type": "object"
+      },
+      "AffiliationImpactKeep": {
+        "properties": {
+          "affiliation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Affiliation"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "via": {
+            "anyOf": [
+              {
+                "enum": [
+                  "character",
+                  "corporation",
+                  "alliance",
+                  "faction",
+                  "default"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Via"
+          }
+        },
+        "required": [
+          "count"
+        ],
+        "title": "AffiliationImpactKeep",
+        "type": "object"
+      },
+      "AffiliationImpactMove": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "from_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Type"
+          },
+          "to_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Type"
+          }
+        },
+        "required": [
+          "count"
+        ],
+        "title": "AffiliationImpactMove",
+        "type": "object"
+      },
+      "AffiliationListedCorporation": {
+        "properties": {
+          "corporation_id": {
+            "title": "Corporation Id",
+            "type": "integer"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "registered_pilots": {
+            "title": "Registered Pilots",
+            "type": "integer"
+          },
+          "ticker": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ticker"
+          }
+        },
+        "required": [
+          "corporation_id",
+          "registered_pilots"
+        ],
+        "title": "AffiliationListedCorporation",
+        "type": "object"
+      },
       "AffiliationRefSchema": {
         "properties": {
           "id": {
@@ -1153,6 +1343,159 @@
           "note"
         ],
         "title": "AffiliationSchema",
+        "type": "object"
+      },
+      "AffiliationTypeChangeOut": {
+        "properties": {
+          "action": {
+            "enum": [
+              "added",
+              "removed"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "changed_at": {
+            "format": "date-time",
+            "title": "Changed At",
+            "type": "string"
+          },
+          "changed_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Changed By"
+          },
+          "corporation_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corporation Name"
+          }
+        },
+        "required": [
+          "action",
+          "changed_at"
+        ],
+        "title": "AffiliationTypeChangeOut",
+        "type": "object"
+      },
+      "AffiliationTypeDetail": {
+        "properties": {
+          "affiliation_id": {
+            "title": "Affiliation Id",
+            "type": "integer"
+          },
+          "alliance_count": {
+            "title": "Alliance Count",
+            "type": "integer"
+          },
+          "corporations": {
+            "items": {
+              "$ref": "#/components/schemas/AffiliationListedCorporation"
+            },
+            "title": "Corporations",
+            "type": "array"
+          },
+          "default": {
+            "title": "Default",
+            "type": "boolean"
+          },
+          "faction_count": {
+            "title": "Faction Count",
+            "type": "integer"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/AffiliationTypeChangeOut"
+            },
+            "title": "History",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "pilot_count": {
+            "title": "Pilot Count",
+            "type": "integer"
+          },
+          "requires_trial": {
+            "title": "Requires Trial",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "affiliation_id",
+          "name",
+          "default",
+          "requires_trial",
+          "corporations",
+          "alliance_count",
+          "faction_count",
+          "pilot_count",
+          "history"
+        ],
+        "title": "AffiliationTypeDetail",
+        "type": "object"
+      },
+      "AffiliationTypeSummary": {
+        "properties": {
+          "affiliation_id": {
+            "title": "Affiliation Id",
+            "type": "integer"
+          },
+          "corporation_count": {
+            "title": "Corporation Count",
+            "type": "integer"
+          },
+          "default": {
+            "title": "Default",
+            "type": "boolean"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "priority": {
+            "title": "Priority",
+            "type": "integer"
+          },
+          "requires_trial": {
+            "title": "Requires Trial",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "affiliation_id",
+          "name",
+          "priority",
+          "default",
+          "requires_trial",
+          "corporation_count"
+        ],
+        "title": "AffiliationTypeSummary",
         "type": "object"
       },
       "AggregateSchema": {
@@ -6684,6 +7027,17 @@
             ],
             "title": "Discord User Id"
           },
+          "grant_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grant Error"
+          },
           "id": {
             "title": "Id",
             "type": "integer"
@@ -6914,6 +7268,17 @@
             },
             "title": "Discord Roles",
             "type": "array"
+          },
+          "granted": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Granted"
           },
           "roles": {
             "items": {
@@ -13835,17 +14200,6 @@
             "title": "Contract To",
             "type": "string"
           },
-          "import_unfulfilled_from_order_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Import Unfulfilled From Order Id"
-          },
           "items": {
             "items": {
               "$ref": "#/components/schemas/OrderItemInput"
@@ -13868,18 +14222,6 @@
             "format": "date",
             "title": "Needed By",
             "type": "string"
-          },
-          "starts_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Starts At"
           }
         },
         "required": [
@@ -27418,6 +27760,11 @@
           "highsec": {
             "default": 0,
             "title": "Highsec",
+            "type": "integer"
+          },
+          "min_fee": {
+            "default": 0,
+            "title": "Min Fee",
             "type": "integer"
           },
           "volume_cost": {
@@ -41840,46 +42187,9 @@
             ],
             "title": "Profit Breakdown Computed At"
           },
-          "provisional": {
-            "default": false,
-            "title": "Provisional",
-            "type": "boolean"
-          },
           "public_short_code": {
             "title": "Public Short Code",
             "type": "string"
-          },
-          "started_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Started At"
-          },
-          "starts_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Starts At"
-          },
-          "unfulfilled_items": {
-            "default": [],
-            "items": {
-              "$ref": "#/components/schemas/OrderUnfulfilledItemResponse"
-            },
-            "title": "Unfulfilled Items",
-            "type": "array"
           }
         },
         "required": [
@@ -42050,11 +42360,6 @@
             "title": "Id",
             "type": "integer"
           },
-          "provisional": {
-            "default": false,
-            "title": "Provisional",
-            "type": "boolean"
-          },
           "quantity": {
             "title": "Quantity",
             "type": "integer"
@@ -42074,18 +42379,6 @@
             "format": "date-time",
             "title": "Self Assign Window Ends At",
             "type": "string"
-          },
-          "starts_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Starts At"
           },
           "target_unit_price": {
             "anyOf": [
@@ -42266,38 +42559,9 @@
             "title": "Needed By",
             "type": "string"
           },
-          "provisional": {
-            "default": false,
-            "title": "Provisional",
-            "type": "boolean"
-          },
           "public_short_code": {
             "title": "Public Short Code",
             "type": "string"
-          },
-          "started_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Started At"
-          },
-          "starts_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Starts At"
           }
         },
         "required": [
@@ -42582,46 +42846,6 @@
           "compressed"
         ],
         "title": "OrderProfitBreakdownResponse",
-        "type": "object"
-      },
-      "OrderUnfulfilledItemResponse": {
-        "description": "Quantity removed when a provisional order started, still available to import.",
-        "properties": {
-          "eve_type_id": {
-            "title": "Eve Type Id",
-            "type": "integer"
-          },
-          "eve_type_name": {
-            "title": "Eve Type Name",
-            "type": "string"
-          },
-          "id": {
-            "title": "Id",
-            "type": "integer"
-          },
-          "imported_order_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Imported Order Id"
-          },
-          "quantity": {
-            "title": "Quantity",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "id",
-          "eve_type_id",
-          "eve_type_name",
-          "quantity"
-        ],
-        "title": "OrderUnfulfilledItemResponse",
         "type": "object"
       },
       "OrdersProfitSummaryResponse": {
@@ -49541,6 +49765,26 @@
         "title": "RequirementDoctrineOption",
         "type": "object"
       },
+      "RequirementIn": {
+        "properties": {
+          "asset_types": {
+            "items": {
+              "$ref": "#/components/schemas/RequirementShipIn"
+            },
+            "title": "Asset Types",
+            "type": "array"
+          },
+          "qualifying_skills": {
+            "items": {
+              "$ref": "#/components/schemas/RequirementSkillIn"
+            },
+            "title": "Qualifying Skills",
+            "type": "array"
+          }
+        },
+        "title": "RequirementIn",
+        "type": "object"
+      },
       "RequirementKindSchema": {
         "properties": {
           "kind": {
@@ -49709,6 +49953,44 @@
           "id"
         ],
         "title": "RequirementSchema",
+        "type": "object"
+      },
+      "RequirementShipIn": {
+        "properties": {
+          "location_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Location Ids",
+            "type": "array"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type_id"
+        ],
+        "title": "RequirementShipIn",
+        "type": "object"
+      },
+      "RequirementSkillIn": {
+        "properties": {
+          "minimum_level": {
+            "default": 5,
+            "title": "Minimum Level",
+            "type": "integer"
+          },
+          "skill_type_id": {
+            "title": "Skill Type Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "skill_type_id"
+        ],
+        "title": "RequirementSkillIn",
         "type": "object"
       },
       "RequirementUpdateRequest": {
@@ -53749,6 +54031,29 @@
           "solar_system_name"
         ],
         "title": "StagingLocation",
+        "type": "object"
+      },
+      "StagingLocationSchema": {
+        "properties": {
+          "active": {
+            "default": true,
+            "title": "Active",
+            "type": "boolean"
+          },
+          "location_id": {
+            "title": "Location Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "location_id",
+          "name"
+        ],
+        "title": "StagingLocationSchema",
         "type": "object"
       },
       "Stagings": {
@@ -58436,6 +58741,30 @@
           "generated_at"
         ],
         "title": "TribeGroupReportSchema",
+        "type": "object"
+      },
+      "TribeGroupRequirementsResponse": {
+        "properties": {
+          "locations": {
+            "items": {
+              "$ref": "#/components/schemas/StagingLocationSchema"
+            },
+            "title": "Locations",
+            "type": "array"
+          },
+          "requirements": {
+            "items": {
+              "$ref": "#/components/schemas/RequirementSchema"
+            },
+            "title": "Requirements",
+            "type": "array"
+          }
+        },
+        "required": [
+          "requirements",
+          "locations"
+        ],
+        "title": "TribeGroupRequirementsResponse",
         "type": "object"
       },
       "TribeGroupRosterEntrySchema": {
@@ -69205,7 +69534,7 @@
     },
     "/api/campaigns/{slug}/roles/{kind}/members/{member_id}/invite": {
       "post": {
-        "description": "Send the role DM again: with a link to join the coordination\nDiscord when they aren't on it (\"Invite to Discord\"), else as a\nreminder (\"Re-invite\").",
+        "description": "Send the role DM again: with a link to join the coordination\nDiscord when they aren't on it (\"Invite to Discord\"), else as a\nreminder (\"Re-invite\"). A pending holder already on the server with\nDiscord linked is given the Discord role first; ``granted`` says\nwhether that happened.",
         "operationId": "campaigns_endpoints_post_role_member_invite_invite_role_member",
         "parameters": [
           {
@@ -73331,6 +73660,258 @@
         "tags": [
           "Eve Online",
           "Characters"
+        ]
+      }
+    },
+    "/api/eveonline/corporations/affiliation-types": {
+      "get": {
+        "operationId": "eveonline_endpoints_corporations_get_affiliation_types_get_affiliation_types",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AffiliationTypeSummary"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Affiliation types (corporations.affiliation.manage)",
+        "tags": [
+          "Corporations",
+          "Corporations"
+        ]
+      }
+    },
+    "/api/eveonline/corporations/affiliation-types/{affiliation_id}": {
+      "get": {
+        "operationId": "eveonline_endpoints_corporations_get_affiliation_type_get_affiliation_type",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "affiliation_id",
+            "required": true,
+            "schema": {
+              "title": "Affiliation Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AffiliationTypeDetail"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "An affiliation type's corporations (corporations.affiliation.manage)",
+        "tags": [
+          "Corporations",
+          "Corporations"
+        ]
+      }
+    },
+    "/api/eveonline/corporations/affiliation-types/{affiliation_id}/corporation-search": {
+      "get": {
+        "operationId": "eveonline_endpoints_corporations_get_affiliation_type_corporation_search_get_affiliation_type_corporation_search",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "affiliation_id",
+            "required": true,
+            "schema": {
+              "title": "Affiliation Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Q",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AffiliationCorporationMatch"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Corporations to add to an affiliation type (corporations.affiliation.manage)",
+        "tags": [
+          "Corporations",
+          "Corporations"
+        ]
+      }
+    },
+    "/api/eveonline/corporations/affiliation-types/{affiliation_id}/impact": {
+      "get": {
+        "operationId": "eveonline_endpoints_corporations_get_affiliation_type_impact_get_affiliation_type_impact",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "affiliation_id",
+            "required": true,
+            "schema": {
+              "title": "Affiliation Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "corporation_id",
+            "required": true,
+            "schema": {
+              "title": "Corporation Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "action",
+            "required": true,
+            "schema": {
+              "enum": [
+                "add",
+                "remove"
+              ],
+              "title": "Action",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AffiliationImpact"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Impact of an affiliation change (corporations.affiliation.manage)",
+        "tags": [
+          "Corporations",
+          "Corporations"
         ]
       }
     },
@@ -104708,6 +105289,332 @@
         "tags": [
           "Tribes",
           "Tribes - Publishing"
+        ]
+      }
+    },
+    "/api/tribes/groups/{group_id}/requirements": {
+      "get": {
+        "operationId": "tribes_endpoints_requirements_get_group_requirements_get_group_requirements",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "title": "Group Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TribeGroupRequirementsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "The group's requirements and the staging locations a ship can name (chiefs)",
+        "tags": [
+          "Tribes",
+          "Tribes"
+        ]
+      },
+      "post": {
+        "operationId": "tribes_endpoints_requirements_post_group_requirement_post_group_requirement",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "title": "Group Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequirementIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TribeGroupRequirementsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Add a requirement to the group (chiefs)",
+        "tags": [
+          "Tribes",
+          "Tribes"
+        ]
+      }
+    },
+    "/api/tribes/groups/{group_id}/requirements/{requirement_id}": {
+      "delete": {
+        "operationId": "tribes_endpoints_requirements_delete_group_requirement_delete_group_requirement",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "title": "Group Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "requirement_id",
+            "required": true,
+            "schema": {
+              "title": "Requirement Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TribeGroupRequirementsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Remove a requirement (chiefs)",
+        "tags": [
+          "Tribes",
+          "Tribes"
+        ]
+      },
+      "put": {
+        "operationId": "tribes_endpoints_requirements_put_group_requirement_put_group_requirement",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "title": "Group Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "requirement_id",
+            "required": true,
+            "schema": {
+              "title": "Requirement Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequirementIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TribeGroupRequirementsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Replace a requirement's skills and ships (chiefs)",
+        "tags": [
+          "Tribes",
+          "Tribes"
         ]
       }
     },

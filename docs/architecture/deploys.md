@@ -32,7 +32,7 @@ When a step fails, the script writes one line saying what failed and whether the
 
 ## Rules for changes
 
-- **Migrations must work with the code that's already running.** The old containers keep serving after the migrations have run. Add columns and tables in one release; drop or rename them in a later one, after the code that reads them is gone.
+- **Migrations must work with the code that's already running.** The old containers keep serving after the migrations have run. Add columns and tables in one release; drop or rename them in a later one, after the code that reads them is gone. A field still declared on a model counts as read: the ORM selects every field. So removing a column takes two releases after the code stops using it: first remove it from the model with a `SeparateDatabaseAndState` migration that has no database operations, then drop the column in the next release.
 - **Don't publish ports on `app` or `frontend`, or give them a `container_name`.** A rollout can't start a second container if you do. Send new traffic through `edge`.
 - **Container names change with every deploy** (`app-1`, then `app-2`). `docker compose exec app ...` still finds the running one; don't hard-code the container name.
 - **Use `docker compose run --rm`** for one-off commands. A stopped container left under `app` or `frontend` makes `docker rollout` skip the update, so `deploy.sh` removes stopped containers of those services (and their logs) before each rollout.

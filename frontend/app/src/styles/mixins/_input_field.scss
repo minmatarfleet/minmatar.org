@@ -15,6 +15,11 @@
         width: 100%;
     }
 
+    /* The field grows to a number box's min-width (below), not past it. */
+    .input-group:has(> input[type="number"]) {
+        min-width: min-content;
+    }
+
     :global(.input-group svg) {
         position: absolute;
         top: 50%;
@@ -47,6 +52,24 @@
 
         &[data-size="sm"] {
             padding: var(--space-2xs) var(--space-m) var(--space-2xs) var(--space-xs-s);
+        }
+
+        /* Numbers: no spinner and slim side padding, so the digits show
+           even in a narrow box (quantities). [data-size] outranks sm. */
+        &[type="number"],
+        &[type="number"][data-size] {
+            /* Room for six digits (the font's digits run wider than 1ch). */
+            min-width: calc(7ch + 2 * var(--space-2xs) + 2px);
+            padding-inline: var(--space-2xs);
+            font-variant-numeric: tabular-nums;
+            -moz-appearance: textfield;
+            appearance: textfield;
+
+            &::-webkit-outer-spin-button,
+            &::-webkit-inner-spin-button {
+                -webkit-appearance: none;
+                margin: 0;
+            }
         }
 
         /* iOS zooms the page when focusing a field under 16px. */

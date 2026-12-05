@@ -13,6 +13,12 @@ import {
     group_corporation_members,
     paginate_corporation_member_rows,
     sort_corporation_member_rows,
+    member_columns,
+    member_view_focus,
+    corporation_members_partial_url,
+    parse_member_focus,
+    MEMBER_FOCUSES,
+    FLYING_MIN_MINING_FLEETS,
 } from '@helpers/corporations/detail'
 
 function member(overrides: Partial<CorporationMemberDetails> & Pick<CorporationMemberDetails, 'character_id' | 'character_name'>): CorporationMemberDetails {
@@ -374,3 +380,191 @@ describe('Minmatar standing with the main outside the corporation', () => {
     })
 })
 
+describe('mining and buyback on the Members tab (#3266)', () => {
+    const miner = (id: number, name: string, extra: Partial<CorporationMemberDetails>) =>
+        member({ character_id: id, character_name: name, user_name: name.toLowerCase(), ...extra })
+
+    it('keeps the PvP columns as they were, and swaps in mining columns for mining corporations', () => {
+        expect(member_columns('pvp')).toEqual(['joined', 'fleets', 'last', 'kills', 'voice', 'timezone'])
+        expect(member_columns('mining')).toContain('mined')
+        expect(member_columns('mining')).not.toContain('kills')
+        expect(member_columns('both')).toContain('kills')
+        expect(member_columns('both')).toContain('buyback')
+        expect(member_columns('both')).toContain('last_active')
+        expect(member_columns('both')).not.toContain('last')
+    })
+
+    it('sorts by buyback ISK, most first', () => {
+        const rows = group_corporation_members([
+            miner(1, 'Small', { buyback_isk_90d: 20_000_000 }),
+            miner(2, 'Big', { buyback_isk_90d: 50_000_000 }),
+        ])
+        expect(sort_corporation_member_rows(rows, 'buyback').map((row) => row.character_name)).toEqual(['Big', 'Small'])
+    })
+
+    it('puts pilots who never mined last when sorting by last mined', () => {
+        const rows = group_corporation_members([
+            miner(1, 'Never', { last_mined_at: null }),
+            miner(2, 'Recent', { last_mined_at: '2026-09-20' }),
+            miner(3, 'Older', { last_mined_at: '2026-08-01' }),
+        ])
+        const names = (dir: 'asc' | 'desc') => sort_corporation_member_rows(rows, 'last_mined', dir).map((row) => row.character_name)
+        expect(names('desc')).toEqual(['Recent', 'Older', 'Never'])
+        expect(names('asc')).toEqual(['Older', 'Recent', 'Never'])
+    })
+
+    it('opens a mining corporation sorted by mined, and filters pilots without mining access', () => {
+        expect(parse_member_params(new URLSearchParams(), 'mining').sort).toBe('mined')
+        expect(parse_member_params(new URLSearchParams()).sort).toBe('fleets')
+        const [scoped, blind] = group_corporation_members([
+            miner(1, 'Scoped', { mining_scope: true }),
+            miner(2, 'Blind', { mining_scope: false }),
+        ])
+        expect(corporation_member_in_view(scoped, 'no_mining')).toBe(false)
+        expect(corporation_member_in_view(blind, 'no_mining')).toBe(true)
+    })
+
+    it('folds the person values of alts', () => {
+        const [row] = group_corporation_members([
+            miner(1, 'Main', { primary_character_id: 1, mined_m3_90d: 175, mining_scope: false, last_mined_at: '2026-09-18' }),
+            miner(2, 'Alt', { primary_character_id: 1, user_name: 'main', mined_m3_90d: 175, mining_scope: true, last_mined_at: '2026-09-11' }),
+        ])
+        expect(row.mined_m3_90d).toBe(175)
+        expect(row.mining_scope).toBe(true)
+        expect(row.last_mined_at).toBe('2026-09-18')
+    })
+})
+
+
+describe('mining figures that are null (#3266 review)', () => {
+    const pilot = (id: number, name: string, extra: Partial<CorporationMemberDetails> = {}) =>
+        member({ character_id: id, character_name: name, user_name: name.toLowerCase(), ...extra })
+
+    it('gives viewers without economics access the PvP view', () => {
+        expect(member_view_focus('mining', false)).toBe('pvp')
+        expect(member_view_focus('both', false)).toBe('pvp')
+        expect(member_view_focus('mining', true)).toBe('mining')
+        expect(member_columns(member_view_focus('mining', false))).not.toContain('mined')
+    })
+
+    it('keeps null as null instead of 0 when no character has the figure', () => {
+        const [row] = group_corporation_members([
+            pilot(1, 'Main', { primary_character_id: 1 }),
+            pilot(2, 'Alt', { primary_character_id: 1, user_name: 'main' }),
+        ])
+        expect(row.mined_m3_90d).toBeNull()
+        expect(row.buyback_isk_90d).toBeNull()
+        expect(row.mining_days_90d).toBeNull()
+        expect(row.mining_fleets_90d).toBeNull()
+    })
+
+    it('uses the figure of the character that has it', () => {
+        const [row] = group_corporation_members([
+            pilot(1, 'Main', { primary_character_id: 1 }),
+            pilot(2, 'Alt', { primary_character_id: 1, user_name: 'main', mined_m3_90d: 0, buyback_isk_90d: 5 }),
+        ])
+        expect(row.mined_m3_90d).toBe(0)
+        expect(row.buyback_isk_90d).toBe(5)
+    })
+
+    it('sorts pilots without a figure last', () => {
+        const rows = group_corporation_members([
+            pilot(1, 'Unknown'),
+            pilot(2, 'Some', { mined_m3_90d: 10 }),
+            pilot(3, 'More', { mined_m3_90d: 50 }),
+        ])
+        expect(sort_corporation_member_rows(rows, 'mined', 'desc').map((row) => row.character_name)).toEqual(['More', 'Some', 'Unknown'])
+        expect(sort_corporation_member_rows(rows, 'mined', 'asc').map((row) => row.character_name)).toEqual(['Some', 'More', 'Unknown'])
+    })
+})
+
+describe('Flying and Quiet follow the Members view (#3266 review)', () => {
+    const pilot = (id: number, name: string, extra: Partial<CorporationMemberDetails> = {}) =>
+        member({ character_id: id, character_name: name, user_name: name.toLowerCase(), ...extra })
+    const [miner, pvper, idle, unknown] = group_corporation_members([
+        pilot(1, 'Miner', { mining_days_90d: 12, mining_fleets_90d: 0, fleets_90d: 0 }),
+        pilot(2, 'Pvper', { mining_days_90d: 0, mining_fleets_90d: 0, fleets_90d: 9 }),
+        pilot(3, 'Idle', { mining_days_90d: 0, mining_fleets_90d: 0, fleets_90d: 0 }),
+        pilot(4, 'Unknown', { fleets_90d: 0 }),
+    ])
+    const names = (view: 'flying' | 'quiet', focus: 'pvp' | 'mining' | 'both') =>
+        [miner, pvper, idle, unknown].filter((row) => corporation_member_in_view(row, view, new Date(), focus)).map((row) => row.character_name)
+
+    it('PvP counts fleets, as before', () => {
+        expect(names('flying', 'pvp')).toEqual(['Pvper'])
+        expect(names('quiet', 'pvp')).toEqual(['Miner', 'Idle', 'Unknown'])
+    })
+
+    it('Mining counts mining days and mining fleets; unknown figures are neither', () => {
+        expect(names('flying', 'mining')).toEqual(['Miner'])
+        expect(names('quiet', 'mining')).toEqual(['Pvper', 'Idle'])
+    })
+
+    it('Both: flying by either, quiet only when idle at both', () => {
+        expect(names('flying', 'both')).toEqual(['Miner', 'Pvper'])
+        expect(names('quiet', 'both')).toEqual(['Idle'])
+    })
+
+    it('the roster filter passes the focus through', () => {
+        const params = parse_member_params(new URLSearchParams('view=quiet'), 'mining')
+        expect(build_member_roster([miner, pvper, idle], params).map((row) => row.character_name)).toEqual(['Idle', 'Pvper'])
+    })
+})
+
+describe('members CSV follows the Members view (#3266 review)', () => {
+    const [row] = group_corporation_members([
+        member({ character_id: 1, character_name: 'Miner', user_name: 'miner', mined_m3_90d: 1234.4, mining_days_90d: 3, mining_fleets_90d: 1, last_mined_at: '2026-11-30T10:00:00Z', buyback_isk_90d: 5000000, buyback_contracts_90d: 2, mining_scope: true }),
+    ])
+
+    it('PvP keeps the old columns', () => {
+        const [header] = corporation_members_csv([row]).split('\n')
+        expect(header).not.toContain('Mined')
+    })
+
+    it('Mining adds the mining and buyback columns', () => {
+        const [header, line] = corporation_members_csv([row], 'mining').split('\n')
+        expect(header).toContain('Mined m3 (90d),Mining days (90d),Mining fleets (90d),Last mined,Buyback ISK (90d)')
+        expect(line).toContain('1234,3,1,2026-11-30,5000000,2')
+    })
+
+    it('null figures are empty cells, not 0', () => {
+        const [blank] = group_corporation_members([member({ character_id: 2, character_name: 'Hidden', user_name: 'h' })])
+        const line = corporation_members_csv([blank], 'both').split('\n')[1]
+        expect(line.endsWith(',,,,,,,yes')).toBe(true)
+    })
+})
+
+describe('Members view parsing and sorting (#3284 review)', () => {
+    it('parses a focus from a query or form value, PvP for anything else', () => {
+        expect(MEMBER_FOCUSES).toEqual(['pvp', 'mining', 'both'])
+        expect(parse_member_focus('mining')).toBe('mining')
+        expect(parse_member_focus('both')).toBe('both')
+        expect(parse_member_focus('industry')).toBe('pvp')
+        expect(parse_member_focus(null)).toBe('pvp')
+    })
+
+    it('sorts by mining fleets, most first, unknown last', () => {
+        const rows = group_corporation_members([
+            member({ character_id: 1, character_name: 'Few', user_name: 'few', mining_fleets_90d: 1 }),
+            member({ character_id: 2, character_name: 'Unknown', user_name: 'unknown' }),
+            member({ character_id: 3, character_name: 'Many', user_name: 'many', mining_fleets_90d: 6 }),
+        ])
+        expect(sort_corporation_member_rows(rows, 'mining_fleets').map((row) => row.character_name)).toEqual(['Many', 'Few', 'Unknown'])
+        expect(parse_member_params(new URLSearchParams('sort=mining_fleets'), 'mining').sort).toBe('mining_fleets')
+    })
+
+    it('mining fleets count toward Flying on their own threshold', () => {
+        const [fleets_only] = group_corporation_members([
+            member({ character_id: 1, character_name: 'Fleets', user_name: 'fleets', mining_days_90d: 0, mining_fleets_90d: FLYING_MIN_MINING_FLEETS }),
+        ])
+        expect(corporation_member_in_view(fleets_only, 'flying', new Date(), 'mining')).toBe(true)
+    })
+})
+
+describe('members partial url', () => {
+    it('leaves focus out for PvP', () => {
+        const path = (value: string) => value
+        expect(corporation_members_partial_url(path, 7, 'pvp')).toBe('/partials/corporation_members_table_component/?corporation_id=7')
+        expect(corporation_members_partial_url(path, 7, 'mining')).toBe('/partials/corporation_members_table_component/?corporation_id=7&focus=mining')
+    })
+})

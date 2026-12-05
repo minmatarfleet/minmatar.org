@@ -53,6 +53,7 @@ export const freeform_freight_quote: FreightQuote = {
         highsec: 0,
         hauler_pay: 25_000_000,
         volume_cost: 106_400_000,
+        min_fee: 0,
         collateral: 35_000_000,
         express: 0,
     },
@@ -81,10 +82,18 @@ export const core_freight_quote: FreightQuote = {
         { from_system_id: 30000142, from_system_name: 'Jita', to_system_id: 30002056, to_system_name: 'Resbroko', security: 0.4, ly: 8.4 },
         { from_system_id: 30002056, from_system_name: 'Resbroko', to_system_id: 30002537, to_system_name: 'Amamake', security: 0.4, ly: 4.3 },
     ],
-    breakdown: { fuel_out: 0, fuel_back: 0, cynos: 0, highsec: 0, hauler_pay: 0, volume_cost: 9_000_000, collateral: 15_000_000, express: 0 },
+    breakdown: { fuel_out: 0, fuel_back: 0, cynos: 0, highsec: 0, hauler_pay: 0, volume_cost: 9_000_000, min_fee: 0, collateral: 15_000_000, express: 0 },
     pushx_estimate: 400_000_000,
     blackfrog_estimate: 375_000_000,
     savings_pct: 94,
+}
+/** The same lane at 40,000 m³: 450 ISK/m³ is 18M, under the 60M minimum, so the minimum is the price. */
+export const core_freight_quote_minimum: FreightQuote = {
+    ...core_freight_quote,
+    m3: 40_000,
+    reward: 75_000_000,
+    breakdown: { ...core_freight_quote.breakdown, volume_cost: 60_000_000, min_fee: 60_000_000 },
+    savings_pct: 81.3,
 }
 const rattini_corporation = { corporation_id: 98000001, name: 'Rattini Tribe', ticker: 'RAT' }
 /** Alliance logistics, Huola → Assah: the trip at cost, collateral free. */
@@ -103,7 +112,7 @@ export const corporation_freight_quote: FreightQuote = {
     path: [
         { from_system_id: 30003067, from_system_name: 'Huola', to_system_id: 30000075, to_system_name: 'Assah', security: 0.3, ly: 8.1 },
     ],
-    breakdown: { fuel_out: 20_950_000, fuel_back: 20_950_000, cynos: 7_500_000, highsec: 0, hauler_pay: 0, volume_cost: 49_400_000, collateral: 0, express: 0 },
+    breakdown: { fuel_out: 20_950_000, fuel_back: 20_950_000, cynos: 7_500_000, highsec: 0, hauler_pay: 0, volume_cost: 49_400_000, min_fee: 0, collateral: 0, express: 0 },
     pushx_estimate: 400_000_000,
     blackfrog_estimate: 325_000_000,
     savings_pct: 87.7,

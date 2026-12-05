@@ -118,10 +118,16 @@ def pause(group: str | None, character_id: int | None, seconds: int) -> None:
 
 
 def pause_remaining(
-    group: str | None = None, character_id: int | None = None
+    group: str | None = None,
+    character_id: int | None = None,
+    *,
+    include_global: bool = True,
 ) -> int:
-    """Seconds left on a pause, including an app-wide 420 hold."""
-    keys = [_pause_key(None, None)]
+    """Seconds left on a pause, including an app-wide 420 hold.
+
+    ``include_global=False`` reads only this group and character's hold.
+    """
+    keys = [_pause_key(None, None)] if include_global else []
     if group is not None:
         keys.append(_pause_key(group, character_id))
     now = time.time()
