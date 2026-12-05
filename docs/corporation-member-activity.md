@@ -2,6 +2,8 @@
 
 A corporation's Members tab (CEO, directors and whoever may see the roster) judges who is active. A PvP corporation looks at fleets, kills and voice; a non-PvP one, like Minmatar Extraction Company (M-EXC), looks at mining and buyback contracts (#3266).
 
+Ticked rows can be promoted, put on leave or taken off leave together from the table's bulk bar (`CorporationMemberBulkActions`, #3000). Each button shows only to viewers `members/access` allows, asks first, and the answer says how many are queued and why each other member isn't; see `backend/alliance/README.md`.
+
 ## The setting
 
 `EveCorporation.activity_focus` picks what the tab measures: `pvp` (the default, unchanged), `mining` or `both`. M-EXC starts on `mining` (data migration). The CEO and directors change it with `PUT /api/eveonline/corporations/corporations/{id}/activity_focus` (`can_edit_corporation_settings`); `GET .../members/access` returns it as `activity_focus`.
