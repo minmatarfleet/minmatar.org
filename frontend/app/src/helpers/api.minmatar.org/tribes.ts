@@ -65,7 +65,7 @@ export async function save_group_rank(
         method,
         token: access_token,
         ...(body === null ? {} : { body }),
-        allow: [400, 403, 404],
+        allow: [400, 403, 404, 502],
     })
     if (response.ok)
         return { data: await response.json() as TribeGroupRanks, error: null }
