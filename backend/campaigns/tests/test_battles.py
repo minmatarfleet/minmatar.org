@@ -23,12 +23,33 @@ from campaigns.services import battle_reports, battle_views, battles
 from campaigns.services.attribution import attribute_feed_killmail
 from campaigns.tests.helpers import KAMELA, auth_headers, make_campaign
 from eveonline.constants import MINMATAR_FLEET_ALLIANCE_ID
+from eveuniverse.models import EveConstellation, EveRegion, EveSolarSystem
 from feed.models import FeedKillmail
 
 ALLY = 99012464
 ENEMY = 1988009451
 GOONS = 1354830081
 XHQ = 30003730
+KBP = 30003731
+
+
+def _one_constellation(*system_ids):
+    """Seed the map so these systems share a constellation."""
+    region, _ = EveRegion.objects.get_or_create(
+        id=10000047, defaults={"name": "Providence"}
+    )
+    constellation, _ = EveConstellation.objects.get_or_create(
+        id=20000999, defaults={"name": "Test", "eve_region": region}
+    )
+    for system_id in system_ids:
+        EveSolarSystem.objects.update_or_create(
+            id=system_id,
+            defaults={
+                "name": str(system_id),
+                "eve_constellation": constellation,
+                "security_status": -0.5,
+            },
+        )
 
 
 def _killmail(
@@ -183,6 +204,63 @@ class BattlesTestCase(TestCase):
             ),
             [1],
         )
+
+    def _record(self, killmail_id, *, system, victim, attackers, minutes):
+        return battles.record_feed_killmail(
+            self.campaign,
+            _killmail(
+                killmail_id,
+                victim_alliance=victim,
+                attacker_alliances=attackers,
+                minutes=minutes,
+                system=system,
+                base=timezone.now() - timedelta(hours=6),
+            ),
+            sides=self.sides,
+        )
+
+    def test_rebuild_leaves_out_systems_no_ally_fought_in(self):
+        _one_constellation(KAMELA, KBP)
+        self._fight(1, 3)
+        # A third party's kills next door, in the same constellation.
+        for index in range(3):
+            self._record(
+                50 + index,
+                system=KBP,
+                victim=GOONS,
+                attackers=[ENEMY],
+                minutes=1 + index * 5,
+            )
+        battles.rebuild_feed_battles(self.campaign)
+        battle = CampaignBattle.objects.get()
+        self.assertEqual(battle.system_ids, [KAMELA])
+        self.assertEqual(battle.killmail_count, 3)
+        self.assertEqual(battle.isk_destroyed, 300_000_000)
+        self.assertFalse(
+            CampaignSideKillmail.objects.filter(
+                solar_system_id=KBP, battle__isnull=False
+            ).exists()
+        )
+
+    def test_friendly_fire_keeps_its_system_in_the_battle(self):
+        _one_constellation(KAMELA, KBP)
+        self._fight(1, 3)
+        # An ally ship killed by allies: not a loss, but allies were there.
+        self._record(60, system=KBP, victim=ALLY, attackers=[ALLY], minutes=2)
+        battles.rebuild_feed_battles(self.campaign)
+        battle = CampaignBattle.objects.get()
+        self.assertEqual(sorted(battle.system_ids), sorted([KAMELA, KBP]))
+        self.assertEqual(battle.killmail_count, 4)
+
+    def test_too_few_kills_once_other_systems_are_left_out(self):
+        _one_constellation(KAMELA, KBP)
+        self._fight(1, 2)
+        self._record(
+            70, system=KBP, victim=GOONS, attackers=[ENEMY], minutes=3
+        )
+        result = battles.rebuild_feed_battles(self.campaign)
+        self.assertEqual(result["battles"], 0)
+        self.assertFalse(CampaignBattle.objects.exists())
 
     def test_side_alliances_put_ours_first(self):
         sides = battles.side_alliances(self.campaign)
@@ -359,6 +437,56 @@ class BattleReportTestCase(TestCase):
 
         battle_reports.remove_report(battle)
         self.assertFalse(CampaignSideKillmail.objects.exists())
+
+    def test_import_leaves_out_systems_no_ally_fought_in(self):
+        moment = timezone.now() - timedelta(hours=2)
+        _killmail(
+            7,
+            victim_alliance=ENEMY,
+            attacker_alliances=[ALLY],
+            system=XHQ,
+            base=moment,
+        )
+        # Brought in by the report only, in a system no ally was in.
+        _killmail(
+            8,
+            victim_alliance=GOONS,
+            attacker_alliances=[ENEMY],
+            system=KBP,
+            base=moment,
+        )
+        # In the campaign's scope already, no ally on it either.
+        in_scope = _killmail(
+            9, victim_alliance=GOONS, attacker_alliances=[ENEMY], base=moment
+        )
+        battles.record_feed_killmail(self.campaign, in_scope)
+        battle = CampaignBattle.objects.create(
+            campaign=self.campaign,
+            source=BattleSource.REPORT,
+            report_url="https://br.evetools.org/br/0123456789abcdef01234567",
+        )
+        window = battle_reports.ReportWindow(
+            [XHQ, KBP, KAMELA], moment - timedelta(hours=1), moment
+        )
+        with mock.patch.object(
+            battle_reports, "read_brtools_preview", return_value=window
+        ), mock.patch.object(
+            battle_reports,
+            "backfill_system_window",
+            side_effect=[[7], [8], [9]],
+        ):
+            status = battle_reports.import_report(battle, sleep_seconds=0)
+        self.assertEqual(status, BattleReportStatus.IMPORTED)
+        battle.refresh_from_db()
+        self.assertEqual(battle.system_ids, [XHQ])
+        self.assertEqual(battle.killmail_count, 1)
+        self.assertEqual(battle.isk_destroyed, 100_000_000)
+        self.assertFalse(
+            CampaignSideKillmail.objects.filter(killmail_id=8).exists()
+        )
+        self.assertIsNone(
+            CampaignSideKillmail.objects.get(killmail_id=9).battle_id
+        )
 
     def test_removing_a_report_keeps_kills_in_scope(self):
         feed_killmail = _killmail(
