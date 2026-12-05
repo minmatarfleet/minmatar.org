@@ -29,6 +29,7 @@ Both listen on `127.0.0.1` (ports 8090 and 4390; `--backend-port`, `--frontend-p
 | `outsider` | signed in, no character |
 | `member` | an alliance pilot with a main character and no extra rights |
 | `admin` | superuser, CEO of the member corporation, FC of the seeded fleets |
+| `coordinator` | a pilot from another alliance, invited as a coordinator of the `e2e-push` campaign |
 
 The data: the alliance and a member corporation, the Homebase staging, a doctrine fitting, a live fleet (123, "Whelp fleet") and a finished one (124), and a live disclosed campaign (`e2e-push`, "E2E Push") with Battles on. Add what a new test needs to `seed_e2e`, not to the test.
 

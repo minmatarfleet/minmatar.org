@@ -11,7 +11,7 @@ const { auth_token, user } = get_request_user(Astro)
 if (!user)
     return HTTP_403_Forbidden()
 
-import { get_gates } from '@helpers/gates'
+import { can, get_gates } from '@helpers/gates'
 import { can_view_campaign } from '@helpers/campaign_access'
 const gates = await get_gates(Astro)
 
@@ -114,5 +114,6 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
         sites={sites}
         roster={roster}
         readiness={readiness}
+        can_view_campaigns={can(gates, 'campaigns.view')}
     />
 }

@@ -25,6 +25,26 @@ After appending, **fold any new durable rule into [SKILL.md](SKILL.md)**
 (Known failure classes or the workflow). If the rule already lives there,
 do not duplicate it — one clarifying clause at most.
 
+## 2026-12-04 — Morning triage: three auto-closes, a mining-stats question
+
+**Category:** pulse.technology (four tickets)
+**Verdict:** auto-closed ×3 / clarify ×1
+**Discord:** three tickets closed 24 hours after the agent's reply with no further message; one clarify reply with the auto-close line
+**PR:** skill only
+**Symptom vs cause:** Three tickets (freight calculator preset stations, freight contracts queue requests, a self-promote off trial already fixed in an open PR) got no reply after the auto-close notice and were closed. On the live-feed undisclosed-miner ticket (issue already open) the opener asked a new question after the notice: where to see their own mining stats. There is no personal mining page; the answer is the in-game Mining Ledger, a tracked fleet's Mining tab, and the corp Members tab (CEO and directors only). Production data was not reachable this run, and none was needed.
+**Durable rule:** a follow-up question after the notice is answered on its own merits with a fresh notice, even when the original ticket already has an issue open.
+**Skill update:** added the own-mining-stats row.
+
+## 2026-12-03 — Pilot ended their own trial from the corp Members tab
+
+**Category:** pulse.technology
+**Verdict:** bug
+**Discord:** handled by the maintainer
+**PR:** fix + skill
+**Symptom vs cause:** A pilot on trial who was also CEO or director of their own small corp opened its Members tab, expanded their own row and pressed promote, moving their account from trial to active. `post_corp_member_promote` and the insights `can_promote` flag checked only `can_promote_corporation_trials` (CEO, directors, People team), and the alliance health `promote` action checked only `can_mutate_status`, so an officer whose primary sat in their own corp could promote themselves there too. Neither looked at whether the actor was the target.
+**Durable rule:** an officer action that changes a member's standing must refuse when the actor is the target user (any character of the account); check the user, not the character.
+**Skill update:** added the self-promote row to Known failure classes.
+
 ## 2026-12-02 — Morning triage: trial bar, faction Fortizars, undisclosed miner, Associate fleet form
 
 **Category:** pulse.technology (four tickets)

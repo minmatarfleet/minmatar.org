@@ -1321,6 +1321,69 @@ class AllianceHealthEndpointTestCase(TestCase):
         )
         self.assertEqual(denied.status_code, 403)
 
+    def _trial_ceo(self, **user_fields):
+        """A CEO on trial whose primary is in the corp they run."""
+        Group.objects.get_or_create(name="Trial")
+        alliance = EveAlliance.objects.create(
+            alliance_id=99011978,
+            name="Minmatar Fleet Alliance",
+            ticker="MFA",
+        )
+        corp = EveCorporation.objects.create(
+            corporation_id=1000201,
+            name="New Corp",
+            ticker="NEWC",
+            alliance=alliance,
+        )
+        ceo = User.objects.create_user(username="trial_ceo", **user_fields)
+        ceo_char = EveCharacter.objects.create(
+            character_id=910201,
+            character_name="Trial CEO",
+            corporation_id=1000201,
+            user=ceo,
+        )
+        EvePlayer.objects.create(
+            nickname="trial_ceo", user=ceo, primary_character=ceo_char
+        )
+        corp.ceo = ceo_char
+        corp.save()
+        UserCommunityStatus.objects.create(
+            user=ceo, status=UserCommunityStatus.STATUS_TRIAL
+        )
+        token = jwt.encode(
+            {"user_id": ceo.id}, settings.SECRET_KEY, algorithm="HS256"
+        )
+        return ceo, token
+
+    def test_trial_ceo_cannot_promote_self(self):
+        ceo, token = self._trial_ceo()
+        response = self.client.post(
+            "/api/alliance/health/status",
+            data={"user_id": ceo.id, "action": "promote"},
+            content_type="application/json",
+            **self._auth(token),
+        )
+        self.assertEqual(response.status_code, 403)
+        self.assertIn("your own trial", response.json()["detail"])
+        ceo.community_status.refresh_from_db()
+        self.assertEqual(
+            ceo.community_status.status, UserCommunityStatus.STATUS_TRIAL
+        )
+
+    def test_superuser_may_promote_own_trial(self):
+        ceo, token = self._trial_ceo(is_superuser=True)
+        response = self.client.post(
+            "/api/alliance/health/status",
+            data={"user_id": ceo.id, "action": "promote"},
+            content_type="application/json",
+            **self._auth(token),
+        )
+        self.assertEqual(response.status_code, 200)
+        ceo.community_status.refresh_from_db()
+        self.assertEqual(
+            ceo.community_status.status, UserCommunityStatus.STATUS_ACTIVE
+        )
+
     def test_promote_rejects_non_trial(self):
         token = self._people_user()[1]
         active = User.objects.create_user(username="already_active")

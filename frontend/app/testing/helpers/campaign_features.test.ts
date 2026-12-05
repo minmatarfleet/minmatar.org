@@ -87,15 +87,35 @@ describe('campaign structure order', () => {
 describe('campaign roles tab', () => {
     const features = { structures: true, timers: true, fleets: true, theater: false, destruction: true, pilots: false, projects: false }
 
-    it('gives a role holder in the coordinator view their shared tabs and Roles', () => {
+    it('gives a role holder in the coordinator view the public base, their shared tabs and Roles', () => {
         expect(campaign_tabs({ kind: 'strategic', features: features as never, has_systems: false, can_manage: false, coordinator_scopes: ['fleets'], has_roles: true }))
-            .toEqual(['fleets', 'roles'])
+            .toEqual(['overview', 'fleets', 'battles', 'roles'])
     })
 
     it('gives the Discord tab only to those who link their own server', () => {
         // An IT role holder reads nothing of the plan but connects Discord.
         expect(campaign_tabs({ kind: 'strategic', features: features as never, has_systems: false, can_manage: false, coordinator_scopes: [], has_roles: true, can_link_discord: true }))
-            .toEqual(['roles', 'discord'])
+            .toEqual(['overview', 'battles', 'roles', 'discord'])
+    })
+
+    it('gives an invited coordinator from outside the alliance Overview and Battles with what is shared', () => {
+        expect(campaign_tabs({ kind: 'strategic', features: features as never, has_systems: true, can_manage: false, coordinator_scopes: ['sides', 'structures', 'timers', 'fleets'], has_roles: true, can_link_discord: true }))
+            .toEqual(['overview', 'structures', 'timers', 'fleets', 'battles', 'roles', 'discord'])
+    })
+
+    it('keeps Battles from a coordinator before the campaign starts, as from everyone', () => {
+        expect(campaign_tabs({ kind: 'strategic', features: features as never, has_systems: false, can_manage: false, before_start: true, coordinator_scopes: ['structures'] }))
+            .toEqual(['overview', 'structures'])
+    })
+
+    it('keeps the member tabs for an alliance member who holds a campaign role', () => {
+        const fc = campaign_tabs({ kind: 'faction_warfare', features: ALL_TODAY, has_systems: true, can_manage: false, coordinator_scopes: ['structures', 'timers', 'fleets', 'fittings'], reads_as_member: true, has_roles: true })
+        expect(fc).toEqual(['overview', 'systems', 'fleets', 'people', 'activity', 'pilots', 'projects', 'you', 'roles'])
+    })
+
+    it('adds Roles and Discord to the member tabs of a role holder in the alliance', () => {
+        const tabs = campaign_tabs({ kind: 'strategic', features: features as never, has_systems: false, can_manage: false, coordinator_scopes: ['structures'], reads_as_member: true, has_roles: true, can_link_discord: true })
+        expect(tabs).toEqual(['overview', 'structures', 'timers', 'fleets', 'people', 'battles', 'roles', 'discord'])
     })
 
     it('hides Roles from plain members', () => {
