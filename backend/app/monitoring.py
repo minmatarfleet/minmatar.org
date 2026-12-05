@@ -47,7 +47,6 @@ CRON_MONITORED_SCHEDULES = (
     "[Campaigns] Generate daily orders",
     "[Market] Fetch Market Item History",
     "[Capabilities] Load new SDE builds",
-    "[Industry] Start provisional orders",
 )
 
 # Character sync runs from one of two schedules depending on

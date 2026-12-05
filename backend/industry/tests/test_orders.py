@@ -986,6 +986,30 @@ class MarketOrderSubmitApiTests(OrdersEndpointTestCase):
             ).exists()
         )
 
+    def test_order_opens_immediately_without_a_claiming_window(self):
+        """Provisional orders are gone: a start time is ignored."""
+        starts = (timezone.now() + timedelta(hours=36)).isoformat()
+        response = self.client.post(
+            "/api/industry/orders",
+            data=json.dumps(
+                self._create_body(self.produced_type.id, starts_at=starts)
+            ),
+            content_type="application/json",
+            HTTP_AUTHORIZATION=f"Bearer {self.token}",
+        )
+        self.assertEqual(response.status_code, 201, response.content)
+        order_id = response.json()["order_id"]
+
+        detail = self.client.get(f"/api/industry/orders/{order_id}").json()
+        for field in ("provisional", "starts_at", "started_at"):
+            self.assertNotIn(field, detail)
+        self.assertNotIn("unfulfilled_items", detail)
+        self.assertNotIn("provisional", detail["items"][0])
+
+        listing = self.client.get("/api/industry/orders").json()
+        row = next(item for item in listing if item["id"] == order_id)
+        self.assertNotIn("provisional", row)
+
     def test_market_member_rejected_for_imported_item(self):
         response = self.client.post(
             "/api/industry/orders",
