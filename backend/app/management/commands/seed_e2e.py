@@ -214,6 +214,7 @@ class Command(BaseCommand):
             )
 
         seed_tribe_group()
+        seed_industry_product()
 
         seed_affiliations(EveAlliance.objects.get(alliance_id=ALLIANCE_ID))
         for user in (admin, member, outsider, coordinator):
@@ -232,6 +233,36 @@ class Command(BaseCommand):
                 ("coordinator", coordinator),
             )
         }
+
+
+def seed_industry_product():
+    """A produced Rifter, so the order form (/industry/orders/create) renders.
+    bulk_create skips IndustryProduct.save(), which reads blueprints from the SDE.
+    """
+    # pylint: disable=import-outside-toplevel
+    from eveuniverse.models import EveCategory, EveGroup, EveType
+
+    from industry.models import IndustryProduct
+    from industry.models.product import Strategy
+
+    category, _ = EveCategory.objects.get_or_create(
+        id=6, defaults={"name": "Ship", "published": True}
+    )
+    group, _ = EveGroup.objects.get_or_create(
+        id=25,
+        defaults={
+            "name": "Frigate",
+            "published": True,
+            "eve_category": category,
+        },
+    )
+    rifter, _ = EveType.objects.get_or_create(
+        id=587,
+        defaults={"name": "Rifter", "eve_group": group, "published": True},
+    )
+    IndustryProduct.objects.bulk_create(
+        [IndustryProduct(eve_type=rifter, strategy=Strategy.PRODUCED)]
+    )
 
 
 def seed_tribe_group():

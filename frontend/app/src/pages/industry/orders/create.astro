@@ -145,16 +145,19 @@ if (Astro.request.method !== 'POST' && can_manage && import_query_id && submitte
     }
 }
 
-const min_needed_by_date = (() => {
+const iso_days_from_now = (days: number) => {
     const date = new Date()
-    date.setDate(date.getDate() + 14)
+    date.setDate(date.getDate() + days)
     const year = date.getFullYear()
     const month = String(date.getMonth() + 1).padStart(2, '0')
     const day = String(date.getDate()).padStart(2, '0')
     return `${year}-${month}-${day}`
-})()
+}
+// Any date from today; sooner than two weeks only warns (builds take time).
+const min_needed_by_date = iso_days_from_now(0)
+const recommended_needed_by_date = iso_days_from_now(14)
 if (!submitted_needed_by)
-    submitted_needed_by = min_needed_by_date
+    submitted_needed_by = recommended_needed_by_date
 
 if (Astro.request.method === 'POST') {
     try {
@@ -192,7 +195,7 @@ if (Astro.request.method === 'POST') {
         if (!submitted_needed_by)
             throw new Error(t('industry.orders.create.needed_by'))
         if (submitted_needed_by < min_needed_by_date)
-            throw new Error(t('industry.orders.create.needed_by_too_soon'))
+            throw new Error(t('industry.orders.create.needed_by_past'))
         if (!submitted_location_id)
             throw new Error(t('industry.orders.create.location_required'))
         if (!submitted_contract_to)
@@ -443,7 +446,10 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                         }`}
                     >
                         <Flexblock gap="var(--space-m)">
-                            <Flexblock gap="var(--space-2xs)">
+                            <Flexblock
+                                gap="var(--space-2xs)"
+                                x-data={`{ needed_by: ${JSON.stringify(submitted_needed_by)}, recommended: ${JSON.stringify(recommended_needed_by_date)} }`}
+                            >
                                 <label for="needed_by">{t('industry.orders.create.needed_by')}</label>
                                 <small>{t('industry.orders.create.needed_by_help')}</small>
                                 <Input
@@ -453,8 +459,18 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                                     required
                                     min={min_needed_by_date}
                                     value={submitted_needed_by}
+                                    x-model="needed_by"
+                                    aria-describedby="needed_by_soon"
                                     size="sm"
                                 />
+                                <small
+                                    id="needed_by_soon"
+                                    class="[ create-order-form__soon ]"
+                                    role="status"
+                                    data-needed-by-soon
+                                    x-show="needed_by && needed_by < recommended"
+                                    x-cloak
+                                >{t('industry.orders.create.needed_by_soon')}</small>
                             </Flexblock>
 
                             {characters.length > 0 &&
@@ -743,6 +759,10 @@ import StylessButton from '@components/blocks/StylessButton.astro'
 </Viewport>
 
 <style lang="scss">
+    .create-order-form__soon {
+        color: var(--fleet-yellow);
+    }
+
     .create-order-form__items-help a {
         color: var(--fleet-red);
         text-decoration: underline;
