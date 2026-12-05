@@ -25,6 +25,26 @@ After appending, **fold any new durable rule into [SKILL.md](SKILL.md)**
 (Known failure classes or the workflow). If the rule already lives there,
 do not duplicate it — one clarifying clause at most.
 
+## 2026-12-04 — Morning triage: three auto-closes, a mining-stats question
+
+**Category:** pulse.technology (four tickets)
+**Verdict:** auto-closed ×3 / clarify ×1
+**Discord:** three tickets closed 24 hours after the agent's reply with no further message; one clarify reply with the auto-close line
+**PR:** skill only
+**Symptom vs cause:** Three tickets (freight calculator preset stations, freight contracts queue requests, a self-promote off trial already fixed in an open PR) got no reply after the auto-close notice and were closed. On the live-feed undisclosed-miner ticket (issue already open) the opener asked a new question after the notice: where to see their own mining stats. There is no personal mining page; the answer is the in-game Mining Ledger, a tracked fleet's Mining tab, and the corp Members tab (CEO and directors only). Production data was not reachable this run, and none was needed.
+**Durable rule:** a follow-up question after the notice is answered on its own merits with a fresh notice, even when the original ticket already has an issue open.
+**Skill update:** added the own-mining-stats row.
+
+## 2026-12-03 — Morning triage: high-sec miner undisclosed, freight requests, two auto-closes
+
+**Category:** pulse.technology (five tickets, plus one bug handed to its own fix PR)
+**Verdict:** bug (issue) ×1 / needs-decision (issue) ×2 / auto-closed ×2
+**Discord:** replies with the auto-close line; two tickets auto-closed after 24 hours with no reply
+**PR:** skill only
+**Symptom vs cause:** (1) After a clarify reply about the high-sec-only rule, the opener said the mining was in high sec. Public ESI showed both systems at or above 0.45, and the screenshot's undisclosed lines had no region while a placed line did. No region plus undisclosed is the "system we can't place" branch: `EveCharacterMiningDelta.solar_system_id` is a plain integer and nothing loads the system into eveuniverse, so a high-sec system without an `EveSolarSystem` row stays undisclosed. Filed as a bug (fix needs an ESI-load call). (2) Freight calculator preset stations, and (3) freight contracts own-contract visibility, FIFO with express first, expiry highlighting and a note box: feature requests filed with the decisions they need; the reward-vs-quote part already had its own issue. Production data was not reachable this run.
+**Durable rule:** when a pilot disputes a clarify, check the inputs before repeating the rule: look up the system's security on public ESI and look for the missing region in their screenshot.
+**Skill update:** learnings only; the "Undisclosed Character" row already gains the no-region case in an open skill PR (#3366). Once both land, point that row at #3369.
+
 ## 2026-12-03 — Pilot ended their own trial from the corp Members tab
 
 **Category:** pulse.technology
@@ -34,6 +54,16 @@ do not duplicate it — one clarifying clause at most.
 **Symptom vs cause:** A pilot on trial who was also CEO or director of their own small corp opened its Members tab, expanded their own row and pressed promote, moving their account from trial to active. `post_corp_member_promote` and the insights `can_promote` flag checked only `can_promote_corporation_trials` (CEO, directors, People team), and the alliance health `promote` action checked only `can_mutate_status`, so an officer whose primary sat in their own corp could promote themselves there too. Neither looked at whether the actor was the target.
 **Durable rule:** an officer action that changes a member's standing must refuse when the actor is the target user (any character of the account); check the user, not the character.
 **Skill update:** added the self-promote row to Known failure classes.
+
+## 2026-12-02 — Morning triage: trial bar, faction Fortizars, undisclosed miner, Associate fleet form
+
+**Category:** pulse.technology (four tickets)
+**Verdict:** clarify ×3 / user-feedback issue ×1
+**Discord:** replies with the auto-close line in all four threads
+**PR:** skill only
+**Symptom vs cause:** (1) The Trial tab's “Day 1” axis label, title day and corp-average marker read as three conflicting counters, and the on-pace sentence contradicts an average below the review day: filed as #3365. (2) Faction Fortizars missing from the structure report: added and deployed an hour after the ticket opened (#3364); pointed the pilot at the new type. (3) A repeat “Undisclosed Character” report for mining in a 0.4 system, plus a question about the Discord name vs the site main: both work as designed. (4) The Associate group-fleet ticket came back: `/fleets/add/` opens for group publishers, but `fleet_policy` defaults to `chiefs` (403 for members) and the Upcoming fleets button is alliance-FC only. Production data was not reachable this run.
+**Durable rule:** Before treating a “missing option” ticket as a feature request, check `git log origin/main` since the ticket opened: it may already have shipped. For a page 403, check the model field defaults behind the guard, not only the guard.
+**Skill update:** extended the Associate group-fleet, structure-report and undisclosed rows; added the Trial tab row.
 
 ## 2026-12-01 — Morning triage: Fishermen server, Associate group fleets, two follow-ups
 

@@ -345,10 +345,10 @@ const max_catchment = Math.max(...issue.catchment.rows.map((row) => row.ships), 
         }
     }
 
-    :global(.mk-table--hulls) tbody td,
-    :global(.mk-table--traffic) tbody td,
-    :global(.mk-table--hulls) thead th,
-    :global(.mk-table--traffic) thead th {
+    :global(.mk-table--hulls tbody) td,
+    :global(.mk-table--traffic tbody) td,
+    :global(.mk-table--hulls thead) th,
+    :global(.mk-table--traffic thead) th {
         background: transparent;
     }
 
@@ -357,7 +357,7 @@ const max_catchment = Math.max(...issue.catchment.rows.map((row) => row.ships), 
             white-space: normal !important;
         }
 
-        :global(.mk-table--hulls) tbody tr {
+        :global(.mk-table--hulls tbody) tr {
             grid-template-columns: minmax(0, 1fr) auto;
             grid-template-areas:
                 'hull ratio'
