@@ -122,6 +122,21 @@ A task queued from a sampled request or task is traced too, so a trace follows t
 
 Add the beat entry's name to `CRON_MONITORED_SCHEDULES`. Each monitor counts against the plan, so keep it to jobs whose silent failure would hurt: weekly or daily jobs nobody watches, and the queue-health heartbeat.
 
+### Cron monitors
+
+Beat creates a schedule's Sentry monitor on its first check-in. Taking a schedule out of the monitored list (removing it from `CRON_MONITORED_SCHEDULES`, or switching `CHARACTER_SYNC_MODE`) only stops the check-ins: the monitor stays active and reports a missed check-in on every tick until it is disabled. `manage.py cron_monitors` finds those orphans:
+
+```bash
+docker compose -f docker-compose-prod.yml exec app python3 manage.py cron_monitors            # dry run: list them
+docker compose -f docker-compose-prod.yml exec app python3 manage.py cron_monitors --disable  # disable the active orphans
+```
+
+- It lists the monitors in three groups: monitored (beat checks in), orphaned (a beat schedule that no longer checks in) and no matching beat schedule (left alone).
+- `--disable` disables the orphans (reversible in Sentry; a disabled monitor ignores check-ins, so re-enable it there if its schedule is monitored again). `--delete` deletes them and their history; a deleted monitor comes back on its schedule's next check-in.
+- `--mode` checks against another `CHARACTER_SYNC_MODE`; `--project` (or `SENTRY_CELERY_PROJECT`) limits it to one Sentry project.
+- It needs `SENTRY_AUTH_TOKEN` (a token with `project:read` and `project:write`). `SENTRY_ORG` defaults to `minmatar-fleet`.
+- Run it after any change that removes a monitored schedule. Resolve the monitor's "Cron failure" issue in Sentry afterwards.
+
 ## Operations
 
 `manage.py celery_queues` reads and repairs the queues. On the production host:

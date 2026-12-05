@@ -1,11 +1,15 @@
 import os
+from io import StringIO
 from types import SimpleNamespace
 from unittest.mock import patch
 
+from django.conf import settings
+from django.core.management import CommandError, call_command
 from django.test import SimpleTestCase
 from sentry_sdk.utils import match_regex_list
 
 from app import monitoring
+from app.management.commands.cron_monitors import SentryCrons
 from app.monitoring import (
     CRON_MONITORED_SCHEDULES,
     detect_component,
@@ -135,3 +139,163 @@ class TaskSignalsTestCase(SimpleTestCase):
             "app.monitoring.sentry_sdk.metrics.gauge", side_effect=RuntimeError
         ):
             monitoring.gauge("g", 1, queue="celery")
+
+
+def _monitor(name, slug=None, status="active"):
+    return {
+        "name": name,
+        "slug": slug or monitoring.monitor_slug(name),
+        "status": status,
+        "project": {"slug": "celery"},
+    }
+
+
+class OrphanedCronMonitorTestCase(SimpleTestCase):
+    """Monitors beat stopped checking in for (MINMATAR-CELERY-P3)."""
+
+    def test_slug_matches_sentry(self):
+        self.assertEqual(
+            monitoring.monitor_slug(monitoring.CHARACTER_SCHEDULER_SCHEDULE),
+            "characters-queue-due-character-syncs",
+        )
+
+    def test_matches_name_slug_and_shortened_slug(self):
+        names = settings.CELERYBEAT_SCHEDULE.keys()
+        fanout = monitoring.CHARACTER_FANOUT_SCHEDULE
+        cases = (
+            ({"name": fanout, "slug": "x"}, fanout),
+            (
+                {
+                    "name": "characters-queue-due-character-syncs",
+                    "slug": "characters-queue-due-character-syncs",
+                },
+                monitoring.CHARACTER_SCHEDULER_SCHEDULE,
+            ),
+            (
+                {
+                    "name": "?",
+                    "slug": "characters-update-characters-assets-skills-ki",
+                },
+                fanout,
+            ),
+            ({"name": "?", "slug": "characters"}, None),
+            ({"name": "?", "slug": ""}, None),
+            ({"name": "?", "slug": "not-a-schedule-of-ours-at-all"}, None),
+        )
+        for monitor, expected in cases:
+            with self.subTest(monitor["slug"]):
+                self.assertEqual(
+                    expected, monitoring.cron_monitor_schedule(monitor, names)
+                )
+
+    def test_fanout_orphans_the_scheduler_monitor(self):
+        monitors = [
+            _monitor(monitoring.CHARACTER_SCHEDULER_SCHEDULE),
+            _monitor(monitoring.CHARACTER_FANOUT_SCHEDULE),
+            _monitor("[Queues] Monitor queue health"),
+            _monitor("[Misc] Check Fleets"),
+            _monitor("[Gone] Removed long ago"),
+        ]
+        names = settings.CELERYBEAT_SCHEDULE.keys()
+        groups = monitoring.classify_cron_monitors(monitors, names, "fanout")
+        slugs = {
+            key: {monitor["slug"] for monitor, _ in value}
+            for key, value in groups.items()
+        }
+        self.assertEqual(
+            {"characters-queue-due-character-syncs", "misc-check-fleets"},
+            slugs["orphaned"],
+        )
+        self.assertEqual({"gone-removed-long-ago"}, slugs["unknown"])
+        self.assertIn(
+            monitoring.monitor_slug(monitoring.CHARACTER_FANOUT_SCHEDULE),
+            slugs["monitored"],
+        )
+        scheduled = monitoring.classify_cron_monitors(
+            monitors, names, "scheduled"
+        )
+        self.assertIn(
+            monitoring.CHARACTER_FANOUT_SCHEDULE,
+            {schedule for _, schedule in scheduled["orphaned"]},
+        )
+
+    def test_every_monitored_schedule_is_a_beat_entry(self):
+        for mode in monitoring.CHARACTER_SYNC_MONITORS:
+            for name in monitored_schedules(mode):
+                with self.subTest(name):
+                    self.assertIn(name, settings.CELERYBEAT_SCHEDULE)
+
+
+class CronMonitorsCommandTestCase(SimpleTestCase):
+    monitors = (
+        _monitor(monitoring.CHARACTER_SCHEDULER_SCHEDULE),
+        _monitor(monitoring.CHARACTER_FANOUT_SCHEDULE),
+        _monitor("[Misc] Check Fleets", status="disabled"),
+    )
+
+    def _run(self, *args):
+        out = StringIO()
+        env = {"SENTRY_AUTH_TOKEN": "token", "CHARACTER_SYNC_MODE": "fanout"}
+        with patch.dict(os.environ, env), patch(
+            "app.management.commands.cron_monitors.SentryCrons"
+        ) as crons:
+            crons.return_value.monitors.return_value = list(self.monitors)
+            call_command("cron_monitors", *args, stdout=out)
+        return out.getvalue(), crons.return_value
+
+    def test_dry_run_changes_nothing(self):
+        output, client = self._run()
+        self.assertIn("characters-queue-due-character-syncs [active]", output)
+        self.assertIn("Dry run", output)
+        client.disable.assert_not_called()
+        client.delete.assert_not_called()
+
+    def test_disables_only_active_orphans(self):
+        output, client = self._run("--disable")
+        disabled = [c.args[0]["slug"] for c in client.disable.call_args_list]
+        self.assertEqual(["characters-queue-due-character-syncs"], disabled)
+        self.assertIn("Disabled 1 orphaned monitor(s).", output)
+
+    def test_delete_includes_disabled_orphans(self):
+        _, client = self._run("--delete")
+        deleted = {c.args[0]["slug"] for c in client.delete.call_args_list}
+        self.assertEqual(
+            {"characters-queue-due-character-syncs", "misc-check-fleets"},
+            deleted,
+        )
+
+    def test_needs_a_token(self):
+        with patch.dict(os.environ, {"SENTRY_AUTH_TOKEN": ""}):
+            with self.assertRaises(CommandError):
+                call_command("cron_monitors", stdout=StringIO())
+
+
+class SentryCronsClientTestCase(SimpleTestCase):
+    def test_pages_and_targets_the_project_endpoint(self):
+        client = SentryCrons("token", org="org", api_url="https://s/api/0/")
+        first = SimpleNamespace(
+            json=lambda: [{"slug": "a"}],
+            links={"next": {"url": "https://s/next", "results": "true"}},
+            raise_for_status=lambda: None,
+        )
+        last = SimpleNamespace(
+            json=lambda: [{"slug": "b"}],
+            links={"next": {"url": "https://s/end", "results": "false"}},
+            raise_for_status=lambda: None,
+        )
+        with patch.object(
+            client.session, "get", side_effect=[first, last]
+        ) as get:
+            slugs = [monitor["slug"] for monitor in client.monitors()]
+        self.assertEqual(["a", "b"], slugs)
+        self.assertEqual(
+            "https://s/api/0/organizations/org/monitors/",
+            get.call_args_list[0].args[0],
+        )
+        with patch.object(client.session, "put") as put:
+            client.disable({"slug": "a", "project": {"slug": "celery"}})
+        self.assertEqual(
+            "https://s/api/0/projects/org/celery/monitors/a/",
+            put.call_args.args[0],
+        )
+        self.assertEqual({"status": "disabled"}, put.call_args.kwargs["json"])

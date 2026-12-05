@@ -52,6 +52,10 @@ Rules:
 
 - **No published API.** A battle report's systems and start time come from its page preview (`og:title`), read once per added report from a task with a 15-second timeout and the feed's User-Agent. It answers 404 to some server clients; the report then waits for its zKillboard related link instead of retrying.
 
+## Sentry API
+
+- **Operator-run only.** `manage.py cron_monitors` (`backend/app/management/commands/cron_monitors.py`) is the only caller: one list request per 100 monitors and one request per orphaned monitor it changes, by hand, with a 30-second timeout. Nothing calls the Sentry API from a request or a task. It needs `SENTRY_AUTH_TOKEN` ([celery-queues.md](celery-queues.md#cron-monitors)).
+
 ## Our infrastructure
 
 - **Celery workers are finite.** Each queue has its own service in `docker-compose-prod.yml`, with fixed replicas and `--concurrency` (for example `eveonline`: 4 replicas × 4). A task that takes a minute and runs for every member ties up that queue for `members ÷ (replicas × concurrency)` minutes. Estimate it, and put long work on its feature's queue, never the fast lane ([celery-queues.md](celery-queues.md)).

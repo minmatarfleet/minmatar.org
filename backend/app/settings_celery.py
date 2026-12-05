@@ -114,7 +114,9 @@ CELERYBEAT_CHARACTERS = [
         },
     ),
     (
-        # Scheduled and shadow modes; returns early in fanout mode.
+        # Scheduled and shadow modes; returns early in fanout mode. Its cron
+        # monitor follows the mode too: after a mode switch, retire the
+        # other mode's monitor with `manage.py cron_monitors --disable`.
         "[Characters] Queue due character syncs",
         {
             "task": "eveonline.tasks.character_sync.queue_due_character_syncs",
