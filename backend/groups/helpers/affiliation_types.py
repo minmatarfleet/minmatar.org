@@ -167,7 +167,10 @@ def impact(affiliation, corporation: EveCorporation, add: bool) -> dict:
         status = statuses.get(user_id)
         if getattr(old, "pk", None) == getattr(new, "pk", None):
             kept = names.get(new.pk) if new else None
-            keeps[(kept, _via(character, after) if after else None)] += 1
+            # How they hold it: as things are when adding, and without the
+            # corporation's entry when taking it off.
+            holding = before if add else after
+            keeps[(kept, _via(character, holding) if holding else None)] += 1
             continue
         moves[
             (names[old.pk] if old else None, names[new.pk] if new else None)
