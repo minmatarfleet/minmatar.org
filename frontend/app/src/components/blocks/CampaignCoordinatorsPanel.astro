@@ -190,6 +190,7 @@ import Tag from '@components/blocks/Tag.astro'
                             {member.character_id
                                 ? <PilotBadge character_id={member.character_id} character_name={member.character_name} size={32} icon_quality={64}>
                                     {sub && <small class="[ campaign-coordinators__meta ]">{sub}</small>}
+                                    {status.color === ERROR && <small class="[ campaign-coordinators__grant-error ]">{status.hint}</small>}
                                   </PilotBadge>
                                 : <Badge title={name} image={DEFAULT_PORTRAIT} size={32}>
                                     <small class="[ campaign-coordinators__meta ]">{t('campaigns.roles.discord_only')}</small>
@@ -445,6 +446,11 @@ import Tag from '@components/blocks/Tag.astro'
 
     .campaign-coordinators__meta {
         color: var(--faded);
+    }
+
+    .campaign-coordinators__grant-error {
+        display: block;
+        color: var(--fleet-red);
     }
 
     .campaign-coordinators__list {

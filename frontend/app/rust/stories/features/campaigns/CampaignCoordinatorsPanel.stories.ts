@@ -68,6 +68,8 @@ export const GrantFailed = {
         const tag = canvas.getByText("Couldn't give role")
         await expect(tag).toBeVisible()
         await expect(tag.closest('[title]')).toHaveAttribute('title', GRANT_ERROR)
+        // Also written out under the name: a phone has no tooltip.
+        await expect(canvas.getByText(GRANT_ERROR)).toBeVisible()
         await expect(canvas.queryByText('Waiting for Discord')).toBeNull()
         await expect(canvas.getByRole('button', { name: 'Send Galius Corsonto their role DM again' })).toHaveTextContent('Re-invite')
     },
