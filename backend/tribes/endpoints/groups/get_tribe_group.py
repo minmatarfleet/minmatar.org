@@ -2,7 +2,10 @@
 
 from authentication import AuthOptional
 from tribes.endpoints.groups.schemas import TribeGroupSchema
-from tribes.endpoints.groups.serializers import serialize_tribe_group
+from tribes.endpoints.groups.serializers import (
+    REQUIREMENT_PREFETCH,
+    serialize_tribe_group,
+)
 from tribes.models import TribeGroup
 
 PATH = "/{tribe_id}/groups/{group_id}"
@@ -25,9 +28,7 @@ def get_tribe_group(request, tribe_id: int, group_id: int):
             "chief_seats__user__eveplayer__primary_character",
             "allowed_affiliations",
             "ranks",
-            "requirements__asset_types__eve_type",
-            "requirements__asset_types__locations",
-            "requirements__qualifying_skills__eve_type",
+            *REQUIREMENT_PREFETCH,
         )
         .first()
     )

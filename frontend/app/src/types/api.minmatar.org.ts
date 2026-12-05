@@ -53,6 +53,9 @@ export type AllianceHealthTimezoneRoles = ApiResponse<'HealthTimezoneRolesRespon
 export type AllianceHealthTimezoneRole = ApiResponse<'HealthTimezoneRole'>
 export type TimezoneTag = ApiResponse<'TimezoneTag'>
 export type TribeQualifyingAssetType = ApiResponse<'QualifyingAssetTypeSchema'>
+export type TribeGroupRequirement = ApiResponse<'RequirementSchema'>
+export type TribeGroupRequirements = ApiResponse<'TribeGroupRequirementsResponse'>
+export type TribeGroupRequirementIn = ApiRequest<'RequirementIn'>
 export type FittingBuyCustomFitCheck = ApiResponse<'CustomFitCheckResponse'>
 
 export interface TribeQualifyingSkill {

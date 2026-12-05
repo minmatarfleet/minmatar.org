@@ -11583,6 +11583,42 @@ export interface paths {
         patch: operations["tribes_endpoints_publishing_patch_group_publishing_patch_group_publishing"];
         trace?: never;
     };
+    "/api/tribes/groups/{group_id}/requirements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The group's requirements and the staging locations a ship can name (chiefs) */
+        get: operations["tribes_endpoints_requirements_get_group_requirements_get_group_requirements"];
+        put?: never;
+        /** Add a requirement to the group (chiefs) */
+        post: operations["tribes_endpoints_requirements_post_group_requirement_post_group_requirement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tribes/groups/{group_id}/requirements/{requirement_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Replace a requirement's skills and ships (chiefs) */
+        put: operations["tribes_endpoints_requirements_put_group_requirement_put_group_requirement"];
+        post?: never;
+        /** Remove a requirement (chiefs) */
+        delete: operations["tribes_endpoints_requirements_delete_group_requirement_delete_group_requirement"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/tribes/invitations/mine": {
         parameters: {
             query?: never;
@@ -32547,6 +32583,13 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** RequirementIn */
+        RequirementIn: {
+            /** Asset Types */
+            asset_types?: components["schemas"]["RequirementShipIn"][];
+            /** Qualifying Skills */
+            qualifying_skills?: components["schemas"]["RequirementSkillIn"][];
+        };
         /** RequirementKindSchema */
         RequirementKindSchema: {
             /** Kind */
@@ -32620,6 +32663,23 @@ export interface components {
              * @default []
              */
             qualifying_skills?: components["schemas"]["QualifyingSkillSchema"][];
+        };
+        /** RequirementShipIn */
+        RequirementShipIn: {
+            /** Location Ids */
+            location_ids?: number[];
+            /** Type Id */
+            type_id: number;
+        };
+        /** RequirementSkillIn */
+        RequirementSkillIn: {
+            /**
+             * Minimum Level
+             * @default 5
+             */
+            minimum_level?: number;
+            /** Skill Type Id */
+            skill_type_id: number;
         };
         /** RequirementUpdateRequest */
         RequirementUpdateRequest: {
@@ -34307,6 +34367,18 @@ export interface components {
             solar_system_name: string;
             /** Type Id */
             type_id?: number | null;
+        };
+        /** StagingLocationSchema */
+        StagingLocationSchema: {
+            /**
+             * Active
+             * @default true
+             */
+            active?: boolean;
+            /** Location Id */
+            location_id: number;
+            /** Name */
+            name: string;
         };
         /** Stagings */
         Stagings: {
@@ -36228,6 +36300,13 @@ export interface components {
             };
             /** View */
             view: string;
+        };
+        /** TribeGroupRequirementsResponse */
+        TribeGroupRequirementsResponse: {
+            /** Locations */
+            locations: components["schemas"]["StagingLocationSchema"][];
+            /** Requirements */
+            requirements: components["schemas"]["RequirementSchema"][];
         };
         /**
          * TribeGroupRosterEntrySchema
@@ -65956,6 +66035,230 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TribeGroupPublishingSchema"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    tribes_endpoints_requirements_get_group_requirements_get_group_requirements: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TribeGroupRequirementsResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    tribes_endpoints_requirements_post_group_requirement_post_group_requirement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequirementIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TribeGroupRequirementsResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    tribes_endpoints_requirements_put_group_requirement_put_group_requirement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: number;
+                requirement_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequirementIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TribeGroupRequirementsResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    tribes_endpoints_requirements_delete_group_requirement_delete_group_requirement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: number;
+                requirement_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TribeGroupRequirementsResponse"];
                 };
             };
             /** @description Bad Request */

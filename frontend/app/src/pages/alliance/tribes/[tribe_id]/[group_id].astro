@@ -294,6 +294,7 @@ import PageBreadcrumbs from '@components/page/PageBreadcrumbs.astro'
 import PageLanding from '@components/page/PageLanding.astro'
 import PageTitle from '@components/page/PageTitle.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
+import LazyPartial from '@components/blocks/LazyPartial.astro'
 import FlexInline from '@components/compositions/FlexInline.astro'
 import Wrapper from '@components/compositions/Wrapper.astro'
 
@@ -315,7 +316,6 @@ import TribeGroupFleets from '@components/blocks/TribeGroupFleets.astro'
 import TribeGroupEvents from '@components/blocks/TribeGroupEvents.astro'
 import TribeGroupPosts from '@components/blocks/TribeGroupPosts.astro'
 import TribeGroupDiscordSettings from '@components/blocks/TribeGroupDiscordSettings.astro'
-import LazyPartial from '@components/blocks/LazyPartial.astro'
 import TribeGroupPublishingSettings from '@components/blocks/TribeGroupPublishingSettings.astro'
 import LandingSwiper from '@components/blocks/LandingSwiper.astro'
 import Button from '@components/blocks/Button.astro'
@@ -644,6 +644,14 @@ import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
                                 <SectionTabPanel id="chiefs" id_prefix="tribe-group" is_default={default_tribe_tab === 'chiefs'}>
                                     <Flexblock gap="var(--space-l)">
                                         <TribeGroupChiefSettings group={tribe_group} />
+                                        {tribe_group.can_manage &&
+                                            <LazyPartial
+                                                url={translatePath(`/partials/tribe_group_settings_component/?section=requirements&tribe_id=${tribe_id}&group_id=${group_id}`)}
+                                                trigger="reveal"
+                                            >
+                                                <small>{t('loading')}</small>
+                                            </LazyPartial>
+                                        }
                                         {show_publishing_settings && publishing &&
                                             <TribeGroupDiscordSettings
                                                 settings={publishing}
