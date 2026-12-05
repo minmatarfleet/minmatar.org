@@ -6,7 +6,7 @@ import logging
 from datetime import datetime
 
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import F, Q
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
@@ -88,7 +88,22 @@ def mexc_item_exchange_contracts():
     ).filter(_in_or_out_q())
 
 
+class ContractItemsRateLimited(Exception):
+    """The M-EXC director's corp-contract ESI bucket is empty."""
+
+    def __init__(self, retry_after: int | None = None):
+        self.retry_after = retry_after
+        super().__init__(
+            f"corp-contract bucket empty, retry in {retry_after}s"
+        )
+
+
 def fetch_contract_items(contract_id: int) -> list[dict]:
+    """Items of one M-EXC contract; ``[]`` when ESI has none for it.
+
+    Raises ContractItemsRateLimited when the bucket is empty, so a loop over
+    contracts stops instead of failing every remaining one the same way.
+    """
     try:
         corp = EveCorporation.objects.get(
             corporation_id=BUYBACK_CORPORATION_ID
@@ -102,6 +117,8 @@ def fetch_contract_items(contract_id: int) -> list[dict]:
     response = EsiClient(character).get_corporation_contract_items(
         BUYBACK_CORPORATION_ID, contract_id
     )
+    if response.rate_limited():
+        raise ContractItemsRateLimited(response.retry_after)
     if not response.success():
         logger.warning(
             "Contract items ESI failed contract=%s code=%s",
@@ -110,6 +127,32 @@ def fetch_contract_items(contract_id: int) -> list[dict]:
         )
         return []
     return list(response.results() or [])
+
+
+def refresh_recorded_contract_rows(
+    contract: EveCorporationContract, reason: str
+) -> int:
+    """Move a recorded contract's rows to its current header values.
+
+    A contract's items never change, so rows already recorded need no ESI
+    call. Only the header moves: ``occurred_at`` becomes the completion
+    time once the contract is accepted. Counterparties are refreshed by
+    ``backfill_contract_counterparties``.
+    """
+    return (
+        BuybackLedgerEntry.objects.filter(
+            reason=reason,
+            source_id__startswith=f"{contract.contract_id}:",
+        )
+        .exclude(
+            occurred_at=contract_occurred_at(contract),
+            location_id=contract.start_location_id,
+        )
+        .update(
+            occurred_at=contract_occurred_at(contract),
+            location_id=contract.start_location_id,
+        )
+    )
 
 
 def upsert_ledger_from_contract_items(
@@ -182,16 +225,23 @@ def upsert_ledger_from_contract_items(
 def sync_contract_ledger_entries(
     *,
     contract_ids: list[int] | None = None,
-    only_missing: bool = False,
+    only_missing: bool = True,
 ) -> dict[str, int]:
     """
     Fetch ESI items for M-EXC in/out item_exchange contracts and upsert ledger.
+
+    With ``only_missing`` (the default) a contract that already has ledger
+    rows is not fetched again; its rows take the header's current time and
+    location instead. Newest contracts are fetched first, and the loop stops
+    at the first rate-limited call: the rest wait for the next run.
     """
     qs = mexc_item_exchange_contracts()
     if contract_ids is not None:
         qs = qs.filter(contract_id__in=contract_ids)
 
-    contracts = list(qs)
+    contracts = list(
+        qs.order_by(F("date_issued").desc(nulls_last=True), "-contract_id")
+    )
     party_ids: set[int] = set()
     for contract in contracts:
         reason = classify_contract_direction(contract)
@@ -210,6 +260,9 @@ def sync_contract_ledger_entries(
     scanned = 0
     created = 0
     skipped = 0
+    refreshed = 0
+    deferred = 0
+    retry_after = None
     for contract in contracts:
         reason = classify_contract_direction(contract)
         if reason is None:
@@ -221,8 +274,19 @@ def sync_contract_ledger_entries(
             if BuybackLedgerEntry.objects.filter(
                 reason=reason, source_id__startswith=prefix
             ).exists():
+                refreshed += refresh_recorded_contract_rows(contract, reason)
                 continue
-        items = fetch_contract_items(contract.contract_id)
+        if deferred:
+            # The bucket is empty: every further call would fail the same
+            # way. Recorded contracts above still refresh from the header.
+            deferred += 1
+            continue
+        try:
+            items = fetch_contract_items(contract.contract_id)
+        except ContractItemsRateLimited as limited:
+            retry_after = limited.retry_after
+            deferred = 1
+            continue
         created += upsert_ledger_from_contract_items(
             contract=contract,
             reason=reason,
@@ -230,10 +294,19 @@ def sync_contract_ledger_entries(
             counterparties=counterparties,
         )
 
+    if deferred:
+        logger.info(
+            "Buyback contract items rate-limited: %s contract(s) wait for "
+            "the next run (retry in %ss)",
+            deferred,
+            retry_after,
+        )
     return {
         "scanned": scanned,
         "created": created,
         "skipped": skipped,
+        "refreshed": refreshed,
+        "deferred": deferred,
     }
 
 
