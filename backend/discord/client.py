@@ -577,6 +577,7 @@ class DiscordClient(DiscordBaseClient):
             0: "text",
             2: "voice",
             4: "category",
+            5: "announcement",
             13: "stage",
             15: "forum",
         }

@@ -21,6 +21,12 @@ def _channels(server_id):
         {"id": 10, "name": "timers", "type": "text", "guild_id": server_id},
         {"id": 11, "name": "pings", "type": "text", "guild_id": server_id},
         {"id": 12, "name": "voice", "type": "voice", "guild_id": server_id},
+        {
+            "id": 13,
+            "name": "war-pings",
+            "type": "announcement",
+            "guild_id": server_id,
+        },
     ]
 
 
@@ -75,7 +81,8 @@ class CoordinationTestCase(TestCase):
         self.assertTrue(servers[str(OTHER)]["is_administrator"])
         self.assertFalse(servers[str(OURS)]["is_administrator"])
         self.assertEqual(
-            [row["name"] for row in body["channels"]], ["pings", "timers"]
+            [row["name"] for row in body["channels"]],
+            ["pings", "timers", "war-pings"],
         )
         self.assertIn("/discord/bot/connect?purpose=ours", body["invite_url"])
         self.assertIn("purpose=link", body["link_url"])
@@ -90,6 +97,19 @@ class CoordinationTestCase(TestCase):
         )
         self.assertEqual(response.json()["guild_id"], str(OTHER))
         self.discord.get_guild_channels.assert_called_with(OTHER)
+
+    def test_announcement_channels_are_listed_and_can_be_picked(self):
+        self.assertIn(
+            {"id": "13", "name": "war-pings"},
+            coordination.text_channels(OTHER),
+        )
+        response = self._put(
+            self.admin,
+            {"guild_id": str(OTHER), "fleets_channel_id": "13"},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.campaign.refresh_from_db()
+        self.assertEqual(self.campaign.coordination_fleets_channel_id, 13)
 
     def test_server_the_bot_is_not_in_is_ignored(self):
         response = self.client.get(

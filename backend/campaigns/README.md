@@ -109,8 +109,17 @@ link servers, and the Discord tab shows only for those who may.
 Settings, disclosure, the order, the theater and the Discord role mapping
 stay with managers. Adding someone by character makes a pending `site` row
 that already counts on the site; once its owner links Discord and is on the
-server, the sync gives them the Discord role. Removing someone takes the
-Discord role away too. The owner of an added character gets a DM naming
+server, the sync gives them the Discord role. Linking Discord (a new
+`DiscordUser`, the `campaigns_role_link_sync` signal) queues
+`sync_campaign_roles` on commit for every unfinished campaign holding a
+`site` row of theirs (by user, or by a character they own) whose role has a
+Discord role, so they don't wait for the 15-minute beat; a queue failure
+never breaks the link. When Discord refuses the role (often 403 / 50013:
+the bot's role sits below the campaign role, or it lacks Manage Roles), the
+row keeps the reason in `grant_error` and the time in `grant_failed_at`,
+and the roster shows "Couldn't give role" with that reason instead of
+"Waiting for Discord"; the next grant that goes through clears both.
+Removing someone takes the Discord role away too. The owner of an added character gets a DM naming
 the role; when they aren't on the coordination server it carries a link to
 join it (`services/role_invites.py`: one week-long invite per server, made
 by the bot in the system channel or the first channel @everyone sees, and
@@ -118,7 +127,12 @@ shared for six days). A character nobody owns yet gets the DM when its owner
 signs in (the `EveCharacter` signal, rows with no `invited_at`). Each holder
 row has an "Invite to Discord" button when they aren't on the server and
 "Re-invite" when they are (`POST /{slug}/roles/{kind}/members/{id}/invite`):
-both send the DM again, the first with a fresh join link. The roster's
+both send the DM again, the first with a fresh join link. "Re-invite" on a
+pending `site` row whose holder is on the server, has linked Discord and
+whose role has a Discord role first tries to give them the role there (the
+same grant the sync makes, recording or clearing `grant_error`); on success
+the row becomes a `discord` one, and the response's `granted` says whether
+it happened. `discord`-source rows still sync only from the server. The roster's
 `on_server` reads the role sync's cached member list, never Discord.
 Invited coordinators (`CampaignCoordinator`) keep working
 unchanged, with `coordinator_scopes`; new invites always carry a role.
@@ -241,8 +255,8 @@ Doctrines attach with `CampaignDoctrine` and bring their fittings in as
 | Awards | `services.awards` | Six weekly + three campaign awards from day rows. |
 | Corporation projects | ESI corp projects (`eveonline.helpers.corporations.projects`, twice an hour) · `CampaignProject` | A CEO or director attaches an active project of their corporation to a scheduled or active campaign (`endpoints/projects.py`), with no approval. Display only: projects do not score. |
 
-| War by side and battles | zKill stream → `feed.helpers.ingest` → `services.attribution` → `services.battles` | Every killmail in the campaign's kill scope, enlisted pilot or not, is copied to `CampaignSideKillmail` and scored by the side of its parties (`CampaignParty`): `destroyed` when an ally-side pilot killed something not ours, `lost` when an ally-side ship died to anyone else, `other` otherwise (third parties, friendly fire). After each sweep, `rebuild_feed_battles` groups the last 48 hours into `CampaignBattle` rows: kills in one constellation with no gap over 30 minutes, at least 3 of them, one ours. `GET /{slug}/war` and `GET /{slug}/battles` read them; br.evetools' related page covers one system around one hour, so each battle also lists its `systems` (first kill there, ISK destroyed there, our alliances on those mails, and a `brtools_url` at that system's busiest hour); the Battles tab shows one row per system. The battle's own `brtools_url` is its busiest system's link. `rebuild_campaign_battles <slug>` covers a longer window (the feed keeps 30 days). |
-| Battle reports | `POST /{slug}/battles/reports` → `tasks.import_campaign_battle_report` → `services.battle_reports` | Managers, Coordinators and FCs (the `battles` area) add a br.evetools or zKillboard related link. The task reads the systems and time (from a related link's URL, or the br.evetools page preview), pulls those systems' kills in that window from zKillboard into the feed (`feed.helpers.zkill_backfill.backfill_system_window`) and records them for the report's battle, so they count even outside the campaign's systems or dates. A battle within zKill's 7-day `pastSeconds` reach is read from that list; an older one from zKill's monthly listing for the month(s) it falls in. A br.evetools page that can't be read leaves the report `needs_link`; zKillboard not answering, a month too long to page, or an import that raises leaves it `unavailable` (adding the link again retries); no kills in the window leaves it `failed`. The Battles row says which. Removing a report (Remove on its Battles row, `DELETE /{slug}/battles/{id}`) takes back the kills only it brought in. |
+| War by side and battles | zKill stream → `feed.helpers.ingest` → `services.attribution` → `services.battles` | Every killmail in the campaign's kill scope, enlisted pilot or not, is copied to `CampaignSideKillmail` and scored by the side of its parties (`CampaignParty`): `destroyed` when an ally-side pilot killed something not ours, `lost` when an ally-side ship died to anyone else, `other` otherwise (third parties, friendly fire). After each sweep, `rebuild_feed_battles` groups the last 48 hours into `CampaignBattle` rows: kills in one constellation with no gap over 30 minutes, keeping only the systems an ally fought in (an ally on a mail there, friendly fire included), at least 3 of them, one ours. A third party's fight next door is not our battle. `GET /{slug}/war` and `GET /{slug}/battles` read them; br.evetools' related page covers one system around one hour, so each battle also lists its `systems` (first kill there, ISK destroyed there, our alliances on those mails, and a `brtools_url` at that system's busiest hour); the Battles tab shows one row per system. The battle's own `brtools_url` is its busiest system's link. `rebuild_campaign_battles <slug>` covers a longer window (the feed keeps 30 days). |
+| Battle reports | `POST /{slug}/battles/reports` → `tasks.import_campaign_battle_report` → `services.battle_reports` | Managers, Coordinators and FCs (the `battles` area) add a br.evetools or zKillboard related link. The task reads the systems and time (from a related link's URL, or the br.evetools page preview), pulls those systems' kills in that window from zKillboard into the feed (`feed.helpers.zkill_backfill.backfill_system_window`) and records them for the report's battle, so they count even outside the campaign's systems or dates. Kills in the report's systems that no ally fought in leave the battle (those only the report brought in are deleted). A battle within zKill's 7-day `pastSeconds` reach is read from that list; an older one from zKill's monthly listing for the month(s) it falls in. A br.evetools page that can't be read leaves the report `needs_link`; zKillboard not answering, a month too long to page, or an import that raises leaves it `unavailable` (adding the link again retries); no kills in the window leaves it `failed`. The Battles row says which. Removing a report (Remove on its Battles row, `DELETE /{slug}/battles/{id}`) takes back the kills only it brought in. |
 
 How the feed records killmails and hands them to campaigns: [docs/architecture/feed-and-rollups.md](../../docs/architecture/feed-and-rollups.md).
 

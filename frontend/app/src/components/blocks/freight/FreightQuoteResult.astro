@@ -68,6 +68,8 @@ interface SummaryLine {
     value:  string;
     /** The working behind the number: label and value pairs, shown on hover or focus. */
     tip:    [string, string][];
+    /** A visible line under the row, for what a pilot must not miss (the tooltip needs a hover). */
+    note?:  string;
 }
 
 // The tooltip is HTML (tippy, allowHTML): every value is escaped.
@@ -79,6 +81,9 @@ const lines: SummaryLine[] = []
 if (quote) {
     const b = quote.breakdown
     const core = quote.kind === 'core'
+    // A standard route's price floor: under it, a bigger cargo costs the same.
+    const minimum_applies = core && b.min_fee > 0 && quote.isk_per_m3 > 0 && quote.m3 * quote.isk_per_m3 < b.min_fee
+    const minimum_m3 = minimum_applies ? isk(Math.ceil(b.min_fee / quote.isk_per_m3)) : ''
     const legs: [string, string][] = quote.path.map((leg) => [`${leg.from_system_name} → ${leg.to_system_name}`, ly(leg.ly)])
     lines.push(core
         ? { key: 'fuel', label: t('freight.quote.fuel'), value: t('freight.quote.included'), tip: [[t('freight.quote.core_prices_per_m3'), t('freight.quote.fuel_included')]] }
@@ -117,9 +122,12 @@ if (quote) {
             key: 'cargo',
             label: t('freight.quote.cargo'),
             value: isk(b.volume_cost),
+            note: minimum_applies ? t('freight.quote.min_fee_note').replace('~M3', minimum_m3) : undefined,
             tip: [
                 [t('freight.quote.core_rate'), t('freight.quote.rate_value').replace('~RATE', isk(quote.isk_per_m3))],
                 [t('freight.quote.your_cargo'), `${isk(quote.m3)} m³`],
+                ...(b.min_fee > 0 ? [[t('freight.quote.min_fee'), isk(b.min_fee)] as [string, string]] : []),
+                ...(minimum_applies ? [[t('freight.quote.min_fee_applies'), `${minimum_m3} m³`] as [string, string]] : []),
             ],
         }
         : {
@@ -249,6 +257,7 @@ const error_target = error ? ERROR_FIELD_TARGETS[freight_error_field(error.code)
                                 </span>
                             </dt>
                             <dd>{line.value}</dd>
+                            {line.note && <dd class="[ freight-summary__note ]">{line.note}</dd>}
                         </div>
                     )}
                 </dl>
@@ -345,6 +354,7 @@ const error_target = error ? ERROR_FIELD_TARGETS[freight_error_field(error.code)
 
         div {
             display: flex;
+            flex-wrap: wrap;
             justify-content: space-between;
             align-items: baseline;
             gap: var(--space-s);
@@ -358,6 +368,14 @@ const error_target = error ? ERROR_FIELD_TARGETS[freight_error_field(error.code)
             color: var(--fleet-yellow);
             font-variant-numeric: tabular-nums;
         }
+    }
+
+    .freight-summary__lines dd.freight-summary__note {
+        flex-basis: 100%;
+        text-align: start;
+        white-space: normal;
+        font-size: var(--step--1);
+        color: var(--faded);
     }
 
     .freight-summary__tip {
