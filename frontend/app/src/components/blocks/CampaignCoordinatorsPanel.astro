@@ -4,7 +4,8 @@
  * campaign, with which role, and the coordination Discord's members to
  * invite from.
  *
- * - People with access: role holders (role tag, status) and coordinators
+ * - People with access: role holders (role tag, status: "Couldn't give
+ *   role" with Discord's reason when the grant failed) and coordinators
  *   invited the old way, without a role. Invite anyone by character with a
  *   role picker, filter by role; what each role sees and changes opens
  *   on demand.
@@ -71,6 +72,7 @@ type Status = { text: string, hint: string, color: string }
 const GOOD = 'green'
 const CHECK = 'fleet-yellow'
 const QUIET = 'faded'
+const ERROR = 'fleet-red'
 
 const role_label = (kind: string) => roles.find((role) => role.kind === kind)?.label ?? kind
 const strip_tag = (name: string) => name.replace(/^\s*[\[(<][^\])>]{1,12}[\])>]\s*/, '') || name
@@ -87,6 +89,9 @@ function holder_status(role: CampaignRole, member: CampaignRole['members'][numbe
             ? { text: t('campaigns.coordinators.signed_in'), hint: t('campaigns.coordinators.signed_in_hint'), color: GOOD }
             : { text: t('campaigns.roles.not_signed_in'), hint: t('campaigns.roles.discord_only'), color: QUIET }
     }
+    // Discord refused the role (the bot's role is below it, no Manage Roles).
+    if (role.discord_role_id && member.grant_error)
+        return { text: t('campaigns.roles.grant_failed'), hint: member.grant_error, color: ERROR }
     return role.discord_role_id
         ? { text: t('campaigns.coordinators.status_waiting'), hint: t('campaigns.roles.waiting'), color: CHECK }
         : { text: t('campaigns.coordinators.status_site_only'), hint: t('campaigns.coordinators.site_only'), color: CHECK }

@@ -8828,6 +8828,7 @@ export const ui = {
         'campaigns.roles.empty': 'Nobody holds this role',
         'campaigns.roles.discord_only': 'Discord only, not signed in to the site',
         'campaigns.roles.waiting': 'Gets the role once they link Discord',
+        'campaigns.roles.grant_failed': 'Couldn\'t give role',
         'campaigns.roles.not_signed_in': 'Not signed in',
         'campaigns.roles.remove_short': 'Remove',
         'campaigns.roles.invite_discord': 'Invite to Discord',

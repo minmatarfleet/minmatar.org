@@ -4,7 +4,9 @@ import {
     campaign_coordination_members,
     campaign_coordination_no_server,
     campaign_coordinator_roles,
+    campaign_coordinator_roles_grant_failed,
     campaign_legacy_coordinators,
+    GRANT_ERROR,
 } from '../../../fixtures/features/campaigns'
 
 type Ctx = { canvasElement: HTMLElement }
@@ -55,6 +57,19 @@ export const Coalition = {
         // They can be sent a link to join the server; holders already on it can be re-invited.
         await expect(canvas.getByRole('button', { name: 'DM Mudaro Rogers a link to join the coordination Discord' })).toHaveTextContent('Invite to Discord')
         await expect(canvas.getByRole('button', { name: 'Send BearThatCares their role DM again' })).toHaveTextContent('Re-invite')
+    },
+}
+
+export const GrantFailed = {
+    args: { roles: campaign_coordinator_roles_grant_failed },
+    play: async ({ canvasElement }: Ctx) => {
+        const canvas = within(canvasElement)
+        // Discord refused the role: an error status with the reason as its hint, not "Waiting for Discord".
+        const tag = canvas.getByText("Couldn't give role")
+        await expect(tag).toBeVisible()
+        await expect(tag.closest('[title]')).toHaveAttribute('title', GRANT_ERROR)
+        await expect(canvas.queryByText('Waiting for Discord')).toBeNull()
+        await expect(canvas.getByRole('button', { name: 'Send Galius Corsonto their role DM again' })).toHaveTextContent('Re-invite')
     },
 }
 

@@ -19,6 +19,7 @@ import logging
 
 from django.db import transaction
 from django.utils import timezone
+from requests.exceptions import HTTPError
 
 from campaigns.models import (
     Campaign,
@@ -28,6 +29,9 @@ from campaigns.models import (
 )
 
 logger = logging.getLogger(__name__)
+
+# Discord's "Missing Permissions" error code.
+MISSING_PERMISSIONS = 50013
 
 KINDS = [kind.value for kind in CampaignRoleKind]
 
@@ -417,21 +421,136 @@ def _grant_pending(client, roles, on_server) -> dict[int, set[int]]:
             discord_id = _discord_id_for(user)
             if not discord_id or discord_id not in on_server:
                 continue
-            if row.user_id is None:
-                row.user = user
-                row.save(update_fields=["user"])
-            try:
-                client.add_user_role(discord_id, role.discord_role_id)
-            except Exception:  # pylint: disable=broad-except
-                logger.warning(
-                    "Campaign %s: could not give %s role %s",
-                    role.campaign_id,
-                    discord_id,
-                    role.discord_role_id,
-                )
-                continue
-            granted.setdefault(role.discord_role_id, set()).add(discord_id)
+            if _grant(client, role, row, user, discord_id):
+                granted.setdefault(role.discord_role_id, set()).add(discord_id)
     return granted
+
+
+def _grant_error(error: Exception, role: CampaignRole) -> str:
+    """What to show on the roster when Discord refuses the role."""
+    # pylint: disable-next=import-outside-toplevel
+    from discord.client import discord_error_code
+
+    response = getattr(error, "response", None)
+    code = discord_error_code(error) if isinstance(error, HTTPError) else None
+    if code == MISSING_PERMISSIONS or (
+        response is not None and response.status_code == 403
+    ):
+        name = role.discord_role_name or "this role"
+        return (
+            "The bot can't give this role: move its role above "
+            f"{name} or give it Manage Roles."
+        )
+    if response is not None:
+        return (
+            f"Discord would not give the role (HTTP {response.status_code})."
+            " The next sync tries again."
+        )
+    return "Discord would not give the role. The next sync tries again."
+
+
+def _grant(client, role, row, user, discord_id: int) -> bool:
+    """Give one pending row's holder the Discord role. A refusal is kept on
+    the row (``grant_error``) so the roster can say so; a success clears
+    it."""
+    fields = []
+    if row.user_id is None:
+        row.user = user
+        fields.append("user")
+    try:
+        client.add_user_role(discord_id, role.discord_role_id)
+    except Exception as error:  # pylint: disable=broad-except
+        logger.warning(
+            "Campaign %s: could not give %s role %s",
+            role.campaign_id,
+            discord_id,
+            role.discord_role_id,
+        )
+        row.grant_error = _grant_error(error, role)
+        row.grant_failed_at = timezone.now()
+        row.save(update_fields=[*fields, "grant_error", "grant_failed_at"])
+        return False
+    if row.grant_error is not None or row.grant_failed_at is not None:
+        row.grant_error = None
+        row.grant_failed_at = None
+        fields += ["grant_error", "grant_failed_at"]
+    if fields:
+        row.save(update_fields=fields)
+    return True
+
+
+def _grant_now(member: CampaignRoleMember, user) -> CampaignRoleMember:
+    """From "Re-invite": give a pending holder who is already on the
+    server the Discord role at once. On success the row is a ``discord``
+    one, as the next sync would make it."""
+    role = member.role
+    discord_id = _discord_id_for(user)
+    if not _grant(_client(role.campaign), role, member, user, discord_id):
+        return member
+    existing = role.members.filter(discord_user_id=discord_id).exclude(
+        id=member.id
+    )
+    kept = existing.first()
+    if kept is not None:
+        member.delete()
+        return kept
+    member.source = CampaignRoleMember.Source.DISCORD
+    member.discord_user_id = discord_id
+    member.save(update_fields=["source", "discord_user_id"])
+    return member
+
+
+def queue_syncs_for(user) -> int:
+    """Queue a role sync for every unfinished campaign holding a pending
+    ``site`` row of ``user``'s (by user, or by a character they own), so
+    they get the Discord role without waiting for the 15-minute beat.
+    Runs after the transaction commits; never raises."""
+    # pylint: disable=import-outside-toplevel
+    from django.db.models import Q
+
+    from campaigns.models import CampaignStatus
+    from eveonline.models import EveCharacter
+
+    try:
+        character_ids = EveCharacter.objects.filter(user=user).values_list(
+            "character_id", flat=True
+        )
+        ids = list(
+            CampaignRoleMember.objects.filter(
+                Q(user=user) | Q(character_id__in=character_ids),
+                source=CampaignRoleMember.Source.SITE,
+                role__discord_role_id__isnull=False,
+            )
+            .exclude(
+                role__campaign__status__in=[
+                    CampaignStatus.COMPLETED,
+                    CampaignStatus.ARCHIVED,
+                ]
+            )
+            # The model's ordering would make DISTINCT keep duplicates.
+            .order_by()
+            .values_list("role__campaign_id", flat=True)
+            .distinct()
+        )
+    except Exception:  # pylint: disable=broad-except
+        logger.warning("Could not find role syncs for %s", user, exc_info=True)
+        return 0
+    if ids:
+        transaction.on_commit(lambda: _queue_syncs(ids))
+    return len(ids)
+
+
+def _queue_syncs(ids: list[int]) -> None:
+    # pylint: disable-next=import-outside-toplevel
+    from campaigns.tasks import sync_campaign_roles
+
+    for campaign_id in ids:
+        try:
+            sync_campaign_roles.delay(campaign_id)
+        except Exception:  # pylint: disable=broad-except
+            logger.warning(
+                "Campaign %s: could not queue a role sync", campaign_id
+            )
 
 
 def _role(campaign: Campaign, kind: str) -> CampaignRole:
@@ -614,9 +733,13 @@ def notify(
     return True
 
 
-def invite(member: CampaignRoleMember) -> bool:
+def invite(member: CampaignRoleMember) -> dict:
     """Send the role DM again, from "Invite to Discord" / "Re-invite".
-    Returns whether it carried a join link."""
+
+    A pending holder already on the server, with Discord linked, is given
+    the Discord role first (the sync would, up to 15 minutes later).
+    Returns ``{"link": bool, "granted": bool}``: whether the DM carried a
+    join link, and whether the role was given now."""
     # pylint: disable=import-outside-toplevel
     from campaigns.services import role_invites
     from campaigns.services.discord_posts import POSTING_STATUSES
@@ -631,19 +754,23 @@ def invite(member: CampaignRoleMember) -> bool:
             "to message. They get the invite when they sign in."
         )
     link = ""
-    if member.source != CampaignRoleMember.Source.DISCORD and (
-        not role_invites.is_on_server(
+    granted = False
+    if member.source != CampaignRoleMember.Source.DISCORD:
+        if role_invites.is_on_server(
             campaign, _holder_discord_id(member, user)
-        )
-    ):
-        link = role_invites.join_url(campaign) or ""
-        if not link:
-            raise RoleError(
-                "Discord would not make an invite. Check the bot can create "
-                "invites on the coordination server."
-            )
+        ):
+            if member.role.discord_role_id and _discord_id_for(user):
+                member = _grant_now(member, user)
+                granted = member.source == CampaignRoleMember.Source.DISCORD
+        else:
+            link = role_invites.join_url(campaign) or ""
+            if not link:
+                raise RoleError(
+                    "Discord would not make an invite. Check the bot can "
+                    "create invites on the coordination server."
+                )
     notify(member, again=True, link=link)
-    return bool(link)
+    return {"link": bool(link), "granted": granted}
 
 
 def notify_pending(character) -> int:
