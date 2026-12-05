@@ -49,29 +49,6 @@ class IndustryOrder(models.Model):
         related_name="industry_orders",
         help_text="Optional live campaign this supply order supports.",
     )
-    # Provisional orders were removed. starts_at, started_at,
-    # selection_notified_at and IndustryOrderUnfulfilledItem stay until the
-    # next release drops them, so old containers still running during a
-    # deploy can read the table (docs/architecture/deploys.md).
-    starts_at = models.DateTimeField(
-        null=True,
-        blank=True,
-        help_text=(
-            "When a provisional order stops taking claims and selected "
-            "builders are told to start. Empty means the order is open "
-            "immediately."
-        ),
-    )
-    started_at = models.DateTimeField(
-        null=True,
-        blank=True,
-        help_text="When the provisional claiming period was closed.",
-    )
-    selection_notified_at = models.DateTimeField(
-        null=True,
-        blank=True,
-        help_text="When selected builders were told to start immediately.",
-    )
     tribe_groups = models.ManyToManyField(
         "tribes.TribeGroup",
         blank=True,
@@ -94,12 +71,6 @@ class IndustryOrder(models.Model):
 
     class Meta:
         ordering = ["-created_at"]
-        indexes = [
-            models.Index(
-                fields=["starts_at"],
-                name="industry_order_starts_at_idx",
-            ),
-        ]
 
     def __str__(self):
         return f"Order #{self.pk} ({self.character.character_name}, needed by {self.needed_by})"
@@ -218,39 +189,6 @@ class IndustryOrderItemAssignment(models.Model):
 
     def __str__(self):
         return f"{self.order_item} → {self.character.character_name} x{self.quantity}"
-
-
-class IndustryOrderUnfulfilledItem(models.Model):
-    """Unused since provisional orders were removed; dropped in the next release."""
-
-    order = models.ForeignKey(
-        IndustryOrder,
-        on_delete=models.CASCADE,
-        related_name="unfulfilled_items",
-    )
-    eve_type = models.ForeignKey(
-        "eveuniverse.EveType",
-        on_delete=models.PROTECT,
-        related_name="+",
-    )
-    quantity = models.PositiveIntegerField()
-    created_at = models.DateTimeField(auto_now_add=True)
-    imported_into = models.ForeignKey(
-        IndustryOrder,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="imported_unfulfilled_items",
-        help_text="Later order this remainder was imported into.",
-    )
-
-    class Meta:
-        ordering = ["id"]
-
-    def __str__(self):
-        return (
-            f"{self.order}: unfulfilled {self.eve_type.name} x{self.quantity}"
-        )
 
 
 class IndustryOrderBlueprintCoordinator(models.Model):
