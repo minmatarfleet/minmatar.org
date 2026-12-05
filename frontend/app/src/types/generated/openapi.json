@@ -12577,6 +12577,51 @@
         "title": "CorporationRedditPostUpdate",
         "type": "object"
       },
+      "CorporationRefreshResponse": {
+        "description": "A refresh from ESI: whether one was queued (false while the last read\nis still inside the cooldown), and when the corporation was last read\nfrom ESI (null before the first read).",
+        "properties": {
+          "esi_refreshed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Esi Refreshed At"
+          },
+          "queued": {
+            "title": "Queued",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "queued"
+        ],
+        "title": "CorporationRefreshResponse",
+        "type": "object"
+      },
+      "CorporationRefreshStatusResponse": {
+        "description": "When the corporation was last read from ESI (null before the first\nread).",
+        "properties": {
+          "esi_refreshed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Esi Refreshed At"
+          }
+        },
+        "title": "CorporationRefreshStatusResponse",
+        "type": "object"
+      },
       "CorporationRequirements": {
         "properties": {
           "corporation_id": {
@@ -75500,6 +75545,120 @@
           }
         ],
         "summary": "Queue a projects sync from ESI (CEO and directors)",
+        "tags": [
+          "Corporations",
+          "Corporations"
+        ]
+      }
+    },
+    "/api/eveonline/corporations/corporations/{corporation_id}/refresh": {
+      "get": {
+        "operationId": "eveonline_endpoints_corporations_get_corporation_refresh_get_corporation_refresh",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "corporation_id",
+            "required": true,
+            "schema": {
+              "title": "Corporation Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorporationRefreshStatusResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "When this corporation was last read from ESI (CEO and directors)",
+        "tags": [
+          "Corporations",
+          "Corporations"
+        ]
+      },
+      "post": {
+        "operationId": "eveonline_endpoints_corporations_post_corporation_refresh_post_corporation_refresh",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "corporation_id",
+            "required": true,
+            "schema": {
+              "title": "Corporation Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorporationRefreshResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Refresh this corporation from ESI now (CEO and directors)",
         "tags": [
           "Corporations",
           "Corporations"

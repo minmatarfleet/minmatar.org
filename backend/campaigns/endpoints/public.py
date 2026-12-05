@@ -100,9 +100,13 @@ def _may_read(request, campaign: Campaign, scope: str = ""):
 
 def _may_read_public(request, campaign: Campaign):
     """The Overview and Battles tabs: anyone may read a disclosed campaign's
-    war score and battles, signed out included. An undisclosed campaign
-    keeps every rule of ``_may_read``."""
+    war score and battles, signed out included. On an undisclosed campaign
+    every coordinator and role holder reads them too: they are the base
+    every viewer of the campaign gets, whatever their role shares. Everyone
+    else keeps every rule of ``_may_read``."""
     if not campaign.undisclosed:
+        return None
+    if disclosure.role(request.user, campaign) == disclosure.COORDINATOR:
         return None
     return _may_read(request, campaign)
 

@@ -12,8 +12,11 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass
 
+import httpx
+from aiopenapi3.errors import HTTPError as OpenAPIHTTPError
 from django.db import transaction
 from django.db.models import Q
+from esi.exceptions import ESIBucketLimitException, ESIErrorLimitException
 
 from audit.helpers import record_audit
 from eveonline.helpers.universe import ensure_eve_types
@@ -36,6 +39,14 @@ MAX_REQUIREMENTS = 20
 ESI_FAILED = (
     "ESI didn't answer while checking the skills and ships, so nothing was "
     "saved. Try again in a minute."
+)
+# What a failed ESI call raises. Anything else is a bug and stays one.
+ESI_ERRORS = (
+    OpenAPIHTTPError,
+    httpx.HTTPError,
+    ESIBucketLimitException,
+    ESIErrorLimitException,
+    OSError,
 )
 
 
@@ -114,7 +125,7 @@ def _clean(skills: list[SkillInput], ships: list[ShipInput], stored=None):
         # Up to MAX_SKILLS + MAX_SHIPS types; only ones not stored yet go to
         # ESI. Raise, so an outage isn't reported as "isn't a ship".
         types = ensure_eve_types(skill_ids + ship_ids, raise_on_error=True)
-    except Exception as exc:  # pylint: disable=broad-exception-caught
+    except ESI_ERRORS as exc:
         logger.warning("ESI failed checking requirement types", exc_info=True)
         raise StructureError(ESI_FAILED, status_code=502) from exc
     for type_id, category, kind in [

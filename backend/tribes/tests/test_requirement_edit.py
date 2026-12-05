@@ -4,11 +4,18 @@ import json
 from unittest.mock import patch
 
 from django.contrib.auth.models import Group
+from django.db import DatabaseError, connection
 from django.test import Client, TestCase
+from django.test.utils import CaptureQueriesContext
 from eveuniverse.models import EveCategory, EveGroup, EveType
 
 from eveonline.models import EveLocation
 from audit.models import AuditEntry
+from tribes.helpers.requirement_edit import (
+    ShipInput,
+    SkillInput,
+    add_requirement,
+)
 from tribes.models import (
     Tribe,
     TribeGroup,
@@ -230,6 +237,44 @@ class RequirementEditTestCase(TestCase):
         self.assertFalse(TribeGroupRequirement.objects.exists())
         self.assertTrue(live.called)
         esi.assert_called_once_with(id=99999)
+
+    @patch("eveonline.helpers.universe.live_esi_allowed", return_value=True)
+    @patch.object(
+        EveType.objects,
+        "get_or_create_esi",
+        side_effect=DatabaseError("disk full"),
+    )
+    def test_a_database_error_is_not_reported_as_an_esi_outage(self, *_mocks):
+        body = {"asset_types": [{"type_id": 99999, "location_ids": []}]}
+        with self.assertRaises(DatabaseError):
+            add_requirement(self.group, [], [ShipInput(99999)], self.chief)
+        self.client.raise_request_exception = False
+        response = self._send("post", self.base, self.chief, body)
+        self.assertEqual(response.status_code, 500, response.content)
+        self.assertNotIn(b"ESI", response.content)
+
+    def test_the_editor_costs_the_same_with_more_requirements(self):
+        def queries_for_get():
+            with CaptureQueriesContext(connection) as captured:
+                response = self._send("get", self.base, self.chief)
+            self.assertEqual(response.status_code, 200, response.content)
+            return len(captured)
+
+        add_requirement(
+            self.group,
+            [SkillInput(self.skill.id, 3)],
+            [ShipInput(self.ship.id)],
+            self.chief,
+        )
+        one = queries_for_get()
+        for _ in range(4):
+            add_requirement(
+                self.group,
+                [SkillInput(self.skill.id, 3)],
+                [ShipInput(self.ship.id)],
+                self.chief,
+            )
+        self.assertEqual(queries_for_get(), one)
 
     def test_anonymous_is_refused(self):
         self.assertEqual(self._send("get", self.base, None).status_code, 401)

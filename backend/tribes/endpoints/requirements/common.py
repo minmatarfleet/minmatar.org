@@ -1,6 +1,9 @@
 """Shared by the group requirements endpoints (#3001)."""
 
-from tribes.endpoints.groups.serializers import serialize_requirements
+from tribes.endpoints.groups.serializers import (
+    REQUIREMENT_PREFETCH,
+    serialize_requirements,
+)
 from tribes.endpoints.requirements.schemas import RequirementIn
 from tribes.helpers.permissions import load_managed_group
 from tribes.helpers.requirement_edit import (
@@ -33,6 +36,10 @@ def inputs(payload: RequirementIn):
 
 
 def requirements_payload(group: TribeGroup) -> dict:
+    # Loaded here, after any write, so the prefetch is never stale.
+    group = TribeGroup.objects.prefetch_related(*REQUIREMENT_PREFETCH).get(
+        pk=group.pk
+    )
     return {
         "requirements": serialize_requirements(group),
         "locations": [

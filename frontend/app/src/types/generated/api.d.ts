@@ -3603,6 +3603,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/eveonline/corporations/corporations/{corporation_id}/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** When this corporation was last read from ESI (CEO and directors) */
+        get: operations["eveonline_endpoints_corporations_get_corporation_refresh_get_corporation_refresh"];
+        put?: never;
+        /** Refresh this corporation from ESI now (CEO and directors) */
+        post: operations["eveonline_endpoints_corporations_post_corporation_refresh_post_corporation_refresh"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/eveonline/corporations/managed": {
         parameters: {
             query?: never;
@@ -18061,6 +18079,27 @@ export interface components {
             paused?: boolean | null;
             /** Title */
             title: string;
+        };
+        /**
+         * CorporationRefreshResponse
+         * @description A refresh from ESI: whether one was queued (false while the last read
+         *     is still inside the cooldown), and when the corporation was last read
+         *     from ESI (null before the first read).
+         */
+        CorporationRefreshResponse: {
+            /** Esi Refreshed At */
+            esi_refreshed_at?: string | null;
+            /** Queued */
+            queued: boolean;
+        };
+        /**
+         * CorporationRefreshStatusResponse
+         * @description When the corporation was last read from ESI (null before the first
+         *     read).
+         */
+        CorporationRefreshStatusResponse: {
+            /** Esi Refreshed At */
+            esi_refreshed_at?: string | null;
         };
         /** CorporationRequirements */
         CorporationRequirements: {
@@ -46656,6 +46695,86 @@ export interface operations {
             };
             /** @description Too Many Requests */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    eveonline_endpoints_corporations_get_corporation_refresh_get_corporation_refresh: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                corporation_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorporationRefreshStatusResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    eveonline_endpoints_corporations_post_corporation_refresh_post_corporation_refresh: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                corporation_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorporationRefreshResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

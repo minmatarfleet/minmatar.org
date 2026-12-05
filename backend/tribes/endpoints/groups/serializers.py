@@ -120,6 +120,14 @@ def _viewer_flags(
     }
 
 
+# What serialize_requirements reads; prefetch it or pay a query per row.
+REQUIREMENT_PREFETCH = (
+    "requirements__asset_types__eve_type",
+    "requirements__asset_types__locations",
+    "requirements__qualifying_skills__eve_type",
+)
+
+
 def serialize_requirements(tg) -> list[RequirementSchema]:
     """The group's qualification requirements, as the API sends them."""
     return [

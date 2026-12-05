@@ -25,7 +25,13 @@ from django.db.models import signals
 from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
 
-from campaigns.models import Campaign, CampaignParty, CampaignStatus, PartySide
+from campaigns.models import (
+    Campaign,
+    CampaignCoordinator,
+    CampaignParty,
+    CampaignStatus,
+    PartySide,
+)
 
 from discord.models import DiscordRole, DiscordUser
 from eveonline.helpers.characters import set_primary_character
@@ -45,7 +51,10 @@ OUTSIDER_ID = 3
 # A tribe group with one skill requirement, for the Chiefs tab specs.
 TRIBE_ID = 901
 TRIBE_GROUP_ID = 902
+COORDINATOR_ID = 4
 MEMBER_CHARACTER_ID = 123458
+# A pilot from another alliance, invited to help run the campaign.
+COORDINATOR_CHARACTER_ID = 123459
 
 
 SIGNALS = (
@@ -168,7 +177,7 @@ class Command(BaseCommand):
         main = testdata.setup_orgs(admin)
         testdata.setup_fittings()
         testdata.setup_fleets(main)
-        seed_campaign()
+        campaign = seed_campaign()
 
         member = User.objects.get(id=MEMBER_ID)
         member.username = "MemberPilot"
@@ -183,7 +192,21 @@ class Command(BaseCommand):
 
         outsider = User.objects.create(id=OUTSIDER_ID, username="Outsider")
 
-        for user in (admin, member, outsider):
+        coordinator = User.objects.create(
+            id=COORDINATOR_ID, username="FrontCoordinator"
+        )
+        EveCharacter.objects.create(
+            character_id=COORDINATOR_CHARACTER_ID,
+            character_name="Front Coordinator",
+            user=coordinator,
+        )
+        CampaignCoordinator.objects.create(
+            campaign=campaign,
+            character_id=COORDINATOR_CHARACTER_ID,
+            character_name="Front Coordinator",
+        )
+
+        for user in (admin, member, outsider, coordinator):
             DiscordUser.objects.create(
                 id=900000000000000000 + user.id,
                 user=user,
@@ -193,7 +216,7 @@ class Command(BaseCommand):
         seed_tribe_group()
 
         seed_affiliations(EveAlliance.objects.get(alliance_id=ALLIANCE_ID))
-        for user in (admin, member, outsider):
+        for user in (admin, member, outsider, coordinator):
             update_affiliation(user.id)
 
         clear_feature_cache()
@@ -206,6 +229,7 @@ class Command(BaseCommand):
                 ("admin", admin),
                 ("member", member),
                 ("outsider", outsider),
+                ("coordinator", coordinator),
             )
         }
 

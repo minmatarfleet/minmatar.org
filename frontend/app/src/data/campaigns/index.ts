@@ -8,6 +8,7 @@ import { COVER_IMAGE as WARZONE_COVER, PERMALINK_PATH as WARZONE_PATH, YC128_07 
 import { PERMALINK_PATH as WARZONE_08_PATH, YC128_08 } from '@/data/warzone/yc128-08'
 import { PERMALINK_PATH as WARZONE_09_PATH, YC128_09 } from '@/data/warzone/yc128-09'
 import { PERMALINK_PATH as WARZONE_10_PATH, YC128_10 } from '@/data/warzone/yc128-10'
+import { PERMALINK_PATH as WARZONE_11_PATH, YC128_11 } from '@/data/warzone/yc128-11'
 import { PERMALINK_PATH as WARZONE_GC_10_PATH, GALLENTE_CALDARI_YC128_10 } from '@/data/warzone/gallente-caldari-yc128-10'
 import {
     COVER_IMAGE as AMAMAKE_COVER,
@@ -22,6 +23,10 @@ import {
     PERMALINK_PATH as AMAMAKE_10_PATH,
     YC128_10 as AMAMAKE_YC128_10,
 } from '@/data/amamake-market/yc128-10'
+import {
+    PERMALINK_PATH as AMAMAKE_11_PATH,
+    YC128_11 as AMAMAKE_YC128_11,
+} from '@/data/amamake-market/yc128-11'
 
 export type CampaignKind = 'campaign' | 'siege' | 'warzone'
 export type WarzoneReportType = 'frontline' | 'economic'
@@ -161,6 +166,19 @@ export const campaigns: CampaignMeta[] = [
         published_at: new Date('2026-10-31T00:00:00Z'),
     },
     {
+        slug: 'yc128-11',
+        path: WARZONE_11_PATH,
+        nameKey: 'warzone.yc128_11.name',
+        periodKey: 'warzone.yc128_11.period',
+        excerptKey: 'warzone.yc128_11.leading_text',
+        coverImage: WARZONE_COVER,
+        iskDestroyed: YC128_11.sampled_isk,
+        sortOrder: 0,
+        kind: 'warzone',
+        warzone_type: 'frontline',
+        published_at: new Date('2026-11-30T00:00:00Z'),
+    },
+    {
         slug: 'gallente-caldari-yc128-10',
         path: WARZONE_GC_10_PATH,
         nameKey: 'warzone.gallente_caldari_yc128_10.name',
@@ -215,6 +233,20 @@ export const campaigns: CampaignMeta[] = [
         warzone_type: 'economic',
         isk_label_key: 'sold',
         published_at: AMAMAKE_YC128_10.published_at,
+    },
+    {
+        slug: 'amamake-market-yc128-11',
+        path: AMAMAKE_11_PATH,
+        nameKey: 'amamake_market.yc128_11.name',
+        periodKey: 'amamake_market.yc128_11.period',
+        excerptKey: 'amamake_market.yc128_11.leading_text',
+        coverImage: AMAMAKE_COVER,
+        iskDestroyed: AMAMAKE_YC128_11.sales.isk,
+        sortOrder: 0,
+        kind: 'warzone',
+        warzone_type: 'economic',
+        isk_label_key: 'sold',
+        published_at: AMAMAKE_YC128_11.published_at,
     },
 ]
 

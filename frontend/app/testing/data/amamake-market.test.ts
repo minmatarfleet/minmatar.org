@@ -17,16 +17,20 @@ import { campaigns, getAllCampaigns, getWarzoneReports } from '@/data/campaigns'
 import { defaultLang, ui } from '@i18n/ui'
 
 describe('amamake market issue registry', () => {
-    it('lists yc128-10 as the latest issue', () => {
-        expect(get_latest_issue().slug).toBe('yc128-10')
+    it('lists yc128-11 as the latest issue', () => {
+        expect(get_latest_issue().slug).toBe('yc128-11')
+        expect(get_issue('yc128-11')?.permalink_path).toBe('/amamake-market/yc128-11/')
         expect(get_issue('yc128-10')?.permalink_path).toBe('/amamake-market/yc128-10/')
         expect(get_issue('yc128-09')?.permalink_path).toBe('/amamake-market/yc128-09/')
         expect(get_issue('yc128-08')?.permalink_path).toBe('/amamake-market/yc128-08/')
+        expect(get_issue_slugs()).toContain('yc128-11')
         expect(get_issue_slugs()).toContain('yc128-10')
         expect(get_issue_slugs()).toContain('yc128-09')
         expect(get_issue_slugs()).toContain('yc128-08')
-        expect(ISSUES).toHaveLength(3)
-        expect(issue_label(get_latest_issue())).toBe('October YC128')
+        expect(ISSUES).toHaveLength(4)
+        expect(issue_label(get_latest_issue())).toBe('November YC128')
+        expect(get_adjacent_issues('yc128-11').older?.slug).toBe('yc128-10')
+        expect(get_adjacent_issues('yc128-10').newer?.slug).toBe('yc128-11')
         expect(get_adjacent_issues('yc128-10').older?.slug).toBe('yc128-09')
         expect(get_adjacent_issues('yc128-09').newer?.slug).toBe('yc128-10')
         expect(get_adjacent_issues('yc128-09').older?.slug).toBe('yc128-08')
@@ -59,8 +63,8 @@ describe('amamake market issue registry', () => {
 
     it('uses a complete production month of inferred sales', () => {
         const issue = get_latest_issue()
-        expect(issue.days).toHaveLength(31)
-        expect(issue.sales.days_with_sales).toBe(31)
+        expect(issue.days).toHaveLength(30)
+        expect(issue.sales.days_with_sales).toBe(30)
         expect(issue.days.every((day) => day.isk > 0)).toBe(true)
     })
 
@@ -186,7 +190,7 @@ describe('amamake market issue registry', () => {
         expect(volume.dek).toContain('Everything that moved')
         expect(volume.location_id).toBeGreaterThan(0)
         expect(volume.year).toBe(2026)
-        expect(volume.month).toBe(10)
+        expect(volume.month).toBe(11)
         expect(methodology.some((entry) => entry.label === 'All Items Sold')).toBe(true)
         expect(
             methodology.find((entry) => entry.label === 'All Items Sold')!.text,
@@ -225,7 +229,8 @@ describe('amamake market issue registry', () => {
         ]
         const names = rows.map((row) => row.name)
         expect(names.every((name) => Boolean(name) && !/^Type \d+$/.test(name))).toBe(true)
-        expect(issue.top_types.by_class['Drones']?.map((row) => row.name)).toContain('Inshore EC-300-I')
+        // October sold a drone newer than the bundled SDE; its name must come from the payload or ESI.
+        expect(get_issue('yc128-10')?.top_types.by_class['Drones']?.map((row) => row.name)).toContain('Inshore EC-300-I')
         expect(issue.top_types.by_class['Other']?.map((row) => row.name) ?? []).not.toContain(
             'Loki Hrada-Oki Offender SKIN',
         )
@@ -234,17 +239,18 @@ describe('amamake market issue registry', () => {
 })
 
 describe('amamake market content-hub registration', () => {
-    it('lists the October issue as a warzone economic report on its permalink', () => {
-        const entry = campaigns.find((campaign) => campaign.slug === 'amamake-market-yc128-10')
+    it('lists the November issue as a warzone economic report on its permalink', () => {
+        const entry = campaigns.find((campaign) => campaign.slug === 'amamake-market-yc128-11')
 
         expect(entry).toBeDefined()
         expect(entry).toMatchObject({
             kind: 'warzone',
             warzone_type: 'economic',
-            path: '/amamake-market/yc128-10/',
+            path: '/amamake-market/yc128-11/',
             isk_label_key: 'sold',
         })
         expect(entry?.iskDestroyed).toBe(get_latest_issue().sales.isk)
+        expect(getWarzoneReports().some((report) => report.slug === 'amamake-market-yc128-11')).toBe(true)
         expect(getWarzoneReports().some((report) => report.slug === 'amamake-market-yc128-10')).toBe(true)
         expect(getWarzoneReports().some((report) => report.slug === 'amamake-market-yc128-09')).toBe(true)
         expect(get_issue('yc128-08')?.sales.isk).toBe(
@@ -276,6 +282,13 @@ describe('amamake market content-hub registration', () => {
         expect(copy['amamake_market.yc128_10.leading_text']).toBe(copy['amamake_market.yc128_08.leading_text'])
         expect(copy['page_finder.amamake_market.yc128_10.description']).toBe(
             'October YC128 Amamake Economic Report. What sold at the Amamake keepstar, and what died in the warzone.',
+        )
+        expect(copy['amamake_market.yc128_11.name']).toBe('Amamake Economic Report · November YC128')
+        expect(copy['amamake_market.yc128_11.page_title']).toBe('Amamake Economic Report · November YC128')
+        expect(copy['amamake_market.yc128_11.period']).toBe('1–30 Nov YC128')
+        expect(copy['amamake_market.yc128_11.leading_text']).toBe(copy['amamake_market.yc128_08.leading_text'])
+        expect(copy['page_finder.amamake_market.yc128_11.description']).toBe(
+            'November YC128 Amamake Economic Report. What sold at the Amamake keepstar, and what died in the warzone.',
         )
         expect(copy['amamake_market.page_title']).toBe('Amamake Economic Report')
         expect(copy['content.kind.warzone.frontline']).toBe('Frontline Report')

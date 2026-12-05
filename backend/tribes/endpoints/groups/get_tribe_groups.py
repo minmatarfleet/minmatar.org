@@ -6,7 +6,10 @@ from django.db.models import Count, Q
 
 from authentication import AuthOptional
 from tribes.endpoints.groups.schemas import TribeGroupSchema
-from tribes.endpoints.groups.serializers import serialize_tribe_group
+from tribes.endpoints.groups.serializers import (
+    REQUIREMENT_PREFETCH,
+    serialize_tribe_group,
+)
 from tribes.helpers.publishing import active_member_group_ids
 from tribes.helpers.chiefs import ChiefResolver
 from tribes.helpers.structure import can_manage_structure
@@ -39,9 +42,7 @@ def get_tribe_groups(request, tribe_id: int, archived: bool = False):
             "chief_seats__user__eveplayer__primary_character",
             "allowed_affiliations",
             "ranks",
-            "requirements__asset_types__eve_type",
-            "requirements__asset_types__locations",
-            "requirements__qualifying_skills__eve_type",
+            *REQUIREMENT_PREFETCH,
         )
         .annotate(
             active_member_count=Count(

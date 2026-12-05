@@ -440,7 +440,7 @@ export async function save_group_requirement(
         method,
         token: access_token,
         ...(body === null ? {} : { body }),
-        allow: [400, 403, 404],
+        allow: [400, 403, 404, 502],
     })
     if (response.ok)
         return { data: await response.json() as TribeGroupRequirements, error: null }
