@@ -23936,6 +23936,11 @@ export interface components {
              */
             highsec?: number;
             /**
+             * Min Fee
+             * @default 0
+             */
+            min_fee?: number;
+            /**
              * Volume Cost
              * @default 0
              */

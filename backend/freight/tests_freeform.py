@@ -304,6 +304,16 @@ class StandardServiceTests(FreeformBase):
         )
         self.assertEqual(route_cost_isk(self.route, 10, 0), 25 * M)
 
+    def test_quote_reports_the_minimum_fee_behind_a_flat_price(self):
+        # 150 ISK/m³ is under the 25M minimum until 166,667 m³, so a bigger
+        # haul costs the same: the quote says why.
+        small = quote(JITA_44, self.amamake.location_id, 40_000, 0, None)
+        bigger = quote(JITA_44, self.amamake.location_id, 88_000, 0, None)
+        self.assertEqual(small.kind, "core")
+        self.assertEqual(small.reward, bigger.reward)
+        self.assertEqual(small.breakdown["min_fee"], 25 * M)
+        self.assertEqual(bigger.breakdown["min_fee"], 25 * M)
+
     def test_existing_routes_price_as_before(self):
         legacy = EveFreightRoute(isk_per_m3=600, collateral_modifier=0.015)
         self.assertEqual(route_cost_isk(legacy, 10, 100_000), 7_500)
