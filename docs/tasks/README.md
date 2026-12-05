@@ -18,6 +18,7 @@ The design aims to be useful without being overbearing. The rules below come fro
 | `tribe_invitation` | the pilot | needs you |
 | `set_timezone` | the pilot | suggestion (stops asking after 30 days) |
 | `review_join_requests` | the group's chiefs | needs you, up for grabs |
+| `external_guild_cleanup` | the group's chiefs | needs you, up for grabs: one per pilot the bot can't kick from the group's own Discord server; closes once they're removed |
 | `review_applications` | the corporation's CEO and recruiters | needs you, up for grabs |
 | `corp_director_token` | the corporation's CEO and directors | needs you, up for grabs: no director token, or the best one lacks a required scope |
 | `corp_unlinked` | the corporation's CEO and directors | suggestion, up for grabs: characters in the corporation with no account here |

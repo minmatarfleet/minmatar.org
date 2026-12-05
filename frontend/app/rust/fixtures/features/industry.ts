@@ -32,6 +32,10 @@ export const builders = [
 ]
 const [kel, rattini, hek, amamake, auga, vard] = builders
 
+// Freight route settings: rust/fixtures/features/freight-settings.ts.
+// Freight quotes, destinations and standard routes: rust/fixtures/features/freight.ts.
+
+
 // ---------------------------------------------------------------------------
 // Product build (one run at Jita prices): ProductBuildCost, ProductBuildMaterials
 // ---------------------------------------------------------------------------
@@ -525,6 +529,7 @@ export const buyback_history: BuybackContract[] = Array.from({ length: 14 }, (_,
 }))
 
 const freight = (id: number, over: Partial<FreightContract>): FreightContract => ({
+    kind: 'standard',
     contract_id: 195_000_000 + id,
     status: 'outstanding',
     start_location_name: 'Jita IV - Moon 4 - Caldari Navy Assembly Plant',
@@ -545,6 +550,7 @@ const freight = (id: number, over: Partial<FreightContract>): FreightContract =>
 export const freight_mixed: FreightContract[] = [
     freight(1, {}),
     freight(2, {
+        kind: 'corporation',
         status: 'in_progress',
         issuer_id: rattini.id,
         issuer_character_name: rattini.name,
@@ -557,6 +563,7 @@ export const freight_mixed: FreightContract[] = [
         completed_by_character_name: auga.name,
     }),
     freight(3, {
+        kind: 'express',
         status: 'finished',
         issuer_id: hek.id,
         issuer_character_name: hek.name,
@@ -570,6 +577,17 @@ export const freight_mixed: FreightContract[] = [
         completed_by_character_name: auga.name,
     }),
 ]
+
+/** An Urgent corporation haul: tinted red and tagged. */
+export const freight_urgent: FreightContract = freight(4, {
+    kind: 'urgent',
+    issuer_id: rattini.id,
+    issuer_character_name: rattini.name,
+    start_location_name: 'Huola - Bombeldo\'s Freeport Factory',
+    end_location_name: 'Assah VI - Paragon Fulfillment Center',
+    volume: 290_000,
+    reward: 41_000_000,
+})
 
 export const freight_history: FreightContract[] = Array.from({ length: 12 }, (_, index) => freight(100 + index, {
     status: 'finished',

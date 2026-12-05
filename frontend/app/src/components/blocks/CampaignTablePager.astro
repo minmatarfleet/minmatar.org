@@ -1,0 +1,110 @@
+---
+/**
+ * The pager under a campaign table run by campaign_table(): "Showing 1–15
+ * of 36", a rows-per-page select and Previous / numbered pages / Next, laid
+ * out like HtmxPager but paging rows already in the page.
+ */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+interface Props {
+    /** Rows-per-page choices; the table's `page_size` should be one of them. */
+    sizes:      number[];
+}
+
+const { sizes } = Astro.props
+
+import FlexInline from '@components/compositions/FlexInline.astro'
+import Select from '@components/blocks/Select.astro'
+import Button from '@components/blocks/Button.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+---
+
+<div class="[ campaign-table-pager ]">
+    <small class="[ campaign-table-pager__status ]" x-text={`matched ? ${JSON.stringify(t('campaigns.structures.showing'))}.replace('{first}', first).replace('{last}', last).replace('{total}', matched) : ''`}></small>
+    <FlexInline gap='var(--space-3xs)' class="[ items-center ]">
+        <label class="[ campaign-table-pager__size ]">
+            <small>{t('campaigns.structures.rows')}</small>
+            <Select size="sm" x-model="page_size" width="5.5rem">
+                {sizes.map((size) => <option value={String(size)}>{size}</option>)}
+                <option value="all">{t('campaigns.structures.all_rows')}</option>
+            </Select>
+        </label>
+        <template x-if="pages > 1">
+            <FlexInline gap='var(--space-3xs)' class="[ items-center ]">
+                <Button size='sm' color='transparent' type='button' x-bind:disabled="page <= 1" x-on:click="go(page - 1)">{t('pager.previous')}</Button>
+                <template x-for="item in page_numbers()" x-bind:key="item.key">
+                    <span class="[ campaign-table-pager__item ]">
+                        <template x-if="item.gap"><span class="[ htmx-pager-gap ]" aria-hidden="true">…</span></template>
+                        <template x-if="!item.gap">
+                            <StylessButton
+                                type="button"
+                                class="[ campaign-table-pager__number ]"
+                                x-bind:class="{ 'is-current': item.n === page }"
+                                x-bind:aria-current="item.n === page ? 'page' : null"
+                                x-bind:aria-label={`${JSON.stringify(t('pager.page'))}.replace('{page}', item.n)`}
+                                x-on:click="go(item.n)"
+                                x-text="item.n"
+                            ></StylessButton>
+                        </template>
+                    </span>
+                </template>
+                <Button size='sm' color='transparent' type='button' x-bind:disabled="page >= pages" x-on:click="go(page + 1)">{t('pager.next')}</Button>
+            </FlexInline>
+        </template>
+    </FlexInline>
+</div>
+
+<style lang="scss">
+    :global(.campaign-table-pager) {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-s);
+    }
+
+    :global(.campaign-table-pager__status) {
+        color: var(--foreground);
+    }
+
+    :global(.campaign-table-pager__size) {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-3xs);
+        margin-inline-end: var(--space-xs);
+        color: var(--faded);
+    }
+
+    :global(.campaign-table-pager__item) {
+        display: contents;
+    }
+
+    :global(.campaign-table-pager .campaign-table-pager__number) {
+        min-width: 2.75rem;
+        min-height: 2.75rem;
+        padding: 0 var(--space-2xs);
+        border: 1px solid var(--border-color-hover);
+        background: transparent;
+        color: var(--highlight);
+        font-family: var(--button-font);
+        font-variant-numeric: tabular-nums;
+        cursor: pointer;
+    }
+
+    :global(.campaign-table-pager .campaign-table-pager__number:hover) {
+        background: color-mix(in srgb, var(--foreground) var(--tint-subtle), transparent);
+    }
+
+    :global(.campaign-table-pager .campaign-table-pager__number.is-current) {
+        background: var(--fleet-red);
+        border-color: var(--fleet-red);
+        color: var(--button-color);
+    }
+
+    @media (max-width: 48rem) {
+        :global(.campaign-table-pager .campaign-table-pager__number:not(.is-current)) {
+            display: none;
+        }
+    }
+</style>

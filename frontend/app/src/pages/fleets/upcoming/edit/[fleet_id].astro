@@ -28,7 +28,18 @@ try {
     console.log(`Skipping fleet host groups: ${error.message}`)
 }
 
-const can_view_page = can_create_alliance_fleets || can(gates, 'fleets.manage_any') || host_groups.length > 0
+import { get_campaign_hosts } from '@helpers/api.minmatar.org/fleets'
+
+// An allied FC edits their campaign's fleets without fleets.create; the API
+// checks it is their fleet (docs/campaigns/ally-fleets.md).
+let can_host_campaigns = false
+try {
+    can_host_campaigns = (await get_campaign_hosts(auth_token as string)).length > 0
+} catch (error) {
+    console.log(`Skipping fleet campaign hosts: ${error.message}`)
+}
+
+const can_view_page = can_create_alliance_fleets || can(gates, 'fleets.manage_any') || host_groups.length > 0 || can_host_campaigns
 
 if (!can_view_page)
     return HTTP_403_Forbidden()
@@ -44,7 +55,8 @@ import type { FleetVoiceOption } from '@dtypes/api.minmatar.org'
 import type { FleetPatchRequest, FleetTypes, Audience, Location, CampaignListItem } from '@dtypes/api.minmatar.org'
 import type { DoctrineType, CharacterBasic, Alert } from '@dtypes/layout_components'
 import { send_active_fleet_notification } from '@helpers/notifications'
-import { ALLIANCE_HOST, fleet_host_fields, ping_preview_request } from '@helpers/fleet_hosts'
+import { ALLIANCE_HOST, campaign_host_value, fleet_host_fields, parse_campaign_host, ping_preview_request } from '@helpers/fleet_hosts'
+import type { FleetCampaignHost } from '@dtypes/api.minmatar.org'
 import { fetch_fleet_ping_preview, type FleetPingPreviewUI } from '@helpers/fetching/fleet_ping_preview'
 
 let update_fleet_error
@@ -68,6 +80,8 @@ if (Astro.request.method === "POST") {
         const host_fields = fleet_host_fields(data, host_groups)
         posted_host = data.get('host') as string | null
         const is_group_fleet = Boolean(host_fields?.host_group_id)
+        // An allied fleet keeps its campaign's audience.
+        const is_campaign_fleet = parse_campaign_host(posted_host) !== null
 
         const fleet_data = {
             doctrine_id: doctrine_id,
@@ -79,7 +93,7 @@ if (Astro.request.method === "POST") {
             start_time: new Date(`${data.get('eve_date')}T${data.get('eve_time')}Z`).toJSON(),
             type: data.get('fleet_type') as FleetTypes,
             // A group fleet has no audience.
-            ...(!is_group_fleet && { audience_id: parseInt(data.get('audience_id') as string) }),
+            ...(!is_group_fleet && !is_campaign_fleet && { audience_id: parseInt(data.get('audience_id') as string) }),
             location_id: parseInt(data.get('location_id') as string),
             disable_motd: (data.get('disable_motd' as string) === 'on'),
             hide_volunteers: (data.get('hide_volunteers' as string) === 'on'),
@@ -137,7 +151,8 @@ try {
         character_name: fleet.fleet_commander_name,
     }
     doctrines = await fetch_doctrine_options()
-    audiences = await get_audiences(auth_token as string)
+    // Audiences need fleets.create; an allied FC's fleet takes its campaign's.
+    audiences = await get_audiences(auth_token as string).catch(() => [])
     locations = await get_locations(auth_token as string)
     // Never fatal: swallows its own errors and answers [] instead.
     campaigns = await fetch_campaign_options(auth_token as string)
@@ -161,10 +176,22 @@ const form_host_groups:PublishableGroup[] = current_group && !host_groups.some((
         track_mining_by_default: false,
     } ] :
     host_groups
-const show_host_row = form_host_groups.length > 0
-const selected_host = posted_host ?? (current_group ? String(current_group.id) : ALLIANCE_HOST)
-// Moving a group fleet back to the alliance needs fleets.create.
-const allow_alliance_host = can_create_alliance_fleets || !current_group
+// An allied fleet stays its campaign's: that campaign is its only host.
+const form_host_campaigns:FleetCampaignHost[] = fleet?.ally_fleet && fleet.campaign_id ? [ {
+    id: fleet.campaign_id,
+    name: fleet.campaign_name ?? fleet.campaign_slug ?? String(fleet.campaign_id),
+    slug: fleet.campaign_slug ?? '',
+    audience_name: fleet.audience || null,
+    cover_image_url: '',
+} ] : []
+const show_host_row = form_host_groups.length > 0 || form_host_campaigns.length > 0
+const selected_host = posted_host ?? (
+    form_host_campaigns.length > 0 ? campaign_host_value(form_host_campaigns[0].id) :
+    current_group ? String(current_group.id) :
+    ALLIANCE_HOST
+)
+// Moving a group fleet back to the alliance needs fleets.create; an allied fleet never moves.
+const allow_alliance_host = form_host_campaigns.length === 0 && (can_create_alliance_fleets || !current_group)
 
 let ping_preview:FleetPingPreviewUI | null = null
 if (show_host_row && fleet && !fetch_doctrines_error) {
@@ -282,7 +309,8 @@ const eve_time = eve_clock(eve_datetime)
                         hide_volunteers={fleet?.hide_volunteers}
                         track_mining={Boolean(fleet?.track_mining)}
                         lang={lang}
-                        host_groups={form_host_groups}
+                        host_groups={form_host_campaigns.length > 0 ? [] : form_host_groups}
+                        host_campaigns={form_host_campaigns}
                         selected_host={selected_host}
                         allow_alliance_host={allow_alliance_host}
                         open_to_alliance={Boolean(fleet?.open_to_alliance)}

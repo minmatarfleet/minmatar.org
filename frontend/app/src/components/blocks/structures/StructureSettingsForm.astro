@@ -3,18 +3,39 @@
  * A manager's Settings tab: who can see the structure, its name and
  * description, the Good for tags and the EveLocation switches that put it
  * to use on the site. Saves through structure_settings_component.
+ * The market switches and the campaign link show only to managers who may
+ * change them.
  */
 import { i18n, t_key } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
-import type { StructureLocationDetail, TribeGroup } from '@dtypes/api.minmatar.org'
+import type { CampaignListItem, StructureLocationDetail, TribeGroup } from '@dtypes/api.minmatar.org'
 import { get_tribes, get_tribe_groups } from '@helpers/api.minmatar.org/tribes'
+import { get_campaigns } from '@helpers/api.minmatar.org/campaigns'
+import { get_request_user } from '@helpers/request_user'
 
 interface Props {
     detail:         StructureLocationDetail;
 }
 
 const { detail } = Astro.props
+const { auth_token } = get_request_user(Astro)
+
+/** Campaigns a deployment can serve: the ones still running or to come. */
+const LIVE = ['scheduled', 'active', 'paused']
+let campaigns: { id: number, name: string }[] = []
+if (detail.can_link_campaign) {
+    try {
+        campaigns = (await get_campaigns(auth_token || false))
+            .filter((campaign: CampaignListItem) => LIVE.includes(campaign.status))
+            .map((campaign) => ({ id: campaign.id, name: campaign.name }))
+    } catch (failure) {
+        console.log(failure)
+    }
+}
+const linked = detail.deployment_campaign
+if (linked && !campaigns.some((campaign) => campaign.id === linked.id))
+    campaigns.unshift({ id: linked.id, name: linked.name })
 
 let groups: { tribe: string, groups: TribeGroup[] }[] = []
 try {
@@ -33,6 +54,7 @@ const FLAGS = [
     { name: 'deployment_active', on: detail.deployment, hint: t('structures.settings.deployment_hint') },
     { name: 'industry_delivery', on: detail.industry_delivery, hint: t('structures.settings.industry_delivery_hint') },
 ] as const
+const flags = FLAGS.filter((flag) => detail.can_manage_market || (flag.name !== 'market_active' && flag.name !== 'prices_active'))
 
 const dock_names = detail.dock_access.map((entry) => entry.name || entry.ticker).join(', ')
 const dock_mode = detail.dock_access.length > 0 ? 'only' : 'anyone'
@@ -128,7 +150,7 @@ import OptionCard from '@components/blocks/OptionCard.astro'
 
         <fieldset class="[ structure-settings__set ]">
             <legend><h2>{t('structures.settings.used')}</h2></legend>
-            {FLAGS.map((flag) => (
+            {flags.map((flag) => (
                 <div class="[ structure-settings__row ]">
                     <span>
                         <b>{t(t_key('structures.settings.flag_', flag.name))}</b>
@@ -137,6 +159,18 @@ import OptionCard from '@components/blocks/OptionCard.astro'
                     <ManageSwitch name={flag.name} label={t(t_key('structures.settings.flag_', flag.name))} hide_label={true} checked={flag.on} value="on" />
                 </div>
             ))}
+            {/* Tells the save that the market switches are here: off posts nothing. */}
+            {detail.can_manage_market && <input type="hidden" name="market_flags" value="on" />}
+            {detail.can_link_campaign && (
+                <ManageField label={t('structures.settings.deployment_campaign')} for="structure-campaign" hint={t('structures.settings.deployment_campaign_hint')}>
+                    <Select id="structure-campaign" name="deployment_campaign_id" size="sm">
+                        <option value="">{t('structures.settings.deployment_campaign_none')}</option>
+                        {campaigns.map((campaign) => (
+                            <option value={campaign.id} selected={linked?.id === campaign.id}>{campaign.name}</option>
+                        ))}
+                    </Select>
+                </ManageField>
+            )}
             <p class="[ manage-muted ]">{detail.staging ? t('structures.settings.is_staging') : t('structures.settings.staging_hint')}</p>
         </fieldset>
 

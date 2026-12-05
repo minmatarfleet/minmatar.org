@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from notifications.discord_buttons import link_button_components
 from notifications.discord_format import feature_color
 from notifications.models import NotificationChannel
 from notifications.registry import NotificationType, register
@@ -13,19 +14,28 @@ def render_membership_requested(ctx: dict) -> dict:
     group_name = ctx["group_name"]
     tribe_name = ctx["tribe_name"]
     applicant = ctx["applicant"]
+    url = ctx.get("url") or ""
     title = "New tribe membership application"
-    # Same wording as the plain DM chiefs got before this was a
-    # notification type.
+    # The Review button opens the group's members page, where the pending
+    # applications are listed. Without a url there is nowhere to link.
+    where = (
+        "Review it on the group's members page."
+        if url
+        else "Review it on the group's page on the website."
+    )
     discord_message = (
         f"**{title}** for **{group_name}** ({tribe_name}): "
-        f"{applicant} has applied. Please review in the admin panel."
+        f"{applicant} has applied. {where}"
     )
-    return {
+    payload = {
         "title": title,
         "body": f"{applicant} applied to {group_name} ({tribe_name}).",
-        "url": ctx.get("url") or "",
+        "url": url,
         "discord_message": discord_message,
     }
+    if url:
+        payload["discord_components"] = link_button_components("Review", url)
+    return payload
 
 
 TRIBE_MEMBERSHIP_REQUESTED = register(
@@ -199,8 +209,9 @@ def render_chief_volunteered(ctx: dict) -> dict:
         where = f"The {tribe_name} tribe has no chief."
     else:
         where = f"{seat} ({tribe_name}) has no chief."
-    if ctx.get("interim"):
-        where += f" {ctx['interim']} is interim."
+    interim = ctx.get("interim")
+    if interim:
+        where += f" {interim} is interim."
     body = where
     description = where
     if note:
@@ -241,6 +252,56 @@ TRIBE_CHIEF_VOLUNTEERED = register(
             NotificationChannel.WEB: True,
         },
         render=render_chief_volunteered,
+        supports_topic_subscription=False,
+    )
+)
+
+
+TRIBE_EXTERNAL_GUILD_CLEANUP_KEY = "tribes.external_guild_cleanup_failed"
+
+
+def render_external_guild_cleanup(ctx: dict) -> dict:
+    """ctx: group_name, guild_name, who, error, url."""
+    group_name = ctx["group_name"]
+    guild_name = ctx.get("guild_name") or "the group's Discord"
+    who = ctx["who"]
+    title = f"Remove {who} from {guild_name}"
+    body = (
+        f"{who} left {group_name}, but the bot couldn't kick them from "
+        f"{guild_name}. It's on your task list until they're gone."
+    )
+    error = (ctx.get("error") or "").strip()
+    message = f"**{title}**\n{body}"
+    if error:
+        message += f"\n- Error: `{error[:500]}`"
+    return {
+        "title": title,
+        "body": body,
+        "url": ctx.get("url") or "",
+        "discord_message": message,
+    }
+
+
+TRIBE_EXTERNAL_GUILD_CLEANUP = register(
+    NotificationType(
+        key=TRIBE_EXTERNAL_GUILD_CLEANUP_KEY,
+        feature="tribes",
+        label="The bot can't remove someone from my group's Discord",
+        description=(
+            "Ping me once when a pilot who left a group I lead is stuck in "
+            "the group's own Discord server. The task stays on my list "
+            "either way."
+        ),
+        channels=(
+            NotificationChannel.DISCORD,
+            NotificationChannel.WEB,
+        ),
+        # Discord on, as the old chief DM was; web push is opt-in.
+        defaults={
+            NotificationChannel.DISCORD: True,
+            NotificationChannel.WEB: False,
+        },
+        render=render_external_guild_cleanup,
         supports_topic_subscription=False,
     )
 )

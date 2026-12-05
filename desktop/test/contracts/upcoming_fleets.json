@@ -2,6 +2,7 @@
   {
     "aar_forum_url": null,
     "aar_link": null,
+    "ally_fleet": false,
     "audience": "Test Audience",
     "campaign_id": null,
     "campaign_slug": null,
@@ -36,6 +37,7 @@
   {
     "aar_forum_url": null,
     "aar_link": null,
+    "ally_fleet": false,
     "audience": "Test Audience",
     "campaign_id": null,
     "campaign_slug": null,

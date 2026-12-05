@@ -12,7 +12,7 @@ import * as schema from '@/models/sde/schema.ts'
 import { sde_db } from '@helpers/sde_db'
 import { parse_eft } from '@helpers/eft'
 import ammo from '@/data/fleet-roles/ammo.json'
-import type { Doctrine } from '@dtypes/api.minmatar.org'
+import type { Doctrine, Fitting } from '@dtypes/api.minmatar.org'
 import type { FleetRoleGuide } from '@/data/fleet-roles'
 
 export type AmmoCharge = {
@@ -170,4 +170,27 @@ export async function role_ship_ids(guide: FleetRoleGuide, doctrines: Doctrine[]
     if (guide.ships_from_doctrines)
         return (await doctrine_ships(doctrines, guide.ships_only, guide.ships_from_doctrines)).map((ship) => ship.ship_type_id)
     return guide.ladder.map((rung) => rung.ship_type_id)
+}
+
+/** The fit a guide's ship card opens: "View fitting" and "View skill plan". */
+export type RoleFit = { fitting_id: number; fitting_name: string }
+
+/**
+ * Each hull's fit for a guide: the fitting whose fleet role is this guide
+ * (set in the fitting admin), else the hull's doctrine fit, primary first.
+ * Hulls with neither get no buttons.
+ */
+export function role_fits(guide_slug: string, hull_ids: number[], library: Fitting[], ships: RoleShip[] = []): Record<number, RoleFit> {
+    const out: Record<number, RoleFit> = {}
+    for (const hull of hull_ids) {
+        const hooked = library.find((fit) => fit.fleet_role === guide_slug && fit.ship_id === hull)
+        if (hooked) {
+            out[hull] = { fitting_id: hooked.id, fitting_name: hooked.name }
+            continue
+        }
+        const fits = ships.find((ship) => ship.ship_type_id === hull)?.fits ?? []
+        const doctrine_fit = fits.find((fit) => fit.slot === 'primary') ?? fits[0]
+        if (doctrine_fit) out[hull] = { fitting_id: doctrine_fit.fitting_id, fitting_name: doctrine_fit.fitting_name }
+    }
+    return out
 }

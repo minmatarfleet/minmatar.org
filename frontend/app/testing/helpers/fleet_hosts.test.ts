@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
+    CAMPAIGN_HOST_TYPES,
+    campaign_host_value,
     count_fleets_by_host,
     filter_fleets_by_host,
     fleet_host_fields,
@@ -7,6 +9,7 @@ import {
     fleet_types_for_host,
     fleet_visibility,
     host_group_ref,
+    parse_campaign_host,
     parse_host_filter,
     parse_host_param,
     ping_preview_request,
@@ -122,17 +125,26 @@ describe('ping_preview_request', () => {
             location_id: '60003760', audience_id: '2',
         }))).toEqual({
             type: 'strategic', description: 'Form up', objective: 'Timer',
-            location_id: 60003760, audience_id: 2, host_group_id: null,
+            location_id: 60003760, audience_id: 2, host_group_id: null, host_campaign_id: null,
             voice_option_id: null, voice_channel_id: null, mumble_open: false,
+            open_to_alliance: false,
         })
     })
 
     it('builds a group preview without an audience and never as Strategic', () => {
         expect(ping_preview_request(form({ host: '1', fleet_type: 'strategic', audience_id: '2' }))).toEqual({
             type: 'non_strategic', description: '', objective: null,
-            location_id: null, audience_id: null, host_group_id: 1,
+            location_id: null, audience_id: null, host_group_id: 1, host_campaign_id: null,
             voice_option_id: null, voice_channel_id: null, mumble_open: false,
+            open_to_alliance: false,
         })
+    })
+
+    it('says whether a group fleet is open to the alliance (it reaches corporation channels)', () => {
+        expect(ping_preview_request(form({ host: '1', fleet_type: 'mining', open_to_alliance: 'on' })))
+            .toMatchObject({ host_group_id: 1, open_to_alliance: true })
+        expect(ping_preview_request(form({ host: 'alliance', fleet_type: 'training', open_to_alliance: 'on' })))
+            .toMatchObject({ host_group_id: null, open_to_alliance: false })
     })
 
     it('treats a form without a Host row as an alliance fleet', () => {
@@ -149,5 +161,40 @@ describe('ping_preview_request voice', () => {
         }))).toMatchObject({ voice_option_id: 1, voice_channel_id: '1213929683603951696', mumble_open: false })
         expect(ping_preview_request(form({ fleet_type: 'training', voice_option_id: '2', mumble_open: 'open' })))
             .toMatchObject({ voice_option_id: 2, voice_channel_id: null, mumble_open: true })
+    })
+})
+
+describe('campaign hosts (docs/campaigns/ally-fleets.md)', () => {
+    it('round-trips campaign:<id> and ignores other hosts', () => {
+        expect(campaign_host_value(7)).toBe('campaign:7')
+        expect(parse_campaign_host('campaign:7')).toBe(7)
+        expect(parse_campaign_host('alliance')).toBeNull()
+        expect(parse_campaign_host('3')).toBeNull()
+        expect(parse_campaign_host('campaign:x')).toBeNull()
+        expect(parse_campaign_host(null)).toBeNull()
+    })
+
+    it('never offers NPSI to an allied fleet', () => {
+        expect(fleet_types_for_host(false, true)).toEqual(CAMPAIGN_HOST_TYPES)
+        expect(CAMPAIGN_HOST_TYPES).not.toContain('npsi')
+        expect(CAMPAIGN_HOST_TYPES).toContain('strategic')
+    })
+
+    it('a campaign host is neither a group nor an audience pick', () => {
+        expect(fleet_host_fields(form({ host: 'campaign:7', open_to_alliance: 'on' }), [])).toEqual({
+            host_group_id: null,
+            open_to_alliance: false,
+            on_schedule: false,
+        })
+        const request = ping_preview_request(form({ host: 'campaign:7', fleet_type: 'npsi', audience_id: '2' }))
+        expect(request.host_campaign_id).toBe(7)
+        expect(request.host_group_id).toBeNull()
+        expect(request.audience_id).toBeNull()
+        expect(request.type).toBe('strategic')
+    })
+
+    it('alliance and group hosts send no campaign host', () => {
+        expect(ping_preview_request(form({ host: 'alliance', fleet_type: 'strategic' })).host_campaign_id).toBeNull()
+        expect(ping_preview_request(form({ host: '1', fleet_type: 'training' })).host_campaign_id).toBeNull()
     })
 })

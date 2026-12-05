@@ -29,6 +29,7 @@ class ReportRequest(BaseModel):
     corporation_name: str = ""
     alliance_name: str = ""
     reinforce_hour: int | None = None
+    fitting: str = ""
 
 
 class ReportResult(BaseModel):

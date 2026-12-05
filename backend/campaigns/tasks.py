@@ -18,7 +18,10 @@ from app.celery import app
 from campaigns.helpers import campaign_day, campaign_week_start
 from campaigns.models import (
     COUNTING_STATUSES,
+    BattleReportStatus,
+    BattleSource,
     Campaign,
+    CampaignBattle,
     CampaignEnlistmentCharacter,
     CampaignEvent,
     CampaignKillmail,
@@ -27,6 +30,9 @@ from campaigns.models import (
 from campaigns.services import (
     attribution,
     awards,
+    battle_reports,
+    battles,
+    deployments,
     esi_gate,
     fleets,
     frontlines,
@@ -79,7 +85,41 @@ def sweep_campaign_killmails(hours: int = 4) -> dict:
     deep pass below covers the two days the plan asks for, where a character
     changing hands or a late enlistment can still change an outcome.
     """
-    return attribution.sweep_recent(hours=hours)
+    try:
+        deployments.sync_all_deployments()
+    except Exception:
+        logger.exception("Deployment sync failed; sweeping anyway")
+    result = attribution.sweep_recent(hours=hours)
+    # The sweep may have scored late mails: regroup the recent battles. A
+    # failure here never fails the sweep.
+    try:
+        battles.rebuild_counting_campaigns()
+    except Exception:
+        logger.exception("Battle rebuild failed after the sweep")
+    return result
+
+
+@app.task(exclusive=30 * 60)
+def import_campaign_battle_report(battle_id: int) -> str:
+    """Pull a coordinator's battle report from zKillboard and count it
+    (``services/battle_reports.py``). Safe to run twice: mails are keyed
+    by campaign and killmail."""
+    battle = (
+        CampaignBattle.objects.select_related("campaign")
+        .filter(id=battle_id, source=BattleSource.REPORT)
+        .first()
+    )
+    if battle is None:
+        return "missing"
+    try:
+        return battle_reports.import_report(battle)
+    except Exception:
+        # A report never stays "pending": say the import didn't finish (a
+        # retry may), then let Sentry see why.
+        CampaignBattle.objects.filter(id=battle_id).update(
+            report_status=BattleReportStatus.UNAVAILABLE
+        )
+        raise
 
 
 @app.task()

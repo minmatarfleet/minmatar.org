@@ -1,0 +1,412 @@
+---
+/**
+ * A campaign's Overview tab, the first thing anyone sees, laid out like the
+ * homepage: the public briefing (description and dates) beside a featured
+ * column of the newest posts written for the campaign (ContentFeature: the
+ * videos and posters rotate as a big lead), older posts as cards
+ * (ContentNewsGrid), then who is on which side. Everything opens in the
+ * page's ContentViewer. Third parties show only when there are some.
+ * Fetches the posts itself; a failed fetch just leaves them out.
+ */
+import { i18n } from '@helpers/i18n'
+const { t, lang, translatePath } = i18n(Astro.url)
+
+import type { CampaignDetail } from '@dtypes/api.minmatar.org'
+import type { PostListUI, ContentFeatureItem } from '@dtypes/layout_components'
+import { campaign_sides, party_logo } from '@helpers/campaign_sides'
+import { fetch_posts } from '@helpers/fetching/posts'
+import { eve_day_short } from '@helpers/date'
+import { eve_clock, dedupe_posts } from '@helpers/landing'
+import { post_page_path } from '@helpers/content_viewer'
+import { destruction_totals_stats } from '@helpers/fetching/campaigns'
+import { format_isk } from '@helpers/numbers'
+import { totals_in_overview } from '@helpers/campaign_features'
+
+interface Props {
+    campaign:           CampaignDetail;
+    auth_token?:        string | null;
+    [propName: string]: any;
+}
+
+const {
+    campaign,
+    auth_token = null,
+    ...attributes
+} = Astro.props
+
+delete attributes.class
+
+let posts: PostListUI[] = []
+try {
+    posts = dedupe_posts((await fetch_posts({ campaign_id: campaign.id, status: 'published', page_size: 50, page_num: 1 }, auth_token)).chunk)
+} catch (error) {
+    console.log(`Could not load posts for campaign ${campaign.slug}: ${(error as Error).message}`)
+}
+
+// The pinned post leads whatever its date; then the newest. Five rotate in
+// the featured column, the next eight are cards.
+const pinned = campaign.pinned_post_id ? posts.find((post) => post.post_id === campaign.pinned_post_id) : undefined
+if (pinned) posts = [pinned, ...posts.filter((post) => post !== pinned)]
+const can_curate = campaign.can_manage_content ?? false
+const CONTENT_URL = translatePath(`/partials/campaign_content_component?slug=${encodeURIComponent(campaign.slug)}`)
+const FEATURED = 5
+const featured: ContentFeatureItem[] = posts.slice(0, FEATURED).map((post) => ({
+    kicker: post === pinned ? t('campaigns.overview.pinned') : (post.tags[0] ?? t('campaigns.overview.post')),
+    title: post.title,
+    href: translatePath(post_page_path(post)),
+    image: post.image || '/images/posts-cover.jpg',
+    thumb: (post.image || '/images/posts-cover.jpg').replace(/(\/\/i\.ytimg\.com\/vi\/[^/]+\/)maxresdefault\.jpg$/, '$1hqdefault.jpg'),
+    post_id: post.post_id,
+}))
+const more_posts = posts.slice(FEATURED, FEATURED + 8)
+
+const weeks = Math.max(1, Math.round((new Date(campaign.end_at).getTime() - new Date(campaign.start_at).getTime()) / (7 * 86_400_000)))
+const dates = [
+    { label: t('campaigns.overview.starts'), value: `${eve_day_short(lang, campaign.start_at, { weekday: true })} · ${eve_clock(campaign.start_at)} EVE` },
+    { label: t('campaigns.overview.ends'), value: `${eve_day_short(lang, campaign.end_at, { weekday: true })} · ${eve_clock(campaign.end_at)} EVE` },
+    { label: t('campaigns.overview.length'), value: `${weeks} ${t('weeks').toLowerCase()}` },
+]
+
+/** The war by side and its battles (the Battles switch), loaded after the page. */
+const show_war = campaign.features?.destruction ?? false
+const WAR_PARTIAL_URL = translatePath(`/partials/campaign_war_component?slug=${encodeURIComponent(campaign.slug)}`)
+
+/** Destruction totals under the briefing, when they are not in the hero above the tabs and the war block doesn't replace them. The public page has none. */
+const show_totals = totals_in_overview(campaign) && !show_war && !campaign.redacted
+const destruction_stats = show_totals ? destruction_totals_stats(campaign.totals, t, format_isk) : []
+
+const HINTS = {
+    enemy: t('campaigns.overview.enemies_hint'),
+    ally: t('campaigns.overview.allies_hint'),
+    third_party: t('campaigns.overview.third_parties_hint'),
+} as const
+
+/** Each side lists this many; the rest open with View more. */
+const SHOWN = 5
+const sides = campaign_sides(campaign.parties ?? [])
+const two_sides = sides.filter((side) => side.side !== 'third_party')
+const third = sides.find((side) => side.side === 'third_party')
+const has_third = (third?.parties.length ?? 0) > 0
+const has_sides = sides.some((side) => side.parties.length > 0)
+
+const count_label = (count: number) => t(count === 1 ? 'campaigns.overview.alliance' : 'campaigns.overview.alliances').replace('{count}', String(count))
+const summary = [
+    `${count_label(two_sides[0]?.parties.length ?? 0)} ${t('campaigns.overview.against_suffix')}`,
+    `${two_sides[1]?.parties.length ?? 0} ${t('campaigns.overview.with_suffix')}`,
+    ...(has_third ? [`${third?.parties.length} ${t('campaigns.parties.third_parties').toLowerCase()}`] : []),
+].join(' · ')
+
+import Flexblock from '@components/compositions/Flexblock.astro'
+import FlexInline from '@components/compositions/FlexInline.astro'
+import ComponentBlock from '@components/blocks/ComponentBlock.astro'
+import ContentFeature from '@components/blocks/ContentFeature.astro'
+import ContentNewsGrid from '@components/blocks/ContentNewsGrid.astro'
+import Markdown from '@components/blocks/Markdown.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+import DialogButton from '@components/blocks/DialogButton.astro'
+import CampaignStatBar from '@components/blocks/CampaignStatBar.astro'
+import LazyPartial from '@components/blocks/LazyPartial.astro'
+import CampaignPanelSkeleton from '@components/blocks/CampaignPanelSkeleton.astro'
+---
+
+<Flexblock gap='var(--space-m)' class:list={['[ campaign-overview ]', Astro.props.class]} {...attributes}>
+    <div class:list={['[ campaign-overview__top ]', { 'has-feature': featured.length > 0 || can_curate }]}>
+        <div class="[ campaign-overview__main ]">
+        <ComponentBlock padding_inline='var(--space-m)' padding_block='var(--space-m)'>
+            <Flexblock gap='var(--space-s)'>
+                <h3>{t('campaigns.overview.briefing')}</h3>
+                {campaign.description_md &&
+                    <Markdown markdown={campaign.description_md} class="[ campaign-overview__description ]" />
+                }
+                <dl class="[ campaign-overview__dates ]">
+                    {dates.map((date) =>
+                        <div>
+                            <dt>{date.label}</dt>
+                            <dd>{date.value}</dd>
+                        </div>
+                    )}
+                </dl>
+            </Flexblock>
+        </ComponentBlock>
+        {show_totals &&
+            <CampaignStatBar id="campaign-overview-totals" stats={destruction_stats} />
+        }
+        {show_war &&
+            <ComponentBlock padding_inline='var(--space-m)' padding_block='var(--space-m)'>
+                <LazyPartial url={WAR_PARTIAL_URL} trigger="reveal">
+                    <CampaignPanelSkeleton label={t('campaigns.war.loading')} />
+                </LazyPartial>
+            </ComponentBlock>
+        }
+        <ComponentBlock padding_inline='var(--space-m)' padding_block='var(--space-m)'>
+            <Flexblock gap='var(--space-m)'>
+                <Flexblock gap='var(--space-3xs)'>
+                    <h3>{t('campaigns.overview.sides')}</h3>
+                    {has_sides && <small class="[ campaign-overview__muted ]">{summary}</small>}
+                </Flexblock>
+                {!has_sides ?
+                    <EmptyState title={t('campaigns.parties.none')} />
+                    :
+                    <Fragment>
+                        <div class="[ campaign-overview__sides ]">
+                            {two_sides.map((side) =>
+                                <section class="[ campaign-overview__side ]" data-side={side.side} aria-label={t(side.label_key)} x-data="{ more: false }">
+                                    <header class="[ campaign-overview__side-head ]">
+                                        <Flexblock gap='var(--space-3xs)'>
+                                            <h4>{t(side.label_key)}</h4>
+                                            <small class="[ campaign-overview__muted ]">{HINTS[side.side]}</small>
+                                        </Flexblock>
+                                        <span class="[ campaign-overview__count ]">{side.parties.length}</span>
+                                    </header>
+                                    {side.parties.length === 0 ?
+                                        <small class="[ campaign-overview__muted ]">{t('campaigns.parties.none')}</small>
+                                        :
+                                        <ul class="[ campaign-overview__parties ]" role="list">
+                                            {side.parties.map((party, index) =>
+                                                <li {...(index >= SHOWN ? { 'x-show': 'more', 'x-cloak': '' } : {})}>
+                                                    {party_logo(party) ?
+                                                        <img src={party_logo(party)} alt="" width="32" height="32" loading="lazy" />
+                                                        : <span class="[ campaign-overview__logo-blank ]" aria-hidden="true"></span>
+                                                    }
+                                                    <span>{party.name}</span>
+                                                </li>
+                                            )}
+                                        </ul>
+                                    }
+                                    {side.parties.length > SHOWN &&
+                                    <StylessButton type="button" class="[ campaign-overview__more ]" x-on:click="more = !more" x-bind:aria-expanded="more"><span x-show="!more">{t('campaigns.overview.view_more').replace('{count}', String(side.parties.length - SHOWN))}</span><span x-show="more" x-cloak>{t('campaigns.overview.view_less')}</span></StylessButton>
+                                    }
+                                </section>
+                            )}
+                        </div>
+                        {has_third && third &&
+                            <section class="[ campaign-overview__side campaign-overview__side--wide ]" data-side="third_party" aria-label={t(third.label_key)} x-data="{ more: false }">
+                                <header class="[ campaign-overview__side-head ]">
+                                    <Flexblock gap='var(--space-3xs)'>
+                                        <h4>{t(third.label_key)}</h4>
+                                        <small class="[ campaign-overview__muted ]">{HINTS.third_party}</small>
+                                    </Flexblock>
+                                    <span class="[ campaign-overview__count ]">{third.parties.length}</span>
+                                </header>
+                                <ul class="[ campaign-overview__parties ]" role="list">
+                                    {third.parties.map((party, index) =>
+                                        <li {...(index >= SHOWN ? { 'x-show': 'more', 'x-cloak': '' } : {})}>
+                                            {party_logo(party) ?
+                                                <img src={party_logo(party)} alt="" width="32" height="32" loading="lazy" />
+                                                : <span class="[ campaign-overview__logo-blank ]" aria-hidden="true"></span>
+                                            }
+                                            <span>{party.name}</span>
+                                        </li>
+                                    )}
+                                </ul>
+{third.parties.length > SHOWN &&
+<StylessButton type="button" class="[ campaign-overview__more ]" x-on:click="more = !more" x-bind:aria-expanded="more"><span x-show="!more">{t('campaigns.overview.view_more').replace('{count}', String(third.parties.length - SHOWN))}</span><span x-show="more" x-cloak>{t('campaigns.overview.view_less')}</span></StylessButton>
+}
+
+                            </section>
+                        }
+                    </Fragment>
+                }
+            </Flexblock>
+        </ComponentBlock>
+        </div>
+        {(featured.length > 0 || can_curate) &&
+            <div class="[ campaign-overview__aside ]">
+    <ContentFeature items={featured} heading={t('campaigns.overview.news')} link={more_posts.length > 0 ? { href: '#campaign-news', label: t('campaigns.overview.more_posts') } : null} />
+                {featured.length === 0 &&
+                    <EmptyState title={t('campaigns.overview.no_posts')} hint={t('campaigns.overview.no_posts_hint')} />
+                }
+                {can_curate &&
+                    <DialogButton size="sm" color="transparent" max_width="44rem">
+                        {t('campaigns.overview.manage_news')}
+                        <div slot="dialog" hx-get={CONTENT_URL} hx-trigger="intersect once" hx-swap="innerHTML" hx-target="this">
+                            <p class="[ campaign-overview__muted ]">{t('loading')}</p>
+                        </div>
+                    </DialogButton>
+                }
+            </div>
+        }
+    </div>
+
+    {more_posts.length > 0 &&
+        <section id="campaign-news" class="[ campaign-overview__news ]" aria-label={t('campaigns.overview.more_posts')}>
+            <h3>{t('campaigns.overview.more_posts')}</h3>
+            <ContentNewsGrid posts={more_posts} fallback_image="/images/posts-cover.jpg" />
+        </section>
+    }
+
+
+</Flexblock>
+
+<style lang="scss">
+    h3 {
+        font-family: var(--heading-font);
+        font-size: var(--step-1);
+        color: var(--highlight);
+    }
+
+    h4 {
+        font-family: var(--heading-font);
+        font-size: var(--step-0);
+        color: var(--highlight);
+    }
+
+    // The briefing beside the featured column, as the homepage hero sits
+    // beside Latest; without posts the briefing takes the full width.
+    .campaign-overview__top {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--space-m);
+        align-items: start;
+
+        &.has-feature {
+            grid-template-columns: minmax(0, 1.4fr) minmax(18rem, 1fr);
+        }
+    }
+
+    .campaign-overview__main {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-m);
+        min-width: 0;
+    }
+
+    .campaign-overview__aside {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+        min-width: 0;
+    }
+
+    .campaign-overview__news {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+    }
+
+    .campaign-overview__muted {
+        color: var(--faded);
+    }
+
+    .campaign-overview__description {
+        max-width: 70ch;
+    }
+
+    .campaign-overview__dates {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-s) var(--space-xl);
+        margin: 0;
+
+        dt {
+            font-family: var(--heading-font);
+            font-size: var(--step--2);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--faded);
+        }
+
+        dd {
+            margin: 0;
+            color: var(--highlight);
+            font-variant-numeric: tabular-nums;
+        }
+    }
+
+    .campaign-overview__sides {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--space-m);
+        align-items: start;
+    }
+
+    .campaign-overview__side {
+        --side_color: var(--fleet-red);
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+        padding-block-start: var(--space-s);
+        border-block-start: 3px solid var(--side_color);
+
+        &[data-side="ally"] {
+            --side_color: var(--alliance-blue);
+        }
+
+        &[data-side="third_party"] {
+            --side_color: var(--militia-purple);
+        }
+    }
+
+    .campaign-overview__side-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: var(--space-s);
+    }
+
+    .campaign-overview__count {
+        font-family: var(--heading-font);
+        font-size: var(--step-2);
+        line-height: 1;
+        color: var(--side_color);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .campaign-overview__parties {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        li {
+            display: flex;
+            align-items: center;
+            gap: var(--space-xs);
+            padding-block: var(--space-3xs);
+            border-block-start: 1px solid var(--border-color);
+            font-size: var(--step--1);
+            color: var(--highlight);
+
+            &:first-child {
+                border-block-start: 0;
+            }
+        }
+
+        img,
+        .campaign-overview__logo-blank {
+            flex: none;
+            width: 32px;
+            height: 32px;
+        }
+
+        .campaign-overview__logo-blank {
+            border: 1px dashed var(--border-color-hover);
+        }
+    }
+
+    :global(.campaign-overview__more) {
+        align-self: flex-start;
+        min-height: 2.75rem;
+        color: var(--highlight);
+        font-size: var(--step--1);
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+    }
+
+    .campaign-overview__side--wide .campaign-overview__parties {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+        column-gap: var(--space-m);
+
+        li:nth-child(-n+3) {
+            border-block-start: 0;
+        }
+    }
+
+    @media (max-width: 48rem) {
+        .campaign-overview__top.has-feature,
+        .campaign-overview__sides {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>

@@ -16,6 +16,15 @@ class FeedMonitoredSystem(models.Model):
         max_length=16, choices=Source.choices, default=Source.FW_WARZONE
     )
     is_active = models.BooleanField(default=True)
+    # db_default keeps inserts from code that predates these columns working.
+    is_home = models.BooleanField(
+        default=True,
+        db_default=True,
+        help_text=(
+            "Home theater: the alliance's own feed, pings and intel. Off for "
+            "systems watched only because a campaign deploys there."
+        ),
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -24,6 +33,33 @@ class FeedMonitoredSystem(models.Model):
 
     def __str__(self) -> str:
         return f"{self.name} ({self.solar_system_id})"
+
+
+class FeedDeploymentSystem(models.Model):
+    """A system in a campaign's deployment theater.
+
+    Rebuilt from the campaign (systems, structures, constellation and region
+    areas) by ``campaigns.services.deployments``. A system can be Home and in
+    any number of deployments; each one gets its own capital and Amarr fleet
+    alerts in that campaign's coordination intel channel.
+    """
+
+    # campaigns.Campaign id. Not a foreign key: campaigns already depends on
+    # feed, and the rebuild removes rows for campaigns that are gone.
+    campaign_id = models.BigIntegerField(db_index=True)
+    solar_system_id = models.BigIntegerField(db_index=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["campaign_id", "solar_system_id"],
+                name="feed_deployment_system_unique",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"Campaign {self.campaign_id}: system {self.solar_system_id}"
 
 
 class FeedSystemContestedSnapshot(models.Model):
@@ -70,6 +106,13 @@ class FeedR2z2Cursor(models.Model):
         return obj
 
 
+VICTIM_AFFILIATION_FIELDS = (
+    "victim_corporation_id",
+    "victim_alliance_id",
+    "victim_faction_id",
+)
+
+
 class FeedKillmail(models.Model):
     killmail_id = models.BigIntegerField(unique=True, db_index=True)
     hash = models.CharField(max_length=64)
@@ -77,6 +120,12 @@ class FeedKillmail(models.Model):
     solar_system_id = models.BigIntegerField(db_index=True)
     victim_character_id = models.BigIntegerField(null=True, blank=True)
     victim_ship_type_id = models.BigIntegerField(null=True, blank=True)
+    # Copied from raw_killmail on save, so readers that scan many mails (the
+    # landing page reads a week of the feed every two minutes) don't extract
+    # them from the JSON on every row.
+    victim_corporation_id = models.BigIntegerField(null=True, blank=True)
+    victim_alliance_id = models.BigIntegerField(null=True, blank=True)
+    victim_faction_id = models.BigIntegerField(null=True, blank=True)
     attacker_summary = models.JSONField(default=list)
     raw_killmail = models.JSONField()
     zkb_meta = models.JSONField(default=dict)
@@ -86,11 +135,26 @@ class FeedKillmail(models.Model):
     class Meta:
         indexes = [
             models.Index(fields=["solar_system_id", "killmail_time"]),
+            # Intel sightings read each pass's new mails by created_at.
+            models.Index(fields=["created_at"]),
         ]
         ordering = ["-killmail_time"]
 
     def __str__(self) -> str:
         return f"Killmail {self.killmail_id}"
+
+    def save(self, *args, **kwargs):
+        victim = (self.raw_killmail or {}).get("victim") or {}
+        self.victim_corporation_id = victim.get("corporation_id")
+        self.victim_alliance_id = victim.get("alliance_id")
+        self.victim_faction_id = victim.get("faction_id")
+        update_fields = kwargs.get("update_fields")
+        if update_fields is not None and "raw_killmail" in update_fields:
+            kwargs["update_fields"] = {
+                *update_fields,
+                *VICTIM_AFFILIATION_FIELDS,
+            }
+        super().save(*args, **kwargs)
 
 
 class FeedCharacterAffiliation(models.Model):
@@ -153,7 +217,7 @@ class FeedCluster(models.Model):
         ordering = ["-last_kill_at"]
 
     def __str__(self) -> str:
-        return self.cluster_key
+        return str(self.cluster_key)
 
 
 class FeedRollupConfig(models.Model):
@@ -167,7 +231,7 @@ class FeedRollupConfig(models.Model):
         verbose_name = "Feed rollup config"
 
     def __str__(self) -> str:
-        return self.rollup_code
+        return str(self.rollup_code)
 
 
 class FeedEvent(models.Model):
@@ -261,8 +325,12 @@ class FeedEventFleetLink(models.Model):
         ]
 
 
+HOME_SCOPE = "home"
+
+
 class FeedCapitalAlert(models.Model):
-    """One Discord message for a capital presence near Amamake.
+    """One Discord message for a capital presence near Amamake (Home) or
+    near a deployment's staging system (``campaign_id`` set).
 
     Further capital-related kills in the same system, or the same capital
     pilot(s) crossing systems (within the session TTL), edit this message
@@ -282,6 +350,8 @@ class FeedCapitalAlert(models.Model):
     composition = models.JSONField(default=dict)
     # [{channel_id, message_id}, ...]
     discord_messages = models.JSONField(default=list)
+    # Deployment alert for this campaign; null for the Home alert.
+    campaign_id = models.BigIntegerField(null=True, blank=True, db_index=True)
     last_activity_at = models.DateTimeField(db_index=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -293,9 +363,13 @@ class FeedCapitalAlert(models.Model):
 
 
 class FeedCapitalPing(models.Model):
-    """Per-killmail dedup / audit for capital alerts."""
+    """Per-killmail, per-theater dedup / audit for capital alerts."""
 
-    killmail_id = models.BigIntegerField(unique=True, db_index=True)
+    killmail_id = models.BigIntegerField(db_index=True)
+    # "home" or "campaign:<id>": one kill can alert Home and a deployment.
+    scope = models.CharField(
+        max_length=32, default=HOME_SCOPE, db_default=HOME_SCOPE
+    )
     alert = models.ForeignKey(
         FeedCapitalAlert,
         on_delete=models.CASCADE,
@@ -310,9 +384,15 @@ class FeedCapitalPing(models.Model):
 
     class Meta:
         ordering = ["-created_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["killmail_id", "scope"],
+                name="feed_capital_ping_scope_unique",
+            ),
+        ]
 
     def __str__(self) -> str:
-        return f"Capital ping {self.killmail_id}"
+        return f"Capital ping {self.killmail_id} ({self.scope})"
 
 
 class FeedAmarrFleetAlert(models.Model):
@@ -344,6 +424,8 @@ class FeedAmarrFleetAlert(models.Model):
     # Bumped on every Discord edit (at least every few minutes while the
     # rollup is live), so it keeps the session open but isn't when the fight
     # happened. fight_at is the rollup's newest kill.
+    # Deployment alert for this campaign; null for the Home alert.
+    campaign_id = models.BigIntegerField(null=True, blank=True, db_index=True)
     last_activity_at = models.DateTimeField(db_index=True)
     fight_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -356,9 +438,13 @@ class FeedAmarrFleetAlert(models.Model):
 
 
 class FeedAmarrFleetPing(models.Model):
-    """Per-cluster_key dedup / audit for Amarr fleet alerts."""
+    """Per-cluster_key, per-theater dedup / audit for Amarr fleet alerts."""
 
-    cluster_key = models.CharField(max_length=256, unique=True, db_index=True)
+    cluster_key = models.CharField(max_length=256, db_index=True)
+    # "home" or "campaign:<id>", as on FeedCapitalPing.
+    scope = models.CharField(
+        max_length=32, default=HOME_SCOPE, db_default=HOME_SCOPE
+    )
     alert = models.ForeignKey(
         FeedAmarrFleetAlert,
         on_delete=models.CASCADE,
@@ -372,6 +458,12 @@ class FeedAmarrFleetPing(models.Model):
 
     class Meta:
         ordering = ["-created_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["cluster_key", "scope"],
+                name="feed_amarr_fleet_ping_scope_unique",
+            ),
+        ]
 
     def __str__(self) -> str:
-        return f"Amarr fleet ping {self.cluster_key}"
+        return f"Amarr fleet ping {self.cluster_key} ({self.scope})"

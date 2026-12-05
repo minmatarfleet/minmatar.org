@@ -169,6 +169,11 @@ class EveMarketItemOrder(models.Model):
                 fields=["location", "item", "is_buy_order"],
                 name="market_itemorder_loc_item_buy",
             ),
+            # Sell-order health reads each location's newest order.
+            models.Index(
+                fields=["location", "created_at"],
+                name="market_itemorder_loc_created",
+            ),
         ]
 
     def __str__(self):

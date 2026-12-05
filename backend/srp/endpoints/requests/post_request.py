@@ -6,6 +6,7 @@ from app.errors import ErrorResponse
 from authentication import AuthBearer
 from groups.helpers.feature_access import require_feature
 from onboarding.srp_gate import require_current_srp_onboarding
+from fleets.helpers.ally_fleets import srp_denied
 from fleets.models import EveFleet
 from srp.endpoints.requests.helpers import duplicate_kill
 from srp.endpoints.requests.schemas import CreateSrpRequest, SrpRequestResponse
@@ -51,7 +52,10 @@ def create_srp_request(request, payload: CreateSrpRequest):
     fleet = (
         EveFleet.objects.get(id=payload.fleet_id) if payload.fleet_id else None
     )
-    denied = require_feature(request.user, "srp.submit", fleet=fleet)
+    # An allied FC's fleet is covered only when its campaign says so.
+    denied = require_feature(
+        request.user, "srp.submit", fleet=fleet
+    ) or srp_denied(fleet)
     if denied:
         return denied
 
@@ -66,12 +70,12 @@ def create_srp_request(request, payload: CreateSrpRequest):
     except UserCharacterMismatch:
         return 403, {"detail": "Character does not belong to user"}
     except InvalidKillmailLink:
-        return 400, ErrorResponse.log(
+        return 400, ErrorResponse.warn(
             "Killmail link not valid",
             f"Bad killmail link: '{payload.external_killmail_link}'",
         )
     except Exception as e:
-        return 400, ErrorResponse.log(
+        return 400, ErrorResponse.warn(
             "Unexpected error processing killmail",
             f"Error parsing killmail: user={request.user} killmail={payload.external_killmail_link} error={e}",
         )

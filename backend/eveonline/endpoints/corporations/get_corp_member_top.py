@@ -14,6 +14,7 @@ from eveonline.endpoints.corporations.schemas import (
 from eveonline.helpers.corporations.permissions import (
     can_view_corporation_members,
     can_view_member_characters,
+    can_view_member_economics,
 )
 from eveonline.helpers.corporations.profile import load_corporation
 from eveonline.helpers.corporations.stats_cache import corporation_stats
@@ -21,7 +22,9 @@ from timezones.brackets import BRACKET_CODES
 
 router = Router(tags=["Corporations"])
 
-METRICS = ("fleets", "kills", "voice", "timezone")
+METRICS = ("fleets", "kills", "voice", "timezone", "mined", "buyback")
+# CEO, directors and superusers only (can_view_member_economics).
+ECONOMIC_METRICS = ("mined", "buyback")
 
 
 @router.get(
@@ -45,7 +48,9 @@ def get_corp_member_top(
         return 404, ErrorResponse(detail="Corporation not found")
     if not can_view_corporation_members(request.user, corporation):
         return 403, ErrorResponse(detail="Not authorised")
-    if metric not in METRICS:
+    economics = can_view_member_economics(request.user, corporation)
+    # Ranking by ISK or ore would show what the fields hide (#3266).
+    if metric not in METRICS or (metric in ECONOMIC_METRICS and not economics):
         metric = "fleets"
     limit = max(1, min(limit, 50))
     rows = member_details(
@@ -54,6 +59,7 @@ def get_corp_member_top(
             request.user, corporation
         ),
         stats=corporation_stats(corporation.corporation_id),
+        reveal_economics=economics,
     )
     ranked = sort_member_rows(rows, metric)
     return {"metric": metric, "members": ranked[:limit]}
@@ -88,4 +94,16 @@ def _sort_key(row, metric: str):
         return (row.kills_90d, row.fleets_90d, row.character_name)
     if metric == "voice":
         return (row.voice_hours_90d, row.fleets_90d, row.character_name)
+    if metric == "mined":
+        return (
+            row.mined_m3_90d or 0,
+            row.buyback_isk_90d or 0,
+            row.character_name,
+        )
+    if metric == "buyback":
+        return (
+            row.buyback_isk_90d or 0,
+            row.mined_m3_90d or 0,
+            row.character_name,
+        )
     return (row.fleets_90d, row.kills_90d, row.character_name)

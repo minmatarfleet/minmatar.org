@@ -8,7 +8,7 @@
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
-import type { RoleShip } from '@helpers/fleet_role_ships'
+import type { RoleFit, RoleShip } from '@helpers/fleet_role_ships'
 import type { TrainingHullReadiness, TrainingRoleHullUsage } from '@dtypes/api.minmatar.org'
 import XFadeScroll from '@components/compositions/XFadeScroll.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
@@ -21,10 +21,14 @@ interface Props {
     usage: TrainingRoleHullUsage[] | null
     /** What each hull does for the role; when set, cards leave out doctrines. */
     jobs?: Record<number, string>
+    /** The fit each hull's card opens (View fitting, View skill plan). */
+    fits?: Record<number, RoleFit>
+    /** The guide's name, under the fit's title in the FittingView. */
+    role_name?: string
     [propName: string]: any
 }
 
-const { ships, readiness, usage, jobs, ...attributes } = Astro.props
+const { ships, readiness, usage, jobs, fits = {}, role_name = '', ...attributes } = Astro.props
 delete attributes.class
 
 const SHOWN = 6
@@ -49,7 +53,7 @@ const days = usage?.[0]?.days ?? 90
             <XFadeScroll class="[ role-ships__scroll ]">
                 <ol class="[ role-ships__list ]">
                     {shown.map((ship) => (
-                        <RoleShipCard ship={ship} usage={by_usage.get(ship.ship_type_id)} readiness={by_readiness.get(ship.ship_type_id)} job={jobs?.[ship.ship_type_id]} jobs_only={!!jobs} />
+                        <RoleShipCard ship={ship} usage={by_usage.get(ship.ship_type_id)} readiness={by_readiness.get(ship.ship_type_id)} job={jobs?.[ship.ship_type_id]} jobs_only={!!jobs} fit={fits[ship.ship_type_id]} role_name={role_name} />
                     ))}
                 </ol>
             </XFadeScroll>
@@ -59,7 +63,7 @@ const days = usage?.[0]?.days ?? 90
                     <XFadeScroll class="[ role-ships__scroll ]">
                         <ol class="[ role-ships__list ]">
                             {more.map((ship) => (
-                                <RoleShipCard ship={ship} usage={by_usage.get(ship.ship_type_id)} readiness={by_readiness.get(ship.ship_type_id)} job={jobs?.[ship.ship_type_id]} jobs_only={!!jobs} />
+                                <RoleShipCard ship={ship} usage={by_usage.get(ship.ship_type_id)} readiness={by_readiness.get(ship.ship_type_id)} job={jobs?.[ship.ship_type_id]} jobs_only={!!jobs} fit={fits[ship.ship_type_id]} role_name={role_name} />
                             ))}
                         </ol>
                     </XFadeScroll>

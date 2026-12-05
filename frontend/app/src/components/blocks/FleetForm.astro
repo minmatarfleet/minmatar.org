@@ -2,12 +2,12 @@
 import { i18n, dynamic_key } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
-import type { Audience, Location, CampaignListItem, PublishableGroup, FleetVoiceOption } from '@dtypes/api.minmatar.org'
+import type { Audience, Location, CampaignListItem, PublishableGroup, FleetVoiceOption, FleetCampaignHost } from '@dtypes/api.minmatar.org'
 import type { DoctrineType, SelectOptions, FleetUI, CharacterBasic, HostOptionUI } from '@dtypes/layout_components'
 import { fleet_types } from '@dtypes/api.minmatar.org'
 import { get_player_icon } from '@helpers/eve_image'
 import { staging_location } from '@helpers/fleet_form_up'
-import { ALLIANCE_HOST } from '@helpers/fleet_hosts'
+import { ALLIANCE_HOST, campaign_host_value, parse_campaign_host } from '@helpers/fleet_hosts'
 import { tribe_group_cover } from '@helpers/tribe_covers'
 import type { FleetPingPreviewUI } from '@helpers/fetching/fleet_ping_preview'
 
@@ -33,7 +33,13 @@ interface Props {
      * form exactly as it was: no Host row, no switches, no ping preview.
      */
     host_groups?:                   PublishableGroup[];
-    /** `alliance` or a group id: the host the form opens on. */
+    /**
+     * Campaigns an allied FC schedules for (docs/campaigns/ally-fleets.md):
+     * hosts whose fleet takes the campaign's audience, so the audience and
+     * campaign pickers hide.
+     */
+    host_campaigns?:                FleetCampaignHost[];
+    /** `alliance`, a group id or `campaign:<id>`: the host the form opens on. */
     selected_host?:                 string;
     /** False for a group publisher who can't schedule alliance fleets. */
     allow_alliance_host?:           boolean;
@@ -62,6 +68,7 @@ const {
     track_mining: track_mining_prop,
     lang,
     host_groups: host_groups_prop = [],
+    host_campaigns: host_campaigns_prop = [],
     selected_host: selected_host_prop = ALLIANCE_HOST,
     allow_alliance_host = true,
     open_to_alliance = false,
@@ -73,10 +80,12 @@ const {
 
 const audiences = Array.isArray(audiences_prop) ? audiences_prop : []
 const host_groups = Array.isArray(host_groups_prop) ? host_groups_prop : []
+const host_campaigns = Array.isArray(host_campaigns_prop) ? host_campaigns_prop : []
 
-// Tribe group fleets: a Host row (Alliance + each group) only for FCs who can
-// schedule for a group. Everything below keyed on show_host_row is absent otherwise.
-const show_host_row = host_groups.length > 0
+// Tribe group and allied campaign fleets: a Host row (Alliance + each group +
+// each campaign) only for FCs who can schedule for one. Everything below keyed
+// on show_host_row is absent otherwise.
+const show_host_row = host_groups.length > 0 || host_campaigns.length > 0
 const host_options:HostOptionUI[] = !show_host_row ? [] : [
     ...(allow_alliance_host ? [{
         value: ALLIANCE_HOST,
@@ -92,11 +101,26 @@ const host_options:HostOptionUI[] = !show_host_row ? [] : [
             .replace('{count}', group.member_count.toString()),
         image_url: tribe_group_cover(group.id),
     })),
+    ...host_campaigns.map((campaign):HostOptionUI => ({
+        value: campaign_host_value(campaign.id),
+        label: campaign.name,
+        sub: campaign.audience_name ?
+            t('fleets.host.campaign_sub').replace('{audience}', campaign.audience_name) :
+            t('fleets.host.campaign_sub_no_audience'),
+        // The campaign's art, as its card shows it; FW art when it has none.
+        image_url: campaign.cover_image_url || '/images/warzone-card.jpg',
+    })),
 ]
 const selected_host = host_options.some((option) => option.value === selected_host_prop) ?
     selected_host_prop :
     host_options[0]?.value ?? ALLIANCE_HOST
-const initial_is_group = show_host_row && selected_host !== ALLIANCE_HOST
+const initial_is_campaign = show_host_row && parse_campaign_host(selected_host) !== null
+// An allied FC's only host (one campaign, or editing an allied fleet): a
+// fixed line, not a one-card picker.
+const fixed_host = initial_is_campaign && host_options.length === 1 ? host_options[0] : null
+const initial_is_group = show_host_row && selected_host !== ALLIANCE_HOST && !initial_is_campaign
+// Audience, private fleet and campaign pickers are for alliance fleets only.
+const initial_not_alliance = initial_is_group || initial_is_campaign
 const initial_group = initial_is_group ? host_groups.find((group) => String(group.id) === selected_host) ?? null : null
 const HOST_GROUPS = Object.fromEntries(host_groups.map((group) => [ String(group.id), {
     name: group.name,
@@ -104,6 +128,9 @@ const HOST_GROUPS = Object.fromEntries(host_groups.map((group) => [ String(group
     allow_open: group.allow_open_fleets,
     track_mining: Boolean(group.track_mining_by_default),
     audience: t('fleets.host.audience_group').replace('{group}', group.name),
+} ]))
+const HOST_CAMPAIGNS = Object.fromEntries(host_campaigns.map((campaign) => [ campaign_host_value(campaign.id), {
+    audience: campaign.audience_name ?? t('fleets.host.campaign_audience').replace('{campaign}', campaign.name),
 } ]))
 // An edit keeps the fleet's value; a new fleet starts from its host group's default.
 const follows_group_default = track_mining_prop === undefined
@@ -114,8 +141,15 @@ const initial_open = Boolean(initial_group?.allow_open_fleets) && open_to_allian
 // "Post on #schedule" is on by default once the fleet is open.
 const initial_schedule = initial_open ? on_schedule : true
 // Spread on the audience controls: hidden and not submitted for a group fleet.
-const audience_host_attributes = show_host_row ? { 'x-show': '!is_group', style: initial_is_group ? 'display: none' : undefined } : {}
-const audience_input_attributes = show_host_row ? { 'x-bind:disabled': 'is_group', disabled: initial_is_group ? true : undefined } : {}
+const audience_host_attributes = show_host_row ? { 'x-show': 'is_alliance', style: initial_not_alliance ? 'display: none' : undefined } : {}
+const audience_input_attributes = show_host_row ? { 'x-bind:disabled': '!is_alliance', disabled: initial_not_alliance ? true : undefined } : {}
+// An allied fleet is never NPSI.
+const npsi_option_attributes = show_host_row ? {
+    'x-bind:disabled': 'is_campaign',
+    'x-bind:hidden': 'is_campaign',
+    disabled: initial_is_campaign ? true : undefined,
+    hidden: initial_is_campaign ? true : undefined,
+} : {}
 const strategic_option_attributes = show_host_row ? {
     'x-bind:disabled': 'is_group',
     'x-bind:hidden': 'is_group',
@@ -322,12 +356,16 @@ import TimerIcon from '@components/icons/buttons/TimerIcon.astro';
             open: ${JSON.stringify(initial_open)},
             sched: ${JSON.stringify(initial_schedule)},
             host_groups: ${JSON.stringify(HOST_GROUPS)},
+            host_campaigns: ${JSON.stringify(HOST_CAMPAIGNS)},
             members_only_note: ${JSON.stringify(t('fleets.host.members_only_note'))},
-            get is_group() { return this.host !== ${JSON.stringify(ALLIANCE_HOST)} },
+            get is_alliance() { return this.host === ${JSON.stringify(ALLIANCE_HOST)} },
+            get is_campaign() { return this.host in this.host_campaigns },
+            get is_group() { return !this.is_alliance && !this.is_campaign },
             get group() { return this.host_groups[this.host] ?? null },
             pick_host() {
                 this.open = false
                 this.sched = true
+                if (this.is_campaign && this.fleet_type === 'npsi') this.fleet_type = 'non_strategic'
                 if (this.is_group && this.fleet_type === 'strategic') this.fleet_type = 'non_strategic'${follows_group_default ? `
                 this.track_mining = Boolean(this.group?.track_mining)` : ''}
             },` : ''}
@@ -381,21 +419,36 @@ import TimerIcon from '@components/icons/buttons/TimerIcon.astro';
                         <p>{t('fleets.add.form_info')}</p>
 
                         {show_host_row && <>
-                            <HostPicker
-                                name="host"
-                                hosts={host_options}
-                                selected={selected_host}
-                                legend={t('fleets.host.legend')}
-                                input_attributes={{ 'x-model': 'host', 'x-on:change': 'pick_host()' }}
-                            />
+                            {fixed_host ?
+                                <Flexblock gap="var(--space-3xs)">
+                                    <b>{t('fleets.host.legend')}</b>
+                                    <input type="hidden" name="host" value={fixed_host.value} />
+                                    <div class="[ fleet-host-fixed ]">
+                                        <img src={fixed_host.image_url} alt="" width="40" height="40" loading="lazy" />
+                                        <Flexblock gap="0">
+                                            <span>{fixed_host.label}</span>
+                                            {fixed_host.sub && <small>{fixed_host.sub}</small>}
+                                        </Flexblock>
+                                    </div>
+                                    <small>{t('fleets.host.campaign_fixed')}</small>
+                                </Flexblock>
+                                :
+                                <HostPicker
+                                    name="host"
+                                    hosts={host_options}
+                                    selected={selected_host}
+                                    legend={t('fleets.host.legend')}
+                                    input_attributes={{ 'x-model': 'host', 'x-on:change': 'pick_host()' }}
+                                />
+                            }
                             <input type="hidden" name="host_tribe_id" value={initial_group?.tribe_id ?? ''} x-bind:value="group?.tribe_id ?? ''" />
                         </>}
 
                         {can_invite_only &&
+                            <div {...(show_host_row ? { 'x-show': 'is_alliance', style: initial_not_alliance ? 'display: none' : undefined } : {})}>
                             <Flexblock
                                 gap="var(--space-xs)"
                                 x-data="{ invite_only: false }"
-                                {...(show_host_row ? { 'x-show': '!is_group', style: initial_is_group ? 'display: none' : undefined } : {})}
                             >
                                 <Switch shape="square"
                                     class="[ w-full ]"
@@ -414,11 +467,13 @@ import TimerIcon from '@components/icons/buttons/TimerIcon.astro';
                                     </ul>
                                 </div>
                             </Flexblock>
+                            </div>
                         }
 
                         <Flexblock>
                             {show_audience_picker ?
-                                <FixedFluid class="[ w-full items-center ]" gap='0' width="250px" breakpoint="60%" {...audience_host_attributes}>
+                                <div {...audience_host_attributes}>
+                                <FixedFluid class="[ w-full items-center ]" gap='0' width="250px" breakpoint="60%">
                                     <label>{t('select_audience')}</label>
                                     <FlexInline class="[ audiences !justify-center ]">
                                         {audiences.map((option) =>
@@ -456,6 +511,7 @@ import TimerIcon from '@components/icons/buttons/TimerIcon.astro';
                                         </div>
                                     </FlexInline>
                                 </FixedFluid>
+                                </div>
                                 :
                                 <input type="hidden" name="audience_id" value={default_audience_value} {...audience_input_attributes} />
                             }
@@ -582,12 +638,14 @@ import TimerIcon from '@components/icons/buttons/TimerIcon.astro';
                             }
 
                             {show_campaign_picker &&
+                                <div {...(show_host_row ? { 'x-show': '!is_campaign', style: initial_is_campaign ? 'display: none' : undefined } : {})}>
                                 <FixedFluid class="[ w-full items-center ]" gap="var(--space-3xs)" width="250px" breakpoint="60%">
                                     <label for="campaign">{t('campaign')}</label>
                                     <Select
                                         id="campaign"
                                         name="campaign_id"
                                         x-model="campaign_id"
+                                        {...(show_host_row ? { 'x-bind:disabled': 'is_campaign', disabled: initial_is_campaign ? true : undefined } : {})}
                                     >
                                         {campaigns_select_options.map((option) =>
                                             <option
@@ -599,6 +657,7 @@ import TimerIcon from '@components/icons/buttons/TimerIcon.astro';
                                         )}
                                     </Select>
                                 </FixedFluid>
+                                </div>
                             }
 
                             <FixedFluid class="[ w-full items-center ]" gap="var(--space-3xs)" width="250px" breakpoint="60%">
@@ -649,6 +708,7 @@ import TimerIcon from '@components/icons/buttons/TimerIcon.astro';
                                             value={option.value}
                                             selected={option.value === default_fleet_type}
                                             {...(option.value === 'strategic' ? strategic_option_attributes : {})}
+                                            {...(option.value === 'npsi' ? npsi_option_attributes : {})}
                                         >{option.label}</option>
                                     )}
                                 </Select>
@@ -788,12 +848,12 @@ import TimerIcon from '@components/icons/buttons/TimerIcon.astro';
 
                             {show_host_row ?
                                 <TextGroup
-                                    class:list={{ 'text-red': !initial_is_group && !default_audience_value }}
-                                    x-bind:class="{ 'text-red': !is_group && !audience }"
+                                    class:list={{ 'text-red': !initial_not_alliance && !default_audience_value }}
+                                    x-bind:class="{ 'text-red': is_alliance && !audience }"
                                     title={t('audience')}
-                                    x-text={`is_group ? (group?.audience ?? '') : (audience ? audiences[audience] : ${JSON.stringify(t('no_audience_selected'))})`}
+                                    x-text={`is_campaign ? (host_campaigns[host]?.audience ?? '') : is_group ? (group?.audience ?? '') : (audience ? audiences[audience] : ${JSON.stringify(t('no_audience_selected'))})`}
                                 >
-                                    {initial_group ? HOST_GROUPS[String(initial_group.id)].audience : default_audience_value ? AUDIENCES[default_audience_value] : t('no_audience_selected')}
+                                    {initial_is_campaign ? HOST_CAMPAIGNS[selected_host].audience : initial_group ? HOST_GROUPS[String(initial_group.id)].audience : default_audience_value ? AUDIENCES[default_audience_value] : t('no_audience_selected')}
                                 </TextGroup>
                                 :
                                 <TextGroup
@@ -826,7 +886,7 @@ import TimerIcon from '@components/icons/buttons/TimerIcon.astro';
                             hx-swap="innerHTML"
                             hx-sync="this:replace"
                         >
-                            <FleetPingPreview preview={ping_preview ?? { channel_name: null, payload: null, role_name: null, error: true, warning: null }} />
+                            <FleetPingPreview preview={ping_preview ?? { channel_name: null, payload: null, role_name: null, error: true, warning: null, also_posted_to: [] }} />
                         </div>
                     </ComponentBlock>
                 }
@@ -936,6 +996,22 @@ import TimerIcon from '@components/icons/buttons/TimerIcon.astro';
 
         small {
             color: var(--foreground);
+        }
+    }
+
+    .fleet-host-fixed {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2xs);
+
+        img {
+            inline-size: var(--space-l);
+            block-size: var(--space-l);
+            object-fit: cover;
+        }
+
+        small {
+            color: var(--faded);
         }
     }
 

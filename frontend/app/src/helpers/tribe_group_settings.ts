@@ -33,14 +33,34 @@ const character_ids = (values: FormDataEntryValue[]): number[] => [
 /**
  * Discord section: `discord_channel_id` '' means "use the tribe's channel"
  * (null). The id stays a string: snowflakes don't fit a JavaScript number and
- * the API takes digit strings.
+ * the API takes digit strings. The freight group's form also carries
+ * `freight_posts` and its two switches; other groups never send them.
  */
 export function discord_settings_patch(form: FormValues): TribeGroupPublishingPatch {
     const channel = String(form.get('discord_channel_id') ?? '').trim()
-    return {
+    const patch: TribeGroupPublishingPatch = {
         discord_channel_id: (/^\d+$/.test(channel) ? channel : null) as unknown as number | null,
     }
+    if (form.get('freight_posts') === 'on') {
+        patch.freight_contract_alerts = form.get('freight_contract_alerts') === 'on'
+        patch.freight_daily_summary = form.get('freight_daily_summary') === 'on'
+    }
+    // The daily roundup (docs/tribes/group-fleet-roundup.md): only when the
+    // form has its fields, so a form without them changes nothing.
+    if (form.get('roundup_hour') !== null) {
+        patch.roundup_enabled = form.get('roundup_enabled') === 'on'
+        const hour = String(form.get('roundup_hour')).trim()
+        if (/^\d{1,2}$/.test(hour) && parseInt(hour) <= 23)
+            patch.roundup_hour = parseInt(hour)
+    }
+    return patch
 }
+
+/** The roundup's hour picker: 00:00 to 23:00 EVE. */
+export const ROUNDUP_HOURS = Array.from({ length: 24 }, (_, hour) => ({
+    value: hour,
+    label: `${String(hour).padStart(2, '0')}:00`,
+}))
 
 /**
  * Publishing section: the three policies (`post_policy`, ...), the chosen

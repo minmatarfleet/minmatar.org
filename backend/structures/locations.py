@@ -45,6 +45,12 @@ STRUCTURE_TYPE_NAMES = {
     35827: "Sotiyo",
     35835: "Athanor",
     35836: "Tatara",
+    47512: "'Moreau' Fortizar",
+    47513: "'Draccous' Fortizar",
+    47514: "'Horizon' Fortizar",
+    47515: "'Marginis' Fortizar",
+    47516: "'Prometheus' Fortizar",
+    40340: "Upwell Palatine Keepstar",
 }
 
 SERVICE_WORDS = (
@@ -238,6 +244,25 @@ def modules_as_json(modules: List[ParsedModule]) -> List[dict]:
 
 def can_manage(user) -> bool:
     return can_use_feature(user, MANAGE_FEATURE)
+
+
+# Switching these adds or removes a market hub.
+MARKET_FLAGS = ("market_active", "prices_active")
+
+
+def can_manage_market(user) -> bool:
+    """Managing structures doesn't include market hubs: changing them takes
+    the same feature as Market ops."""
+    return can_use_feature(user, "market.manage")
+
+
+def can_link_campaign(user) -> bool:
+    """An undisclosed campaign's name is secret, so seeing or changing a
+    structure's campaign takes the structure permission or campaign
+    management, not just structure management."""
+    return user.has_perm("eveonline.change_evelocation") or can_use_feature(
+        user, "campaigns.manage"
+    )
 
 
 def can_view_alliance(user) -> bool:
@@ -528,7 +553,7 @@ def _pilot_rows(pilots: dict) -> List[dict]:
     return sorted(out, key=lambda p: (-p["items"], p["name"]))
 
 
-def routes_here(location_id: int) -> List[dict]:
+def routes_here(location_id: int, user) -> List[dict]:
     """Active freight routes that end at this location, with their price."""
     # pylint: disable=import-outside-toplevel
     from freight.models import EveFreightRoute
@@ -539,9 +564,8 @@ def routes_here(location_id: int) -> List[dict]:
             "isk_per_m3": float(route.isk_per_m3 or 0),
             "route_type": route.route_type or "rate",
         }
-        for route in EveFreightRoute.objects.filter(
-            active=True, destination_location_id=location_id
-        )
+        for route in EveFreightRoute.objects.visible_to(user)
+        .filter(active=True, destination_location_id=location_id)
         .select_related("origin_location")
         .order_by("isk_per_m3")
     ]
@@ -561,15 +585,20 @@ def open_order_counts(location_ids: Iterable[int]) -> dict:
     return {row["location_id"]: row["n"] for row in rows}
 
 
-def route_counts(location_ids: Iterable[int]) -> dict:
+def route_counts(
+    location_ids: Iterable[int], *, user=None, include_shadow=False
+) -> dict:
     # pylint: disable=import-outside-toplevel
     from freight.models import EveFreightRoute
 
     ids = list(location_ids)
     counts = {lid: 0 for lid in ids}
-    for origin, destination in EveFreightRoute.objects.filter(
-        active=True
-    ).values_list("origin_location_id", "destination_location_id"):
+    routes = EveFreightRoute.objects.filter(active=True)
+    if not include_shadow:
+        routes = routes.visible_to(user)
+    for origin, destination in routes.values_list(
+        "origin_location_id", "destination_location_id"
+    ):
         if origin in counts:
             counts[origin] += 1
         if destination in counts:
@@ -970,7 +999,9 @@ def attention_items(locations) -> List[dict]:
                 }
             )
     items.extend(same_fitting_items(locations))
-    routes = route_counts(location.location_id for location in locations)
+    routes = route_counts(
+        (location.location_id for location in locations), include_shadow=True
+    )
     for location in locations:
         if routes.get(location.location_id) and not location.freight_active:
             items.append(

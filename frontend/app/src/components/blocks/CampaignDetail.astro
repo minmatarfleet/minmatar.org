@@ -15,7 +15,7 @@ import type {
 } from '@dtypes/api.minmatar.org'
 import { campaign_totals_stats, sort_systems_by_contest, fw_objective_systems, ops_theater_systems } from '@helpers/fetching/campaigns'
 import { format_isk } from '@helpers/numbers'
-import { campaign_tabs } from '@helpers/campaign_features'
+import { campaign_tabs, totals_in_overview } from '@helpers/campaign_features'
 
 interface Props {
     campaign:           CampaignDetailType;
@@ -32,6 +32,8 @@ interface Props {
     can_manage?:        boolean;
     /** Nothing counts yet: the hero is the checklist (managers) or the fittings. */
     before_start?:      boolean;
+    /** Has the campaigns feature: a role holder in the alliance keeps the member tabs. */
+    can_view_campaigns?: boolean;
     [propName: string]: any;
 }
 
@@ -48,6 +50,7 @@ const {
     token_error = false,
     can_manage = false,
     before_start = false,
+    can_view_campaigns = false,
     ...attributes
 } = Astro.props
 
@@ -64,15 +67,12 @@ const areas = campaign.areas ?? []
 const is_strategic = campaign.kind === 'strategic'
 const stats = campaign_totals_stats(campaign.totals, t, format_isk, campaign.kind).slice(0, 5)
 const structures = campaign.structures ?? []
-const structures_destroyed = campaign.totals.structures_destroyed
-const structures_tracking = t('campaigns.structures.tracking_states')
-    .replace('{destroyed}', String(structures_destroyed))
-    .replace('{reinforced}', String(structures.filter((row) => row.status === 'reinforced').length))
-    .replace('{anchored}', String(structures.filter((row) => row.status === 'anchored').length))
 const has_systems = systems.length > 0 || areas.length > 0
 const features = campaign.features
 /** Each feature switch shows or hides its tab (helpers/campaign_features). */
 const is_coordinator = campaign.viewer_role === 'coordinator'
+/** Outside the alliance and the campaign: the API sends only what Overview and Battles show. */
+const is_public = campaign.redacted && !campaign.undisclosed
 const TABS = campaign_tabs({
     kind: campaign.kind || 'strategic',
     features,
@@ -80,8 +80,11 @@ const TABS = campaign_tabs({
     can_manage,
     before_start,
     coordinator_scopes: is_coordinator ? campaign.coordinator_scopes : null,
+    reads_as_member: (can_view_campaigns || campaign.viewer_ally === true) && !campaign.undisclosed,
     has_roles: (campaign.viewer_roles ?? []).length > 0,
     can_link_discord: (campaign.can_edit ?? []).includes('discord'),
+    is_ally: campaign.viewer_ally === true,
+    is_public,
 })
 const tab_label = (tab:string) => tab === 'settings'
     ? t('campaigns.manage.tab')
@@ -97,9 +100,10 @@ const show_structures_tab = TABS.includes('structures')
 // Corporation projects directors put toward the campaign; loaded when the tab opens.
 const PROJECTS_PARTIAL_URL = translatePath(`/partials/campaign_projects_component?slug=${encodeURIComponent(campaign.slug)}`)
 const TIMERS_PARTIAL_URL = translatePath(`/partials/campaign_timers_component?slug=${encodeURIComponent(campaign.slug)}`)
+const PEOPLE_PARTIAL_URL = translatePath(`/partials/campaign_people_component?slug=${encodeURIComponent(campaign.slug)}`)
 const ROLES_PARTIAL_URL = translatePath(`/partials/campaign_roles_component?slug=${encodeURIComponent(campaign.slug)}`)
 const DISCORD_PARTIAL_URL = translatePath(`/partials/campaign_discord_component?slug=${encodeURIComponent(campaign.slug)}`)
-const DESTRUCTION_PARTIAL_URL = translatePath(`/partials/campaign_destruction_component?slug=${encodeURIComponent(campaign.slug)}`)
+const BATTLES_PARTIAL_URL = translatePath(`/partials/campaign_battles_component?slug=${encodeURIComponent(campaign.slug)}`)
 const FLEETS_PARTIAL_URL = translatePath(`/partials/campaign_fleets_component?campaign_id=${campaign.id}`)
 /** Fleets still to run (or running) sit above the history, which only lists finished ones. */
 const upcoming_fleets = fleets.filter((fleet) => fleet.is_live || fleet.status === 'pending')
@@ -128,11 +132,13 @@ import SectionTabs from '@components/blocks/SectionTabs.astro'
 import LazyPartial from '@components/blocks/LazyPartial.astro'
 import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
 import CampaignSettingsPanel from '@components/blocks/CampaignSettingsPanel.astro'
-import CampaignReadyChecklist from '@components/blocks/CampaignReadyChecklist.astro'
-import CampaignFittings from '@components/blocks/CampaignFittings.astro'
+import CampaignOverview from '@components/blocks/CampaignOverview.astro'
+import CampaignPanelSkeleton from '@components/blocks/CampaignPanelSkeleton.astro'
 import { get_gates, can } from '@helpers/gates'
+import { get_request_user } from '@helpers/request_user'
 
 const can_coordinate = can_manage && can(await get_gates(Astro), 'campaigns.coordination')
+const { auth_token } = get_request_user(Astro)
 ---
 
 <Flexblock
@@ -142,17 +148,12 @@ const can_coordinate = can_manage && can(await get_gates(Astro), 'campaigns.coor
     {...{ 'x-on:section-tabs:change': 'tab = $event.detail.tab' }}
     {...attributes}
 >
-    {campaign.status === 'paused' && <CampaignPausedBanner campaign={campaign} can_manage={can_manage} />}
+    {campaign.status === 'paused' && !is_public && <CampaignPausedBanner campaign={campaign} can_manage={can_manage} />}
 
     {/* Settings is a page of its own: the week's progress steps aside so the tabs sit under the title. */}
     <div x-show="tab !== 'settings'">
-        {!before_start ?
-            <CampaignOrdersHero campaign={campaign} week={week} />
-            : can_manage ?
-                <CampaignReadyChecklist campaign={campaign} />
-                : (campaign.fittings?.length ?? 0) > 0 &&
-                    <CampaignFittings fittings={campaign.fittings} />
-        }
+        {/* Fittings are not shown on the campaign page; doctrines live under Settings › Doctrines. */}
+        {!before_start && !is_public && !totals_in_overview(campaign) && <CampaignOrdersHero campaign={campaign} week={week} />}
     </div>
 
     <SectionTabs
@@ -161,6 +162,11 @@ const can_coordinate = can_manage && can(await get_gates(Astro), 'campaigns.coor
         id_prefix="campaign"
         hash_aliases={{ 'campaign-system-': 'systems' }}
     >
+        {TABS.includes('overview') &&
+            <SectionTabPanel id="overview" id_prefix="campaign" is_default={default_tab === 'overview'}>
+                <CampaignOverview campaign={campaign} auth_token={auth_token || null} />
+            </SectionTabPanel>
+        }
         {show_systems_tab &&
             <SectionTabPanel id="systems" id_prefix="campaign" is_default={default_tab === 'systems'}>
                 {systems.length === 0 && areas.length === 0 ?
@@ -203,6 +209,7 @@ const can_coordinate = can_manage && can(await get_gates(Astro), 'campaigns.coor
                                 <CampaignStructuresTable
                                     structures={structures}
                                     slug={campaign.slug}
+                                    parties={campaign.parties ?? []}
                                     show_add_timer={true}
                                 />
                             </ComponentBlock>
@@ -218,8 +225,8 @@ const can_coordinate = can_manage && can(await get_gates(Astro), 'campaigns.coor
                     <CampaignStructuresTable
                         structures={structures}
                         slug={campaign.slug}
+                        parties={campaign.parties ?? []}
                         show_add_timer={true}
-                        tracking={structures_tracking}
                     />
                 </ComponentBlock>
             </SectionTabPanel>
@@ -229,7 +236,7 @@ const can_coordinate = can_manage && can(await get_gates(Astro), 'campaigns.coor
             <SectionTabPanel id="timers" id_prefix="campaign" is_default={default_tab === 'timers'}>
                 <ComponentBlock padding_inline='var(--space-m)' padding_block='var(--space-m)'>
                     <LazyPartial url={TIMERS_PARTIAL_URL} trigger="reveal">
-                        <p class="[ campaign-panel-label ]">{t('campaigns.timers.loading')}</p>
+                        <CampaignPanelSkeleton label={t('campaigns.timers.loading')} rows={6} />
                     </LazyPartial>
                 </ComponentBlock>
             </SectionTabPanel>
@@ -244,24 +251,31 @@ const can_coordinate = can_manage && can(await get_gates(Astro), 'campaigns.coor
                             <h3>{t('campaigns.fleets.title')}</h3>
                             <small>{t('campaigns.fleets.hint')}</small>
                         </Flexblock>
-                        <Button size='sm' href={SCHEDULE_FLEET_URL}>
-                            {t('campaigns.fleets.schedule')}
+                        <Button size='sm' color='green' href={SCHEDULE_FLEET_URL}>
+                            {t('campaigns.fleets.add')}
                         </Button>
                     </FlexInline>
                     {upcoming_fleets.length > 0 && <CampaignFleetsTable fleets={upcoming_fleets} />}
                     <LazyPartial url={FLEETS_PARTIAL_URL} trigger="reveal">
-                        <p class="[ campaign-panel-label ]">{t('campaigns.fleets.loading')}</p>
+                        <CampaignPanelSkeleton label={t('campaigns.fleets.loading')} />
                     </LazyPartial>
                 </Flexblock>
             </ComponentBlock>
         </SectionTabPanel>
         }
 
-        {TABS.includes('destruction') &&
-            <SectionTabPanel id="destruction" id_prefix="campaign" is_default={default_tab === 'destruction'}>
+        {TABS.includes('people') &&
+            <SectionTabPanel id="people" id_prefix="campaign" is_default={default_tab === 'people'}>
+                <LazyPartial url={PEOPLE_PARTIAL_URL} trigger="reveal">
+                    <CampaignPanelSkeleton label={t('campaigns.people.loading')} />
+                </LazyPartial>
+            </SectionTabPanel>
+        }
+        {TABS.includes('battles') &&
+            <SectionTabPanel id="battles" id_prefix="campaign" is_default={default_tab === 'battles'}>
                 <ComponentBlock padding_inline='var(--space-m)' padding_block='var(--space-m)'>
-                    <LazyPartial url={DESTRUCTION_PARTIAL_URL} trigger="reveal">
-                        <p class="[ campaign-panel-label ]">{t('campaigns.destruction.loading')}</p>
+                    <LazyPartial url={BATTLES_PARTIAL_URL} trigger="reveal">
+                        <p class="[ campaign-panel-label ]">{t('campaigns.battles.loading')}</p>
                     </LazyPartial>
                 </ComponentBlock>
             </SectionTabPanel>
@@ -381,6 +395,20 @@ const can_coordinate = can_manage && can(await get_gates(Astro), 'campaigns.coor
 </Flexblock>
 
 <style lang="scss">
+    /* Tab shell: the tab bar stays in reach on long tabs, and a short tab
+       keeps the page's height so switching never pulls the page up. */
+    .campaign-detail > :global(.section-tabs > .section-tabs-list) {
+        position: sticky;
+        top: 0;
+        z-index: var(--sticky-z-index);
+        background: color-mix(in srgb, var(--background) var(--tint-dense), transparent);
+        backdrop-filter: blur(6px);
+    }
+
+    .campaign-detail > :global(.section-tabs > .section-tabs-panel) {
+        min-height: 40rem;
+    }
+
     h3 {
         font-family: var(--heading-font);
         font-size: var(--step-1);

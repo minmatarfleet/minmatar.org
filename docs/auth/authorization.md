@@ -76,7 +76,7 @@ The `scope` on a feature selects the evaluation strategy (`backend/groups/featur
 | `tribe_group_target` | User's affiliation is allowed for the target group: prefer `TribeGroup.allowed_affiliations` when set, otherwise the feature's wired affiliations | `tribes.apply` |
 | `tribe_chief` | User is a tribe chief or one of a group's timezone chiefs (of the target `tribe_group=`/`tribe=` if passed, otherwise of any wired tribe group); the feature's staff/legacy permission also grants | `tribes.manage_memberships`, `industry.order.submit` |
 | `tribe_membership` | User has an active `TribeGroupMembership` in a wired tribe group | (available for wiring) |
-| `resource_match` | User's auth groups overlap the resource's audience groups (e.g. `fleet.audience.groups`), or affiliation matches | `fleets.view`, `srp.submit` |
+| `resource_match` | User's auth groups overlap the resource's audience groups (e.g. `fleet.audience.groups`; an allied FC's fleet uses its campaign's `ally_fleet_audience`, see `docs/campaigns/ally-fleets.md`), or affiliation matches | `fleets.view`, `srp.submit` |
 | `auth_group` | User is in one of the wired `auth.Group` rows | `tech.ops` (Technology Team) |
 | `staff` | User holds `staff_permission` (or the legacy permission) | `srp.process`, `applications.manage`, `moons.manage` |
 
@@ -106,6 +106,8 @@ Each feature carries `deny_community_statuses` (default: `["on_leave", "alumni"]
 - alumni are left out of the alliance health roster, so out of every health count and the trial/leave hygiene lists, and out of the corp page's community and fleet facts;
 - only the CEO or a superuser takes someone off alumni (back to active).
 
+**Trial to active** is someone else's call. The corp's CEO, directors and the People team promote trial members (corp Members tab, alliance health lists), but nobody except a superuser promotes their own account, whichever of its characters holds the role (`groups.helpers.is_self_promotion`). The endpoints refuse with 403 and the Members tab hides the button on the viewer's own row.
+
 Tasks, task reminders, ESI-health messages and surveys treat alumni like On Leave (`UserCommunityStatus.AWAY_STATUSES`).
 
 ## Identity inputs
@@ -123,6 +125,12 @@ flowchart LR
 - **`AffiliationType`** (Alliance, Militia, Associate, Guest) — identity bucket derived from the primary character's corp/alliance/faction by a scheduled Celery task. Features reference affiliations; affiliations do not grant product access by themselves.
 - **`TribeGroup.code`** — stable key (`industry.mining`, `capitals.dreads`, …) used in feature wiring and reports.
 - **`auth.Group`** — primarily Discord role mapping; also usable as a feature wiring target (e.g. Technology Team). Some groups may still hold Django permissions used as `legacy_permission` fallbacks (see [migration.md](migration.md)). **Mutating `user.groups` is subject to fail-closed Discord sync** — see [discord-groups.md](discord-groups.md).
+
+### Setting a corporation's affiliation
+
+A pilot gets the first `AffiliationType`, highest `priority` first, whose lists match their primary character: the character itself, its corporation, its alliance or its faction. A `default` type matches everyone. Most corporations match through their alliance. A corporation outside those alliances (a new Associate corp, for example) is put on a type's own corporation list.
+
+The People Team (`corporations.affiliation.manage`) does that on the site (#3004): `GET /api/eveonline/corporations/corporations/{id}/affiliations` lists every type with how the corporation matches it (`via`: corporation, alliance, faction or default), the type its pilots get, its generated corporation groups and the last 20 changes. `PUT` and `DELETE .../affiliations/{affiliation_id}` put the corporation on a type's list or take it off, and record who did it in `CorporationAffiliationChange`. Pilots follow at the next `update_affiliations` run (every 30 minutes). Creating, deleting or reordering types, and the character, alliance and faction lists, stay in the Django admin for superusers.
 
 ### Tribe offboarding
 

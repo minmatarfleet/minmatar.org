@@ -7,7 +7,8 @@ the alliance is forming or on comms right now. Kills name a region, never a
 system; comms lines never name a channel; fleets appear only after they end.
 
 The rollup is cached: the cheap 24-hour/7-day part for five minutes and the
-30-day part (timezone chart, month moments) for an hour.
+30-day part (timezone chart, month moments) for an hour. Freight totals use
+the current route visibility on each request.
 """
 
 from __future__ import annotations
@@ -50,13 +51,14 @@ from eveuniverse.models import EveSolarSystem, EveType
 from feed.helpers.eve_names import resolve_entity_names
 from feed.models import FeedKillmail
 from fleets.models import EveFleet, EveFleetInstance, EveFleetInstanceMember
+from freight.models import FREIGHT_CONTRACT_TYPE, visible_freight_contracts
 
 logger = logging.getLogger(__name__)
 
 DELAY = timedelta(minutes=60)
 UNDISCLOSED = "Undisclosed Character"
 FAST = CachedRollup(
-    key="alliance:landing_pulse:fast:v2",
+    key="alliance:landing_pulse:fast:v3",
     ttl=300,
     lock_key="alliance:landing_pulse:fast:lock",
     lock_ttl=60,
@@ -275,14 +277,30 @@ def _voice_peak(start, end):
     return row["pilots"], row["minute"]
 
 
-def _freight(start, end):
-    agg = EveCorporationContract.objects.filter(
-        type="courier",
+def _freight(end: datetime) -> dict:
+    contracts = EveCorporationContract.objects.filter(
+        type=FREIGHT_CONTRACT_TYPE,
         status="finished",
-        date_completed__gte=start,
+        date_completed__gte=end - timedelta(days=7),
         date_completed__lt=end,
-    ).aggregate(count=Count("contract_id"), volume=Sum("volume"))
-    return agg["count"] or 0, float(agg["volume"] or 0)
+    )
+    last_day = Q(date_completed__gte=end - timedelta(hours=24))
+    totals = visible_freight_contracts(contracts, None).aggregate(
+        week_count=Count("contract_id"),
+        week_volume=Sum("volume"),
+        day_count=Count("contract_id", filter=last_day),
+        day_volume=Sum("volume", filter=last_day),
+    )
+    return {
+        "day": {
+            "freight_contracts": totals["day_count"],
+            "freight_volume": round(totals["day_volume"] or 0),
+        },
+        "week": {
+            "freight_contracts": totals["week_count"],
+            "freight_volume": round(totals["week_volume"] or 0),
+        },
+    }
 
 
 def _industry_jobs(start, end) -> int:
@@ -312,22 +330,18 @@ def _mined_volume(start, end) -> float:
 
 def _day_totals(start, end) -> dict:
     sites, complexes = _sites(start, end)
-    freight_count, freight_volume = _freight(start, end)
     return {
         "ships_destroyed": len(_distinct_killmail_times(start, end)),
         "ships_lost": len(_distinct_killmail_times(start, end, kills=False)),
         "warzone_sites": sites,
         "complexes": complexes,
         "industry_jobs": _industry_jobs(start, end),
-        "freight_contracts": freight_count,
-        "freight_volume": round(freight_volume),
         "mined_volume": round(_mined_volume(start, end)),
     }
 
 
 def _week_totals(start, end) -> dict:
     sites, complexes = _sites(start, end)
-    freight_count, freight_volume = _freight(start, end)
     # Fleets and comms are held back an hour; everything else is live.
     peak, peak_at = _voice_peak(start - DELAY, end - DELAY)
     return {
@@ -339,8 +353,6 @@ def _week_totals(start, end) -> dict:
         ).count(),
         "peak_comms": peak,
         "peak_comms_at": peak_at,
-        "freight_contracts": freight_count,
-        "freight_volume": round(freight_volume),
         "industry_jobs": _industry_jobs(start, end),
     }
 
@@ -522,9 +534,9 @@ def _feed_rows(start, end) -> dict[int, list[dict]]:
         "victim_ship_type_id",
         "attacker_summary",
         "victim_character_id",
-        "raw_killmail__victim__corporation_id",
-        "raw_killmail__victim__alliance_id",
-        "raw_killmail__victim__faction_id",
+        "victim_corporation_id",
+        "victim_alliance_id",
+        "victim_faction_id",
     ):
         ours = sorted(
             {
@@ -917,4 +929,10 @@ def build_slow(now=None) -> dict:
 def landing_pulse() -> dict:
     fast = FAST.get_or_compute(build_fast)
     slow = SLOW.get_or_compute(build_slow)
-    return {**fast, **slow}
+    freight = _freight(fast["generated_at"])
+    return {
+        **fast,
+        **slow,
+        "day": {**fast["day"], **freight["day"]},
+        "week": {**fast["week"], **freight["week"]},
+    }

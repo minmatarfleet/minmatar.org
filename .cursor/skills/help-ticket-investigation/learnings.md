@@ -25,6 +25,106 @@ After appending, **fold any new durable rule into [SKILL.md](SKILL.md)**
 (Known failure classes or the workflow). If the rule already lives there,
 do not duplicate it — one clarifying clause at most.
 
+## 2026-12-04 — Morning triage: three auto-closes, a mining-stats question
+
+**Category:** pulse.technology (four tickets)
+**Verdict:** auto-closed ×3 / clarify ×1
+**Discord:** three tickets closed 24 hours after the agent's reply with no further message; one clarify reply with the auto-close line
+**PR:** skill only
+**Symptom vs cause:** Three tickets (freight calculator preset stations, freight contracts queue requests, a self-promote off trial already fixed in an open PR) got no reply after the auto-close notice and were closed. On the live-feed undisclosed-miner ticket (issue already open) the opener asked a new question after the notice: where to see their own mining stats. There is no personal mining page; the answer is the in-game Mining Ledger, a tracked fleet's Mining tab, and the corp Members tab (CEO and directors only). Production data was not reachable this run, and none was needed.
+**Durable rule:** a follow-up question after the notice is answered on its own merits with a fresh notice, even when the original ticket already has an issue open.
+**Skill update:** added the own-mining-stats row.
+
+## 2026-12-03 — Morning triage: high-sec miner undisclosed, freight requests, two auto-closes
+
+**Category:** pulse.technology (five tickets, plus one bug handed to its own fix PR)
+**Verdict:** bug (issue) ×1 / needs-decision (issue) ×2 / auto-closed ×2
+**Discord:** replies with the auto-close line; two tickets auto-closed after 24 hours with no reply
+**PR:** skill only
+**Symptom vs cause:** (1) After a clarify reply about the high-sec-only rule, the opener said the mining was in high sec. Public ESI showed both systems at or above 0.45, and the screenshot's undisclosed lines had no region while a placed line did. No region plus undisclosed is the "system we can't place" branch: `EveCharacterMiningDelta.solar_system_id` is a plain integer and nothing loads the system into eveuniverse, so a high-sec system without an `EveSolarSystem` row stays undisclosed. Filed as a bug (fix needs an ESI-load call). (2) Freight calculator preset stations, and (3) freight contracts own-contract visibility, FIFO with express first, expiry highlighting and a note box: feature requests filed with the decisions they need; the reward-vs-quote part already had its own issue. Production data was not reachable this run.
+**Durable rule:** when a pilot disputes a clarify, check the inputs before repeating the rule: look up the system's security on public ESI and look for the missing region in their screenshot.
+**Skill update:** learnings only; the "Undisclosed Character" row already gains the no-region case in an open skill PR (#3366). Once both land, point that row at #3369.
+
+## 2026-12-03 — Pilot ended their own trial from the corp Members tab
+
+**Category:** pulse.technology
+**Verdict:** bug
+**Discord:** handled by the maintainer
+**PR:** fix + skill
+**Symptom vs cause:** A pilot on trial who was also CEO or director of their own small corp opened its Members tab, expanded their own row and pressed promote, moving their account from trial to active. `post_corp_member_promote` and the insights `can_promote` flag checked only `can_promote_corporation_trials` (CEO, directors, People team), and the alliance health `promote` action checked only `can_mutate_status`, so an officer whose primary sat in their own corp could promote themselves there too. Neither looked at whether the actor was the target.
+**Durable rule:** an officer action that changes a member's standing must refuse when the actor is the target user (any character of the account); check the user, not the character.
+**Skill update:** added the self-promote row to Known failure classes.
+
+## 2026-12-02 — Morning triage: trial bar, faction Fortizars, undisclosed miner, Associate fleet form
+
+**Category:** pulse.technology (four tickets)
+**Verdict:** clarify ×3 / user-feedback issue ×1
+**Discord:** replies with the auto-close line in all four threads
+**PR:** skill only
+**Symptom vs cause:** (1) The Trial tab's “Day 1” axis label, title day and corp-average marker read as three conflicting counters, and the on-pace sentence contradicts an average below the review day: filed as #3365. (2) Faction Fortizars missing from the structure report: added and deployed an hour after the ticket opened (#3364); pointed the pilot at the new type. (3) A repeat “Undisclosed Character” report for mining in a 0.4 system, plus a question about the Discord name vs the site main: both work as designed. (4) The Associate group-fleet ticket came back: `/fleets/add/` opens for group publishers, but `fleet_policy` defaults to `chiefs` (403 for members) and the Upcoming fleets button is alliance-FC only. Production data was not reachable this run.
+**Durable rule:** Before treating a “missing option” ticket as a feature request, check `git log origin/main` since the ticket opened: it may already have shipped. For a page 403, check the model field defaults behind the guard, not only the guard.
+**Skill update:** extended the Associate group-fleet, structure-report and undisclosed rows; added the Trial tab row.
+
+## 2026-12-01 — Morning triage: Fishermen server, Associate group fleets, two follow-ups
+
+**Category:** pulse.technology (five tickets)
+**Verdict:** clarify ×4 / auto-closed ×1
+**Discord:** replies with the auto-close line; one ticket auto-closed after 24 hours with no reply
+**PR:** skill only
+**Symptom vs cause:** (1) A Fishermen member saw nothing for the group on the main Discord. Fishermen is a separate server joined through the invite DM or the external-guild join link; they had not joined it. The opener replied that the link did nothing: every join outcome comes back as an `external_guild=` query parameter that no page reads, filed as a bug (#3347). (2) An Associate corp asked whether Associates are hardcoded out of fleet pings to a tribe group channel and forwarding to their corp Discord. They are not: group fleets use the group's fleet policy and active membership, and forwarding needs an approved follow, a linked bot and an alliance-open fleet. Asked which step failed. (3) The LP sell-order cap issue was decided and merged after the agent's first reply; posted the PR and what changes on deploy. (4) A by-hand server request was done by a maintainer; confirmed. Production data was not reachable this run.
+**Durable rule:** a maintainer comment after the auto-close notice resets the clock like any other reply; answer it with the current status rather than acting on it as a command.
+**Skill update:** extended the secondary-guild row with the join link; added the Associate group-fleet row; added the maintainer-comment rule.
+
+## 2026-12-01 — Fleet invite sign-up page hides a non-doctrine hull
+
+**Category:** private fleet thread (not a HelpTicket)
+**Verdict:** bug
+**Discord:** none from the agent (`can_post` is false in fleet threads); the decision owner relays
+**PR:** fix + skill
+**Symptom vs cause:** On an invite-only fleet with no doctrine, a pilot could not pick the fleet's main hull on the sign-up page opened from I'm available, but could pick it later through Change my ships. `build_form` keeps a catalog fit only when `CharacterFittingReadiness.doctrine_ready` is true, and the engine only writes readiness for doctrine fittings, so a catalog fit outside any doctrine had no rows for anyone. Production data was not reachable this run; the code path alone explains it.
+**Durable rule:** a readiness filter must let through fittings the engine never rates. Check for a current `FittingRequirementSet` before reading a missing readiness row as "cannot fly".
+**Skill update:** added the RSVP unrated-fit row.
+
+## 2026-12-01 — Campaign Add a timer: Next and by-hand do nothing (ally)
+
+**Category:** campaign timerboard channel (not a HelpTicket)
+**Verdict:** bug (+ product call made in chat by the decision owner)
+**Discord:** fix reply in the channel with the PR URL
+**PR:** fix + skill
+**Symptom vs cause:** An allied pilot opened Add a timer on a campaign's Timers tab, pasted a Mercenary Den, and Next (and "enter it by hand") did nothing. The tab showed the button to every viewer, but `structure_timer_add_component` and `POST /structures/timers` require `structures.timers.manage` (Alliance only). htmx does not swap a 403, so the click looked dead. `/campaign-timer` refused them too: it took Recon and Coordinators only. Decision: on the site any campaign participant adds timers to that campaign; Discord commands take Recon, FC and Coordinator.
+**Durable rule:** a button whose partial 403s is a dead click with no error. Check the partial's gate against who sees the button.
+**Skill update:** added the campaign Add a timer row; noted three-id URLs for non-ticket channels.
+
+## 2026-11-29 — "Undisclosed Character" on the homepage live feed
+
+**Category:** pulse.technology
+**Verdict:** clarify
+**Discord:** clarify reply with the auto-close line
+**PR:** skill only
+**Symptom vs cause:** A pilot with tokens and roles set up saw their mining show as "Undisclosed Character" on the live feed and asked whether that is intended outside high sec. It is: `_mining_events` in `alliance/helpers/landing_pulse.py` names the owner's main only for high-sec mining; anything else (or an unplaced system) is undisclosed, default portrait, ore still counted. Production data was not reachable this run, and none was needed.
+**Durable rule:** "Undisclosed Character" on a mining line is the opsec rule, not a broken token or missing role. Kills, losses and sites never take that label.
+**Skill update:** added the live-feed undisclosed row.
+
+## 2026-11-29 — Ice on the buyback allowlist still rejected
+
+**Category:** pulse.technology
+**Verdict:** bug
+**Discord:** outcome 2 with the PR URL
+**PR:** fix + skill
+**Symptom vs cause:** An ice type was added and active on the buyback manage screen, but appraisal still listed it under Not accepted with "Ice is not accepted". `classify_eve_type` returned EXCLUDED for the Ice group (465) after the allowlist check had already passed, so the allowlist could never turn ice on. The manage screen also filed ice as Ore, since the Ice group sits in the Asteroid category.
+**Durable rule:** A buyback reject reason other than "Item type is not accepted for buyback" comes from the classifier, after the allowlist passed. Grep the reason string before checking settings.
+**Skill update:** added the hardcoded-group-exclusion row.
+
+## 2026-11-28 — Morning triage: "fix didn't work" before the fix merged
+
+**Category:** pulse.technology (four tickets)
+**Verdict:** clarify / auto-closed ×3
+**Discord:** one follow-up reply with the auto-close line; three tickets auto-closed after 24 hours with no reply
+**PR:** skill only
+**Symptom vs cause:** The LP buyback claim reporter claimed another order and saw no thread post again. The claim was made before the fix PR merged, so it was the same bug. The migration in that PR reposts the missing Awaiting LP post for orders still waiting on LP. Separately, the frozen-skills issue was closed by a change that re-syncs stale skills when a requirement check blocks a pilot and lets them apply anyway.
+**Durable rule:** Compare a "still broken" report with the fix PR's merge time before investigating again. Re-read a SKILL.md row that says "filed, do not re-file" when its issue is closed: the behaviour may have changed.
+**Skill update:** rewrote the frozen-skills row for the re-sync and Apply anyway; added the merged-vs-reported check under the Discord reply rules.
+
 ## 2026-11-27 — Morning triage: frozen skill points, two follow-ups
 
 **Category:** pulse.technology (three tickets)
@@ -94,6 +194,7 @@ do not duplicate it — one clarifying clause at most.
 **Symptom vs cause:** A BUILD-corp pilot (affiliation Associate) reported structures but saw zero on `/universe/#structures`, even their own. `structures.view` defaults to Alliance and Associate, but `visible_structures` shows `visibility=alliance` rows only when the affiliation is exactly Alliance. Every reported row is alliance-wide. An alt in an Alliance corp does not change the account's affiliation.
 **Durable rule:** When a page is visible but its list is empty, compare the feature's default affiliations with the row filter in `universe/access.py`. Whether Associates see alliance-wide intel is a product call.
 **Skill update:** added the empty-structures row.
+**Decision (2026-12-01, #3193):** Associates see alliance-wide structures, the same as Alliance pilots.
 
 ## 2026-11-24 — Chief DM for a tribe application has no link
 
@@ -185,7 +286,7 @@ do not duplicate it — one clarifying clause at most.
 **Verdict:** clarify, plus needs-decision on the written question
 **Discord:** clarify posted after merge (directors can edit Settings; written question not re-asked)
 **PR:** skill-only
-**Symptom vs cause:** The academy recruitment page does not show which doctrine ships an applicant can fly, and other corps do. The automatic check is `CorporationRequirement` rows. The academy has none, so the Apply tab is interview topics only. Corps with `ships` rules show the check. Directors add rules under Settings. The written doctrine-ships question on the shared application form was left off the academy form on purpose.
+**Symptom vs cause:** The academy recruitment page does not show which doctrine ships an applicant can fly, and other corps do. The automatic check is `CorporationRequirement` rows. The academy has none, so the Apply tab is interview topics only. Corps with `ships` rules show the check. Directors add rules under Settings. The shared application form's doctrine section (ready ships from skills plus an optional comment since #3225) was left off the academy form on purpose.
 **Durable rule:** Compare `CorporationRequirement` rows before calling the skill check disabled. The written question is a separate, intentional academy-form gap.
 **Skill update:** added the L3ARN recruitment skill-check row, and the note to edit `.claude/skills/` then sync.
 

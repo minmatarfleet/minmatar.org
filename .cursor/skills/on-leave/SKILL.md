@@ -158,9 +158,9 @@ Previous/New are report-only.
 
 1. Review report (Previous → New, metrics, Story/Conf/Reason).
 2. Delete CSV rows you want to keep active.
-3. Open **Alliance › Health › On leave** (`/alliance/health/`), open **Paste names** and paste the CSV (the first column is read, the header is skipped) or one character name per line. Up to 50 pilots a batch.
-4. Write the reason (it goes into each pilot's status history), then **Put on leave**. To bring pilots back, tick them on the list (or paste them) and **Take off leave**.
-5. Read the result: every line that wasn't changed says why. Only the pilot's CEO (or a superuser) can put them on leave, so other corps' lines come back "not yours to change": send those to their CEO. Discord role sync may take minutes.
+3. Open **Alliance › Health › On leave** (`/alliance/health/`), open **Put pilots on leave** and paste the CSV (each row keeps its `reason`) or one character name per line. Up to 50 pilots a batch.
+4. Write the reason (rows without their own get it), then **Put on leave**. To bring pilots back, tick them on the list and **Take off leave**.
+5. Read the result: permitted pilots are **queued** and change within a few minutes (**Refresh list** to check); every other line says why. Only the pilot's CEO (or a superuser) can put them on leave, so other corps' lines come back "not yours to change": send those to their CEO. A pilot with no Discord linked can't be changed.
 6. Spot-check Community Status (`on_leave`) and Discord; a pilot card's **Status history** shows who changed it and why.
 
 Apply through the site (history + group sync, same checks as one pilot). No prod shell writes. The admin bulk upload (`/admin/groups/usercommunitystatus/bulk-upload/`) stays as break-glass for superusers.

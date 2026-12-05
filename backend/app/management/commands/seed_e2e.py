@@ -1,0 +1,229 @@
+"""Seed the end-to-end stack's database and print the personas' tokens.
+
+    python manage.py seed_e2e --settings=app.settings_e2e
+
+Builds on tech/testdata.py (the alliance, a member corporation, a doctrine
+fitting, a live and a finished fleet), adds a live disclosed campaign
+(``e2e-push``) and the personas the e2e harness (frontend/app/testing/e2e/)
+signs in as:
+
+- admin: superuser, CEO of the member corporation, FC of the fleets.
+- member: an alliance pilot with a main character and no extra rights.
+- outsider: signed in, with no character.
+
+Prints {"personas": {name: {"user_id", "token"}}} as JSON on the last line.
+Run it on an empty, migrated database; it refuses one that has users.
+"""
+
+import json
+import sys
+from contextlib import contextmanager, redirect_stdout
+from datetime import timedelta
+
+from django.contrib.auth.models import Group, User
+from django.db.models import signals
+from django.core.management.base import BaseCommand, CommandError
+from django.utils import timezone
+
+from campaigns.models import (
+    Campaign,
+    CampaignCoordinator,
+    CampaignParty,
+    CampaignStatus,
+    PartySide,
+)
+
+from discord.models import DiscordRole, DiscordUser
+from eveonline.helpers.characters import set_primary_character
+from eveonline.constants import MINMATAR_FLEET_ALLIANCE_ID as ALLIANCE_ID
+from eveonline.models import EveAlliance, EveCharacter, EveCorporation
+from groups.models import AffiliationType
+from groups.tasks import update_affiliation
+from groups.helpers.feature_access import clear_feature_cache
+from groups.management.commands.sync_pilot_features import (
+    Command as SyncPilotFeatures,
+)
+from tech import testdata
+from users.jwt_auth import encode_jwt
+
+MEMBER_ID = 2
+OUTSIDER_ID = 3
+COORDINATOR_ID = 4
+MEMBER_CHARACTER_ID = 123458
+# A pilot from another alliance, invited to help run the campaign.
+COORDINATOR_CHARACTER_ID = 123459
+
+
+SIGNALS = (
+    signals.pre_save,
+    signals.post_save,
+    signals.pre_delete,
+    signals.post_delete,
+    signals.m2m_changed,
+)
+
+
+@contextmanager
+def signals_restored():
+    """Put every model signal receiver back afterwards.
+
+    Seeding disconnects the receivers that call Discord and ESI (here and in
+    tech/testdata.py). In the e2e stack that is a separate process; in the
+    test suite the rest of the run needs them back.
+    """
+    saved = {signal: list(signal.receivers) for signal in SIGNALS}
+    try:
+        yield
+    finally:
+        for signal, receivers in saved.items():
+            with signal.lock:
+                signal.receivers = receivers
+                signal.sender_receivers_cache.clear()
+
+
+def mute_discord_signals():
+    """The stack never talks to Discord: drop the role-sync receivers."""
+    signals.post_save.disconnect(sender=Group, dispatch_uid="group_post_save")
+    signals.pre_save.disconnect(
+        sender=DiscordRole,
+        dispatch_uid="resolve_existing_discord_role_from_server",
+    )
+    signals.m2m_changed.disconnect(
+        sender=User.groups.through, dispatch_uid="user_group_changed"
+    )
+
+
+def seed_affiliations(alliance: EveAlliance):
+    """Guest (the default) and Alliance (the member alliance), as the
+    reference fixtures (fixtures/data/03_affiliation_types.json) define them.
+
+    The fixtures themselves don't load on an empty SQLite database: they
+    point at alliance and corporation rows that only the dev database has.
+    """
+    guest = AffiliationType.objects.create(
+        name="Guest",
+        group=Group.objects.create(name="Guest"),
+        priority=0,
+        default=True,
+    )
+    member = AffiliationType.objects.create(
+        name="Alliance",
+        group=Group.objects.create(name="Alliance"),
+        priority=15,
+        requires_trial=False,
+    )
+    member.alliances.add(alliance)
+    return guest, member
+
+
+def seed_campaign() -> Campaign:
+    """A live, disclosed strategic campaign with an enemy and Battles on."""
+    now = timezone.now()
+    campaign = Campaign.objects.create(
+        slug="e2e-push",
+        short_code="E2E",
+        name="E2E Push",
+        tagline="Hold the line",
+        description_md="Take the fight to them.",
+        kind="strategic",
+        status=CampaignStatus.ACTIVE,
+        start_at=now - timedelta(days=7),
+        end_at=now + timedelta(days=21),
+        destruction_enabled=True,
+    )
+    CampaignParty.objects.create(
+        campaign=campaign,
+        side=PartySide.ENEMY,
+        alliance_id=1988009451,
+        name="Curatores Veritatis Alliance",
+        ticker="CVA",
+    )
+    return campaign
+
+
+def _token(user: User) -> str:
+    """The claims a Discord login signs (users.jwt_auth)."""
+    return encode_jwt(
+        {
+            "user_id": user.id,
+            "username": user.username,
+            "avatar": "",
+            "is_superuser": user.is_superuser,
+            "sub": user.username,
+        }
+    )
+
+
+class Command(BaseCommand):
+    help = "Seed the e2e database and print the personas' tokens as JSON."
+
+    def handle(self, *args, **options):
+        if User.objects.exists():
+            raise CommandError(
+                "seed_e2e needs an empty database; it found users."
+            )
+        # The helpers print as they go; stdout carries only the JSON.
+        with signals_restored(), redirect_stdout(sys.stderr):
+            personas = self.seed()
+        self.stdout.write(json.dumps({"personas": personas}))
+
+    def seed(self) -> dict:
+        mute_discord_signals()
+        testdata.disable_signals()
+        admin = testdata.setup_users()  # users 1 (admin) and 2
+        main = testdata.setup_orgs(admin)
+        testdata.setup_fittings()
+        testdata.setup_fleets(main)
+        campaign = seed_campaign()
+
+        member = User.objects.get(id=MEMBER_ID)
+        member.username = "MemberPilot"
+        member.save()
+        corp = EveCorporation.objects.get(corporation_id=23456)
+        character = EveCharacter.objects.create(
+            character_id=MEMBER_CHARACTER_ID, character_name="Member Pilot"
+        )
+        testdata.setup_char(character, corp, member)
+        character.save()
+        set_primary_character(member, character)
+
+        outsider = User.objects.create(id=OUTSIDER_ID, username="Outsider")
+
+        coordinator = User.objects.create(
+            id=COORDINATOR_ID, username="FrontCoordinator"
+        )
+        EveCharacter.objects.create(
+            character_id=COORDINATOR_CHARACTER_ID,
+            character_name="Front Coordinator",
+            user=coordinator,
+        )
+        CampaignCoordinator.objects.create(
+            campaign=campaign,
+            character_id=COORDINATOR_CHARACTER_ID,
+            character_name="Front Coordinator",
+        )
+
+        for user in (admin, member, outsider, coordinator):
+            DiscordUser.objects.create(
+                id=900000000000000000 + user.id,
+                user=user,
+                discord_tag=f"{user.username}#0",
+            )
+
+        seed_affiliations(EveAlliance.objects.get(alliance_id=ALLIANCE_ID))
+        for user in (admin, member, outsider, coordinator):
+            update_affiliation(user.id)
+
+        clear_feature_cache()
+        SyncPilotFeatures(stdout=sys.stderr, stderr=sys.stderr).handle()
+        clear_feature_cache()
+
+        return {
+            name: {"user_id": user.id, "token": _token(user)}
+            for name, user in (
+                ("admin", admin),
+                ("member", member),
+                ("outsider", outsider),
+                ("coordinator", coordinator),
+            )
+        }

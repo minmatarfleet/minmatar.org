@@ -35,6 +35,7 @@ def make_fitting_response(fitting: EveFitting) -> FittingResponse:
         recommended_pod=fitting.recommended_pod,
         latest_version=fitting.latest_version,
         known_key=fitting.known_key or None,
+        fleet_role=fitting.fleet_role or None,
         tags=_known_fitting_tags(fitting.tag_slugs()),
         refits=refits,
     )

@@ -4,10 +4,13 @@ from unittest.mock import patch
 
 from django.contrib.auth.models import User
 from django.core.cache import cache
+from django.db import connection
 from django.test import TestCase
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from eveonline.models import EveCharacter
+from feed.models import FeedKillmail
 from intel.affiliations import investigate as investigate_module
 from intel.affiliations import resolve, score, sightings
 from intel.affiliations.investigate import count_month, investigate
@@ -391,6 +394,49 @@ class SightingsTests(TestCase):
         sightings.note_sightings(Counter({key: 1}))
         entity.refresh_from_db()
         self.assertEqual(entity.status, IntelEntity.Status.QUEUED)
+
+    def test_feed_killmails_count_both_sides_from_columns(self):
+        """The pass reads the victim from its stored columns over the
+        created_at index: no JSON extraction, no sort."""
+        FeedKillmail.objects.create(
+            killmail_id=1,
+            hash="h1",
+            killmail_time=timezone.now(),
+            solar_system_id=30002537,
+            attacker_summary=[{"alliance_id": MAIN}],
+            raw_killmail={
+                "victim": {"alliance_id": 99000002, "corporation_id": 98000009}
+            },
+        )
+        FeedKillmail.objects.create(
+            killmail_id=2,
+            hash="h2",
+            killmail_time=timezone.now(),
+            solar_system_id=30002537,
+            attacker_summary=[],
+            raw_killmail={"victim": {"corporation_id": 98000007}},
+        )
+        now = timezone.now()
+
+        with CaptureQueriesContext(connection) as queries:
+            counts = sightings.killmail_sightings(
+                now - timedelta(minutes=5), now + timedelta(minutes=5)
+            )
+
+        self.assertEqual(
+            counts,
+            Counter(
+                {
+                    (Kind.ALLIANCE, MAIN): 1,
+                    (Kind.ALLIANCE, 99000002): 1,
+                    (Kind.CORPORATION, 98000007): 1,
+                }
+            ),
+        )
+        self.assertEqual(len(queries), 1)
+        sql = queries[0]["sql"]
+        self.assertNotIn("raw_killmail", sql)
+        self.assertNotIn("ORDER BY", sql)
 
     def test_local_reports_queue_their_groups_at_once(self):
         IntelReport.objects.create(

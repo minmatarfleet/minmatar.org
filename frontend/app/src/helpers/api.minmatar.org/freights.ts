@@ -1,41 +1,127 @@
-import type { FreightRoute, RouteCost, FreightContract, SpaceTruckerStatistics, FreightContractsStats } from '@dtypes/api.minmatar.org'
-import { api_request } from '@helpers/api.minmatar.org/client'
+import type {
+    FreightContract,
+    FreightContractsStats,
+    FreightDestinations,
+    FreightQuote,
+    FreightQuoteError,
+    FreightQuoteOptions,
+    FreightStandardRoute,
+    FreightSystem,
+    SpaceTruckerStatistics,
+} from '@dtypes/api.minmatar.org'
+import { api_request, api_response, type ApiToken } from '@helpers/api.minmatar.org/client'
 
 const API_ENDPOINT = `${import.meta.env.API_URL}/api/freight`
 
-export async function get_routes() {
-    return await api_request<FreightRoute[]>(`${API_ENDPOINT}/routes`, {
-        error: 'Error fetching freight routes',
-    })
-}
-
-export async function get_route_cost(route_id: number, m3: number, collateral: number) {
-    const params = new URLSearchParams({ m3: String(m3), collateral: String(collateral) })
-    const ENDPOINT = `${API_ENDPOINT}/routes/${route_id}/cost?${params}`
-
-    return await api_request<RouteCost>(ENDPOINT, {
-        error: 'Error fetching freight route cost',
-    })
-}
-
-export async function get_contracts(history:boolean = false) {
+export async function get_contracts(history:boolean = false, token?: ApiToken) {
     return await api_request<FreightContract[]>(`${API_ENDPOINT}/contracts${history ? '/history' : ''}`, {
+        token,
         error: 'Error fetching freight contracts',
     })
 }
 
-export async function get_contracts_stats() {
+export async function get_contracts_stats(token?: ApiToken) {
     return await api_request<FreightContractsStats>(`${API_ENDPOINT}/contracts/stats`, {
+        token,
         error: 'Error fetching freight contracts stats',
     })
 }
 
-export async function get_characters_statistics() {
+export async function get_characters_statistics(token?: ApiToken) {
     return await api_request<SpaceTruckerStatistics[]>(`${API_ENDPOINT}/character-statistics`, {
+        token,
         error: 'Error fetching freight contracts',
     })
 }
 
 export function freight_contracts_history_csv_url(): string {
     return '/api/freight/contracts/history.csv'
+}
+
+/** The systems freight delivers to: any pair can be quoted. */
+export async function get_freight_systems(token?: ApiToken) {
+    return await api_request<FreightSystem[]>(`${API_ENDPOINT}/systems`, {
+        token,
+        error: 'Error fetching freight systems',
+    })
+}
+
+/** Structures and NPC stations in a system, blocked station models flagged. */
+export async function get_freight_destinations(system_id: number, token?: ApiToken) {
+    const params = new URLSearchParams({ system_id: String(system_id) })
+    return await api_request<FreightDestinations>(`${API_ENDPOINT}/destinations?${params}`, {
+        token,
+        error: 'Error fetching freight destinations',
+    })
+}
+
+/**
+ * Standard routes leaving the From system or reaching the To system, to fill
+ * both ends in one pick. `group` says which: "from" or "into".
+ */
+export async function get_freight_standard_routes(origin_system_id: number | null, destination_system_id: number | null, token?: ApiToken) {
+    const params = new URLSearchParams()
+    if (origin_system_id)
+        params.set('origin_system_id', String(origin_system_id))
+    if (destination_system_id)
+        params.set('destination_system_id', String(destination_system_id))
+    return await api_request<FreightStandardRoute[]>(`${API_ENDPOINT}/standard-routes?${params}`, {
+        token,
+        error: 'Error fetching freight standard routes',
+    })
+}
+
+export type FreightQuoteResult = { quote: FreightQuote, error?: undefined } | { quote?: undefined, error: FreightQuoteError }
+
+/**
+ * What the pilot picked beside the haul: corporation service, Express,
+ * Urgent. The quote's query parameters, not an API schema.
+ */
+export type FreightQuoteChoices = {
+    corporation_id?:    number | null;
+    express?:           boolean;
+    urgent?:            boolean;
+}
+
+/** The alliance logistics corporations this pilot runs, Urgent access (fleet commanders) and the Express terms. */
+export async function get_freight_quote_options(token?: ApiToken) {
+    return await api_request<FreightQuoteOptions>(`${API_ENDPOINT}/quote-options`, {
+        token,
+        error: 'Error fetching freight quote options',
+    })
+}
+
+/**
+ * Price a haul. Corporation service is at cost; standard service pays the
+ * cheaper of the lane's core route and freeform. A haul we can't quote comes
+ * back as `error` with a stable `code`, not a throw.
+ */
+export async function get_freight_quote(
+    origin_location_id: number,
+    destination_location_id: number,
+    m3: number,
+    collateral: number,
+    token?: ApiToken,
+    choices: FreightQuoteChoices = {},
+): Promise<FreightQuoteResult> {
+    const params = new URLSearchParams({
+        origin_location_id: String(origin_location_id),
+        destination_location_id: String(destination_location_id),
+        m3: String(m3),
+        collateral: String(collateral),
+    })
+    if (choices.corporation_id)
+        params.set('corporation_id', String(choices.corporation_id))
+    if (choices.express)
+        params.set('express', 'true')
+    if (choices.urgent)
+        params.set('urgent', 'true')
+    const response = await api_response(`${API_ENDPOINT}/quote?${params}`, {
+        token,
+        allow: [400],
+        error: 'Error fetching freight quote',
+    })
+    if (response.status === 400)
+        return { error: await response.json() as FreightQuoteError }
+    return { quote: await response.json() as FreightQuote }
 }

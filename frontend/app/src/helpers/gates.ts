@@ -18,9 +18,11 @@ import { create_memo_cache, ttl_ms_from_env } from '@helpers/memo_cache'
 export type GateKey = keyof typeof feature_gates.gates
 
 export interface GateLegacy {
-    perms?:     string[];
-    superuser?: boolean;
-    custom?:    boolean;
+    perms?:      string[];
+    superuser?:  boolean;
+    custom?:     boolean;
+    /** Holders of the gate's feature pass in legacy mode too. */
+    or_feature?: boolean;
 }
 
 export interface GateDefinition {
@@ -135,6 +137,7 @@ async function load_gates(astro: AstroLike): Promise<GateContext> {
 export function legacy_allows(ctx: GateContext, gate: GateKey): boolean {
     const legacy = GATES[gate].legacy
     if (legacy.superuser && ctx.is_superuser) return true
+    if (legacy.or_feature && feature_allows(ctx, gate)) return true
     return (legacy.perms ?? []).some((perm) => ctx.legacy_permissions.includes(perm))
 }
 

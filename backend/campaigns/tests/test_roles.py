@@ -16,10 +16,17 @@ from campaigns.models import (
     CampaignStatus,
 )
 from campaigns.services import disclosure
+from campaigns.services import role_suggestions
 from campaigns.services import roles as role_service
-from campaigns.tests.helpers import auth_headers, grant, make_campaign
+from campaigns.tests.helpers import (
+    KAMELA,
+    auth_headers,
+    grant,
+    make_campaign,
+)
 from discord.models import DiscordUser
 from eveonline.models import EveCharacter, EvePlayer
+from feed.models import FeedMonitoredSystem
 
 BASE = "/api/campaigns"
 SERVER = 555
@@ -78,11 +85,54 @@ class RolesTestCase(TestCase):
             id=111, discord_tag="pilot", user=self.pilot
         )
 
-    def _sync(self, members, roles=None):
+    def _sync(self, members, roles=None, eve=None):
         client = _fake_client(members, roles)
-        with patch.object(role_service, "_client", return_value=client):
+        with patch.object(
+            role_service, "_client", return_value=client
+        ), patch.object(role_suggestions, "_in_eve", return_value=eve or {}):
             counts = role_service.sync(self.campaign)
         return client, counts
+
+    def test_unlinked_holder_is_matched_by_nickname(self):
+        EveCharacter.objects.create(
+            character_id=4002, character_name="Aiel Bladesire"
+        )
+        affiliation = {
+            4002: {"corporation_name": "", "alliance_name": ""},
+            4003: {"corporation_name": "", "alliance_name": "Cryonic Origin"},
+        }
+        with patch.object(
+            role_suggestions, "_affiliations", return_value=affiliation
+        ):
+            self._sync(
+                [
+                    _member(333, FC_ROLE, nick="[FRONT] Aiel Bladesire"),
+                    _member(444, FC_ROLE, nick="[COA] Skora Vel"),
+                ],
+                eve={"skora vel": (4003, "Skora Vel")},
+            )
+        holders = {
+            row.discord_user_id: row
+            for row in CampaignRoleMember.objects.filter(role__kind="fc")
+        }
+        self.assertEqual(holders[333].character_id, 4002)
+        self.assertEqual(holders[333].character_name, "Aiel Bladesire")
+        self.assertIsNone(holders[333].user)
+        self.assertEqual(holders[444].character_id, 4003)
+        self.assertEqual(holders[444].alliance_name, "Cryonic Origin")
+
+    def test_nickname_guess_never_replaces_the_invited_character(self):
+        EveCharacter.objects.create(
+            character_id=4002, character_name="Aiel Bladesire"
+        )
+        self._sync([_member(333, FC_ROLE, nick="[FRONT] Aiel Bladesire")])
+        fc = CampaignRoleMember.objects.get(role__kind="fc")
+        fc.character_id = 4999
+        fc.character_name = "Invited Alt"
+        fc.save()
+        self._sync([_member(333, FC_ROLE, nick="[FRONT] Aiel Bladesire")])
+        fc.refresh_from_db()
+        self.assertEqual(fc.character_id, 4999)
 
     def test_sync_matches_roles_by_name_and_mirrors_holders(self):
         _, counts = self._sync(
@@ -125,7 +175,7 @@ class RolesTestCase(TestCase):
         ).json()
         self.assertEqual(body["viewer_role"], "coordinator")
         self.assertEqual(body["viewer_roles"], ["fc"])
-        self.assertEqual(body["can_edit"], ["fleets"])
+        self.assertEqual(body["can_edit"], ["battles", "fleets"])
         self.assertIn("fleets", body["coordinator_scopes"])
         self.assertNotIn("sides", body["coordinator_scopes"])
 
@@ -163,6 +213,39 @@ class RolesTestCase(TestCase):
             **auth_headers(self.pilot),
         )
         self.assertNotEqual(allowed.status_code, 403)
+
+    def test_undisclosed_campaign_takes_timers_from_role_holders_only(self):
+        FeedMonitoredSystem.objects.update_or_create(
+            solar_system_id=KAMELA,
+            defaults={"name": "Kamela", "is_active": True},
+        )
+        payload = {
+            "selected_item_window": "",
+            "structure_name": "Mercenary Den",
+            "location": "Kamela",
+            "timer": (timezone.now() + timedelta(hours=20)).isoformat(),
+            "corporation_name": "Enemy Corp",
+            "state": "armor",
+            "type": "mercenary_den",
+            "campaign_id": self.campaign.id,
+        }
+
+        def post(body):
+            return self.client.post(
+                "/api/structures/timers",
+                json.dumps(body),
+                content_type="application/json",
+                **auth_headers(self.pilot),
+            )
+
+        self.assertEqual(post(payload).status_code, 403)
+        self._sync([_member(111, FC_ROLE)])
+        self.assertEqual(
+            post({**payload, "campaign_id": None}).status_code, 403
+        )
+        response = post(payload)
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(response.json()["campaign_id"], self.campaign.id)
 
     def test_members_cannot_read_the_rosters(self):
         response = self.client.get(

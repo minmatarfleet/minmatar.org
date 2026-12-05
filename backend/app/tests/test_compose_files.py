@@ -81,3 +81,34 @@ class VoiceAuthRestartTestCase(SimpleTestCase):
         healthcheck = service.get("healthcheck") or {}
         self.assertIn("/health", " ".join(healthcheck.get("test") or []))
         self.assertGreaterEqual(int(healthcheck.get("retries", 0)), 2)
+
+
+class BackendSdeMountTestCase(SimpleTestCase):
+    """The backend must see the host's SDE snapshot.
+
+    Campaign areas expand into systems from it (campaigns/services/areas.py,
+    which looks in ``BASE_DIR.parent / frontend/app/src/data``). Without the
+    mount an area matches no systems, and nothing says so.
+    """
+
+    @skipUnless(
+        (REPO / "docker-compose-prod.yml").exists(),
+        "compose files are outside the image",
+    )
+    def test_app_and_celery_workers_mount_the_sde_read_only(self):
+        compose = yaml.safe_load(
+            (REPO / "docker-compose-prod.yml").read_text()
+        )
+        # The image's BASE_DIR is /opt/minmatar.
+        wanted = "./frontend/app/src/data:/opt/frontend/app/src/data:ro"
+        backend = [
+            name
+            for name in compose["services"]
+            if name == "app" or name.startswith("celery")
+        ]
+        self.assertIn("celery-feed", backend)
+        self.assertIn("celery-campaigns", backend)
+        for name in backend:
+            with self.subTest(service=name):
+                volumes = compose["services"][name].get("volumes") or []
+                self.assertIn(wanted, volumes)

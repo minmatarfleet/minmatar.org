@@ -360,9 +360,11 @@ def _evaluate_resource_match(feature: _FeatureSnapshot, user, fleet) -> bool:
     if fleet is None:
         return _evaluate_affiliation(feature, user)
     if _evaluate_affiliation(feature, user):
+        # An allied fleet's audience is its campaign's (effective_audience).
+        audience = getattr(fleet, "effective_audience", fleet.audience)
         audience_group_ids = (
-            set(fleet.audience.groups.values_list("pk", flat=True))
-            if fleet.audience is not None
+            set(audience.groups.values_list("pk", flat=True))
+            if audience is not None
             else set()
         )
         if not audience_group_ids:
@@ -389,6 +391,8 @@ def fleet_audience_q(user) -> Q:
     The detail endpoint only checks audiences while ``fleets.view`` has the
     RESOURCE_MATCH scope, so under any other scope this filters nothing.
     Host group and private fleets are filtered by ``visible_fleets_q``.
+    An allied fleet (``ally_fleet``) is checked against its campaign's
+    ``ally_fleet_audience`` instead of its own (empty) audience.
     """
     # Imported here: the fleets app imports this module, so a top-level
     # import of fleets.models would be circular.
@@ -408,13 +412,19 @@ def fleet_audience_q(user) -> Q:
     affiliation = user_affiliation(user)
     if affiliation is not None:
         group_ids.add(affiliation.group_id)
-    audience_groups = EveFleetAudience.groups.through.objects.filter(
-        evefleetaudience_id=OuterRef("audience_id")
-    )
-    return (
-        Q(audience__isnull=True)
-        | ~Q(Exists(audience_groups))
-        | Q(Exists(audience_groups.filter(group_id__in=group_ids)))
+
+    def open_to_user(audience_field: str) -> Q:
+        groups = EveFleetAudience.groups.through.objects.filter(
+            evefleetaudience_id=OuterRef(audience_field)
+        )
+        return (
+            Q(**{f"{audience_field}__isnull": True})
+            | ~Q(Exists(groups))
+            | Q(Exists(groups.filter(group_id__in=group_ids)))
+        )
+
+    return (Q(ally_fleet=False) & open_to_user("audience")) | (
+        Q(ally_fleet=True) & open_to_user("campaign__ally_fleet_audience")
     )
 
 

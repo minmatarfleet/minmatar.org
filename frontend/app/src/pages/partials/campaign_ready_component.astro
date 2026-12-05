@@ -1,0 +1,44 @@
+---
+/**
+ * Settings › Get it ready: the setup checklist (dates, sides, features,
+ * briefing, structures, fittings, Discord) and Publish, for a campaign's
+ * managers. Loaded into the Settings tab's SettingsLayout.
+ */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { CampaignDetail } from '@dtypes/api.minmatar.org'
+import { HTTP_403_Forbidden } from '@helpers/http_responses'
+import { get_request_user } from '@helpers/request_user'
+import { get_campaign } from '@helpers/api.minmatar.org/campaigns'
+import { query_string } from '@helpers/string'
+
+const { auth_token, user } = get_request_user(Astro)
+if (!user || !auth_token) return HTTP_403_Forbidden()
+
+const slug = Astro.url.searchParams.get('slug') ?? ''
+if (!/^[a-z0-9-]+$/.test(slug)) return HTTP_403_Forbidden()
+
+const PART_URL = translatePath(`/partials/campaign_ready_component?${query_string({ slug })}`)
+
+let campaign: CampaignDetail | null = null
+let fetch_error: Error | false = false
+try {
+    campaign = await get_campaign(slug, auth_token)
+} catch (error) {
+    fetch_error = error as Error
+}
+
+if (campaign && campaign.viewer_role !== 'manager') return HTTP_403_Forbidden()
+
+import CampaignReadyChecklist from '@components/blocks/CampaignReadyChecklist.astro'
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+---
+
+<div id="campaign-ready">
+    {fetch_error || !campaign ?
+        <ErrorRefetch args={{ partial: PART_URL, error: fetch_error || new Error(t('campaigns.action_failed')), delay: 0, target: '#campaign-ready' }} />
+        :
+        <CampaignReadyChecklist campaign={campaign} />
+    }
+</div>

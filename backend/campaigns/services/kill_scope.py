@@ -62,6 +62,7 @@ def monitor_kill_scope(campaign: Campaign) -> int:
                 name=names.get(system_id) or str(system_id),
                 source=FeedMonitoredSystem.Source.CAMPAIGN,
                 is_active=True,
+                is_home=False,
             )
             for system_id in sorted(missing)
         ],

@@ -51,6 +51,43 @@ def _apply_disclosure(campaign: Campaign, payload, fields: list) -> str:
     return ""
 
 
+def _apply_ally_fleets(
+    campaign: Campaign, payload, fields: list, user
+) -> tuple[int, str] | None:
+    """Where allied FCs' fleets ping, and whether SRP covers them
+    (docs/campaigns/ally-fleets.md). Picking the alliance channel takes the
+    right to schedule alliance fleets, as picking any fleet audience does.
+    Returns (status, message) for a refused payload, else None."""
+    # pylint: disable=import-outside-toplevel
+    from fleets.models import EveFleetAudience
+    from fleets.tasks import queue_fleet_schedule_refresh
+    from groups.helpers.feature_access import can_use_feature
+
+    audience_id = payload.ally_fleet_audience_id
+    if (
+        audience_id is not None
+        and (audience_id or None) != campaign.ally_fleet_audience_id
+    ):
+        if not can_use_feature(user, "fleets.create"):
+            return 403, "Only alliance FCs pick where allied fleets ping."
+        if (
+            audience_id
+            and not EveFleetAudience.objects.filter(
+                id=audience_id, hidden=False
+            ).exists()
+        ):
+            return 400, f"no fleet audience {audience_id}"
+        campaign.ally_fleet_audience_id = audience_id or None
+        fields.append("ally_fleet_audience")
+        # Allied fleets read the channel live; so does the #schedule message,
+        # refreshed after this request commits.
+        queue_fleet_schedule_refresh()
+    if payload.ally_fleet_srp is not None:
+        campaign.ally_fleet_srp = payload.ally_fleet_srp
+        fields.append("ally_fleet_srp")
+    return None
+
+
 # Not "/{slug}": ninja pins a path's position at its first registration, and
 # that pattern has to stay behind /entities and /overlay in public.py.
 @router.patch(
@@ -100,6 +137,9 @@ def patch_campaign(request, slug: str, payload: schemas.CampaignPatchRequest):
     error = _apply_disclosure(campaign, payload, fields)
     if error:
         return 400, {"detail": error}
+    refused = _apply_ally_fleets(campaign, payload, fields, request.user)
+    if refused:
+        return refused[0], {"detail": refused[1]}
     campaign.start_at = start_at
     campaign.end_at = end_at
     campaign.save(update_fields=fields + ["start_at", "end_at"])

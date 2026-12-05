@@ -1,0 +1,43 @@
+---
+/**
+ * The campaign People tab: who runs it. The API decides what this viewer
+ * sees: diplomats for anyone who can read the campaign, coordinators and
+ * fleet commanders only for its members (managers, role holders and
+ * enlisted pilots).
+ */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { CampaignPeople } from '@dtypes/api.minmatar.org'
+import { HTTP_403_Forbidden } from '@helpers/http_responses'
+import { get_request_user } from '@helpers/request_user'
+import { get_campaign_people } from '@helpers/api.minmatar.org/campaigns'
+import { query_string } from '@helpers/string'
+
+const { auth_token, user } = get_request_user(Astro)
+if (!user || !auth_token) return HTTP_403_Forbidden()
+
+const slug = Astro.url.searchParams.get('slug') ?? ''
+if (!/^[a-z0-9-]+$/.test(slug)) return HTTP_403_Forbidden()
+
+const PART_URL = translatePath(`/partials/campaign_people_component?${query_string({ slug })}`)
+
+let people: CampaignPeople | null = null
+let fetch_error: Error | false = false
+try {
+    people = await get_campaign_people(slug, auth_token)
+} catch (error) {
+    fetch_error = error as Error
+}
+
+import CampaignPeoplePanel from '@components/blocks/CampaignPeoplePanel.astro'
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+---
+
+<div id="campaign-people">
+    {fetch_error || !people ?
+        <ErrorRefetch args={{ partial: PART_URL, error: fetch_error || new Error(t('campaigns.action_failed')), delay: 0, target: '#campaign-people' }} />
+        :
+        <CampaignPeoplePanel people={people} />
+    }
+</div>

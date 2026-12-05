@@ -7,7 +7,10 @@
 //
 // Keep every rule narrow enough that a hit is always a real violation.
 
-import { astro_template, css_regions, hits_in, line_at, type Hit, type Region, type SourceFile } from './scan'
+import { readFileSync, readdirSync } from 'node:fs'
+import { join } from 'node:path'
+
+import { APP_ROOT, astro_template, css_regions, hits_in, line_at, source_files, type Hit, type Region, type SourceFile } from './scan'
 
 export interface ConventionRule {
     id: string
@@ -91,6 +94,75 @@ const BESPOKE_EMPTY_SELECTOR = /\.(?!is-empty\b)[a-z][\w-]*?(?:__empty|[a-z0-9]-
 const DATA_HELPER_IMPORT = /from\s+['"]@helpers\/(?:api\.minmatar\.org|fetching)\//
 
 /** Numeric z-index at or above this competes with page chrome and must come from _z-index.scss. */
+
+// --- Copy (usability) -------------------------------------------------------------------------
+// docs/frontend-design.md, "Usability": the strings pilots read. These rules read
+// src/i18n/ui.ts entry by entry ('key': 'value' on one line).
+
+const UI_STRINGS = 'src/i18n/ui.ts'
+const UI_ENTRY = /^\s+'([^']+)':\s*(?:'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)"|`([^`]*)`)\s*,?\s*$/
+
+interface UiEntry { key: string, value: string, line: number }
+
+function ui_entries(file: SourceFile): UiEntry[] {
+    if (file.path !== UI_STRINGS) return []
+    const entries: UiEntry[] = []
+    file.text.split('\n').forEach((text, index) => {
+        const m = text.match(UI_ENTRY)
+        if (m) entries.push({ key: m[1], value: m[2] ?? m[3] ?? m[4] ?? '', line: index + 1 })
+    })
+    return entries
+}
+
+const copy_hits = (file: SourceFile, accept: (entry: UiEntry) => boolean): Hit[] =>
+    ui_entries(file).filter(accept).map((e) => ({ line: e.line, snippet: `${e.key}: ${e.value}`.slice(0, 80) }))
+
+const words = (value: string) => value.replace(/<[^>]+>|~[A-Z_]+|\{[^}]*\}/g, ' ').trim().split(/\s+/).filter(Boolean).length
+
+const KEY_LITERAL = /['"`]([A-Za-z0-9_][\w.\-:]*)['"`]/g
+const TEMPLATE_PREFIX = /`([A-Za-z0-9_][\w.\-:]*)\$\{/g
+const T_KEY_PREFIX = /t_key\(\s*['"`]([\w.\-:]*)['"`]/g
+
+let key_references: { literals: Set<string>, prefixes: string[] } | null = null
+
+/** Every string literal outside ui.ts (src code, src JSON, Rust stories), and the prefixes keys are built from. */
+function i18n_key_references() {
+    if (key_references) return key_references
+    const texts = source_files().filter((f) => f.path !== UI_STRINGS).map((f) => f.text)
+    const walk = (dir: string, pattern: RegExp) => {
+        for (const entry of readdirSync(dir, { withFileTypes: true })) {
+            const full = join(dir, entry.name)
+            if (entry.isDirectory() && entry.name !== 'node_modules') walk(full, pattern)
+            else if (entry.isFile() && pattern.test(entry.name)) texts.push(readFileSync(full, 'utf8'))
+        }
+    }
+    walk(join(APP_ROOT, 'src'), /\.(json|md|mdx)$/)
+    walk(join(APP_ROOT, 'rust'), /\.(ts|astro|mdx)$/)
+    const literals = new Set<string>()
+    const prefixes = new Set<string>()
+    for (const text of texts) {
+        for (const m of text.matchAll(KEY_LITERAL)) {
+            literals.add(m[1])
+            // 'corporations.focus.' + name: a literal ending in a separator is a prefix.
+            if (/[._-]$/.test(m[1])) prefixes.add(m[1])
+        }
+        for (const m of text.matchAll(TEMPLATE_PREFIX)) if (m[1]) prefixes.add(m[1])
+        for (const m of text.matchAll(T_KEY_PREFIX)) if (m[1]) prefixes.add(m[1])
+    }
+    key_references = { literals, prefixes: [...prefixes].filter((p) => p.length >= 3) }
+    return key_references
+}
+
+function unused_i18n_keys(file: SourceFile): Hit[] {
+    const entries = ui_entries(file)
+    if (!entries.length) return []
+    const { literals, prefixes } = i18n_key_references()
+    return entries
+        .filter((e) => !literals.has(e.key) && !prefixes.some((p) => e.key.startsWith(p)))
+        .map((e) => ({ line: e.line, snippet: e.key }))
+}
+
+
 export const Z_INDEX_LAYER_THRESHOLD = 100
 
 /** Exact version for each CDN's URL scheme. */
@@ -519,6 +591,48 @@ const RULE_DEFINITIONS: ConventionRule[] = [
             if (file.path === 'src/styles/properties/_colors.scss') return []
             return hits_in(file, css_regions(file).map(without_css_comments), LOCAL_SEMANTIC_DEFINITION)
         },
+    },
+    {
+        id: 'unused_i18n_key',
+        kind: 'ratchet',
+        why: 'docs/frontend-design.md, Usability: a ui.ts key nothing references is dead copy. Delete it; a key built from data goes through t_key() or a template literal with a fixed prefix, which counts as a reference.',
+        find: unused_i18n_keys,
+    },
+    {
+        id: 'native_confirm',
+        kind: 'ratchet',
+        why: 'docs/frontend-design.md, Usability: consequences before commit. The browser\'s hx-confirm dialog says Yes/No; open the site ConfirmDialog (show_confirm_dialog with an hx action) and name the target and what changes.',
+        find: (file) => hits_in(file, code_regions(file), /hx-confirm\s*=\s*(?![{]?\s*["'`]unset["'`])/g),
+    },
+    {
+        id: 'vague_error_copy',
+        kind: 'ratchet',
+        why: 'docs/frontend-design.md, Usability: an error says what happened, then what to do, in 20 words. Not "An error occurred".',
+        find: (file) => copy_hits(file, (e) => /^An error occurred/i.test(e.value)),
+    },
+    {
+        id: 'proceed_copy',
+        kind: 'ratchet',
+        why: 'docs/frontend-design.md, Usability: a confirmation names the target and what changes. Not "Proceed ...?" with Yes/No.',
+        find: (file) => copy_hits(file, (e) => /^Proceed\b/i.test(e.value)),
+    },
+    {
+        id: 'are_you_sure_copy',
+        kind: 'ratchet',
+        why: 'docs/frontend-design.md, Usability: "Are you sure" asks the pilot to think; say what will happen instead.',
+        find: (file) => copy_hits(file, (e) => /are you sure/i.test(e.value)),
+    },
+    {
+        id: 'happy_talk',
+        kind: 'ratchet',
+        why: 'docs/frontend-design.md, Usability: cut the words that only clear the throat. Start with what the pilot can do, not "Welcome", "Please note" or "In order to".',
+        find: (file) => copy_hits(file, (e) => /^(?:Welcome\b|Please note\b|In order to\b)/i.test(e.value)),
+    },
+    {
+        id: 'long_lead',
+        kind: 'ratchet',
+        why: 'docs/frontend-design.md, Usability: a page lead (*.leading_text) is one sentence of at most 15 words: what you can do here.',
+        find: (file) => copy_hits(file, (e) => /leading_text$/.test(e.key) && words(e.value) > 15),
     },
 ]
 

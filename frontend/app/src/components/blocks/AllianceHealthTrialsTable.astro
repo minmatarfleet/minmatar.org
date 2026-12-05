@@ -155,7 +155,6 @@ const rows: AllianceHealthPilotListRow[] = pilots.map((pilot) => {
     {bulk_enabled ? (
         <AllianceHealthBulkStatus
             form_id={BULK_FORM_ID}
-            section="trials"
             partial_url={BULK_PARTIAL_URL}
             actions={[{ action: 'promote', label: t('alliance.health.promote') }]}
         >

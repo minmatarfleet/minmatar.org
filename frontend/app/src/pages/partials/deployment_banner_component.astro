@@ -1,0 +1,13 @@
+---
+/** The deployment bar at the foot of every page (Viewport loads it lazily). */
+import { get_request_user } from '@helpers/request_user'
+import { get_stagings } from '@helpers/api.minmatar.org/stagings'
+
+const { auth_token } = get_request_user(Astro)
+const stagings = await get_stagings(auth_token)
+
+import DeploymentBanner from '@components/blocks/DeploymentBanner.astro'
+---
+
+{/* no-error-refetch: get_stagings never throws; a failed request reads as no deployment, and the bar stays away. */}
+<DeploymentBanner stagings={stagings} />

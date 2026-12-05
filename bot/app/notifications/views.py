@@ -12,6 +12,7 @@ from app.custom_ids import NOTIF_ACK_PREFIX
 from app.custom_ids import NOTIF_ACK_TEMPLATE as _NOTIF_ACK_TEMPLATE
 from app.custom_ids import custom_id
 
+from .helpful import HelpfulButton
 from .service import ack_delivery
 
 logger = logging.getLogger(__name__)
@@ -87,4 +88,4 @@ class MarkAsReadButton(
 
 
 def register_notification_buttons(client: discord.Client) -> None:
-    client.add_dynamic_items(MarkAsReadButton)
+    client.add_dynamic_items(MarkAsReadButton, HelpfulButton)

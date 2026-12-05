@@ -11,6 +11,7 @@ from campaigns.models import (
     CampaignKind,
     CampaignParty,
     CampaignStructure,
+    CampaignSystem,
     PartyKind,
     PartySide,
     StructureAffiliation,
@@ -279,6 +280,40 @@ class StructureAttachTests(TestCase):
         self.assertTrue(structure_service.is_structure_type(FORTIZAR_TYPE_ID))
         self.assertFalse(structure_service.is_structure_type(22468))
 
+    def test_faction_fortizar_killmail_closes_a_fortizar(self):
+        """A 'Draccous' Fortizar reported to a campaign is attached as a
+        fortizar; its killmail (ship type 47513) must close that row."""
+        structure_service.attach_structure(
+            self.campaign,
+            name="Crossing the Rubicon",
+            structure_type="fortizar",
+            system_name="Kamela",
+            solar_system_id=KAMELA,
+        )
+        FeedMonitoredSystem.objects.get_or_create(
+            solar_system_id=KAMELA,
+            defaults={
+                "name": "Kamela",
+                "source": FeedMonitoredSystem.Source.CAMPAIGN,
+                "is_active": True,
+            },
+        )
+        character = enlist(self.campaign, "fc", 9001)[1]
+        mail = make_feed_killmail(
+            killmail_id=43,
+            solar_system_id=KAMELA,
+            victim_character_id=None,
+            ship_type_id=47513,
+            attacker_ids=[character.character_id],
+        )
+
+        self.assertEqual(attribute_feed_killmail(mail), 1)
+        self.assertTrue(
+            self.campaign.killmails.get(killmail_id=43).is_structure
+        )
+        recon = CampaignStructure.objects.get(campaign=self.campaign)
+        self.assertEqual(recon.status, StructureStatus.DESTROYED)
+
 
 class StructureScoutApiTests(TestCase):
     """POST /api/campaigns/{slug}/structures scout reports."""
@@ -355,3 +390,131 @@ class StructureScoutApiTests(TestCase):
             body["fitting"], "Standup Multirole Missile Launcher I"
         )
         self.assertEqual(body["reinforce_hour"], 18)
+
+
+SOSALA = 30003070
+
+
+class StructureOwnerCheckTests(TestCase):
+    """A report whose owner is not an enemy needs the reporter's say-so."""
+
+    # Outside the theater make_campaign starts with (Kamela).
+
+    def setUp(self):
+        self.client = Client()
+        self.campaign = make_campaign(
+            kind=CampaignKind.STRATEGIC,
+            slug="owner-check",
+            short_code="OWC",
+        )
+        CampaignParty.objects.create(
+            campaign=self.campaign,
+            kind=PartyKind.ALLIANCE,
+            side=PartySide.ENEMY,
+            alliance_id=99003581,
+            name="Fraternity.",
+            ticker="FRT",
+        )
+        CampaignParty.objects.create(
+            campaign=self.campaign,
+            kind=PartyKind.ALLIANCE,
+            side=PartySide.ALLY,
+            alliance_id=99011223,
+            name="Minmatar Fleet Alliance",
+            ticker="FL33T",
+        )
+        FeedMonitoredSystem.objects.get_or_create(
+            solar_system_id=SOSALA,
+            defaults={
+                "name": "Sosala",
+                "source": FeedMonitoredSystem.Source.FW_WARZONE,
+                "is_active": True,
+            },
+        )
+        self.staff = User.objects.create(
+            username="owner-check-staff", is_superuser=True
+        )
+
+    def _post(self, path: str, **data):
+        return self.client.post(
+            f"/api/campaigns/{self.campaign.slug}/structures{path}",
+            data=data,
+            content_type="application/json",
+            **auth_headers(self.staff),
+        )
+
+    def _report(self, alliance_name: str, **extra):
+        return self._post(
+            "",
+            name="Sosala - poke me im content",
+            structure_type="metenox_moon_drill",
+            system_name="Sosala",
+            alliance_name=alliance_name,
+            **extra,
+        )
+
+    def test_check_names_each_side(self):
+        cases = {
+            "Fraternity.": ("hostile", False),
+            "Minmatar Fleet Alliance": ("friendly", True),
+            "Sedition.": ("neutral", True),
+            "": ("unknown", False),
+        }
+        for alliance_name, (side, needs_confirm) in cases.items():
+            with self.subTest(alliance_name=alliance_name):
+                response = self._post(
+                    "/owner-check",
+                    system_name="Sosala",
+                    alliance_name=alliance_name,
+                )
+                self.assertEqual(response.status_code, 200, response.content)
+                body = response.json()
+                self.assertEqual(body["side"], side)
+                self.assertEqual(body["needs_confirm"], needs_confirm)
+                self.assertFalse(body["in_theater"])
+
+    def test_no_enemies_means_nothing_to_warn_about(self):
+        self.campaign.parties.filter(side=PartySide.ENEMY).delete()
+        response = self._post(
+            "/owner-check", system_name="Sosala", alliance_name="Sedition."
+        )
+        self.assertEqual(response.json()["side"], "unknown")
+        self.assertFalse(response.json()["needs_confirm"])
+
+    def test_neutral_report_is_refused_without_confirm(self):
+        response = self._report("Sedition.")
+        self.assertEqual(response.status_code, 400, response.content)
+        self.assertFalse(CampaignStructure.objects.exists())
+
+    def test_confirmed_neutral_report_leaves_the_theater_alone(self):
+        response = self._report("Sedition.", confirm_not_enemy=True)
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertTrue(
+            CampaignStructure.objects.filter(campaign=self.campaign).exists()
+        )
+        self.assertFalse(
+            CampaignSystem.objects.filter(
+                campaign=self.campaign, solar_system_id=SOSALA
+            ).exists()
+        )
+
+    def test_enemy_report_grows_the_theater(self):
+        response = self._report("Fraternity.")
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertTrue(
+            CampaignSystem.objects.filter(
+                campaign=self.campaign, solar_system_id=SOSALA
+            ).exists()
+        )
+        structure = CampaignStructure.objects.get(campaign=self.campaign)
+        self.assertEqual(structure.alliance_id, 99003581)
+
+    def test_check_is_refused_to_pilots_who_cannot_scout(self):
+        pilot = User.objects.create(username="owner-check-pilot")
+        response = self.client.post(
+            f"/api/campaigns/{self.campaign.slug}/structures/owner-check",
+            data={"system_name": "Sosala", "alliance_name": "Sedition."},
+            content_type="application/json",
+            **auth_headers(pilot),
+        )
+        self.assertEqual(response.status_code, 403)

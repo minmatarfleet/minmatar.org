@@ -622,8 +622,14 @@ export interface FleetUI {
     host_group?:            TribeGroupRefUI | null;
     open_to_alliance?:      boolean;
     on_schedule?:           boolean;
+    /** Scheduled by an allied FC for its campaign (docs/campaigns/ally-fleets.md). */
+    ally_fleet?:       boolean;
     /** The viewer may copy this fleet to a new date (from the API). */
     can_copy?:              boolean;
+    /** The viewer may edit and cancel it (from the API: group and campaign managers too). */
+    can_manage?:            boolean;
+    /** False for an allied fleet its campaign doesn't cover for SRP. */
+    srp_covered?:           boolean;
     /** A private fleet (docs/fleets/private-fleets.md). */
     invite_only?:           boolean;
     declassified_at?:       string | null;
@@ -683,29 +689,6 @@ export interface StructureTimerUI {
 
 export type MemberStatus = 'registered' | 'unregistered'
 
-export interface FreightRouteDetails {
-    expiration_days:     number;
-    days_to_complete:   number;
-    collateral_modifier: number;
-    route_type:         'rate' | 'fixed';
-    max_m3:             number | null;
-    max_collateral:     number | null;
-}
-
-export interface FreightRoutesData {
-    routes:             SelectOptions[];
-    route_translation:  RouteTranslate;
-    stations:           RouteStations;
-    route_details:      Record<string, FreightRouteDetails>;
-}
-
-export interface RouteTranslate {
-    [propName: string]: number;
-}
-export interface RouteStations {
-    [propName: string]: string[];
-}
-
 export type DoctrineTypes = typeof doctrine_types[number]
 
 export const doctrine_types = [
@@ -752,6 +735,18 @@ export interface PlanetMoonsUI {
     type_id:    number;
     scanned:    number;
     moons?:     MoonUI[];
+}
+
+/** One item of a ContentFeature: a post, a report or any page the ContentViewer can show. */
+export interface ContentFeatureItem {
+    kicker:             string;
+    title:              string;
+    href:               string;
+    image:              string;
+    /** A smaller image for the up-next row; falls back to `image`. */
+    thumb?:             string;
+    /** Opens this post in the ContentViewer. */
+    post_id?:           number;
 }
 
 export interface PostListUI {

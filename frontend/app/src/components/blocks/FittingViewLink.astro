@@ -1,0 +1,71 @@
+---
+import { i18n } from '@helpers/i18n'
+const { translatePath } = i18n(Astro.url)
+
+/**
+ * A button that opens a fitting, or its skill plan, in the page's FittingView.
+ * It is a real link to the fitting page, so a new tab, a ctrl/cmd/middle click
+ * or no JavaScript still lands there; a plain click opens the view and loads
+ * the fit with htmx, on the Fitting or the Skill plan tab (`view`).
+ */
+import type { ButtonColors, ButtonSizes } from '@dtypes/layout_components'
+import { fitting_path } from '@helpers/ship_paths'
+import { query_string } from '@helpers/string'
+import Button from '@components/blocks/Button.astro'
+
+export type FittingViewTab = 'fitting' | 'skills'
+
+interface Props {
+    fitting_id:         number;
+    fitting_name:       string;
+    /** The tab it opens on. */
+    view?:              FittingViewTab;
+    /** A line under the title, e.g. "Fleet Disruption · Anchor tackle". */
+    subtitle?:          string;
+    color?:             ButtonColors;
+    size?:              ButtonSizes;
+    outline?:           boolean;
+    [propName: string]: any;
+}
+
+const {
+    fitting_id,
+    fitting_name,
+    view = 'fitting',
+    subtitle = '',
+    color = 'fleet-red',
+    size = 'sm',
+    outline = false,
+    ...attributes
+} = Astro.props
+
+delete attributes.class
+
+const href = translatePath(fitting_path(fitting_id, fitting_name))
+const partial = `${translatePath('/partials/fitting_view_component/')}?${query_string({ fitting_id, view })}`
+
+// A plain click opens the view; a modified or middle click is a link.
+const PLAIN = '!$event.ctrlKey && !$event.metaKey && !$event.shiftKey && !$event.altKey'
+const detail = JSON.stringify({ title: fitting_name, subtitle, href })
+const open = `if (${PLAIN}) { $event.preventDefault(); $dispatch('fitting-view-open', ${detail}); htmx.trigger($el, 'fitting-view-load') }`
+---
+
+<Button
+    href={href}
+    color={color}
+    size={size}
+    outline={outline}
+    narrow={true}
+    class:list={['[ fitting-view-link ]', Astro.props.class]}
+    data-view={view}
+    hx-get={partial}
+    hx-target="#fitting-view-body"
+    hx-swap="innerHTML"
+    hx-trigger="fitting-view-load"
+    hx-indicator="#fitting-view-body"
+    x-data
+    x-on:click={open}
+    {...attributes}
+>
+    <slot />
+</Button>

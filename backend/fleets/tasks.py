@@ -79,7 +79,11 @@ def update_fleet_schedule():
         .exclude(invite_only=True)
         .order_by("start_time")
         .select_related(
-            "location", "audience", "created_by", "host_group__tribe"
+            "location",
+            "audience",
+            "created_by",
+            "host_group__tribe",
+            "campaign__ally_fleet_audience",
         )
     )
 
@@ -91,7 +95,8 @@ def update_fleet_schedule():
             if fleet.open_to_alliance and fleet.on_schedule:
                 tribe_fleets.append(fleet)
             continue
-        if fleet.audience and fleet.audience.add_to_schedule:
+        audience = fleet.effective_audience
+        if audience and audience.add_to_schedule:
             location_name = (
                 fleet.formup_location.location_name
                 if fleet.formup_location

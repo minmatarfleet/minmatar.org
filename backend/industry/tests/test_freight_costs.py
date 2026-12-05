@@ -7,7 +7,7 @@ from django.test import TestCase
 from eveuniverse.models import EveCategory, EveGroup, EveType
 
 from eveonline.models import EveLocation
-from freight.models import EveFreightRoute
+from freight.models import EveFreightRoute, FreightSystem
 from industry.helpers.build_planner import BuildPlan, JobBucket, JobPlan
 from industry.helpers.cost_breakdown import build_plan_cost_breakdown
 from industry.helpers.facility_profiles import (
@@ -136,6 +136,11 @@ class FreightCostsTestCase(TestCase):
     def test_find_inbound_route_basgerin_none(self):
         self.assertIsNone(find_inbound_freight_route("basgerin"))
 
+    def test_shared_estimate_does_not_use_a_shadow_route(self):
+        self.route.shadow_contracts = True
+        self.route.save(update_fields=["shadow_contracts"])
+        self.assertIsNone(find_inbound_freight_route("amamake"))
+
     def test_estimate_freight_cost_with_route(self):
         # 10.1 m³ → billable 11; collateral 1_000_000
         # 600*11 + ceil(0.015 * 1_000_000) = 6600 + 15000 = 21600
@@ -152,6 +157,12 @@ class FreightCostsTestCase(TestCase):
         self.assertIn("Amamake", est.route_label)
 
     def test_estimate_freight_cost_no_route(self):
+        # Basgerin is in the freeform delivery bank, but the planner only
+        # prices freight on a route: no route, no freight cost.
+        FreightSystem.objects.get_or_create(
+            solar_system_id=BASGERIN_SYSTEM_ID,
+            defaults={"name": "Basgerin"},
+        )
         est = estimate_freight_cost(
             facility_key="basgerin",
             volume_m3=100.0,
@@ -191,6 +202,10 @@ class FreightCostsTestCase(TestCase):
 
     @patch("industry.helpers.cost_breakdown.jita_sell_prices_by_type_id")
     def test_build_plan_omits_freight_line_without_route(self, get_prices):
+        FreightSystem.objects.get_or_create(
+            solar_system_id=BASGERIN_SYSTEM_ID,
+            defaults={"name": "Basgerin"},
+        )
         get_prices.return_value = {34: 5}
         plan = _empty_plan(
             facility_key="basgerin",

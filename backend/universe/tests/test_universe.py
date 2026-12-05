@@ -28,6 +28,7 @@ from structures.reported import (
     ReportDetails,
     absorb_reported_structure,
     candidates,
+    match_structure,
     normalise_name,
     record_report,
 )
@@ -104,6 +105,16 @@ class UniverseFixture(TestCase):
         self.alliance_affiliation = AffiliationType.objects.create(
             name="Alliance", group=group, priority=10
         )
+        self.associate_affiliation = AffiliationType.objects.create(
+            name="Associate",
+            group=Group.objects.create(name="Associate"),
+            priority=8,
+        )
+        self.militia_affiliation = AffiliationType.objects.create(
+            name="Militia",
+            group=Group.objects.create(name="Militia"),
+            priority=5,
+        )
         self.pilots = {
             "superuser": self._pilot("superuser", superuser=True),
             "director": self._pilot("director", corp=self.corp, director=True),
@@ -115,6 +126,13 @@ class UniverseFixture(TestCase):
                 "sibling_steward", corp=self.sibling, steward_of=self.sibling
             ),
             "outsider": self._pilot("outsider", corp=None, alliance=False),
+            # A BUILD-style partner corporation outside the alliance.
+            "associate": self._pilot(
+                "associate", affiliation=self.associate_affiliation
+            ),
+            "militia": self._pilot(
+                "militia", affiliation=self.militia_affiliation
+            ),
         }
         # The alt director's main is in the sibling corp; an alt is a
         # director of Rattini Tribe.
@@ -154,12 +172,13 @@ class UniverseFixture(TestCase):
         steward=False,
         steward_of=None,
         alliance=True,
+        affiliation=None,
     ):
         user = User.objects.create(username=name, is_superuser=superuser)
-        if alliance:
-            UserAffiliation.objects.create(
-                user=user, affiliation=self.alliance_affiliation
-            )
+        if affiliation is None and alliance:
+            affiliation = self.alliance_affiliation
+        if affiliation is not None:
+            UserAffiliation.objects.create(user=user, affiliation=affiliation)
         UniverseFixture._next_character += 1
         character = EveCharacter.objects.create(
             character_id=UniverseFixture._next_character,
@@ -211,6 +230,8 @@ MATRIX = {
     "member": {"alliance", "corporation", "reported"},
     "sibling_member": {"alliance", "reported"},
     "sibling_steward": {"alliance", "reported"},
+    "associate": {"alliance", "reported"},
+    "militia": set(),
     "outsider": set(),
 }
 
@@ -275,6 +296,14 @@ class StructureApiTests(UniverseFixture):
             names,
             {"Amamake - alliance", "Amamake - corporation", "Cerulean Cave"},
         )
+
+    def test_associate_lists_alliance_wide_structures(self, _):
+        response = self.get(
+            self.pilots["associate"], "/api/universe/structures"
+        )
+        self.assertEqual(response.status_code, 200)
+        names = {row["name"] for row in response.json()["structures"]}
+        self.assertEqual(names, {"Amamake - alliance", "Cerulean Cave"})
 
     def test_hidden_structure_is_404(self, _):
         private = self.structures["private"]
@@ -369,6 +398,22 @@ class StructureApiTests(UniverseFixture):
         self.assertEqual(row.visibility, "alliance")
         self.assertEqual(row.corporation, self.corp)
         self.assertIsNone(row.esi_structure_id)
+
+    def test_cyno_beacon_and_jammer_are_reportable(self, _):
+        for type_id, name in (
+            (35840, "Upwell Cyno Beacon - Pharolux Cyno Beacon"),
+            (37534, "Tenebrex Cyno Jammer"),
+        ):
+            response = self.send(
+                self.pilots["member"],
+                "post",
+                "/api/universe/structures/report",
+                {"system_name": "TU-O0T", "type_id": type_id, "name": name},
+            )
+            self.assertEqual(response.status_code, 200, response.content)
+            self.assertTrue(
+                EveStructure.objects.filter(type_id=type_id).exists()
+            )
 
     def test_jump_gate_in_an_unloaded_system_is_found_through_esi(self, _):
         """Most of null-sec is not in the local universe table until
@@ -646,6 +691,54 @@ class ReportRulesTests(UniverseFixture):
         self.assertEqual(esi.visibility, "alliance")
         self.assertFalse(
             EveStructure.objects.filter(id=self.reported.id).exists()
+        )
+
+    def test_faction_fortizar_is_reportable_by_its_own_name(self):
+        row = record_report(
+            self.pilots["member"],
+            ReportDetails(system_name="TU-O0T", type_id=47513),
+            None,
+            visible_structures(self.pilots["member"]),
+        )
+        self.assertEqual(row.type_id, 47513)
+        self.assertEqual(row.type_name, "'Draccous' Fortizar")
+        self.assertEqual(row.name, "TU-O0T - 'Draccous' Fortizar")
+
+    def test_faction_variant_matches_its_plain_hull(self):
+        """A pilot who reported a 'Draccous' Fortizar as a plain Fortizar
+        still described it: a report of the faction type finds that row."""
+        plain = EveStructure.objects.create(
+            id=EveStructure.REPORTED_ID_BASE - 1,
+            system_id=TU_O0T,
+            system_name="TU-O0T",
+            type_id=35833,
+            type_name="Fortizar",
+            name="Crossing the Rubicon",
+            visibility="alliance",
+            source="reported",
+        )
+        rows = EveStructure.objects.filter(system_id=TU_O0T)
+        self.assertEqual(candidates(rows, 47513, "", "TU-O0T")[0], plain)
+        self.assertEqual(
+            match_structure(rows, 47513, "", "TU-O0T").structure, plain
+        )
+        self.assertIsNone(match_structure(rows, 35834, "", "TU-O0T").structure)
+
+    def test_two_faction_variants_are_different_structures(self):
+        moreau = EveStructure.objects.create(
+            id=EveStructure.REPORTED_ID_BASE - 1,
+            system_id=TU_O0T,
+            system_name="TU-O0T",
+            type_id=47512,
+            type_name="'Moreau' Fortizar",
+            name="TU-O0T - 'Moreau' Fortizar",
+            visibility="alliance",
+            source="reported",
+        )
+        rows = EveStructure.objects.filter(id=moreau.id)
+        self.assertIsNone(match_structure(rows, 47513, "", "TU-O0T").structure)
+        self.assertEqual(
+            match_structure(rows, 35833, "", "TU-O0T").structure, moreau
         )
 
 

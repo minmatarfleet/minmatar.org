@@ -129,7 +129,7 @@ class ClassifyBuybackTestCase(TestCase):
             classify_eve_type(self.salvage).category, BuybackCategory.SALVAGE
         )
         self.assertEqual(
-            classify_eve_type(self.ice).category, BuybackCategory.EXCLUDED
+            classify_eve_type(self.ice).category, BuybackCategory.ICE
         )
         self.assertEqual(
             classify_eve_type(self.kangite).category, BuybackCategory.EXCLUDED
@@ -452,6 +452,37 @@ class AppraiseEndpointTestCase(TestCase):
         self.assertEqual(by_name["Coolant"]["rate"], 0.9)
         self.assertEqual(by_name["Coolant"]["jita_buy"], 9000.0)
         self.assertFalse(by_name["Compressed Blue Ice"]["accepted"])
+        self.assertEqual(
+            by_name["Compressed Blue Ice"]["reject_reason"],
+            "Item type is not accepted for buyback",
+        )
+
+    def test_appraise_accepts_ice_on_the_allowlist(self):
+        """Ice added on the manage screen is bought at its own Jita buy."""
+        BuybackAcceptedItem.objects.create(
+            eve_type=self.ice, category=BuybackAcceptedItem.Category.ICE
+        )
+        EveMarketItemHistory.objects.create(
+            region_id=10000002,
+            item=self.ice,
+            date=date(2026, 7, 31),
+            average=Decimal("1000.00"),
+            highest=Decimal("1100.00"),
+            lowest=Decimal("900.00"),
+            volume=20_000,
+        )
+        response = self.client.post(
+            f"{BASE_URL}/appraise",
+            data={"paste": "Compressed Blue Ice\t100"},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200)
+        line = response.json()["lines"][0]
+        self.assertTrue(line["accepted"])
+        self.assertEqual(line["category"], "ice")
+        self.assertEqual(line["jita_buy"], 1000.0)
+        # Surplus rate 0.9: 1000 * 0.9 * 100.
+        self.assertEqual(line["line_total"], 90000.0)
 
     @patch(
         "buyback.helpers.pricing._prorated_refine_outputs",

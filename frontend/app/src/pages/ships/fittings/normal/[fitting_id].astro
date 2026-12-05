@@ -8,7 +8,7 @@ import { get_gates } from '@helpers/gates'
 import { can_edit_doctrines } from '@helpers/doctrine_editor'
 const can_edit = await can_edit_doctrines(await get_gates(Astro))
 
-import type { FittingGroup, Module, CargoItem } from '@dtypes/layout_components';
+import type { FittingGroup, CargoItem } from '@dtypes/layout_components';
 import { get_fitting_by_id } from '@helpers/api.minmatar.org/ships'
 import type { Fitting } from '@dtypes/api.minmatar.org'
 import { HTTP_404_Not_Found } from '@helpers/http_responses'
@@ -35,6 +35,7 @@ if (Astro.url.pathname !== canonical_path)
 
 import { get_item_icon } from '@helpers/eve_image';
 import { parse_eft_for_render, parse_pod } from '@helpers/fit_parser.ts';
+import { fitting_render_groups } from '@helpers/fitting_render_groups';
 import { get_item_id } from '@helpers/sde/items'
 import { strip_markdown } from '@helpers/string'
 import { format_date_short } from '@helpers/date';
@@ -49,95 +50,10 @@ import {
 const fitting_parsed = await parse_eft_for_render(fitting?.eft_format ?? '')
 const ship_id = await get_item_id(fitting_parsed?.ship_name as string)
 
-function transform_into_cargohold(input: Module[]): CargoItem[] {
-    const output: CargoItem[] = [];
-    
-    input.forEach(item => {
-        if (item === null) return
-
-        const existingItem = output.find(i => i.name === item.name);
-
-        if (existingItem && existingItem.amount) {
-            existingItem.amount++;
-        } else {
-            output.push({
-                id: item.id,
-                name: item.name,
-                amount: 1
-            });
-        }
-    });
-    
-    return output;
-}
-
-let fitting_groups:FittingGroup[] = []
-
-if (fitting_parsed?.high_slots?.length ?? 0 > 0) {
-    fitting_groups.push({
-        name: t('high_power'),
-        modules: transform_into_cargohold(fitting_parsed?.high_slots ?? [])
-    })
-}
-
-if (fitting_parsed?.med_slots?.length ?? 0 > 0) {
-    fitting_groups.push({
-        name: t('medium_power'),
-        modules: transform_into_cargohold(fitting_parsed?.med_slots ?? [])
-    })
-}
-
-if (fitting_parsed?.low_slots?.length ?? 0 > 0) {
-    fitting_groups.push({
-        name: t('low_power'),
-        modules: transform_into_cargohold(fitting_parsed?.low_slots ?? [])
-    })
-}
-
-if (fitting_parsed?.rig_slots?.length ?? 0 > 0) {
-    fitting_groups.push({
-        name: t('rig_slot'),
-        modules: transform_into_cargohold(fitting_parsed?.rig_slots ?? [])
-    })
-}
-
-if (fitting_parsed?.subsystem_slots?.length ?? 0 > 0) {
-    fitting_groups.push({
-        name: t('subsystems'),
-        modules: transform_into_cargohold(fitting_parsed?.subsystem_slots ?? [])
-    })
-}
-
-if (fitting_parsed?.drones?.length ?? 0 > 0) {
-    fitting_groups.push({
-        name: t('drones'),
-        modules: fitting_parsed?.drones ?? []
-    })
-}
-
-if (fitting_parsed?.cargohold?.length ?? 0 > 0) {
-    fitting_groups.push({
-        name: t('cargo_hold'),
-        modules: fitting_parsed?.cargohold ?? []
-    })
-}
+const fitting_groups:FittingGroup[] = await fitting_render_groups(fitting, t)
 
 const minimum_pod:CargoItem[] = fitting?.minimum_pod ? await parse_pod(fitting?.minimum_pod) : []
 const recommended_pod:CargoItem[] = fitting?.minimum_pod ? await parse_pod(fitting?.recommended_pod) : []
-
-if (minimum_pod.length > 0) {
-    fitting_groups.push({
-        name: t('minimum_pod'),
-        modules: minimum_pod ?? []
-    })
-}
-
-if (recommended_pod.length > 0) {
-    fitting_groups.push({
-        name: t('recommended_pod'),
-        modules: recommended_pod ?? []
-    })
-}
 
 import { marked } from 'marked';
 

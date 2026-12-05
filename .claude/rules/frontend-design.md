@@ -1,3 +1,8 @@
+---
+paths:
+  - "frontend/app/**"
+---
+
 # Frontend design & methodology
 
 Read **`docs/frontend-design.md`** — it is the source of truth. The rules below are the non-negotiables.
@@ -19,7 +24,7 @@ Read **`docs/frontend-design.md`** — it is the source of truth. The rules belo
 ## 3. Design tokens — never hardcode values
 
 - Use the CSS custom properties in `src/styles/properties/`: colors (`--fleet-red`, `--fleet-yellow`, `--alliance-blue`, `--militia-purple`, `--green`, semantic `--foreground`/`--highlight`/`--background`), Utopia fluid space `--space-*` and type `--step-*`, fonts (`--heading-font`/`--button-font`/`--default-font`), layout widths, transitions (`--fast-transition`…`--slowest-transition`).
-- No raw `px`/`rem` for spacing/type; no hardcoded hex colors or white/black `rgba()` tints. Use the alpha tokens (`--hairline`, `--hairline-medium`, `--hairline-strong`, `--text-muted`, `--surface-sunken`, `--border-color`, `--faded`) or `color-mix(in srgb, var(--token) N%, transparent)` for other alphas. For glass/transparency use the `.*-transparency` effect classes.
+- No raw `px`/`rem` for spacing/type; no hardcoded hex colors or white/black `rgba()` tints. Use the alpha tokens (`--border-color`, `--border-color-hover`, `--faded`, `--surface-sunken`; `--hairline*` and `--text-muted` are retired) or `color-mix(in srgb, var(--token) N%, transparent)` for other alphas. For glass/transparency use the `.*-transparency` effect classes.
 - Z-index must derive from the layered chain in `_z-index.scss` (`--header` → `--neocom` → `--backdrop` → `--dialog` → `--page-finder` → `--alert` → `--dialog-close` → `--tooltips`). Never invent z-index values.
 
 ## 4. Layout
@@ -52,6 +57,14 @@ Read **`docs/frontend-design.md`** — it is the source of truth. The rules belo
 - Preserve `:focus-visible` outlines; `outline: none` only when an explicit visible alternative exists.
 - Gate hover/focus scale effects behind `@media (hover: hover)` and tactile press states behind `@media (hover: none)`.
 - Keep `SkipToContent` / `id="content"` and use `.visually-hidden` for screen-reader text.
+
+## 6.1 Usability
+
+- Word budgets (`docs/frontend-design.md`, "Usability"): a page lead is one sentence of at most 15 words; a hint 12; a button 1–4 words naming the result; a confirmation or error 20; an empty state 6 plus one action.
+- One fixed primary action per view; destructive actions never share its colour.
+- Consequences before commit: name the target and amount in the site `ConfirmDialog`; never `hx-confirm` or a bare Yes/No.
+- Never ask for what ESI, Discord or the account knows; validate on blur.
+- No "An error occurred", "Proceed", "Are you sure", "Welcome", "Please note" or "In order to" in `ui.ts`; delete keys nothing uses. The conventions ratchets enforce these.
 
 ## 7. Verify
 

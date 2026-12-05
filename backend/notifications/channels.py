@@ -17,7 +17,10 @@ from eveonline.client import (
     EsiClient,
 )
 from eveonline.helpers.characters import user_primary_character
-from notifications.discord_buttons import mark_as_read_components
+from notifications.discord_buttons import (
+    mark_as_read_components,
+    with_helpful_button,
+)
 from notifications.discord_format import discord_embed_from_payload
 from notifications.models import NotificationChannel
 from notifications.rate_limit import (
@@ -190,6 +193,10 @@ def _send_discord(
         discord_payload["components"] = payload["discord_components"]
     elif delivery_id is not None:
         discord_payload["components"] = mark_as_read_components(delivery_id)
+    if payload.get("ask_helpful") and delivery_id is not None:
+        discord_payload["components"] = with_helpful_button(
+            discord_payload.get("components") or [], delivery_id
+        )
 
     try:
         response = DiscordClient().send_dm(

@@ -6,6 +6,7 @@ import { get_primary_characters } from '@helpers/api.minmatar.org/characters'
 import { remove_subscription } from '@helpers/api.minmatar.org/notifications'
 import { login_url, status_page_rewrite } from '@helpers/http_responses'
 import { get_request_user } from '@helpers/request_user'
+import { is_cross_site_write } from '@helpers/same_origin'
 import {
     api_timing_enabled,
     log_api_timing_on_finish,
@@ -96,6 +97,13 @@ const handle_request = async ({ locals, cookies, request, rewrite }, next) => {
  * logs its backend calls once the body has streamed (helpers/api_timing.ts).
  */
 export const onRequest = async (context, next) => {
+    // Refuse forged writes before anything runs with the pilot's cookie.
+    if (is_cross_site_write(context.request)) {
+        const url = new URL(context.request.url)
+        console.log(`Refused cross-site ${context.request.method} ${url.pathname} from ${context.request.headers.get('origin') ?? context.request.headers.get('sec-fetch-site')}`)
+        return new Response('Cross-site request refused', { status: 403, statusText: 'Forbidden' })
+    }
+
     if (!api_timing_enabled())
         return handle_request(context, next)
 

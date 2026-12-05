@@ -2,7 +2,10 @@
 
 from ninja import Router
 
-from fittings.endpoints.eve_fittings import post_fitting_change_request
+from fittings.endpoints.eve_fittings import (
+    get_fitting_skill_plan,
+    post_fitting_change_request,
+)
 
 from fittings.endpoints.eve_fittings.get_fitting import (
     PATH as get_fitting_path,
@@ -22,6 +25,12 @@ router = Router(tags=["Ships"])
 _ROUTES = (
     (get_fittings_method, get_fittings_path, get_fittings_spec, get_fittings),
     (get_fitting_method, get_fitting_path, get_fitting_spec, get_fitting),
+    (
+        get_fitting_skill_plan.METHOD,
+        get_fitting_skill_plan.PATH,
+        get_fitting_skill_plan.ROUTE_SPEC,
+        get_fitting_skill_plan.get_fitting_skill_plan,
+    ),
     (
         post_fitting_change_request.METHOD,
         post_fitting_change_request.PATH,

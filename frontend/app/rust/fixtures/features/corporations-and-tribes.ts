@@ -7,7 +7,7 @@ import type {
     TribeEventRowUI,
     TribeGroupRefUI,
 } from '@dtypes/layout_components'
-import type { AllianceHealthBulkStatus, AllianceHealthStatusHistoryEntry, CorporationLeadershipMember, DepartureGroup, ExitSurveyForm, FlaggedJoin, HistoryEntry, TrialProgress, TribeMembership } from '@dtypes/api.minmatar.org'
+import type { AllianceHealthBulkStatus, AllianceHealthStatusHistoryEntry, AllianceHealthTimezoneRole, CorporationLeadershipMember, DepartureGroup, ExitSurveyForm, FlaggedJoin, HistoryEntry, TrialProgress, TribeMembership } from '@dtypes/api.minmatar.org'
 import { EVE } from '../../stories/_controls'
 
 // Corporations -----------------------------------------------------------------------------
@@ -341,29 +341,39 @@ export const alliance_move_survey_form = {
 
 // Alliance Health bulk status (#3000): one batch's result and a pilot's history.
 export const bulk_result_mixed: AllianceHealthBulkStatus = {
-    action: 'promote',
-    updated: 2,
+    action: 'leave',
+    queued: 2,
     results: [
-        { entry: '101', user_id: 101, pilot: 'Vosk Arran', outcome: 'updated', detail: '' },
-        { entry: 'Teysha Redblade', user_id: 102, pilot: 'Teysha Redblade', outcome: 'updated', detail: '' },
+        { entry: '101', user_id: 101, pilot: 'Vosk Arran', outcome: 'queued', detail: '' },
+        { entry: 'Teysha Redblade', user_id: 102, pilot: 'Teysha Redblade', outcome: 'queued', detail: '' },
         { entry: 'Nobody Here', user_id: null, pilot: '', outcome: 'not_found', detail: 'No pilot by that name' },
         { entry: 'Vosk Alt', user_id: 101, pilot: 'Vosk Arran', outcome: 'duplicate', detail: 'Same pilot as an earlier line' },
-        { entry: 'Already Member', user_id: 103, pilot: 'Already Member', outcome: 'skipped', detail: 'Promote is only valid for members currently on trial' },
-        { entry: 'No Discord Yet', user_id: 104, pilot: 'No Discord Yet', outcome: 'failed', detail: "Couldn't update: Cannot add user 104 to group On Leave: no DiscordUser" },
+        { entry: 'Already Member', user_id: 103, pilot: 'Already Member', outcome: 'skipped', detail: 'Already on leave' },
+        { entry: 'No Discord Yet', user_id: 104, pilot: 'No Discord Yet', outcome: 'no_discord', detail: 'No Discord linked' },
     ],
 }
 
-export const bulk_result_all_updated: AllianceHealthBulkStatus = {
+export const bulk_result_all_queued: AllianceHealthBulkStatus = {
     action: 'restore',
-    updated: 3,
+    queued: 3,
     results: [
-        { entry: '201', user_id: 201, pilot: 'Sela Morn', outcome: 'updated', detail: '' },
-        { entry: '202', user_id: 202, pilot: 'Kirr Varn', outcome: 'updated', detail: '' },
-        { entry: '203', user_id: 203, pilot: 'Ostra Vey', outcome: 'updated', detail: '' },
+        { entry: '201', user_id: 201, pilot: 'Sela Morn', outcome: 'queued', detail: '' },
+        { entry: '202', user_id: 202, pilot: 'Kirr Varn', outcome: 'queued', detail: '' },
+        { entry: '203', user_id: 203, pilot: 'Ostra Vey', outcome: 'queued', detail: '' },
     ],
 }
 
 export const status_history_entries: AllianceHealthStatusHistoryEntry[] = [
     { changed_at: '2026-11-28T19:04:00Z', from_status: 'trial', to_status: 'active', changed_by: 'Boss', reason: 'Earned it on the trial review' },
     { changed_at: '2026-09-30T12:00:00Z', from_status: null, to_status: 'trial', changed_by: null, reason: '' },
+]
+
+// The bracket Discord roles on Alliance Health (#3003).
+export const timezone_roles: AllianceHealthTimezoneRole[] = [
+    { code: 'USTZ', description: 'US evening, 18:00-23:00 Eastern', discord_role: 'USTZ', holders: 212, expected: 212, missing: 0, extra: 0 },
+    { code: 'USTZ+', description: 'US late night, 23:00-03:00 Eastern', discord_role: 'USTZ+', holders: 64, expected: 66, missing: 2, extra: 0 },
+    { code: 'EUTZ', description: 'EU evening, 18:00-23:00 Central European', discord_role: 'EUTZ', holders: 301, expected: 301, missing: 1, extra: 1 },
+    { code: 'EUTZ+', description: 'EU late night, 23:00-03:00 Central European', discord_role: 'EUTZ+', holders: 41, expected: 41, missing: 0, extra: 0 },
+    { code: 'AUTZ', description: 'AU evening, 18:00-23:00 Sydney', discord_role: 'AUTZ', holders: 18, expected: 18, missing: 0, extra: 0 },
+    { code: 'AUTZ+', description: 'AU late night, 23:00-03:00 Sydney', discord_role: null, holders: 0, expected: 3, missing: 3, extra: 0 },
 ]

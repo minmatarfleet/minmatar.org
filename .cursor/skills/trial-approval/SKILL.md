@@ -209,9 +209,9 @@ otheruser,active,Small-gang — 0 fleets, 14 small-gang kills (90d; last 3d)
 
 1. Review report (metrics, 30d/Last, Path/Conf/Reason). Treat front-loaded holds as Contact candidates, not silent Passes.
 2. Delete rows you want to keep on trial.
-3. Open **Alliance › Health › Trials** (`/alliance/health/`). Either tick the pilots, or open **Paste names** and paste the CSV (the first column is read, the header is skipped) or one character name per line. Up to 50 pilots a batch.
-4. Write the reason (it goes into each pilot's status history), then **Promote to member**.
-5. Read the result: every line that wasn't changed says why (not found, not yours to change, skipped, listed twice). Discord role sync may take minutes.
+3. Open **Alliance › Health › Trials** (`/alliance/health/`). Either tick the pilots, or open **Paste names** and paste the CSV (each row keeps its `reason`) or one character name per line. Up to 50 pilots a batch.
+4. Write the reason (rows without their own get it), then **Promote to member**.
+5. Read the result: permitted pilots are **queued** and change within a few minutes (**Refresh list** to check); every other line says why (not found, not yours to change, skipped, listed twice).
 6. Spot-check: status `active`, Trial role gone, Alliance role kept. A pilot card's **Status history** shows who changed it and why.
 
 Promote through the site (history + group sync, same checks as one pilot). No prod shell writes. The admin bulk upload (`/admin/groups/usercommunitystatus/bulk-upload/`) stays as break-glass for superusers.

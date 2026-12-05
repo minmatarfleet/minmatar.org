@@ -5,8 +5,8 @@
  * The list goes in the default slot. Its cards' checkboxes join this form
  * through the `form` attribute (the list has its own search field, which
  * must not submit the form), and Alpine only counts them. The form posts
- * through htmx to the bulk partial, which renders the result here and
- * removes the updated cards out of band.
+ * through htmx to the bulk partial, which renders the result here.
+ * ``paste_only`` is the form without a list: only pasted names are sent.
  */
 import { i18n } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
@@ -23,13 +23,13 @@ import Textarea from '@components/blocks/Textarea.astro'
 
 interface Props {
     form_id: string
-    section: 'trials' | 'leave'
+    paste_only?: boolean
     actions: { action: AllianceHealthBulkStatusAction; label: string }[]
     partial_url: string
     [propName: string]: any
 }
 
-const { form_id, section, actions, partial_url, ...attributes } = Astro.props
+const { form_id, paste_only = false, actions, partial_url, ...attributes } = Astro.props
 delete attributes.class
 
 const SELECTED = `input[data-health-select][form="${form_id}"]`
@@ -49,10 +49,10 @@ const count_js = `count = $root.querySelectorAll('${SELECTED}:checked').length`
             hx-target={`#${form_id}-result`}
             hx-swap="innerHTML"
         >
-            <input type="hidden" name="section" value={section} />
             <ComponentBlock padding_block="var(--space-2xs)" padding_inline="var(--space-s)">
                 <Flexblock gap="var(--space-2xs)">
                     <FlexInline gap="var(--space-xs)" class="[ alliance-health-bulk__tools ]">
+                        {!paste_only && (<>
                         <small class="[ alliance-health-bulk__count ]">
                             <span x-text="count">0</span> {t('alliance.health.bulk.selected')}
                         </small>
@@ -73,6 +73,7 @@ const count_js = `count = $root.querySelectorAll('${SELECTED}:checked').length`
                         >
                             {t('alliance.health.bulk.clear')}
                         </Button>
+                        </>)}
                         <Input
                             size="sm"
                             name="reason"
@@ -95,6 +96,18 @@ const count_js = `count = $root.querySelectorAll('${SELECTED}:checked').length`
                             </Button>
                         ))}
                     </FlexInline>
+                    {paste_only ? (
+                        <Flexblock gap="var(--space-3xs)">
+                            <Textarea
+                                name="names"
+                                rows="4"
+                                x-model="pasted"
+                                placeholder={t('alliance.health.bulk.paste_placeholder')}
+                                aria-label={t('alliance.health.bulk.paste')}
+                            />
+                            <small class="[ alliance-health-bulk__hint ]">{t('alliance.health.bulk.paste_hint')}</small>
+                        </Flexblock>
+                    ) : (
                     <CollapsibleBlock>
                         <small slot="head">{t('alliance.health.bulk.paste')}</small>
                         <Flexblock gap="var(--space-3xs)">
@@ -108,6 +121,7 @@ const count_js = `count = $root.querySelectorAll('${SELECTED}:checked').length`
                             <small class="[ alliance-health-bulk__hint ]">{t('alliance.health.bulk.paste_hint')}</small>
                         </Flexblock>
                     </CollapsibleBlock>
+                    )}
                     <div id={`${form_id}-result`} aria-live="polite"></div>
                 </Flexblock>
             </ComponentBlock>

@@ -212,6 +212,11 @@ class EveFleet(models.Model):
     # A private fleet: only invited pilots, its FC and Strategic FCs know it
     # exists until it is declassified. See docs/fleets/private-fleets.md.
     invite_only = models.BooleanField(default=False)
+    # Scheduled by an allied FC through their campaign FC role, not
+    # fleets.create. It has no audience of its own: it pings and is scheduled
+    # in its campaign's ally_fleet_audience, read live (effective_audience).
+    # Kept out of alliance metrics. docs/campaigns/ally-fleets.md.
+    ally_fleet = models.BooleanField(default=False, db_default=False)
     declassified_at = models.DateTimeField(null=True, blank=True)
     # The private coordination thread under the audience's channel.
     discord_thread_id = models.BigIntegerField(null=True, blank=True)
@@ -227,6 +232,19 @@ class EveFleet(models.Model):
 
     DEFAULT_VOICE_LINK = "https://discord.gg/minmatar"
     DEFAULT_VOICE_NAME = "Minmatar Fleet Discord"
+
+    @property
+    def effective_audience(self):
+        """The audience the fleet pings, is scheduled in and is shown to.
+
+        An allied FC's fleet takes its campaign's ``ally_fleet_audience``
+        each time it is read, so a manager's change applies to fleets
+        already scheduled; any other fleet has its own.
+        """
+        if self.ally_fleet:
+            campaign = self.campaign
+            return campaign.ally_fleet_audience if campaign else None
+        return self.audience
 
     @property
     def effective_voice_option(self):
@@ -322,7 +340,7 @@ class EveFleet(models.Model):
                 if self.formup_location
                 else None
             ),
-            audience=None if self.host_group_id else self.audience,
+            audience=None if self.host_group_id else self.effective_audience,
             host_group=self.host_group,
             fc_character=self.fleet_commander,
             fc_alt=self.fleet_commander_alt,
@@ -358,8 +376,9 @@ class EveFleet(models.Model):
                 countdown=30,
             )
             return
+        audience = self.effective_audience
         if not self.host_group_id and (
-            not self.audience or not self.audience.discord_channel_id
+            not audience or not audience.discord_channel_id
         ):
             return
 
@@ -371,6 +390,22 @@ class EveFleet(models.Model):
             self.id,
             ping.channel_id,
         )
+        if self.host_group_id:
+            # pylint: disable-next=import-outside-toplevel
+            from tribes.helpers.fleet_post_destinations import send_group_post
+
+            # The group's role in its channel, @here in each corporation
+            # channel that follows the group, when the fleet is open to
+            # the alliance (a members-only fleet stays in the group).
+            send_group_post(
+                self.host_group,
+                "start_ping",
+                ping.payload,
+                f"fleet {self.id} start ping",
+                queue=queue_channel_message,
+                to_follows=self.open_to_alliance,
+            )
+            return
         queue_channel_message(
             ping.channel_id,
             context=f"fleet {self.id} start ping",

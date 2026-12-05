@@ -11,7 +11,11 @@ from feed.helpers.warzone_briefing import build_warzone_briefing
 from feed.management.commands.seed_feed_monitored_systems import (
     seed_from_fixture,
 )
-from feed.models import FeedKillmail, FeedSystemContestedSnapshot
+from feed.models import (
+    FeedKillmail,
+    FeedMonitoredSystem,
+    FeedSystemContestedSnapshot,
+)
 
 
 class WarzoneBriefingTestCase(TestCase):
@@ -92,6 +96,34 @@ class WarzoneBriefingTestCase(TestCase):
         self.assertEqual(briefing.changes_24h[0].delta_24h, 8.5)
         self.assertEqual(briefing.changes_24h[1].system_id, self.vard_id)
         self.assertEqual(briefing.changes_24h[1].delta_24h, 7.0)
+
+    @patch("feed.helpers.warzone_briefing._resolve_system_metadata")
+    def test_deployment_systems_do_not_break_the_full_window(
+        self, mock_metadata
+    ):
+        mock_metadata.return_value = {}
+        home_ids = list(
+            FeedMonitoredSystem.objects.filter(is_home=True).values_list(
+                "solar_system_id", flat=True
+            )
+        )
+        for system_id in home_ids:
+            self._snapshot(
+                system_id, 60.0, captured_at=self.now - timedelta(hours=24)
+            )
+            self._snapshot(system_id, 61.0, captured_at=self.now)
+        for system_id in (30009001, 30009002, 30009003):
+            FeedMonitoredSystem.objects.create(
+                solar_system_id=system_id,
+                name=str(system_id),
+                source=FeedMonitoredSystem.Source.CAMPAIGN,
+                is_home=False,
+            )
+            self._snapshot(system_id, 50.0, captured_at=self.now)
+
+        briefing = build_warzone_briefing(now=self.now)
+
+        self.assertTrue(briefing.has_full_24h_window)
 
     @patch("feed.helpers.warzone_briefing._resolve_system_metadata")
     def test_single_snapshot_shows_zero_delta_in_changes(self, mock_metadata):

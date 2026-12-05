@@ -19,6 +19,18 @@ const can_view_fleets = can(gates, 'fleets.view')
 if (!can_view_fleets)
     return HTTP_403_Forbidden()
 
+// An allied FC (campaign FC role, no fleets.create) schedules their
+// campaign's fleets from the same button (docs/campaigns/ally-fleets.md).
+import { get_campaign_hosts } from '@helpers/api.minmatar.org/fleets'
+let can_host_campaign_fleets = false
+if (!can_add_fleets) {
+    try {
+        can_host_campaign_fleets = (await get_campaign_hosts(auth_token as string)).length > 0
+    } catch (error) {
+        console.log(`Skipping fleet campaign hosts: ${error.message}`)
+    }
+}
+
 import type { Alert } from '@dtypes/layout_components'
 import { parse_host_filter } from '@helpers/fleet_hosts'
 
@@ -70,7 +82,6 @@ import Viewport from '@layouts/Viewport.astro';
 import PageWide from '@components/page/PageWide.astro';
 import PageTitle from '@components/page/PageTitle.astro';
 import FleetsHubTabs from '@components/blocks/FleetsHubTabs.astro';
-import DeploymentStrip from '@components/blocks/DeploymentStrip.astro'
 import PageActions from '@components/page/PageActions.astro'
 
 import Flexblock from '@components/compositions/Flexblock.astro';
@@ -127,17 +138,16 @@ const page_title = t('fleets.upcoming.page_title');
                 </Flexblock>
             </FlexInline>
             <PageActions>
-                {can_add_fleets &&
+                {(can_add_fleets || can_host_campaign_fleets) &&
                     <Button color={'green'} href={translatePath('/fleets/add/')}>
                         <AddIcon slot="icon" />
                         {t('schedule_fleet')}
                     </Button>
-                    <>{!fetch_audiences_error && <FlashFormButton audiences={audiences} /> }</>
                 }
+                {can_add_fleets && !fetch_audiences_error && <FlashFormButton audiences={audiences} />}
             </PageActions>
         </FlexInline>
 
-        <DeploymentStrip class="[ mb-[var(--space-s)] ]" />
 
         <FleetsHubTabs active="upcoming" />
 

@@ -24,11 +24,11 @@ from eveonline.helpers.characters.identity import (
     primary_character_for_user,
     primary_characters_for_users,
 )
-from eveonline.models import EveCharacter, EveCorporation
+from eveonline.models import EveCharacter
 from fleets.endpoints.helpers import is_strategic_fc
 from groups.helpers.feature_access import can_use_feature
 from tribes.models import TribeGroupMembership
-from voice import channels
+from voice import channels, tickers
 from voice.models import (
     VoiceBan,
     VoiceChannelLease,
@@ -131,28 +131,31 @@ def main_character_ids(character_ids) -> dict[int, int]:
 
 
 def display_name(
-    character_id: int, fallback: str = "", corporation_id: int | None = None
+    character_id: int,
+    fallback: str = "",
+    corporation_id: int | None = None,
+    *,
+    identity=None,
+    alliance_id: int | None = None,
 ) -> str:
-    """``[TICKER] Character`` when the corporation is known.
+    """``[TICKER] Character``: the alliance ticker, or the corporation's
+    when the pilot has no alliance (``voice.tickers``).
 
-    ``corporation_id`` is the guest's corporation from sign-in, used when
-    the site has no row for the character.
+    ``corporation_id`` and ``alliance_id`` are the guest's affiliation from
+    sign-in, used when the site has no row for the character.
     """
     character = _character(character_id)
     name = (character.character_name if character else "") or fallback
     if not name:
         name = str(character_id)
-    corporation_id = (
-        character.corporation_id if character else None
-    ) or corporation_id
-    ticker = ""
-    if corporation_id:
-        ticker = (
-            EveCorporation.objects.filter(corporation_id=corporation_id)
-            .values_list("ticker", flat=True)
-            .first()
-            or ""
-        )
+    if character is not None and character.corporation_id:
+        corporation_id = character.corporation_id
+        alliance_id = character.alliance_id
+    ticker = tickers.ticker_for(
+        alliance_id=alliance_id,
+        corporation_id=corporation_id,
+        identity=identity,
+    )
     return f"[{ticker}] {name}" if ticker else name
 
 
@@ -260,6 +263,8 @@ def voice_record(character_id: int, *, now=None) -> VoiceRecord:
         character_id,
         identity.character_name if identity else "",
         identity.corporation_id if identity else None,
+        identity=identity,
+        alliance_id=identity.alliance_id if identity else None,
     )
 
     banned = is_banned(character_id)

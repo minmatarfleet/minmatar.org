@@ -4,7 +4,7 @@ import { api_request, type ApiToken } from '@helpers/api.minmatar.org/client'
 const ENDPOINT = `${import.meta.env.API_URL}/api/structures/locations/stagings`
 
 /** What a page shows when there is nothing to show: no home, no deployment. */
-const NO_STAGINGS: Stagings = { home: null, deployments: [] }
+const NO_STAGINGS: Stagings = { home: null, deployments: [], campaigns: [] }
 
 /**
  * The home staging and the deployment locations this pilot may see.

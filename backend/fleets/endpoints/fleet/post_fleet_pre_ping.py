@@ -39,6 +39,9 @@ def send_pre_ping(request, fleet_id):
     if fleet.invite_only:
         return 400, ErrorResponse(detail="A private fleet never pre-pings")
 
+    if fleet.ally_fleet:
+        return 400, ErrorResponse(detail="An allied fleet never pre-pings")
+
     if (
         fleet.host_group_id
         and not fleet.host_group.effective_discord_channel_id

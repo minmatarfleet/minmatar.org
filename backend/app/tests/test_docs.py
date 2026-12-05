@@ -64,6 +64,16 @@ UNTRACKED_FILES = ("app/settings.py",)
 # Third-party code a doc quotes; not ours to keep in the repo.
 EXTERNAL_PATHS = {
     ("docs/desktop/overlay-technology.md", "Programm-Quellcode/src/main.js"),
+    # Skills installed from an external skills library name paths in that
+    # library; they are not edited here so the installer can update them.
+    (".claude/skills/meta-adapting-skills/SKILL.md", ".agents/skills/"),
+    (".claude/skills/meta-authoring-skills/SKILL.md", "hooks/README.md"),
+    (".claude/skills/meta-digesting-sources/SKILL.md", "hooks/README.md"),
+    (".claude/skills/meta-digesting-sources/SKILL.md", "learnings/INDEX.md"),
+    (
+        ".claude/skills/meta-generalizing-learnings/SKILL.md",
+        "infra/jobs/reconcile.yaml",
+    ),
 }
 EXTENSIONLESS_IMPORT = (".ts", ".astro", ".js", ".json", "/index.ts")
 

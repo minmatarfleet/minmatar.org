@@ -6,6 +6,16 @@ x-celery-worker: &celery-worker
     env_file: .env
     depends_on:
         - app
+    # Backstop for a runaway worker. Children are recycled at
+    # worker_max_memory_per_child (backend/app/celery.py), so a worker with
+    # --concurrency 4 stays under about 2 GB; past this the kernel kills a
+    # child and the parent replaces it.
+    mem_limit: 3g
+    # The host's SDE snapshot (docs/frontend-sde.md), read-only, where
+    # campaigns/services/areas.py looks for it: campaign areas expand into
+    # systems from it for kill scope and feed monitoring.
+    volumes:
+        - "./frontend/app/src/data:/opt/frontend/app/src/data:ro"
 
 services:
     # Zero-downtime deploys (scripts/deploy.sh, docs/architecture/deploys.md):
@@ -45,6 +55,8 @@ services:
                     - app
 
     app:
+        # Come back after a Docker restart or a reboot.
+        restart: always
         build:
             context: ./backend/.
             dockerfile: Dockerfile
@@ -52,11 +64,12 @@ services:
         command: ./app-start.sh
         env_file:
             - .env
+        # Same SDE mount as the celery workers (x-celery-worker).
+        volumes:
+            - "./frontend/app/src/data:/opt/frontend/app/src/data:ro"
         environment:
             # edge appends its own hop to X-Forwarded-For (app/client_ip.py).
             - EDGE_PROXY_HOPS=1
-        volumes:
-            - /var/run/docker.sock:/var/run/docker.sock
         healthcheck:
             test: ["CMD", "python3", "healthcheck.py"]
             interval: 5s
@@ -79,6 +92,8 @@ services:
             - traefik.http.services.app.loadbalancer.server.port=8000
 
     bot:
+        # Come back after a Docker restart or a reboot.
+        restart: always
         build:
             context: ./bot/.
             dockerfile: Dockerfile
@@ -98,12 +113,13 @@ services:
             - app
 
     # Celery workers: one service per queue (backend/app/queues.py,
-    # docs/architecture/celery-queues.md). Concurrency is the host CPU count
-    # unless set; replicas are spread so the total stays about where it was.
+    # docs/architecture/celery-queues.md). Every worker sets --concurrency:
+    # left unset, Celery starts one child per host CPU (12), each holding the
+    # whole Django app. Scale a busy queue with replicas or concurrency here.
     celery:
         # Fast lane: critical, user-facing tasks listed in FAST_TASKS.
         <<: *celery-worker
-        command: celery -A app worker -l info -Q celery
+        command: celery -A app worker -l info -Q celery --concurrency 4
         deploy:
             mode: replicated
             replicas: 2
@@ -114,7 +130,7 @@ services:
 
     celery-fleets:
         <<: *celery-worker
-        command: celery -A app worker -l info -Q fleets
+        command: celery -A app worker -l info -Q fleets --concurrency 4
 
     celery-voice:
         <<: *celery-worker
@@ -122,15 +138,15 @@ services:
 
     celery-intel:
         <<: *celery-worker
-        command: celery -A app worker -l info -Q intel
+        command: celery -A app worker -l info -Q intel --concurrency 2
 
     celery-campaigns:
         <<: *celery-worker
-        command: celery -A app worker -l info -Q campaigns
+        command: celery -A app worker -l info -Q campaigns --concurrency 4
 
     celery-eveonline:
         <<: *celery-worker
-        command: celery -A app worker -l info -Q eveonline
+        command: celery -A app worker -l info -Q eveonline --concurrency 4
         deploy:
             mode: replicated
             replicas: 4
@@ -140,24 +156,26 @@ services:
         # pings). One replica taken from campaigns, whose payout fetches
         # moved here.
         <<: *celery-worker
-        command: celery -A app worker -l info -Q notifications_esi
+        command: celery -A app worker -l info -Q notifications_esi --concurrency 4
 
     celery-market:
         <<: *celery-worker
-        command: celery -A app worker -l info -Q market
+        command: celery -A app worker -l info -Q market --concurrency 4
         deploy:
             mode: replicated
             replicas: 2
 
     celery-industry:
         <<: *celery-worker
-        command: celery -A app worker -l info -Q industry
+        command: celery -A app worker -l info -Q industry --concurrency 2
 
     celery-community:
         <<: *celery-worker
-        command: celery -A app worker -l info -Q community
+        command: celery -A app worker -l info -Q community --concurrency 4
 
     frontend:
+        # Come back after a Docker restart or a reboot.
+        restart: always
         build:
             context: ./frontend/
             dockerfile: Dockerfile
@@ -294,15 +312,20 @@ services:
             - default
 
     redis:
+        # Come back after a Docker restart or a reboot.
+        restart: always
         image: redis:6.0.9-alpine
         volumes:
             - "redis:/var/lib/redis"
             - "redis:/data"
 
     metabase:
+        # Come back after a Docker restart or a reboot.
+        restart: always
         image: metabase/metabase:latest
+        # Only the host's nginx reaches Metabase (metabase.minmatar.org).
         ports:
-        - 3000:3000
+            - "127.0.0.1:3000:3000"
         env_file:
             - .env
 

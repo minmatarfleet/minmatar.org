@@ -4,6 +4,7 @@ from typing import List
 
 from ninja import Router
 
+from authentication import AuthLenient
 from freight.endpoints.schemas import FreightContractResponse
 from freight.helpers.contract_display import (
     FREIGHT_CORP_FALLBACK_NAME,
@@ -12,6 +13,11 @@ from freight.helpers.contract_display import (
     freight_corp_display_name,
     resolve_characters,
     resolve_location_names,
+)
+from freight.helpers.contract_kind import (
+    KindContext,
+    contract_kind,
+    kind_context,
 )
 from freight.models import FREIGHT_CORPORATION_ID, FreightContract
 
@@ -26,7 +32,7 @@ _freight_corp_display_name = freight_corp_display_name
 
 
 def _build_contract_response(
-    c, location_names, char_lookup, freight_corp_name=None
+    c, location_names, char_lookup, freight_corp_name=None, context=None
 ):
     start_name = (
         location_names.get(int(c.start_location_id), "Unknown")
@@ -59,6 +65,7 @@ def _build_contract_response(
             completed_by_id = c.acceptor_id
 
     return FreightContractResponse(
+        kind=contract_kind(c, context or KindContext()),
         contract_id=c.contract_id,
         status=c.status,
         start_location_name=start_name,
@@ -102,10 +109,11 @@ def prepare_contract_responses(contracts):
     freight_corp_name = (
         freight_corp_display_name() if has_freight_corp_acceptor else None
     )
+    context = kind_context(contracts)
 
     return [
         _build_contract_response(
-            c, location_names, char_lookup, freight_corp_name
+            c, location_names, char_lookup, freight_corp_name, context
         )
         for c in contracts
     ]
@@ -113,9 +121,14 @@ def prepare_contract_responses(contracts):
 
 @router.get(
     "/contracts",
+    auth=AuthLenient(),
     description="Fetch outstanding and in-progress freight contracts.",
     response=List[FreightContractResponse],
 )
 def get_contracts(request):
-    contracts = list(FreightContract.objects.active().order_by("-date_issued"))
+    contracts = list(
+        FreightContract.objects.visible_to(request.auth)
+        .active()
+        .order_by("-date_issued")
+    )
     return prepare_contract_responses(contracts)

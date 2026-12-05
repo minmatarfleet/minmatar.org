@@ -11,12 +11,11 @@ const { auth_token, user } = get_request_user(Astro)
 if (!user)
     return HTTP_403_Forbidden()
 
-import { get_gates, can } from '@helpers/gates'
+import { get_gates } from '@helpers/gates'
+import { can_view_campaign } from '@helpers/campaign_access'
 const gates = await get_gates(Astro)
 
-const can_view_campaigns = can(gates, 'campaigns.view')
-
-if (!can_view_campaigns)
+if (!await can_view_campaign(gates, Astro.url.searchParams.get('slug'), auth_token as string))
     return HTTP_403_Forbidden()
 
 import type { CampaignSystemSummary } from '@dtypes/api.minmatar.org'

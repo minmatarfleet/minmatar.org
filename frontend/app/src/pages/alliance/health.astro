@@ -120,6 +120,7 @@ import Flexblock from '@components/compositions/Flexblock.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import TextBox from '@components/layout/TextBox.astro'
 import ComponentBlock from '@components/blocks/ComponentBlock.astro'
+import LazyPartial from '@components/blocks/LazyPartial.astro'
 import AllianceHealthSummary from '@components/blocks/AllianceHealthSummary.astro'
 import AllianceHealthMonthlyChart from '@components/blocks/AllianceHealthMonthlyChart.astro'
 import AllianceHealthTribesChart from '@components/blocks/AllianceHealthTribesChart.astro'
@@ -346,6 +347,18 @@ const last_updated_text = overview?.computed_at
                                 corporations={corporations.corporations}
                                 initial_corp={initial_corp}
                             />
+                        </ComponentBlock>
+                    </Flexblock>
+
+                    <Flexblock gap="var(--space-m)">
+                        <Flexblock gap="var(--space-3xs)">
+                            <h2>{t('alliance.health.tz_roles.title')}</h2>
+                            <small>{t('alliance.health.tz_roles.caption')}</small>
+                        </Flexblock>
+                        <ComponentBlock padding_inline="var(--space-m)">
+                            <LazyPartial url={translatePath('/partials/alliance_health_timezone_roles_component')} trigger="reveal">
+                                <small>{t('alliance.health.tz_roles.loading')}</small>
+                            </LazyPartial>
                         </ComponentBlock>
                     </Flexblock>
                 </Flexblock>

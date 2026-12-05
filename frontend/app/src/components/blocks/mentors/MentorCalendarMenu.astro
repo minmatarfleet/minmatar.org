@@ -1,0 +1,38 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { MentorRequest } from '@dtypes/api.minmatar.org'
+
+import ActionMenu from '@components/blocks/ActionMenu.astro'
+import ActionMenuItem from '@components/blocks/ActionMenuItem.astro'
+
+/**
+ * "Add to calendar" for a booked class: Google, Outlook, or an .ics file for
+ * every other calendar. Links only, so no email address is ever asked for.
+ * Renders nothing when the API sent no links (not booked, or not yours).
+ */
+interface Props {
+    calendar: MentorRequest['calendar'];
+    [propName: string]: any;
+}
+
+const { calendar, ...attributes } = Astro.props
+
+delete attributes.class
+---
+
+{calendar &&
+    <ActionMenu
+        class:list={['[ mentor-calendar ]', Astro.props.class]}
+        label={t('mentors.calendar.add')}
+        variant="button"
+        color="transparent"
+        size="sm"
+        {...attributes}
+    >
+        <ActionMenuItem href={calendar.google} target="_blank" rel="noopener noreferrer">{t('mentors.calendar.google')}</ActionMenuItem>
+        <ActionMenuItem href={calendar.outlook} target="_blank" rel="noopener noreferrer">{t('mentors.calendar.outlook')}</ActionMenuItem>
+        <ActionMenuItem href={calendar.ics} download>{t('mentors.calendar.ics')}</ActionMenuItem>
+    </ActionMenu>
+}

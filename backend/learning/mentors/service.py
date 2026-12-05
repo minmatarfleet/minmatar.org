@@ -34,6 +34,7 @@ from eveonline.models import EveCorporation
 from fleets.models import EveFleetInstanceMember
 from learning.helpers import mark_learning_complete
 from learning.mentors import availability as avail
+from learning.mentors import calendar as mcalendar
 from learning.mentors import discord as mdiscord
 from learning.mentors import requirements as reqs
 from learning.models import (
@@ -50,6 +51,9 @@ logger = logging.getLogger(__name__)
 
 ANSWER_WINDOW = timedelta(days=2)
 REMINDER_BEFORE = timedelta(hours=24)
+# A class can start this soon: mentors and pilots agree short-notice classes
+# on Discord. The margin only absorbs the time it takes to submit the form.
+BOOKING_LEAD = timedelta(minutes=5)
 FOLLOW_UP_AFTER = timedelta(hours=48)
 UNCONFIRMED_AFTER = timedelta(days=7)
 PORTRAIT_URL = "https://images.evetech.net/characters/{}/portrait?size=128"
@@ -492,8 +496,8 @@ def _bookable_start(starts_at: datetime) -> datetime:
     if timezone.is_naive(starts_at):
         starts_at = starts_at.replace(tzinfo=dt_timezone.utc)
     now = timezone.now()
-    if starts_at <= now + timedelta(hours=1):
-        raise MentorError("Pick a time at least an hour from now.")
+    if starts_at <= now + BOOKING_LEAD:
+        raise MentorError("Pick a time at least 5 minutes from now.")
     if starts_at > now + timedelta(days=30):
         raise MentorError("Pick a time in the next 30 days.")
     return starts_at
@@ -523,6 +527,7 @@ def accept(req: MentorRequest, user, starts_at: datetime, bring="") -> None:
 def _send_booked(req: MentorRequest) -> None:
     ids = pilot_identity([req.pilot_id, req.mentor.user_id])
     pilot, mentor = ids[req.pilot_id], ids[req.mentor.user_id]
+    links = mcalendar.calendar_links(req, mentor["name"], pilot["name"])
     for me, other, as_mentor in (
         (pilot, mentor, False),
         (mentor, pilot, True),
@@ -539,6 +544,7 @@ def _send_booked(req: MentorRequest) -> None:
                 starts_at=req.starts_at,
                 bring=req.bring,
                 as_mentor=as_mentor,
+                calendar=links,
             ),
             f"mentor request {req.pk} booked",
         )
@@ -583,6 +589,7 @@ def reschedule(
 def _send_rescheduled(req: MentorRequest, previous: datetime | None) -> None:
     ids = pilot_identity([req.pilot_id, req.mentor.user_id])
     pilot, mentor = ids[req.pilot_id], ids[req.mentor.user_id]
+    links = mcalendar.calendar_links(req, mentor["name"], pilot["name"])
     for me, other, as_mentor in (
         (pilot, mentor, False),
         (mentor, pilot, True),
@@ -600,6 +607,7 @@ def _send_rescheduled(req: MentorRequest, previous: datetime | None) -> None:
                 previous=previous,
                 bring=req.bring,
                 as_mentor=as_mentor,
+                calendar=links,
             ),
             f"mentor request {req.pk} rescheduled",
         )

@@ -18,6 +18,7 @@ try {
     const hour = String(form.get('reinforce_hour') ?? '')
     const audience = String(form.get('audience') ?? 'public')
     const dock_mode = form.get('dock_mode')
+    const campaign_id = parseInt(String(form.get('deployment_campaign_id') ?? ''))
     const dock_access_names = dock_mode === null
         ? undefined
         : dock_mode === 'only'
@@ -34,10 +35,17 @@ try {
         freight_active: form.get('freight_active') === 'on',
         freight_route_active: form.get('freight_route_active') === 'on',
         fleets_active: form.get('fleets_active') === 'on',
-        market_active: form.get('market_active') === 'on',
-        prices_active: form.get('prices_active') === 'on',
+        // The form leaves out what this person may not change, and the API
+        // refuses it, so send these only when they were there.
+        ...(form.has('market_flags') && {
+            market_active: form.get('market_active') === 'on',
+            prices_active: form.get('prices_active') === 'on',
+        }),
         deployment_active: form.get('deployment_active') === 'on',
         industry_delivery: form.get('industry_delivery') === 'on',
+        ...(form.has('deployment_campaign_id') && (Number.isFinite(campaign_id)
+            ? { deployment_campaign_id: campaign_id }
+            : { clear_deployment_campaign: true })),
         ...(dock_access_names !== undefined && { dock_access_names }),
     })
 } catch (failure) {

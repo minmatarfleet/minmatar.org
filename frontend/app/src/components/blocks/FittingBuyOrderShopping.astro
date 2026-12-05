@@ -298,6 +298,8 @@ import Textarea from '@components/blocks/Textarea.astro'
                                     jita_sell_volume: item.jita_sell_volume,
                                     jita_sell_min: item.jita_sell_min,
                                     qty: preferred_default,
+                                    // The preferred type is short, so the BOM used all of it.
+                                    stock_qty: 0,
                                     is_original: true,
                                     price_delta: null as string | null,
                                     cpu_pg: cpu_pg_label(item.cpu, item.pg),
@@ -308,6 +310,7 @@ import Textarea from '@components/blocks/Textarea.astro'
                                     jita_sell_volume: alt.jita_sell_volume ?? null,
                                     jita_sell_min: alt.jita_sell_min ?? null,
                                     qty: has_alloc ? (alloc_by_id[alt.type_id] ?? 0) : 0,
+                                    stock_qty: alt.stock_qty ?? 0,
                                     is_original: false,
                                     price_delta: price_delta_label(
                                         item.jita_sell_min,
@@ -319,8 +322,12 @@ import Textarea from '@components/blocks/Textarea.astro'
                             const qtys_json = JSON.stringify(
                                 Object.fromEntries(alloc_rows.map((row) => [String(row.type_id), row.qty]))
                             )
+                            // Most of a variant the split can take: spare on hand, then Jita.
                             const depths_json = JSON.stringify(
-                                Object.fromEntries(alloc_rows.map((row) => [String(row.type_id), row.jita_sell_volume]))
+                                Object.fromEntries(alloc_rows.map((row) => [
+                                    String(row.type_id),
+                                    row.jita_sell_volume == null ? null : row.jita_sell_volume + row.stock_qty,
+                                ]))
                             )
                             const from_name = item.allocated_from_type_id
                                 ? type_name_by_id[item.allocated_from_type_id]
@@ -489,6 +496,14 @@ import Textarea from '@components/blocks/Textarea.astro'
                                                                                                         '{count}',
                                                                                                         fmt(row.jita_sell_volume),
                                                                                                     )}
+                                                                                                {row.stock_qty > 0 && (
+                                                                                                    <>
+                                                                                                        {' · '}
+                                                                                                        <span class="[ fitting-buy-alloc-stock ]">
+                                                                                                            {t('fitting_buy.on_hand_count').replace('{count}', fmt(row.stock_qty))}
+                                                                                                        </span>
+                                                                                                    </>
+                                                                                                )}
                                                                                                 {row.price_delta && (
                                                                                                     <>
                                                                                                         {' · '}
@@ -744,7 +759,7 @@ import Textarea from '@components/blocks/Textarea.astro'
 
     .fitting-buy-alloc-row {
         display: grid;
-        grid-template-columns: auto minmax(0, 1fr) 7ch;
+        grid-template-columns: auto minmax(0, 1fr) 8ch;
         gap: var(--space-xs);
         align-items: center;
         padding-block: var(--space-2xs);
@@ -791,13 +806,18 @@ import Textarea from '@components/blocks/Textarea.astro'
         color: var(--foreground);
     }
 
+    .fitting-buy-alloc-stock {
+        font-variant-numeric: tabular-nums;
+        color: var(--green);
+    }
+
     .fitting-buy-alloc-fit {
         font-variant-numeric: tabular-nums;
         color: var(--foreground);
     }
 
     .fitting-buy-alloc-qty-wrap {
-        width: 7ch;
+        width: 8ch;
         justify-self: end;
     }
 
@@ -808,9 +828,11 @@ import Textarea from '@components/blocks/Textarea.astro'
         border-top: 1px solid var(--border-color);
     }
 
-    :global(.fitting-buy-alloc-qty) {
-        width: 7ch;
-        max-width: 7ch;
+    /* [data-size] outranks Input's sm padding, which leaves no room for digits. */
+    :global(.input-group input.fitting-buy-alloc-qty[data-size]) {
+        width: 8ch;
+        max-width: 8ch;
+        padding-inline: var(--space-2xs);
         text-align: right;
         font-variant-numeric: tabular-nums;
         appearance: textfield;

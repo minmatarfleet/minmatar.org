@@ -69,6 +69,10 @@ class EveCharacter(models.Model):
     # Used when no jump clone is marked is_active (home/medical body).
     active_implants = models.JSONField(default=list, blank=True)
     clones_synced_at = models.DateTimeField(null=True, blank=True)
+    # Raw standing toward the Minmatar Republic (-10..10); null until a
+    # token with esi-characters.read_standings.v1 has been read (#3191).
+    minmatar_standing = models.FloatField(null=True, blank=True)
+    standings_synced_at = models.DateTimeField(null=True, blank=True)
     corporation_history_synced_at = models.DateTimeField(
         null=True,
         blank=True,
@@ -175,6 +179,14 @@ class EveCharacterSkill(models.Model):
     character = models.ForeignKey("EveCharacter", on_delete=models.CASCADE)
     created_at = models.DateTimeField(auto_now_add=True, null=True)
     updated_at = models.DateTimeField(auto_now=True, null=True)
+
+    class Meta:
+        indexes = [
+            # Who has a skill, across every character: the character sync's
+            # mining-skill audience. The table holds every skill of every
+            # character, so without this it is read in full.
+            models.Index(fields=["skill_id", "skill_level", "character"]),
+        ]
 
 
 class EveCharacterKillmail(models.Model):

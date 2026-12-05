@@ -88,6 +88,16 @@ All tokens are signed and read in **`backend/users/jwt_auth.py`**, and nowhere e
 - **Revoking.** You can't revoke a single token. A token stops working when its user is deleted (offboarding), because `AuthBearer` can no longer find the user. Rotating `SECRET_KEY` invalidates every token at once: it signs out every website, desktop and mobile session, and the bot.
 - **Adding `exp` is a client change first.** The desktop app clears its stored session on any 401, and the website's account page logs out on one. Ship refresh-on-401 in the clients before any token carries `exp`. A desktop stored-session change is a major version (see `.claude/rules/desktop-release.md`).
 
+## Website session cookie and cross-site requests
+
+The website keeps the token in the `auth_token` cookie (`guest_auth_token` for guests), set by `pages/auth/login.astro` with `SameSite=Lax`, `HttpOnly` and, in production, `Secure`. Lax keeps the cookie on links and the sign-in redirect, but other sites can't send it with a POST. Cookies set before this change have no `SameSite` until the pilot signs in again, so the middleware also guards every write.
+
+**Cross-site writes are refused** (`frontend/app/src/helpers/same_origin.ts`, called first in `src/middleware.ts`). Astro's own `checkOrigin` is off, because behind the proxy the request URL is not the public origin. Instead, any request other than GET/HEAD/OPTIONS returns 403 when:
+- its `Origin` is not the site's (from `site` in `astro.config.mjs`, the request URL, or `X-Forwarded-Host`/`Host`), or
+- it has no `Origin` and its `Sec-Fetch-Site` is anything but `same-origin` or `none`.
+
+Requests with neither header don't come from a browser page and pass. Partials and pages that change something need nothing extra: htmx requests and the site's own forms are same-origin. Don't add a route that another site must POST to; take a GET callback, as the sign-in flows do.
+
 ## `AuthBearer`
 
 `backend/authentication.py`. It validates the bearer token on Django Ninja endpoints and sets `request.user`. `AuthOptional` lets requests without a token through as `AnonymousUser`.
@@ -132,6 +142,7 @@ pipenv run python manage.py service_account --revoke <user_id>
 | Service-account command | `backend/users/management/commands/service_account.py` |
 | Admin Discord login | `backend/discord/views.py` |
 | Website token intake | `frontend/app/src/pages/auth/login.astro` |
+| Cross-site write guard | `frontend/app/src/helpers/same_origin.ts`, `frontend/app/src/middleware.ts` |
 | Desktop login | `desktop/src/main/auth.js` |
 | Tests | `backend/users/test_jwt_auth.py`, `backend/users/tests.py` |
 

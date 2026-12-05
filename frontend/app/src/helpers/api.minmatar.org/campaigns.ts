@@ -1,4 +1,7 @@
-import type { CampaignChoices, CampaignCoordination, CampaignCoordinationPut, CampaignDestruction, CampaignDiscordLink, CampaignRoles, CampaignRoleSuggestions, CampaignTimer } from '@dtypes/api.minmatar.org'
+import type { CampaignChoices, CampaignCoordination, CampaignCoordinationPut, CampaignBattle, CampaignWar, CampaignDiscordLink, CampaignRoles, CampaignRoleSuggestions, CampaignTimer,
+    CampaignPeople,
+    CampaignContent,
+} from '@dtypes/api.minmatar.org'
 import type {
     CampaignListItem,
     CampaignDetail,
@@ -20,6 +23,8 @@ import type {
     CampaignAdvantageResponse,
     CampaignStructure,
     CampaignStructureAttachRequest,
+    CampaignStructureOwnerCheck,
+    CampaignStructureOwnerCheckRequest,
     UniverseEntityMatch,
     CorporationProject,
     CampaignSettings,
@@ -124,10 +129,34 @@ export async function get_campaign_timers(slug:string, access_token:string | fal
     })
 }
 
-export async function get_campaign_destruction(slug:string, access_token:string | false = false, limit:number = 50) {
-    return await api_request<CampaignDestruction>(`${API_ENDPOINT}/${slug}/destruction?limit=${limit}`, {
+export async function get_campaign_war(slug:string, access_token:string | false = false) {
+    return await api_request<CampaignWar>(`${API_ENDPOINT}/${slug}/war`, {
         token: access_token,
-        error: 'Error fetching campaign destruction',
+        error: 'Error fetching campaign war',
+    })
+}
+
+export async function get_campaign_battles(slug:string, access_token:string | false = false, limit:number = 50) {
+    return await api_request<CampaignBattle[]>(`${API_ENDPOINT}/${slug}/battles?limit=${limit}`, {
+        token: access_token,
+        error: 'Error fetching campaign battles',
+    })
+}
+
+export async function add_campaign_battle_report(slug:string, access_token:string, url:string) {
+    return await api_request<CampaignBattle>(`${API_ENDPOINT}/${slug}/battles/reports`, {
+        method: 'POST',
+        token: access_token,
+        body: { url },
+        error: 'Error adding campaign battle report',
+    })
+}
+
+export async function remove_campaign_battle_report(slug:string, access_token:string, battle_id:number) {
+    return await api_request<unknown>(`${API_ENDPOINT}/${slug}/battles/${battle_id}`, {
+        method: 'DELETE',
+        token: access_token,
+        error: 'Error removing campaign battle report',
     })
 }
 
@@ -227,6 +256,19 @@ export async function search_campaign_entities(
     })
 }
 
+export async function check_campaign_structure_owner(
+    slug:string,
+    access_token:string,
+    owner:CampaignStructureOwnerCheckRequest,
+) {
+    return await api_request<CampaignStructureOwnerCheck>(`${API_ENDPOINT}/${slug}/structures/owner-check`, {
+        method: 'POST',
+        token: access_token,
+        body: owner,
+        error: 'Error checking structure owner',
+    })
+}
+
 export async function attach_campaign_structure(
     slug:string,
     access_token:string,
@@ -276,7 +318,7 @@ export async function create_campaign(access_token:string, campaign:CampaignCrea
 export async function change_campaign(
     slug:string,
     access_token:string,
-    method:'POST' | 'PATCH' | 'DELETE',
+    method:'POST' | 'PATCH' | 'PUT' | 'DELETE',
     path:string,
     body?:unknown,
 ) {
@@ -349,6 +391,22 @@ export async function get_campaign_roles(slug:string, access_token:string) {
     return await api_request<CampaignRoles>(`${API_ENDPOINT}/${slug}/roles`, {
         token: access_token,
         error: 'Error fetching campaign roles',
+    })
+}
+
+/** Who runs the campaign: diplomats for anyone, coordinators and FCs for its members. */
+export async function get_campaign_people(slug:string, access_token:string) {
+    return await api_request<CampaignPeople>(`${API_ENDPOINT}/${slug}/people`, {
+        token: access_token,
+        error: 'Error fetching the campaign people',
+    })
+}
+
+/** The campaign's posts, its pin, and posts that could be attached (managers and Thinkspeak). */
+export async function get_campaign_content(slug:string, access_token:string) {
+    return await api_request<CampaignContent>(`${API_ENDPOINT}/${slug}/content`, {
+        token: access_token,
+        error: 'Error fetching the campaign news',
     })
 }
 

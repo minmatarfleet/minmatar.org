@@ -6,6 +6,7 @@ import type { AllianceHealthCorporationRow } from '@dtypes/api.minmatar.org'
 import type { CampaignTableRow } from '@/data/campaigns/etherium-reach'
 
 import { get_corporation_logo } from '@helpers/eve_image'
+import { format_standing, standing_tone } from '@helpers/standings'
 import AllianceHealthPagedTable from '@components/blocks/AllianceHealthPagedTable.astro'
 
 interface Props {
@@ -26,6 +27,7 @@ const headers = [
     t('alliance.health.col.active_90d'),
     t('alliance.health.col.active_90d_pct'),
     t('alliance.health.col.growth_90d_pct'),
+    t('alliance.health.col.minmatar_standing'),
 ]
 
 const rows: CampaignTableRow[] = corporations.map((corp) => ({
@@ -36,6 +38,11 @@ const rows: CampaignTableRow[] = corporations.map((corp) => ({
         String(corp.active_90d),
         `${corp.active_90d_pct}%`,
         fmt_pct(corp.growth_90d_pct),
+        format_standing(corp.minmatar_standing),
+    ],
+    cell_tones: [
+        undefined, undefined, undefined, undefined, undefined, undefined,
+        typeof corp.minmatar_standing === 'number' ? standing_tone(corp.minmatar_standing) : undefined,
     ],
     corp: corp.name,
     search_text: corp.name.toLowerCase(),

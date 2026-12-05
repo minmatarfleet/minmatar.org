@@ -5,10 +5,13 @@ from datetime import datetime
 from typing import List, Optional
 
 from django.utils import timezone
+from django.views.decorators.cache import never_cache
 from ninja import Router, Schema
+from ninja.decorators import decorate_view
 
 from app.errors import ErrorResponse
 from authentication import AuthBearer, AuthOptional
+from campaigns.models import Campaign
 from eveonline.models import EveLocation
 from industry.helpers.facility_api import facility_key_for_system
 
@@ -122,8 +125,16 @@ class DockAccessEntry(Schema):
     ticker: str = ""
 
 
+class LocationCampaign(Schema):
+    id: int
+    slug: str
+    name: str
+
+
 class LocationDetail(LocationCard):
     description: str
+    # The campaign a deployment serves; None when it serves none.
+    deployment_campaign: Optional[LocationCampaign] = None
     dock_access: List[DockAccessEntry] = []
     planner_systems: List[str]
     routes_here: List[LocationRouteHere]
@@ -131,6 +142,9 @@ class LocationDetail(LocationCard):
     audience_tribe_group_ids: List[int]
     changes: List[LocationChangeEntry]
     can_manage: bool
+    # Both are False unless can_manage is also True.
+    can_manage_market: bool
+    can_link_campaign: bool
     can_view_assets: bool
 
 
@@ -147,6 +161,10 @@ class LocationPatch(Schema):
     market_active: Optional[bool] = None
     prices_active: Optional[bool] = None
     deployment_active: Optional[bool] = None
+    # The campaign this deployment serves. Set clear_deployment_campaign to
+    # unlink it.
+    deployment_campaign_id: Optional[int] = None
+    clear_deployment_campaign: bool = False
     freight_route_active: Optional[bool] = None
     industry_delivery: Optional[bool] = None
     # Corporation or alliance names or tickers that may dock. None leaves
@@ -308,6 +326,8 @@ class LocationManage(Schema):
     submissions: List[LocationSubmissionRow]
     attention: List[LocationAttention]
     locations: List[LocationManageRow]
+    # Retiring a market hub needs it.
+    can_manage_market: bool
 
 
 def _type_name(type_id: Optional[int], is_structure: bool) -> str:
@@ -395,7 +415,7 @@ class CardContext:
         self.you = svc.holdings(user, ids)
         self.orders = svc.open_order_counts(ids)
         self.security = _security_map(row.solar_system_id for row in rows)
-        self.routes = svc.route_counts(ids)
+        self.routes = svc.route_counts(ids, user=user)
         self.stations = _stations(rows)
         self.indices = caps.cost_indices(row.solar_system_id for row in rows)
         self.station_services = {
@@ -519,6 +539,7 @@ def _user(request):
     response={200: LocationList},
     description="Locations on the structure browser that this user may see.",
 )
+@decorate_view(never_cache)
 def list_locations(request):
     user = _user(request)
     rows = list(
@@ -536,7 +557,11 @@ def list_locations(request):
     }
 
 
-def _changes(location) -> List[dict]:
+# The history entry that carries a campaign's name after these words.
+CAMPAIGN_LINKED = "linked the deployment to "
+
+
+def _changes(location, shows_campaign: bool) -> List[dict]:
     out = []
     for change in LocationChange.objects.filter(
         location=location
@@ -552,11 +577,14 @@ def _changes(location) -> List[dict]:
             if primary:
                 user_name = primary.character_name
                 character_id = primary.character_id
+        summary = change.summary
+        if not shows_campaign and summary.startswith(CAMPAIGN_LINKED):
+            summary = f"{CAMPAIGN_LINKED}a campaign"
         out.append(
             {
                 "id": change.id,
                 "kind": change.kind,
-                "summary": change.summary,
+                "summary": summary,
                 "details": change.details,
                 "created_at": change.created_at,
                 "user_name": user_name,
@@ -723,6 +751,7 @@ def get_manage(request):
         .order_by("created_at")
     )
     return {
+        "can_manage_market": svc.can_manage_market(request.user),
         "submissions": [_submission_row(row) for row in pending],
         "attention": svc.attention_items(locations),
         "locations": [
@@ -803,6 +832,7 @@ def decline(request, submission_id: int, payload: LocationDecline):
     auth=AuthOptional(),
     response={200: LocationDetail, 404: ErrorResponse},
 )
+@decorate_view(never_cache)
 def get_location(request, location_id: int):
     user = _user(request)
     location = (
@@ -811,24 +841,40 @@ def get_location(request, location_id: int):
     if location is None:
         return 404, {"detail": "Location not found."}
     card = _card(location, CardContext(user, [location]))
+    manages = bool(user) and svc.can_manage(user)
+    shows_campaign = bool(user) and svc.can_link_campaign(user)
+    links_campaign = manages and shows_campaign
     card.update(
         {
             "description": location.description,
+            # The slug spells an undisclosed campaign's name.
+            "deployment_campaign": (
+                _deployment_campaign(location) if links_campaign else None
+            ),
             "dock_access": dock.dock_entries(location),
             "planner_systems": _planner_systems(),
-            "routes_here": svc.routes_here(location.location_id),
+            "routes_here": svc.routes_here(location.location_id, user),
             "fitting": location.fitting or [],
             "audience_tribe_group_ids": [
                 row.tribe_group_id
                 for row in location.audience_groups.all()
                 if row.tribe_group_id
             ],
-            "changes": _changes(location),
-            "can_manage": bool(user) and svc.can_manage(user),
+            "changes": _changes(location, shows_campaign),
+            "can_manage": manages,
+            "can_manage_market": manages and svc.can_manage_market(user),
+            "can_link_campaign": links_campaign,
             "can_view_assets": bool(user) and user.is_superuser,
         }
     )
     return card
+
+
+def _deployment_campaign(location) -> Optional[dict]:
+    campaign = location.deployment_campaign
+    if campaign is None:
+        return None
+    return {"id": campaign.id, "slug": campaign.slug, "name": campaign.name}
 
 
 def _planner_systems() -> List[str]:
@@ -840,6 +886,24 @@ def _planner_systems() -> List[str]:
 
 def _forbidden():
     return 403, {"detail": "You can't manage locations."}
+
+
+def _patch_denied(location, user, sent: dict) -> Optional[str]:
+    """The part of a patch that structure management alone doesn't allow.
+    Runs before validation, so a refusal says nothing about which campaigns
+    exist."""
+    changes_market = any(
+        sent.get(flag) is not None and sent[flag] != getattr(location, flag)
+        for flag in svc.MARKET_FLAGS
+    )
+    if changes_market and not svc.can_manage_market(user):
+        return "You can't change Market or Price tracking."
+    sets_campaign = sent.get("deployment_campaign_id") is not None or sent.get(
+        "clear_deployment_campaign"
+    )
+    if sets_campaign and not svc.can_link_campaign(user):
+        return "You can't change the deployment campaign."
+    return None
 
 
 def _patch_error(location, sent: dict) -> Optional[str]:
@@ -854,6 +918,13 @@ def _patch_error(location, sent: dict) -> Optional[str]:
     hour = sent.get("reinforce_hour")
     if hour is not None and not 0 <= hour <= 23:
         return "Reinforce hour is 0 to 23."
+    campaign_id = sent.get("deployment_campaign_id")
+    if (
+        campaign_id is not None
+        and not sent.get("clear_deployment_campaign")
+        and not Campaign.objects.filter(id=campaign_id).exists()
+    ):
+        return "Unknown campaign."
     if sent.get("prices_active") and not sent.get(
         "market_active", location.market_active
     ):
@@ -995,6 +1066,28 @@ def _patch_flags(location, user, sent: dict):
         )
 
 
+def _patch_campaign(location, user, sent: dict):
+    if sent.get("clear_deployment_campaign"):
+        campaign = None
+    elif sent.get("deployment_campaign_id") is not None:
+        campaign = Campaign.objects.get(id=sent["deployment_campaign_id"])
+    else:
+        return
+    if location.deployment_campaign_id == (campaign.id if campaign else None):
+        return
+    location.deployment_campaign = campaign
+    svc.record_change(
+        location,
+        user,
+        "flags",
+        (
+            f"{CAMPAIGN_LINKED}{campaign.name}"
+            if campaign
+            else "unlinked the deployment from its campaign"
+        ),
+    )
+
+
 @router.patch(
     "/{location_id}",
     auth=AuthBearer(),
@@ -1012,6 +1105,9 @@ def patch_location(request, location_id: int, payload: LocationPatch):
     if location is None:
         return 404, {"detail": "Location not found."}
     sent = payload.dict(exclude_unset=True)
+    denied = _patch_denied(location, request.user, sent)
+    if denied:
+        return 403, {"detail": denied}
     error = _patch_error(location, sent)
     if error:
         return 400, {"detail": error}
@@ -1019,6 +1115,7 @@ def patch_location(request, location_id: int, payload: LocationPatch):
     _patch_details(location, request.user, sent)
     _patch_audience(location, request.user, sent)
     _patch_dock_access(location, request.user, sent)
+    _patch_campaign(location, request.user, sent)
     location.save()
     return get_location(request, location_id)
 
@@ -1081,6 +1178,15 @@ def retire(request, location_id: int, payload: LocationRetire):
     location = EveLocation.objects.filter(location_id=location_id).first()
     if location is None:
         return 404, {"detail": "Location not found."}
+    # Retiring switches these off, which removes the market hub.
+    if any(
+        getattr(location, flag) for flag in svc.MARKET_FLAGS
+    ) and not svc.can_manage_market(request.user):
+        return 403, {
+            "detail": (
+                "You can't retire a structure with Market or Price tracking on."
+            )
+        }
     try:
         svc.retire_location(location, request.user, payload.reason)
     except svc.RetireError as error:

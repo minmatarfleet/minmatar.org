@@ -25,6 +25,16 @@ class VoiceIdentity(models.Model):
     # Public affiliation at sign-in, for campaign allies without an account.
     corporation_id = models.BigIntegerField(null=True, blank=True)
     alliance_id = models.BigIntegerField(null=True, blank=True)
+    # Tickers for the ids above, looked up from ESI when the site has no
+    # row for the corporation or alliance (allies, guests). Only shown on
+    # Mumble: logins key on the identity id, never on the name.
+    corporation_ticker = models.CharField(
+        max_length=16, blank=True, default=""
+    )
+    alliance_ticker = models.CharField(max_length=16, blank=True, default="")
+    # Last hourly ESI ticker attempt, so ids ESI cannot answer (closed
+    # alliances) are retried daily and never starve newer identities.
+    ticker_checked_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -144,7 +154,7 @@ class VoiceBan(models.Model):
 
 
 class VoiceConnectToken(models.Model):
-    """One-time Mumble password: hashed, 2 minutes, bound to the identity."""
+    """One-time Mumble password: hashed, 10 minutes, bound to the identity."""
 
     identity = models.ForeignKey(
         VoiceIdentity, on_delete=models.CASCADE, related_name="tokens"

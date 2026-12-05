@@ -227,7 +227,8 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                                                 type="number"
                                                 min="1"
                                                 size="sm"
-                                                width="4.5rem"
+                                                width="5.5rem"
+                                                class="[ fitting-buy-qty ]"
                                                 :value="get_result_qty(fitting.id)"
                                                 x-on:change="set_result_qty(fitting.id, $event.target.value)"
                                                 x-on:click.stop
@@ -278,7 +279,8 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                                                 type="number"
                                                 min="1"
                                                 size="sm"
-                                                width="4.5rem"
+                                                width="5.5rem"
+                                                class="[ fitting-buy-qty ]"
                                                 :value="row.quantity"
                                                 x-on:change="set_qty(row.fitting_id, $event.target.value)"
                                                 aria-label={quantity_label}
@@ -344,7 +346,8 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                                 type="number"
                                 min="1"
                                 size="sm"
-                                width="4.5rem"
+                                width="5.5rem"
+                                class="[ fitting-buy-qty ]"
                                 name="custom_quantity"
                                 form={FORM_ID}
                                 value={custom_quantity}
@@ -358,6 +361,13 @@ import StylessButton from '@components/blocks/StylessButton.astro'
 </Viewport>
 
 <style lang="scss">
+    /* Input's sm padding (built for an icon) leaves a narrow number field no room for digits. */
+    :global(.input-group input.fitting-buy-qty[data-size]) {
+        padding-inline: var(--space-2xs);
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+    }
+
     .fitting-buy-columns {
         align-items: stretch;
         min-width: 0;

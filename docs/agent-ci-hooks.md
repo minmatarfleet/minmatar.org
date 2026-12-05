@@ -10,13 +10,15 @@ It compares the working tree (committed, uncommitted and untracked files) with `
 | --- | --- | --- |
 | `agent-config` | `.claude/` or `.cursor/` changed | `scripts/sync_agent_config.py --check` |
 | `backend-lint` | a backend `.py` file changed | black, flake8 and pylint on the changed files (CI lints all of `backend/`) |
-| `backend-tests` | anything under `backend/` changed | the tests of the apps the diff changes, the apps that import a changed module, and `app.tests` (`--parallel auto`, migration tests excluded); the whole suite for a change outside an app (settings, Pipfile, test runner) or with `--full-backend`; then `--tag migration` when a migration changed. GitHub CI always runs the whole suite. |
+| `backend-tests` | anything under `backend/` changed | the tests of the apps the diff changes, the apps that import a changed module, and `app.tests` (`--parallel auto`, migration tests excluded); the whole suite for a change outside an app (settings, Pipfile, test runner) or with `--full-backend`; under coverage, then `scripts/check_diff_coverage.py` (at least 80% of the changed lines ran, `docs/testing/verification.md`); then `--tag migration` when a migration changed. GitHub CI always runs the whole suite. |
 | `backend-tests` (`app.tests` only) | docs, READMEs, agent config, `scripts/`, `.github/`, desktop contract files or `openapi.json` changed | the repo-wide tests in `backend/app/tests/` (docs, PR checklist, schema) |
 | `bot` | `bot/` changed | flake8 and the bot's unittest suite |
 | `voice` | `voice/` changed | flake8 and the voice service's unittest suite (the real-Murmur lab runs in CI only) |
-| `frontend-tests`, `frontend-types` | `frontend/app/` changed | `npm run test -- --run` and `npm run check`; the type check is skipped when the changes are only Markdown, `public/` files or translation edits that remove no key |
+| `frontend-tests`, `frontend-types` | `frontend/app/` changed | `npm run test -- --run` with v8 coverage, then `scripts/check_diff_coverage.py`, and `npm run check`; the type check is skipped when the changes are only Markdown, `public/` files or translation edits that remove no key |
 | `desktop` | `desktop/` changed | `npm test` and the version check |
 | `rust-browser` | only with `--rust` | builds Rust and plays every story in Chromium |
+| `e2e` | only with `--e2e` | the end-to-end tests (`docs/testing/e2e.md`) against a seeded backend |
+| `test-plan` | the branch has a pull request description (`--pr-body <file>`, or the open pull request's from `gh pr view`) and changes code | `scripts/verify_test_plan.py`: every test the plan names passes, and one of the new ones fails on the base branch (`docs/testing/verification.md`); runs after `backend-tests` |
 
 ```bash
 python3 scripts/ci_local.py
@@ -36,8 +38,8 @@ Backend tests never run on the cached database itself. `backend/ci_test_db.py mi
 
 - **Before a shell command** (Claude `PreToolUse` on Bash, Cursor `beforeShellExecution`). Claude starts the hook only for the commands it checks: each handler has an `if` filter (`Bash(git push*)`, `Bash(git -C *)`, `Bash(gh pr *)`, `Bash(gh issue create*)`) and passes its kind (`push`, `pr`, `issue`), so a compound `git push && gh pr create` is checked once per part. Cursor has no `if`, so `sync_agent_config.py` turns these into one unfiltered hook that checks every kind:
   - `git push` runs `ci_local.py`. Deleting a branch, pushing tags and dry runs are not checked.
-  - `gh pr create` and `gh pr ready` run `scripts/check_pull_request.py` on the description, not the CI checks: the push before them already ran those. Drafts skip the description, as CI does.
-  - `gh pr edit --body ...` checks only the description, and not on a draft.
+  - `gh pr create` and `gh pr ready` run `scripts/check_pull_request.py` on the description, then `scripts/verify_test_plan.py` on its test plan, not the other CI checks: the push before them already ran those. Drafts skip the description, as CI does.
+  - `gh pr edit --body ...` checks only the description and its test plan, and not on a draft.
   - `gh issue create` runs `scripts/check_issue.py` on its `--label`s and body: at least one type label from `.github/labels.json`, and for a significant feature a design link or a person's sign-off (`.claude/rules/issues.md`). `--web` isn't checked; the browser form sets the labels.
   - A failure blocks the command and tells the agent what failed.
   - The hook reads the description from `--body-file`, from a heredoc (`--body "$(cat <<'EOF' ...)"`) or from a quoted `--body`. When it can't read it, it asks for `--body-file`.
@@ -47,6 +49,7 @@ Backend tests never run on the cached database itself. `backend/ci_test_db.py mi
   - The issues are looked up on the `upstream` remote's repository when there is one (a fork), otherwise `origin`'s. Both `github.com` URLs and SSH host aliases (`git@github-work:owner/repo.git`) are understood.
   - When `gh` is missing, signed out or offline, the claim checks say nothing and block nothing.
 - **After a file edit** (Claude `PostToolUse` on Edit/Write, Cursor `postToolUse` on Write): a backend `.py` file is formatted with black, silently, and a backend or bot `.py` file is checked with flake8 (`bot/` isn't black-formatted). Only flake8 errors go back to the agent. The hook doesn't tell it to re-read a reformatted file: Claude Code notices the change and asks for a re-read only when the next edit needs one.
+- **After a website file edit** (a `.astro`, `.ts`, `.js`, `.mjs`, `.scss` or `.css` file under `frontend/app/src/`): `frontend/app/testing/conventions/check_files.ts` checks that file against the convention rules of `testing/conventions/rules.ts` (design tokens, Rust components, layout, accessibility and usability copy) and their `baseline.json`, the same ratchet `npm run test` runs. A rule the file breaks goes back to the agent with its reason and lines, so it is fixed while the file is open instead of at push time. It takes well under a second, says nothing when the file passes, and skips rules that need the whole tree (`unused_i18n_key`). Without `node_modules` it is skipped.
 
 Hook output goes into the agent's context, so it is kept short: nothing on success, the last 40 lines of a failing check (with the path to its full log), and one line when a virtualenv or pipenv is missing.
 
@@ -56,6 +59,6 @@ Cursor documents hooks for cloud agents too, from the repo's `.cursor/hooks.json
 
 ## Not hooks
 
-The `backend-review` and `frontend-review` skills need judgment, so they stay skills. The hook only checks that their results are in the description. The Rust component library justification has to come from a person (`.claude/rules/pull-requests.md`), so the hook blocks without it rather than letting an agent write it.
+The `backend-review`, `frontend-review`, `usability-review` and `architecture-review` skills need judgment, so they stay skills. The hook only checks that their results are in the description; for the architecture review, `scripts/check_pull_request.py` decides whether one is needed from the paths, new files and added lines of the diff. The Rust component library and new-pattern justifications have to come from a person (`.claude/rules/pull-requests.md`), so the hook blocks without them rather than letting an agent write them.
 
 `backend/app/tests/test_agent_hooks.py` tests the command parsing, the client replies and the check selection.

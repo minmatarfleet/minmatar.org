@@ -16,6 +16,7 @@ import {
 import { query_string } from '@helpers/string'
 import AllianceHealthPilotList from '@components/blocks/AllianceHealthPilotList.astro'
 import AllianceHealthBulkStatus from '@components/blocks/AllianceHealthBulkStatus.astro'
+import CollapsibleBlock from '@components/blocks/CollapsibleBlock.astro'
 import type { AllianceHealthBulkStatusAction } from '@dtypes/api.minmatar.org'
 
 interface Props {
@@ -62,13 +63,11 @@ const can_act = (pilot: AllianceHealthLeavePilot) =>
             officer_corp_ids.includes(pilot.corporation_id)))
 
 const BULK_FORM_ID = 'alliance-health-bulk-leave'
+const ADD_FORM_ID = 'alliance-health-bulk-add-leave'
 const BULK_PARTIAL_URL = translatePath('/partials/alliance_health_bulk_status_component')
 const HISTORY_PARTIAL_URL = translatePath('/partials/alliance_health_status_history_component')
 const bulk_actions: { action: AllianceHealthBulkStatusAction; label: string }[] = [
     ...(pilots.some(can_act) ? [{ action: 'restore' as const, label: t('alliance.health.take_off_leave') }] : []),
-    // Pilots on these lists are on leave already: putting more on leave
-    // is for pasted names.
-    ...(can_put_on_leave ? [{ action: 'leave' as const, label: t('alliance.health.put_on_leave') }] : []),
 ]
 
 const order_by_options: AllianceHealthOrderOption[] = [
@@ -134,10 +133,22 @@ const rows: AllianceHealthPilotListRow[] = pilots.map((pilot) => {
 ---
 
 <div class:list={['[ alliance-health-leave ]', Astro.props.class]} {...attributes}>
+    {can_put_on_leave && (
+        // Pilots on these lists are on leave already, so putting more on
+        // leave has its own form: ticked cards can't be sent with it.
+        <CollapsibleBlock class="[ alliance-health-leave__add ]">
+            <small slot="head">{t('alliance.health.bulk.add_leave')}</small>
+            <AllianceHealthBulkStatus
+                form_id={ADD_FORM_ID}
+                paste_only={true}
+                partial_url={BULK_PARTIAL_URL}
+                actions={[{ action: 'leave', label: t('alliance.health.put_on_leave') }]}
+            />
+        </CollapsibleBlock>
+    )}
     {bulk_actions.length > 0 ? (
         <AllianceHealthBulkStatus
             form_id={BULK_FORM_ID}
-            section="leave"
             partial_url={BULK_PARTIAL_URL}
             actions={bulk_actions}
         >

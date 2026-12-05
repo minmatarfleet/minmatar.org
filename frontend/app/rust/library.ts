@@ -28,6 +28,7 @@ export const RUST_LIBRARY = {
     ],
     'Components/Data display': [
         'blocks/Badge', 'blocks/Tag', 'blocks/NotificationBadge',
+        'blocks/ContentFeature', 'blocks/ContentNewsGrid',
         'blocks/DebugTag', 'blocks/ComponentBlock', 'blocks/ComponentBlockHeader', 'blocks/CollapsibleBlock',
         'blocks/CollapsableButton', 'blocks/StatCard', 'blocks/RowList', 'blocks/DataGrid', 'blocks/DataGridSkeleton', 'blocks/DataTable', 'blocks/Chart', 'blocks/Carousel', 'blocks/TextGroup',
         'blocks/Square', 'blocks/Markdown', 'blocks/Marquee', 'blocks/SettingRow', 'blocks/SettingsGroup', 'blocks/NumberNameTooltip',
@@ -40,7 +41,7 @@ export const RUST_LIBRARY = {
     ],
     'Components/Overlays': [
         'blocks/Dialog', 'blocks/DialogBase', 'blocks/DialogButton', 'blocks/AlertDialog', 'blocks/ConfirmDialog', 'blocks/Modal',
-        'blocks/ContentViewer', 'blocks/ContentViewerLink', 'blocks/Tippy',
+        'blocks/ContentViewer', 'blocks/ContentViewerLink', 'blocks/FittingView', 'blocks/FittingViewLink', 'blocks/Tippy',
     ],
     'EVE': [
         'blocks/Picture', 'blocks/CharacterPicture', 'blocks/CorporationPicture', 'blocks/ItemPicture',

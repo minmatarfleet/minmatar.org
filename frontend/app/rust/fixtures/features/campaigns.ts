@@ -1,6 +1,9 @@
 // Fixtures for the Campaigns feature blocks (Features/Campaigns/*).
 // Typed with the API types, so `npm run check` fails when the API changes and a fixture no longer fits.
 import type {
+    CampaignBattle,
+    CampaignWar,
+    CampaignPeople,
     CampaignDetail,
     CampaignFitting,
     CampaignLeaderboardRow,
@@ -17,6 +20,7 @@ import type {
     CampaignStructure,
     CampaignSystemSummary,
     CampaignTotals,
+    Stagings,
 } from '@dtypes/api.minmatar.org'
 import type { CampaignStat } from '@components/blocks/CampaignStatBar.astro'
 import type { SystemCardInfo } from '@dtypes/layout_components'
@@ -453,18 +457,26 @@ export const stat_bar_stats: CampaignStat[] = [
 ]
 
 // Campaign roles (Roles tab, CampaignRolesPanel): Coordinator, FC, Diplomat and Recon from the coordination Discord.
-const role_member = (id: number, fields: Partial<CampaignRoleMember>): CampaignRoleMember => ({
-    id,
-    source: 'discord',
-    discord_user_id: String(1_000 + id),
-    discord_name: '',
-    character_id: null,
-    character_name: '',
-    corporation_name: '',
-    alliance_name: '',
-    signed_in: true,
-    ...fields,
-})
+// On the server when Discord gave them the role; can be messaged when signed in.
+const role_member = (id: number, fields: Partial<CampaignRoleMember>): CampaignRoleMember => {
+    const source = fields.source ?? 'discord'
+    const signed_in = fields.signed_in ?? true
+    return {
+        id,
+        source,
+        discord_user_id: String(1_000 + id),
+        discord_name: '',
+        character_id: null,
+        character_name: '',
+        corporation_name: '',
+        alliance_name: '',
+        signed_in,
+        on_server: source === 'discord',
+        can_invite: signed_in,
+        invited_at: null,
+        ...fields,
+    }
+}
 const READS: Record<string, string[]> = {
     coordinator: ['fittings', 'fleets', 'sides', 'structures', 'timers'],
     fc: ['fittings', 'fleets', 'structures', 'timers'],
@@ -500,7 +512,7 @@ export const campaign_roles_typical: CampaignRole[] = [
     campaign_role('fc', 'FC', [
         role_member(3, { character_id: 1338057886, character_name: 'Henri Gray', corporation_name: 'Minmatar Fleet Associates', alliance_name: 'Minmatar Fleet Alliance' }),
         role_member(4, { discord_name: 'allied-fc', signed_in: false }),
-        role_member(5, { source: 'site', discord_user_id: null, character_id: 93475128, character_name: 'Arvid Holm', corporation_name: 'Tribal Liberation Force', signed_in: false }),
+        role_member(5, { source: 'site', discord_user_id: null, character_id: 93475128, character_name: 'Arvid Holm', corporation_name: 'Tribal Liberation Force', signed_in: false, can_invite: true }),
     ]),
     campaign_role('diplomat', 'Diplomat', [
         role_member(6, { character_id: 90000001, character_name: 'Sanna Rek', corporation_name: 'Republic Diplomatic Corps' }),
@@ -545,7 +557,7 @@ export const campaign_coordinator_roles: CampaignRole[] = [
         role_member(13, { discord_user_id: '707', discord_name: '[FL33T] Khermes', character_id: 90146672, character_name: 'Khermes', ...FL33T }),
     ]),
     campaign_role('diplomat', 'Diplomat', [
-        role_member(14, { source: 'site', discord_user_id: null, character_id: 2113754774, character_name: 'Mudaro Rogers', ...COA, signed_in: false }),
+        role_member(14, { source: 'site', discord_user_id: null, character_id: 2113754774, character_name: 'Mudaro Rogers', ...COA, signed_in: false, can_invite: true }),
     ], { discord_role_id: null, discord_role_name: '' }),
     campaign_role('recon', 'Recon', []),
     campaign_role('it', 'IT', [
@@ -593,4 +605,171 @@ export const campaign_coordination_no_server: CampaignRoleSuggestions = { availa
 
 export const campaign_legacy_coordinators: CampaignCoordinator[] = [
     { id: 1, character_id: 1532073385, character_name: 'Broseph Rap', corporation_name: 'The Dark Tribe', alliance_name: 'Minmatar Fleet Alliance', signed_in: true, discord_servers: [] },
+]
+
+// DeploymentBanner: what /api/structures/locations/stagings answers.
+const forward_station = {
+    location_id: 60003760,
+    name: 'Jita IV - Moon 4 - Caldari Navy Assembly Plant',
+    short_name: 'Jita IV - Moon 4',
+    solar_system_name: 'Jita',
+    type_id: 1529,
+}
+
+/** An alliance or campaign member: the station and the campaign. */
+export const deployment_member: Stagings = {
+    home: null,
+    deployments: [forward_station],
+    campaigns: [{ slug: 'jita-push', name: 'Jita Push', locations: [forward_station] }],
+}
+
+/** Everyone else: the campaign, never the station. */
+export const deployment_public: Stagings = {
+    home: null,
+    deployments: [],
+    campaigns: [{ slug: 'jita-push', name: 'Jita Push', locations: [] }],
+}
+
+/** A deployment that serves no campaign. */
+export const deployment_without_campaign: Stagings = {
+    home: null,
+    deployments: [forward_station],
+    campaigns: [],
+}
+
+
+/** The People tab as a campaign member sees it: coordinators, FCs and diplomats. */
+export const people_member: CampaignPeople = {
+    is_member: true,
+    groups: [
+        { kind: 'coordinator', label: 'Coordinators', people: [
+            { character_id: 2116680063, character_name: 'BearThatCares', corporation_name: 'Rattini Tribe', alliance_name: 'Minmatar Fleet Alliance' },
+        ] },
+        { kind: 'fc', label: 'Fleet commanders', people: [
+            { character_id: 2119123456, character_name: 'Kaa Volkov', corporation_name: 'Sebiestor Field Sappers', alliance_name: 'Minmatar Fleet Alliance' },
+            { character_id: 2119987654, character_name: 'Rhea Tarn', corporation_name: 'Wizards & Warlocks', alliance_name: 'Minmatar Fleet Alliance' },
+        ] },
+        { kind: 'diplomat', label: 'Diplomats', people: [
+            { character_id: null, character_name: 'smoothtalker', corporation_name: '', alliance_name: '' },
+        ] },
+    ],
+}
+
+/** The People tab for someone outside the campaign: diplomats only. */
+export const people_public: CampaignPeople = {
+    is_member: false,
+    groups: [people_member.groups[2]],
+}
+
+
+// CampaignWarProgress, CampaignBattleCard, CampaignBattlesTable
+// From the Second Providence War's first days (killfeed, Dec 2026).
+
+const fl33t = { alliance_id: 99011978, name: 'Minmatar Fleet Alliance', ticker: 'FL33T' }
+const camelot = { alliance_id: 99012464, name: 'C A M E L O T', ticker: '' }
+const front = { alliance_id: 99013187, name: 'The Obsidian Front - Reborn', ticker: 'FRONT' }
+const cryonic = { alliance_id: 99013786, name: 'Cryonic Origin Alliance', ticker: '' }
+
+export const war_typical: CampaignWar = {
+    isk_destroyed: 6_060_000_000,
+    isk_lost: 4_550_000_000,
+    kills: 50,
+    losses: 34,
+    efficiency: 57,
+    battles: 3,
+    allies: [fl33t, camelot, front, cryonic],
+    enemies: [
+        { alliance_id: 1988009451, name: 'Curatores Veritatis Alliance', ticker: 'CVA' },
+        { alliance_id: 99010240, name: 'The Curatores Veritatis Auxiliary', ticker: '' },
+        { alliance_id: 99014575, name: 'Space Hussars', ticker: '' },
+        { alliance_id: 99013177, name: 'Pillars of Liberty', ticker: '' },
+        { alliance_id: 1220922756, name: 'Red Alliance', ticker: '' },
+    ],
+    can_add_report: true,
+}
+
+export const war_empty: CampaignWar = {
+    isk_destroyed: 0,
+    isk_lost: 0,
+    kills: 0,
+    losses: 0,
+    efficiency: null,
+    battles: 0,
+    allies: [],
+    enemies: [],
+    can_add_report: false,
+}
+
+const battle = (overrides: Partial<CampaignBattle>): CampaignBattle => ({
+    id: 1,
+    source: 'feed',
+    report_status: '',
+    report_url: '',
+    started_at: iso(-10 * HOUR),
+    ended_at: iso(-9 * HOUR),
+    solar_system_id: 30003729,
+    solar_system_name: 'KBP7-G',
+    other_system_names: [],
+    killmail_count: 65,
+    pilot_count: 78,
+    isk_destroyed: 11_520_000_000,
+    allies: [camelot],
+    brtools_url: 'https://br.evetools.org/related/30003729/202611301700',
+    brtools_links: [
+        { solar_system_id: 30003729, solar_system_name: 'KBP7-G', url: 'https://br.evetools.org/related/30003729/202611301700' },
+    ],
+    systems: [
+        { solar_system_id: 30003729, solar_system_name: 'KBP7-G', started_at: iso(-10 * HOUR), isk_destroyed: 11_520_000_000, allies: [camelot], brtools_url: 'https://br.evetools.org/related/30003729/202611301700' },
+    ],
+    can_remove: false,
+    ...overrides,
+})
+
+export const battle_feed = battle({})
+
+export const battle_report = battle({
+    id: 2,
+    source: 'report',
+    report_status: 'imported',
+    report_url: 'https://br.evetools.org/br/6b0dbf11ef09ed58e1b0bff0',
+    other_system_names: ['XHQ-7V'],
+    brtools_links: [
+        { solar_system_id: 30003729, solar_system_name: 'KBP7-G', url: 'https://br.evetools.org/related/30003729/202611301700' },
+        { solar_system_id: 30003730, solar_system_name: 'XHQ-7V', url: 'https://br.evetools.org/related/30003730/202611301800' },
+    ],
+    systems: [
+        { solar_system_id: 30003729, solar_system_name: 'KBP7-G', started_at: iso(-10 * HOUR), isk_destroyed: 3_610_000_000, allies: [fl33t, camelot, front], brtools_url: 'https://br.evetools.org/related/30003729/202611301700' },
+        { solar_system_id: 30003730, solar_system_name: 'XHQ-7V', started_at: iso(-9.5 * HOUR), isk_destroyed: 1_210_000_000, allies: [fl33t, cryonic], brtools_url: 'https://br.evetools.org/related/30003730/202611301800' },
+    ],
+    pilot_count: 79,
+    isk_destroyed: 4_820_000_000,
+    allies: [fl33t, camelot, front, cryonic],
+    can_remove: true,
+})
+
+export const battle_pending = battle({
+    id: 3,
+    source: 'report',
+    report_status: 'needs_link',
+    report_url: 'https://br.evetools.org/br/6b0dbf11ef09ed58e1b0bff1',
+    started_at: null,
+    killmail_count: 0,
+    pilot_count: 0,
+    isk_destroyed: 0,
+    allies: [],
+    brtools_url: '',
+    brtools_links: [],
+    systems: [],
+})
+
+export const battles_typical: CampaignBattle[] = [
+    battle_report,
+    battle_feed,
+    battle({
+        id: 4, started_at: iso(-30 * HOUR), solar_system_name: 'Kamela', solar_system_id: 30003069, pilot_count: 7, isk_destroyed: 250_000_000, allies: [fl33t],
+        brtools_url: 'https://br.evetools.org/related/30003069/202611291200',
+        brtools_links: [{ solar_system_id: 30003069, solar_system_name: 'Kamela', url: 'https://br.evetools.org/related/30003069/202611291200' }],
+        systems: [{ solar_system_id: 30003069, solar_system_name: 'Kamela', started_at: iso(-30 * HOUR), isk_destroyed: 250_000_000, allies: [fl33t], brtools_url: 'https://br.evetools.org/related/30003069/202611291200' }],
+    }),
+    battle_pending,
 ]

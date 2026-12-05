@@ -76,6 +76,8 @@ class EveFleetResponse(BaseModel):
     host_group: Optional[HostGroupRef] = None
     open_to_alliance: bool = False
     on_schedule: bool = False
+    # Scheduled by an allied FC for its campaign (docs/campaigns/ally-fleets.md).
+    ally_fleet: bool = False
     # Where the fleet talks (FleetVoiceOption); see /fleets/voice-options.
     voice_option_id: Optional[int] = None
     uses_mumble: bool = False
@@ -94,6 +96,11 @@ class EveFleetDetailResponse(EveFleetResponse):
 
     # The viewer may copy this fleet to a new date (POST /{id}/copy).
     can_copy: bool = False
+    # The viewer may edit and cancel it (PATCH, DELETE): its FC, a Strategic
+    # FC, a group fleet's managers, an allied fleet's campaign managers.
+    can_manage: bool = False
+    # False for an allied FC's fleet its campaign doesn't cover for SRP.
+    srp_covered: bool = True
     # A private fleet (docs/fleets/private-fleets.md).
     invite_only: bool = False
     declassified_at: Optional[datetime] = None
@@ -166,6 +173,10 @@ class CreateEveFleetRequest(BaseModel):
     campaign_id: Optional[int] = None
     # A tribe group fleet: audience_id and immediate_ping are ignored.
     host_group_id: Optional[int] = None
+    # An allied FC's fleet for this campaign (campaign FC role, no
+    # fleets.create): audience_id, campaign_id and immediate_ping are
+    # ignored. docs/campaigns/ally-fleets.md.
+    host_campaign_id: Optional[int] = None
     open_to_alliance: bool = False
     on_schedule: bool = False
     # A private fleet: off the schedule and every list; Strategic FCs only.
@@ -220,9 +231,14 @@ class FleetPingPreviewRequest(BaseModel):
     location_id: Optional[int] = None
     audience_id: Optional[int] = None
     host_group_id: Optional[int] = None
+    # An allied fleet: the campaign's ally_fleet_audience, not audience_id.
+    host_campaign_id: Optional[int] = None
     voice_option_id: Optional[int] = None
     voice_channel_id: Optional[str] = None
     mumble_open: bool = False
+    # A group fleet open to the alliance is also posted to the corporation
+    # channels that follow the group; a members-only one is not.
+    open_to_alliance: bool = False
 
 
 class FleetPingPreviewResponse(BaseModel):
@@ -234,6 +250,8 @@ class FleetPingPreviewResponse(BaseModel):
     # the ping still goes out, so warn on this, not on channel_name.
     has_channel: bool = False
     payload: Dict[str, Any]
+    # Corporations whose own Discord also gets this ping (with @here).
+    also_posted_to: List[str] = []
 
 
 class EveFleetMetric(BaseModel):

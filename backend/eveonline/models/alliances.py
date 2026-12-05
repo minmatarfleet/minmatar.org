@@ -63,6 +63,15 @@ class EveLocation(MinmatarSoftDeleteModel):
         help_text="A staging the alliance is deployed to, next to the home "
         "staging. Any number of locations may have it.",
     )
+    deployment_campaign = models.ForeignKey(
+        "campaigns.Campaign",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="deployment_locations",
+        help_text="The campaign this deployment serves. Only alliance "
+        "members and the campaign's own members see a linked deployment.",
+    )
     industry_delivery = models.BooleanField(
         default=False,
         db_default=False,

@@ -14,6 +14,7 @@ from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
+from eveuniverse.models import EveSolarSystem
 
 from campaigns.constants import (
     ADVANTAGE_DELTA_BY_SITE_KIND,
@@ -242,6 +243,22 @@ class Campaign(models.Model):
         help_text="What invited coordinators can see: any of "
         "sides, structures, timers, fleets, fittings.",
     )
+    # Fleets an allied FC (campaign FC role, no fleets.create) schedules for
+    # this campaign (EveFleet.ally_fleet). docs/campaigns/ally-fleets.md.
+    ally_fleet_audience = models.ForeignKey(
+        "fleets.EveFleetAudience",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+        help_text="The alliance channel an allied FC's fleets are scheduled "
+        "in and ping. Empty: only the campaign's own Discord channels.",
+    )
+    ally_fleet_srp = models.BooleanField(
+        default=False,
+        db_default=False,
+        help_text="Our pilots may file SRP for losses on an allied FC's fleet.",
+    )
 
     created_by = models.ForeignKey(
         User, on_delete=models.SET_NULL, null=True, blank=True
@@ -265,6 +282,23 @@ class Campaign(models.Model):
         null=True, blank=True
     )
     voice_channel_ids = models.JSONField(default=list, blank=True)
+    # Deployment capital watch: capital kills in the campaign's theater
+    # within this range of the staging system go to the coordination intel
+    # channel. Off until a staging system is set.
+    staging_system_id = models.BigIntegerField(
+        null=True,
+        blank=True,
+        help_text="Solar system id the deployment stages from, e.g. Assah. "
+        "Capital kills in the campaign's systems and areas within the "
+        "capital watch range of it are posted to the coordination intel "
+        "channel.",
+    )
+    capital_watch_light_years = models.FloatField(
+        default=8.0,
+        db_default=8.0,
+        help_text="Capital watch range from the staging system, in "
+        "light-years.",
+    )
     default_fleet_audience = models.ForeignKey(
         "fleets.EveFleetAudience",
         on_delete=models.SET_NULL,
@@ -279,6 +313,15 @@ class Campaign(models.Model):
     )
     order_pool = models.JSONField(default=dict, blank=True)
 
+    # The post that stays first in the Overview's news, whatever its date.
+    # Must be one of the campaign's own posts (``EvePost.campaign``).
+    pinned_post = models.ForeignKey(
+        "posts.EvePost",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
     commander_order_text = models.CharField(
         max_length=280, blank=True, default=""
     )
@@ -362,6 +405,18 @@ class Campaign(models.Model):
         super().clean()
         if self.slug in RESERVED_SLUGS:
             raise ValidationError({"slug": f"{self.slug} is reserved"})
+        if (
+            self.staging_system_id is not None
+            and not EveSolarSystem.objects.filter(
+                id=self.staging_system_id
+            ).exists()
+        ):
+            raise ValidationError(
+                {
+                    "staging_system_id": "No solar system has this id "
+                    f"({self.staging_system_id})."
+                }
+            )
 
     @property
     def is_live(self) -> bool:
@@ -1822,6 +1877,10 @@ class CampaignRoleMember(models.Model):
         related_name="+",
     )
     created_at = models.DateTimeField(auto_now_add=True)
+    # When the invite DM last went out (on adding them, or "Invite to
+    # Discord" / "Re-invite"). Null until someone on the site owns the
+    # character, which the character signal then catches up on.
+    invited_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ["character_name", "discord_name"]
@@ -1840,3 +1899,152 @@ class CampaignRoleMember(models.Model):
 
     def __str__(self) -> str:
         return f"{self.character_name or self.discord_name} ({self.role})"
+
+
+# Battles ----------------------------------------------------------------
+# Every killmail in a campaign's kill scope, scored by the side of each
+# party on it (``CampaignParty``), and grouped into battles. This sits beside
+# ``CampaignKillmail``, which only holds mails an enlisted pilot is on, so
+# the war's totals count the coalition's fights too. See
+# ``campaigns/services/battles.py``.
+
+
+class SideOutcome(models.TextChoices):
+    # A pilot on an ally side killed something that is not ours.
+    DESTROYED = "destroyed", "Destroyed"
+    # Something on an ally side died to someone not on it.
+    LOST = "lost", "Lost"
+    # Nobody on an ally side was on it, or it was friendly fire.
+    OTHER = "other", "Other"
+
+
+class BattleSource(models.TextChoices):
+    FEED = "feed", "Found in the killfeed"
+    REPORT = "report", "Added battle report"
+
+
+class BattleReportStatus(models.TextChoices):
+    PENDING = "pending", "Pending"
+    IMPORTED = "imported", "Imported"
+    # The report's page could not be read: ask for its zKillboard link.
+    NEEDS_LINK = "needs_link", "Needs a zKillboard link"
+    # The import didn't finish (zKillboard or ESI didn't answer, or it
+    # raised): adding the link again retries.
+    UNAVAILABLE = "unavailable", "Couldn't import"
+    # zKillboard answered, with no kills in the report's systems and time.
+    FAILED = "failed", "No kills found"
+
+
+class CampaignBattle(models.Model):
+    """One fight: kills close together in time near each other.
+
+    Feed battles are rebuilt from ``CampaignSideKillmail`` rows and keyed
+    by their first killmail. A report battle is one a coordinator added
+    from a battle report link; its kills are pulled from zKillboard and
+    count toward the war even outside its systems or dates.
+    """
+
+    campaign = models.ForeignKey(
+        Campaign, on_delete=models.CASCADE, related_name="battles"
+    )
+    source = models.CharField(
+        max_length=8, choices=BattleSource.choices, default=BattleSource.FEED
+    )
+    # Feed battles: the first killmail, so a rebuild updates the same row.
+    anchor_killmail_id = models.BigIntegerField(null=True, blank=True)
+    started_at = models.DateTimeField(null=True, blank=True)
+    ended_at = models.DateTimeField(null=True, blank=True)
+    # The system with the most ISK destroyed, then the others.
+    solar_system_id = models.BigIntegerField(null=True, blank=True)
+    system_ids = models.JSONField(default=list, blank=True)
+    killmail_count = models.PositiveIntegerField(default=0)
+    pilot_count = models.PositiveIntegerField(default=0)
+    isk_destroyed = models.BigIntegerField(default=0)
+    # Ally alliances with a pilot on it, most killmails first.
+    ally_alliance_ids = models.JSONField(default=list, blank=True)
+    report_url = models.CharField(max_length=500, blank=True, default="")
+    report_status = models.CharField(
+        max_length=16,
+        choices=BattleReportStatus.choices,
+        blank=True,
+        default="",
+    )
+    added_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-started_at", "-id"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["campaign", "anchor_killmail_id"],
+                condition=models.Q(anchor_killmail_id__isnull=False),
+                name="campaign_battle_anchor_unique",
+            ),
+            models.UniqueConstraint(
+                fields=["campaign", "report_url"],
+                condition=~models.Q(report_url=""),
+                name="campaign_battle_report_unique",
+            ),
+        ]
+        indexes = [models.Index(fields=["campaign", "-started_at"])]
+
+    def __str__(self) -> str:
+        return f"{self.source} battle {self.id} ({self.campaign_id})"
+
+
+class CampaignSideKillmail(models.Model):
+    """One killmail in a campaign's kill scope, scored by side.
+
+    Copied from the feed, which keeps mails for 30 days only.
+    """
+
+    campaign = models.ForeignKey(
+        Campaign, on_delete=models.CASCADE, related_name="side_killmails"
+    )
+    battle = models.ForeignKey(
+        CampaignBattle,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="killmails",
+    )
+    killmail_id = models.BigIntegerField(db_index=True)
+    killmail_hash = models.CharField(max_length=64, blank=True, default="")
+    killmail_time = models.DateTimeField()
+    solar_system_id = models.BigIntegerField()
+    isk_value = models.BigIntegerField(default=0)
+    victim_alliance_id = models.BigIntegerField(null=True, blank=True)
+    # ``PartySide`` of the victim, or "" when no party matches.
+    victim_side = models.CharField(max_length=16, blank=True, default="")
+    outcome = models.CharField(
+        max_length=16, choices=SideOutcome.choices, default=SideOutcome.OTHER
+    )
+    ally_alliance_ids = models.JSONField(default=list, blank=True)
+    # Every player on the mail, for a battle's pilot count.
+    character_ids = models.JSONField(default=list, blank=True)
+    # Counted only because a battle report brought it in.
+    from_report = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-killmail_time"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["campaign", "killmail_id"],
+                name="campaign_side_killmail_unique",
+            )
+        ]
+        indexes = [
+            models.Index(fields=["campaign", "killmail_time"]),
+            models.Index(fields=["campaign", "outcome"]),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.outcome} {self.killmail_id} ({self.campaign_id})"

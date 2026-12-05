@@ -17,7 +17,7 @@ try {
 
 const ONE_DAY_IN_MS = 24*60*60*1000
 const in_20_days = new Date(new Date().getTime()+(20*ONE_DAY_IN_MS))
-Astro.cookies.set('guest_auth_token', token as string, { path: '/', expires: in_20_days })
+Astro.cookies.set('guest_auth_token', token as string, { path: '/', expires: in_20_days, sameSite: 'lax', secure: import.meta.env.PROD, httpOnly: true })
 
 const redirect = translatePath('/friend/')
 

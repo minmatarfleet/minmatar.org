@@ -65,6 +65,14 @@ def _get(request, slug: str) -> Campaign:
     return disclosure.resolve(_visible(request), slug, request.user)
 
 
+def _require_view(user, campaign: Campaign):
+    """The campaigns feature, or a place on this campaign's Ally side."""
+    denied = require_feature(user, VIEW_FEATURE)
+    if denied and disclosure.is_ally(user, campaign):
+        return None
+    return denied
+
+
 def _may_read(request, campaign: Campaign, scope: str = ""):
     """Gate every read on the campaign's own visibility.
 
@@ -87,7 +95,28 @@ def _may_read(request, campaign: Campaign, scope: str = ""):
         raise Http404
     if campaign.visibility == "public":
         return None
-    return require_feature(request.user, VIEW_FEATURE)
+    return _require_view(request.user, campaign)
+
+
+def _may_read_public(request, campaign: Campaign):
+    """The Overview and Battles tabs: anyone may read a disclosed campaign's
+    war score and battles, signed out included. On an undisclosed campaign
+    every coordinator and role holder reads them too: they are the base
+    every viewer of the campaign gets, whatever their role shares. Everyone
+    else keeps every rule of ``_may_read``."""
+    if not campaign.undisclosed:
+        return None
+    if disclosure.role(request.user, campaign) == disclosure.COORDINATOR:
+        return None
+    return _may_read(request, campaign)
+
+
+def _content_curator(user, campaign: Campaign) -> bool:
+    """Managers and the campaigns.content feature curate the news."""
+    # pylint: disable-next=import-outside-toplevel
+    from campaigns.endpoints.content_helpers import can_manage_content
+
+    return bool(user) and can_manage_content(user, campaign)
 
 
 def _editable(user, campaign: Campaign, viewer: str) -> list[str]:
@@ -119,8 +148,8 @@ def _clamp(limit: int) -> int:
 def list_campaigns(request, status: str = ""):
     """Live campaigns first, then upcoming, then finished.
 
-    A viewer without the feature still sees campaigns marked public, and
-    nothing else.
+    A viewer without the feature still sees campaigns marked public, the
+    ones they coordinate, and the disclosed ones they are an ally on.
     """
     permitted = require_feature(request.user, VIEW_FEATURE) is None
     queryset = _visible(request)
@@ -128,6 +157,7 @@ def list_campaigns(request, status: str = ""):
         queryset = queryset.filter(
             Q(visibility="public")
             | Q(id__in=disclosure.coordinated_ids(request.user))
+            | Q(id__in=disclosure.allied_ids(request.user))
         )
         if not queryset.exists():
             return require_feature(request.user, VIEW_FEATURE)
@@ -211,14 +241,16 @@ def get_campaign(request, slug: str):
     )
     viewer = disclosure.role(user, campaign)
     if campaign.undisclosed and viewer == disclosure.MEMBER:
-        denied = require_feature(request.user, VIEW_FEATURE)
+        denied = _require_view(request.user, campaign)
         if denied:
             return denied
         return serializers.redacted_detail(campaign, user)
     if viewer != disclosure.COORDINATOR:
-        denied = _may_read(request, campaign)
-        if denied:
-            return denied
+        if _may_read(request, campaign):
+            # Anyone may open a disclosed campaign; without the feature
+            # they get its Overview (briefing, dates, sides), not the
+            # alliance's plans.
+            return serializers.public_detail(campaign, user)
 
     enlistment = (
         campaign.enlistments.filter(user=user, status="active").first()
@@ -249,7 +281,16 @@ def get_campaign(request, slug: str):
             sorted(shared) if viewer == disclosure.COORDINATOR else []
         ),
         "viewer_roles": sorted(role_service.kinds_for(user, campaign)),
+        # Only when the ally side is what opens it: an alliance member whose
+        # corporation is also listed as an ally is still a member.
+        "viewer_ally": (
+            disclosure.is_ally(user, campaign)
+            and require_feature(user, VIEW_FEATURE) is not None
+        ),
+        "pinned_post_id": campaign.pinned_post_id,
+        "can_manage_content": _content_curator(user, campaign),
         "can_edit": _editable(user, campaign, viewer),
+        "can_add_timer": disclosure.may_add_timer(user, campaign),
         "coordination_ready": viewer == disclosure.MANAGER
         and bool(
             campaign.coordination_timers_channel_id

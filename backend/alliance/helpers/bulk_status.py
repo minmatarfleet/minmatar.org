@@ -1,43 +1,46 @@
 """Promote, put on leave or restore many pilots at once (#3000).
 
-Each pilot goes through ``change_community_status``, so a bulk change
-has exactly the checks of one: who may do it, which statuses it may
-start from, the history row and the snapshot patch. One pilot failing
-doesn't stop the others; the result says what happened to each.
+The request checks every line and answers at once; each permitted change
+is queued as ``alliance.tasks.apply_status_change``, which goes through
+``change_community_status`` again, so a bulk change has exactly the
+checks of one. The Discord role sync is too slow for a request.
 """
 
 from __future__ import annotations
 
-import logging
+import csv
 from dataclasses import dataclass
 from functools import reduce
 from operator import or_
 
 from django.contrib.auth.models import User
-from django.db import transaction
 from django.db.models import Q
 
 from alliance.helpers.status_change import (
     ACTIONS,
-    change_community_status,
+    can_change_status,
     current_status,
+    transition_error,
 )
+from alliance.tasks import apply_status_change
+from discord.models import DiscordUser
 from eveonline.helpers.characters.identity import (
     primary_characters_for_users,
 )
 from eveonline.models import EveCharacter
+from groups.helpers import SELF_PROMOTE_ERROR, is_self_promotion
 from groups.models import UserCommunityStatusHistory
 
-logger = logging.getLogger(__name__)
-
 BULK_ACTIONS = ("promote", "leave", "restore")
-# Each pilot is a full status change (groups, Discord roles, a snapshot
-# patch) inside the request, so a batch stays small. Trial and leave runs
-# are usually well under this; a longer list goes in two batches.
+# Each pilot is one queued task with a few Discord role calls. Trial and
+# leave runs are usually well under this; a longer list goes in two batches.
 BULK_MAX = 50
 REASON_MAX = 255
 HISTORY_MAX = 50
 
+# Adding the On Leave or affiliation group needs a Discord account, so these
+# fail every time for a pilot without one.
+_NEEDS_DISCORD = {"leave", "restore"}
 # The header of the CSV the admin upload took.
 _CSV_HEADERS = {"username", "character_name", "name", "pilot"}
 
@@ -51,15 +54,26 @@ class BulkRow:
     detail: str = ""
 
 
-def clean_names(names: list[str]) -> list[str]:
-    """Pasted lines to names: first CSV column, quotes and blanks gone."""
-    cleaned = []
-    for line in names:
-        name = (line or "").split(",", 1)[0].strip().strip("\"'").strip()
-        if not name or name.lower() in _CSV_HEADERS:
+def parse_lines(lines: list[str]) -> list[tuple[str, str]]:
+    """Pasted lines to ``(name, reason)``: the first CSV column, and the
+    ``reason`` column when a header line names one ("" without)."""
+    parsed = []
+    reason_column = None
+    for line in lines:
+        cells = next(csv.reader([line or ""], skipinitialspace=True), [])
+        name = cells[0].strip().strip("\"'").strip() if cells else ""
+        if not name:
             continue
-        cleaned.append(name)
-    return cleaned
+        if name.lower() in _CSV_HEADERS:
+            header = [cell.strip().lower() for cell in cells]
+            if "reason" in header:
+                reason_column = header.index("reason")
+            continue
+        reason = ""
+        if reason_column is not None and reason_column < len(cells):
+            reason = cells[reason_column].strip()
+        parsed.append((name, reason))
+    return parsed
 
 
 def _users_by_name(names: list[str]) -> dict[str, User]:
@@ -76,20 +90,23 @@ def _users_by_name(names: list[str]) -> dict[str, User]:
         found.setdefault(character.character_name.lower(), character.user)
     missing = [n for n in names if n.lower() not in found]
     if missing:
-        for user in User.objects.filter(username__in=missing):
+        usernames = User.objects.filter(
+            reduce(or_, (Q(username__iexact=n) for n in missing))
+        )
+        for user in usernames:
             found.setdefault(user.username.lower(), user)
     return found
 
 
 def _resolve(
-    user_ids: list[int], names: list[str]
-) -> list[tuple[str, User | None]]:
+    user_ids: list[int], lines: list[tuple[str, str]]
+) -> list[tuple[str, User | None, str]]:
     users = User.objects.in_bulk(user_ids)
-    by_name = _users_by_name(names)
-    entries: list[tuple[str, User | None]] = [
-        (str(user_id), users.get(user_id)) for user_id in user_ids
+    by_name = _users_by_name([name for name, _ in lines])
+    entries = [(str(user_id), users.get(user_id), "") for user_id in user_ids]
+    entries += [
+        (name, by_name.get(name.lower()), reason) for name, reason in lines
     ]
-    entries += [(name, by_name.get(name.lower())) for name in names]
     return entries
 
 
@@ -102,80 +119,81 @@ def _pilot_names(user_ids) -> dict[int, str]:
     }
 
 
+def _refusal(actor: User, user: User, action: str, status) -> str | None:
+    """Why the actor may not make this change at all, or None."""
+    if action == "promote" and is_self_promotion(actor, user):
+        return SELF_PROMOTE_ERROR
+    if not can_change_status(actor, user, action, status):
+        return "Not allowed to change this member's community status"
+    return None
+
+
+def _outcome(
+    action: str, status, reason: str, has_discord: bool
+) -> tuple[str, str]:
+    """``(outcome, detail)`` for a pilot the actor may change."""
+    if status == ACTIONS[action]:
+        # Going through anyway would rewrite the reason on the pilot's
+        # last history row.
+        return "skipped", "Already " + status.replace("_", " ")
+    error = transition_error(action, status)
+    if error:
+        return "skipped", error
+    if len(reason) > REASON_MAX:
+        return "skipped", f"The reason is over {REASON_MAX} characters"
+    if action in _NEEDS_DISCORD and not has_discord:
+        return "no_discord", "No Discord linked"
+    return "queued", ""
+
+
 def bulk_change_status(
     actor: User,
     action: str,
     reason: str,
     user_ids: list[int],
-    names: list[str],
+    lines: list[tuple[str, str]],
 ) -> list[BulkRow]:
-    entries = _resolve(user_ids, clean_names(names))
-    pilots = _pilot_names({user.pk for _, user in entries if user})
+    """``lines``: ``parse_lines`` of the pasted names. A line's own reason
+    wins over ``reason``."""
+    entries = _resolve(user_ids, lines)
+    found = {user.pk for _, user, _ in entries if user}
+    pilots = _pilot_names(found)
+    linked = set(
+        DiscordUser.objects.filter(user_id__in=found).values_list(
+            "user_id", flat=True
+        )
+    )
     seen: set[int] = set()
     rows = []
-    for entry, user in entries:
+    for entry, user, own_reason in entries:
         if user is None:
             rows.append(
                 BulkRow(entry, "not_found", detail="No pilot by that name")
             )
             continue
+        status = current_status(user)
+        refused = _refusal(actor, user, action, status)
+        if refused:
+            # Checked before anything else, so a line naming a pilot the
+            # actor can't change echoes only what was sent: not the pilot's
+            # account, main, status or whether it repeats an earlier line.
+            rows.append(BulkRow(entry, "denied", detail=refused))
+            continue
         pilot = pilots.get(user.pk, user.username)
         if user.pk in seen:
             # An alt and its main, or the same name twice.
-            rows.append(
-                BulkRow(
-                    entry,
-                    "duplicate",
-                    user.pk,
-                    pilot,
-                    "Same pilot as an earlier line",
-                )
-            )
-            continue
-        seen.add(user.pk)
-        target = ACTIONS[action]
-        if current_status(user) == target:
-            # Nothing to change. Going through anyway would rewrite the
-            # reason on the pilot's last history row.
-            rows.append(
-                BulkRow(
-                    entry,
-                    "skipped",
-                    user.pk,
-                    pilot,
-                    "Already " + target.replace("_", " "),
-                )
-            )
-            continue
-        try:
-            # One pilot's failure (a fail-closed Discord role sync for a
-            # pilot with no Discord link) rolls back only that pilot and
-            # doesn't cost the rest of the batch their result.
-            with transaction.atomic():
-                result = change_community_status(actor, user, action, reason)
-        except Exception as exc:  # pylint: disable=broad-except
-            logger.exception(
-                "Bulk status %s failed for user %s", action, user.pk
-            )
-            rows.append(
-                BulkRow(
-                    entry,
-                    "failed",
-                    user.pk,
-                    pilot,
-                    f"Couldn't update: {exc}"[:200],
-                )
-            )
-            continue
-        if result.code == 403:
-            # Not the viewer's pilot: echo only what they sent.
-            rows.append(BulkRow(entry, "denied", detail=result.error))
-        elif result.error:
-            rows.append(
-                BulkRow(entry, "skipped", user.pk, pilot, result.error)
-            )
+            outcome, detail = "duplicate", "Same pilot as an earlier line"
         else:
-            rows.append(BulkRow(entry, "updated", user.pk, pilot))
+            seen.add(user.pk)
+            line_reason = own_reason or reason
+            outcome, detail = _outcome(
+                action, status, line_reason, user.pk in linked
+            )
+            if outcome == "queued":
+                apply_status_change.delay(
+                    actor.pk, user.pk, action, line_reason
+                )
+        rows.append(BulkRow(entry, outcome, user.pk, pilot, detail))
     return rows
 
 

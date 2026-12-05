@@ -25,7 +25,6 @@ import AllianceHealthBulkResult from '@components/blocks/AllianceHealthBulkResul
 const ACTIONS: AllianceHealthBulkStatusAction[] = ['promote', 'leave', 'restore']
 
 const data = await Astro.request.formData()
-const section = data.get('section') === 'leave' ? 'leave' : 'trials'
 const raw_action = String(data.get('action') ?? '')
 const action = ACTIONS.find((value) => value === raw_action)
 const user_ids = data
@@ -36,6 +35,7 @@ const names = pasted_health_names(String(data.get('names') ?? ''))
 
 let result: AllianceHealthBulkStatus | null = null
 let error: string | null = null
+let uncertain = false
 
 if (!action) {
     error = t('alliance.health.bulk.pick_action')
@@ -48,9 +48,14 @@ if (!action) {
             names,
         })
     } catch (failure) {
-        error = failure instanceof Error ? failure.message : String(failure)
+        const status = failure instanceof Error ? Number(failure.cause) : NaN
+        // Only a refusal (4xx) is sure to have changed nothing.
+        if (status >= 400 && status < 500)
+            error = (failure as Error).message
+        else
+            uncertain = true
     }
 }
 ---
 
-<AllianceHealthBulkResult result={result} error={error} section={section} />
+<AllianceHealthBulkResult result={result} error={error} uncertain={uncertain} />

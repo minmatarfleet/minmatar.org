@@ -1,0 +1,55 @@
+---
+/**
+ * The foot of a Fleet Roles ship card: "View fitting" and "View skill plan",
+ * both opening the hull's fit for this role in the page's FittingView.
+ * Renders nothing when the hull has no fit yet.
+ */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { RoleFit } from '@helpers/fleet_role_ships'
+import FittingViewLink from '@components/blocks/FittingViewLink.astro'
+
+interface Props {
+    fit?: RoleFit
+    /** "Fleet Disruption · Anchor tackle": the line under the view's title. */
+    subtitle?: string
+    /** One button above the other, for a narrow card. */
+    stacked?: boolean
+    [propName: string]: any
+}
+
+const { fit, subtitle = '', stacked = false, ...attributes } = Astro.props
+delete attributes.class
+---
+
+{fit && (
+    <div class:list={['[ role-ship-fit-actions ]', { 'role-ship-fit-actions--stacked': stacked }, Astro.props.class]} {...attributes}>
+        <FittingViewLink fitting_id={fit.fitting_id} fitting_name={fit.fitting_name} subtitle={subtitle} view="fitting">
+            {t('fitting_view.view_fitting')}
+        </FittingViewLink>
+        <FittingViewLink fitting_id={fit.fitting_id} fitting_name={fit.fitting_name} subtitle={subtitle} view="skills" color="transparent" outline={true}>
+            {t('fitting_view.view_skill_plan')}
+        </FittingViewLink>
+    </div>
+)}
+
+<style lang="scss">
+    .role-ship-fit-actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--space-2xs);
+        margin-top: auto;
+        padding-top: var(--space-s);
+        border-top: 1px solid var(--border-color);
+
+        &.role-ship-fit-actions--stacked {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        :global(.button) {
+            width: 100%;
+            text-align: center;
+        }
+    }
+</style>

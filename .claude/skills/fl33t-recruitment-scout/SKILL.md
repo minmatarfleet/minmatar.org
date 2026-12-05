@@ -32,6 +32,15 @@ Configurable for any alliance. The reference implementation uses
 **Agent workflow (primary):** follow the two phases below. Read corp bios, scan
 sources, judge fit, then read `voice.md` and draft.
 
+**Reddit: use the `reddit` MCP server first.** It reads through the backend
+with the alliance account, so it works in cloud sessions with no Reddit
+credentials (`docs/auth/agent-reddit-access.md`). `list_new` and `search` for
+r/evejobs and r/eve, `get_post` for a thread and every reply in it (that is
+how you detect "Ours" and "Another recruiter"), and `list_user_posts` for the
+`u/MinmatarFleet` ads and `u/BearThatCares` AARs. It reads only its allowed
+subreddits. The `fetch_*` Reddit scripts below are the fallback when the
+server is not connected.
+
 **Optional fetchers** (run only what you need):
 
 ```bash
@@ -84,6 +93,7 @@ Task Progress:
 - [ ] Register each thread you will draft for (track_outreach.py register)
 - [ ] Read voice.md, then draft outreach with tracked hrefs
 - [ ] Present the four-part output (overview, already replied, need to reply, copy-pastable replies)
+- [ ] Offer to DM each routed corp's CEO the lead; send only after the person says yes
 ```
 
 ### What improves over time
@@ -164,7 +174,10 @@ if a `u/MinmatarFleet` post is still up.
 https://www.reddit.com/user/MinmatarFleet/submitted/
 ```
 
-The script fetches these via Reddit OAuth. Load credentials from `backend/.env`:
+With the `reddit` MCP server: `list_user_posts` with `username`
+`MinmatarFleet`, paging with `after` until the posts are older than the
+window. Without it, the script fetches these via Reddit OAuth. Load
+credentials from `backend/.env`:
 
 - `REDDIT_CLIENT_ID`
 - `REDDIT_SECRET`
@@ -255,14 +268,15 @@ Replace AAR rows when a new mega-fight AAR posts, and video rows when a newer
 video does the same job. URLs also live in `config.json` (`proof_videos`,
 `proof_aars`, `proof_pages`).
 
-**Video shelf** (one per r/evejobs and forum reply; last refreshed 2026-11-22):
+**Video shelf** (one per r/evejobs and forum reply; last refreshed 2026-11-30):
 
 | Video | Published | URL | Pick it when the post… |
 |-------|-----------|-----|------------------------|
+| Second Providence War - YC 129 (official trailer) | 2026-11-29 | `https://youtu.be/Ac0J9tuAY-g` | is a veteran asking what we are about to do, or wants a war with a purpose. The announcement of the holy war against Curatores Veritatis. |
 | The Cope: The Imperium Retreats (Faye Vaelent) | 2026-11-15 | `https://youtu.be/6rqoUHCj5P0` | comes from nullsec or a bloc and doubts lowsec has fights at their scale. Newer than the 1 Nov "declares war" episode, which it replaces. |
 | Minmatar Fleet Alliance YC128 In Review (Faye Vaelent, 5 min) | 2026-11-14 | `https://youtu.be/Vu7IXZd80bQ` | is thin or general, or asks what we actually do. The year in one video. |
 | The Cope: The Battle of Amamake II (Faye Vaelent, 1.5 min) | 2026-11-07 | `https://youtu.be/ORIlXO7iw-8` | asks where the action is, or is a veteran coming back to shoot. The newest big fight. Part I is `https://youtu.be/8EPWdoXpu5s`. |
-| Minmatar Fleet Town Hall #38 highlights (official, 16 min) | 2026-11-07 | `https://youtu.be/qZwMM5xm7c0` | asks how the alliance is run or whether it is active, wants a job (FC, capitals, industry, PI, freight, black ops), or is a corp looking for an alliance. It has census, tribes and the war plan. |
+| Minmatar Fleet Town Hall #39 War Edition highlights (official) | 2026-11-29 | `https://youtu.be/OMAijeEnJMA` | asks how the alliance is run or whether it is active, wants a job (FC, capitals, industry, PI, freight, black ops), or is a corp looking for an alliance. Goals, doctrines and the Providence campaign plan. Replaces #38. |
 | Short: Minmatar tackles a DREADNOUGHT. Lasts two seconds. (official) | 2026-09-09 | `https://youtu.be/AUL2zM8Igrc` | is from a brand-new pilot afraid of being useless or of dying. |
 | AT XXII Super Feeders (official, 4 min) | 2026-09-02 | `https://youtu.be/09-PtM6K3Xs` | wants laid-back people, jokes about their own killboard, or is done with sweaty groups. A skit, not footage. |
 | Rock Hoppin' (official, Minmatar Extraction Company, 1 min) | 2026-07-31 | `https://youtu.be/XCApG7Pt6m4` | is about mining or industry: Extraction, MFA rock fleets, highsec bulwark miners, a corp-merge industry crew. |
@@ -686,6 +700,46 @@ They get a seat in section 3 and a copy block in section 4 (`FW redirect` or
 `Minmatar Extraction Company`).
 
 After section 4, a short roster of live ad URLs is optional.
+
+### Send the leads to the CEOs
+
+After the four sections, offer to send each lead to the CEO of the corp it was
+routed to, through the `discord` MCP. **Never send without asking.** The
+person running the scout says yes to the whole list or names the ones to
+send. Each `send_direct_message` call also asks for approval in the session.
+
+1. For each lead with a corp seat (not `FW redirect`, not a true no-reply),
+   call `find_corporation_ceo` with the ticker. MFA leads go to the corp the
+   reply names (Minmatar Extraction Company), not the alliance.
+2. Show one line per lead: thread, seat, CEO, and `linked` or `not linked`.
+   A CEO who hasn't linked Discord on the site is listed as **unsent**: say
+   so, don't look for anyone else in the corp to send it to.
+3. On yes, call `send_direct_message` per linked CEO with:
+   - `user_id`: the CEO's `discord_user_id`
+   - `kind`: `recruitment_lead` (adds the Was this helpful? button)
+   - `dedupe_key`: the thread URL, so a lead is never sent to the same CEO
+     twice. `already_sent` means an earlier run sent it: report it, don't retry.
+   - `title`: `New recruit lead for <corp name>`
+   - `content`, in this shape (the suggested reply is section 4's copy block,
+     unchanged):
+
+     ````
+     <pilot> is looking for a corp on <r/evejobs | r/eve | the forums>. <one sentence: what they want, from their post>
+     Thread: <thread URL>
+     Why your corp: <the seat reason from section 3, a few words>
+
+     Suggested reply, copy and paste:
+     ```
+     <the section 4 copy block>
+     ```
+     ````
+4. Report each result: sent (pending), already sent, unsent (not linked),
+   or refused (the tool's reason, e.g. the CEO turned these messages off).
+
+Every agent key may send DMs unless an admin turned it off for that key; if
+the tool says it may not send direct messages, report that and leave the leads in
+section 4 for the person to pass on by hand. Their Was this helpful? answers
+are in the admin under Notification feedback, type `recruitment.lead`.
 
 ## Configuration
 

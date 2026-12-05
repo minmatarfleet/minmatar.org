@@ -1,0 +1,21 @@
+---
+/**
+ * campaign_table(): search, filters, sort and paging over a campaign table's
+ * server-rendered rows (Structures, Timers). UI state only: it shows, hides
+ * and reorders rows already in the page and never fetches.
+ *
+ * Rows carry `data-row`, `data-search` (lower-case text to match), one
+ * `data-f-<name>` per select filter, `data-c-<name>="1"` per chip that applies
+ * and `data-s-<key>` per sortable column. Bind the toolbar with x-model to
+ * `q`, `filters.<name>`, `chips.<name>` and `page_size`; it re-applies on change.
+ *
+ *   <div x-data="campaign_table({ sort: 'system', page_size: 15 })">…</div>
+ *
+ * Loaded in HeadScripts (like LandingAlpine) so it exists before Alpine
+ * inits the swapped body after a soft navigation. The code is
+ * public/js/campaign_table.js, which the Storybook preview also loads.
+ */
+---
+
+<script is:inline src="/js/campaign_table.js"></script>
+

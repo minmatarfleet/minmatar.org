@@ -127,13 +127,16 @@ FEATURE_DEFINITIONS: dict[str, FeatureDefinition] = {
     "structures.locations.manage": FeatureDefinition(
         code="structures.locations.manage",
         label="Manage alliance locations",
-        scope=FeatureScope.STAFF,
+        scope=FeatureScope.TRIBE_CHIEF,
         description=(
             "Approve structures pilots add to the structure browser and "
-            "edit a location's audience, tags and site settings."
+            "edit a location's audience, tags and site settings; market "
+            "hubs and campaign links need their own access. Held by the "
+            "Freighters chiefs and that tribe's chief."
         ),
         legacy_permission="eveonline.change_evelocation",
         staff_permission="eveonline.change_evelocation",
+        default_tribe_group_codes=_tribe_codes("supply.freighters"),
     ),
     "structures.timers.view": FeatureDefinition(
         code="structures.timers.view",
@@ -239,6 +242,16 @@ FEATURE_DEFINITIONS: dict[str, FeatureDefinition] = {
         scope=FeatureScope.TRIBE_MEMBERSHIP,
         description=(
             "Link Twitch, YouTube, and Reddit accounts for Our content."
+        ),
+        default_tribe_group_codes=_tribe_codes("pulse.thinkspeak"),
+    ),
+    "campaigns.content": FeatureDefinition(
+        code="campaigns.content",
+        label="Curate campaign news",
+        scope=FeatureScope.TRIBE_MEMBERSHIP,
+        description=(
+            "Attach posts to a campaign, take them off and pin one to the "
+            "top of its Overview."
         ),
         default_tribe_group_codes=_tribe_codes("pulse.thinkspeak"),
     ),
@@ -401,6 +414,17 @@ FEATURE_DEFINITIONS: dict[str, FeatureDefinition] = {
         ),
         default_auth_group_names=_aff("People Team"),
         legacy_permission="tribes.change_tribe",
+    ),
+    "corporations.affiliation.manage": FeatureDefinition(
+        code="corporations.affiliation.manage",
+        label="Set corporation affiliations",
+        scope=FeatureScope.AUTH_GROUP,
+        description=(
+            "Put a corporation on an affiliation type (Alliance, Associate, "
+            "Militia...) or take it off, with a history entry."
+        ),
+        default_auth_group_names=_aff("People Team"),
+        legacy_permission="groups.change_affiliationtype",
     ),
     "fittings.doctrine.approve": FeatureDefinition(
         code="fittings.doctrine.approve",

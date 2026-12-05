@@ -119,6 +119,21 @@ def _key(fitting_id, fleet_fitting_id) -> str:
     return f"f:{fitting_id}" if fitting_id else f"m:{fleet_fitting_id}"
 
 
+def _unrated(fitting_ids) -> set[int]:
+    """Catalog fits the capability engine doesn't rate. It only rates
+    doctrine fittings, so a fit the FC added to the fleet from the catalog
+    has no readiness rows; like a manual fit, everyone may pick it."""
+    # pylint: disable=import-outside-toplevel
+    from capabilities.models import FittingRequirementSet
+
+    rated = set(
+        FittingRequirementSet.objects.filter(
+            fitting_id__in=fitting_ids, is_current=True
+        ).values_list("fitting_id", flat=True)
+    )
+    return set(fitting_ids) - rated
+
+
 def _flyable(character_ids, fitting_ids) -> dict[int, set[int]]:
     """Catalog fits each character can fly in this fleet (capability
     engine). Characters the engine hasn't read yet are left out."""
@@ -176,9 +191,9 @@ def build_form(invite: EveFleetInvite) -> RsvpForm:
         )
         for e in entries
     }
-    flyable = _flyable(
-        character_ids, [e.fitting_id for e in entries if e.fitting_id]
-    )
+    catalog_ids = [e.fitting_id for e in entries if e.fitting_id]
+    flyable = _flyable(character_ids, catalog_ids)
+    unrated = _unrated(catalog_ids)
     accounts = _accounts(character_ids)
     suggestions = suggest_ships(fleet, character_ids, entries)
     picks = {
@@ -195,7 +210,9 @@ def build_form(invite: EveFleetInvite) -> RsvpForm:
         can = [
             f
             for f in fits.values()
-            if f.fleet_fitting_id or f.fitting_id in flyable.get(cid, set())
+            if f.fleet_fitting_id
+            or f.fitting_id in unrated
+            or f.fitting_id in flyable.get(cid, set())
         ]
         if fits and not can:
             continue

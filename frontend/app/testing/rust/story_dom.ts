@@ -12,10 +12,41 @@ import intersect from '@alpinejs/intersect'
 let started = false
 export const alpine_errors: string[] = []
 
+// Timers that stories start (an x-init `setTimeout(() => $dispatch(...))`) can
+// fire after vitest has torn the window down, where dispatchEvent throws
+// "parameter 1 is not of type 'Event'" and fails a run whose tests all passed.
+// Track them so the test file can clear what is still pending when it ends.
+const pending_timers = new Set<ReturnType<typeof setTimeout>>()
+
+function track_timers() {
+    const original_set = globalThis.setTimeout
+    const original_clear = globalThis.clearTimeout
+    const tracked = ((handler: TimerHandler, timeout?: number, ...args: unknown[]) => {
+        const id = original_set((...inner: unknown[]) => {
+            pending_timers.delete(id)
+            if (typeof handler === 'function') handler(...inner)
+        }, timeout, ...args)
+        pending_timers.add(id)
+        return id
+    }) as typeof setTimeout
+    globalThis.setTimeout = tracked
+    globalThis.clearTimeout = ((id?: ReturnType<typeof setTimeout>) => {
+        if (id !== undefined) pending_timers.delete(id)
+        original_clear(id)
+    }) as typeof clearTimeout
+}
+
+/** Clears every timer a story left running; call once the stories are done. */
+export function clear_story_timers() {
+    for (const id of pending_timers) clearTimeout(id)
+    pending_timers.clear()
+}
+
 function start_alpine() {
     if (started)
         return
     started = true
+    track_timers()
 
     const win = window as any
     win.Alpine = Alpine

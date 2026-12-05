@@ -25,7 +25,7 @@ def get_fleet_users(request, fleet_id: int):
     if not _fleet_authorized(request, fleet):
         return 403, None
 
-    audience = fleet.audience
+    audience = fleet.effective_audience
     if audience is None:
         return [{"fleet_id": fleet_id, "user_ids": []}]
     groups = audience.groups.all()

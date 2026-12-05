@@ -3,7 +3,7 @@ its coordination server or a server linked to it.
 
 The commands are global, so they show in every server the bot is in; the
 API answers "this server isn't running a campaign" elsewhere and decides
-who may report (the campaign's Recon and Coordinators).
+who may report (the campaign's Recon, FCs and Coordinators).
 """
 
 from __future__ import annotations
@@ -44,21 +44,73 @@ TIMER_STATES = [
 ]
 
 
-def _choices(pairs):
-    return [
-        app_commands.Choice(name=name, value=value) for name, value in pairs
-    ]
+# Discord's limits on a pop-up form.
+LABEL_MAX = 45
+DESCRIPTION_MAX = 100
+# The reinforcement hour dropdown: "Not known", then 00:00 to 23:00 EVE.
+NOT_KNOWN = "not_known"
+
+
+def _select(pairs, placeholder: str, *, default: str = "", required=True):
+    return discord.ui.Select(
+        placeholder=placeholder,
+        options=[
+            discord.SelectOption(
+                label=name, value=value, default=value == default
+            )
+            for name, value in pairs
+        ],
+        min_values=1,
+        max_values=1,
+        required=required,
+    )
+
+
+def _picked(select: discord.ui.Select) -> str:
+    return select.values[0] if select.values else ""
+
+
+def _paste_input(placeholder: str) -> discord.ui.TextInput:
+    return discord.ui.TextInput(
+        style=discord.TextStyle.long,
+        placeholder=placeholder,
+        required=True,
+        max_length=1000,
+    )
+
+
+def _text_input(**kwargs) -> discord.ui.TextInput:
+    return discord.ui.TextInput(required=False, max_length=255, **kwargs)
+
+
+REINFORCE_HOURS = [("Not known", NOT_KNOWN)] + [
+    (f"{hour:02d}:00 EVE", str(hour)) for hour in range(24)
+]
 
 
 class _ReportModal(discord.ui.Modal):
-    """Shared submit: post to the API off the event loop, answer privately."""
+    """Shared submit: post to the API off the event loop, answer privately.
+
+    The fields follow the website's forms (Add a timer, Report a structure):
+    the same labels and hints, dropdowns where the website has them."""
 
     kind = ""
 
-    def __init__(self, structure_type: str, campaign: str, **kwargs):
-        super().__init__(**kwargs)
-        self.structure_type = structure_type
+    def __init__(self, campaign: str, **kwargs):
+        super().__init__(timeout=None, **kwargs)
         self.campaign = campaign
+
+    def _field(self, text: str, component, description: str | None = None):
+        self.add_item(
+            discord.ui.Label(
+                text=text[:LABEL_MAX],
+                description=(
+                    description[:DESCRIPTION_MAX] if description else None
+                ),
+                component=component,
+            )
+        )
+        return component
 
     def build_request(self, interaction: discord.Interaction) -> ReportRequest:
         raise NotImplementedError
@@ -80,31 +132,47 @@ class _ReportModal(discord.ui.Modal):
             message = "Couldn't save that. Try again in a bit."
         await interaction.followup.send(message, ephemeral=True)
 
+    async def on_error(
+        self, interaction: discord.Interaction, error: Exception
+    ) -> None:
+        logger.error("Campaign %s form failed", self.kind, exc_info=error)
+        send = (
+            interaction.followup.send
+            if interaction.response.is_done()
+            else interaction.response.send_message
+        )
+        await send("Couldn't save that. Try again in a bit.", ephemeral=True)
 
-class TimerReportModal(_ReportModal, title="Report a timer"):
+
+class TimerReportModal(_ReportModal):
+    """The website's Add a timer: type, state, the Selected Item paste,
+    then the owning corporation (the API looks up its alliance)."""
+
     kind = "timer"
 
-    paste = discord.ui.TextInput(
-        label="Selected item window",
-        style=discord.TextStyle.long,
-        placeholder="Sosala - WATERMELLON\n0 m\nReinforced until 2026.11.23 19:20:00",
-        required=True,
-        max_length=1000,
-    )
-    corporation_name = discord.ui.TextInput(
-        label="Owner corporation",
-        required=False,
-        max_length=255,
-    )
-    alliance_name = discord.ui.TextInput(
-        label="Owner alliance",
-        required=False,
-        max_length=255,
-    )
-
-    def __init__(self, structure_type: str, state: str, campaign: str):
-        super().__init__(structure_type, campaign)
-        self.state = state
+    def __init__(self, campaign: str = ""):
+        super().__init__(campaign, title="Add a timer")
+        self.structure_type = self._field(
+            "Type",
+            _select(STRUCTURE_TYPES, "Pick a type"),
+            "Show Info names it, e.g. Engineering Complex - Raitaru",
+        )
+        self.state = self._field(
+            "State",
+            _select(TIMER_STATES, "Pick a state"),
+            "Reinforced is armor or hull: pick which",
+        )
+        self.paste = self._field(
+            "Selected Item, copied",
+            _paste_input(
+                "Amamake - Cylinder Must Remain Unharmed\n8.6 AU\n"
+                "Anchoring until 2026.11.22 00:41:49"
+            ),
+            "Click the structure in space and copy the Selected Item window",
+        )
+        self.corporation_name = self._field(
+            "Owning corporation", _text_input()
+        )
 
     def build_request(self, interaction: discord.Interaction) -> ReportRequest:
         return ReportRequest(
@@ -112,54 +180,67 @@ class TimerReportModal(_ReportModal, title="Report a timer"):
             discord_user_id=interaction.user.id,
             campaign=self.campaign,
             kind=self.kind,
-            structure_type=self.structure_type,
-            timer_state=self.state,
+            structure_type=_picked(self.structure_type),
+            timer_state=_picked(self.state),
             selected_item_window=self.paste.value,
-            corporation_name=self.corporation_name.value or "",
-            alliance_name=self.alliance_name.value or "",
+            corporation_name=(self.corporation_name.value or "").strip(),
         )
 
 
-class StructureReportModal(_ReportModal, title="Report a structure"):
+class StructureReportModal(_ReportModal):
+    """The website's Report a structure: type and the Selected Item paste,
+    then the owner, the fitting and the reinforcement hour."""
+
     kind = "structure"
 
-    paste = discord.ui.TextInput(
-        label="Selected item window",
-        style=discord.TextStyle.long,
-        placeholder="Sosala - WATERMELLON\n12 km",
-        required=True,
-        max_length=1000,
-    )
-    corporation_name = discord.ui.TextInput(
-        label="Owner corporation",
-        required=False,
-        max_length=255,
-    )
-    alliance_name = discord.ui.TextInput(
-        label="Owner alliance",
-        required=False,
-        max_length=255,
-    )
-    reinforce_hour = discord.ui.TextInput(
-        label="Reinforcement hour (EVE time, 0-23)",
-        required=False,
-        max_length=2,
-    )
+    def __init__(self, campaign: str = ""):
+        super().__init__(campaign, title="Report a structure")
+        self.structure_type = self._field(
+            "Type", _select(STRUCTURE_TYPES, "Pick a type")
+        )
+        self.paste = self._field(
+            "Selected Item, copied",
+            _paste_input("Kamela - Knock Knock\n3.1 AU"),
+            "Click the structure in space and copy the Selected Item window",
+        )
+        self.corporation_name = self._field(
+            "Owning corporation",
+            _text_input(),
+            "We fill in its alliance, and who it fights for, ourselves.",
+        )
+        self.fitting = self._field(
+            "Fitting",
+            discord.ui.TextInput(
+                style=discord.TextStyle.long,
+                placeholder="Paste the Scan Result list here.",
+                required=False,
+                max_length=4000,
+            ),
+            "Ship scan or Pyfa. Leave it empty if you have none",
+        )
+        self.reinforce_hour = self._field(
+            "Reinforcement hour",
+            _select(
+                REINFORCE_HOURS,
+                "Not known",
+                default=NOT_KNOWN,
+                required=False,
+            ),
+            "EVE time",
+        )
 
     def build_request(self, interaction: discord.Interaction) -> ReportRequest:
-        hour = (self.reinforce_hour.value or "").strip()
-        if hour and not hour.isdigit():
-            raise ReportError("The reinforcement hour is a number, 0 to 23.")
+        hour = _picked(self.reinforce_hour)
         return ReportRequest(
             guild_id=interaction.guild_id,
             discord_user_id=interaction.user.id,
             campaign=self.campaign,
             kind=self.kind,
-            structure_type=self.structure_type,
+            structure_type=_picked(self.structure_type),
             selected_item_window=self.paste.value,
-            corporation_name=self.corporation_name.value or "",
-            alliance_name=self.alliance_name.value or "",
-            reinforce_hour=int(hour) if hour else None,
+            corporation_name=(self.corporation_name.value or "").strip(),
+            fitting=(self.fitting.value or "").strip(),
+            reinforce_hour=int(hour) if hour.isdigit() else None,
         )
 
 
@@ -188,27 +269,17 @@ def register_campaign_report_commands(tree: app_commands.CommandTree):
 
     @tree.command(
         name="campaign-timer",
-        description="Report a structure timer to this server's campaign",
+        description="Add a structure timer to this server's campaign",
     )
     @app_commands.guild_only()
     @app_commands.describe(
-        structure="What the structure is",
-        state="The timer it is on",
         campaign="Only when this server runs more than one campaign",
-    )
-    @app_commands.choices(
-        structure=_choices(STRUCTURE_TYPES), state=_choices(TIMER_STATES)
     )
     @app_commands.autocomplete(campaign=campaign_autocomplete)
     async def campaign_timer(
-        interaction: discord.Interaction,
-        structure: app_commands.Choice[str],
-        state: app_commands.Choice[str],
-        campaign: str = "",
+        interaction: discord.Interaction, campaign: str = ""
     ):
-        await interaction.response.send_modal(
-            TimerReportModal(structure.value, state.value, campaign)
-        )
+        await interaction.response.send_modal(TimerReportModal(campaign))
 
     @tree.command(
         name="campaign-structure",
@@ -216,16 +287,10 @@ def register_campaign_report_commands(tree: app_commands.CommandTree):
     )
     @app_commands.guild_only()
     @app_commands.describe(
-        structure="What the structure is",
         campaign="Only when this server runs more than one campaign",
     )
-    @app_commands.choices(structure=_choices(STRUCTURE_TYPES))
     @app_commands.autocomplete(campaign=campaign_autocomplete)
     async def campaign_structure(
-        interaction: discord.Interaction,
-        structure: app_commands.Choice[str],
-        campaign: str = "",
+        interaction: discord.Interaction, campaign: str = ""
     ):
-        await interaction.response.send_modal(
-            StructureReportModal(structure.value, campaign)
-        )
+        await interaction.response.send_modal(StructureReportModal(campaign))

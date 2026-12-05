@@ -16,7 +16,7 @@ The example it was tuned on is Scary Wormhole People (alliance 99010022, run by 
 
 All code is in `backend/intel/affiliations/`. Thresholds and their reasons are in `constants.py`.
 
-1. **Sightings** (`sightings.py`, hourly). These count every group seen since the last pass:
+1. **Sightings** (`sightings.py`, hourly). These count every group seen since the last pass, reading feed killmails by the `created_at` index and the victim from its stored columns:
    - attackers and victims on feed killmails;
    - alliances, and corporations outside an alliance, in shared Local reports. A Local report counts three sightings, so it queues the group at once.
 

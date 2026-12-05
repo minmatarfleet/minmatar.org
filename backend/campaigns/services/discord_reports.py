@@ -2,9 +2,9 @@
 
 The bot calls in with the server the command ran in and the reporter's
 Discord id. A server reports to the campaigns it coordinates or is linked
-to. The reporter needs the campaign's Recon or Coordinator role (matched on
-the Discord id, so allies without a site account can report) or, with a
-linked site account, the same rights the website's recon form asks for.
+to. The reporter needs the campaign's Recon, Coordinator or FC role (matched on
+the Discord id, so allies without a site account can report, or through a
+linked site account), or manages the campaign.
 """
 
 from __future__ import annotations
@@ -28,6 +28,7 @@ from campaigns.models import (
 from campaigns.services import structures as structure_service
 from discord.models import DiscordUser
 from structures.models import EveStructureTimer
+from structures.reported import owner_alliance_name
 
 # Campaigns a command can report to: not drafts, not finished.
 REPORTING_STATUSES = (
@@ -35,7 +36,11 @@ REPORTING_STATUSES = (
     CampaignStatus.ACTIVE,
     CampaignStatus.PAUSED,
 )
-REPORTING_ROLES = (CampaignRoleKind.COORDINATOR, CampaignRoleKind.RECON)
+REPORTING_ROLES = (
+    CampaignRoleKind.COORDINATOR,
+    CampaignRoleKind.RECON,
+    CampaignRoleKind.FC,
+)
 TIMER_STATES = {choice[0] for choice in EveStructureTimer.state_choices}
 
 # A timer up to this long ago is still taken: the fight may be on now.
@@ -83,7 +88,9 @@ def _site_user(discord_user_id: int):
 
 
 def reporter(campaign: Campaign, discord_user_id: int):
-    """(may report, site user or None) for this Discord user."""
+    """(may report, site user or None) for this Discord user: a Recon, FC or
+    Coordinator role holder, or the campaign's manager. The website lets
+    every participant add a timer; the commands stay with these roles."""
     user = _site_user(discord_user_id)
     holds_role = CampaignRoleMember.objects.filter(
         role__campaign=campaign,
@@ -95,9 +102,11 @@ def reporter(campaign: Campaign, discord_user_id: int):
     if user is None:
         return False, None
     # pylint: disable-next=import-outside-toplevel
-    from campaigns.endpoints.manage import _can_scout
+    from campaigns.services import disclosure, roles
 
-    return _can_scout(user, campaign), user
+    if roles.kinds_for(user, campaign) & set(REPORTING_ROLES):
+        return True, user
+    return disclosure.is_manager(user, campaign), user
 
 
 def reportable_campaigns(guild_id: int, discord_user_id: int) -> list:
@@ -127,7 +136,7 @@ def pick_campaign(
     ]
     if not allowed:
         raise ReportError(
-            "Only the campaign's Recon and Coordinators can report. "
+            "Only the campaign's Recon, FCs and Coordinators can report. "
             "Ask a coordinator for the Recon role."
         )
     if len(allowed) > 1:
@@ -204,6 +213,10 @@ def report_timer(
     placement = parse_placement(selected_item_window, structure_type)
     at = parse_timer(selected_item_window)
     corporation_name = corporation_name.strip() or placement.owner
+    # The form asks only for the corporation, like Show Info gives it.
+    alliance_name = alliance_name.strip() or owner_alliance_name(
+        corporation_name
+    )
     timer = EveStructureTimer.objects.create(
         name=placement.name,
         state=state,
@@ -211,7 +224,7 @@ def report_timer(
         timer=at,
         created_by=user,
         corporation_name=corporation_name or None,
-        alliance_name=alliance_name.strip() or None,
+        alliance_name=alliance_name or None,
         system_name=placement.system_name,
         campaign=campaign,
     )
@@ -232,21 +245,37 @@ def report_structure(
     corporation_name: str = "",
     alliance_name: str = "",
     reinforce_hour: int | None = None,
+    fitting: str = "",
 ):
     _check_type(structure_type)
     if reinforce_hour is not None and not 0 <= reinforce_hour <= 23:
         raise ReportError("The reinforcement hour is 0 to 23, in EVE time.")
     placement = parse_placement(selected_item_window, structure_type)
+    owner_name = corporation_name.strip() or placement.owner
+    owner = structure_service.check_owner(
+        campaign,
+        corporation_name=owner_name,
+        alliance_name=alliance_name.strip(),
+        system_name=placement.system_name,
+    )
+    if owner.needs_confirm:
+        # The command cannot ask twice: the website's report dialog can.
+        raise ReportError(
+            f"{owner.owner_name} isn't one of {campaign.name}'s enemies, so "
+            "this structure was not added. Use the Report structure dialog "
+            "on the campaign's Structures tab to add it anyway."
+        )
     try:
         return structure_service.attach_structure(
             campaign,
             name=placement.name,
             structure_type=structure_type,
             system_name=placement.system_name,
-            corporation_name=corporation_name.strip() or placement.owner,
+            corporation_name=owner_name,
             alliance_name=alliance_name.strip(),
             status=StructureStatus.ANCHORED,
             created_by=user,
+            fitting=fitting.strip(),
             reinforce_hour=reinforce_hour,
         )
     except ValueError as exc:
