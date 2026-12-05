@@ -1,0 +1,202 @@
+---
+/**
+ * A tribe group's ranks, edited by its chiefs (#3001), on the group's Chiefs
+ * tab: name and order each rank, add one, remove one. Giving a rank its own
+ * Discord role, or taking it off, is for the People Team (`can_link_roles`);
+ * chiefs see the role. Renaming a rank never renames its role. Each row is its own htmx form posting to the partial.
+ */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { TribeGroupRanks } from '@dtypes/api.minmatar.org'
+
+import Flexblock from '@components/compositions/Flexblock.astro'
+import FlexInline from '@components/compositions/FlexInline.astro'
+import SettingsGroup from '@components/blocks/SettingsGroup.astro'
+import Button from '@components/blocks/Button.astro'
+import Input from '@components/blocks/Input.astro'
+import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+
+interface Props {
+    data:               TribeGroupRanks;
+    /** The partial, with tribe_id and group_id. */
+    partial_url:        string;
+    status?:            { kind: 'success' | 'error', message: string } | null;
+    [propName: string]: any;
+}
+
+const {
+    data,
+    partial_url,
+    status = null,
+    ...attributes
+} = Astro.props
+
+delete attributes.class
+
+const ROOT_ID = 'tribe-group-ranks'
+
+const url = (params: Record<string, string>) => {
+    const target = new URL(partial_url, 'http://x')
+    for (const [key, value] of Object.entries(params)) target.searchParams.set(key, value)
+    return `${target.pathname}${target.search}`
+}
+
+const htmx = (params: Record<string, string>) => ({
+    'hx-post': url(params),
+    'hx-target': `#${ROOT_ID}`,
+    'hx-swap': 'outerHTML',
+})
+---
+
+<div id={ROOT_ID} class:list={['[ tribe-ranks ]', Astro.props.class]} {...attributes}>
+    <Flexblock gap="var(--space-m)">
+        <Flexblock gap="var(--space-3xs)">
+            <h2>{t('tribes.ranks_edit.title')}</h2>
+            <small>{t(data.can_link_roles ? 'tribes.ranks_edit.lead_people' : 'tribes.ranks_edit.lead')}</small>
+        </Flexblock>
+
+        {status && (
+            <p class:list={['[ tribe-settings-section__status ]', { 'is-error': status.kind === 'error' }]} role={status.kind === 'error' ? 'alert' : 'status'}>
+                {status.message}
+            </p>
+        )}
+
+        {data.ranks.length === 0 ? (
+            <EmptyState title={t('tribes.ranks_edit.empty')} />
+        ) : (
+            <SettingsGroup title={t('tribes.ranks_edit.list')}>
+                {data.ranks.map((rank) => {
+                    // A rank with a Discord role is removed by the People Team
+                    // only (it takes the role off its holders).
+                    const role_locked = rank.discord_role !== null && !data.can_link_roles
+                    return (
+                    <form class="[ tribe-ranks__row ]" {...htmx({ op: 'save', rank: String(rank.id) })}>
+                        <FlexInline gap="var(--space-s)" class="[ tribe-ranks__line ]">
+                            <div class="[ tribe-ranks__name ]">
+                                <label for={`rank-name-${rank.id}`}>{t('tribes.ranks_edit.name')}</label>
+                                <Input id={`rank-name-${rank.id}`} name="name" value={rank.name} maxlength="128" required />
+                            </div>
+                            <div class="[ tribe-ranks__order ]">
+                                <label for={`rank-order-${rank.id}`}>{t('tribes.ranks_edit.order')}</label>
+                                <Input id={`rank-order-${rank.id}`} name="sort_order" type="number" min="0" value={rank.sort_order} />
+                            </div>
+                            {data.can_link_roles && rank.discord_role === null && (
+                                <>
+                                    <input type="hidden" name="role_field" value="1" />
+                                    <RadioCheckInput
+                                        type="checkbox"
+                                        name="discord_role"
+                                        value="1"
+                                        label={rank.previous_role
+                                            ? t('tribes.ranks_edit.restore_role').replace('~ROLE', rank.previous_role)
+                                            : t('tribes.ranks_edit.discord_role')}
+                                    />
+                                    {!rank.previous_role && (
+                                        <div class="[ tribe-ranks__name ]">
+                                            <label for={`rank-role-${rank.id}`}>{t('tribes.ranks_edit.role_name')}</label>
+                                            <Input id={`rank-role-${rank.id}`} name="role_name" maxlength="150" placeholder={rank.suggested_role} />
+                                        </div>
+                                    )}
+                                </>
+                            )}
+                            <Button type="submit" size="sm" color="transparent" narrow={true}>{t('tribes.ranks_edit.save')}</Button>
+                            {data.can_link_roles && rank.discord_role !== null && <Button
+                                type="button"
+                                size="sm"
+                                color="transparent"
+                                narrow={true}
+                                data-confirm-title={t('tribes.ranks_edit.unlink_title').replace('~ROLE', rank.discord_role)}
+                                data-confirm-content={t('tribes.ranks_edit.unlink_confirm').replace('~COUNT', String(rank.holders))}
+                                data-post-url={url({ op: 'unlink', rank: String(rank.id) })}
+                                x-on:click.prevent={`show_confirm_dialog({
+                                    title: $el.dataset.confirmTitle,
+                                    content: $el.dataset.confirmContent,
+                                    hx: { method: 'post', url: $el.dataset.postUrl, target: '#${ROOT_ID}', swap: 'outerHTML' },
+                                })`}
+                            >
+                                {t('tribes.ranks_edit.unlink')}
+                            </Button>}
+                            {!role_locked && <Button
+                                type="button"
+                                size="sm"
+                                color="transparent"
+                                narrow={true}
+                                data-confirm-title={t('tribes.ranks_edit.remove_title').replace('~NAME', rank.name)}
+                                data-confirm-content={t('tribes.ranks_edit.remove_confirm').replace('~COUNT', String(rank.holders))}
+                                data-post-url={url({ op: 'delete', rank: String(rank.id) })}
+                                x-on:click.prevent={`show_confirm_dialog({
+                                    title: $el.dataset.confirmTitle,
+                                    content: $el.dataset.confirmContent,
+                                    hx: { method: 'post', url: $el.dataset.postUrl, target: '#${ROOT_ID}', swap: 'outerHTML' },
+                                })`}
+                            >
+                                {t('tribes.ranks_edit.remove')}
+                            </Button>}
+                        </FlexInline>
+                        <small class="[ tribe-ranks__meta ]">
+                            {[
+                                t('tribes.ranks_edit.code').replace('~CODE', rank.code),
+                                t('tribes.ranks_edit.holders').replace('~COUNT', String(rank.holders)),
+                                rank.discord_role ? t('tribes.ranks_edit.role').replace('~ROLE', rank.discord_role) : t('tribes.ranks_edit.no_role'),
+                            ].join(' · ')}
+                        </small>
+                        {role_locked && <small class="[ tribe-ranks__meta ]">{t('tribes.ranks_edit.role_locked')}</small>}
+                    </form>
+                    )
+                })}
+            </SettingsGroup>
+        )}
+
+        <form class="[ tribe-ranks__add ]" {...htmx({ op: 'add' })}>
+            <FlexInline gap="var(--space-s)" class="[ tribe-ranks__line ]">
+                <div class="[ tribe-ranks__name ]">
+                    <label for="rank-new-name">{t('tribes.ranks_edit.new_name')}</label>
+                    <Input id="rank-new-name" name="name" maxlength="128" required />
+                </div>
+                <div class="[ tribe-ranks__order ]">
+                    <label for="rank-new-code">{t('tribes.ranks_edit.new_code')}</label>
+                    <Input id="rank-new-code" name="code" maxlength="64" />
+                </div>
+                {data.can_link_roles && <input type="hidden" name="role_field" value="1" />}
+                {data.can_link_roles && (
+                    <RadioCheckInput type="checkbox" name="discord_role" value="1" label={t('tribes.ranks_edit.discord_role')} />
+                )}
+                {data.can_link_roles && (
+                    <div class="[ tribe-ranks__name ]">
+                        <label for="rank-new-role">{t('tribes.ranks_edit.role_name')}</label>
+                        <Input id="rank-new-role" name="role_name" maxlength="150" placeholder={t('tribes.ranks_edit.role_name_blank')} />
+                    </div>
+                )}
+                <Button type="submit" size="sm">{t('tribes.ranks_edit.add')}</Button>
+            </FlexInline>
+        </form>
+    </Flexblock>
+</div>
+
+<style lang="scss">
+
+    .tribe-ranks__line {
+        align-items: flex-end;
+    }
+
+    .tribe-ranks__name {
+        flex: 1 1 calc(var(--space-3xl) * 3);
+    }
+
+    .tribe-ranks__order {
+        flex: 0 1 calc(var(--space-3xl) * 1.5);
+    }
+
+    .tribe-ranks__row {
+        border-block-end: 1px solid var(--border-color);
+        padding-block: var(--space-2xs);
+    }
+
+    .tribe-ranks__meta {
+        display: block;
+        color: var(--faded);
+        margin-block-start: var(--space-3xs);
+    }
+</style>

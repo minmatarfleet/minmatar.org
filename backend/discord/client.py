@@ -279,10 +279,11 @@ class DiscordClient(DiscordBaseClient):
         user = response.json()
         return user, access_token
 
-    def add_guild_member(self, user_id: int | str, access_token: str) -> None:
-        """Add user to the guild via OAuth ``guilds.join`` (201/204 = success)."""
+    def add_guild_member(self, user_id: int | str, access_token: str) -> bool:
+        """Add user to the guild via OAuth ``guilds.join`` (201/204 = success).
+        True when this added them (201), False when they were already on it."""
         try:
-            self.put(
+            response = self.put(
                 f"{BASE_URL}/guilds/{self.guild_id}/members/{user_id}",
                 json={"access_token": access_token},
             )
@@ -302,6 +303,7 @@ class DiscordClient(DiscordBaseClient):
                 "GUILD_JOIN",
                 response,
             ) from exc
+        return response.status_code == 201
 
     def complete_oauth_login(self, code: str, redirect_uri: str) -> dict:
         """Exchange OAuth code and add the user to the guild; fail closed on join."""
