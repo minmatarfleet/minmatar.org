@@ -1,0 +1,61 @@
+---
+// One type's section on the affiliation types page (#3004). GET renders it;
+// the confirm dialog POSTs here with ?action=add|remove&corporation_id=, and
+// the section swaps back in with the result.
+import { i18n } from '@helpers/i18n'
+const { translatePath } = i18n(Astro.url)
+
+import { get_request_user } from '@helpers/request_user'
+import { HTTP_403_Forbidden, is_htmx_request } from '@helpers/http_responses'
+import { can, get_gates } from '@helpers/gates'
+import { query_string } from '@helpers/string'
+import { get_affiliation_type } from '@helpers/api.minmatar.org/affiliation_types'
+import { set_corporation_affiliation } from '@helpers/api.minmatar.org/corporations'
+import type { AffiliationTypeDetail } from '@dtypes/api.minmatar.org'
+
+import AffiliationTypeSection from '@components/blocks/AffiliationTypeSection.astro'
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+
+const { auth_token } = get_request_user(Astro)
+if (!auth_token) return HTTP_403_Forbidden()
+if (!can(await get_gates(Astro), 'corporations.affiliation.manage')) return HTTP_403_Forbidden()
+// Changes come only from the confirm dialog (htmx). The middleware already
+// refuses cross-site writes; this is a second check.
+if (Astro.request.method === 'POST' && !is_htmx_request(Astro.request)) return HTTP_403_Forbidden()
+
+const affiliation_id = parseInt(Astro.url.searchParams.get('affiliation_id') ?? '')
+if (!affiliation_id) return HTTP_403_Forbidden()
+
+let data: AffiliationTypeDetail | null = null
+let save_failed = false
+let data_fetching_error: any = null
+
+const action = Astro.url.searchParams.get('action')
+const corporation_id = parseInt(Astro.url.searchParams.get('corporation_id') ?? '')
+if (Astro.request.method === 'POST' && (action === 'add' || action === 'remove') && corporation_id) {
+    // A 5xx or network error is still a failed save: say so over the current state.
+    save_failed = await set_corporation_affiliation(auth_token, corporation_id, affiliation_id, action === 'add')
+        .then((saved) => saved === null)
+        .catch(() => true)
+}
+
+try {
+    data = await get_affiliation_type(auth_token, affiliation_id)
+} catch (error) {
+    data_fetching_error = error
+}
+---
+
+{
+    data_fetching_error || !data ? (
+        <ErrorRefetch
+            args={{
+                partial: translatePath(`/partials/affiliation_type_component/?${query_string({ affiliation_id: String(affiliation_id) })}`),
+                error: data_fetching_error,
+                delay: 0,
+            }}
+        />
+    ) : (
+        <AffiliationTypeSection data={data} save_failed={save_failed} />
+    )
+}

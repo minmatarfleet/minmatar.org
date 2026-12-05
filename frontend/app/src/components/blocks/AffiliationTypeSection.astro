@@ -1,0 +1,113 @@
+---
+/**
+ * One affiliation type's corporations (#3004): add one, take one off, what
+ * else is on the type and the changes made from the site.
+ */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath, lang } = i18n(Astro.url)
+
+import type { AffiliationTypeDetail } from '@dtypes/api.minmatar.org'
+import { format_date_time } from '@helpers/date'
+import { query_string } from '@helpers/string'
+
+import Flexblock from '@components/compositions/Flexblock.astro'
+import SettingsGroup from '@components/blocks/SettingsGroup.astro'
+import SettingRow from '@components/blocks/SettingRow.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import Input from '@components/blocks/Input.astro'
+import AffiliationChangeButton from '@components/blocks/AffiliationChangeButton.astro'
+
+interface Props {
+    data:               AffiliationTypeDetail;
+    /** The last change failed. */
+    save_failed?:       boolean;
+    [propName: string]: any;
+}
+
+const { data, save_failed = false, ...attributes } = Astro.props
+
+delete attributes.class
+
+const results_id = `affiliation-search-${data.affiliation_id}`
+const search_url = translatePath(`/partials/affiliation_search_component/?${query_string({
+    affiliation_id: String(data.affiliation_id),
+})}`)
+const others = t('affiliation_types.others')
+    .replace('~ALLIANCES', String(data.alliance_count))
+    .replace('~FACTIONS', String(data.faction_count))
+    .replace('~PILOTS', String(data.pilot_count))
+---
+
+<div
+    id={`affiliation-type-${data.affiliation_id}`}
+    class:list={['[ affiliation-type ]', Astro.props.class]}
+    {...attributes}
+>
+    <Flexblock gap="var(--space-l)">
+        <Flexblock gap="var(--space-3xs)">
+            <h2>{data.name}</h2>
+            <p><small>{t(data.default ? 'affiliation_types.default_hint' : 'affiliation_types.priority_hint')}</small></p>
+            {save_failed && <p class="[ affiliation-type__error ]" role="alert">{t('affiliation_types.save_failed')}</p>}
+        </Flexblock>
+
+        <Flexblock gap="var(--space-2xs)">
+            <Input
+                type="search"
+                name="q"
+                aria-label={t('affiliation_types.search')}
+                placeholder={t('affiliation_types.search')}
+                autocomplete="off"
+                hx-get={search_url}
+                hx-trigger="input changed delay:300ms, search"
+                hx-target={`#${results_id}`}
+                hx-swap="innerHTML"
+            />
+            <div id={results_id} aria-live="polite"></div>
+        </Flexblock>
+
+        <SettingsGroup title={t('affiliation_types.corporations').replace('~N', String(data.corporations.length))}>
+            {data.corporations.length === 0 ? (
+                <EmptyState title={t('affiliation_types.corporations_none')} />
+            ) : data.corporations.map((corporation) => (
+                <SettingRow
+                    title={corporation.name ?? String(corporation.corporation_id)}
+                    description={t('affiliation_types.registered')
+                        .replace('~TICKER', corporation.ticker ?? '?')
+                        .replace('~N', String(corporation.registered_pilots))}
+                >
+                    <AffiliationChangeButton
+                        affiliation_id={data.affiliation_id}
+                        type_name={data.name}
+                        corporation_id={corporation.corporation_id}
+                        corporation_name={corporation.name ?? String(corporation.corporation_id)}
+                        action="remove"
+                    />
+                </SettingRow>
+            ))}
+        </SettingsGroup>
+
+        <SettingsGroup title={t('affiliation_types.also')}>
+            <SettingRow title={others} description={t('affiliation_types.admin_only')} />
+        </SettingsGroup>
+
+        <SettingsGroup title={t('affiliation_types.history')}>
+            {data.history.length === 0 ? (
+                <EmptyState title={t('affiliation_types.history_none')} />
+            ) : data.history.map((entry) => (
+                <SettingRow
+                    title={t(entry.action === 'added' ? 'affiliation_types.history_added' : 'affiliation_types.history_removed')
+                        .replace('~NAME', entry.changed_by ?? t('affiliation_types.someone'))
+                        .replace('~CORP', entry.corporation_name ?? '?')
+                        .replace('~TYPE', data.name)}
+                    description={format_date_time(lang, entry.changed_at)}
+                />
+            ))}
+        </SettingsGroup>
+    </Flexblock>
+</div>
+
+<style lang="scss">
+    .affiliation-type__error {
+        color: var(--fleet-red);
+    }
+</style>

@@ -1,0 +1,56 @@
+---
+// The confirm dialog's content: what the change would do (#3004).
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { get_request_user } from '@helpers/request_user'
+import { HTTP_403_Forbidden } from '@helpers/http_responses'
+import { can, get_gates } from '@helpers/gates'
+import { query_string } from '@helpers/string'
+import { get_affiliation_impact, get_affiliation_type } from '@helpers/api.minmatar.org/affiliation_types'
+
+import Button from '@components/blocks/Button.astro'
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import AffiliationImpactSummary from '@components/blocks/AffiliationImpactSummary.astro'
+
+const { auth_token } = get_request_user(Astro)
+if (!auth_token) return HTTP_403_Forbidden()
+if (!can(await get_gates(Astro), 'corporations.affiliation.manage')) return HTTP_403_Forbidden()
+
+const affiliation_id = parseInt(Astro.url.searchParams.get('affiliation_id') ?? '')
+const corporation_id = parseInt(Astro.url.searchParams.get('corporation_id') ?? '')
+const action = Astro.url.searchParams.get('action')
+if (!affiliation_id || !corporation_id || (action !== 'add' && action !== 'remove')) return HTTP_403_Forbidden()
+
+let data_fetching_error: any = null
+const [type, impact] = await Promise.all([
+    get_affiliation_type(auth_token, affiliation_id),
+    get_affiliation_impact(auth_token, affiliation_id, corporation_id, action),
+]).catch((error) => {
+    data_fetching_error = error
+    return [null, null] as const
+})
+const partial_url = translatePath(`/partials/affiliation_impact_component/?${query_string({
+    affiliation_id: String(affiliation_id),
+    corporation_id: String(corporation_id),
+    action,
+})}`)
+const post_url = translatePath(`/partials/affiliation_type_component/?${query_string({
+    affiliation_id: String(affiliation_id),
+    corporation_id: String(corporation_id),
+    action,
+})}`)
+---
+
+{type && impact ? (
+    <AffiliationImpactSummary
+        impact={impact}
+        type_name={type.name}
+        action={action}
+        post_url={post_url}
+        target={`#affiliation-type-${affiliation_id}`}
+    />
+) : (
+    <ErrorRefetch args={{ partial: partial_url, error: data_fetching_error, delay: 0 }} />
+    <Button size="sm" narrow={true} type="button" color="transparent" x-on:click="close_dialog()">{t('cancel')}</Button>
+)}

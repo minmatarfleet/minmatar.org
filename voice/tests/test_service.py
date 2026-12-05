@@ -151,6 +151,20 @@ class AuthenticatorTest(unittest.TestCase):
     def test_unknown_token_refused(self):
         self.assertEqual(self.auth(pw="bad").result, -1)
 
+    def test_refusals_without_a_record_say_why(self):
+        # Murmur can't pass a reason to the client; the log tells a saved
+        # server entry (unknown certificate) from a reused Connect link.
+        cases = {
+            "unknown_certificate": dict(cert="unbound-cert"),
+            "link_used": dict(pw="spent-token", cert="unbound-cert"),
+            "no_certificate": dict(),
+        }
+        for reason, attempt in cases.items():
+            with self.subTest(reason=reason):
+                decision = self.auth(**attempt)
+                self.assertEqual(decision.result, authenticator.REFUSE)
+                self.assertEqual(decision.reason, reason)
+
     def test_refused_certificate_lets_a_fresh_token_move_it(self):
         # The certificate's character is no longer the account's main; the
         # new main's token may take it over (Django checks the account).

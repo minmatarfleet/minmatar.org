@@ -79,7 +79,10 @@ describe('the voice flow partial', () => {
     test('the trouble list opens on the password prompt', async () => {
         status.certificate_count = 1
         const html = await (await render(StatusPartial, `${STATUS_URL}?view=trouble`)).text()
-        expect(html.indexOf('Mumble asked for a password')).toBeLessThan(html.indexOf('Nothing happened at all'))
+        // Worded after the dialog Mumble shows when it refuses the certificate.
+        expect(html.indexOf('Wrong certificate or password')).toBeGreaterThan(-1)
+        expect(html.indexOf('Wrong certificate or password')).toBeLessThan(html.indexOf('Nothing happened at all'))
+        expect(html).toContain('server list only works on a computer that has used Connect once')
         expect(html).toContain('Certificate Wizard')
     })
 

@@ -142,7 +142,7 @@ The site text field: a bordered, blurred-glass `<input>` inside an `.input-group
 - Import: `import Input from '@components/blocks/Input.astro'`
 - Props: `width?: string = '100%'`, `size?: 'lg' | 'sm' = 'lg'`, `prefix?: string`, `prefix_attributes?: Record<string, any> = {}`
 - Slots: `icon`
-- Stories (13): `frontend/app/rust/stories/components/forms/Input.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-forms-input--docs: Default, Accepts Text, Named, Required, Disabled, Read Only, Small, With Icon, With Prefix, Prefix is not part of the value, Number type, Narrow Width, Keyboard focus ring
+- Stories (14): `frontend/app/rust/stories/components/forms/Input.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-forms-input--docs: Default, Accepts Text, Named, Required, Disabled, Read Only, Small, Narrow Number, With Icon, With Prefix, Prefix is not part of the value, Number type, Narrow Width, Keyboard focus ring
 
 ### InputError
 
@@ -975,6 +975,8 @@ Not reusable components: the site's feature blocks rendered from typed fixtures,
 - **Content/PropagandaGrid**: `frontend/app/rust/stories/features/content/PropagandaGrid.stories.ts`, fixtures `frontend/app/rust/fixtures/features/content`. Scenarios: Public, Busy, Editing Own Posts, Empty
 - **Content/PropagandaPostCard**: `frontend/app/rust/stories/features/content/PropagandaPostCard.stories.ts`, fixtures `frontend/app/rust/fixtures/features/content`. Scenarios: Public Card, Group Post, Alliance Post, Editing Own Draft, Editing Published, Editing Trashed, Editing Members Only Group Post, Editing Someone Elses Post
 - **Content/RedditRotationPanel**: `frontend/app/rust/stories/features/content/RedditRotationPanel.stories.ts`, fixtures `frontend/app/rust/fixtures/features/content`. Scenarios: Draft And Published, Published Month Statuses, Empty Draft Month, No Months, Error And Notice
+- **Corporations and tribes/AffiliationImpactSummary**: `frontend/app/rust/stories/features/corporations-and-tribes/AffiliationImpactSummary.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporations-and-tribes`. Scenarios: Taking Off, Adding, Nobody Changes
+- **Corporations and tribes/AffiliationTypeSection**: `frontend/app/rust/stories/features/corporations-and-tribes/AffiliationTypeSection.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporations-and-tribes`. Scenarios: With Corporations, Empty, Change Failed
 - **Corporations and tribes/AllianceHealthTimezoneRoles**: `frontend/app/rust/stories/features/corporations-and-tribes/AllianceHealthTimezoneRoles.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporations-and-tribes`. Scenarios: Mostly in sync, All In Sync
 - **Corporations and tribes/ApplicationAllianceHistory**: `frontend/app/rust/stories/features/corporations-and-tribes/ApplicationAllianceHistory.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporations-and-tribes`. Scenarios: Flagged, Inactive Kick Only, Left on their own (no note)
 - **Corporations and tribes/ButtonCorpApply**: `frontend/app/rust/stories/features/corporations-and-tribes/ButtonCorpApply.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporations-and-tribes`. Scenarios: Default, Requirements Blocked
@@ -1025,7 +1027,7 @@ Not reusable components: the site's feature blocks rendered from typed fixtures,
 - **Industry/BuybackContractsTable**: `frontend/app/rust/stories/features/industry/BuybackContractsTable.stories.ts`, fixtures `frontend/app/rust/fixtures/features/industry`. Scenarios: Mixed Statuses, Description Link And Blank, Empty, History
 - **Industry/CargoHold**: `frontend/app/rust/stories/features/industry/CargoHold.stories.ts`, fixtures `frontend/app/rust/fixtures/features/industry`. Scenarios: Fleet Fit Cargo, Expands On Click, Single Stack, Without Amounts
 - **Industry/FreightContractsTable**: `frontend/app/rust/stories/features/industry/FreightContractsTable.stories.ts`, fixtures `frontend/app/rust/fixtures/features/industry`. Scenarios: Mixed Statuses, Haul Kinds, Not Taken Until Accepted, Empty, History
-- **Industry/OrderItem**: `frontend/app/rust/stories/features/industry/OrderItem.stories.ts`, fixtures `frontend/app/rust/fixtures/features/industry`. Scenarios: Unclaimed, In Progress, Overdue, Fulfilled, Claiming Window, Long Names And Many Items
+- **Industry/OrderItem**: `frontend/app/rust/stories/features/industry/OrderItem.stories.ts`, fixtures `frontend/app/rust/fixtures/features/industry`. Scenarios: Unclaimed, In Progress, Overdue, Fulfilled, Long Names And Many Items
 - **Industry/OrdersTable**: `frontend/app/rust/stories/features/industry/OrdersTable.stories.ts`, fixtures `frontend/app/rust/fixtures/features/industry`. Scenarios: Busy Station, Single Order, Empty Station, Station Links, History
 - **Industry/ProductBuildCost**: `frontend/app/rust/stories/features/industry/ProductBuildCost.stories.ts`, fixtures `frontend/app/rust/fixtures/features/industry`. Scenarios: Profitable, Single Hull, Loss Making, Missing Prices, With Invention, Batch Product
 - **Industry/ProductBuildMaterials**: `frontend/app/rust/stories/features/industry/ProductBuildMaterials.stories.ts`, fixtures `frontend/app/rust/fixtures/features/industry`. Scenarios: Seven Materials, Strategies, Short List, Built From Another Product, Missing Prices, Empty

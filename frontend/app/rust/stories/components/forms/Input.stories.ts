@@ -14,6 +14,7 @@ export default {
             description: {
                 component: [
                     'The site text field: a bordered, blurred-glass `<input>` inside an `.input-group`. Every other attribute (`type`, `name`, `placeholder`, `required`, `x-model`, `hx-*`) passes to the `<input>`. Pair it with a `<label for>`; the component does not render one.',
+                    'A `type="number"` field has no spinner and always keeps room for six digits, even when `width` asks for less.',
                     'Put an icon in the `icon` slot and the input pads itself to clear it. Pass `prefix` for fixed text before the value (a page address, a unit). Wrap it in `InputError` to show a validation marker. Use `Textarea` for multi-line text and `Select` for a fixed list.',
                 ].join('\n\n'),
             },
@@ -102,6 +103,16 @@ export const Small = {
     args: { size: 'sm', placeholder: 'Filter', id: 'filter' },
     play: async ({ canvasElement }: Ctx) => {
         await expect(within(canvasElement).getByPlaceholderText('Filter')).toHaveAttribute('data-size', 'sm')
+    },
+}
+
+export const NarrowNumber = {
+    args: { type: 'number', size: 'sm', width: '3.5rem', min: '1', value: '123456', id: 'qty', name: 'quantity', placeholder: '' },
+    play: async ({ canvasElement }: Ctx) => {
+        // The width is checked in a real browser by testing/e2e/specs/industry_order_create.e2e.mjs.
+        const input = within(canvasElement).getByDisplayValue('123456')
+        await expect(input).toHaveAttribute('type', 'number')
+        await expect(input).toHaveAttribute('data-size', 'sm')
     },
 }
 

@@ -45,6 +45,11 @@ export interface TribeCharacterRef {
 
 export type DiscordNickname = ApiResponse<'DiscordNicknameSchema'>
 export type PrimaryCharacter = ApiResponse<'PrimaryCharacterResponse'>
+export type CorporationAffiliations = ApiResponse<'CorporationAffiliations'>
+export type AffiliationTypeSummary = ApiResponse<'AffiliationTypeSummary'>
+export type AffiliationTypeDetail = ApiResponse<'AffiliationTypeDetail'>
+export type AffiliationCorporationMatch = ApiResponse<'AffiliationCorporationMatch'>
+export type AffiliationImpact = ApiResponse<'AffiliationImpact'>
 
 export type CorporationMemberAccess = ApiResponse<'CorporationMemberAccess'>
 export type CorporationActivityFocus = ApiResponse<'CorporationActivityFocus'>
