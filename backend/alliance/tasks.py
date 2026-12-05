@@ -1,6 +1,8 @@
 import logging
 
 from django.conf import settings
+from django.contrib.auth.models import User
+from django.db import transaction
 
 from app.celery import app
 from alliance.helpers.health import save_snapshot
@@ -9,6 +11,12 @@ from alliance.helpers.landing_week import WEEK, build_week
 from alliance.helpers.snapshot_retention import (
     prune_alliance_health_snapshots,
 )
+from alliance.helpers.status_change import (
+    ACTIONS,
+    change_community_status,
+    current_status,
+)
+from discord.exceptions import DiscordRoleAssignmentError
 
 logger = logging.getLogger(__name__)
 
@@ -50,3 +58,33 @@ def warm_landing_pages():
     (the week values every kill of seven days: seconds of work)."""
     WEEK.store(build_week())
     FAST.store(build_fast())
+
+
+@app.task(
+    name="alliance.tasks.apply_status_change",
+    exclusive=5 * 60,
+    autoretry_for=(DiscordRoleAssignmentError,),
+    retry_backoff=60,
+    max_retries=3,
+)
+def apply_status_change(actor_id: int, user_id: int, action: str, reason: str):
+    """One pilot of a bulk status change (#3000), with the actor's right
+    checked again now. Safe to run twice."""
+    users = User.objects.in_bulk([actor_id, user_id])
+    actor, target = users.get(actor_id), users.get(user_id)
+    if actor is None or target is None or not actor.is_active:
+        return "gone"
+    if current_status(target) == ACTIONS[action]:
+        return "already"
+    # Discord role sync fails closed: roll the whole pilot back with it.
+    with transaction.atomic():
+        result = change_community_status(actor, target, action, reason)
+    if result.error:
+        logger.warning(
+            "Bulk status %s refused for user %s: %s",
+            action,
+            user_id,
+            result.error,
+        )
+        return result.error
+    return "updated"
