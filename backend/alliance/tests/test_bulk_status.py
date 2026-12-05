@@ -499,7 +499,7 @@ class BulkStatusTestCase(TestCase):
         self.assertEqual(response.status_code, 404)
 
 
-class CleanNamesTestCase(TestCase):
+class ParseLinesTestCase(TestCase):
     def test_reads_name_and_reason_and_skips_headers_and_blanks(self):
         self.assertEqual(
             parse_lines(
