@@ -70,7 +70,7 @@ docker compose -f docker-compose-prod.yml exec app python3 manage.py merge_suppl
 
 Queue depth, dedupe and lock repair: `python3 manage.py celery_queues status|dedupe|clear-locks` (see `docs/architecture/celery-queues.md`).
 
-Orphaned Sentry cron monitors (missed check-in every tick after a schedule stopped being monitored, e.g. a `CHARACTER_SYNC_MODE` switch): `python3 manage.py cron_monitors` (dry run), then `--disable`. Needs `SENTRY_AUTH_TOKEN` on the host.
+Orphaned Sentry cron monitors (missed check-in every tick after a schedule stopped being monitored, e.g. a `CHARACTER_SYNC_MODE` switch): `python3 manage.py cron_monitors` (dry run), then `--disable`. Needs `SENTRY_AUTH_TOKEN` in the app container's `.env`.
 
 ## Output
 

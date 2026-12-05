@@ -15,7 +15,7 @@ import requests
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 
-from app.monitoring import classify_cron_monitors
+from app.monitoring import CHARACTER_SYNC_MONITORS, classify_cron_monitors
 
 DEFAULT_API_URL = "https://sentry.io/api/0"
 DEFAULT_ORG = "minmatar-fleet"
@@ -80,6 +80,7 @@ class Command(BaseCommand):
     def add_arguments(self, parser):
         parser.add_argument(
             "--mode",
+            choices=sorted(CHARACTER_SYNC_MONITORS),
             help="CHARACTER_SYNC_MODE to check against (default: this host's)",
         )
         parser.add_argument(
@@ -104,8 +105,15 @@ class Command(BaseCommand):
         token = os.environ.get("SENTRY_AUTH_TOKEN", "")
         if not token:
             raise CommandError(
-                "Set SENTRY_AUTH_TOKEN to a Sentry token with project:read "
-                "and project:write"
+                "Set SENTRY_AUTH_TOKEN to a Sentry token with org:read, "
+                "project:read and project:write"
+            )
+        mode = options["mode"] or os.environ.get(
+            "CHARACTER_SYNC_MODE", "fanout"
+        )
+        if mode not in CHARACTER_SYNC_MONITORS:
+            raise CommandError(
+                f"Unknown CHARACTER_SYNC_MODE {mode!r}: pass --mode"
             )
         client = SentryCrons(
             token,
@@ -124,7 +132,10 @@ class Command(BaseCommand):
                 if (monitor.get("project") or {}).get("slug") == project
             ]
         groups = classify_cron_monitors(
-            monitors, settings.CELERYBEAT_SCHEDULE.keys(), options["mode"]
+            monitors, settings.CELERYBEAT_SCHEDULE.keys(), mode
+        )
+        self.stdout.write(
+            f"CHARACTER_SYNC_MODE={mode}; project: {project or 'every project'}"
         )
         self._report(groups)
         orphaned = [

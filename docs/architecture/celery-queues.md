@@ -133,8 +133,8 @@ docker compose -f docker-compose-prod.yml exec app python3 manage.py cron_monito
 
 - It lists the monitors in three groups: monitored (beat checks in), orphaned (a beat schedule that no longer checks in) and no matching beat schedule (left alone).
 - `--disable` disables the orphans (reversible in Sentry; a disabled monitor ignores check-ins, so re-enable it there if its schedule is monitored again). `--delete` deletes them and their history; a deleted monitor comes back on its schedule's next check-in.
-- `--mode` checks against another `CHARACTER_SYNC_MODE`; `--project` (or `SENTRY_CELERY_PROJECT`) limits it to one Sentry project.
-- It needs `SENTRY_AUTH_TOKEN` (a token with `project:read` and `project:write`). `SENTRY_ORG` defaults to `minmatar-fleet`.
+- It checks against the container's `CHARACTER_SYNC_MODE` (printed first); `--mode` picks another. `--project` (or `SENTRY_CELERY_PROJECT`) limits it to one Sentry project. Without it, monitors in every project of the org are matched by schedule name, so a staging beat in the same org with another mode would be judged by production's mode: pass `--project` when another environment reports to the org.
+- It reads `SENTRY_AUTH_TOKEN` from the app container's environment (`.env`): a token with `org:read`, `project:read` and `project:write`. `SENTRY_ORG` defaults to `minmatar-fleet`.
 - Run it after any change that removes a monitored schedule. Resolve the monitor's "Cron failure" issue in Sentry afterwards.
 
 ## Operations

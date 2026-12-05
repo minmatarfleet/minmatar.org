@@ -233,9 +233,9 @@ class CronMonitorsCommandTestCase(SimpleTestCase):
         _monitor("[Misc] Check Fleets", status="disabled"),
     )
 
-    def _run(self, *args):
+    def _run(self, *args, mode="fanout"):
         out = StringIO()
-        env = {"SENTRY_AUTH_TOKEN": "token", "CHARACTER_SYNC_MODE": "fanout"}
+        env = {"SENTRY_AUTH_TOKEN": "token", "CHARACTER_SYNC_MODE": mode}
         with patch.dict(os.environ, env), patch(
             "app.management.commands.cron_monitors.SentryCrons"
         ) as crons:
@@ -263,6 +263,29 @@ class CronMonitorsCommandTestCase(SimpleTestCase):
             {"characters-queue-due-character-syncs", "misc-check-fleets"},
             deleted,
         )
+
+    def test_scheduled_mode_keeps_the_scheduler_monitor(self):
+        output, client = self._run("--disable", mode="scheduled")
+        self.assertIn("CHARACTER_SYNC_MODE=scheduled", output)
+        disabled = [c.args[0]["slug"] for c in client.disable.call_args_list]
+        self.assertEqual(
+            [monitoring.monitor_slug(monitoring.CHARACTER_FANOUT_SCHEDULE)],
+            disabled,
+        )
+
+    def test_unknown_mode_is_refused(self):
+        # An unknown mode would count as fanout and retire the live
+        # scheduler monitor on a scheduled host.
+        with self.assertRaises(CommandError):
+            self._run("--disable", mode="schedueld")
+        with self.assertRaises(CommandError):
+            self._run("--disable", "--mode", "schedueld")
+
+    def test_project_limits_the_monitors(self):
+        output, client = self._run("--disable", "--project", "other")
+        client.disable.assert_not_called()
+        self.assertIn("project: other", output)
+        self.assertIn("Orphaned (beat no longer checks in): 0", output)
 
     def test_needs_a_token(self):
         with patch.dict(os.environ, {"SENTRY_AUTH_TOKEN": ""}):

@@ -179,6 +179,9 @@ def cron_monitor_schedule(monitor: dict, schedule_names) -> str | None:
 
     Matches the monitor's name, its exact slug, or a slug Sentry shortened
     (at least 20 characters, and the prefix of only one schedule's slug).
+    Sentry caps monitor slugs (the fanout schedule's monitor is
+    ``characters-update-characters-assets-skills-ki``), so a long schedule
+    name only matches by prefix.
     """
     names = list(schedule_names)
     if monitor.get("name") in names:
