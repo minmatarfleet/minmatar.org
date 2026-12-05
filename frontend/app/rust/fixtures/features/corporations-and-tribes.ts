@@ -7,7 +7,7 @@ import type {
     TribeEventRowUI,
     TribeGroupRefUI,
 } from '@dtypes/layout_components'
-import type { AllianceHealthTimezoneRole, CorporationAffiliations, CorporationLeadershipMember, DepartureGroup, ExitSurveyForm, FlaggedJoin, HistoryEntry, TrialProgress, TribeMembership } from '@dtypes/api.minmatar.org'
+import type { AllianceHealthTimezoneRole, AffiliationImpact, AffiliationTypeDetail, CorporationLeadershipMember, DepartureGroup, ExitSurveyForm, FlaggedJoin, HistoryEntry, TrialProgress, TribeMembership } from '@dtypes/api.minmatar.org'
 import { EVE } from '../../stories/_controls'
 
 // Corporations -----------------------------------------------------------------------------
@@ -349,39 +349,34 @@ export const timezone_roles: AllianceHealthTimezoneRole[] = [
     { code: 'AUTZ+', description: 'AU late night, 23:00-03:00 Sydney', discord_role: null, holders: 0, expected: 3, missing: 3, extra: 0 },
 ]
 
-// Corporation affiliation (#3004) ----------------------------------------------------------
+// Affiliation types page (#3004) -------------------------------------------------------------
 
-export const corporation_affiliations: CorporationAffiliations = {
-    corporation_id: 98000001,
-    name: 'Example Corp',
-    ticker: 'EXMPL',
-    type: 'public',
-    effective_affiliation: 'Associate',
-    affiliations: [
-        { affiliation_id: 1, name: 'Alliance', description: 'Minmatar Fleet members.', priority: 30, listed: false, via: null },
-        { affiliation_id: 2, name: 'Associate', description: 'Corporations that fly with us outside the alliance.', priority: 20, listed: true, via: 'corporation' },
-        { affiliation_id: 3, name: 'Militia', description: 'Minmatar faction warfare pilots.', priority: 10, listed: false, via: null },
-        { affiliation_id: 4, name: 'Guest', description: null, priority: 1, listed: false, via: 'default' },
+export const affiliation_type: AffiliationTypeDetail = {
+    affiliation_id: 1,
+    name: 'Alliance',
+    default: false,
+    requires_trial: true,
+    corporations: [
+        { corporation_id: 98000001, name: 'Example Corp', ticker: 'EXMPL', registered_pilots: 42 },
+        { corporation_id: 98000002, name: 'Sample Academy', ticker: 'SMPL', registered_pilots: 58 },
     ],
-    generate_corporation_groups: true,
-    corporation_groups: [
-        { name: 'Corp EXMPL', group_type: 'member' },
-        { name: 'Corp EXMPL Director', group_type: 'director' },
-    ],
+    alliance_count: 1,
+    faction_count: 0,
+    pilot_count: 3,
     history: [
-        { affiliation_name: 'Associate', action: 'added', changed_by: 'Arkan Veld', changed_at: '2026-11-28T18:04:00Z' },
-        { affiliation_name: 'Militia', action: 'removed', changed_by: null, changed_at: '2026-11-20T09:30:00Z' },
+        { corporation_name: 'Example Corp', action: 'added', changed_by: 'Arkan Veld', changed_at: '2026-12-02T19:04:00Z' },
+        { corporation_name: 'Test Corp', action: 'removed', changed_by: null, changed_at: '2026-11-28T11:20:00Z' },
     ],
 }
 
-export const corporation_affiliations_new: CorporationAffiliations = {
-    ...corporation_affiliations,
-    effective_affiliation: 'Guest',
-    affiliations: corporation_affiliations.affiliations.map((row) => (
-        row.via === 'corporation' ? { ...row, listed: false, via: null } : row
-    )),
-    generate_corporation_groups: false,
-    corporation_groups: [],
-    history: [],
+export const affiliation_removal: AffiliationImpact = {
+    pilots: 42,
+    moves: [
+        { from_type: 'Alliance', to_type: 'Associate', count: 36 },
+        { from_type: 'Alliance', to_type: 'Guest', count: 4 },
+    ],
+    keeps: [{ affiliation: 'Alliance', via: 'character', count: 2 }],
+    trials_starting: 0,
+    trials_ending: 3,
+    leave_ending: 2,
 }
-

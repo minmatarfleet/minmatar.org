@@ -174,14 +174,6 @@ export async function update_corporation_page_text(
     return await response.json() as CorporationPageText
 }
 
-/** The affiliation types a corporation matches (People Team, #3004); null when refused or unknown. */
-export async function get_corporation_affiliations(access_token: string, corporation_id: number) {
-    return await api_request<CorporationAffiliations>(`${API_ENDPOINT}/corporations/${corporation_id}/affiliations`, {
-        token: access_token,
-        allow: [403, 404],
-    })
-}
-
 /** Put the corporation on an affiliation type's list, or take it off. */
 export async function set_corporation_affiliation(
     access_token: string,

@@ -429,6 +429,19 @@
         }
     },
     {
+        "slug": "alliance.affiliation_types",
+        "path": "/alliance/affiliation-types/",
+        "description": "page_finder.alliance.affiliation_types.description",
+        "publish": true,
+        "keywords": [
+            "corporations",
+            "affiliation"
+        ],
+        "permissions": {
+            "gate": "corporations.affiliation.manage"
+        }
+    },
+    {
         "slug": "alliance.health",
         "path": "/alliance/health/",
         "description": "page_finder.alliance.health.description",

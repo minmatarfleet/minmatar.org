@@ -1,0 +1,45 @@
+---
+/**
+ * Add a corporation to an affiliation type, or take it off (#3004). Opens a
+ * dialog that loads what the change would do; only that content carries the
+ * button that makes it.
+ */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { query_string } from '@helpers/string'
+
+import Button from '@components/blocks/Button.astro'
+import DialogButton from '@components/blocks/DialogButton.astro'
+
+interface Props {
+    affiliation_id:   number;
+    type_name:        string;
+    corporation_id:   number;
+    corporation_name: string;
+    action:           'add' | 'remove';
+}
+
+const { affiliation_id, type_name, corporation_id, corporation_name, action } = Astro.props
+
+const impact_url = translatePath(`/partials/affiliation_impact_component/?${query_string({
+    affiliation_id: String(affiliation_id),
+    corporation_id: String(corporation_id),
+    action,
+})}`)
+const fill = (text: string) => text.replaceAll('~CORP', corporation_name).replaceAll('~TYPE', type_name)
+---
+
+<DialogButton
+    size="sm"
+    narrow={true}
+    color={action === 'add' ? 'alliance-blue' : 'transparent'}
+    max_width="480px"
+>
+    {fill(t(action === 'add' ? 'affiliation_types.add' : 'affiliation_types.remove'))}
+    <h3 slot="header">{fill(t(action === 'add' ? 'affiliation_types.add_title' : 'affiliation_types.remove_title'))}</h3>
+    <div slot="dialog" hx-get={impact_url} hx-trigger="intersect once" hx-swap="innerHTML">
+        <p>{t('affiliation_types.counting')}</p>
+        <Button size="sm" narrow={true} type="button" color="transparent" x-on:click="close_dialog()">{t('cancel')}</Button>
+    </div>
+</DialogButton>
