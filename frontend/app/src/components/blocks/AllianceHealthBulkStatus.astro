@@ -51,6 +51,18 @@ const count_js = `count = $root.querySelectorAll('${SELECTED}:checked').length`
         >
             <ComponentBlock padding_block="var(--space-2xs)" padding_inline="var(--space-s)">
                 <Flexblock gap="var(--space-2xs)">
+                    {paste_only && (
+                        <Flexblock gap="var(--space-3xs)">
+                            <Textarea
+                                name="names"
+                                rows="4"
+                                x-model="pasted"
+                                placeholder={t('alliance.health.bulk.paste_placeholder')}
+                                aria-label={t('alliance.health.bulk.paste')}
+                            />
+                            <small class="[ alliance-health-bulk__hint ]">{t('alliance.health.bulk.paste_hint')}</small>
+                        </Flexblock>
+                    )}
                     <FlexInline gap="var(--space-xs)" class="[ alliance-health-bulk__tools ]">
                         {!paste_only && (<>
                         <small class="[ alliance-health-bulk__count ]">
@@ -96,18 +108,7 @@ const count_js = `count = $root.querySelectorAll('${SELECTED}:checked').length`
                             </Button>
                         ))}
                     </FlexInline>
-                    {paste_only ? (
-                        <Flexblock gap="var(--space-3xs)">
-                            <Textarea
-                                name="names"
-                                rows="4"
-                                x-model="pasted"
-                                placeholder={t('alliance.health.bulk.paste_placeholder')}
-                                aria-label={t('alliance.health.bulk.paste')}
-                            />
-                            <small class="[ alliance-health-bulk__hint ]">{t('alliance.health.bulk.paste_hint')}</small>
-                        </Flexblock>
-                    ) : (
+                    {!paste_only && (
                     <CollapsibleBlock>
                         <small slot="head">{t('alliance.health.bulk.paste')}</small>
                         <Flexblock gap="var(--space-3xs)">

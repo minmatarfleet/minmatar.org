@@ -33,6 +33,7 @@ from campaigns.models import (
     PartySide,
 )
 
+from alliance.helpers.health import save_snapshot
 from discord.models import DiscordRole, DiscordUser
 from eveonline.helpers.characters import set_primary_character
 from eveonline.constants import MINMATAR_FLEET_ALLIANCE_ID as ALLIANCE_ID
@@ -211,6 +212,8 @@ class Command(BaseCommand):
             )
 
         seed_affiliations(EveAlliance.objects.get(alliance_id=ALLIANCE_ID))
+        # Alliance Health reads its lists from the latest snapshot.
+        save_snapshot()
         for user in (admin, member, outsider, coordinator):
             update_affiliation(user.id)
 
