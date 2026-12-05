@@ -7,7 +7,7 @@ import type {
     TribeEventRowUI,
     TribeGroupRefUI,
 } from '@dtypes/layout_components'
-import type { AllianceHealthTimezoneRole, CorporationLeadershipMember, DepartureGroup, ExitSurveyForm, FlaggedJoin, HistoryEntry, TrialProgress, TribeMembership } from '@dtypes/api.minmatar.org'
+import type { AllianceHealthTimezoneRole, CorporationLeadershipMember, DepartureGroup, ExitSurveyForm, FlaggedJoin, HistoryEntry, TrialProgress, TribeMembership, TribeGroupRequirements, TribeGroupRanks } from '@dtypes/api.minmatar.org'
 import { EVE } from '../../stories/_controls'
 
 // Corporations -----------------------------------------------------------------------------
@@ -348,3 +348,70 @@ export const timezone_roles: AllianceHealthTimezoneRole[] = [
     { code: 'AUTZ', description: 'AU evening, 18:00-23:00 Sydney', discord_role: 'AUTZ', holders: 18, expected: 18, missing: 0, extra: 0 },
     { code: 'AUTZ+', description: 'AU late night, 23:00-03:00 Sydney', discord_role: null, holders: 0, expected: 3, missing: 3, extra: 0 },
 ]
+
+// Tribe group requirements editor (#3001) ---------------------------------------------------
+
+export const tribe_group_requirements: TribeGroupRequirements = {
+    requirements: [
+        {
+            id: 11,
+            qualifying_skills: [
+                { skill_type_id: 20525, skill_name: 'Minmatar Dreadnought', minimum_level: 4 },
+                { skill_type_id: 20533, skill_name: 'Capital Ships', minimum_level: 3 },
+            ],
+            asset_types: [
+                { type_id: 19722, type_name: 'Naglfar', location_ids: [1022167642188] },
+            ],
+        },
+        {
+            id: 12,
+            qualifying_skills: [],
+            asset_types: [
+                { type_id: 73790, type_name: 'Naglfar Fleet Issue', location_ids: [] },
+            ],
+        },
+    ],
+    locations: [
+        { location_id: 1022167642188, name: 'Amamake - Staging', active: true },
+        { location_id: 1030049082711, name: 'Huola - Forward', active: true },
+    ],
+}
+
+// A ship still names a staging that is no longer active (#3276 review).
+export const tribe_group_requirements_inactive_staging: TribeGroupRequirements = {
+    requirements: [
+        {
+            ...tribe_group_requirements.requirements[0],
+            asset_types: [
+                { type_id: 19722, type_name: 'Naglfar', location_ids: [1022167642188, 1022734985679] },
+            ],
+        },
+    ],
+    locations: [
+        ...tribe_group_requirements.locations,
+        { location_id: 1022734985679, name: 'Old Hek - Staging', active: false },
+    ],
+}
+
+// One requirement left: removing it opens the group (#3276).
+export const tribe_group_requirements_last: TribeGroupRequirements = {
+    requirements: [tribe_group_requirements.requirements[0]],
+    locations: tribe_group_requirements.locations,
+}
+
+export const tribe_group_requirements_empty: TribeGroupRequirements = {
+    requirements: [],
+    locations: tribe_group_requirements.locations,
+}
+
+// Tribe group ranks editor (#3001) ----------------------------------------------------------
+
+export const tribe_group_ranks: TribeGroupRanks = {
+    ranks: [
+        { id: 21, name: 'Strategic FC', code: 'strategic', sort_order: 10, discord_role: 'Strategic FC', previous_role: null, suggested_role: 'Fleet Commanders Strategic FC', holders: 4 },
+        { id: 22, name: 'Skirmish FC', code: 'skirmish', sort_order: 20, discord_role: null, previous_role: null, suggested_role: 'Fleet Commanders Skirmish FC', holders: 9 },
+        { id: 23, name: 'Warzone FC', code: 'warzone', sort_order: 30, discord_role: null, previous_role: 'Warzone FC', suggested_role: 'Fleet Commanders Warzone FC', holders: 2 },
+    ],
+    can_link_roles: false,
+}
+

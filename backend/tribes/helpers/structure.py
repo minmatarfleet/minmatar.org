@@ -82,7 +82,7 @@ def _taken(name: str) -> StructureError:
     )
 
 
-def _free_name(name: str, current: Group | None = None) -> None:
+def free_name(name: str, current: Group | None = None) -> None:
     """Refuse a name another auth group or any Discord role already has.
 
     The Discord side links a role by name (``discord.signals``), so a name
@@ -113,16 +113,16 @@ def _free_name(name: str, current: Group | None = None) -> None:
             raise _taken(name)
 
 
-def _new_auth_group(name: str) -> Group:
+def new_auth_group(name: str) -> Group:
     """The linked auth group; the signal makes its Discord role.
 
-    Call it last in the transaction, after ``_free_name``: Discord isn't
+    Call it last in the transaction, after ``free_name``: Discord isn't
     rolled back, so nothing that can still fail should come after it.
     """
     return Group.objects.create(name=name)
 
 
-def _rename_auth_group(group: Group | None, name: str) -> int | None:
+def rename_auth_group(group: Group | None, name: str) -> int | None:
     """Rename the linked auth group and its stored Discord role name.
 
     Returns the Discord role id to rename. The caller renames it on Discord
@@ -141,7 +141,7 @@ def _rename_auth_group(group: Group | None, name: str) -> int | None:
     return role.role_id or None
 
 
-def _rename_discord_role(role_id: int | None, name: str) -> None:
+def rename_discord_role(role_id: int | None, name: str) -> None:
     if role_id:
         DiscordClient().edit_role(role_id, name)
 
@@ -155,13 +155,13 @@ def create_tribe(by, *, name: str, slug: str = "", description: str = ""):
     if Tribe.objects.filter(slug=slug).exists():
         raise StructureError(f"A tribe already uses the slug {slug}.")
     description = _clean_description(description)
-    _free_name(name)
+    free_name(name)
     with transaction.atomic():
         tribe = Tribe.objects.create(
             name=name, slug=slug, description=description
         )
         record_audit(by, f"Created tribe {name}")
-        tribe.group = _new_auth_group(name)
+        tribe.group = new_auth_group(name)
         tribe.save(update_fields=["group", "updated_at"])
     return tribe
 
@@ -176,14 +176,14 @@ def create_tribe_group(by, tribe: Tribe, *, name: str, description: str = ""):
             f"{tribe.name} already has a group called {name}."
         )
     description = _clean_description(description)
-    _free_name(name)
+    free_name(name)
     with transaction.atomic():
         tribe_group = TribeGroup(
             tribe=tribe, name=name, description=description
         )
         tribe_group.save()
         record_audit(by, f"Created group {name} in {tribe.name}")
-        tribe_group.group = _new_auth_group(name)
+        tribe_group.group = new_auth_group(name)
         tribe_group.save(update_fields=["group"])
     return tribe_group
 
@@ -207,19 +207,19 @@ def update_tribe(
     if not changes:
         return tribe
     if name is not None and name != tribe.name and tribe.group is not None:
-        _free_name(name, current=tribe.group)
+        free_name(name, current=tribe.group)
     with transaction.atomic():
         tribe = Tribe.objects.select_for_update().get(pk=tribe.pk)
         role_id = None
         if name is not None and name != tribe.name:
-            role_id = _rename_auth_group(tribe.group, name)
+            role_id = rename_auth_group(tribe.group, name)
             tribe.name = name
         if is_active is not None:
             tribe.is_active = is_active
         tribe.save(update_fields=["name", "is_active", "updated_at"])
         summary = ", ".join(changes)
         record_audit(by, f"Tribe {tribe.name}: {summary}")
-        _rename_discord_role(role_id, tribe.name)
+        rename_discord_role(role_id, tribe.name)
     return tribe
 
 
@@ -253,7 +253,7 @@ def update_tribe_group(
         and name != tribe_group.name
         and tribe_group.group is not None
     ):
-        _free_name(name, current=tribe_group.group)
+        free_name(name, current=tribe_group.group)
     with transaction.atomic():
         tribe_group = (
             TribeGroup.objects.select_for_update()
@@ -262,7 +262,7 @@ def update_tribe_group(
         )
         role_id = None
         if name is not None and name != tribe_group.name:
-            role_id = _rename_auth_group(tribe_group.group, name)
+            role_id = rename_auth_group(tribe_group.group, name)
             tribe_group.name = name
         if is_active is not None:
             tribe_group.is_active = is_active
@@ -273,5 +273,5 @@ def update_tribe_group(
             f"Group {tribe_group.name} in {tribe_group.tribe.name}: "
             f"{summary}",
         )
-        _rename_discord_role(role_id, tribe_group.name)
+        rename_discord_role(role_id, tribe_group.name)
     return tribe_group

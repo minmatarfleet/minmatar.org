@@ -93,3 +93,32 @@ def user_is_active_tribe_member(user, tribe_id: int) -> bool:
         user_id=user.pk,
         status=TribeGroupMembership.STATUS_ACTIVE,
     ).exists()
+
+
+def load_managed_group(
+    user,
+    group_id: int,
+    refused: str,
+    queryset=None,
+    allow_structure: bool = False,
+):
+    """``(group, None)`` when the user may manage the group, else
+    ``(None, (status, body))``: 404 for an unknown group, 403 with
+    ``refused`` otherwise. Shared by the Chiefs-tab endpoints (#3001).
+
+    ``allow_structure`` also lets structure managers (the People Team, who
+    needn't lead the group) in, for sections where they have a part."""
+    # Local: structure imports the groups app, which imports tribes.
+    # pylint: disable-next=import-outside-toplevel
+    from tribes.helpers.structure import can_manage_structure
+
+    rows = queryset if queryset is not None else TribeGroup.objects.all()
+    group = rows.filter(pk=group_id).first()
+    if group is None:
+        return None, (404, {"detail": "Group not found."})
+    if not (
+        user_can_manage_group(user, group)
+        or (allow_structure and can_manage_structure(user))
+    ):
+        return None, (403, {"detail": refused})
+    return group, None

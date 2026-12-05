@@ -10,6 +10,8 @@ from tribes.endpoints.groups import router as groups_router
 from tribes.endpoints.invitations import router as invitations_router
 from tribes.endpoints.memberships import router as memberships_router
 from tribes.endpoints.publishing import router as publishing_router
+from tribes.endpoints.ranks import router as ranks_router
+from tribes.endpoints.requirements import router as requirements_router
 from tribes.endpoints.tribe_discord import router as tribe_discord_router
 from tribes.endpoints.tribes import router as tribes_router
 
@@ -18,6 +20,10 @@ router = Router(tags=["Tribes"])
 router.add_router("", external_guild_router)
 # Fixed-prefix publishing paths ("/groups/...", "/publishable-groups").
 router.add_router("", publishing_router)
+# "/groups/{group_id}/ranks" (#3001), fixed prefix like publishing.
+router.add_router("", ranks_router)
+# "/groups/{group_id}/requirements" (#3001), fixed prefix like publishing.
+router.add_router("", requirements_router)
 router.add_router("", events_router)
 # "/invitations/..." before "/{tribe_id}/..." routes.
 router.add_router("", invitations_router)

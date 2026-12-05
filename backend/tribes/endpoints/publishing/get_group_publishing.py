@@ -4,7 +4,7 @@ from app.errors import ErrorResponse
 from authentication import AuthBearer
 from tribes.endpoints.publishing.schemas import TribeGroupPublishingSchema
 from tribes.endpoints.publishing.serializers import serialize_publishing
-from tribes.helpers import user_can_manage_group
+from tribes.helpers.permissions import load_managed_group
 from tribes.models import TribeGroup
 
 PATH = "/groups/{group_id}/publishing"
@@ -22,13 +22,12 @@ ROUTE_SPEC = {
 
 
 def get_group_publishing(request, group_id: int):
-    group = (
-        TribeGroup.objects.filter(pk=group_id)
-        .select_related("tribe", "group__discord_group")
-        .first()
+    group, refused = load_managed_group(
+        request.user,
+        group_id,
+        "Only the group's managers can see this.",
+        TribeGroup.objects.select_related("tribe", "group__discord_group"),
     )
-    if group is None:
-        return 404, {"detail": "TribeGroup not found."}
-    if not user_can_manage_group(request.user, group):
-        return 403, {"detail": "Only the group's managers can see this."}
+    if refused:
+        return refused
     return 200, serialize_publishing(group)
