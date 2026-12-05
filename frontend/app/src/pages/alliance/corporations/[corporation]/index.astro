@@ -6,7 +6,7 @@ import type { CorporationInfo } from '@dtypes/api.minmatar.org'
 import type { CorporationObject } from '@dtypes/layout_components'
 import { get_request_user } from '@helpers/request_user'
 import { get_corporation_id_by_slug, get_corporation_info, get_corporation_member_access } from '@helpers/api.minmatar.org/corporations'
-import { corporation_path, corporation_slug } from '@helpers/corporations/detail'
+import { CORPORATION_MEMBERS_SLOT_ID, corporation_members_partial_url, corporation_path, corporation_slug, member_view_focus } from '@helpers/corporations/detail'
 import { get_corporation_list_by_id_auth, get_user_corporation_id } from '@helpers/fetching/corporations'
 
 import Viewport from '@layouts/Viewport.astro'
@@ -108,7 +108,10 @@ const has_leadership = (corporation.leadership ?? []).length > 0
 // may not see which characters belong to whom.
 const member_access = await member_access_promise
 const can_view_members = member_access?.can_view_members ?? false
-const members_partial = translatePath(`/partials/corporation_members_table_component/?corporation_id=${corporation_id}`)
+// What the Members tab measures (#3266): PvP, mining or both. Viewers who
+// can't see the mining and buyback figures (they read null) get PvP.
+const activity_focus = member_view_focus(member_access?.activity_focus ?? 'pvp', member_access?.can_view_economics ?? false)
+const members_partial = corporation_members_partial_url(translatePath, corporation_id, activity_focus)
 // CEO only. The Reddit link round trip lands back here with ?reddit=… for the partial to report.
 const can_edit_settings = member_access?.can_edit_settings ?? false
 const settings_params = new URLSearchParams({
@@ -134,6 +137,9 @@ const fleet_follows_partial = translatePath(`/partials/corporation_fleet_follows
 const page_text_partial = translatePath(`/partials/corporation_page_text_component/?${new URLSearchParams({
     corporation_id: String(corporation_id),
 })}`)
+const activity_focus_partial = translatePath(`/partials/corporation_activity_focus_component/?${new URLSearchParams({
+    corporation_id: String(corporation_id),
+})}`)
 const requirements_partial = translatePath(`/partials/corporation_requirements_settings_component/?${new URLSearchParams({
     corporation_id: String(corporation_id),
 })}`)
@@ -148,6 +154,7 @@ const settings_groups: SettingsNavGroup[] = [
         label: t('corporations.settings.group_profile'),
         items: [
             { id: 'page', label: t('corporations.page_text.section'), href: settings_href('page'), url: page_text_partial },
+            { id: 'members_view', label: t('corporations.focus.section'), href: settings_href('members_view'), url: activity_focus_partial },
             {
                 id: 'requirements',
                 label: t('corporations.settings.requirements_section'),
@@ -336,12 +343,14 @@ const breadcrumbs = [
                             hx-trigger="intersect once"
                             hx-swap="outerHTML"
                         ></div>
-                        <div
-                            hx-get={members_partial}
-                            hx-trigger="intersect once"
-                            hx-swap="outerHTML"
-                        >
-                            <p class="corp-loading">{t('corporations.detail.loading_members')}</p>
+                        <div id={CORPORATION_MEMBERS_SLOT_ID}>
+                            <div
+                                hx-get={members_partial}
+                                hx-trigger="intersect once"
+                                hx-swap="outerHTML"
+                            >
+                                <p class="corp-loading">{t('corporations.detail.loading_members')}</p>
+                            </div>
                         </div>
                     </SectionTabPanel>
                 }
