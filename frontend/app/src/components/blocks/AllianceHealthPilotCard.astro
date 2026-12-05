@@ -15,6 +15,9 @@ import CharacterPicture from '@components/blocks/CharacterPicture.astro'
 import CorporationPicture from '@components/blocks/CorporationPicture.astro'
 import Tag from '@components/blocks/Tag.astro'
 import Button from '@components/blocks/Button.astro'
+import CollapsibleBlock from '@components/blocks/CollapsibleBlock.astro'
+import LazyPartial from '@components/blocks/LazyPartial.astro'
+import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
 import TimezoneTags from '@components/blocks/TimezoneTags.astro'
 
 interface Props {
@@ -56,6 +59,19 @@ if (row.timezone) sorts.tz = timezone_sort_value(row.timezone)
             class="[ w-full alliance-health-pilot-card__row ]"
         >
             <FlexInline gap="var(--space-s)" class="[ alliance-health-pilot-card__who ]">
+                {row.select ? (
+                    <RadioCheckInput
+                        type="checkbox"
+                        name="user_ids"
+                        value={String(row.select.user_id)}
+                        form={row.select.form_id}
+                        data-health-select
+                    >
+                        <span class="visually-hidden">
+                            {t('alliance.health.bulk.select_pilot').replace('{name}', row.name)}
+                        </span>
+                    </RadioCheckInput>
+                ) : null}
                 {row.character_id ? (
                     <CharacterPicture
                         character_id={row.character_id}
@@ -132,6 +148,14 @@ if (row.timezone) sorts.tz = timezone_sort_value(row.timezone)
                     ) : null}
                     {row.note ? (
                         <p class="[ alliance-health-pilot-card__note ]">{row.note}</p>
+                    ) : null}
+                    {row.history_url ? (
+                        <CollapsibleBlock class="[ alliance-health-pilot-card__history ]">
+                            <small slot="head">{t('alliance.health.history.title')}</small>
+                            <LazyPartial url={row.history_url} trigger="reveal" indicator={false}>
+                                <small>{t('alliance.health.history.loading')}</small>
+                            </LazyPartial>
+                        </CollapsibleBlock>
                     ) : null}
                 </Flexblock>
             </FlexInline>

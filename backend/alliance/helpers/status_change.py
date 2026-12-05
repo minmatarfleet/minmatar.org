@@ -122,6 +122,15 @@ def available_actions(
     ]
 
 
+def transition_error(action: str, status: str | None) -> str | None:
+    """Why ``action`` can't start from ``status``, or None when it can."""
+    allowed_from = _FROM_STATUSES.get(action)
+    effective = status or UserCommunityStatus.STATUS_ACTIVE
+    if allowed_from is not None and effective not in allowed_from:
+        return _TRANSITION_ERRORS[action]
+    return None
+
+
 def change_community_status(
     actor: User, target: User, action: str, reason: str = ""
 ) -> StatusChangeResult:
@@ -137,10 +146,9 @@ def change_community_status(
             403,
             error="Not allowed to change this member's community status",
         )
-    allowed_from = _FROM_STATUSES.get(action)
-    effective = current or UserCommunityStatus.STATUS_ACTIVE
-    if allowed_from is not None and effective not in allowed_from:
-        return StatusChangeResult(400, error=_TRANSITION_ERRORS[action])
+    error = transition_error(action, current)
+    if error:
+        return StatusChangeResult(400, error=error)
     new_status = ACTIONS[action]
     reason = (reason or "").strip()
     if action == "alumni":

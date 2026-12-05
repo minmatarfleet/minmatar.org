@@ -15,6 +15,7 @@ import {
 } from '@helpers/api.minmatar.org/alliance_health'
 import { query_string } from '@helpers/string'
 import AllianceHealthPilotList from '@components/blocks/AllianceHealthPilotList.astro'
+import AllianceHealthBulkStatus from '@components/blocks/AllianceHealthBulkStatus.astro'
 
 interface Props {
     pilots: AllianceHealthTrialPilot[]
@@ -56,6 +57,11 @@ const can_act = (pilot: AllianceHealthTrialPilot) =>
         officer_corp_ids,
         corporation_id: pilot.corporation_id,
     })
+
+const BULK_FORM_ID = 'alliance-health-bulk-trials'
+const BULK_PARTIAL_URL = translatePath('/partials/alliance_health_bulk_status_component')
+const HISTORY_PARTIAL_URL = translatePath('/partials/alliance_health_status_history_component')
+const bulk_enabled = pilots.some(can_act)
 
 const order_by_options: AllianceHealthOrderOption[] = [
     { id: 'fleets', label: t('alliance.health.col.fleets'), kind: 'number' },
@@ -124,6 +130,10 @@ const rows: AllianceHealthPilotListRow[] = pilots.map((pilot) => {
             scale: 'lower',
         },
     ],
+    select: can_act(pilot) ? { form_id: BULK_FORM_ID, user_id: pilot.user_id } : undefined,
+    history_url: can_act(pilot)
+        ? `${HISTORY_PARTIAL_URL}?${query_string({ user_id: String(pilot.user_id) })}`
+        : undefined,
     action: can_act(pilot)
         ? {
               label: t('alliance.health.promote'),
@@ -142,14 +152,33 @@ const rows: AllianceHealthPilotListRow[] = pilots.map((pilot) => {
 ---
 
 <div class:list={['[ alliance-health-trials ]', Astro.props.class]} {...attributes}>
-    <AllianceHealthPilotList
-        rows={rows}
-        empty_label={t('alliance.health.trials.empty')}
-        order_by_options={order_by_options}
-        default_order_by="fleets"
-        initial_corp={initial_corp}
-        corp_options={corp_options}
-        csv_filename={`health-trials-${bucket}.csv`}
-        url_section="trials"
-    />
+    {bulk_enabled ? (
+        <AllianceHealthBulkStatus
+            form_id={BULK_FORM_ID}
+            partial_url={BULK_PARTIAL_URL}
+            actions={[{ action: 'promote', label: t('alliance.health.promote') }]}
+        >
+            <AllianceHealthPilotList
+                rows={rows}
+                empty_label={t('alliance.health.trials.empty')}
+                order_by_options={order_by_options}
+                default_order_by="fleets"
+                initial_corp={initial_corp}
+                corp_options={corp_options}
+                csv_filename={`health-trials-${bucket}.csv`}
+                url_section="trials"
+            />
+        </AllianceHealthBulkStatus>
+    ) : (
+        <AllianceHealthPilotList
+            rows={rows}
+            empty_label={t('alliance.health.trials.empty')}
+            order_by_options={order_by_options}
+            default_order_by="fleets"
+            initial_corp={initial_corp}
+            corp_options={corp_options}
+            csv_filename={`health-trials-${bucket}.csv`}
+            url_section="trials"
+        />
+    )}
 </div>

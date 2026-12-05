@@ -1,0 +1,95 @@
+---
+/**
+ * What a bulk status change answered (#3000): how many pilots are queued
+ * to change, and why each other line isn't. The changes run afterwards, so
+ * the cards stay until the page is refreshed.
+ */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type {
+    AllianceHealthBulkStatus,
+    AllianceHealthBulkStatusRow,
+} from '@dtypes/api.minmatar.org'
+
+import Flexblock from '@components/compositions/Flexblock.astro'
+import Button from '@components/blocks/Button.astro'
+
+interface Props {
+    result?: AllianceHealthBulkStatus | null
+    error?: string | null
+    /** The request failed on the way: some pilots may have been queued. */
+    uncertain?: boolean
+    [propName: string]: any
+}
+
+const { result = null, error = null, uncertain = false, ...attributes } = Astro.props
+delete attributes.class
+
+type Outcome = Exclude<AllianceHealthBulkStatusRow['outcome'], 'queued'>
+const OUTCOME_LABELS: Record<Outcome, string> = {
+    not_found: t('alliance.health.bulk.outcome.not_found'),
+    denied: t('alliance.health.bulk.outcome.denied'),
+    skipped: t('alliance.health.bulk.outcome.skipped'),
+    duplicate: t('alliance.health.bulk.outcome.duplicate'),
+    no_discord: t('alliance.health.bulk.outcome.no_discord'),
+}
+
+const rows = result?.results ?? []
+const others = rows.filter((row) => row.outcome !== 'queued')
+---
+
+<div class:list={['[ alliance-health-bulk-result ]', Astro.props.class]} {...attributes}>
+    {uncertain ? (
+        <p class="[ alliance-health-bulk-result__error ]" role="alert">
+            {t('alliance.health.bulk.uncertain')}
+        </p>
+    ) : error ? (
+        <p class="[ alliance-health-bulk-result__error ]" role="alert">
+            {t('alliance.health.bulk.error').replace('{error}', error)}
+        </p>
+    ) : result ? (
+        <Flexblock gap="var(--space-3xs)">
+            <p>
+                <strong>{t('alliance.health.bulk.queued').replace('{count}', String(result.queued))}</strong>
+                {others.length > 0 && (
+                    <span> · {t('alliance.health.bulk.not_changed').replace('{count}', String(others.length))}</span>
+                )}
+            </p>
+            {result.queued > 0 && <small>{t('alliance.health.bulk.queued_hint')}</small>}
+            {others.length > 0 && (
+                <ul class="[ alliance-health-bulk-result__list ]">
+                    {others.map((row) => (
+                        <li>
+                            <strong>{row.pilot || row.entry}</strong>
+                            {' '}{OUTCOME_LABELS[row.outcome as Outcome]}
+                            {row.detail ? <small>: {row.detail}</small> : null}
+                        </li>
+                    ))}
+                </ul>
+            )}
+        </Flexblock>
+    ) : null}
+    {(uncertain || (result && result.queued > 0)) && (
+        <Button size="sm" narrow={true} type="button" x-on:click="window.location.reload()">
+            {t('alliance.health.bulk.refresh')}
+        </Button>
+    )}
+</div>
+
+<style lang="scss">
+    .alliance-health-bulk-result p,
+    .alliance-health-bulk-result__list {
+        margin: 0;
+        font-size: var(--step--1);
+    }
+
+    .alliance-health-bulk-result__list {
+        padding-inline-start: var(--space-s);
+        color: var(--faded);
+    }
+
+    .alliance-health-bulk-result__error {
+        color: var(--fleet-red);
+    }
+</style>

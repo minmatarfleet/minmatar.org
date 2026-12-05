@@ -3,6 +3,9 @@ import { api_request } from '@helpers/api.minmatar.org/client'
 import type {
     AllianceHealthAttention,
     AllianceHealthAttentionBucket,
+    AllianceHealthBulkStatus,
+    AllianceHealthBulkStatusRequest,
+    AllianceHealthStatusHistory,
     AllianceHealthCorporations,
     AllianceHealthLeave,
     AllianceHealthLeaveBucket,
@@ -91,6 +94,36 @@ export async function post_alliance_health_status(
         token: access_token,
         body: { user_id, action, reason },
     })
+}
+
+/** Promote, put on leave or restore many pilots; one result per line. */
+export async function post_alliance_health_status_bulk(
+    access_token: string,
+    body: AllianceHealthBulkStatusRequest,
+) {
+    return await api_request<AllianceHealthBulkStatus>(`${API_ENDPOINT}/status/bulk`, {
+        method: 'POST',
+        token: access_token,
+        body,
+    })
+}
+
+export async function get_alliance_health_status_history(
+    access_token: string,
+    user_id: number,
+) {
+    return get_json<AllianceHealthStatusHistory>(
+        access_token,
+        `/status/history?${query_string({ user_id: String(user_id) })}`,
+    )
+}
+
+/** Pasted text to one name per line (the API reads the first CSV column). */
+export function pasted_health_names(text: string): string[] {
+    return text
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter((line) => line.length > 0)
 }
 
 export function alliance_health_counts_for_corp<T extends Record<string, number>>(

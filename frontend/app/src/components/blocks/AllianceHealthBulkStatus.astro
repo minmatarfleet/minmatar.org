@@ -1,0 +1,154 @@
+---
+/**
+ * Bulk status actions above an Alliance Health pilot list (#3000).
+ *
+ * The list goes in the default slot. Its cards' checkboxes join this form
+ * through the `form` attribute (the list has its own search field, which
+ * must not submit the form), and Alpine only counts them. The form posts
+ * through htmx to the bulk partial, which renders the result here.
+ * ``paste_only`` is the form without a list: only pasted names are sent.
+ */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { AllianceHealthBulkStatusAction } from '@dtypes/api.minmatar.org'
+
+import FlexInline from '@components/compositions/FlexInline.astro'
+import Flexblock from '@components/compositions/Flexblock.astro'
+import ComponentBlock from '@components/blocks/ComponentBlock.astro'
+import CollapsibleBlock from '@components/blocks/CollapsibleBlock.astro'
+import Button from '@components/blocks/Button.astro'
+import Input from '@components/blocks/Input.astro'
+import Textarea from '@components/blocks/Textarea.astro'
+
+interface Props {
+    form_id: string
+    paste_only?: boolean
+    actions: { action: AllianceHealthBulkStatusAction; label: string }[]
+    partial_url: string
+    [propName: string]: any
+}
+
+const { form_id, paste_only = false, actions, partial_url, ...attributes } = Astro.props
+delete attributes.class
+
+const SELECTED = `input[data-health-select][form="${form_id}"]`
+const count_js = `count = $root.querySelectorAll('${SELECTED}:checked').length`
+---
+
+<div
+    class:list={['[ alliance-health-bulk ]', Astro.props.class]}
+    x-data="{ count: 0, pasted: '' }"
+    x-on:change={count_js}
+    {...attributes}
+>
+    <Flexblock gap="var(--space-s)">
+        <form
+            id={form_id}
+            hx-post={partial_url}
+            hx-target={`#${form_id}-result`}
+            hx-swap="innerHTML"
+        >
+            <ComponentBlock padding_block="var(--space-2xs)" padding_inline="var(--space-s)">
+                <Flexblock gap="var(--space-2xs)">
+                    {paste_only && (
+                        <Flexblock gap="var(--space-3xs)">
+                            <Textarea
+                                name="names"
+                                rows="4"
+                                x-model="pasted"
+                                placeholder={t('alliance.health.bulk.paste_placeholder')}
+                                aria-label={t('alliance.health.bulk.paste')}
+                            />
+                            <small class="[ alliance-health-bulk__hint ]">{t('alliance.health.bulk.paste_hint')}</small>
+                        </Flexblock>
+                    )}
+                    <FlexInline gap="var(--space-xs)" class="[ alliance-health-bulk__tools ]">
+                        {!paste_only && (<>
+                        <small class="[ alliance-health-bulk__count ]">
+                            <span x-text="count">0</span> {t('alliance.health.bulk.selected')}
+                        </small>
+                        <Button
+                            size="sm"
+                            color="transparent"
+                            type="button"
+                            x-on:click={`$root.querySelectorAll('[data-health-card]:not([hidden]):not(.is-hidden) ${SELECTED}').forEach((box) => { box.checked = true }); ${count_js}`}
+                        >
+                            {t('alliance.health.bulk.select_shown')}
+                        </Button>
+                        <Button
+                            size="sm"
+                            color="transparent"
+                            type="button"
+                            x-bind:disabled="count === 0"
+                            x-on:click={`$root.querySelectorAll('${SELECTED}').forEach((box) => { box.checked = false }); ${count_js}`}
+                        >
+                            {t('alliance.health.bulk.clear')}
+                        </Button>
+                        </>)}
+                        <Input
+                            size="sm"
+                            name="reason"
+                            required
+                            maxlength="255"
+                            autocomplete="off"
+                            placeholder={t('alliance.health.bulk.reason')}
+                            aria-label={t('alliance.health.bulk.reason')}
+                        />
+                        {actions.map((item) => (
+                            <Button
+                                size="sm"
+                                narrow={true}
+                                type="submit"
+                                name="action"
+                                value={item.action}
+                                x-bind:disabled="count === 0 && !pasted.trim()"
+                            >
+                                {item.label}
+                            </Button>
+                        ))}
+                    </FlexInline>
+                    {!paste_only && (
+                    <CollapsibleBlock>
+                        <small slot="head">{t('alliance.health.bulk.paste')}</small>
+                        <Flexblock gap="var(--space-3xs)">
+                            <Textarea
+                                name="names"
+                                rows="4"
+                                x-model="pasted"
+                                placeholder={t('alliance.health.bulk.paste_placeholder')}
+                                aria-label={t('alliance.health.bulk.paste')}
+                            />
+                            <small class="[ alliance-health-bulk__hint ]">{t('alliance.health.bulk.paste_hint')}</small>
+                        </Flexblock>
+                    </CollapsibleBlock>
+                    )}
+                    <div id={`${form_id}-result`} aria-live="polite"></div>
+                </Flexblock>
+            </ComponentBlock>
+        </form>
+        <slot />
+    </Flexblock>
+</div>
+
+<style lang="scss">
+    .alliance-health-bulk__tools {
+        align-items: center;
+        flex-wrap: wrap;
+    }
+
+    .alliance-health-bulk__tools :global(.input-group) {
+        flex: 1 1 14rem;
+        min-width: 10rem;
+        width: auto;
+    }
+
+    .alliance-health-bulk__count {
+        color: var(--highlight);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .alliance-health-bulk__hint {
+        color: var(--faded);
+    }
+</style>

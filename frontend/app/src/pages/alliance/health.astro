@@ -314,8 +314,11 @@ const last_updated_text = overview?.computed_at
                             can_mutate={can_mutate}
                             alliance_wide={alliance_wide}
                             officer_corp_ids={officer_corp_ids}
+                            can_leave_any={can_leave_any}
+                            ceo_corp_ids={ceo_corp_ids}
                         >
                             <AllianceHealthLeaveTable
+                                can_put_on_leave={can_leave_any || ceo_corp_ids.length > 0}
                                 pilots={leave.pilots}
                                 can_restore={
                                     can_mutate &&
