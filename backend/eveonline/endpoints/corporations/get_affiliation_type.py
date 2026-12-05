@@ -4,13 +4,11 @@ on a type's list, what else is on it and the changes made from the site
 
 from app.errors import ErrorResponse
 from authentication import AuthBearer
-from eveonline.helpers.characters.identity import (
-    primary_characters_for_users,
-)
 from eveonline.endpoints.corporations.schemas import AffiliationTypeDetail
 from groups.helpers import affiliation_types as helpers
 from groups.helpers.corporation_affiliations import (
     can_manage_corporation_affiliations,
+    history,
 )
 from groups.models import AffiliationType
 
@@ -36,10 +34,7 @@ def get_affiliation_type(request, affiliation_id: int):
     affiliation = AffiliationType.objects.filter(pk=affiliation_id).first()
     if affiliation is None:
         return 404, ErrorResponse(detail="Affiliation type not found")
-    history = helpers.type_history(affiliation)
-    primaries = primary_characters_for_users(
-        {e.changed_by_id for e in history if e.changed_by_id}
-    )
+    entries, primaries = history(affiliation=affiliation)
     return {
         "affiliation_id": affiliation.pk,
         "name": affiliation.group.name,
@@ -68,6 +63,6 @@ def get_affiliation_type(request, affiliation_id: int):
                 ),
                 "changed_at": e.changed_at,
             }
-            for e in history
+            for e in entries
         ],
     }

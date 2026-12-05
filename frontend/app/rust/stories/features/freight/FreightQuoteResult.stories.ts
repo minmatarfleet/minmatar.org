@@ -4,6 +4,7 @@ import {
     blocked_station_freight_error,
     collateral_over_cap_freight_error,
     core_freight_quote,
+    core_freight_quote_minimum,
     corporation_freight_quote,
     freeform_freight_quote,
     no_savings_freight_quote,
@@ -82,6 +83,24 @@ export const StandardRoute = {
         await expect(canvas.getByRole('button', { name: 'Cargo size' })).toHaveAttribute('data-tippy-content', expect.stringContaining('450 ISK/m³'))
         await expect(canvas.getByText('9,000,000')).toBeVisible()
         await expect(canvas.getByText('24,000,000')).toBeVisible()
+        await expect(canvas.getByRole('button', { name: 'Cargo size' }).getAttribute('data-tippy-content')).not.toContain('Minimum')
+        await expect(canvas.queryByText(/Minimum fee applies/)).toBeNull()
+    },
+}
+
+export const StandardRouteMinimumFee = {
+    args: { quote: core_freight_quote_minimum },
+    play: async ({ canvasElement }: Ctx) => {
+        const canvas = within(canvasElement)
+        // 40,000 m³ at 450 ISK/m³ is 18M: the 60M minimum is the price, and says so.
+        const tip = canvas.getByRole('button', { name: 'Cargo size' }).getAttribute('data-tippy-content') ?? ''
+        await expect(tip).toContain('Minimum fee')
+        await expect(tip).toContain('60,000,000')
+        await expect(tip).toContain('Minimum applies under')
+        await expect(tip).toContain('133,334 m³')
+        await expect(canvas.getByText('75,000,000')).toBeVisible()
+        // Visible without a hover: the pilot who changes the volume and sees no change reads why.
+        await expect(canvas.getByText('Minimum fee applies under 133,334 m³')).toBeVisible()
     },
 }
 

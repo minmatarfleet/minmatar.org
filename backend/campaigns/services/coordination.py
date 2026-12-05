@@ -23,7 +23,8 @@ logger = logging.getLogger(__name__)
 FEATURE = "campaigns.coordination"
 # Discord's Administrator permission bit (the invite asks for it).
 ADMINISTRATOR = 8
-TEXT_CHANNEL_TYPES = ("text",)
+# Announcement channels take the same messages and pings as text ones.
+TEXT_CHANNEL_TYPES = ("text", "announcement")
 # The channels picked per server, as <slot>_channel_id on links and
 # coordination_<slot>_channel_id on the campaign.
 CHANNEL_SLOTS = ("timers", "fleets", "intel", "schedule")

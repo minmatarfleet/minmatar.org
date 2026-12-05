@@ -7027,6 +7027,17 @@
             ],
             "title": "Discord User Id"
           },
+          "grant_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grant Error"
+          },
           "id": {
             "title": "Id",
             "type": "integer"
@@ -7257,6 +7268,17 @@
             },
             "title": "Discord Roles",
             "type": "array"
+          },
+          "granted": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Granted"
           },
           "roles": {
             "items": {
@@ -27761,6 +27783,11 @@
           "highsec": {
             "default": 0,
             "title": "Highsec",
+            "type": "integer"
+          },
+          "min_fee": {
+            "default": 0,
+            "title": "Min Fee",
             "type": "integer"
           },
           "volume_cost": {
@@ -49701,6 +49728,26 @@
         "title": "RequirementDoctrineOption",
         "type": "object"
       },
+      "RequirementIn": {
+        "properties": {
+          "asset_types": {
+            "items": {
+              "$ref": "#/components/schemas/RequirementShipIn"
+            },
+            "title": "Asset Types",
+            "type": "array"
+          },
+          "qualifying_skills": {
+            "items": {
+              "$ref": "#/components/schemas/RequirementSkillIn"
+            },
+            "title": "Qualifying Skills",
+            "type": "array"
+          }
+        },
+        "title": "RequirementIn",
+        "type": "object"
+      },
       "RequirementKindSchema": {
         "properties": {
           "kind": {
@@ -49869,6 +49916,44 @@
           "id"
         ],
         "title": "RequirementSchema",
+        "type": "object"
+      },
+      "RequirementShipIn": {
+        "properties": {
+          "location_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Location Ids",
+            "type": "array"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type_id"
+        ],
+        "title": "RequirementShipIn",
+        "type": "object"
+      },
+      "RequirementSkillIn": {
+        "properties": {
+          "minimum_level": {
+            "default": 5,
+            "title": "Minimum Level",
+            "type": "integer"
+          },
+          "skill_type_id": {
+            "title": "Skill Type Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "skill_type_id"
+        ],
+        "title": "RequirementSkillIn",
         "type": "object"
       },
       "RequirementUpdateRequest": {
@@ -53909,6 +53994,29 @@
           "solar_system_name"
         ],
         "title": "StagingLocation",
+        "type": "object"
+      },
+      "StagingLocationSchema": {
+        "properties": {
+          "active": {
+            "default": true,
+            "title": "Active",
+            "type": "boolean"
+          },
+          "location_id": {
+            "title": "Location Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "location_id",
+          "name"
+        ],
+        "title": "StagingLocationSchema",
         "type": "object"
       },
       "Stagings": {
@@ -58596,6 +58704,30 @@
           "generated_at"
         ],
         "title": "TribeGroupReportSchema",
+        "type": "object"
+      },
+      "TribeGroupRequirementsResponse": {
+        "properties": {
+          "locations": {
+            "items": {
+              "$ref": "#/components/schemas/StagingLocationSchema"
+            },
+            "title": "Locations",
+            "type": "array"
+          },
+          "requirements": {
+            "items": {
+              "$ref": "#/components/schemas/RequirementSchema"
+            },
+            "title": "Requirements",
+            "type": "array"
+          }
+        },
+        "required": [
+          "requirements",
+          "locations"
+        ],
+        "title": "TribeGroupRequirementsResponse",
         "type": "object"
       },
       "TribeGroupRosterEntrySchema": {
@@ -69249,7 +69381,7 @@
     },
     "/api/campaigns/{slug}/roles/{kind}/members/{member_id}/invite": {
       "post": {
-        "description": "Send the role DM again: with a link to join the coordination\nDiscord when they aren't on it (\"Invite to Discord\"), else as a\nreminder (\"Re-invite\").",
+        "description": "Send the role DM again: with a link to join the coordination\nDiscord when they aren't on it (\"Invite to Discord\"), else as a\nreminder (\"Re-invite\"). A pending holder already on the server with\nDiscord linked is given the Discord role first; ``granted`` says\nwhether that happened.",
         "operationId": "campaigns_endpoints_post_role_member_invite_invite_role_member",
         "parameters": [
           {
@@ -73406,16 +73538,6 @@
               }
             },
             "description": "Forbidden"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Not Found"
           }
         },
         "security": [
@@ -105014,6 +105136,332 @@
         "tags": [
           "Tribes",
           "Tribes - Publishing"
+        ]
+      }
+    },
+    "/api/tribes/groups/{group_id}/requirements": {
+      "get": {
+        "operationId": "tribes_endpoints_requirements_get_group_requirements_get_group_requirements",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "title": "Group Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TribeGroupRequirementsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "The group's requirements and the staging locations a ship can name (chiefs)",
+        "tags": [
+          "Tribes",
+          "Tribes"
+        ]
+      },
+      "post": {
+        "operationId": "tribes_endpoints_requirements_post_group_requirement_post_group_requirement",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "title": "Group Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequirementIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TribeGroupRequirementsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Add a requirement to the group (chiefs)",
+        "tags": [
+          "Tribes",
+          "Tribes"
+        ]
+      }
+    },
+    "/api/tribes/groups/{group_id}/requirements/{requirement_id}": {
+      "delete": {
+        "operationId": "tribes_endpoints_requirements_delete_group_requirement_delete_group_requirement",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "title": "Group Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "requirement_id",
+            "required": true,
+            "schema": {
+              "title": "Requirement Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TribeGroupRequirementsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Remove a requirement (chiefs)",
+        "tags": [
+          "Tribes",
+          "Tribes"
+        ]
+      },
+      "put": {
+        "operationId": "tribes_endpoints_requirements_put_group_requirement_put_group_requirement",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "title": "Group Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "requirement_id",
+            "required": true,
+            "schema": {
+              "title": "Requirement Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequirementIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TribeGroupRequirementsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Replace a requirement's skills and ships (chiefs)",
+        "tags": [
+          "Tribes",
+          "Tribes"
         ]
       }
     },

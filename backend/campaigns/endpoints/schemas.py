@@ -363,6 +363,9 @@ class CampaignRoleMemberOut(Schema):
     can_invite: bool = False
     # When the invite DM last went out.
     invited_at: Optional[datetime] = None
+    # Why Discord refused to give this pending holder the role (the bot's
+    # role is below it, no Manage Roles). Empty while nothing failed.
+    grant_error: Optional[str] = None
 
 
 class CampaignRoleOut(Schema):
@@ -390,6 +393,9 @@ class CampaignRolesOut(Schema):
     can_map: bool = False
     # Managers only: the coordination server's roles, for the picker.
     discord_roles: list[DiscordRoleOption] = []
+    # From "Re-invite" only: whether the holder was given the Discord role
+    # there and then. Null from every other endpoint.
+    granted: Optional[bool] = None
 
 
 class CampaignRoleAdd(Schema):

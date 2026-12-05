@@ -25,6 +25,16 @@ After appending, **fold any new durable rule into [SKILL.md](SKILL.md)**
 (Known failure classes or the workflow). If the rule already lives there,
 do not duplicate it — one clarifying clause at most.
 
+## 2026-12-05 — Morning triage: one auto-close, a corp Discord channel request
+
+**Category:** pulse.technology (two tickets, plus the maintainer's own note-to-self skipped)
+**Verdict:** auto-closed ×1 / clarify ×1
+**Discord:** one ticket closed 24 hours after the agent's reply with no further message; one clarify reply with the auto-close line
+**PR:** skill only
+**Symptom vs cause:** (1) The mining-stats follow-up got no reply after the notice and was closed. (2) A pilot asked for a corp channel on the main Discord. The decision owner had already answered in-thread (no more corp channels; the bot can manage the corp's own server) and the opener acknowledged. The agent confirmed that and pointed at the corporation page's Discord section (Add our bot, role mapping, a never-expiring invite). Production data was not reachable this run, and none was needed.
+**Durable rule:** when the decision owner has already answered in-thread, do not re-ask or open an issue: confirm their answer with the concrete steps and post the auto-close line.
+**Skill update:** added the corp-channel row to Known failure classes.
+
 ## 2026-12-04 — Morning triage: three auto-closes, a mining-stats question
 
 **Category:** pulse.technology (four tickets)

@@ -50,6 +50,10 @@ export type AffiliationTypeSummary = ApiResponse<'AffiliationTypeSummary'>
 export type AffiliationTypeDetail = ApiResponse<'AffiliationTypeDetail'>
 export type AffiliationCorporationMatch = ApiResponse<'AffiliationCorporationMatch'>
 export type AffiliationImpact = ApiResponse<'AffiliationImpact'>
+
+export type CorporationMemberAccess = ApiResponse<'CorporationMemberAccess'>
+export type CorporationActivityFocus = ApiResponse<'CorporationActivityFocus'>
+export type CorporationActivityFocusUpdate = ApiRequest<'CorporationActivityFocusUpdate'>
 export type DiscordNicknamePatch = ApiRequest<'DiscordNicknamePatchSchema'>
 export type CampaignStructureOwnerCheck = ApiResponse<'StructureOwnerCheckOut'>
 export type CampaignStructureOwnerCheckRequest = ApiRequest<'StructureOwnerCheckRequest'>
@@ -58,6 +62,9 @@ export type AllianceHealthTimezoneRoles = ApiResponse<'HealthTimezoneRolesRespon
 export type AllianceHealthTimezoneRole = ApiResponse<'HealthTimezoneRole'>
 export type TimezoneTag = ApiResponse<'TimezoneTag'>
 export type TribeQualifyingAssetType = ApiResponse<'QualifyingAssetTypeSchema'>
+export type TribeGroupRequirement = ApiResponse<'RequirementSchema'>
+export type TribeGroupRequirements = ApiResponse<'TribeGroupRequirementsResponse'>
+export type TribeGroupRequirementIn = ApiRequest<'RequirementIn'>
 export type FittingBuyCustomFitCheck = ApiResponse<'CustomFitCheckResponse'>
 
 export interface TribeQualifyingSkill {

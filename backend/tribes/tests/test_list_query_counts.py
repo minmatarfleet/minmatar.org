@@ -89,3 +89,105 @@ class TribeListQueryCountTest(TestCase):
             sorted(row["primary_character_name"] for row in body),
             [f"Member {i}" for i in range(6)],
         )
+
+
+class TribeGroupsRequirementsQueryCountTest(TestCase):
+    """GET /api/tribes/{id}/groups serializes every group's requirements
+    from the prefetch: more groups and requirements, same queries (#3276)."""
+
+    def setUp(self):
+        # pylint: disable=import-outside-toplevel
+        from eveuniverse.models import EveCategory, EveGroup, EveType
+
+        from eveonline.models import EveLocation
+
+        self.client = Client()
+        self.tribe = Tribe.objects.create(name="Capitals", slug="capitals")
+        ships = EveGroup.objects.create(
+            id=485,
+            name="Dreadnought",
+            published=True,
+            eve_category=EveCategory.objects.create(
+                id=6, name="Ship", published=True
+            ),
+        )
+        skills = EveGroup.objects.create(
+            id=257,
+            name="Spaceship Command",
+            published=True,
+            eve_category=EveCategory.objects.create(
+                id=16, name="Skill", published=True
+            ),
+        )
+        self.ship = EveType.objects.create(
+            id=19722, name="Naglfar", eve_group=ships, published=True
+        )
+        self.skill = EveType.objects.create(
+            id=20525,
+            name="Minmatar Dreadnought",
+            eve_group=skills,
+            published=True,
+        )
+        self.staging = EveLocation.objects.create(
+            location_id=1022167642188,
+            location_name="Amamake - Staging",
+            solar_system_id=30002537,
+            solar_system_name="Amamake",
+            short_name="Amamake",
+            staging_active=True,
+        )
+        self.groups = 0
+
+    def add_groups(self, count: int):
+        # pylint: disable=import-outside-toplevel
+        from tribes.models import (
+            TribeGroupRequirement,
+            TribeGroupRequirementAssetType,
+            TribeGroupRequirementSkill,
+        )
+
+        for _ in range(count):
+            self.groups += 1
+            group = TribeGroup.objects.create(
+                tribe=self.tribe, name=f"Group {self.groups}"
+            )
+            for _ in range(2):
+                requirement = TribeGroupRequirement.objects.create(
+                    tribe_group=group
+                )
+                asset = TribeGroupRequirementAssetType.objects.create(
+                    requirement=requirement, eve_type=self.ship
+                )
+                asset.locations.add(self.staging)
+                TribeGroupRequirementSkill.objects.create(
+                    requirement=requirement,
+                    eve_type=self.skill,
+                    minimum_level=4,
+                )
+
+    def count_queries(self) -> tuple[int, list]:
+        # Signed out: the public list. (Signed in, each group still looks
+        # up the viewer's pending chief offer and apply access; not the
+        # requirements this test is about.)
+        url = f"{BASE_URL}/{self.tribe.pk}/groups"
+        self.client.get(url)
+        with CaptureQueriesContext(connection) as ctx:
+            response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        return len(ctx.captured_queries), response.json()
+
+    def test_groups_list_queries_do_not_grow_with_requirements(self):
+        self.add_groups(1)
+        few, body = self.count_queries()
+        self.assertEqual(len(body), 1)
+        self.add_groups(3)
+        many, body = self.count_queries()
+        self.assertEqual(len(body), 4)
+        self.assertEqual(few, many)
+        requirement = body[0]["requirements"][0]
+        self.assertEqual(
+            requirement["asset_types"][0]["location_ids"], [1022167642188]
+        )
+        self.assertEqual(
+            requirement["qualifying_skills"][0]["minimum_level"], 4
+        )

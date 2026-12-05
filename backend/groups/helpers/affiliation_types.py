@@ -1,9 +1,9 @@
 """Reads for the affiliation types page (#3004): each type's corporations,
 and a dry run of what adding or removing a corporation would do.
 
-The dry run uses the updater's own rules and matching
-(``groups.tasks``) on the corporation's pilots, once as the lists are and
-once as they would be. It writes nothing.
+The dry run matches the corporation's pilots with the updater's own
+functions (``groups.helpers.affiliation_rules``), once as the lists are
+and once as they would be. It writes nothing.
 """
 
 from __future__ import annotations
@@ -13,24 +13,14 @@ from collections import Counter
 from django.db.models import Count
 
 from eveonline.models import EveCharacter, EveCorporation, EvePlayer
-from groups.helpers.corporation_affiliations import (
-    VIA_ALLIANCE,
-    VIA_CORPORATION,
-    VIA_DEFAULT,
-    VIA_FACTION,
+from groups.helpers.affiliation_rules import (
+    ends_trial_or_leave,
+    load_affiliation_rules,
+    match_affiliation,
+    qualifying_via,
 )
-from groups.models import (
-    AffiliationType,
-    CorporationAffiliationChange,
-    UserCommunityStatus,
-)
-from groups.tasks import (
-    _load_affiliation_rules,
-    _user_qualifies_for_affiliation,
-)
+from groups.models import AffiliationType, UserCommunityStatus
 
-VIA_CHARACTER = "character"
-HISTORY_LIMIT = 20
 SEARCH_LIMIT = 10
 SEARCH_MIN_LENGTH = 2
 
@@ -86,14 +76,6 @@ def listed_corporations(affiliation: AffiliationType):
     ]
 
 
-def type_history(affiliation: AffiliationType):
-    return list(
-        CorporationAffiliationChange.objects.filter(
-            affiliation=affiliation
-        ).select_related("changed_by", "corporation")[:HISTORY_LIMIT]
-    )
-
-
 def search_corporations(affiliation: AffiliationType, query: str):
     """Any known corporation (name or ticker) not yet on the type's list."""
     query = query.strip()
@@ -107,26 +89,6 @@ def search_corporations(affiliation: AffiliationType, query: str):
         .exclude(name__isnull=True)
         .order_by("name")[:SEARCH_LIMIT]
     )
-
-
-def _match(character, rules):
-    """The rule the updater would stop at, or None."""
-    for rule in rules:
-        if _user_qualifies_for_affiliation(character, rule):
-            return rule
-    return None
-
-
-def _via(character, rule) -> str:
-    if character.character_id in rule["character_ids"]:
-        return VIA_CHARACTER
-    if character.corporation_id in rule["corp_ids"]:
-        return VIA_CORPORATION
-    if character.alliance_id in rule["alliance_ids"]:
-        return VIA_ALLIANCE
-    if character.faction_id in rule["faction_ids"]:
-        return VIA_FACTION
-    return VIA_DEFAULT
 
 
 def _with_corporation(rules, affiliation, corporation_id: int, add: bool):
@@ -147,7 +109,7 @@ def _with_corporation(rules, affiliation, corporation_id: int, add: bool):
 def impact(affiliation, corporation: EveCorporation, add: bool) -> dict:
     corporation_id = corporation.corporation_id
     mains = pilot_mains([corporation_id])[corporation_id]
-    rules = _load_affiliation_rules()
+    rules = load_affiliation_rules()
     names = {r["affiliation"].pk: r["affiliation"].group.name for r in rules}
     after_rules = _with_corporation(rules, affiliation, corporation_id, add)
     statuses = dict(
@@ -160,8 +122,8 @@ def impact(affiliation, corporation: EveCorporation, add: bool) -> dict:
     endings: Counter = Counter()
     trials_starting = 0
     for user_id, character in mains.items():
-        before = _match(character, rules)
-        after = _match(character, after_rules)
+        before = match_affiliation(character, rules)
+        after = match_affiliation(character, after_rules)
         old = before["affiliation"] if before else None
         new = after["affiliation"] if after else None
         status = statuses.get(user_id)
@@ -170,7 +132,9 @@ def impact(affiliation, corporation: EveCorporation, add: bool) -> dict:
             # How they hold it: as things are when adding, and without the
             # corporation's entry when taking it off.
             holding = before if add else after
-            keeps[(kept, _via(character, holding) if holding else None)] += 1
+            keeps[
+                (kept, qualifying_via(character, holding) if holding else None)
+            ] += 1
             continue
         moves[
             (names[old.pk] if old else None, names[new.pk] if new else None)
@@ -178,10 +142,7 @@ def impact(affiliation, corporation: EveCorporation, add: bool) -> dict:
         if new is not None and new.requires_trial:
             if status is None:
                 trials_starting += 1
-        elif status in (
-            UserCommunityStatus.STATUS_TRIAL,
-            UserCommunityStatus.STATUS_ON_LEAVE,
-        ):
+        elif ends_trial_or_leave(new, status):
             endings[status] += 1
     return {
         "pilots": len(mains),
