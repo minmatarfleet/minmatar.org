@@ -42,6 +42,8 @@ Use Alpine for transient **UI-only** state that requires no server data:
 - Dialog / modal open-close, focus trapping (`x-trap`), `aria-hidden` toggling
 - Small view-layer state like `expanded`, `modal_open`, `tab`/`active`
 
+A component that starts a timer keeps its id (`this.timer = setInterval(...)`) and clears it in `destroy()`, which Alpine runs when htmx or a page swap removes the element. The Rust stories test fails a story that leaves an interval running.
+
 ### Forbidden
 
 - ❌ Alpine calling endpoints: no `fetch()` / axios / `$nextTick(fetch...)` inside `x-data` for server data.

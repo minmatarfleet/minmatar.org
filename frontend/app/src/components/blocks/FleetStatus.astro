@@ -112,22 +112,26 @@ import FleetPhaseLabel from '@components/blocks/FleetPhaseLabel.astro';
                 id="fleet-tick"
                 x-if="is_fleet_time"
                 x-data={`{
+                    timer: null,
+                    destroy() {
+                        clearInterval(this.timer)
+                    },
                     init() {
                         if (is_fleet_time) return
 
-                        const timer = setInterval(function () {
+                        this.timer = setInterval(() => {
                             const countDownDate = new Date('${start_time}').getTime();
                             const now = new Date().getTime();
                             const distance = countDownDate - now;
                             const DISTANCE_30_MINUTES = 30*60*1000
 
                             if (!document.getElementById('fleet-tick'))
-                                clearInterval(timer)
+                                clearInterval(this.timer)
 
                             if (distance <= DISTANCE_30_MINUTES) {
                                 is_fleet_time = true
                                 $dispatch('is_fleet_time')
-                                clearInterval(timer)
+                                clearInterval(this.timer)
                             }
                         }, 1000)
                     }
