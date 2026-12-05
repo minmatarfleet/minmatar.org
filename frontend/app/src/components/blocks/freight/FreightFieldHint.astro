@@ -1,0 +1,29 @@
+---
+/**
+ * The quiet line under a checkout field ("This route only allows full
+ * loads.", "Maximum of 10 billion ISK."). The quote partial refills it out of
+ * band (`oob`) on every quote, since what it says depends on the quote.
+ */
+interface Props {
+    id:         string;
+    text?:      string | null;
+    /** Render as an htmx out-of-band swap (from the quote partial). */
+    oob?:       boolean;
+}
+
+const {
+    id,
+    text = null,
+    oob = false,
+} = Astro.props
+---
+
+<p id={id} class="[ freight-field-hint ]" hx-swap-oob={oob ? 'true' : undefined} hidden={!text}>{text ?? ''}</p>
+
+<style lang="scss">
+    .freight-field-hint {
+        margin: 0;
+        color: var(--faded);
+        font-size: var(--step--1);
+    }
+</style>

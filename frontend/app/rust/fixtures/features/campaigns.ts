@@ -1,6 +1,8 @@
 // Fixtures for the Campaigns feature blocks (Features/Campaigns/*).
 // Typed with the API types, so `npm run check` fails when the API changes and a fixture no longer fits.
 import type {
+    CampaignBattle,
+    CampaignWar,
     CampaignPeople,
     CampaignDetail,
     CampaignFitting,
@@ -658,3 +660,116 @@ export const people_public: CampaignPeople = {
     is_member: false,
     groups: [people_member.groups[2]],
 }
+
+
+// CampaignWarProgress, CampaignBattleCard, CampaignBattlesTable
+// From the Second Providence War's first days (killfeed, Dec 2026).
+
+const fl33t = { alliance_id: 99011978, name: 'Minmatar Fleet Alliance', ticker: 'FL33T' }
+const camelot = { alliance_id: 99012464, name: 'C A M E L O T', ticker: '' }
+const front = { alliance_id: 99013187, name: 'The Obsidian Front - Reborn', ticker: 'FRONT' }
+const cryonic = { alliance_id: 99013786, name: 'Cryonic Origin Alliance', ticker: '' }
+
+export const war_typical: CampaignWar = {
+    isk_destroyed: 6_060_000_000,
+    isk_lost: 4_550_000_000,
+    kills: 50,
+    losses: 34,
+    efficiency: 57,
+    battles: 3,
+    allies: [fl33t, camelot, front, cryonic],
+    enemies: [
+        { alliance_id: 1988009451, name: 'Curatores Veritatis Alliance', ticker: 'CVA' },
+        { alliance_id: 99010240, name: 'The Curatores Veritatis Auxiliary', ticker: '' },
+        { alliance_id: 99014575, name: 'Space Hussars', ticker: '' },
+        { alliance_id: 99013177, name: 'Pillars of Liberty', ticker: '' },
+        { alliance_id: 1220922756, name: 'Red Alliance', ticker: '' },
+    ],
+    can_add_report: true,
+}
+
+export const war_empty: CampaignWar = {
+    isk_destroyed: 0,
+    isk_lost: 0,
+    kills: 0,
+    losses: 0,
+    efficiency: null,
+    battles: 0,
+    allies: [],
+    enemies: [],
+    can_add_report: false,
+}
+
+const battle = (overrides: Partial<CampaignBattle>): CampaignBattle => ({
+    id: 1,
+    source: 'feed',
+    report_status: '',
+    report_url: '',
+    started_at: iso(-10 * HOUR),
+    ended_at: iso(-9 * HOUR),
+    solar_system_id: 30003729,
+    solar_system_name: 'KBP7-G',
+    other_system_names: [],
+    killmail_count: 65,
+    pilot_count: 78,
+    isk_destroyed: 11_520_000_000,
+    allies: [camelot],
+    brtools_url: 'https://br.evetools.org/related/30003729/202611301700',
+    brtools_links: [
+        { solar_system_id: 30003729, solar_system_name: 'KBP7-G', url: 'https://br.evetools.org/related/30003729/202611301700' },
+    ],
+    systems: [
+        { solar_system_id: 30003729, solar_system_name: 'KBP7-G', started_at: iso(-10 * HOUR), isk_destroyed: 11_520_000_000, allies: [camelot], brtools_url: 'https://br.evetools.org/related/30003729/202611301700' },
+    ],
+    can_remove: false,
+    ...overrides,
+})
+
+export const battle_feed = battle({})
+
+export const battle_report = battle({
+    id: 2,
+    source: 'report',
+    report_status: 'imported',
+    report_url: 'https://br.evetools.org/br/6b0dbf11ef09ed58e1b0bff0',
+    other_system_names: ['XHQ-7V'],
+    brtools_links: [
+        { solar_system_id: 30003729, solar_system_name: 'KBP7-G', url: 'https://br.evetools.org/related/30003729/202611301700' },
+        { solar_system_id: 30003730, solar_system_name: 'XHQ-7V', url: 'https://br.evetools.org/related/30003730/202611301800' },
+    ],
+    systems: [
+        { solar_system_id: 30003729, solar_system_name: 'KBP7-G', started_at: iso(-10 * HOUR), isk_destroyed: 3_610_000_000, allies: [fl33t, camelot, front], brtools_url: 'https://br.evetools.org/related/30003729/202611301700' },
+        { solar_system_id: 30003730, solar_system_name: 'XHQ-7V', started_at: iso(-9.5 * HOUR), isk_destroyed: 1_210_000_000, allies: [fl33t, cryonic], brtools_url: 'https://br.evetools.org/related/30003730/202611301800' },
+    ],
+    pilot_count: 79,
+    isk_destroyed: 4_820_000_000,
+    allies: [fl33t, camelot, front, cryonic],
+    can_remove: true,
+})
+
+export const battle_pending = battle({
+    id: 3,
+    source: 'report',
+    report_status: 'needs_link',
+    report_url: 'https://br.evetools.org/br/6b0dbf11ef09ed58e1b0bff1',
+    started_at: null,
+    killmail_count: 0,
+    pilot_count: 0,
+    isk_destroyed: 0,
+    allies: [],
+    brtools_url: '',
+    brtools_links: [],
+    systems: [],
+})
+
+export const battles_typical: CampaignBattle[] = [
+    battle_report,
+    battle_feed,
+    battle({
+        id: 4, started_at: iso(-30 * HOUR), solar_system_name: 'Kamela', solar_system_id: 30003069, pilot_count: 7, isk_destroyed: 250_000_000, allies: [fl33t],
+        brtools_url: 'https://br.evetools.org/related/30003069/202611291200',
+        brtools_links: [{ solar_system_id: 30003069, solar_system_name: 'Kamela', url: 'https://br.evetools.org/related/30003069/202611291200' }],
+        systems: [{ solar_system_id: 30003069, solar_system_name: 'Kamela', started_at: iso(-30 * HOUR), isk_destroyed: 250_000_000, allies: [fl33t], brtools_url: 'https://br.evetools.org/related/30003069/202611291200' }],
+    }),
+    battle_pending,
+]

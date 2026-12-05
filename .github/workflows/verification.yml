@@ -1,0 +1,87 @@
+name: Test plan
+# Runs the tests a pull request's test plan names (scripts/verify_test_plan.py,
+# docs/testing/verification.md): each must pass on the branch, and at least one
+# of the tests the pull request adds or changes must fail on the base branch,
+# which shows it tests the change. Re-runs when the description is edited.
+# Drafts pass until they are marked ready.
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize, ready_for_review]
+    branches:
+      - main
+
+# Runs the branch's code: a read-only token, and no secrets.
+permissions:
+  contents: read
+
+concurrency:
+  group: test-plan-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  test-plan:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    env:
+      # Passed through the environment, never interpolated into a script.
+      PR_BODY: ${{ github.event.pull_request.body }}
+      PR_DRAFT: ${{ github.event.pull_request.draft }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The base branch is checked out next to it.
+          fetch-depth: 0
+      - name: Does the plan name tests?
+        id: plan
+        run: python3 scripts/verify_test_plan.py --needs-run >> "$GITHUB_OUTPUT"
+      - if: steps.plan.outputs.run == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+          cache: pipenv
+          cache-dependency-path: backend/Pipfile.lock
+      - if: steps.plan.outputs.run == 'true'
+        name: Install backend dependencies
+        working-directory: backend
+        run: |
+          pip install pipenv
+          pipenv sync --dev
+      - if: steps.plan.outputs.run == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/app/package-lock.json
+      # main's migrated test database (pr-check.yml saves it): the branch
+      # and the base branch then migrate only what they add.
+      - if: steps.plan.outputs.run == 'true'
+        name: Restore migrated test database
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            backend/.test-db/test_db.sqlite3
+            backend/.test-db/test_db.sqlite3.manifest.json
+          key: test-db-${{ runner.os }}-py3.10-${{ hashFiles('backend/Pipfile.lock') }}-${{ hashFiles('backend/**/migrations/*.py') }}
+          restore-keys: |
+            test-db-${{ runner.os }}-py3.10-${{ hashFiles('backend/Pipfile.lock') }}-
+      - if: steps.plan.outputs.run == 'true'
+        name: Seed the test database templates
+        run: |
+          state="$(git rev-parse --git-path ci_local)"
+          mkdir -p backend/.test-db "$state/verify"
+          if [ -f backend/.test-db/test_db.sqlite3 ]; then
+            for target in backend/.test-db/template.sqlite3 "$state/verify/base-template.sqlite3"; do
+              cp backend/.test-db/test_db.sqlite3 "$target"
+              cp backend/.test-db/test_db.sqlite3.manifest.json "$target.manifest.json"
+            done
+          fi
+      - if: steps.plan.outputs.run == 'true'
+        name: Run the plan's tests here and on the base branch
+        run: python3 scripts/verify_test_plan.py --base "origin/${{ github.base_ref }}"
+      - if: failure() && steps.plan.outputs.run == 'true'
+        name: Keep the test logs
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-plan-logs
+          path: .git/ci_local/verify/*.log
+          retention-days: 7

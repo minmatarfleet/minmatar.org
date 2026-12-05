@@ -8,7 +8,7 @@ from django.contrib.auth.models import User
 from django.core.cache import cache
 from django.utils import timezone
 
-from alliance.helpers.landing_pulse import build_fast, build_slow
+from alliance.helpers.landing_pulse import _feed_rows, build_fast, build_slow
 from alliance.helpers.landing_week import build_week, landing_week
 from app.test import TestCase
 from discord.models import DiscordChannelActivityRecord, DiscordUser
@@ -617,6 +617,29 @@ class LandingPulseTestCase(TestCase):
         self.assertEqual(week["kills"][0]["others"], 1)
         self.assertEqual(len(week["fights"]), 1)
         self.assertEqual(week["fights"][0]["subject"], "Snuffed Out")
+
+    def test_feed_victims_come_from_columns_not_the_raw_json(self):
+        # The week is rebuilt every two minutes from every feed mail of
+        # seven days: reading the victim from raw_killmail JSON made that
+        # query slow.
+        mail = self._feed_mail(
+            960,
+            timedelta(minutes=5),
+            [],
+            {
+                "character_id": self.pilot.character_id,
+                "corporation_id": 98000123,
+                "alliance_id": MINMATAR_FLEET_ALLIANCE_ID,
+            },
+        )
+        FeedKillmail.objects.filter(pk=mail.pk).update(raw_killmail={})
+
+        rows = _feed_rows(self.now - timedelta(hours=1), self.now)[960]
+
+        self.assertEqual(
+            (rows[0]["victim_corporation_id"], rows[0]["victim_alliance_id"]),
+            (98000123, MINMATAR_FLEET_ALLIANCE_ID),
+        )
 
     def test_feed_and_esi_copies_of_a_mail_count_once(self):
         self._killmail(

@@ -9,6 +9,7 @@ from esi.models import Token, Scope, CallbackRedirect
 from app.test import TestCase
 from discord.models import DiscordUser
 from eveonline.models import (
+    EveAlliance,
     EveCharacter,
     EveCharacterLog,
     EveCharacterSkill,
@@ -16,6 +17,7 @@ from eveonline.models import (
     EveSkillset,
     EveTag,
     EveCharacterTag,
+    EvePlayer,
 )
 from eveonline.scopes import TokenType, token_type_str, add_scopes
 from eveonline.helpers.characters import (
@@ -121,6 +123,22 @@ class CharacterRouterTestCase(TestCase):
         )
         self.assertEqual(response.status_code, 404)
 
+    def test_get_primary_character_endpoint_names_its_alliance(self):
+        char = self.make_character(self.user, 123456, "Test Char", True)
+        url = f"{BASE_URL}primary"
+        auth = {"HTTP_AUTHORIZATION": f"Bearer {self.token}"}
+        body = self.client.get(url, **auth).json()
+        self.assertEqual(body["character_name"], "Test Char")
+        self.assertIsNone(body["alliance_id"])
+        self.assertIsNone(body["alliance_name"])
+
+        EveAlliance.objects.create(alliance_id=99000001, name="Other Alliance")
+        char.alliance_id = 99000001
+        char.save()
+        body = self.client.get(url, **auth).json()
+        self.assertEqual(body["alliance_id"], 99000001)
+        self.assertEqual(body["alliance_name"], "Other Alliance")
+
     def test_token_type_str(self):
         self.assertEqual("", token_type_str(None))
         self.assertEqual("", token_type_str(""))
@@ -185,6 +203,46 @@ class CharacterRouterTestCase(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(
             "Test Char 2", user_primary_character(self.user).character_name
+        )
+
+    def test_primary_takes_nickname_from_another_player(self):
+        char = self.make_character(self.user, 123458, "Taken Name")
+        other_user = User.objects.create(username="other-pilot")
+        other = EvePlayer.objects.create(
+            user=other_user, nickname="Taken Name"
+        )
+
+        response = self.client.put(
+            f"{BASE_URL}primary?character_id={char.character_id}",
+            HTTP_AUTHORIZATION=f"Bearer {self.token}",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(char, user_primary_character(self.user))
+        self.assertEqual(
+            "Taken Name", EvePlayer.objects.get(user=self.user).nickname
+        )
+        other.refresh_from_db()
+        self.assertEqual(f"player-{other.pk}", other.nickname)
+
+    def test_primary_releases_stale_primary_on_another_player(self):
+        char = self.make_character(self.user, 123459, "Moved Char")
+        other_user = User.objects.create(username="old-owner")
+        other = EvePlayer.objects.create(
+            user=other_user, nickname="Moved Char", primary_character=char
+        )
+
+        response = self.client.put(
+            f"{BASE_URL}primary?character_id={char.character_id}",
+            HTTP_AUTHORIZATION=f"Bearer {self.token}",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        other.refresh_from_db()
+        self.assertIsNone(other.primary_character)
+        self.assertEqual(f"player-{other.pk}", other.nickname)
+        self.assertEqual(
+            char, EvePlayer.objects.get(user=self.user).primary_character
         )
 
     def make_token(self, char_id: int) -> Token:

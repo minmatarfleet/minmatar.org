@@ -257,21 +257,82 @@ def make_authenticator_servant(
     return Authenticator()
 
 
-def _listen_for_changes(redis, wake: threading.Event):
-    while True:
+# The change listener waits this long per poll. An idle poll returns None
+# rather than raising, so a quiet channel keeps the same subscription.
+LISTEN_POLL_SECONDS = 30
+# How long the listener waits before subscribing again after an error.
+LISTEN_RETRY_SECONDS = 5
+
+
+def listener_client(redis_lib, url):
+    """The change listener's own Redis client, with its own connection pool.
+
+    Separate from the main loop's client so the listener never touches the
+    pool the main loop and the authenticator use. Its socket timeout is
+    longer than a poll, so an idle channel never times out; the health check
+    pings the connection between polls, and keepalive notices a dead peer.
+    """
+    return redis_lib.Redis.from_url(
+        url,
+        socket_timeout=LISTEN_POLL_SECONDS * 2,
+        socket_keepalive=True,
+        health_check_interval=LISTEN_POLL_SECONDS,
+    )
+
+
+def _close_quietly(pubsub) -> None:
+    try:
+        pubsub.close()
+    except Exception:  # pylint: disable=broad-exception-caught
+        logger.debug("Closing the change listener's pub/sub failed", exc_info=True)
+
+
+def _listen_for_changes(redis, wake: threading.Event, stop=None, sleep=time.sleep):
+    """Set `wake` whenever Django publishes on CHANGED_CHANNEL.
+
+    Every PubSub is closed here, in this thread. An unclosed one is freed
+    by the garbage collector, whose finalizer returns its connection to the
+    pool from whichever thread happens to run the collection. In redis-py
+    before 6.2 the pool lock isn't reentrant, so a collection that runs
+    while that thread holds the lock (inside get_connection) deadlocks it.
+    """
+    failures = 0
+    while stop is None or not stop.is_set():
+        pubsub = redis.pubsub(ignore_subscribe_messages=True)
         try:
-            pubsub = redis.pubsub(ignore_subscribe_messages=True)
             pubsub.subscribe(CHANGED_CHANNEL)
-            for _ in pubsub.listen():
+            if failures:
+                # Anything Django published while Redis was out of reach
+                # never arrived; reconcile now rather than on the next tick.
                 wake.set()
+            while stop is None or not stop.is_set():
+                message = pubsub.get_message(timeout=LISTEN_POLL_SECONDS)
+                if failures:
+                    logger.info("Change listener reconnected to Redis")
+                    failures = 0
+                if message is not None:
+                    wake.set()
         except Exception:  # pylint: disable=broad-exception-caught
-            time.sleep(5)
+            failures += 1
+            # The first failure in a row is a warning; the retries of a
+            # longer outage would flood the log, so they go to DEBUG.
+            logger.log(
+                logging.WARNING if failures == 1 else logging.DEBUG,
+                "Change listener lost Redis; retrying in %s s",
+                LISTEN_RETRY_SECONDS,
+                exc_info=True,
+            )
+            sleep(LISTEN_RETRY_SECONDS)
+        finally:
+            _close_quietly(pubsub)
 
 
 def run(cfg: config.Config) -> None:  # pragma: no cover - needs Murmur
     import redis as redis_lib  # pylint: disable=import-outside-toplevel,import-error
 
     Ice, MumbleServer = load_slice()  # noqa: N806
+    # The main loop and the authenticator share this client; the timeout
+    # keeps any of their calls from hanging. The change listener has its own.
     redis = redis_lib.Redis.from_url(cfg.redis_url, socket_timeout=5)
     store = RecordStore(redis, InternalClient(cfg.internal_url, cfg.internal_secret))
     health = health_mod.Health(stall_seconds=cfg.stall_seconds)
@@ -283,7 +344,10 @@ def run(cfg: config.Config) -> None:  # pragma: no cover - needs Murmur
     )
     wake = threading.Event()
     threading.Thread(
-        target=_listen_for_changes, args=(redis, wake), daemon=True
+        target=_listen_for_changes,
+        args=(listener_client(redis_lib, cfg.redis_url), wake),
+        name="changes",
+        daemon=True,
     ).start()
 
     stop = threading.Event()
@@ -328,8 +392,10 @@ def run(cfg: config.Config) -> None:  # pragma: no cover - needs Murmur
             reconciler = Reconciler(ice, store, redis, ids, layout)
             logger.info("Voice service connected; authenticator registered")
             while not stop.is_set():
-                health.sessions = reconciler.tick()
+                # Beat before reconciling: a slow tick plus the wait
+                # otherwise reads as a stale heartbeat in Django.
                 health.beat(redis)
+                health.sessions = reconciler.tick()
                 certs.check()
                 health.tick()
                 wake.wait(cfg.tick_seconds)

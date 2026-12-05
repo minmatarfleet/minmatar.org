@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import re
 from collections import defaultdict
 
@@ -8,6 +9,8 @@ from fittings.eft import item_quantities
 from fittings.models import EveFitting
 
 from market.helpers.contract_stock import MATCH_THRESHOLD
+
+logger = logging.getLogger(__name__)
 
 # Hull, modules, subsystems, and rigs — exclude charges/drones/paste/fuel.
 _STRUCTURAL_CATEGORIES = frozenset({"Ship", "Module", "Subsystem"})
@@ -20,10 +23,26 @@ def strip_fitting_tag(name: str) -> str:
     return _TAG_PREFIX.sub("", (name or "").strip()).strip().lower()
 
 
-def normalize_contract_items(raw_items: list[dict]) -> dict[int, int]:
+def valid_contract_item_rows(
+    raw_items: list[dict | None], contract_id: int | None = None
+) -> list[dict]:
+    """ESI item rows that have a ``type_id``; ESI sometimes sends ``None`` rows."""
+    rows = [row for row in raw_items if row and row.get("type_id")]
+    if len(rows) != len(raw_items):
+        logger.warning(
+            "Skipped %d ESI contract item rows without a type_id (contract %s)",
+            len(raw_items) - len(rows),
+            contract_id,
+        )
+    return rows
+
+
+def normalize_contract_items(
+    raw_items: list[dict | None], contract_id: int | None = None
+) -> dict[int, int]:
     """Aggregate per-slot ESI rows into {type_id: quantity} for included items."""
     aggregated = defaultdict(int)
-    for row in raw_items:
+    for row in valid_contract_item_rows(raw_items, contract_id):
         if not row.get("is_included", True):
             continue
         type_id = row["type_id"]

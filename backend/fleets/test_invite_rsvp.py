@@ -154,6 +154,29 @@ class FormTests(RsvpTestBase):
         self.assertFalse(body["any_ship"])
         self.assertTrue(body["submit_token"])
 
+    def test_unrated_catalog_fit_is_offered_to_every_character(self):
+        # The engine only rates doctrine fittings: a catalog fit the FC
+        # added to the fleet has no readiness rows for anyone.
+        leshak = self._fit("RSVP Leshak", 47271)
+        body = self.anon("get", f"/rsvp/{self.rsvp_token()}").json()
+        names = {c["name"]: c for c in body["characters"]}
+        self.assertEqual(set(names), {"Teysha", "Teysha Alt", "Teysha Farm"})
+        self.assertEqual(body["hidden_count"], 0)
+        self.assertEqual(
+            {f["name"] for f in names["Teysha Farm"]["fits"]}, {"RSVP Leshak"}
+        )
+        self.assertIn(
+            "RSVP Leshak", {f["name"] for f in names["Teysha Alt"]["fits"]}
+        )
+        # Once rated, readiness decides again.
+        self._ready(self.main, leshak)
+        body = self.anon("get", f"/rsvp/{self.rsvp_token()}").json()
+        names = {c["name"]: c for c in body["characters"]}
+        self.assertNotIn("Teysha Farm", names)
+        self.assertNotIn(
+            "RSVP Leshak", {f["name"] for f in names["Teysha Alt"]["fits"]}
+        )
+
     def test_accounts_are_reported(self):
         account = CharacterAccount.objects.create(user=self.pilot, number=1)
         for character in (self.main, self.alt):

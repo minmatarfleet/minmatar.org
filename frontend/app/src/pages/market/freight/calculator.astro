@@ -2,29 +2,25 @@
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
-import { fetch_freight_routes } from '@helpers/fetching/freights'
+import { fetch_freight_calculator, type FreightCalculatorData } from '@helpers/fetching/freights'
 import { get_request_user } from '@helpers/request_user'
-import type { FreightRoutesData } from '@dtypes/layout_components'
+import { query_string } from '@helpers/string'
 
 const { auth_token } = get_request_user(Astro)
 Astro.response.headers.set('Cache-Control', 'private, no-store')
 
-let freight_routes_data:FreightRoutesData | null = null
-let default_route:string | number | null = null
-let fetch_freight_routes_error: Error | false = false
+// `?to=<location_id>` (the structure page's Send freight) opens on that end.
+const to = parseInt(Astro.url.searchParams.get('to') ?? '') || null
+let calculator_data: FreightCalculatorData | null = null
+let fetch_calculator_error: Error | false = false
 
 try {
-    freight_routes_data = await fetch_freight_routes(auth_token)
-    // `?to=<location_id>` (the structure page's Send freight) opens the
-    // cheapest-listed route that ends there.
-    const to = Astro.url.searchParams.get('to')
-    const ending_there = to ? freight_routes_data.routes.find((route) => String(route.value).endsWith(`-${to}`)) : undefined
-    default_route = ending_there?.value ?? freight_routes_data.routes[0]?.value ?? ''
+    calculator_data = await fetch_freight_calculator(auth_token, to)
 } catch (error) {
-    fetch_freight_routes_error = error
+    fetch_calculator_error = error as Error
 }
 
-const FREIGHT_FORM_PARTIAL_URL = `${translatePath('/partials/freight_form_component')}`
+const FREIGHT_FORM_PARTIAL_URL = translatePath(`/partials/freight_form_component?${query_string(to ? { to: String(to) } : {})}`)
 
 import type { Alert } from '@dtypes/layout_components'
 
@@ -38,8 +34,6 @@ if (Astro.cookies.has('contract_error')) {
     Astro.cookies.delete('contract_error', { path: '/' })
 }
 
-import { marked } from 'marked';
-import { renderer } from '@helpers/marked'
 
 import Viewport from '@layouts/Viewport.astro';
 
@@ -48,15 +42,12 @@ import PageActions from '@components/page/PageActions.astro';
 import PageTitle from '@components/page/PageTitle.astro';
 
 import Flexblock from '@components/compositions/Flexblock.astro';
-import Wrapper from '@components/compositions/Wrapper.astro';
-import FixedFluid from '@components/compositions/FixedFluid.astro';
 import FlexInline from '@components/compositions/FlexInline.astro';
 
 import ComponentBlock from '@components/blocks/ComponentBlock.astro';
-import VerticalCenter from '@components/blocks/VerticalCenter.astro';
 import FreightFAQs from '@components/blocks/FreightFAQs.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
-import FreightForm from '@components/blocks/FreightForm.astro'
+import FreightCalculatorPanels from '@components/blocks/freight/FreightCalculatorPanels.astro'
 import Button from '@components/blocks/Button.astro'
 
 const page_title = t('freight.calculator.page_title');
@@ -85,9 +76,12 @@ const page_title = t('freight.calculator.page_title');
     >
         <FlexInline slot="header" justification='space-between' class="[ w-full ]">
             <FlexInline>
-                <PageTitle>
-                    {page_title}
-                </PageTitle>
+                <Flexblock gap="var(--space-3xs)">
+                    <PageTitle>
+                        {page_title}
+                    </PageTitle>
+                    <p class="[ freight-lead ]">{t('freight.calculator.leading_text')}</p>
+                </Flexblock>
             </FlexInline>
             <PageActions>
                 <Button href={translatePath('/market/freight/contracts/')}>
@@ -97,44 +91,17 @@ const page_title = t('freight.calculator.page_title');
         </FlexInline>
 
         <Flexblock>
-            <ComponentBlock width='narrow' padding_block="0" padding_inline="0">
-                <FixedFluid width="96px" gap="0" centered={true}>
-                    <picture class="[ hidden sm:block! ]">
-                        <img
-                            loading="lazy"
-                            class="[ object-cover h-full ]"
-                            height="96"
-                            width="96"
-                            src="/images/jita-logo.jpg"
-                            alt="Jita Trade Hub icon"
-                        />
-                    </picture>
-                    <VerticalCenter>
-                        <Wrapper
-                            padding_block="var(--space-2xs)"
-                            padding_inline="var(--space-s)"
-                            set:html={marked.parseInline(t('freight.calculator.jita_hauling_ads'), { renderer })}
-                        />
-                    </VerticalCenter>
-                </FixedFluid>
-            </ComponentBlock>
-
-            <Flexblock gap='var(--space-3xs)'>
-                {fetch_freight_routes_error ?
+            <Flexblock gap='var(--space-m)'>
+                {fetch_calculator_error || !calculator_data ?
                     <ErrorRefetch
                         args={{
                             partial: FREIGHT_FORM_PARTIAL_URL,
-                            error: fetch_freight_routes_error,
+                            error: fetch_calculator_error || new Error(''),
                             delay: 0,
                         }}
                     />
                     :
-                    <ComponentBlock width='narrow'>
-                        <FreightForm
-                            freight_routes_data={freight_routes_data as FreightRoutesData }
-                            default_route={default_route as string | number}
-                        />
-                    </ComponentBlock>
+                    <FreightCalculatorPanels data={calculator_data} signed_in={!!auth_token} />
                 }
 
                 <ComponentBlock width='narrow'>
@@ -148,5 +115,10 @@ const page_title = t('freight.calculator.page_title');
 <style lang="scss">
     h3 {
         margin-block-start: var(--space-l);
+    }
+
+    .freight-lead {
+        margin: 0;
+        max-width: 40ch;
     }
 </style>

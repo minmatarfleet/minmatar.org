@@ -1,0 +1,52 @@
+---
+/**
+ * Both ends of the freight checkout (FreightRouteEnds), after the pilot picks
+ * a standard route: each system with its stations, the route's stations
+ * picked. The rows then ask for a fresh quote.
+ * Query: from_system, from_system_name, from_location, to_system,
+ * to_system_name, to_location.
+ */
+import { i18n } from '@helpers/i18n'
+const { translatePath } = i18n(Astro.url)
+
+import { freight_calculator_end, type FreightCalculatorEnd } from '@helpers/fetching/freights'
+import { get_request_user } from '@helpers/request_user'
+
+const { auth_token } = get_request_user(Astro)
+Astro.response.headers.set('Cache-Control', 'private, no-store')
+
+const params = Astro.url.searchParams
+const end = (side: 'from' | 'to') => ({
+    system_id: parseInt(params.get(`${side}_system`) ?? '') || null,
+    system_name: params.get(`${side}_system_name`) || null,
+    location_id: parseInt(params.get(`${side}_location`) ?? '') || null,
+})
+const from_end = end('from')
+const to_end = end('to')
+
+let from: FreightCalculatorEnd | null = null
+let to: FreightCalculatorEnd | null = null
+let fetch_error: Error | false = false
+try {
+    [from, to] = await Promise.all([
+        freight_calculator_end(from_end.system_id, from_end.system_name, from_end.location_id, auth_token),
+        freight_calculator_end(to_end.system_id, to_end.system_name, to_end.location_id, auth_token),
+    ])
+} catch (error) {
+    fetch_error = error as Error
+}
+
+const SELF_URL = `${translatePath('/partials/freight_route_component')}?${params.toString()}`
+
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import FreightRouteEnds from '@components/blocks/freight/FreightRouteEnds.astro'
+---
+
+{fetch_error || !from || !to
+    ? (
+        <div id="freight-route-ends">
+            <ErrorRefetch args={{ partial: SELF_URL, error: fetch_error || new Error(''), delay: 0, target: '#freight-route-ends' }} />
+        </div>
+    )
+    : <FreightRouteEnds from={from} to={to} refresh_quote={translatePath('/partials/freight_quote_component')} />
+}

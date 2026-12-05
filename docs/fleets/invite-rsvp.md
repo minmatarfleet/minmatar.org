@@ -27,7 +27,10 @@ The sign-up page (`/fleets/rsvp/<token>/` on the website):
   minutes late) or Low (might not make it).
 - **Who's coming:** only the pilot's characters that can fly a fit in the
   fleet (capability engine, `CharacterFittingReadiness.doctrine_ready`),
-  each with only the fits it can fly. The usual fit is picked from past
+  each with only the fits it can fly. The engine only rates doctrine
+  fittings, so a catalog fit the FC added to a fleet outside any doctrine
+  (no current `FittingRequirementSet`) is offered to every character, like a
+  manual EFT fit. The usual fit is picked from past
   fleets (`fleets/helpers/ship_suggestions.py`). Two picked characters on the
   same EVE account (`CharacterAccountMember`) get a warning, not a block,
   because the account grouping is often inferred.

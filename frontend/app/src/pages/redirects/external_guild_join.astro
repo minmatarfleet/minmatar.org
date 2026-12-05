@@ -4,6 +4,7 @@ const { translatePath } = i18n(Astro.url)
 
 import { HTTP_400_Bad_Request, login_redirect } from '@helpers/http_responses'
 import { get_external_guild_join } from '@helpers/api.minmatar.org/tribes'
+import { local_return_url, with_external_guild_result } from '@helpers/external_guild_join'
 
 import { get_request_user } from '@helpers/request_user'
 
@@ -16,19 +17,32 @@ const group_id = parseInt(Astro.url.searchParams.get('group_id') ?? '')
 if (isNaN(group_id))
     return HTTP_400_Bad_Request()
 
-const redirect_url = Astro.url.searchParams.get('redirect_url')
-    || translatePath('/alliance/tribes/')
+const origin = Astro.url.origin
+// Without one, the backend returns the pilot to the group page.
+const redirect_url = local_return_url(Astro.url.searchParams.get('redirect_url'), origin)
+
+const fail = (code:string, return_path?:string | null) => Astro.redirect(
+    with_external_guild_result(
+        redirect_url ?? translatePath(return_path ?? '/alliance/tribes/'),
+        code,
+        origin,
+    ),
+)
 
 try {
-    const join = await get_external_guild_join(
+    const result = await get_external_guild_join(
         auth_token as string,
         group_id,
-        new URL(redirect_url, Astro.url.origin).toString(),
+        redirect_url ? new URL(redirect_url, origin).toString() : null,
     )
-    return Astro.redirect(join.authorize_url)
-} catch {
-    return Astro.redirect(
-        `${redirect_url}${redirect_url.includes('?') ? '&' : '?'}external_guild=join_failed`,
-    )
+
+    if (result.ok)
+        return Astro.redirect(result.join.authorize_url)
+
+    // A 400/404 without our body (moved route, proxy) still shows a message.
+    return fail(result.error?.code ?? 'join_failed', result.error?.return_path)
+} catch (error) {
+    console.error(error)
+    return fail('join_failed')
 }
 ---

@@ -20,7 +20,7 @@ CELERYBEAT_MARKET = [
     (
         "[Market] Update Eve Universe Market Prices",
         {
-            "task": "eveuniverse.tasks.update_market_prices",
+            "task": "market.tasks.update_eve_market_prices",
             "schedule": crontab(minute=10, hour="*/2"),
         },
     ),
@@ -175,6 +175,14 @@ CELERYBEAT_CORPORATIONS = [
             "task": "freight.tasks.post_daily_freight_summary",
             # 18:00 EVE time: EU evening, US afternoon.
             "schedule": crontab(minute=0, hour=18),
+        },
+    ),
+    (
+        "[Corporations] Sync freight delivery systems",
+        {
+            "task": "freight.tasks.sync_freight_systems",
+            # An hour after downtime, when ESI has settled.
+            "schedule": crontab(minute=20, hour=12),
         },
     ),
     (
@@ -381,6 +389,13 @@ CELERYBEAT_GROUPS = [
 
 # Tribes
 CELERYBEAT_TRIBES = [
+    (
+        "[Tribes] Post group fleet roundups",
+        {
+            "task": "tribes.tasks.post_group_fleet_roundups",
+            "schedule": crontab(minute=0),
+        },
+    ),
     (
         "[Tribes] Ensure tribe chiefs are group members",
         {

@@ -79,7 +79,9 @@ from learning.mentors.discord import pass_custom_id as mentor_pass_custom_id
 from learning.mentors.discord import rate_custom_id as mentor_rate_custom_id
 from notifications.discord_buttons import (
     NOTIF_ACK_CUSTOM_ID_PREFIX,
+    NOTIF_HELPFUL_CUSTOM_ID_PREFIX,
     ack_custom_id,
+    helpful_custom_id,
 )
 from tribes.helpers.chief_discord import (
     APPOINT_CUSTOM_ID_PREFIX as CHIEF_APPOINT_PREFIX,
@@ -141,6 +143,7 @@ class BotCustomIdParityTestCase(SimpleTestCase):
             (LP_SENT_CUSTOM_ID_PREFIX, self.bot.LP_BUYBACK_LP_SENT_PREFIX),
             (ISK_SENT_CUSTOM_ID_PREFIX, self.bot.LP_BUYBACK_ISK_SENT_PREFIX),
             (NOTIF_ACK_CUSTOM_ID_PREFIX, self.bot.NOTIF_ACK_PREFIX),
+            (NOTIF_HELPFUL_CUSTOM_ID_PREFIX, self.bot.NOTIF_HELPFUL_PREFIX),
             (POST_CUSTOM_ID_PREFIX, self.bot.NPSI_POST_PREFIX),
             (PREPING_CUSTOM_ID_PREFIX, self.bot.NPSI_PREPING_PREFIX),
             (TRACK_CUSTOM_ID_PREFIX, self.bot.NPSI_TRACK_PREFIX),
@@ -176,6 +179,7 @@ class BotCustomIdParityTestCase(SimpleTestCase):
             (lp_sent_custom_id, self.bot.LP_BUYBACK_LP_SENT_TEMPLATE),
             (isk_sent_custom_id, self.bot.LP_BUYBACK_ISK_SENT_TEMPLATE),
             (ack_custom_id, self.bot.NOTIF_ACK_TEMPLATE),
+            (helpful_custom_id, self.bot.NOTIF_HELPFUL_TEMPLATE),
             (post_custom_id, self.bot.NPSI_POST_TEMPLATE),
             (preping_custom_id, self.bot.NPSI_PREPING_TEMPLATE),
             (track_custom_id, self.bot.NPSI_TRACK_TEMPLATE),

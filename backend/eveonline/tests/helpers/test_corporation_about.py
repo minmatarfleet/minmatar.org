@@ -7,9 +7,11 @@ from django.contrib.auth.models import User
 from django.core.cache import cache
 from django.test import Client
 from django.utils import timezone
+from eveuniverse.models import EveCategory, EveGroup, EveType
 
 from alliance.models import AllianceHealthSnapshot
 from app.test import TestCase
+from buyback.models import BUYBACK_CONTRACT_TYPE, BUYBACK_CORPORATION_ID
 from eveonline.helpers.corporations import stats_cache
 from eveonline.helpers.corporations.about import (
     corporation_about,
@@ -18,6 +20,8 @@ from eveonline.helpers.corporations.about import (
 )
 from eveonline.models import (
     EveCharacter,
+    EveCharacterMiningEntry,
+    EveCorporationContract,
     EveCharacterCorporationHistory,
     EveCharacterKillmail,
     EveCharacterKillmailAttacker,
@@ -291,6 +295,90 @@ class CorporationAboutTestCase(TestCase):
         self.assertEqual("4 fleets in 90d", row["trial_reason"])
         self.assertEqual("trial", row["status_history"][0]["to_status"])
         self.assertEqual(13, len(row["weekly_fleets"]))
+
+    def _members(self, url_suffix=""):
+        with patch.object(refresh_corporation_profile_stats, "apply_async"):
+            return self.client.get(
+                f"/api/eveonline/corporations/corporations/{CORP_ID}/members{url_suffix}",
+                HTTP_AUTHORIZATION=f"Bearer {self.token}",
+            )
+
+    def _miner(self):
+        """A member who mined 1,000 Veldspar yesterday and sold a contract
+        to M-EXC for 30M ISK (#3266)."""
+        ore = EveGroup.objects.create(
+            id=462,
+            name="Veldspar",
+            published=True,
+            eve_category=EveCategory.objects.create(
+                id=25, name="Asteroid", published=True
+            ),
+        )
+        veldspar = EveType.objects.create(
+            id=1230, name="Veldspar", volume=0.1, eve_group=ore, published=True
+        )
+        miner = self._user("miner")
+        character = self._character(702, "Miner", miner, main=True)
+        yesterday = timezone.now() - timedelta(days=1)
+        EveCharacterMiningEntry.objects.create(
+            character=character,
+            eve_type=veldspar,
+            date=yesterday.date(),
+            quantity=1000,
+            solar_system_id=30002537,
+        )
+        EveCorporationContract.objects.create(
+            contract_id=5001,
+            corporation=self.corporation,
+            type=BUYBACK_CONTRACT_TYPE,
+            status="finished",
+            issuer_id=702,
+            assignee_id=BUYBACK_CORPORATION_ID,
+            price=30_000_000,
+            date_issued=yesterday,
+            date_completed=yesterday,
+        )
+
+    def test_members_endpoint_adds_mining_and_buyback(self):
+        self.make_superuser()
+        self._miner()
+        stats_cache.refresh_corporation_stats(self.corporation)
+        response = self._members()
+        self.assertEqual(200, response.status_code)
+        row = next(r for r in response.json() if r["character_id"] == 702)
+        self.assertEqual(100.0, row["mined_m3_90d"])
+        self.assertEqual(1, row["mining_days_90d"])
+        self.assertEqual(1, row["buyback_contracts_90d"])
+        self.assertEqual(30_000_000, row["buyback_isk_90d"])
+        self.assertEqual(13, len(row["weekly_mined_m3"]))
+        self.assertFalse(row["mining_scope"])
+        self.assertEqual(row["last_buyback_at"], row["last_active_at"])
+
+    def test_members_endpoint_with_a_stale_cache_returns_defaults(self):
+        self.make_superuser()
+        self._miner()
+        stats = stats_cache.compute_corporation_stats(self.corporation)
+        stats.pop("mining_facts")
+        stats.pop("buyback_facts")
+        stats_cache.STATS.store(stats, corporation_id=CORP_ID)
+        response = self._members()
+        self.assertEqual(200, response.status_code)
+        row = next(r for r in response.json() if r["character_id"] == 702)
+        # Not computed yet: unknown, not zero.
+        self.assertIsNone(row["mined_m3_90d"])
+        self.assertIsNone(row["buyback_isk_90d"])
+        self.assertFalse(row["mining_scope"])
+        self.assertIsNone(row["last_active_at"])
+
+    def test_top_members_by_buyback(self):
+        self.make_superuser()
+        self._miner()
+        stats_cache.refresh_corporation_stats(self.corporation)
+        response = self._members("/top?metric=buyback")
+        self.assertEqual(200, response.status_code, response.content)
+        body = response.json()
+        self.assertEqual("buyback", body["metric"])
+        self.assertEqual(702, body["members"][0]["character_id"])
 
     def test_info_endpoint_serves_about_from_cache(self):
         pilot = self._user("info")

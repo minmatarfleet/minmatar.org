@@ -76,17 +76,28 @@ def owner_users_for_characters(
 
 
 def character_ids_for_users(user_ids: Iterable[int]) -> dict[int, int]:
-    """EVE character id -> user id for every character the users own."""
-    ids = _ids(user_ids)
+    """EVE character id -> user id for every character the users own.
+
+    The same rule as :func:`owned_by_q`, run as two queries: the OR across
+    the token join makes MySQL read every character, while each half uses
+    an index (``user_id``, then the token's ``user_id``).
+    """
+    ids = sorted(_ids(user_ids))
     if not ids:
         return {}
+    owned = dict(
+        EveCharacter.objects.filter(user_id__in=ids).values_list(
+            "character_id", "user_id"
+        )
+    )
+    owned.update(
+        EveCharacter.objects.filter(
+            user__isnull=True, token__user_id__in=ids
+        ).values_list("character_id", "token__user_id")
+    )
     return {
         character_id: owner_id
-        for character_id, owner_id in EveCharacter.objects.filter(
-            owned_by_q(ids)
-        )
-        .annotate(owner_id=Coalesce(F("user_id"), F("token__user_id")))
-        .values_list("character_id", "owner_id")
+        for character_id, owner_id in owned.items()
         if character_id
     }
 

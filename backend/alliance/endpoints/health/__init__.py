@@ -48,6 +48,12 @@ from alliance.endpoints.health.post_status import (
     ROUTE_SPEC as post_status_spec,
     post_health_status,
 )
+from alliance.endpoints.health.get_timezone_roles import (
+    METHOD as get_timezone_roles_method,
+    PATH as get_timezone_roles_path,
+    ROUTE_SPEC as get_timezone_roles_spec,
+    get_health_timezone_roles,
+)
 from alliance.endpoints.health.get_trials import (
     METHOD as get_trials_method,
     PATH as get_trials_path,
@@ -111,6 +117,12 @@ _ROUTES = (
         post_status_path,
         post_status_spec,
         post_health_status,
+    ),
+    (
+        get_timezone_roles_method,
+        get_timezone_roles_path,
+        get_timezone_roles_spec,
+        get_health_timezone_roles,
     ),
 )
 for method, path, spec, view in _ROUTES:

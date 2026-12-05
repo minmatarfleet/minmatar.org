@@ -25,6 +25,7 @@ from market.helpers import (
     update_expired_contracts,
     update_region_market_history_for_type,
 )
+from market.helpers import eve_market_prices
 from market.helpers.contract_items import fetch_and_match_contract_items
 from market.helpers.health_snapshot import (
     record_contract_health_snapshots,
@@ -52,6 +53,12 @@ logger = logging.getLogger(__name__)
 CONTRACT_ITEMS_FETCH_CAP = 60
 CONTRACT_ITEMS_FETCH_INTERVAL_SECONDS = 6
 CONTRACT_ITEMS_SCHEDULE_CACHE_TTL = 3600
+
+
+@app.task(expires=110 * 60)
+def update_eve_market_prices():
+    """Refresh CCP's average and adjusted prices from ESI."""
+    return eve_market_prices.update_eve_market_prices()
 
 
 @app.task()

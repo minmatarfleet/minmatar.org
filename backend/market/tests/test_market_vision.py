@@ -298,6 +298,10 @@ Hail S x2000
         aggregated = normalize_contract_items(raw)
         self.assertEqual({2873: 3}, aggregated)
 
+    def test_normalize_contract_items_skips_rows_without_type_id(self):
+        raw = [None, {"quantity": 4}, {"type_id": 2873, "quantity": 1}]
+        self.assertEqual({2873: 1}, normalize_contract_items(raw))
+
     def test_perfect_match_scores_one(self):
         contract_items = {
             22456: 1,
@@ -1584,3 +1588,31 @@ class ContractItemsFetchTestCase(TestCase):
 
         contract.refresh_from_db()
         self.assertTrue(contract.items_fetched)
+
+    def test_none_rows_from_esi_are_skipped(self):
+        contract = EveMarketContract.objects.create(
+            id=88002,
+            location=self.location,
+            title="Broken rows",
+            price=1,
+            status="outstanding",
+            issuer_external_id=1,
+            is_public=True,
+        )
+        raw = [None, {"quantity": 1}, {"type_id": 587, "quantity": 2}]
+        with patch("market.helpers.contract_items.EsiClient") as client_mock:
+            client_mock.return_value.get_public_contract_items.return_value = (
+                EsiResponse(response_code=200, data=raw)
+            )
+            with self.assertLogs(
+                "market.helpers.contract_match", level="WARNING"
+            ) as logs:
+                self.assertTrue(fetch_and_match_contract_items(contract.pk))
+
+        self.assertIn("contract 88002", logs.output[0])
+        contract.refresh_from_db()
+        self.assertTrue(contract.items_fetched)
+        self.assertEqual(
+            [(587, 2)],
+            list(contract.items.values_list("type_id", "quantity")),
+        )

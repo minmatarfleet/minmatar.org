@@ -16,12 +16,20 @@ trigger, the same commands CI runs:
   test data, so one run can't leave rows that break the next.
 - bot: flake8 and the bot's unittest suite.
 - voice: flake8 and the voice service's unittest suite (voice/).
-- frontend-tests and frontend-types: vitest and the astro check ratchet.
+  The tests run under coverage, and scripts/check_diff_coverage.py then
+  fails when too few of the changed lines ran.
+- test-plan: scripts/verify_test_plan.py, when the branch has a pull
+  request description (--pr-body, or the open pull request's): every test
+  the plan names passes, and the new ones fail on the base branch.
+- frontend-tests and frontend-types: vitest (with changed-line coverage)
+  and the astro check ratchet.
   The type check is skipped when the website changes are only Markdown,
   public/ files or translation edits that remove no key.
 - desktop: the desktop tests and the version check.
 - agent-config: `.cursor/` is generated from `.claude/`.
 - rust-browser (only with --rust): every story in Chromium.
+- e2e (only with --e2e): the end-to-end smoke matrix and specs
+  (frontend/app/testing/e2e/), against a seeded backend.
 
 It prints one line per check and, for a failure, the end of its output; the
 full log is in the git directory, under ci_local/logs/. A tree that passed is remembered,
@@ -32,6 +40,8 @@ so running it again on the same files is free.
     python3 scripts/ci_local.py --all       # every check
     python3 scripts/ci_local.py --only backend-lint,frontend-types
     python3 scripts/ci_local.py --full-backend  # every backend test
+    python3 scripts/ci_local.py --pr-body body.md  # verify this test plan
+    python3 scripts/ci_local.py --e2e       # add the e2e tests
 
 The agent hooks (`scripts/agent_hooks.py`) run it before `git push` and
 `gh pr create`. Standard library only.
@@ -41,6 +51,7 @@ from __future__ import annotations
 
 import argparse
 import fnmatch
+import hashlib
 import json
 import os
 import re
@@ -57,6 +68,11 @@ ROOT = Path(__file__).resolve().parent.parent
 # Migrated by ci_test_db.py and never tested on; each run gets a copy.
 TEMPLATE_DB = ".test-db/template.sqlite3"
 TEST_DB = ".test-db/run/test_db.sqlite3"
+COVERAGE_DATA = ".test-db/run/.coverage"
+COVERAGE_JSON = ".test-db/run/coverage.json"
+# vitest's istanbul report, for check_diff_coverage.py.
+FRONTEND_COVERAGE = "coverage-diff"
+FRONTEND_COVERAGE_INCLUDE = ("src/**/*.ts", "src/**/*.mjs", "src/**/*.js")
 EXCERPT_LINES = 40
 
 # Changes outside backend/ that backend tests read: docs (test_docs), the PR
@@ -85,6 +101,8 @@ FRONTEND_TEXT = (
     "frontend/app/public/*",
 )
 I18N = "frontend/app/src/i18n/*.ts"
+# Changes a test plan has nothing to run for.
+PLAN_FREE = ("docs/*", "*.md", ".claude/*", ".cursor/*")
 TRANSLATION_KEY = re.compile(r"^\s*['\"]([^'\"]+)['\"]\s*:")
 
 
@@ -130,6 +148,41 @@ def tree_hash() -> str:
         env = {**os.environ, "GIT_INDEX_FILE": str(tmp_index)}
         _git("add", "-A", env=env)
         return _git("write-tree", env=env).strip()
+
+
+def _file_hash(path: str) -> str:
+    try:
+        return hashlib.sha256(Path(path).read_bytes()).hexdigest()[:16]
+    except OSError:
+        return "none"
+
+
+def pr_body_file(given: str | None) -> str | None:
+    """The pull request description to verify: --pr-body, or the open pull
+    request's (gh pr view), saved under the state directory. None without
+    one (no pull request yet, or no gh)."""
+    if given:
+        return str(Path(given).resolve())
+    if os.environ.get("CI_LOCAL_NO_PR_BODY") or not shutil.which("gh"):
+        return None
+    try:
+        done = subprocess.run(
+            ["gh", "pr", "view", "--json", "body,isDraft"],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    if done.returncode != 0:
+        return None
+    data = json.loads(done.stdout)
+    if data.get("isDraft") or not data.get("body"):
+        return None
+    path = _state_dir() / "pr-body.md"
+    path.write_text(data["body"], encoding="utf-8")
+    return str(path)
 
 
 def _matches(path: str, patterns: tuple[str, ...]) -> bool:
@@ -423,9 +476,16 @@ def _backend_tests(
     migrations: list[str],
     full: bool,
     run_all: bool,
+    base: str = "origin/main",
 ) -> Check | None:
     """backend-tests: the affected apps (or everything) on a fresh DB."""
-    test_env = {"TEST_DB_NAME": TEST_DB, "SETUP_TEST_DATA": ""}
+    # COVERAGE_FILE, not --data-file: the parallel test workers inherit the
+    # environment, not the command line.
+    test_env = {
+        "TEST_DB_NAME": TEST_DB,
+        "SETUP_TEST_DATA": "",
+        "COVERAGE_FILE": COVERAGE_DATA,
+    }
     manage = [py, "manage.py", "test", "--settings=app.settings_test"]
     keep = ["--keepdb", "--noinput"]
     # The parallel workers' clones (test_db_1.sqlite3, ...) live in run/ too,
@@ -440,16 +500,32 @@ def _backend_tests(
     ]
     if backend or run_all:
         labels = None if full else affected_backend_apps(backend)
+        # Under coverage, as CI runs them; check_diff_coverage.py then reads
+        # which changed lines ran.
         steps = [
             *fresh_db,
             [
-                *manage,
+                py,
+                "-m",
+                "coverage",
+                "run",
+                *manage[1:],
                 "--parallel",
                 "auto",
                 *keep,
                 "--exclude-tag",
                 "migration",
                 *(labels or []),
+            ],
+            [py, "-m", "coverage", "combine", "-q", ".test-db/run"],
+            [py, "-m", "coverage", "json", "-q", "-o", COVERAGE_JSON],
+            [
+                "python3",
+                "../scripts/check_diff_coverage.py",
+                "--base",
+                base,
+                "--python",
+                COVERAGE_JSON,
             ],
         ]
         if labels:
@@ -491,6 +567,8 @@ def plan(
     venvs: dict,
     full_backend: bool = False,
     base: str = "origin/main",
+    e2e: bool = False,
+    pr_body: str | None = None,
 ) -> list[Check]:
     checks: list[Check] = []
     backend = [p for p in changed if p.startswith("backend/")]
@@ -534,7 +612,7 @@ def plan(
         )
 
     tests = _backend_tests(
-        py, backend, reads, migrations, run_all or full_backend, run_all
+        py, backend, reads, migrations, run_all or full_backend, run_all, base
     )
     if tests:
         checks.append(tests)
@@ -583,11 +661,28 @@ def plan(
         app = "frontend/app"
         why = f"{len(frontend)} frontend files"
         install = _node_ready(app)
+        coverage = [
+            "--coverage.enabled",
+            "--coverage.reporter=json",
+            f"--coverage.reportsDirectory={FRONTEND_COVERAGE}",
+            *[f"--coverage.include={g}" for g in FRONTEND_COVERAGE_INCLUDE],
+        ]
         checks.append(
             Check(
                 "frontend-tests",
                 app,
-                [*install, ["npm", "run", "test", "--", "--run"]],
+                [
+                    *install,
+                    ["npm", "run", "test", "--", "--run", *coverage],
+                    [
+                        "python3",
+                        "../../scripts/check_diff_coverage.py",
+                        "--base",
+                        base,
+                        "--istanbul",
+                        f"{FRONTEND_COVERAGE}/coverage-final.json",
+                    ],
+                ],
                 why,
             )
         )
@@ -609,6 +704,46 @@ def plan(
                 )
             )
             checks[-1].before = "frontend-tests"
+
+    if e2e:
+        checks.append(
+            Check(
+                "e2e",
+                "frontend/app",
+                [
+                    *_node_ready("frontend/app"),
+                    ["npx", "playwright", "install", "chromium"],
+                    ["node", "testing/e2e/run.mjs"],
+                ],
+                "--e2e",
+            )
+        )
+        if frontend or run_all:
+            checks[-1].before = "frontend-tests"
+
+    code = [p for p in changed if not _matches(p, PLAN_FREE)]
+    if pr_body and code:
+        checks.append(
+            Check(
+                "test-plan",
+                ".",
+                [
+                    [
+                        "python3",
+                        "scripts/verify_test_plan.py",
+                        "--base",
+                        base,
+                        "--body-file",
+                        pr_body,
+                    ]
+                ],
+                "the pull request's test plan",
+                key="test-plan:" + _file_hash(pr_body),
+            )
+        )
+        # Shares the backend's test database template.
+        if any(c.name == "backend-tests" for c in checks):
+            checks[-1].before = "backend-tests"
 
     if desktop or run_all:
         checks.append(
@@ -758,6 +893,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--only", help="comma-separated check names")
     parser.add_argument("--list", action="store_true", help="plan only")
     parser.add_argument("--rust", action="store_true", help="add Rust stories")
+    parser.add_argument("--e2e", action="store_true", help="add the e2e tests")
+    parser.add_argument(
+        "--pr-body",
+        help="pull request description whose test plan to verify "
+        "(default: the open pull request's)",
+    )
     parser.add_argument("--no-cache", action="store_true")
     parser.add_argument(
         "--full-backend",
@@ -791,7 +932,14 @@ def main(argv: list[str] | None = None) -> int:
             )
             return 1
     checks = plan(
-        changed, args.all, args.rust, venvs, args.full_backend, args.base
+        changed,
+        args.all,
+        args.rust,
+        venvs,
+        args.full_backend,
+        args.base,
+        e2e=args.e2e,
+        pr_body=None if args.list else pr_body_file(args.pr_body),
     )
     if args.only:
         wanted = set(args.only.split(","))

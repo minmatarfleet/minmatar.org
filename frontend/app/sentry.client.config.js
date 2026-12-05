@@ -15,6 +15,8 @@ Sentry.init({
 		/transition was skipped/i,
 		/AbortError: Transition was skipped/,
 		/InvalidStateError: Transition was aborted/,
+		// Astro's router rejects a view transition while the tab is hidden (MINMATAR-FRONTEND-GE)
+		/Skipped ViewTransition due to document being hidden/,
 	],
 	integrations: [
 		new Sentry.BrowserTracing(),

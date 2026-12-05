@@ -67,7 +67,7 @@ Written by `backend/voice/publisher.py`, read by `voice/voice_auth/records.py`, 
 | `voice:leases` | branch -> lease id, fleet id, wing channels |
 | `voice:changed` | pub/sub: a character id, `leases` or `commands` |
 | `voice:commands` | list of website kicks |
-| `voice:heartbeat` | written by the voice service; watched by `voice.tasks.heartbeat_check` |
+| `voice:heartbeat` | written by the voice service at the start of each loop tick; watched by `voice.tasks.heartbeat_check`, which raises a Sentry error after two failed checks in a row (one late beat is a slow tick, not an outage) |
 
 `voice.tasks.rebuild_records` republishes everything hourly, and `expire_grants` rebuilds when Redis lost records. `manage.py voice_status [--rebuild]` shows leases and the heartbeat.
 

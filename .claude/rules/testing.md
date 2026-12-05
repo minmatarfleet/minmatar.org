@@ -1,7 +1,13 @@
 # Running Tests
 
-`python3 scripts/ci_local.py` (repo root) runs the CI checks this branch's changes need: backend lint and tests,
-bot, voice service, frontend, desktop, agent config. The agent hooks run it before every `git push` and pull request
+A change that alters behaviour is shown by tests the pull request's Test plan names: they pass on the branch, at
+least one fails on the base branch, and the changed lines run in them (`docs/testing/verification.md`, the
+`verify-feature` skill). Pages are checked in a browser by the e2e tests (`docs/testing/e2e.md`):
+`cd frontend/app && node testing/e2e/run.mjs`.
+
+`python3 scripts/ci_local.py` (repo root) runs the CI checks this branch's changes need: backend lint and tests
+(with changed-line coverage), bot, voice service, frontend (with changed-line coverage), desktop, agent config, and the
+open pull request's test plan (`--e2e` adds the e2e tests). The agent hooks run it before every `git push` and pull request
 (`docs/agent-ci-hooks.md`). Use the commands below to run a narrower set while you work.
 
 Use Django's test runner with the test settings (SQLite, no external DB):

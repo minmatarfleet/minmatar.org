@@ -4,6 +4,7 @@ The alliance health lists and the corp Members tab both change a member's
 community status through here, so they share the same permission checks
 (``can_put_on_leave`` for leave and alumni, ``can_mutate_status``
 otherwise), the same allowed transitions and the same snapshot patch.
+Nobody but a superuser promotes their own account off trial.
 
 Alumni are pilots who aren't coming back. The CEO writes why (an
 achievement, what they did for the alliance); that write-up is required,
@@ -22,7 +23,11 @@ from alliance.helpers.health_snapshot_patch import (
 from discord.models import DiscordUser
 from discord.outbox import queue_dm
 from eveonline.helpers.characters import user_primary_character
-from groups.helpers import process_bulk_community_status_row
+from groups.helpers import (
+    SELF_PROMOTE_ERROR,
+    is_self_promotion,
+    process_bulk_community_status_row,
+)
 from groups.models import UserCommunityStatus
 
 logger = logging.getLogger(__name__)
@@ -124,6 +129,8 @@ def change_community_status(
         return StatusChangeResult(
             400, error="action must be promote, leave, alumni, or restore"
         )
+    if action == "promote" and is_self_promotion(actor, target):
+        return StatusChangeResult(403, error=SELF_PROMOTE_ERROR)
     current = current_status(target)
     if not can_change_status(actor, target, action, current):
         return StatusChangeResult(

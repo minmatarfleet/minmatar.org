@@ -21,6 +21,7 @@ ROUTE_SPEC = {
     "response": {
         200: TribeGroupRequirementsResponse,
         400: ErrorResponse,
+        502: ErrorResponse,
         403: ErrorResponse,
         404: ErrorResponse,
     },

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import fnmatch
 import json
+import threading
 from dataclasses import dataclass
 
 
@@ -125,3 +126,90 @@ class FakeMurmur:
 
     def update_certificate(self, cert, key):
         self.certificate = (cert, key)
+
+
+class FakePool:
+    """The shape of redis-py 4.3.4's ConnectionPool: a plain, non-reentrant
+    lock around get_connection() and release().
+
+    release() gives up after `wait` seconds instead of hanging, and records
+    that it would have deadlocked.
+    """
+
+    def __init__(self, wait=1.0):
+        self._lock = threading.Lock()
+        self.wait = wait
+        self.in_use = 0
+        self.deadlocks = 0
+
+    def get_connection(self):
+        with self._lock:
+            self.in_use += 1
+            return object()
+
+    def release(self, connection):  # pylint: disable=unused-argument
+        if not self._lock.acquire(timeout=self.wait):
+            self.deadlocks += 1
+            return
+        try:
+            self.in_use -= 1
+        finally:
+            self._lock.release()
+
+
+class FakePubSub:
+    """A redis-py PubSub: holds a pool connection once subscribed and, like
+    redis-py, gives it back in close() or, if never closed, in __del__."""
+
+    def __init__(self, pool, messages=(), fail_subscribe=None, on_idle=None):
+        self.pool = pool
+        self.on_idle = on_idle
+        self.connection = None
+        self.messages = list(messages)
+        self.fail_subscribe = fail_subscribe
+        self.channels = []
+        self.polls = 0
+        self.closed = False
+
+    def subscribe(self, channel):
+        self.connection = self.pool.get_connection()
+        if self.fail_subscribe:
+            raise self.fail_subscribe
+        self.channels.append(channel)
+
+    def get_message(self, timeout=0.0):  # pylint: disable=unused-argument
+        self.polls += 1
+        if not self.messages:
+            if self.on_idle:
+                self.on_idle()
+            return None
+        item = self.messages.pop(0)
+        if isinstance(item, BaseException):
+            raise item
+        return item
+
+    def reset(self):
+        if self.connection is not None:
+            connection, self.connection = self.connection, None
+            self.pool.release(connection)
+
+    def close(self):
+        self.closed = True
+        self.reset()
+
+    def __del__(self):
+        self.reset()
+
+
+class FakePubSubRedis:
+    """A Redis whose pubsub() hands out FakePubSubs built by `make`."""
+
+    def __init__(self, make):
+        self.pool = FakePool()
+        self.make = make
+        self.made = []
+
+    def pubsub(self, ignore_subscribe_messages=False):  # pylint: disable=unused-argument
+        pubsub = self.make(self.pool, len(self.made))
+        self.made.append(pubsub)
+        return pubsub

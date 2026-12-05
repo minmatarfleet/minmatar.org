@@ -47,6 +47,14 @@ class MentorCardSchema(Schema):
     is_you: bool = False
 
 
+class MentorCalendarLinksSchema(Schema):
+    """Add a booked class to a calendar (learning.mentors.calendar)."""
+
+    google: str
+    outlook: str
+    ics: str
+
+
 class MentorRequestSchema(Schema):
     id: int
     status: str
@@ -65,6 +73,8 @@ class MentorRequestSchema(Schema):
     pilot_rating: str
     mentor_outcome: str
     can_give_feedback: bool
+    # The pilot's and the mentor's own booked classes only.
+    calendar: MentorCalendarLinksSchema | None = None
 
 
 class MentorsHomeResponse(Schema):
