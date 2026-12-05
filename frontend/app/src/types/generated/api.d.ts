@@ -17764,6 +17764,21 @@ export interface components {
              * @default false
              */
             can_manage_projects?: boolean;
+            /**
+             * Can Promote Trials
+             * @default false
+             */
+            can_promote_trials?: boolean;
+            /**
+             * Can Put On Leave
+             * @default false
+             */
+            can_put_on_leave?: boolean;
+            /**
+             * Can Restore Members
+             * @default false
+             */
+            can_restore_members?: boolean;
             /** Can View Characters */
             can_view_characters: boolean;
             /**

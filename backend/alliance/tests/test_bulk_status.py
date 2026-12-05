@@ -333,3 +333,29 @@ class BulkStatusTestCase(TestCase):
             self._post(recruiter, "promote", 4001).status_code, 403
         )
         self.assertEqual(self._status(trial), "trial")
+
+    def test_the_tab_learns_which_buttons_to_offer(self):
+        recruiter = self._pilot("recruiter", 4003, "Recruiter")
+        self.corporation.recruiters.add(recruiter.eveplayer.primary_character)
+        url = (
+            f"/api/eveonline/corporations/corporations/{CORP_ID}"
+            "/members/access"
+        )
+        expected = {
+            self.ceo: (True, True, True),
+            self.director: (True, False, True),
+            recruiter: (False, False, False),
+        }
+        for user, flags in expected.items():
+            body = self.client.get(
+                url, HTTP_AUTHORIZATION=f"Bearer {make_token(user)}"
+            ).json()
+            self.assertEqual(
+                (
+                    body["can_promote_trials"],
+                    body["can_put_on_leave"],
+                    body["can_restore_members"],
+                ),
+                flags,
+                user.username,
+            )
