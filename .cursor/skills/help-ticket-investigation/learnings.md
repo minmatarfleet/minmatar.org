@@ -45,6 +45,16 @@ do not duplicate it — one clarifying clause at most.
 **Durable rule:** an officer action that changes a member's standing must refuse when the actor is the target user (any character of the account); check the user, not the character.
 **Skill update:** added the self-promote row to Known failure classes.
 
+## 2026-12-02 — Morning triage: trial bar, faction Fortizars, undisclosed miner, Associate fleet form
+
+**Category:** pulse.technology (four tickets)
+**Verdict:** clarify ×3 / user-feedback issue ×1
+**Discord:** replies with the auto-close line in all four threads
+**PR:** skill only
+**Symptom vs cause:** (1) The Trial tab's “Day 1” axis label, title day and corp-average marker read as three conflicting counters, and the on-pace sentence contradicts an average below the review day: filed as #3365. (2) Faction Fortizars missing from the structure report: added and deployed an hour after the ticket opened (#3364); pointed the pilot at the new type. (3) A repeat “Undisclosed Character” report for mining in a 0.4 system, plus a question about the Discord name vs the site main: both work as designed. (4) The Associate group-fleet ticket came back: `/fleets/add/` opens for group publishers, but `fleet_policy` defaults to `chiefs` (403 for members) and the Upcoming fleets button is alliance-FC only. Production data was not reachable this run.
+**Durable rule:** Before treating a “missing option” ticket as a feature request, check `git log origin/main` since the ticket opened: it may already have shipped. For a page 403, check the model field defaults behind the guard, not only the guard.
+**Skill update:** extended the Associate group-fleet, structure-report and undisclosed rows; added the Trial tab row.
+
 ## 2026-12-01 — Morning triage: Fishermen server, Associate group fleets, two follow-ups
 
 **Category:** pulse.technology (five tickets)
