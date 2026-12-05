@@ -19,6 +19,12 @@ from eveonline.helpers.characters.identity import (
     primary_characters_for_users,
 )
 from eveonline.models import EveCorporation
+from groups.helpers.affiliation_rules import (
+    VIA_ALLIANCE,
+    VIA_CORPORATION,
+    VIA_DEFAULT,
+    VIA_FACTION,
+)
 from groups.helpers.feature_access import can_use_feature, user_has_legacy_perm
 from groups.models import (
     AffiliationType,
@@ -29,11 +35,6 @@ from groups.models import (
 FEATURE = "corporations.affiliation.manage"
 LEGACY_PERMISSION = "groups.change_affiliationtype"
 HISTORY_LIMIT = 20
-
-VIA_CORPORATION = "corporation"
-VIA_ALLIANCE = "alliance"
-VIA_FACTION = "faction"
-VIA_DEFAULT = "default"
 
 
 def can_manage_corporation_affiliations(user) -> bool:
@@ -116,11 +117,13 @@ def corporation_groups(corporation: EveCorporation):
     )
 
 
-def history(corporation: EveCorporation):
+def history(**filters):
+    """The latest changes matching the filter (``corporation=`` or
+    ``affiliation=``), newest first, and their authors' mains."""
     entries = list(
-        CorporationAffiliationChange.objects.filter(
-            corporation=corporation
-        ).select_related("changed_by")[:HISTORY_LIMIT]
+        CorporationAffiliationChange.objects.filter(**filters).select_related(
+            "changed_by", "corporation"
+        )[:HISTORY_LIMIT]
     )
     primaries = primary_characters_for_users(
         {e.changed_by_id for e in entries if e.changed_by_id}

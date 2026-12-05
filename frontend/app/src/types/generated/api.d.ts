@@ -3051,6 +3051,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/eveonline/corporations/affiliation-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Affiliation types (corporations.affiliation.manage) */
+        get: operations["eveonline_endpoints_corporations_get_affiliation_types_get_affiliation_types"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/eveonline/corporations/affiliation-types/{affiliation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** An affiliation type's corporations (corporations.affiliation.manage) */
+        get: operations["eveonline_endpoints_corporations_get_affiliation_type_get_affiliation_type"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/eveonline/corporations/affiliation-types/{affiliation_id}/corporation-search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Corporations to add to an affiliation type (corporations.affiliation.manage) */
+        get: operations["eveonline_endpoints_corporations_get_affiliation_type_corporation_search_get_affiliation_type_corporation_search"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/eveonline/corporations/affiliation-types/{affiliation_id}/impact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Impact of an affiliation change (corporations.affiliation.manage) */
+        get: operations["eveonline_endpoints_corporations_get_affiliation_type_impact_get_affiliation_type_impact"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/eveonline/corporations/corporations": {
         parameters: {
             query?: never;
@@ -13193,6 +13261,59 @@ export interface components {
             /** Status */
             status: string;
         };
+        /** AffiliationCorporationMatch */
+        AffiliationCorporationMatch: {
+            /** Corporation Id */
+            corporation_id: number;
+            /** Name */
+            name: string;
+            /** Ticker */
+            ticker?: string | null;
+        };
+        /** AffiliationImpact */
+        AffiliationImpact: {
+            /** Keeps */
+            keeps: components["schemas"]["AffiliationImpactKeep"][];
+            /** Leave Ending */
+            leave_ending: number;
+            /** Moves */
+            moves: components["schemas"]["AffiliationImpactMove"][];
+            /** Pilots */
+            pilots: number;
+            /** Trials Ending */
+            trials_ending: number;
+            /** Trials Starting */
+            trials_starting: number;
+        };
+        /** AffiliationImpactKeep */
+        AffiliationImpactKeep: {
+            /** Affiliation */
+            affiliation?: string | null;
+            /** Count */
+            count: number;
+            /** Via */
+            via?: ("character" | "corporation" | "alliance" | "faction" | "default") | null;
+        };
+        /** AffiliationImpactMove */
+        AffiliationImpactMove: {
+            /** Count */
+            count: number;
+            /** From Type */
+            from_type?: string | null;
+            /** To Type */
+            to_type?: string | null;
+        };
+        /** AffiliationListedCorporation */
+        AffiliationListedCorporation: {
+            /** Corporation Id */
+            corporation_id: number;
+            /** Name */
+            name?: string | null;
+            /** Registered Pilots */
+            registered_pilots: number;
+            /** Ticker */
+            ticker?: string | null;
+        };
         /** AffiliationRefSchema */
         AffiliationRefSchema: {
             /** Id */
@@ -13230,6 +13351,61 @@ export interface components {
             source: string;
             /** Status */
             status: string;
+        };
+        /** AffiliationTypeChangeOut */
+        AffiliationTypeChangeOut: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "added" | "removed";
+            /**
+             * Changed At
+             * Format: date-time
+             */
+            changed_at: string;
+            /** Changed By */
+            changed_by?: string | null;
+            /** Corporation Name */
+            corporation_name?: string | null;
+        };
+        /** AffiliationTypeDetail */
+        AffiliationTypeDetail: {
+            /** Affiliation Id */
+            affiliation_id: number;
+            /** Alliance Count */
+            alliance_count: number;
+            /** Corporations */
+            corporations: components["schemas"]["AffiliationListedCorporation"][];
+            /** Default */
+            default: boolean;
+            /** Faction Count */
+            faction_count: number;
+            /** History */
+            history: components["schemas"]["AffiliationTypeChangeOut"][];
+            /** Name */
+            name: string;
+            /** Pilot Count */
+            pilot_count: number;
+            /** Requires Trial */
+            requires_trial: boolean;
+        };
+        /** AffiliationTypeSummary */
+        AffiliationTypeSummary: {
+            /** Affiliation Id */
+            affiliation_id: number;
+            /** Corporation Count */
+            corporation_count: number;
+            /** Default */
+            default: boolean;
+            /** Description */
+            description?: string | null;
+            /** Name */
+            name: string;
+            /** Priority */
+            priority: number;
+            /** Requires Trial */
+            requires_trial: boolean;
         };
         /** AggregateSchema */
         AggregateSchema: {
@@ -45091,6 +45267,160 @@ export interface operations {
             };
             /** @description Bad Gateway */
             502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    eveonline_endpoints_corporations_get_affiliation_types_get_affiliation_types: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AffiliationTypeSummary"][];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    eveonline_endpoints_corporations_get_affiliation_type_get_affiliation_type: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                affiliation_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AffiliationTypeDetail"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    eveonline_endpoints_corporations_get_affiliation_type_corporation_search_get_affiliation_type_corporation_search: {
+        parameters: {
+            query?: {
+                q?: string;
+            };
+            header?: never;
+            path: {
+                affiliation_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AffiliationCorporationMatch"][];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    eveonline_endpoints_corporations_get_affiliation_type_impact_get_affiliation_type_impact: {
+        parameters: {
+            query: {
+                corporation_id: number;
+                action: "add" | "remove";
+            };
+            header?: never;
+            path: {
+                affiliation_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AffiliationImpact"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

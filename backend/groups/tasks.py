@@ -24,8 +24,11 @@ from .helpers import (
     sync_tribe_chief_group_membership,
     sync_user_community_groups,
 )
+from .helpers.affiliation_rules import (
+    load_affiliation_rules,
+    match_affiliation,
+)
 from .models import (
-    AffiliationType,
     EveCorporationGroup,
     UserAffiliation,
 )
@@ -83,7 +86,7 @@ def bulk_update_community_status(
 
 @app.task
 def update_affiliations():
-    affiliation_rules = _load_affiliation_rules()
+    affiliation_rules = load_affiliation_rules()
     for user in User.objects.all():
         try:
             _update_affiliation_for_user(user, affiliation_rules)
@@ -109,61 +112,6 @@ def sync_community_groups():
             sync_user_community_groups(user)
         except Exception as e:  # pylint: disable=broad-except
             log_affiliation_update_error(user, e)
-
-
-def _load_affiliation_rules():
-    affiliations = list(
-        AffiliationType.objects.order_by("-priority").prefetch_related(
-            "characters", "corporations", "alliances", "factions"
-        )
-    )
-    rules = []
-    for affiliation in affiliations:
-        rules.append(
-            {
-                "affiliation": affiliation,
-                "character_ids": {
-                    character.character_id
-                    for character in affiliation.characters.all()
-                },
-                "corp_ids": {
-                    corporation.corporation_id
-                    for corporation in affiliation.corporations.all()
-                },
-                "alliance_ids": {
-                    alliance.alliance_id
-                    for alliance in affiliation.alliances.all()
-                },
-                "faction_ids": {
-                    faction.id for faction in affiliation.factions.all()
-                },
-            }
-        )
-    return rules
-
-
-def _user_qualifies_for_affiliation(primary_character, rule):
-    affiliation = rule["affiliation"]
-    if affiliation.default:
-        return True
-    if primary_character.character_id in rule["character_ids"]:
-        return True
-    if (
-        primary_character.corporation_id
-        and primary_character.corporation_id in rule["corp_ids"]
-    ):
-        return True
-    if (
-        primary_character.alliance_id
-        and primary_character.alliance_id in rule["alliance_ids"]
-    ):
-        return True
-    if (
-        primary_character.faction_id
-        and primary_character.faction_id in rule["faction_ids"]
-    ):
-        return True
-    return False
 
 
 def _maybe_set_sole_primary_character(user):
@@ -192,53 +140,26 @@ def _update_affiliation_for_user(user, affiliation_rules):
             UserAffiliation.objects.filter(user=user).delete()
             return
 
-        for rule in affiliation_rules:
-            affiliation = rule["affiliation"]
+        rule = match_affiliation(primary_character, affiliation_rules)
+        if rule:
+            # Replaces whatever they held before.
             logger.info(
-                "Checking if qualified for affiliation %s", affiliation
-            )
-            is_qualifying = _user_qualifies_for_affiliation(
-                primary_character, rule
-            )
-
-            if is_qualifying:
-                logger.info(
-                    "User %s qualifies for affiliation %s",
-                    user,
-                    affiliation,
-                )
-                _ensure_user_affiliation(user, affiliation)
-                return
-
-            logger.info(
-                "User %s does not qualify for affiliation %s",
+                "User %s qualifies for affiliation %s",
                 user,
-                affiliation,
+                rule["affiliation"],
             )
-            if UserAffiliation.objects.filter(
-                user=user, affiliation=affiliation
-            ).exists():
-                logger.info(
-                    "User %s has affiliation %s, removing",
-                    user,
-                    affiliation,
-                )
-                UserAffiliation.objects.filter(
-                    user=user, affiliation=affiliation
-                ).delete()
-            else:
-                logger.info(
-                    "User %s does not have affiliation %s",
-                    user,
-                    affiliation,
-                )
+            _ensure_user_affiliation(user, rule["affiliation"])
+            return
+
+        logger.info("User %s qualifies for no affiliation", user)
+        UserAffiliation.objects.filter(user=user).delete()
 
 
 @app.task
 def update_affiliation(user_id: int):
     user = User.objects.get(id=user_id)
     try:
-        _update_affiliation_for_user(user, _load_affiliation_rules())
+        _update_affiliation_for_user(user, load_affiliation_rules())
         reconcile_community_status_for_affiliation(user)
         sync_user_community_groups(user)
     except Exception as e:  # pylint: disable=broad-except

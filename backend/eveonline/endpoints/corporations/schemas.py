@@ -788,3 +788,72 @@ class CorporationRefreshResponse(Schema):
 
     queued: bool
     esi_refreshed_at: Optional[datetime] = None
+
+
+class AffiliationTypeSummary(Schema):
+    affiliation_id: int
+    name: str
+    description: Optional[str] = None
+    priority: int
+    # Every pilot who matches no higher type gets a default type.
+    default: bool
+    requires_trial: bool
+    corporation_count: int
+
+
+class AffiliationListedCorporation(Schema):
+    corporation_id: int
+    name: Optional[str] = None
+    ticker: Optional[str] = None
+    registered_pilots: int
+
+
+class AffiliationTypeChangeOut(Schema):
+    corporation_name: Optional[str] = None
+    action: Literal["added", "removed"]
+    changed_by: Optional[str] = None
+    changed_at: datetime
+
+
+class AffiliationTypeDetail(Schema):
+    affiliation_id: int
+    name: str
+    default: bool
+    requires_trial: bool
+    corporations: List[AffiliationListedCorporation]
+    # What else is on the type's lists (managed in the admin).
+    alliance_count: int
+    faction_count: int
+    pilot_count: int
+    history: List[AffiliationTypeChangeOut]
+
+
+class AffiliationCorporationMatch(Schema):
+    corporation_id: int
+    name: str
+    ticker: Optional[str] = None
+
+
+class AffiliationImpactMove(Schema):
+    # None: no affiliation.
+    from_type: Optional[str] = None
+    to_type: Optional[str] = None
+    count: int
+
+
+class AffiliationImpactKeep(Schema):
+    affiliation: Optional[str] = None
+    via: Optional[
+        Literal["character", "corporation", "alliance", "faction", "default"]
+    ] = None
+    count: int
+
+
+class AffiliationImpact(Schema):
+    # Registered pilots this corporation places: their main is in it.
+    pilots: int
+    moves: List[AffiliationImpactMove]
+    keeps: List[AffiliationImpactKeep]
+    trials_starting: int
+    trials_ending: int
+    leave_ending: int

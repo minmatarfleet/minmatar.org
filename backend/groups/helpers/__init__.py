@@ -4,6 +4,7 @@ from django.contrib.auth.models import Group as AuthGroup
 from django.contrib.auth.models import Permission, User
 
 from eveonline.models import EveCorporation
+from groups.helpers.affiliation_rules import ends_trial_or_leave
 from groups.models import (
     EveCorporationGroup,
     UserAffiliation,
@@ -256,17 +257,14 @@ def reconcile_community_status_for_affiliation(user: User) -> None:
 
     Alumni stay alumni: most have left the alliance in game by then.
     """
-    affiliation = (
+    row = (
         UserAffiliation.objects.filter(user=user)
         .select_related("affiliation")
         .first()
     )
-    if affiliation and affiliation.affiliation.requires_trial:
-        return
     ucs = UserCommunityStatus.objects.filter(user=user).first()
-    if ucs is None or ucs.status not in (
-        UserCommunityStatus.STATUS_TRIAL,
-        UserCommunityStatus.STATUS_ON_LEAVE,
+    if ucs is None or not ends_trial_or_leave(
+        row.affiliation if row else None, ucs.status
     ):
         return
     ucs.status = UserCommunityStatus.STATUS_ACTIVE
