@@ -2,6 +2,8 @@ import type {
     TribeGroupExternalGuild,
     TribeGroupExternalGuildIn,
     TribeGroupExternalGuildOptions,
+    GroupCorporationFollow,
+    GroupCorporationFollowDecision,
     TribeGroupRankIn,
     TribeGroupRankPatch,
     TribeGroupRanks,
@@ -17,6 +19,7 @@ import type {
     TribeGroupShowcase,
     CharacterMembership,
     TribeExternalGuildJoin,
+    TribeExternalGuildJoinError,
     TribeGroupPublishing,
     TribeGroupPublishingPatch,
     PublishableGroup,
@@ -39,7 +42,7 @@ import type {
     TribeStructurePatch,
 } from '@dtypes/api.minmatar.org'
 import { query_string } from '@helpers/string'
-import { api_request, api_response, response_error_message } from '@helpers/api.minmatar.org/client'
+import { api_request, api_response, read_json, response_error_message } from '@helpers/api.minmatar.org/client'
 
 /** A group's secondary Discord server binding (#3001); null when refused. */
 export async function get_group_external_guild(access_token:string, group_id:number) {
@@ -51,10 +54,12 @@ export async function get_group_external_guild(access_token:string, group_id:num
 
 /** A server's roles and text channels, to bind the group (People Team); null on failure. */
 export async function get_group_external_guild_options(access_token:string, group_id:number, guild_id:string) {
-    return await api_request<TribeGroupExternalGuildOptions>(
+    const body = await api_request<TribeGroupExternalGuildOptions>(
         `${API_ENDPOINT}/groups/${group_id}/external-guild/options?guild_id=${encodeURIComponent(guild_id)}`,
         { token: access_token, allow: [403, 404, 502] },
     )
+    // A refusal's body is {detail}: the pickers show their "couldn't read" line.
+    return body && Array.isArray(body.roles) ? body : null
 }
 
 /** Bind the group to a server, or change the binding. Returns it, or the API's reason. */
@@ -432,20 +437,34 @@ export async function add_character_to_membership(
     })
 }
 
+/**
+ * Starts a join of the group's own Discord server. A refusal the backend
+ * explains (400/404) comes back as `{ ok: false }` with its `code` and the
+ * group page to show it on; other failures throw.
+ */
 export async function get_external_guild_join(
     access_token: string,
     group_id: number,
-    redirect_url: string,
-): Promise<TribeExternalGuildJoin> {
+    redirect_url: string | null,
+): Promise<
+    | { ok: true, join: TribeExternalGuildJoin }
+    | { ok: false, error: TribeExternalGuildJoinError }
+> {
     const query = query_string({
         group_id,
-        redirect_url,
+        ...(redirect_url && { redirect_url }),
     })
 
-    return await api_request<TribeExternalGuildJoin>(`${API_ENDPOINT}/external-guild/join?${query}`, {
+    const response = await api_response(`${API_ENDPOINT}/external-guild/join?${query}`, {
         token: access_token,
         error: 'Error starting external guild join',
+        allow: [400, 404],
     })
+
+    if (response.ok)
+        return { ok: true, join: await read_json<TribeExternalGuildJoin>(response) }
+
+    return { ok: false, error: await read_json<TribeExternalGuildJoinError>(response) }
 }
 
 // Tribe publishing (docs/tribes/tribe-publishing.md)
@@ -493,7 +512,7 @@ export async function save_group_requirement(
         method,
         token: access_token,
         ...(body === null ? {} : { body }),
-        allow: [400, 403, 404],
+        allow: [400, 403, 404, 502],
     })
     if (response.ok)
         return { data: await response.json() as TribeGroupRequirements, error: null }
@@ -659,4 +678,34 @@ export async function set_chief(access_token:string, tribe_id:number, group_id:n
         body: { user_id, ...(region ? { region } : {}) },
         error: 'Error changing the chief',
     })
+}
+
+export class GroupFollowError extends Error {}
+
+/** Corporations that asked for the group's fleet posts in their own Discord (managers only). */
+export async function get_group_corporation_follows(access_token:string, group_id:number) {
+    return await api_request<GroupCorporationFollow[]>(`${API_ENDPOINT}/groups/${group_id}/corporation-follows`, {
+        token: access_token,
+        error: 'Error loading corporation follows',
+    })
+}
+
+/** Approve or revoke a corporation's follow; returns the group's follows. */
+export async function decide_group_corporation_follow(
+    access_token:string,
+    group_id:number,
+    follow_id:number,
+    payload:GroupCorporationFollowDecision,
+) {
+    const response = await api_response(`${API_ENDPOINT}/groups/${group_id}/corporation-follows/${follow_id}`, {
+        method: 'POST',
+        token: access_token,
+        body: payload,
+        allow: [403, 404],
+    })
+    if (!response.ok) {
+        const body = await response.json().catch(() => ({}))
+        throw new GroupFollowError(body.detail ?? `HTTP ${response.status}`)
+    }
+    return await response.json() as GroupCorporationFollow[]
 }

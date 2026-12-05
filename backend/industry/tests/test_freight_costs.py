@@ -7,7 +7,7 @@ from django.test import TestCase
 from eveuniverse.models import EveCategory, EveGroup, EveType
 
 from eveonline.models import EveLocation
-from freight.models import EveFreightRoute
+from freight.models import EveFreightRoute, FreightSystem
 from industry.helpers.build_planner import BuildPlan, JobBucket, JobPlan
 from industry.helpers.cost_breakdown import build_plan_cost_breakdown
 from industry.helpers.facility_profiles import (
@@ -157,6 +157,12 @@ class FreightCostsTestCase(TestCase):
         self.assertIn("Amamake", est.route_label)
 
     def test_estimate_freight_cost_no_route(self):
+        # Basgerin is in the freeform delivery bank, but the planner only
+        # prices freight on a route: no route, no freight cost.
+        FreightSystem.objects.get_or_create(
+            solar_system_id=BASGERIN_SYSTEM_ID,
+            defaults={"name": "Basgerin"},
+        )
         est = estimate_freight_cost(
             facility_key="basgerin",
             volume_m3=100.0,
@@ -196,6 +202,10 @@ class FreightCostsTestCase(TestCase):
 
     @patch("industry.helpers.cost_breakdown.jita_sell_prices_by_type_id")
     def test_build_plan_omits_freight_line_without_route(self, get_prices):
+        FreightSystem.objects.get_or_create(
+            solar_system_id=BASGERIN_SYSTEM_ID,
+            defaults={"name": "Basgerin"},
+        )
         get_prices.return_value = {34: 5}
         plan = _empty_plan(
             facility_key="basgerin",

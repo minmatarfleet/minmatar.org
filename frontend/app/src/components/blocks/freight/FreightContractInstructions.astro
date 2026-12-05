@@ -1,0 +1,143 @@
+---
+/**
+ * "Contract instructions": the courier contract's fields in the order the
+ * EVE client asks for them, each with a Copy button where there is something
+ * to type, plus Copy all. The issue-for-corporation row shows only for
+ * alliance logistics, the description only when the quote has a contract
+ * title (URGENT / EXPRESS: the contract sync reads it back). The body of the
+ * dialog the summary's "Get contract instructions" opens.
+ */
+import type { FreightQuote } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    quote:  FreightQuote;
+}
+
+const { quote } = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import { number_thousand_separator } from '@helpers/numbers'
+
+import ClipboardButton from '@components/blocks/ClipboardButton.astro'
+
+const days = (count: number) => t(count === 1 ? 'freight.calculator.day' : 'freight.calculator.days').replace('~COUNT', String(count))
+const AVAILABILITY_CORPORATION = 'Minmatar Fleet Logistics'
+
+interface Row {
+    key:    string;
+    label:  string;
+    value:  string;
+    /** What Copy puts on the clipboard; none for a field you pick, not type. */
+    copy?:  string;
+}
+
+const rows: Row[] = [
+    { key: 'type', label: t('freight.quote.instructions_type'), value: t('courier') },
+    { key: 'availability', label: t('freight.quote.instructions_availability'), value: `${t('private')} · ${AVAILABILITY_CORPORATION}`, copy: AVAILABILITY_CORPORATION },
+    ...(quote.corporation
+        ? [{ key: 'issue_for', label: t('freight.quote.instructions_issue_for'), value: t('freight.quote.instructions_issue_for_value').replace('~NAME', quote.corporation.name) }]
+        : []),
+    { key: 'pick_up', label: t('freight.quote.instructions_pick_up'), value: quote.origin.name, copy: quote.origin.name },
+    { key: 'ship_to', label: t('ship_to'), value: quote.destination.name, copy: quote.destination.name },
+    { key: 'reward', label: t('reward'), value: number_thousand_separator(quote.reward), copy: String(quote.reward) },
+    { key: 'collateral', label: t('collateral'), value: number_thousand_separator(quote.collateral), copy: String(quote.collateral) },
+    { key: 'expiration', label: t('expiration'), value: days(quote.expiration_days) },
+    { key: 'days_to_complete', label: t('days_to_complete'), value: String(quote.days_to_complete) },
+    ...(quote.contract_title
+        ? [{ key: 'description', label: t('freight.quote.contract_description'), value: quote.contract_title, copy: quote.contract_title }]
+        : []),
+]
+const all_text = rows.map((row) => `${row.label}: ${row.value}`).join('\n')
+const note = quote.urgent
+    ? t('freight.quote.instructions_urgent_note')
+    : quote.express
+    ? t('freight.quote.instructions_express_note')
+    : null
+---
+
+<div class="[ freight-instructions ]">
+    <ol class="[ freight-instructions__rows ]">
+        {rows.map((row, index) =>
+            <li class="[ freight-instructions__row ]">
+                <span class="[ freight-instructions__number ]" aria-hidden="true">{index + 1}</span>
+                <span class="[ freight-instructions__label ]">{row.label}</span>
+                <span class="[ freight-instructions__value ]">{row.value}</span>
+                {row.copy !== undefined
+                    ? <ClipboardButton id={`freight-instruction-${row.key}`} size="sm" color="transparent" iconed={false} aria-label={t('freight.quote.instructions_copy_field').replace('~FIELD', row.label)}>{row.copy}</ClipboardButton>
+                    : <span />
+                }
+            </li>
+        )}
+    </ol>
+    {note && <p class="[ freight-instructions__note ]">{note}</p>}
+    <ClipboardButton id="freight-instructions-all" size="lg" color="fleet-red" text={t('freight.quote.instructions_copy_all')} class="[ freight-instructions__all ]">{all_text}</ClipboardButton>
+</div>
+
+<style lang="scss">
+    .freight-instructions {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+    }
+
+    .freight-instructions__rows {
+        display: flex;
+        flex-direction: column;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .freight-instructions__row {
+        display: grid;
+        grid-template-columns: var(--space-m) minmax(0, 9rem) minmax(0, 1fr) auto;
+        align-items: center;
+        gap: var(--space-xs);
+        padding-block: var(--space-2xs);
+        border-block-end: 1px solid var(--border-color-hover);
+    }
+
+    .freight-instructions__number {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: var(--space-m);
+        height: var(--space-m);
+        border: 1px solid var(--fleet-yellow);
+        border-radius: 50%;
+        color: var(--fleet-yellow);
+        font-size: var(--step--2);
+    }
+
+    .freight-instructions__label {
+        color: var(--faded);
+    }
+
+    .freight-instructions__value {
+        color: var(--highlight);
+        overflow-wrap: anywhere;
+    }
+
+    .freight-instructions__note {
+        margin: 0;
+        color: var(--faded);
+        font-size: var(--step--1);
+    }
+
+    @media (max-width: 48rem) {
+        .freight-instructions__row {
+            grid-template-columns: var(--space-m) minmax(0, 1fr) auto;
+        }
+
+        .freight-instructions__value {
+            grid-column: 2;
+        }
+
+        .freight-instructions__row > :last-child {
+            grid-column: 3;
+            grid-row: 1 / span 2;
+        }
+    }
+</style>

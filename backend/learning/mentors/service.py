@@ -34,6 +34,7 @@ from eveonline.models import EveCorporation
 from fleets.models import EveFleetInstanceMember
 from learning.helpers import mark_learning_complete
 from learning.mentors import availability as avail
+from learning.mentors import calendar as mcalendar
 from learning.mentors import discord as mdiscord
 from learning.mentors import requirements as reqs
 from learning.models import (
@@ -526,6 +527,7 @@ def accept(req: MentorRequest, user, starts_at: datetime, bring="") -> None:
 def _send_booked(req: MentorRequest) -> None:
     ids = pilot_identity([req.pilot_id, req.mentor.user_id])
     pilot, mentor = ids[req.pilot_id], ids[req.mentor.user_id]
+    links = mcalendar.calendar_links(req, mentor["name"], pilot["name"])
     for me, other, as_mentor in (
         (pilot, mentor, False),
         (mentor, pilot, True),
@@ -542,6 +544,7 @@ def _send_booked(req: MentorRequest) -> None:
                 starts_at=req.starts_at,
                 bring=req.bring,
                 as_mentor=as_mentor,
+                calendar=links,
             ),
             f"mentor request {req.pk} booked",
         )
@@ -586,6 +589,7 @@ def reschedule(
 def _send_rescheduled(req: MentorRequest, previous: datetime | None) -> None:
     ids = pilot_identity([req.pilot_id, req.mentor.user_id])
     pilot, mentor = ids[req.pilot_id], ids[req.mentor.user_id]
+    links = mcalendar.calendar_links(req, mentor["name"], pilot["name"])
     for me, other, as_mentor in (
         (pilot, mentor, False),
         (mentor, pilot, True),
@@ -603,6 +607,7 @@ def _send_rescheduled(req: MentorRequest, previous: datetime | None) -> None:
                 previous=previous,
                 bring=req.bring,
                 as_mentor=as_mentor,
+                calendar=links,
             ),
             f"mentor request {req.pk} rescheduled",
         )

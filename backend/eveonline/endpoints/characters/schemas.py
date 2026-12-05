@@ -11,6 +11,12 @@ class BasicCharacterResponse(BaseModel):
     character_name: str
 
 
+class PrimaryCharacterResponse(BasicCharacterResponse):
+    # The main's alliance in game, when it has one (pre-fills forms, #3225).
+    alliance_id: Optional[int] = None
+    alliance_name: Optional[str] = None
+
+
 class CharacterResponse(BasicCharacterResponse):
     primary_character_id: Optional[int] = None
     primary_character_name: Optional[str] = None

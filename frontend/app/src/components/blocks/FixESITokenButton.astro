@@ -46,11 +46,14 @@ import Tag from '@components/blocks/Tag.astro';
     x-data={`{
         esi_token: '',
         redirect: '',
+        // No group picked: the API asks for the access the character has
+        // today plus any new scopes, so a refresh is one click.
         update_fix_token_redirect() {
-            this.redirect = \`${FIX_CHARACTER_URL}&token_type=\${this.esi_token}&character_id=${character.character_id}\`
+            const token_type = this.esi_token ? \`&token_type=\${this.esi_token}\` : ''
+            this.redirect = \`${FIX_CHARACTER_URL}\${token_type}&character_id=${character.character_id}\`
         },
     }`}
-    x-effect="esi_token && update_fix_token_redirect()"
+    x-effect="update_fix_token_redirect()"
 >
     <DialogButton
         class:list={[ { 'action-button': !fix } ]}
@@ -97,8 +100,6 @@ import Tag from '@components/blocks/Tag.astro';
                     color='green'
                     href="#"
                     x-bind:href="redirect"
-                    off_disable={true}
-                    x-bind:disabled="!esi_token"
                 >
                     {t('continue')}
                 </Button>

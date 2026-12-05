@@ -6,7 +6,8 @@ from unittest.mock import patch
 from django.contrib.auth.models import Group
 from django.test import Client, TestCase
 
-from discord.models import DiscordChannel, DiscordGuild
+from audit.models import AuditEntry
+from discord.models import DiscordGuild
 from groups.helpers.feature_access import clear_feature_cache
 from groups.management.commands.sync_pilot_features import (
     Command as SyncFeatures,
@@ -27,6 +28,7 @@ from tribes.tests.test_chief_volunteers import (  # noqa: F401  # pylint: disabl
 )
 
 KICK_MEMBERS = str(1 << 1)
+MENTION_EVERYONE = str(1 << 17)
 MANAGE_ROLES = str(1 << 28)
 ROLES = [
     {"id": "9500001", "name": "@everyone", "position": 0},
@@ -39,6 +41,12 @@ ROLES = [
         "permissions": KICK_MEMBERS,
     },
     {"id": "604", "name": "Above the bot", "position": 11},
+    {
+        "id": "605",
+        "name": "Pingers",
+        "position": 1,
+        "permissions": MENTION_EVERYONE,
+    },
     {
         "id": "700",
         "name": "MF Bot",
@@ -84,18 +92,16 @@ class ExternalGuildEditTestCase(TestCase):
             self.primary = DiscordGuild.objects.create(
                 guild_id=9100001, name="Minmatar", is_primary=True
             )
-        self.channel = DiscordChannel.objects.create(
-            channel_id=801,
-            guild=self.guild,
-            name="info-fl33t",
-            channel_type="text",
-        )
         client = patch("tribes.helpers.external_guild_edit.DiscordClient")
         self.discord = client.start()
         guild_client = self.discord.for_guild.return_value
         guild_client.get_roles.return_value = ROLES
         guild_client.get_current_user.return_value = {"id": "1"}
         guild_client.get_user.return_value = {"roles": ["700"]}
+        guild_client.get_guild_channels.return_value = [
+            {"id": 801, "name": "info-fl33t", "type": "text"},
+            {"id": 802, "name": "Comms", "type": "voice"},
+        ]
         self.addCleanup(client.stop)
         self.url = f"/api/tribes/groups/{self.group.pk}/external-guild"
 
@@ -187,6 +193,7 @@ class ExternalGuildEditTestCase(TestCase):
             "a managed role": {"member_role_id": "602"},
             "a role with moderation rights": {"member_role_id": "603"},
             "a role above the bot's": {"member_role_id": "604"},
+            "a role that can ping everyone": {"member_role_id": "605"},
             "a corporation's own server": {"guild_id": "9800001"},
             "a tribe's own server": {"guild_id": "9800002"},
             "a channel not on the server": {"alert_channel_id": "999"},
@@ -199,37 +206,82 @@ class ExternalGuildEditTestCase(TestCase):
             TribeExternalGuild.objects.filter(tribe_group=self.group).exists()
         )
 
-    def test_a_binding_with_live_seats_is_not_moved(self):
-        binding = TribeExternalGuild.objects.create(
-            tribe_group=self.group, guild=self.other_guild, member_role_id=1
-        )
-        TribeExternalGuildSeat.objects.create(
+    def _seat(self, binding, **fields):
+        return TribeExternalGuildSeat.objects.create(
             binding=binding,
             user=self.pilot,
             discord_user_id=123,
             status=TribeExternalGuildSeat.STATUS_PRESENT,
+            **fields,
         )
-        response = self._put(self.people)
-        self.assertEqual(response.status_code, 400)
-        self.assertIn("switch the binding off", response.json()["detail"])
-        # Nor given another role while seated members hold this one.
-        response = self._put(
-            self.people, guild_id="9700001", member_role_id="601"
+
+    def test_moving_server_leaves_everyone_on_the_old_one(self):
+        binding = TribeExternalGuild.objects.create(
+            tribe_group=self.group, guild=self.other_guild, member_role_id=1
         )
-        self.assertEqual(response.status_code, 400)
-        # Switching it off on the same server, same role, is fine, even when
-        # the bot can no longer read the server's roles.
-        self.discord.for_guild.return_value.get_roles.side_effect = (
-            RuntimeError("bot left")
+        seat = self._seat(binding, invited=True)
+        with patch(
+            "tribes.helpers.external_guild.client_for_binding"
+        ) as old_server:
+            response = self._put(self.people)
+        self.assertEqual(response.status_code, 200, response.content)
+        old_server.assert_not_called()
+        seat.refresh_from_db()
+        self.assertEqual(
+            (seat.status, seat.invited),
+            (TribeExternalGuildSeat.STATUS_REMOVED, False),
         )
+
+    def test_a_new_role_keeps_the_seats(self):
+        binding = TribeExternalGuild.objects.create(
+            tribe_group=self.group, guild=self.guild, member_role_id=1
+        )
+        seat = self._seat(binding, invited=True)
+        self.assertEqual(self._put(self.people).status_code, 200)
+        seat.refresh_from_db()
+        self.assertEqual(
+            (seat.status, seat.invited),
+            (TribeExternalGuildSeat.STATUS_PRESENT, True),
+        )
+
+    def test_a_binding_the_bot_has_left_can_be_switched_off(self):
+        TribeExternalGuild.objects.create(
+            tribe_group=self.group,
+            guild=self.other_guild,
+            member_role_id=1,
+            alert_channel_id=55,
+        )
+        guild_client = self.discord.for_guild.return_value
+        guild_client.get_roles.side_effect = RuntimeError("bot left")
+        guild_client.get_guild_channels.side_effect = RuntimeError("bot left")
         response = self._put(
             self.people,
             guild_id="9700001",
             member_role_id="1",
+            alert_channel_id="55",
             is_active=False,
         )
         self.assertEqual(response.status_code, 200, response.content)
         self.assertFalse(response.json()["binding"]["is_active"])
+
+    def test_saving_is_audited(self):
+        self._put(self.people)
+        self.assertTrue(
+            AuditEntry.objects.filter(
+                user=self.people,
+                summary__startswith="Set the Discord server of Pulse / Fishermen",
+            ).exists()
+        )
+
+    def test_chiefs_read_the_role_and_channel_by_name(self):
+        self._put(self.people, alert_channel_id="801")
+        binding = self.client.get(self.url, **_auth(self.chief)).json()[
+            "binding"
+        ]
+        self.assertEqual(
+            (binding["member_role_name"], binding["alert_channel_name"]),
+            ("Minmatar Fleet Alliance", "info-fl33t"),
+        )
 
     def test_refused_callers(self):
         other = TribeGroup.objects.create(
@@ -271,29 +323,16 @@ class ExternalGuildEditTestCase(TestCase):
         )
 
     @patch("tribes.helpers.external_guild.client_for_binding")
-    def test_a_switched_off_binding_drains_then_moves(
-        self, client_for_binding
-    ):
+    def test_switching_off_touches_nobody(self, client_for_binding):
         binding = TribeExternalGuild.objects.create(
             tribe_group=self.group,
-            guild=self.other_guild,
-            member_role_id=1,
-            is_active=False,
+            guild=self.guild,
+            member_role_id=601,
         )
-        seat = TribeExternalGuildSeat.objects.create(
-            binding=binding,
-            user=self.pilot,
-            discord_user_id=123,
-            status=TribeExternalGuildSeat.STATUS_PRESENT,
-        )
-        self.assertEqual(self._put(self.people).status_code, 400)
-        stats = reconcile_external_guilds()
-        self.assertEqual(stats["draining"], 1)
-        client_for_binding.return_value.kick_guild_member.assert_called_once_with(
-            123
-        )
-        seat.refresh_from_db()
-        self.assertEqual(seat.status, TribeExternalGuildSeat.STATUS_REMOVED)
-        response = self._put(self.people)
+        seat = self._seat(binding, invited=True)
+        response = self._put(self.people, is_active=False)
         self.assertEqual(response.status_code, 200, response.content)
-        self.assertEqual(response.json()["binding"]["guild_name"], "Fishermen")
+        reconcile_external_guilds()
+        client_for_binding.assert_not_called()
+        seat.refresh_from_db()
+        self.assertEqual(seat.status, TribeExternalGuildSeat.STATUS_PRESENT)

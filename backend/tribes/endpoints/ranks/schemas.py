@@ -14,6 +14,10 @@ class RankOut(TribeGroupRankSchema):
 
     # The Discord role (auth group) the rank's holders get, if any.
     discord_role: Optional[str] = None
+    # The role the rank had before; linking it again gives that one back.
+    previous_role: Optional[str] = None
+    # The name proposed for a new role.
+    suggested_role: str
     # Active members holding the rank.
     holders: int
 
@@ -29,9 +33,12 @@ class RankIn(BaseModel):
     code: str = ""
     sort_order: Optional[int] = Field(default=None, ge=0, le=SORT_ORDER_MAX)
     discord_role: bool = False
+    role_name: str = ""
 
 
 class RankPatch(BaseModel):
     name: Optional[str] = None
     sort_order: Optional[int] = Field(default=None, ge=0, le=SORT_ORDER_MAX)
     discord_role: Optional[bool] = None
+    # Name for a new role; ignored when the rank gets its old one back.
+    role_name: Optional[str] = None

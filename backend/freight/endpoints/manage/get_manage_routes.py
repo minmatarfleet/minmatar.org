@@ -12,7 +12,12 @@ from freight.endpoints.manage.common import (
     forbidden,
     route_schema,
 )
-from freight.models import EveFreightRoute
+from freight.helpers.freeform import (
+    bank_systems,
+    full_load_cost,
+    isotope_price,
+)
+from freight.models import EveFreightRoute, FreightPricingSettings
 
 PATH = "/manage/routes"
 METHOD = "get"
@@ -26,13 +31,35 @@ ROUTE_SPEC = {
 def get_manage_routes(request):
     if not can_manage(request.user):
         return forbidden()
-    routes = EveFreightRoute.objects.select_related(
-        "origin_location", "destination_location"
-    ).order_by(
-        "origin_location__short_name", "destination_location__short_name"
+    routes = list(
+        EveFreightRoute.objects.select_related(
+            "origin_location", "destination_location"
+        ).order_by(
+            "origin_location__short_name", "destination_location__short_name"
+        )
     )
+    systems = bank_systems()
+    settings = FreightPricingSettings.load()
+    price = isotope_price()
+    security = {sid: system.security for sid, system in systems.items()}
+    full_loads: dict = {}
+
+    def full_load(route):
+        lane = (
+            route.origin_location.solar_system_id,
+            route.destination_location.solar_system_id,
+        )
+        if lane not in full_loads:
+            full_loads[lane] = full_load_cost(
+                *lane, systems=systems, settings=settings, price=price
+            )
+        return full_loads[lane]
+
     return 200, ManageRoutes(
-        routes=[route_schema(r) for r in routes],
+        routes=[
+            route_schema(r, security=security, freeform_full_load=full_load(r))
+            for r in routes
+        ],
         locations=[
             RouteLocation(
                 location_id=loc.location_id,

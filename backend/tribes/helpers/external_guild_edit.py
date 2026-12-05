@@ -2,25 +2,30 @@
 
 A binding (``TribeExternalGuild``) lets the group's active members join
 another Discord server the bot is in, gives them a member role there, and
-removes the seats of members who leave (``tribes.helpers.external_guild``).
+takes it away from members who leave (``tribes.helpers.external_guild``).
 It can hand out a role on another server, so changing it is for structure
 managers (the People Team), who needn't lead the group; chiefs see it. Seats
-are sync state and stay admin-only. A binding is switched off rather than
-deleted; an off binding drains (``reconcile_external_guilds`` removes its
-seats), and it can move to another server or role once no seat is left.
+are sync state and stay admin-only.
+
+Switching a binding off pauses it: nothing is synced and nobody is touched.
+Moving it to another server leaves everyone on the old one as they are and
+starts again; changing the member role gives seated members the new role and
+leaves the old one on them. Every save writes an audit entry.
 """
 
 from __future__ import annotations
 
 from django.db import transaction
 
+from audit.helpers import record_audit
 from discord.client import DiscordClient
 from discord.guild_roles import assignable_roles
-from discord.models import DiscordChannel, DiscordGuild
+from discord.models import DiscordGuild
 from tribes.helpers.external_guild import LIVE_SEATS
 from tribes.helpers.structure import StructureError
 from tribes.models import (
     TribeExternalGuild,
+    TribeExternalGuildSeat,
     TribeGroup,
 )
 
@@ -57,9 +62,21 @@ def guild_roles(guild: DiscordGuild) -> list[dict]:
     return sorted(roles, key=lambda role: role["name"].casefold())
 
 
-def guild_text_channels(guild: DiscordGuild):
-    return guild.channels.filter(channel_type=DiscordChannel.TEXT).order_by(
-        "name"
+def guild_text_channels(guild: DiscordGuild) -> list[dict]:
+    """The server's text channels, live: nothing stores another server's."""
+    try:
+        channels = DiscordClient.for_guild(guild.guild_id).get_guild_channels()
+    except Exception as exc:  # pylint: disable=broad-except
+        raise StructureError(
+            f"Couldn't read the channels of {guild.name}.", status_code=502
+        ) from exc
+    return sorted(
+        (
+            {"id": c["id"], "name": c["name"]}
+            for c in channels
+            if c["type"] == "text"
+        ),
+        key=lambda channel: channel["name"].casefold(),
     )
 
 
@@ -69,7 +86,33 @@ def live_seats(binding: TribeExternalGuild | None) -> int:
     return binding.seats.filter(status__in=LIVE_SEATS).count()
 
 
+def _channel_name(guild, channel_id: int, current) -> str:
+    """The alerts channel's name, kept when the choice didn't change."""
+    if current is not None and current.alert_channel_id == channel_id:
+        return current.alert_channel_name
+    for channel in guild_text_channels(guild):
+        if channel["id"] == channel_id:
+            return channel["name"]
+    raise StructureError(f"Pick a text channel on {guild.name}.")
+
+
+def _role_name(guild, role_id: int, current, *, is_active: bool) -> str:
+    """The member role's name. An unchanged role can be switched off without
+    asking Discord, so a binding the bot has left can still be paused."""
+    if current is not None and current.member_role_id == role_id:
+        if not is_active:
+            return current.member_role_name
+    for role in guild_roles(guild):
+        if role["id"] == role_id:
+            return role["name"]
+    raise StructureError(
+        f"Pick a role on {guild.name} the bot can give and that grants "
+        "no moderation rights."
+    )
+
+
 def save_binding(
+    by,
     group: TribeGroup,
     *,
     guild_id: int,
@@ -95,21 +138,21 @@ def save_binding(
             "Pick a server the bot is in that no other group, corporation or "
             "tribe uses."
         )
-    keeps_role = same_server and current.member_role_id == member_role_id
-    if not (keeps_role and not is_active) and member_role_id not in {
-        r["id"] for r in guild_roles(guild)
-    }:
-        raise StructureError(
-            f"Pick a role on {guild.name} the bot can give and that grants "
-            "no moderation rights."
-        )
-    if (
-        alert_channel_id
-        and not guild_text_channels(guild)
-        .filter(channel_id=alert_channel_id)
-        .exists()
-    ):
-        raise StructureError(f"Pick a text channel on {guild.name}.")
+    kept = current if same_server else None
+    values = {
+        "guild": guild,
+        "member_role_id": member_role_id,
+        "member_role_name": _role_name(
+            guild, member_role_id, kept, is_active=is_active
+        ),
+        "alert_channel_id": alert_channel_id or None,
+        "alert_channel_name": (
+            _channel_name(guild, alert_channel_id, kept)
+            if alert_channel_id
+            else ""
+        ),
+        "is_active": is_active,
+    }
     with transaction.atomic():
         binding = (
             TribeExternalGuild.objects.select_for_update()
@@ -117,26 +160,28 @@ def save_binding(
             .first()
         )
         if binding is None:
-            return TribeExternalGuild.objects.create(
-                tribe_group=group,
-                guild=guild,
-                member_role_id=member_role_id,
-                alert_channel_id=alert_channel_id or None,
-                is_active=is_active,
+            binding = TribeExternalGuild.objects.create(
+                tribe_group=group, **values
             )
-        moving = binding.guild_id != guild.pk
-        new_role = binding.member_role_id != member_role_id
-        if (moving or new_role) and live_seats(binding):
-            # apply_seat only adds the member role: changing it under seated
-            # members would leave the old role on all of them.
-            raise StructureError(
-                "Members still have seats with the current role: switch the "
-                "binding off and wait for them to clear before changing the "
-                "server or the role."
-            )
-        binding.guild = guild
-        binding.member_role_id = member_role_id
-        binding.alert_channel_id = alert_channel_id or None
-        binding.is_active = is_active
-        binding.save()
+        else:
+            if binding.guild_id != guild.pk:
+                # Everyone stays on the old server as they are.
+                binding.seats.exclude(
+                    status=TribeExternalGuildSeat.STATUS_REMOVED
+                ).update(
+                    status=TribeExternalGuildSeat.STATUS_REMOVED,
+                    invited=False,
+                    last_error="",
+                    failure_count=0,
+                )
+            for field, value in values.items():
+                setattr(binding, field, value)
+            binding.save()
+        state = "on" if is_active else "off"
+        record_audit(
+            by,
+            f"Set the Discord server of {group.tribe.name} / {group.name}: "
+            f"{guild.name}, role {values["member_role_name"] or member_role_id}, "
+            f"{state}",
+        )
     return binding

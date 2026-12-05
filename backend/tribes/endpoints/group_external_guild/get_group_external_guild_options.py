@@ -36,13 +36,15 @@ def get_group_external_guild_options(request, group_id: int, guild_id: str):
     )
     if guild is None:
         return 404, {"detail": "Server not found."}
-    error, roles = run(lambda: guild_roles(guild))
+    error, found = run(
+        lambda: (guild_roles(guild), guild_text_channels(guild))
+    )
     if error:
         return error
+    roles, channels = found
     return {
         "roles": [{"id": str(r["id"]), "name": r["name"]} for r in roles],
         "channels": [
-            {"id": str(c.channel_id), "name": c.name}
-            for c in guild_text_channels(guild)
+            {"id": str(c["id"]), "name": c["name"]} for c in channels
         ],
     }

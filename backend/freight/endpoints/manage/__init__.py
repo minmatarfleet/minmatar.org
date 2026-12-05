@@ -27,6 +27,80 @@ from freight.endpoints.manage.patch_manage_route import (
     patch_manage_route,
 )
 
+from freight.endpoints.manage.get_manage_pricing import (
+    METHOD as get_manage_pricing_method,
+    PATH as get_manage_pricing_path,
+    ROUTE_SPEC as get_manage_pricing_spec,
+    get_manage_pricing,
+)
+from freight.endpoints.manage.get_manage_pricing_preview import (
+    METHOD as get_manage_pricing_preview_method,
+    PATH as get_manage_pricing_preview_path,
+    ROUTE_SPEC as get_manage_pricing_preview_spec,
+    get_manage_pricing_preview,
+)
+from freight.endpoints.manage.patch_manage_pricing import (
+    METHOD as patch_manage_pricing_method,
+    PATH as patch_manage_pricing_path,
+    ROUTE_SPEC as patch_manage_pricing_spec,
+    patch_manage_pricing,
+)
+from freight.endpoints.manage.get_manage_systems import (
+    METHOD as get_manage_systems_method,
+    PATH as get_manage_systems_path,
+    ROUTE_SPEC as get_manage_systems_spec,
+    get_manage_systems,
+)
+from freight.endpoints.manage.post_manage_systems import (
+    METHOD as post_manage_systems_method,
+    PATH as post_manage_systems_path,
+    ROUTE_SPEC as post_manage_systems_spec,
+    post_manage_systems,
+)
+from freight.endpoints.manage.delete_manage_system import (
+    METHOD as delete_manage_system_method,
+    PATH as delete_manage_system_path,
+    ROUTE_SPEC as delete_manage_system_spec,
+    delete_manage_system,
+)
+from freight.endpoints.manage.get_manage_blocked_station_types import (
+    METHOD as get_manage_blocked_station_types_method,
+    PATH as get_manage_blocked_station_types_path,
+    ROUTE_SPEC as get_manage_blocked_station_types_spec,
+    get_manage_blocked_station_types,
+)
+from freight.endpoints.manage.post_manage_blocked_station_type import (
+    METHOD as post_manage_blocked_station_type_method,
+    PATH as post_manage_blocked_station_type_path,
+    ROUTE_SPEC as post_manage_blocked_station_type_spec,
+    post_manage_blocked_station_type,
+)
+from freight.endpoints.manage.delete_manage_blocked_station_type import (
+    METHOD as delete_manage_blocked_station_type_method,
+    PATH as delete_manage_blocked_station_type_path,
+    ROUTE_SPEC as delete_manage_blocked_station_type_spec,
+    delete_manage_blocked_station_type,
+)
+
+from freight.endpoints.manage.get_manage_service_corporations import (
+    METHOD as get_manage_service_corporations_method,
+    PATH as get_manage_service_corporations_path,
+    ROUTE_SPEC as get_manage_service_corporations_spec,
+    get_manage_service_corporations,
+)
+from freight.endpoints.manage.post_manage_service_corporation import (
+    METHOD as post_manage_service_corporation_method,
+    PATH as post_manage_service_corporation_path,
+    ROUTE_SPEC as post_manage_service_corporation_spec,
+    post_manage_service_corporation,
+)
+from freight.endpoints.manage.delete_manage_service_corporation import (
+    METHOD as delete_manage_service_corporation_method,
+    PATH as delete_manage_service_corporation_path,
+    ROUTE_SPEC as delete_manage_service_corporation_spec,
+    delete_manage_service_corporation,
+)
+
 router = Router(tags=["Freight"])
 
 _ROUTES = (
@@ -53,6 +127,78 @@ _ROUTES = (
         patch_manage_route_path,
         patch_manage_route_spec,
         patch_manage_route,
+    ),
+    (
+        get_manage_pricing_method,
+        get_manage_pricing_path,
+        get_manage_pricing_spec,
+        get_manage_pricing,
+    ),
+    (
+        get_manage_pricing_preview_method,
+        get_manage_pricing_preview_path,
+        get_manage_pricing_preview_spec,
+        get_manage_pricing_preview,
+    ),
+    (
+        patch_manage_pricing_method,
+        patch_manage_pricing_path,
+        patch_manage_pricing_spec,
+        patch_manage_pricing,
+    ),
+    (
+        get_manage_systems_method,
+        get_manage_systems_path,
+        get_manage_systems_spec,
+        get_manage_systems,
+    ),
+    (
+        post_manage_systems_method,
+        post_manage_systems_path,
+        post_manage_systems_spec,
+        post_manage_systems,
+    ),
+    (
+        delete_manage_system_method,
+        delete_manage_system_path,
+        delete_manage_system_spec,
+        delete_manage_system,
+    ),
+    (
+        get_manage_blocked_station_types_method,
+        get_manage_blocked_station_types_path,
+        get_manage_blocked_station_types_spec,
+        get_manage_blocked_station_types,
+    ),
+    (
+        post_manage_blocked_station_type_method,
+        post_manage_blocked_station_type_path,
+        post_manage_blocked_station_type_spec,
+        post_manage_blocked_station_type,
+    ),
+    (
+        delete_manage_blocked_station_type_method,
+        delete_manage_blocked_station_type_path,
+        delete_manage_blocked_station_type_spec,
+        delete_manage_blocked_station_type,
+    ),
+    (
+        get_manage_service_corporations_method,
+        get_manage_service_corporations_path,
+        get_manage_service_corporations_spec,
+        get_manage_service_corporations,
+    ),
+    (
+        post_manage_service_corporation_method,
+        post_manage_service_corporation_path,
+        post_manage_service_corporation_spec,
+        post_manage_service_corporation,
+    ),
+    (
+        delete_manage_service_corporation_method,
+        delete_manage_service_corporation_path,
+        delete_manage_service_corporation_spec,
+        delete_manage_service_corporation,
     ),
 )
 for method, path, spec, view in _ROUTES:

@@ -48,6 +48,7 @@ from manage_hub.summary import npsi_feeds, payout_codes, reddit_posts
 from reddit.models import RedditPostChangeRequest, RedditPostTemplate
 from taskboard.models import TeamKind, Weight
 from tribes.models import (
+    TribeExternalGuildSeat,
     TribeGroup,
     TribeGroupInvitation,
     TribeGroupMembership,
@@ -113,10 +114,15 @@ def _limit(queryset, field: str, user_ids: Optional[set[int]]):
 # --- Pilot rules -------------------------------------------------------
 
 
+def _plural(count: int) -> str:
+    return "" if count == 1 else "s"
+
+
 def _names(names: list[str], shown: int = 3) -> str:
     if len(names) <= shown:
         return ", ".join(names)
-    return f"{', '.join(names[:shown])} and {len(names) - shown} more"
+    first = ", ".join(names[:shown])
+    return f"{first} and {len(names) - shown} more"
 
 
 def collect_reauth_character(user_ids: Optional[set[int]]) -> list[Item]:
@@ -171,6 +177,7 @@ def collect_reauth_character(user_ids: Optional[set[int]]) -> list[Item]:
             )
         if alts:
             count = len(alts)
+            kind = "alts" if main_id else "characters"
             items.append(
                 Item(
                     source_key="alts",
@@ -178,7 +185,7 @@ def collect_reauth_character(user_ids: Optional[set[int]]) -> list[Item]:
                     title=(
                         f"Re-add {alts[0]}"
                         if count == 1
-                        else f"Re-add {count} {'alts' if main_id else 'characters'}"
+                        else f"Re-add {count} {kind}"
                     ),
                     detail=(
                         "EVE stopped letting us read it"
@@ -256,7 +263,8 @@ def collect_update_scopes(user_ids: Optional[set[int]]) -> list[Item]:
 def _and_list(words: list[str]) -> str:
     if len(words) <= 2:
         return " and ".join(words)
-    return f"{', '.join(words[:-1])} and {words[-1]}"
+    first = ", ".join(words[:-1])
+    return f"{first} and {words[-1]}"
 
 
 def collect_pick_main(user_ids: Optional[set[int]]) -> list[Item]:
@@ -412,8 +420,7 @@ def collect_review_applications(user_ids=None) -> list[Item]:
             Item(
                 source_key=f"corporation:{corporation_id}",
                 title=(
-                    f"Review {count} application{'s' if count != 1 else ''}"
-                    f" to {name}"
+                    f"Review {count} application{_plural(count)}" f" to {name}"
                 ),
                 link_url="/alliance/corporations/applications/",
                 link_label="Review",
@@ -428,8 +435,9 @@ def collect_review_applications(user_ids=None) -> list[Item]:
 
 
 def _corporation_item(corporation, **fields) -> Item:
+    corporation_id = corporation["corporation_id"]
     return Item(
-        source_key=f"corporation:{corporation['corporation_id']}",
+        source_key=f"corporation:{corporation_id}",
         team_kind=TeamKind.CORPORATION,
         team_id=corporation["corporation_id"],
         team_role="leaders",
@@ -464,9 +472,8 @@ def collect_corp_director_token(user_ids=None) -> list[Item]:
         status = statuses[corporation["corporation_id"]]
         if status.state == DIRECTOR_OK:
             continue
-        members_url = (
-            f"/alliance/corporations/{corporation['corporation_id']}/#members"
-        )
+        corporation_id = corporation["corporation_id"]
+        members_url = f"/alliance/corporations/{corporation_id}/#members"
         if status.state == DIRECTOR_MISSING:
             items.append(
                 _corporation_item(
@@ -490,7 +497,7 @@ def collect_corp_director_token(user_ids=None) -> list[Item]:
                 corporation,
                 title="Update the director token",
                 detail=(
-                    f"{' and '.join(uses).capitalize()} can't be read"
+                    " and ".join(uses).capitalize() + " can't be read"
                     if uses
                     else "It's missing permissions we read"
                 ),
@@ -517,9 +524,7 @@ def collect_exit_departures(user_ids=None) -> list[Item]:
         items.append(
             Item(
                 source_key=f"corporation:{corporation_id}",
-                title=(
-                    f"Tell us why {count} pilot{'s' if count != 1 else ''} left"
-                ),
+                title=(f"Tell us why {count} pilot{_plural(count)} left"),
                 link_url=f"/alliance/corporations/{corporation_id}/#departures",
                 link_label="Answer",
                 team_kind=TeamKind.CORPORATION,
@@ -621,20 +626,18 @@ def collect_corp_unlinked(user_ids=None) -> list[Item]:
     )
     items = []
     for row in rows:
-        corporation = corporations[row["corporation_id"]]
+        corporation_id = row["corporation_id"]
+        corporation = corporations[corporation_id]
         count = row["n"]
         items.append(
             _corporation_item(
                 corporation,
                 title=(
-                    f"Mail {count} character{'s' if count != 1 else ''} "
+                    f"Mail {count} character{_plural(count)} "
                     "with no account here"
                 ),
                 detail="Only leaders can reach them",
-                link_url=(
-                    "/alliance/corporations/"
-                    f"{corporation['corporation_id']}/#members"
-                ),
+                link_url=f"/alliance/corporations/{corporation_id}/#members",
                 link_label="See names",
             )
         )
@@ -663,7 +666,7 @@ def collect_review_join_requests(user_ids=None) -> list[Item]:
             Item(
                 source_key=f"tribe_group:{group.pk}",
                 title=(
-                    f"Review {count} request{'s' if count != 1 else ''}"
+                    f"Review {count} request{_plural(count)}"
                     f" to join {group.name}"
                 ),
                 link_url=(
@@ -675,6 +678,50 @@ def collect_review_join_requests(user_ids=None) -> list[Item]:
                 team_role="leaders",
                 team_label=group.name,
                 since=row["first"],
+            )
+        )
+    return items
+
+
+def _cleanup_detail(error: str) -> str:
+    # pylint: disable-next=import-outside-toplevel
+    from tribes.helpers.external_guild import is_permission_kick_error
+
+    if is_permission_kick_error(error):
+        return (
+            "The bot can't kick them: give its role Kick Members, "
+            "above theirs"
+        )
+    return (error or "The bot couldn't remove them")[:300]
+
+
+def collect_external_guild_cleanup(user_ids=None) -> list[Item]:
+    """One task per seat the bot could not remove from a group's own
+    Discord server. It closes once the seat is removed."""
+    del user_ids  # a team rule collects for everyone
+
+    seats = TribeExternalGuildSeat.objects.filter(
+        status=TribeExternalGuildSeat.STATUS_CLEANUP_FAILED,
+    ).select_related("binding__guild", "binding__tribe_group")
+    items = []
+    for seat in seats:
+        group = seat.binding.tribe_group
+        who = (
+            seat.eve_name or seat.discord_username or str(seat.discord_user_id)
+        )
+        items.append(
+            Item(
+                source_key=f"external_guild_seat:{seat.pk}",
+                title=f"Remove {who} from {seat.binding.guild.name}",
+                detail=_cleanup_detail(seat.last_error),
+                link_url=f"/alliance/tribes/{group.tribe_id}/{group.pk}/",
+                link_label="Open group",
+                team_kind=TeamKind.TRIBE_GROUP,
+                team_id=group.pk,
+                team_role="leaders",
+                team_label=group.name,
+                # updated_at moves on every retry; the task keeps the time
+                # it opened instead.
             )
         )
     return items
@@ -713,7 +760,7 @@ def collect_doctrine_changes(user_ids=None) -> list[Item]:
     return [
         _staff_item(
             "doctrines",
-            f"Review {count} doctrine change{'s' if count != 1 else ''}",
+            f"Review {count} doctrine change{_plural(count)}",
             "",
             "/ships/doctrines/review/",
             "Review",
@@ -731,8 +778,7 @@ def collect_reddit_posts(user_ids=None) -> list[Item]:
     return [
         _staff_item(
             "reddit",
-            f"Approve {queue.count} Reddit post"
-            f"{'s' if queue.count != 1 else ''}",
+            f"Approve {queue.count} Reddit post" f"{_plural(queue.count)}",
             f"{queue.next_label} is next" if queue.next_label else "",
             "/alliance/reddit-review/",
             "Review",
@@ -750,8 +796,7 @@ def collect_payout_codes(user_ids=None) -> list[Item]:
     return [
         _staff_item(
             "payout_codes",
-            f"Map {queue.count} new payout code"
-            f"{'s' if queue.count != 1 else ''}",
+            f"Map {queue.count} new payout code" f"{_plural(queue.count)}",
             f"Code {queue.next_label} is the oldest",
             "/campaigns/event-codes/",
             "Map codes",
@@ -847,6 +892,15 @@ RULES: dict[str, Rule] = {
             collect_review_join_requests,
             claim_expires_days=14,
             watch=(TribeGroupMembership,),
+        ),
+        Rule(
+            "external_guild_cleanup",
+            "Remove a pilot from the group's Discord",
+            "Opens when the bot can't kick a pilot who left the group from "
+            "the group's own Discord server",
+            AUDIENCE_CHIEF,
+            Weight.NEEDS_YOU,
+            collect_external_guild_cleanup,
         ),
         Rule(
             "review_applications",

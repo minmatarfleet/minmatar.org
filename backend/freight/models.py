@@ -126,6 +126,14 @@ class EveFreightRoute(models.Model):
         default=0,
         help_text="Flat ISK charged per m³ for this route (rate type only).",
     )
+    alliance_isk_per_m3 = models.BigIntegerField(
+        null=True,
+        blank=True,
+        help_text=(
+            "Alliance logistics price per m³ (rate type only). "
+            "Empty: the standard price."
+        ),
+    )
     collateral_modifier = models.FloatField(
         default=0,
         help_text=(
@@ -152,7 +160,10 @@ class EveFreightRoute(models.Model):
     max_collateral = models.BigIntegerField(
         null=True,
         blank=True,
-        help_text="Maximum collateral in ISK (fixed type).",
+        help_text=(
+            "Maximum collateral in ISK for standard service, both route "
+            "types. Empty: no limit. Alliance logistics has none."
+        ),
     )
     expiration_days = models.PositiveSmallIntegerField(
         default=3,
@@ -168,6 +179,16 @@ class EveFreightRoute(models.Model):
         db_default=False,
         verbose_name="Shadow contracts",
         help_text="Hide this route and its contracts from public freight pages.",
+    )
+    is_core = models.BooleanField(
+        default=True,
+        db_default=True,
+        help_text="A core route: quoted beside freeform; the pilot pays the cheaper.",
+    )
+    min_fee_millions = models.FloatField(
+        default=0,
+        db_default=0,
+        help_text="Smallest reward before collateral, in millions (rate type).",
     )
 
     def clean(self):
@@ -222,3 +243,235 @@ class FreightContractAnnouncement(models.Model):
 
     def __str__(self):
         return f"Contract {self.contract_id} announced"
+
+
+class FreightPricingSettings(models.Model):
+    """The one row of freeform pricing inputs. Chiefs edit it on the site.
+
+    Read it with :meth:`load`; the seed migration creates it.
+    """
+
+    jfc_level = models.PositiveSmallIntegerField(
+        default=4, help_text="Jump Fuel Conservation level."
+    )
+    jf_level = models.PositiveSmallIntegerField(
+        default=4, help_text="Jump Freighters level."
+    )
+    jdc_level = models.PositiveSmallIntegerField(
+        default=5, help_text="Jump Drive Calibration level."
+    )
+    base_fuel_per_ly = models.PositiveIntegerField(
+        default=10_000, help_text="Isotopes per LY before skills."
+    )
+    cyno_fee_millions = models.FloatField(
+        default=7.5, help_text="Charged per jump (one cyno each)."
+    )
+    highsec_gate_fee_millions = models.FloatField(
+        default=10, help_text="Charged per highsec gate into a hub."
+    )
+    hauler_pay_millions = models.FloatField(
+        default=25, help_text="Paid to the hauler per trip."
+    )
+    capacity_m3 = models.PositiveIntegerField(
+        default=350_000, help_text="Jump freighter cargo per trip."
+    )
+    charge_return_leg = models.BooleanField(
+        default=True,
+        help_text="Freeform quotes also pay the fuel to fly home.",
+    )
+    corporation_free_collateral = models.BigIntegerField(
+        default=5_000_000_000,
+        help_text="Corporation service: collateral carried free.",
+    )
+    corporation_collateral_modifier = models.FloatField(
+        default=0.005,
+        help_text="Corporation service: rate on collateral above the free part.",
+    )
+    standard_collateral_modifier = models.FloatField(
+        default=0.01, help_text="Standard service: rate on all collateral."
+    )
+    highsec_collateral_modifier = models.FloatField(
+        default=0.01,
+        help_text="Smallest collateral rate on a freeform path through highsec gates.",
+    )
+    standard_max_collateral = models.BigIntegerField(
+        null=True,
+        blank=True,
+        default=10_000_000_000,
+        help_text="Standard service collateral limit. Empty: no limit.",
+    )
+    express_fee_millions = models.FloatField(
+        default=150, help_text="Added to the reward of an Express contract."
+    )
+    express_expiration_days = models.PositiveSmallIntegerField(
+        default=1, help_text="Days an Express contract can be accepted."
+    )
+    express_days_to_complete = models.PositiveSmallIntegerField(
+        default=1, help_text="Days to deliver an Express contract."
+    )
+    show_savings = models.BooleanField(
+        default=True,
+        db_default=True,
+        help_text="Show the saved-vs-PushX and Black Frog rows in checkout.",
+    )
+    pushx_base_millions = models.FloatField(
+        default=200, db_default=200, help_text="PushX JF base price."
+    )
+    pushx_per_system_millions = models.FloatField(
+        default=100,
+        db_default=100,
+        help_text="PushX JF price per lowsec or nullsec system on the way.",
+    )
+    pushx_express_millions = models.FloatField(
+        default=200,
+        db_default=200,
+        help_text="PushX rush fee, added to its price on an Express quote.",
+    )
+    blackfrog_express_millions = models.FloatField(
+        default=0,
+        db_default=0,
+        help_text="Black Frog rush fee, added to its price on an Express quote.",
+    )
+    # Black Frog's jump freighter prices (red-frog.org/api/quote), by
+    # collateral tier and jumps: one jump is 10 LY or less.
+    blackfrog_1jump_1b_millions = models.FloatField(
+        default=250, db_default=250
+    )
+    blackfrog_1jump_4b_millions = models.FloatField(
+        default=325, db_default=325
+    )
+    blackfrog_1jump_10b_millions = models.FloatField(
+        default=450, db_default=450
+    )
+    blackfrog_2jump_1b_millions = models.FloatField(
+        default=375, db_default=375
+    )
+    blackfrog_2jump_4b_millions = models.FloatField(
+        default=450, db_default=450
+    )
+    blackfrog_2jump_10b_millions = models.FloatField(
+        default=575, db_default=575
+    )
+    blackfrog_max_m3 = models.PositiveIntegerField(
+        default=340_000,
+        db_default=340_000,
+        help_text="Largest Black Frog load; above it there is no comparison.",
+    )
+    updated_by = models.ForeignKey(
+        "auth.User",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "freight pricing settings"
+        verbose_name_plural = "freight pricing settings"
+
+    def __str__(self):
+        return "Freight pricing settings"
+
+    @classmethod
+    def load(cls) -> "FreightPricingSettings":
+        row = cls.objects.order_by("pk").first()
+        if row is None:
+            row = cls.objects.create()
+        return row
+
+
+class FreightSystem(models.Model):
+    """A solar system in the delivery bank. Any pair of them can be quoted."""
+
+    class Source(models.TextChoices):
+        WARZONE = "warzone", "Warzone"
+        HUB = "hub", "Trade hub"
+        MANUAL = "manual", "Added by a chief"
+
+    solar_system_id = models.BigIntegerField(unique=True)
+    name = models.CharField(max_length=128)
+    security = models.FloatField(null=True, blank=True)
+    region_name = models.CharField(max_length=128, blank=True, default="")
+    x = models.FloatField(null=True, blank=True)
+    y = models.FloatField(null=True, blank=True)
+    z = models.FloatField(null=True, blank=True)
+    source = models.CharField(
+        max_length=16, choices=Source.choices, default=Source.MANUAL
+    )
+    active = models.BooleanField(default=True)
+    # Hubs only: the lowsec system a jump freighter lands in, and the
+    # highsec gates from there to the hub.
+    gate_exit_system_id = models.BigIntegerField(null=True, blank=True)
+    # When the daily sync last loaded this system's NPC stations (once).
+    stations_synced_at = models.DateTimeField(null=True, blank=True)
+    gate_jumps = models.PositiveSmallIntegerField(null=True, blank=True)
+    added_by = models.ForeignKey(
+        "auth.User",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["name"]
+
+    def __str__(self):
+        return f"{self.name} ({self.solar_system_id})"
+
+    @property
+    def is_highsec(self) -> bool:
+        # EVE shows security rounded to one decimal: 0.45 and up is highsec.
+        return self.security is not None and self.security >= 0.45
+
+    @property
+    def has_position(self) -> bool:
+        return None not in (self.x, self.y, self.z)
+
+
+class FreightBlockedStationType(models.Model):
+    """An NPC station model haulers won't dock a jump freighter at."""
+
+    type_id = models.BigIntegerField(unique=True, null=True, blank=True)
+    name = models.CharField(max_length=128, unique=True)
+    note = models.CharField(max_length=128, blank=True, default="")
+    active = models.BooleanField(default=True)
+    added_by = models.ForeignKey(
+        "auth.User",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["name"]
+
+    def __str__(self):
+        return str(self.name)
+
+
+class FreightServiceCorporation(models.Model):
+    """A corporation whose corporation contracts get corporation service:
+    hauled at cost (fuel, cynos and gates, no hauler pay)."""
+
+    corporation_id = models.BigIntegerField(unique=True)
+    name = models.CharField(max_length=255)
+    ticker = models.CharField(max_length=16, blank=True, default="")
+    added_by = models.ForeignKey(
+        "auth.User",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["name"]
+
+    def __str__(self):
+        return str(self.name)

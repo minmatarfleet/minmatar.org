@@ -43,8 +43,24 @@ def ack_delivery_for_requester(
     requester: AbstractBaseUser,
     discord_user_id: int,
 ) -> NotificationDelivery:
+    """Mark a Discord delivery as read (see owned_delivery for who may)."""
+    return _mark_read(
+        owned_delivery(
+            delivery_id,
+            requester=requester,
+            discord_user_id=discord_user_id,
+        )
+    )
+
+
+def owned_delivery(
+    delivery_id: int,
+    *,
+    requester: AbstractBaseUser,
+    discord_user_id: int,
+) -> NotificationDelivery:
     """
-    Mark a Discord delivery as read.
+    The delivery, when the requester may act on it for that Discord user.
 
     Allowed when:
     - requester owns the delivery, and discord_user_id is their Discord link, or
@@ -75,4 +91,4 @@ def ack_delivery_for_requester(
         if not linked or int(linked.id) != int(discord_user_id):
             raise AckError("Not your notification", status_code=403)
 
-    return _mark_read(delivery)
+    return delivery

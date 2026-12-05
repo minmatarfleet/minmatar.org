@@ -7,7 +7,7 @@ import type {
     TribeEventRowUI,
     TribeGroupRefUI,
 } from '@dtypes/layout_components'
-import type { TribeGroupExternalGuild, TribeGroupExternalGuildOptions, TribeGroupRanks, TribeGroupRequirements, CorporationLeadershipMember, DepartureGroup, ExitSurveyForm, FlaggedJoin, HistoryEntry, TrialProgress, TribeMembership } from '@dtypes/api.minmatar.org'
+import type { TribeGroupExternalGuild, TribeGroupExternalGuildOptions, TribeGroupRanks, TribeGroupRequirements, CorporationLeadershipMember, DepartureGroup, ExitSurveyForm, FlaggedJoin, HistoryEntry, TrialProgress, TribeMembership, AllianceHealthTimezoneRole } from '@dtypes/api.minmatar.org'
 import { EVE } from '../../stories/_controls'
 
 // Corporations -----------------------------------------------------------------------------
@@ -339,6 +339,16 @@ export const alliance_move_survey_form = {
     ],
 } as unknown as ExitSurveyForm
 
+// The bracket Discord roles on Alliance Health (#3003).
+export const timezone_roles: AllianceHealthTimezoneRole[] = [
+    { code: 'USTZ', description: 'US evening, 18:00-23:00 Eastern', discord_role: 'USTZ', holders: 212, expected: 212, missing: 0, extra: 0 },
+    { code: 'USTZ+', description: 'US late night, 23:00-03:00 Eastern', discord_role: 'USTZ+', holders: 64, expected: 66, missing: 2, extra: 0 },
+    { code: 'EUTZ', description: 'EU evening, 18:00-23:00 Central European', discord_role: 'EUTZ', holders: 301, expected: 301, missing: 1, extra: 1 },
+    { code: 'EUTZ+', description: 'EU late night, 23:00-03:00 Central European', discord_role: 'EUTZ+', holders: 41, expected: 41, missing: 0, extra: 0 },
+    { code: 'AUTZ', description: 'AU evening, 18:00-23:00 Sydney', discord_role: 'AUTZ', holders: 18, expected: 18, missing: 0, extra: 0 },
+    { code: 'AUTZ+', description: 'AU late night, 23:00-03:00 Sydney', discord_role: null, holders: 0, expected: 3, missing: 3, extra: 0 },
+]
+
 // Tribe group requirements editor (#3001) ---------------------------------------------------
 
 export const tribe_group_requirements: TribeGroupRequirements = {
@@ -362,9 +372,31 @@ export const tribe_group_requirements: TribeGroupRequirements = {
         },
     ],
     locations: [
-        { location_id: 1022167642188, name: 'Amamake - Staging' },
-        { location_id: 1030049082711, name: 'Huola - Forward' },
+        { location_id: 1022167642188, name: 'Amamake - Staging', active: true },
+        { location_id: 1030049082711, name: 'Huola - Forward', active: true },
     ],
+}
+
+// A ship still names a staging that is no longer active (#3276 review).
+export const tribe_group_requirements_inactive_staging: TribeGroupRequirements = {
+    requirements: [
+        {
+            ...tribe_group_requirements.requirements[0],
+            asset_types: [
+                { type_id: 19722, type_name: 'Naglfar', location_ids: [1022167642188, 1022734985679] },
+            ],
+        },
+    ],
+    locations: [
+        ...tribe_group_requirements.locations,
+        { location_id: 1022734985679, name: 'Old Hek - Staging', active: false },
+    ],
+}
+
+// One requirement left: removing it opens the group (#3276).
+export const tribe_group_requirements_last: TribeGroupRequirements = {
+    requirements: [tribe_group_requirements.requirements[0]],
+    locations: tribe_group_requirements.locations,
 }
 
 export const tribe_group_requirements_empty: TribeGroupRequirements = {
@@ -376,8 +408,9 @@ export const tribe_group_requirements_empty: TribeGroupRequirements = {
 
 export const tribe_group_ranks: TribeGroupRanks = {
     ranks: [
-        { id: 21, name: 'Strategic FC', code: 'strategic', sort_order: 10, discord_role: 'Fleet Commanders Strategic FC', holders: 4 },
-        { id: 22, name: 'Skirmish FC', code: 'skirmish', sort_order: 20, discord_role: null, holders: 9 },
+        { id: 21, name: 'Strategic FC', code: 'strategic', sort_order: 10, discord_role: 'Strategic FC', previous_role: null, suggested_role: 'Fleet Commanders Strategic FC', holders: 4 },
+        { id: 22, name: 'Skirmish FC', code: 'skirmish', sort_order: 20, discord_role: null, previous_role: null, suggested_role: 'Fleet Commanders Skirmish FC', holders: 9 },
+        { id: 23, name: 'Warzone FC', code: 'warzone', sort_order: 30, discord_role: null, previous_role: 'Warzone FC', suggested_role: 'Fleet Commanders Warzone FC', holders: 2 },
     ],
     can_link_roles: false,
 }
@@ -388,7 +421,7 @@ export const tribe_group_external_guild: TribeGroupExternalGuild = {
     binding: {
         guild_id: '834087499658952735',
         guild_name: 'Fishermen',
-        member_role_id: '1543301902375329922',
+        member_role_id: '1543301902375329922', member_role_name: 'Fisherman',
         alert_channel_id: '1543302547157286972',
         alert_channel_name: 'info-fl33t',
         is_active: true,

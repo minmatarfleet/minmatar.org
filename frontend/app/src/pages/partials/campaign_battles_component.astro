@@ -1,0 +1,103 @@
+---
+/**
+ * The campaign Battles tab body, loaded when the tab opens (GET). Adding a
+ * battle report (POST `url`) re-renders it with the report pending; a POST
+ * with `?op=remove_report&battle_id=` (from the confirm dialog) takes one off.
+ */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { HTTP_403_Forbidden } from '@helpers/http_responses'
+import { get_request_user } from '@helpers/request_user'
+import { get_gates } from '@helpers/gates'
+import { can_view_campaign } from '@helpers/campaign_access'
+import type { CampaignBattle, CampaignWar } from '@dtypes/api.minmatar.org'
+import { add_campaign_battle_report, get_campaign_battles, get_campaign_war, remove_campaign_battle_report } from '@helpers/api.minmatar.org/campaigns'
+import { refusal_text } from '@helpers/campaign_manage'
+import { form_text } from '@helpers/manage_forms'
+
+const { auth_token, user } = get_request_user(Astro)
+
+const slug = Astro.url.searchParams.get('slug') ?? ''
+if (!/^[a-z0-9-]+$/.test(slug)) return HTTP_403_Forbidden()
+
+// Reading is the API's call: anyone, signed out included, reads a disclosed
+// campaign's war and battles. Reports are added and removed from inside the
+// campaign, so the public doesn't see Add battle report at all.
+const is_insider = Boolean(user) && await can_view_campaign(await get_gates(Astro), slug, auth_token as string)
+const is_post = Astro.request.method === 'POST'
+if (is_post && !is_insider) return HTTP_403_Forbidden()
+
+const delay = parseInt(Astro.url.searchParams.get('delay') ?? '0')
+const PARTIAL_URL = translatePath(`/partials/campaign_battles_component?slug=${encodeURIComponent(slug)}`)
+
+let message = ''
+let is_error = false
+if (is_post) {
+    const form = await Astro.request.formData()
+    try {
+        if (Astro.url.searchParams.get('op') === 'remove_report') {
+            await remove_campaign_battle_report(slug, auth_token as string, parseInt(Astro.url.searchParams.get('battle_id') ?? ''))
+            message = t('campaigns.battles.report_removed')
+        } else {
+            await add_campaign_battle_report(slug, auth_token as string, form_text(form, 'url'))
+            message = t('campaigns.battles.report_added')
+        }
+    } catch (error) {
+        message = refusal_text(error, t('campaigns.action_failed'))
+        is_error = true
+    }
+}
+
+let war: CampaignWar | null = null
+let battles: CampaignBattle[] = []
+let fetch_error: Error | false = false
+try {
+    [war, battles] = await Promise.all([
+        get_campaign_war(slug, auth_token || false),
+        get_campaign_battles(slug, auth_token || false),
+    ])
+} catch (error) {
+    // Not this viewer's to read (an undisclosed campaign, or one they can't open): retrying won't help.
+    if (error?.cause === 403 || error?.cause === 404) return HTTP_403_Forbidden()
+    fetch_error = error
+}
+
+import Flexblock from '@components/compositions/Flexblock.astro'
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import CampaignBattlesTable from '@components/blocks/CampaignBattlesTable.astro'
+import CampaignAddBattleReport from '@components/blocks/CampaignAddBattleReport.astro'
+---
+
+<div id="campaign-battles">
+    {fetch_error || !war ?
+        <ErrorRefetch
+            args={{
+                partial: PARTIAL_URL,
+                error: fetch_error || new Error(t('campaigns.action_failed')),
+                delay,
+                target: '#campaign-battles',
+            }}
+        />
+        :
+        <Flexblock gap="var(--space-s)">
+            <h3>{t('campaigns.battles.title')}</h3>
+            <CampaignBattlesTable battles={battles} partial_url={PARTIAL_URL} target="#campaign-battles" />
+            {is_insider && <CampaignAddBattleReport
+                can_add={war.can_add_report}
+                partial_url={PARTIAL_URL}
+                target="#campaign-battles"
+                message={message}
+                is_error={is_error}
+            />}
+        </Flexblock>
+    }
+</div>
+
+<style lang="scss">
+    h3 {
+        font-family: var(--heading-font);
+        font-size: var(--step-1);
+        color: var(--highlight);
+    }
+</style>

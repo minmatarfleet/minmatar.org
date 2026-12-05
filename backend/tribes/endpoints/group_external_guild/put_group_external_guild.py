@@ -41,6 +41,7 @@ def put_group_external_guild(
         return 400, {"detail": "Pick a server and a role."}
     error, _ = run(
         lambda: save_binding(
+            request.user,
             group,
             guild_id=guild_id,
             member_role_id=role_id,

@@ -428,6 +428,55 @@ class FreightContractsEndpointTestCase(TestCase):
         self.assertEqual(data[0]["status"], "outstanding")
         self.assertEqual(data[0]["volume"], 10000)
 
+    def test_contract_kind_needs_proof_beyond_the_description(self):
+        """URGENT counts only from a Fleet Commander; EXPRESS only when the
+        reward covers the Express fee."""
+        # pylint: disable-next=import-outside-toplevel
+        from tribes.models import Tribe, TribeGroup, TribeGroupMembership
+
+        commander = User.objects.create(username="commander")
+        EveCharacter.objects.create(
+            character_id=70001, character_name="FC", user=commander
+        )
+        EveCharacter.objects.create(character_id=70002, character_name="Pi")
+        tribe = Tribe.objects.create(slug="pulse", name="Pulse")
+        group = TribeGroup.objects.create(
+            tribe=tribe, code="pulse.fleet-commanders", name="FCs"
+        )
+        TribeGroupMembership.objects.create(
+            user=commander,
+            tribe_group=group,
+            status=TribeGroupMembership.STATUS_ACTIVE,
+        )
+        rows = (
+            (1, 70001, "URGENT", 10_000, "urgent"),
+            (2, 70002, "URGENT", 10_000, "standard"),
+            (3, 70002, "not urgent", 10_000, "standard"),
+            (4, 70002, "EXPRESS", 10_000, "standard"),
+            (5, 70002, "EXPRESS", 150_000_000, "express"),
+        )
+        for contract_id, issuer_id, title, reward, _ in rows:
+            EveCorporationContract.objects.create(
+                contract_id=contract_id,
+                corporation=self.corp,
+                type=FREIGHT_CONTRACT_TYPE,
+                status="outstanding",
+                issuer_id=issuer_id,
+                assignee_id=FREIGHT_CORPORATION_ID,
+                title=title,
+                volume=1000,
+                collateral=0,
+                reward=reward,
+                date_issued=timezone.now(),
+            )
+        response = self.client.get(
+            f"{BASE_URL}/contracts",
+            HTTP_AUTHORIZATION=f"Bearer {self.token}",
+        )
+        self.assertEqual(200, response.status_code)
+        kinds = {row["contract_id"]: row["kind"] for row in response.json()}
+        self.assertEqual(kinds, {row[0]: row[4] for row in rows})
+
     def test_get_contracts_history_includes_issuer_corp_ingest(self):
         issuer_corp = EveCorporation.objects.create(
             corporation_id=98733885,

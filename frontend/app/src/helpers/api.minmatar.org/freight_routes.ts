@@ -1,13 +1,23 @@
 import type {
+    FreightAddSystemsResult,
+    FreightBlockedStationType,
     FreightManageRoute,
+    FreightManageSystem,
+    FreightPricingPatch,
+    FreightPricingPreview,
+    FreightPricingSettings,
     FreightManageRoutes,
     FreightRouteCreate,
     FreightRoutePatch,
+    FreightServiceCorporation,
 } from '@dtypes/api.minmatar.org'
 import { api_request } from '@helpers/api.minmatar.org/client'
-import type { FreightPricingInput, FreightRouteQuote } from '@helpers/market_settings'
+import type { FreightRouteQuote } from '@dtypes/api.minmatar.org'
+import type { FreightPricingInput } from '@helpers/market_settings'
+import { query_string } from '@helpers/string'
 
-const API_ENDPOINT = `${import.meta.env.API_URL}/api/freight/manage/routes`
+const MANAGE_ENDPOINT = `${import.meta.env.API_URL}/api/freight/manage`
+const API_ENDPOINT = `${MANAGE_ENDPOINT}/routes`
 
 /** Every route, retired ones included, or null when the user may not edit them. */
 export async function get_freight_manage_routes(access_token: string) {
@@ -36,5 +46,96 @@ export async function quote_freight_route(access_token: string, payload: Freight
         method: 'POST',
         token: access_token,
         body: payload,
+    })
+}
+
+/** The freeform pricing settings, or null when the user may not edit them. */
+export async function get_freight_pricing(access_token: string) {
+    return await api_request<FreightPricingSettings>(`${MANAGE_ENDPOINT}/pricing`, { token: access_token, allow: [403] })
+}
+
+export async function patch_freight_pricing(access_token: string, payload: FreightPricingPatch) {
+    return await api_request<FreightPricingSettings>(`${MANAGE_ENDPOINT}/pricing`, {
+        method: 'PATCH',
+        token: access_token,
+        body: payload,
+    })
+}
+
+/**
+ * A sample freeform haul at the saved pricing, broken down as checkout shows
+ * it (Jita → Huola, 3.5B collateral unless another lane is asked for).
+ */
+export async function get_freight_pricing_preview(
+    access_token: string,
+    query: { origin_system_id?: number | null, destination_system_id?: number | null, collateral?: number | null } = {},
+) {
+    const values = Object.fromEntries(
+        Object.entries(query).filter(([, value]) => value != null).map(([name, value]) => [name, String(value)]),
+    )
+    const search = Object.keys(values).length > 0 ? `?${query_string(values)}` : ''
+    return await api_request<FreightPricingPreview>(`${MANAGE_ENDPOINT}/pricing/preview${search}`, { token: access_token, allow: [403] })
+}
+
+/** The delivery system bank, or null when the user may not edit it. */
+export async function get_freight_manage_systems(access_token: string) {
+    return await api_request<FreightManageSystem[]>(`${MANAGE_ENDPOINT}/systems`, { token: access_token, allow: [403] })
+}
+
+/** Add pasted system names; unknown names come back instead of failing. */
+export async function add_freight_systems(access_token: string, names: string[]) {
+    return await api_request<FreightAddSystemsResult>(`${MANAGE_ENDPOINT}/systems`, {
+        method: 'POST',
+        token: access_token,
+        body: { names },
+    })
+}
+
+export async function remove_freight_system(access_token: string, solar_system_id: number) {
+    return await api_request<null>(`${MANAGE_ENDPOINT}/systems/${solar_system_id}`, {
+        method: 'DELETE',
+        token: access_token,
+    })
+}
+
+/** Blocked NPC station models, unblocked ones included, or null without access. */
+export async function get_freight_blocked_station_types(access_token: string) {
+    return await api_request<FreightBlockedStationType[]>(`${MANAGE_ENDPOINT}/blocked-station-types`, { token: access_token, allow: [403] })
+}
+
+export async function block_freight_station_type(access_token: string, name: string, note: string = '') {
+    return await api_request<FreightBlockedStationType>(`${MANAGE_ENDPOINT}/blocked-station-types`, {
+        method: 'POST',
+        token: access_token,
+        body: { name, note },
+    })
+}
+
+export async function unblock_freight_station_type(access_token: string, blocked_id: number) {
+    return await api_request<FreightBlockedStationType>(`${MANAGE_ENDPOINT}/blocked-station-types/${blocked_id}`, {
+        method: 'DELETE',
+        token: access_token,
+    })
+}
+
+/** Corporations hauled at cost (corporation service), or null without access. */
+export async function get_freight_service_corporations(access_token: string) {
+    return await api_request<FreightServiceCorporation[]>(`${MANAGE_ENDPOINT}/service-corporations`, { token: access_token, allow: [403] })
+}
+
+/** Add a corporation by name or ticker; null when no corporation matches. */
+export async function add_freight_service_corporation(access_token: string, name: string) {
+    return await api_request<FreightServiceCorporation>(`${MANAGE_ENDPOINT}/service-corporations`, {
+        method: 'POST',
+        token: access_token,
+        body: { name },
+        allow: [404],
+    })
+}
+
+export async function remove_freight_service_corporation(access_token: string, corporation_id: number) {
+    return await api_request<null>(`${MANAGE_ENDPOINT}/service-corporations/${corporation_id}`, {
+        method: 'DELETE',
+        token: access_token,
     })
 }

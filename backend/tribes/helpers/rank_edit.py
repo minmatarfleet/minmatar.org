@@ -1,13 +1,15 @@
 """Add, change and remove a tribe group's ranks from the site (#3001).
 
-Chiefs (``user_can_manage_group``) add, order and remove ranks. Anything
-that touches a rank's Discord role is for structure managers
-(``can_manage_structure``, the People Team), as for tribes and groups:
-giving a rank a role or taking it away, renaming a rank that has one (which
-renames the role), and removing such a rank (which takes the role off its
-holders). The role is an auth group the holders get
-(``tribes.helpers.tribe_auth_groups``), with the same name checks as new
-tribes and groups (#3002). Every change writes an audit entry.
+Chiefs (``user_can_manage_group``) add, rename, order and remove ranks.
+Anything that touches a rank's Discord role is for structure managers
+(``can_manage_structure``, the People Team): giving a rank a role, taking it
+away, and removing a rank that has one. Renaming a rank never renames its
+role: roles like "Strategic FC" are referenced elsewhere. Every change
+writes an audit entry.
+
+Holders get or lose the role after the change commits
+(``tribes.tasks.sync_rank_role``), one by one, so one pilot Discord refuses
+doesn't undo the change for everyone or leave a role behind.
 """
 
 from __future__ import annotations
@@ -16,15 +18,14 @@ from django.db import IntegrityError, transaction
 from django.utils.text import slugify
 
 from audit.helpers import record_audit
+from discord.outbox import on_commit_enqueue
 from tribes.helpers.structure import (
     StructureError,
     can_manage_structure,
     free_name,
     new_auth_group,
-    rename_auth_group,
-    rename_discord_role,
 )
-from tribes.helpers.tribe_auth_groups import sync_membership_rank_auth_groups
+from tribes.tasks import sync_rank_role
 from tribes.models import TribeGroup, TribeGroupMembership, TribeGroupRank
 
 NAME_MAX = 128
@@ -43,8 +44,17 @@ def _clean_name(name: str) -> str:
     return name
 
 
-def _role_name(group: TribeGroup, rank_name: str) -> str:
+def role_name_for(group: TribeGroup, rank_name: str) -> str:
+    """The name proposed for a new rank role."""
     return f"{group.name} {rank_name}"[:150]
+
+
+def previous_role(rank: TribeGroupRank):
+    """The role this rank had before it was taken off, if no rank uses it."""
+    old = rank.unlinked_group
+    if old is None or TribeGroupRank.objects.filter(group=old).exists():
+        return None
+    return old
 
 
 def _holders(rank: TribeGroupRank):
@@ -71,28 +81,45 @@ def _audit(by, rank: TribeGroupRank, verb: str) -> None:
     )
 
 
-def _link_role(rank: TribeGroupRank) -> None:
-    """Make the rank's auth group (and so its Discord role) and give it to
-    the holders. Last in the transaction: Discord isn't rolled back."""
-    name = _role_name(rank.tribe_group, rank.name)
-    free_name(name)
-    rank.group = new_auth_group(name)
-    rank.save(update_fields=["group"])
-    for membership in _holders(rank):
-        sync_membership_rank_auth_groups(membership)
+def _sync_holders_after_commit(group_id: int, user_ids: list[int]) -> None:
+    if user_ids:
+        on_commit_enqueue(
+            sync_rank_role, (group_id, user_ids), f"rank role {group_id}"
+        )
+
+
+def _link_role(rank: TribeGroupRank, role_name: str | None = None) -> None:
+    """Link the rank to the role it had before, or to a new one, and give it
+    to the holders after commit. Last in the transaction: making a role
+    reaches Discord, which isn't rolled back."""
+    group = previous_role(rank)
+    if group is None:
+        name = " ".join((role_name or "").split()) or role_name_for(
+            rank.tribe_group, rank.name
+        )
+        if len(name) > 150:
+            raise StructureError("A role name is at most 150 characters.")
+        free_name(name)
+        group = new_auth_group(name)
+    rank.group = group
+    rank.unlinked_group = None
+    rank.save(update_fields=["group", "unlinked_group"])
+    _sync_holders_after_commit(
+        group.pk, list(_holders(rank).values_list("user_id", flat=True))
+    )
 
 
 def _unlink_role(rank: TribeGroupRank) -> None:
-    """Take the rank's group off its holders and unlink it. The auth group
-    stays (superusers remove it in the admin if it is no longer wanted)."""
+    """Unlink the rank's role and take it off the holders after commit. The
+    auth group stays, and the rank remembers it for linking again."""
     if rank.group_id is None:
         return
-    # Removed directly: sync_membership_rank_auth_groups only removes groups
-    # that are still linked to a rank, and this one is about to stop being.
-    for membership in _holders(rank):
-        membership.user.groups.remove(rank.group_id)
+    user_ids = list(_holders(rank).values_list("user_id", flat=True))
+    group_id = rank.group_id
     rank.group = None
-    rank.save(update_fields=["group"])
+    rank.unlinked_group_id = group_id
+    rank.save(update_fields=["group", "unlinked_group"])
+    _sync_holders_after_commit(group_id, user_ids)
 
 
 def add_rank(
@@ -103,6 +130,7 @@ def add_rank(
     code: str = "",
     sort_order: int | None = None,
     discord_role: bool = False,
+    role_name: str | None = None,
 ) -> TribeGroupRank:
     name = _clean_name(name)
     code = slugify(code or name)[:CODE_MAX]
@@ -137,7 +165,7 @@ def add_rank(
             ) from exc
         _audit(by, rank, "Added")
         if discord_role:
-            _link_role(rank)
+            _link_role(rank, role_name)
     return rank
 
 
@@ -148,6 +176,7 @@ def update_rank(
     name: str | None = None,
     sort_order: int | None = None,
     discord_role: bool | None = None,
+    role_name: str | None = None,
 ) -> TribeGroupRank:
     if discord_role is not None and discord_role != (
         rank.group_id is not None
@@ -157,40 +186,19 @@ def update_rank(
         )
     if name is not None:
         name = _clean_name(name)
-        if name != rank.name and rank.group_id and discord_role is not False:
-            # Renames the live Discord role: the same rule as renaming a
-            # tribe or group (update_tribe_group).
-            _require_structure(
-                by,
-                "Only the People Team can rename a rank with a Discord role.",
-            )
     if sort_order is not None:
         _sort_order(sort_order)
-    role_rename = None
     with transaction.atomic():
         if sort_order is not None:
             rank.sort_order = sort_order
         if name is not None:
-            if (
-                name != rank.name
-                and rank.group_id
-                and discord_role is not False
-            ):
-                new_role = _role_name(rank.tribe_group, name)
-                free_name(new_role, current=rank.group)
-                role_rename = (
-                    rename_auth_group(rank.group, new_role),
-                    new_role,
-                )
             rank.name = name
         rank.save(update_fields=["name", "sort_order"])
         _audit(by, rank, "Changed")
         if discord_role is False:
             _unlink_role(rank)
         elif discord_role and rank.group_id is None:
-            _link_role(rank)
-        if role_rename:
-            rename_discord_role(*role_rename)
+            _link_role(rank, role_name)
     return rank
 
 

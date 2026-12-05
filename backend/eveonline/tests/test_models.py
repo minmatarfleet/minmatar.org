@@ -10,6 +10,7 @@ from django.db.models import signals
 from django.db.utils import IntegrityError
 from django.contrib.auth.models import User
 from django.test import override_settings
+from django.utils import timezone
 from esi.models import Token, Scope
 
 from app.test import TestCase
@@ -23,7 +24,10 @@ from eveonline.models import (
     EveCorporation,
 )
 from eveonline.signals import populate_eve_character_public_data
-from eveonline.helpers.characters import upsert_character_skill
+from eveonline.helpers.characters import (
+    upsert_character_skill,
+    upsert_character_skills,
+)
 
 logger = logging.getLogger("test.models")
 
@@ -157,6 +161,52 @@ class SkillsUpdateTestCase(TestCase):
         upsert_character_skill(char, esi_skill)
 
         self.assertEqual(1, EveCharacterSkill.objects.count())
+
+    def test_upsert_character_skills_reads_once_writes_changes(self):
+        """One read of the stored skills; unchanged skills aren't written."""
+        char = EveCharacter.objects.create(
+            character_id=124, character_name="Test Character 2"
+        )
+        for skill_id, level in ((1, 3), (2, 4), (3, 5)):
+            EveCharacterSkill.objects.create(
+                character=char,
+                skill_id=skill_id,
+                skill_name=f"Skill {skill_id}",
+                skill_points=level * 1000,
+                skill_level=level,
+            )
+        response = MagicMock()
+        response.success.return_value = True
+        response.results.return_value = [
+            {
+                "skill_id": 1,
+                "skillpoints_in_skill": 3000,
+                "trained_skill_level": 3,
+            },
+            {
+                "skill_id": 2,
+                "skillpoints_in_skill": 4000,
+                "trained_skill_level": 4,
+            },
+            {
+                "skill_id": 3,
+                "skillpoints_in_skill": 9000,
+                "trained_skill_level": 5,
+            },
+        ]
+        with patch("eveonline.helpers.characters.skills.EsiClient") as client:
+            client.return_value.get_character_skills.return_value = response
+            # The character, the stored skills, one UPDATE for skill 3.
+            with self.assertNumQueries(3):
+                changed = upsert_character_skills(char.character_id)
+
+        self.assertFalse(changed)
+        self.assertEqual(
+            9000,
+            EveCharacterSkill.objects.get(
+                character=char, skill_id=3
+            ).skill_points,
+        )
 
 
 def characters(player: EvePlayer) -> List[EveCharacter]:
@@ -304,6 +354,27 @@ class EveCorporationPopulateTestCase(TestCase):
 
         corporation.refresh_from_db()
         self.assertEqual(original_name, corporation.name)
+        self.assertIsNone(corporation.esi_refreshed_at)
+
+    @factory.django.mute_signals(signals.pre_save, signals.post_save)
+    @patch("eveonline.models.corporations.EsiClient")
+    def test_populate_records_when_esi_was_read(self, esi_client_cls):
+        esi_client_cls.return_value.get_corporation.return_value = EsiResponse(
+            response_code=200,
+            data={
+                "name": "Rattini Tribe",
+                "ticker": "RATT",
+                "member_count": 10,
+                "ceo_id": 96129158,
+            },
+        )
+        corporation = EveCorporation.objects.create(corporation_id=98835784)
+        before = timezone.now()
+
+        corporation.populate()
+
+        corporation.refresh_from_db()
+        self.assertGreaterEqual(corporation.esi_refreshed_at, before)
 
 
 class EveCharacterTestCase(TestCase):

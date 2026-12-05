@@ -267,16 +267,25 @@ def redacted_detail(campaign: Campaign, user=None) -> dict:
 
 
 def public_detail(campaign: Campaign, user=None) -> dict:
-    """The page for someone outside the campaign and the alliance: its
-    name, dates and status, and nothing the alliance keeps to itself."""
+    """The page for someone outside the campaign and the alliance: what its
+    Overview and Battles tabs show (the briefing, dates, sides, pinned post
+    and feature switches), and nothing the alliance keeps to itself: no
+    systems, structures, fittings, orders or totals."""
     return {
         **redacted_detail(campaign, user),
+        "id": campaign.id,
         "slug": campaign.slug,
         "name": campaign.name,
         "undisclosed": False,
         "tagline": campaign.tagline,
+        "description_md": campaign.description_md,
+        "cover_image_url": campaign.cover_image_url,
         "kind": campaign.kind,
         "end_at": campaign.end_at,
+        "pinned_post_id": campaign.pinned_post_id,
+        "parties": [party_out(row) for row in campaign.parties.all()],
+        "features": campaign.features,
+        "paused_at": campaign.paused_at,
     }
 
 

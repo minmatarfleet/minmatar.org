@@ -13,7 +13,11 @@ from django.db import transaction
 from django.utils import timezone
 from eveuniverse.models import EveSolarSystem
 
-from campaigns.constants import STRUCTURE_TYPE_BY_ID, STRUCTURE_TYPE_IDS
+from campaigns.constants import (
+    STRUCTURE_TYPE_BY_ID,
+    STRUCTURE_TYPE_IDS,
+    hull_type_id,
+)
 from campaigns.models import (
     COUNTING_STATUSES,
     Campaign,
@@ -168,10 +172,11 @@ def ensure_feed_monitoring(
 
 
 def structure_type_for_ship_type(ship_type_id: int | None) -> str | None:
-    """Map an ESI ship_type_id on a killmail to a structure type slug."""
+    """Map an ESI ship_type_id on a killmail to a structure type slug.
+    A faction variant maps to its hull ('Draccous' Fortizar -> fortizar)."""
     if not ship_type_id:
         return None
-    return STRUCTURE_TYPE_BY_ID.get(int(ship_type_id))
+    return STRUCTURE_TYPE_BY_ID.get(hull_type_id(int(ship_type_id)))
 
 
 def is_structure_type(ship_type_id: int | None) -> bool:

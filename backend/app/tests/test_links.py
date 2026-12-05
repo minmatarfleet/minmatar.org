@@ -37,6 +37,7 @@ LINKED_PAGES = {
     "/ships/fittings/<id>": "ships/fittings/[fitting_id].astro",
     "/ships/doctrines/list/<id>": "ships/doctrines/list/[doctrine_id].astro",
     "/learning/guides/<name>/": "learning/guides/[name].astro",
+    "/api/mentors/calendar.ics": "api/mentors/calendar.ics.ts",
 }
 
 

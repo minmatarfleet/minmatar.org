@@ -1,7 +1,7 @@
 ---
 description: Rules for frontend design and methodology. Read before touching any UI code. Covers the htmx/Alpine split, design tokens, layout compositions, component conventions, naming, and a11y.
-globs: frontend/app/src/**/*.astro,frontend/app/src/**/*.scss,frontend/app/src/**/*.ts,frontend/app/tailwind.config.js
-alwaysApply: true
+globs: frontend/app/**
+alwaysApply: false
 ---
 
 # Frontend design & methodology

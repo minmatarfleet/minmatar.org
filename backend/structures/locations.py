@@ -45,6 +45,12 @@ STRUCTURE_TYPE_NAMES = {
     35827: "Sotiyo",
     35835: "Athanor",
     35836: "Tatara",
+    47512: "'Moreau' Fortizar",
+    47513: "'Draccous' Fortizar",
+    47514: "'Horizon' Fortizar",
+    47515: "'Marginis' Fortizar",
+    47516: "'Prometheus' Fortizar",
+    40340: "Upwell Palatine Keepstar",
 }
 
 SERVICE_WORDS = (

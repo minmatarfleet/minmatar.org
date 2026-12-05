@@ -3,7 +3,7 @@ its coordination server or a server linked to it.
 
 The commands are global, so they show in every server the bot is in; the
 API answers "this server isn't running a campaign" elsewhere and decides
-who may report (the campaign's Recon and Coordinators).
+who may report (the campaign's Recon, FCs and Coordinators).
 """
 
 from __future__ import annotations

@@ -3,8 +3,10 @@
 from datetime import timedelta
 from unittest.mock import patch
 
-from app.test import TestCase
+from django.contrib.auth.models import Permission, User
 from django.utils import timezone
+
+from app.test import TestCase
 
 from eveonline.models import (
     EveCharacter,
@@ -14,6 +16,7 @@ from eveonline.models import (
 )
 from freight.helpers.discord_posts import (
     MESSAGE_LIMIT,
+    URGENT_COLOR,
     announce_new_contracts,
     daily_summary_message,
     format_isk,
@@ -27,16 +30,19 @@ from freight.models import (
     FREIGHT_TRIBE_GROUP_CODE,
     FreightContract,
     FreightContractAnnouncement,
+    FreightServiceCorporation,
 )
+from tribes.models import Tribe, TribeGroup, TribeGroupMembership
 from tribes.tests.publishing_fixtures import (
     GROUP_CHANNEL_ID,
+    ROLE_ID,
     make_tribe_group,
 )
 
 CLIENT = "freight.helpers.discord_posts.DiscordClient"
 
 
-class FreightDiscordPostsTests(TestCase):
+class FreightPostsBase(TestCase):
     def setUp(self):
         super().setUp()
         self.now = timezone.now()
@@ -89,6 +95,8 @@ class FreightDiscordPostsTests(TestCase):
         EveCorporationContract.objects.create(**fields)
         return FreightContract.objects.get(pk=contract_id)
 
+
+class FreightDiscordPostsTests(FreightPostsBase):
     def test_format_isk(self):
         self.assertEqual(format_isk(45_000_000), "45M")
         self.assertEqual(format_isk(1_250_000_000), "1.25B")
@@ -242,3 +250,102 @@ class FreightDiscordPostsTests(TestCase):
         self.assertEqual(embed["footer"]["text"], "Contract 2")
         self.assertIn("Freight board", calls[1].kwargs["payload"]["content"])
         self.assertFalse(FreightContractAnnouncement.objects.exists())
+
+
+class FreightUrgentPingTests(FreightPostsBase):
+    """An Urgent contract pings the Freighters role, but only when a Fleet
+    Commander issued it."""
+
+    def setUp(self):
+        super().setUp()
+        self.group.delete()
+        self.group = make_tribe_group(
+            "Freighters",
+            FREIGHT_TRIBE_GROUP_CODE,
+            role_id=ROLE_ID,
+            freight_contract_alerts=True,
+        )
+        FreightServiceCorporation.objects.create(
+            corporation_id=98000001, name="Rattini Tribe", ticker="RAT"
+        )
+        self.issuer = User.objects.create(username="issuer")
+        EveCharacter.objects.filter(character_id=777).update(user=self.issuer)
+
+    def urgent(self, contract_id=1):
+        return self.contract(
+            contract_id,
+            title="URGENT",
+            for_corporation=True,
+            issuer_corporation_id=98000001,
+        )
+
+    def sent_payload(self, client):
+        return client.return_value.create_message.call_args.kwargs["payload"]
+
+    def make_fleet_commander(self):
+        tribe, _ = Tribe.objects.get_or_create(
+            slug="pulse", defaults={"name": "Pulse"}
+        )
+        fc_group, _ = TribeGroup.objects.get_or_create(
+            code="pulse.fleet-commanders",
+            defaults={"tribe": tribe, "name": "Fleet Commanders"},
+        )
+        TribeGroupMembership.objects.create(
+            user=self.issuer,
+            tribe_group=fc_group,
+            status=TribeGroupMembership.STATUS_ACTIVE,
+        )
+
+    @patch(CLIENT)
+    def test_fleet_commander_urgent_contract_pings_the_role(self, client):
+        self.make_fleet_commander()
+        self.urgent()
+        announce_new_contracts(self.now)
+        sent = self.sent_payload(client)
+        self.assertIn(f"<@&{ROLE_ID}>", sent["content"])
+        self.assertEqual(
+            sent["allowed_mentions"], {"parse": [], "roles": [str(ROLE_ID)]}
+        )
+        self.assertIn("Urgent", sent["embeds"][0]["author"]["name"])
+
+    @patch(CLIENT)
+    def test_freight_manager_urgent_contract_pings_nobody(self, client):
+        self.issuer.user_permissions.add(
+            Permission.objects.get(
+                content_type__app_label="freight",
+                codename="change_evefreightroute",
+            )
+        )
+        self.urgent()
+        announce_new_contracts(self.now)
+        self.assertNotIn("content", self.sent_payload(client))
+
+    @patch(CLIENT)
+    def test_urgent_from_anyone_else_is_not_urgent(self, client):
+        # The word alone doesn't make a contract Urgent: no ping, no red
+        # "Urgent courier contract" embed.
+        self.urgent()
+        announce_new_contracts(self.now)
+        sent = self.sent_payload(client)
+        self.assertNotIn("content", sent)
+        embed = sent["embeds"][0]
+        self.assertNotIn("Urgent", embed["author"]["name"])
+        self.assertIn("Corporation", embed["author"]["name"])
+        self.assertNotEqual(embed["color"], URGENT_COLOR)
+
+    @patch(CLIENT)
+    def test_express_needs_the_express_fee_in_the_reward(self, client):
+        self.contract(1, title="EXPRESS", reward=10_000_000)
+        self.contract(2, title="EXPRESS", reward=200_000_000)
+        announce_new_contracts(self.now)
+        authors = [
+            call.kwargs["payload"]["embeds"][0]["author"]["name"]
+            for call in client.return_value.create_message.call_args_list
+        ]
+        self.assertEqual(
+            authors,
+            [
+                "Freight · New courier contract",
+                "Freight · Express courier contract",
+            ],
+        )

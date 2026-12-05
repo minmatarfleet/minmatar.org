@@ -15,6 +15,7 @@ class ExternalGuildBindingOut(BaseModel):
     guild_id: str
     guild_name: str
     member_role_id: str
+    member_role_name: Optional[str] = None
     alert_channel_id: Optional[str] = None
     alert_channel_name: Optional[str] = None
     is_active: bool

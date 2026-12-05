@@ -179,5 +179,7 @@ export function ping_preview_request(data:FormValues):FleetPingPreviewRequest {
         voice_option_id: int_or_null(data.get('voice_option_id')),
         voice_channel_id: data.get('voice_channel_id') ? String(data.get('voice_channel_id')) : null,
         mumble_open: data.get('mumble_open') === 'open',
+        // Corporation channels get only fleets open to the alliance.
+        open_to_alliance: host_group_id !== null && data.get('open_to_alliance') === 'on',
     }
 }

@@ -1,8 +1,9 @@
 ---
 /**
  * A tribe group's secondary Discord server (#3001), on its Chiefs tab. The
- * group's active members can join that server and get its member role; the
- * bot removes the seats of members who leave. Chiefs see the binding; the
+ * group's active members can join that server and get its member role; a
+ * member who leaves loses it, and is kicked only if the site added them to
+ * the server. Off pauses and removes nobody. Chiefs see the binding; the
  * People Team (`can_edit`) binds the group or changes it. Picking a server
  * reloads its roles and channels (`view=options` of `tribe_group_settings_component?section=external_guild`).
  */
@@ -78,6 +79,7 @@ const guild_choices = [
                 {binding ? (
                     <>
                         <SettingRow title={t('tribes.external_guild_edit.server')} description={binding.guild_name} />
+                        <SettingRow title={t('tribes.external_guild_edit.role')} description={binding.member_role_name ?? binding.member_role_id} />
                         <SettingRow
                             title={t('tribes.external_guild_edit.alerts')}
                             description={binding.alert_channel_name ? `#${binding.alert_channel_name}` : t('tribes.external_guild_edit.alerts_dm')}
@@ -103,7 +105,11 @@ const guild_choices = [
                     hx-swap="outerHTML"
                 >
                     <SettingsGroup>
-                        <SettingRow title={t('tribes.external_guild_edit.server')} for="external-guild-server">
+                        <SettingRow
+                            title={t('tribes.external_guild_edit.server')}
+                            description={binding && binding.live_seats > 0 ? t('tribes.external_guild_edit.change_hint') : undefined}
+                            for="external-guild-server"
+                        >
                             <Select
                                 id="external-guild-server"
                                 name="guild_id"
@@ -124,9 +130,13 @@ const guild_choices = [
                                 options={options}
                                 role_id={binding?.member_role_id ?? null}
                                 channel_id={binding?.alert_channel_id ?? null}
+                                role_name={binding?.member_role_name ?? null}
                             />
                         </div>
-                        <SettingRow title={t('tribes.external_guild_edit.state')} description={binding ? seat_line(binding) : undefined}>
+                        <SettingRow
+                            title={t('tribes.external_guild_edit.state')}
+                            description={[binding ? seat_line(binding) : '', t('tribes.external_guild_edit.state_hint')].filter(Boolean).join(' · ')}
+                        >
                             <RadioCheckInput type="checkbox" name="is_active" value="1" checked={binding ? binding.is_active : true} label={t('tribes.external_guild_edit.on')} />
                         </SettingRow>
                     </SettingsGroup>

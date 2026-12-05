@@ -1,6 +1,7 @@
 ---
 description: Desktop app versioning and releases
-alwaysApply: true
+globs: desktop/**,backend/app/contracts.py,backend/app/client_versions.py,backend/app/links.py,backend/**/endpoints/**,backend/**/router.py
+alwaysApply: false
 ---
 
 # Desktop app versioning and releases

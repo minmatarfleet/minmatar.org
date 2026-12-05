@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import logging
 from collections import Counter
+from dataclasses import dataclass, field
 from typing import Iterable
 
 from django.contrib.auth.models import Group, User
@@ -58,6 +59,45 @@ def desired_brackets(user_ids: Iterable[int] | None = None) -> dict[int, set]:
         user_id: set(brackets or [])
         for user_id, brackets in rows.values_list("user_id", "brackets")
     }
+
+
+@dataclass
+class RoleCoverage:
+    """One bracket: who holds its group now, and who the reconcile
+    gives it to (eligible pilots whose brackets include it)."""
+
+    group_id: int | None = None
+    holders: set[int] = field(default_factory=set)
+    expected: set[int] = field(default_factory=set)
+
+    @property
+    def missing(self) -> set[int]:
+        return self.expected - self.holders
+
+    @property
+    def extra(self) -> set[int]:
+        return self.holders - self.expected
+
+
+def role_coverage() -> dict[str, RoleCoverage]:
+    """Bracket code -> RoleCoverage, from the reconciler's own rule
+    (``existing_groups`` and ``desired_brackets``), so a report on the
+    roles can't drift from what ``apply_roles`` does."""
+    coverage = {code: RoleCoverage() for code in BRACKET_CODES}
+    codes_by_group = {}
+    for code, group in existing_groups().items():
+        if code in coverage:
+            coverage[code].group_id = group.id
+            codes_by_group[group.id] = code
+    memberships = User.groups.through.objects.filter(
+        group_id__in=list(codes_by_group)
+    ).values_list("user_id", "group_id")
+    for user_id, group_id in memberships:
+        coverage[codes_by_group[group_id]].holders.add(user_id)
+    for user_id, brackets in desired_brackets().items():
+        for code in brackets & set(coverage):
+            coverage[code].expected.add(user_id)
+    return coverage
 
 
 def apply_roles(user_ids: Iterable[int] | None = None) -> Counter:

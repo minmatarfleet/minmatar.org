@@ -35,6 +35,7 @@ def patch_group_rank(request, group_id: int, rank_id: int, payload: RankPatch):
             name=payload.name,
             sort_order=payload.sort_order,
             discord_role=payload.discord_role,
+            role_name=payload.role_name,
         )
     )
     if error:

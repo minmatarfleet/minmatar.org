@@ -50,6 +50,7 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import Grid from '@components/compositions/Grid.astro'
 import StatCard from '@components/blocks/StatCard.astro'
 import MentorRequestRow from '@components/blocks/mentors/MentorRequestRow.astro'
+import MentorCalendarMenu from '@components/blocks/mentors/MentorCalendarMenu.astro'
 import MentorsNav from '@components/blocks/mentors/MentorsNav.astro'
 import MentorsNotice from '@components/blocks/mentors/MentorsNotice.astro'
 import MentorsSection from '@components/blocks/mentors/MentorsSection.astro'
@@ -112,6 +113,7 @@ import MentorsSection from '@components/blocks/mentors/MentorsSection.astro'
                             <div class="[ mentors-list ]">
                                 {mentoring.booked.map(request =>
                                     <MentorRequestRow request={request} side="mentor">
+                                        <MentorCalendarMenu calendar={request.calendar} trigger_label={t('mentors.calendar.add_for').replace('{class}', `${request.mentor_class.title}, ${request.pilot.name}`)} />
                                         {request.pilot.discord_id &&
                                             <Button size="sm" color="transparent" href={`https://discord.com/users/${request.pilot.discord_id}`} external={true} new_tab={true}>
                                                 {t('mentors.message')}

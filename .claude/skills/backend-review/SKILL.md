@@ -65,26 +65,26 @@ Check the diff against each rule that matches the files it touches:
 | `.claude/rules/desktop-release.md` | Desktop-facing endpoints change additively; contract files regenerated on purpose |
 | `.claude/rules/testing.md` | Tests use test settings, never reach the network, migration tests tagged |
 
-## 5. Migrations and deploys
+## 5. Migrations and query cost
 
-- Migrations work with the code that is already running (`docs/architecture/deploys.md`): add in one release,
-  drop or rename in a later one.
-- Data migrations are reversible or say why not, and run in reasonable time on production-sized tables.
-- New filters and joins on large tables have an index.
 - After a rebase, migration numbers don't collide with `main`.
-
-## 6. Production scale
-
 - No N+1 queries in loops or serializers: `select_related`/`prefetch_related`, or one aggregate query.
-- Heavy rollups are computed by Celery and read from the cache (`docs/architecture/cached-aggregates.md`), not
-  computed in a request. Dev data hides production cost: estimate row counts.
 - Lists are paginated or bounded.
-- External calls respect rate limits (ESI error budget, Discord: post once, don't edit in loops).
+
+## 6. Architecture
+
+Deploy safety, production scale, schedules and external limits (ESI, Discord, zKillboard) are the
+`architecture-review` skill's (`.claude/skills/architecture-review/SKILL.md`), which a pull request that adds a
+task, migration, external call or cache write also needs. Run both on the same final diff.
 
 ## 7. Tests
 
 - New behaviour has tests, including the refused-access case and the empty case; a fixed bug has a test that
-  failed before the fix.
+  failed before the fix. Each is in the pull request's Test plan, and `scripts/verify_test_plan.py` passes
+  (`docs/testing/verification.md`; the `verify-feature` skill writes the plan and the edge cases).
+- An endpoint that lists rows has an `assertNumQueries` test with more than one row, so a query per row fails here
+  instead of on production data.
+- The changed lines run in the tests (`scripts/check_diff_coverage.py`, run by `scripts/ci_local.py`).
 - Tests don't depend on order or wall-clock time; they seed or mock what they need instead of reaching ESI,
   zKill or Discord (`backend/app/test_network_guard.py` blocks it).
 

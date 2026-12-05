@@ -421,6 +421,66 @@ class PromoteFromTrialTestCase(TestCase):
             UserCommunityStatus.objects.get(user=self.user).status, "trial"
         )
 
+    def test_trial_director_cannot_promote_self(self):
+        # A small corp's director on trial opens their own row.
+        self.corporation.directors.add(self.character)
+        response = self.client.post(PROMOTE_URL, **self._as(self.user))
+        self.assertEqual(response.status_code, 403)
+        self.assertIn("your own trial", response.json()["detail"])
+        self.assertEqual(
+            UserCommunityStatus.objects.get(user=self.user).status, "trial"
+        )
+
+    def test_trial_ceo_alt_cannot_promote_main(self):
+        # The CEO character is an alt on the same account as the trial row.
+        self.corporation.ceo = EveCharacter.objects.create(
+            character_id=2005,
+            character_name="Alt Boss",
+            user=self.user,
+            corporation_id=CORP_ID,
+        )
+        self.corporation.save()
+        response = self.client.post(PROMOTE_URL, **self._as(self.user))
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(
+            UserCommunityStatus.objects.get(user=self.user).status, "trial"
+        )
+
+    def test_insights_hide_promote_on_own_row(self):
+        self.corporation.directors.add(self.character)
+        data = self.client.get(INSIGHTS_URL, **self._as(self.user)).json()
+        self.assertTrue(data["on_trial"])
+        self.assertFalse(data["can_promote"])
+
+    def test_trial_director_still_promotes_another_trial(self):
+        self.corporation.directors.add(self.character)
+        other = User.objects.create(username="other_trial")
+        EveCharacter.objects.create(
+            character_id=2006,
+            character_name="Other Trial",
+            user=other,
+            corporation_id=CORP_ID,
+        )
+        UserCommunityStatus.objects.create(
+            user=other, status=UserCommunityStatus.STATUS_TRIAL
+        )
+        url = PROMOTE_URL.replace("/2001/", "/2006/")
+        response = self.client.post(url, **self._as(self.user))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            UserCommunityStatus.objects.get(user=other).status, "active"
+        )
+
+    def test_superuser_may_promote_own_trial(self):
+        self.make_superuser()
+        data = self.client.get(INSIGHTS_URL, **self._as(self.user)).json()
+        self.assertTrue(data["can_promote"])
+        response = self.client.post(PROMOTE_URL, **self._as(self.user))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            UserCommunityStatus.objects.get(user=self.user).status, "active"
+        )
+
     def test_not_on_trial_is_409(self):
         UserCommunityStatus.objects.filter(user=self.user).update(
             status="active"

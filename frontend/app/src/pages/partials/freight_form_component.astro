@@ -1,47 +1,37 @@
 ---
+/**
+ * The freight calculator (pages/market/freight/calculator.astro): the form
+ * and the quote panel. The page's ErrorRefetch reloads it from here.
+ * Query: to (a location id to deliver to), delay.
+ */
 import { i18n } from '@helpers/i18n'
-const { t, translatePath } = i18n(Astro.url)
+const { translatePath } = i18n(Astro.url)
 
-import { fetch_freight_routes } from '@helpers/fetching/freights'
+import { fetch_freight_calculator, type FreightCalculatorData } from '@helpers/fetching/freights'
 import { get_request_user } from '@helpers/request_user'
-import type { FreightRoutesData } from '@dtypes/layout_components'
+import { query_string } from '@helpers/string'
 
 const { auth_token } = get_request_user(Astro)
 Astro.response.headers.set('Cache-Control', 'private, no-store')
 
-let freight_routes_data:FreightRoutesData | null = null
-let default_route:string | number | null = null
-let fetch_freight_routes_error: Error | false = false
-
+const params = Astro.url.searchParams
+const to = parseInt(params.get('to') ?? '') || null
+let data: FreightCalculatorData | null = null
+let fetch_error: Error | false = false
 try {
-    freight_routes_data = await fetch_freight_routes(auth_token)
-    default_route = freight_routes_data.routes[0]?.value ?? ''
+    data = await fetch_freight_calculator(auth_token, to)
 } catch (error) {
-    fetch_freight_routes_error = error
+    fetch_error = error as Error
 }
 
-const FREIGHT_FORM_PARTIAL_URL = `${translatePath('/partials/freight_form_component')}`
+const SELF_URL = translatePath(`/partials/freight_form_component?${query_string(to ? { to: String(to) } : {})}`)
+const delay = parseInt(params.get('delay') ?? '0') || 0
 
-const delay = parseInt(Astro.url.searchParams.get('delay') ?? '0')
-
-import ComponentBlock from '@components/blocks/ComponentBlock.astro';
-import FreightForm from '@components/blocks/FreightForm.astro';
-import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import FreightCalculatorPanels from '@components/blocks/freight/FreightCalculatorPanels.astro'
 ---
 
-{fetch_freight_routes_error ?
-    <ErrorRefetch
-        args={{
-            partial: FREIGHT_FORM_PARTIAL_URL,
-            error: fetch_freight_routes_error,
-            delay: delay,
-        }}
-    />
-    :
-    <ComponentBlock width='narrow'>
-        <FreightForm
-            freight_routes_data={freight_routes_data as FreightRoutesData}
-            default_route={default_route as string | number}
-        />
-    </ComponentBlock>
+{fetch_error || !data
+    ? <ErrorRefetch args={{ partial: SELF_URL, error: fetch_error || new Error(''), delay }} />
+    : <FreightCalculatorPanels data={data} signed_in={!!auth_token} />
 }

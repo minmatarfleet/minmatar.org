@@ -13,7 +13,7 @@ export default {
     parameters: {
         docs: {
             description: {
-                component: 'A tribe group\'s second Discord server on its Chiefs tab (#3001): members can join it and get its member role; leaving the group removes them. Chiefs see the binding; the People Team (`can_edit`) binds the group or changes it. Picking a server reloads its role and channel pickers (`TribeGroupExternalGuildPickers`) through the partial\'s `view=options`.',
+                component: 'A tribe group\'s second Discord server on its Chiefs tab (#3001): members can join it and get its member role; leaving the group takes it away, and kicks only people the site added. Off pauses. Chiefs see the binding; the People Team (`can_edit`) binds the group or changes it. Picking a server reloads its role and channel pickers (`TribeGroupExternalGuildPickers`) through the partial\'s `view=options`.',
             },
         },
     },
@@ -32,6 +32,7 @@ export const Chief = {
         const canvas = within(canvasElement)
         await expect(canvas.getByText('Fishermen')).toBeVisible()
         await expect(canvas.getByText('#info-fl33t')).toBeVisible()
+        await expect(canvas.getByText('Fisherman')).toBeVisible()
         await expect(canvas.getByText("On · 12 seats · 1 the bot couldn't remove (in the chiefs' tasks)")).toBeVisible()
         await expect(canvas.queryByRole('button', { name: 'Save' })).toBeNull()
     },
@@ -53,12 +54,26 @@ export const PeopleTeam = {
     },
     play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
         const canvas = within(canvasElement)
-        const server = canvas.getByRole('combobox', { name: 'Server' })
+        const server = canvas.getByRole('combobox', { name: /^Server/ })
         await expect(server).toHaveAttribute('hx-get', expect.stringContaining('view=options'))
         await expect(canvasElement.querySelector('select[name="guild_id"] option[selected]')).toHaveTextContent('Fishermen')
         await expect(canvasElement.querySelector('select[name="member_role_id"] option[selected]')).toHaveTextContent('Minmatar Fleet Alliance')
         await expect(canvasElement.querySelector('select[name="alert_channel_id"] option[selected]')).toHaveTextContent('#info-fl33t')
         await expect(canvas.getByRole('checkbox', { name: 'On' })).toBeChecked()
+        await expect(canvas.getByRole('button', { name: 'Save' })).toBeVisible()
+        await expect(canvas.getByText(/Off pauses; nobody is removed\./)).toBeVisible()
+        await expect(canvas.getByText('Changing server or role leaves what people already have.')).toBeVisible()
+    },
+}
+
+export const BotLeftTheServer = {
+    name: 'The bot has left the bound server',
+    args: { data: { ...tribe_group_external_guild, can_edit: true }, options: null },
+    play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+        const canvas = within(canvasElement)
+        await expect(canvas.getByRole('alert')).toHaveTextContent("Couldn't read this server's roles.")
+        // The bound role and channel are still sent, so Off can be saved.
+        await expect(canvasElement.querySelector('input[type="hidden"][name="member_role_id"]')).not.toBeNull()
         await expect(canvas.getByRole('button', { name: 'Save' })).toBeVisible()
     },
 }

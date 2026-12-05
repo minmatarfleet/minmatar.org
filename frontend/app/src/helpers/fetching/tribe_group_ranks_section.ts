@@ -3,7 +3,8 @@
  * `tribe_group_settings_component?section=ranks`:
  *   GET                              the list
  *   POST ?op=add                     add one (name, code, discord_role)
- *   POST ?op=save&rank=<id>          rename / reorder (and the Discord role, People Team)
+ *   POST ?op=save&rank=<id>          rename / reorder (and give a Discord role, People Team)
+ *   POST ?op=unlink&rank=<id>        take its Discord role off (People Team)
  *   POST ?op=delete&rank=<id>        remove one
  * A form carries role_field only when the viewer may change Discord roles,
  * so an unticked box means "no role" only for them.
@@ -34,24 +35,29 @@ export async function ranks_section(
         if (request.method === 'POST') {
             const op = params.get('op')
             const rank_id = parseInt(params.get('rank') ?? '')
-            if (op !== 'add' && op !== 'save' && op !== 'delete') return BAD
+            if (op !== 'add' && op !== 'save' && op !== 'delete' && op !== 'unlink') return BAD
             if (op !== 'add' && !(Number.isFinite(rank_id) && rank_id > 0)) return BAD
-            const form = op === 'delete' ? null : await request.formData()
+            const form = op === 'delete' || op === 'unlink' ? null : await request.formData()
+            // A save only ever gives a role: taking one off is its own, confirmed, op.
             const role = form?.has('role_field') ? form.get('discord_role') === '1' : undefined
+            const role_name = String(form?.get('role_name') ?? '').trim()
             const order = form ? parseInt(String(form.get('sort_order') ?? '')) : NaN
             const result = op === 'add'
                 ? await save_group_rank(auth_token, group_id, null, {
                     name: String(form?.get('name') ?? ''),
                     code: String(form?.get('code') ?? ''),
                     discord_role: role ?? false,
+                    role_name,
                 })
                 : op === 'save'
                     ? await save_group_rank(auth_token, group_id, rank_id, {
                         name: String(form?.get('name') ?? ''),
                         ...(Number.isFinite(order) ? { sort_order: order } : {}),
-                        ...(role === undefined ? {} : { discord_role: role }),
+                        ...(role ? { discord_role: true, ...(role_name ? { role_name } : {}) } : {}),
                     })
-                    : await save_group_rank(auth_token, group_id, rank_id, null)
+                    : op === 'unlink'
+                        ? await save_group_rank(auth_token, group_id, rank_id, { discord_role: false })
+                        : await save_group_rank(auth_token, group_id, rank_id, null)
             data = result.data
             status = result.error
                 ? { kind: 'error', message: result.error }

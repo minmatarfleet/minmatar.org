@@ -280,6 +280,40 @@ class StructureAttachTests(TestCase):
         self.assertTrue(structure_service.is_structure_type(FORTIZAR_TYPE_ID))
         self.assertFalse(structure_service.is_structure_type(22468))
 
+    def test_faction_fortizar_killmail_closes_a_fortizar(self):
+        """A 'Draccous' Fortizar reported to a campaign is attached as a
+        fortizar; its killmail (ship type 47513) must close that row."""
+        structure_service.attach_structure(
+            self.campaign,
+            name="Crossing the Rubicon",
+            structure_type="fortizar",
+            system_name="Kamela",
+            solar_system_id=KAMELA,
+        )
+        FeedMonitoredSystem.objects.get_or_create(
+            solar_system_id=KAMELA,
+            defaults={
+                "name": "Kamela",
+                "source": FeedMonitoredSystem.Source.CAMPAIGN,
+                "is_active": True,
+            },
+        )
+        character = enlist(self.campaign, "fc", 9001)[1]
+        mail = make_feed_killmail(
+            killmail_id=43,
+            solar_system_id=KAMELA,
+            victim_character_id=None,
+            ship_type_id=47513,
+            attacker_ids=[character.character_id],
+        )
+
+        self.assertEqual(attribute_feed_killmail(mail), 1)
+        self.assertTrue(
+            self.campaign.killmails.get(killmail_id=43).is_structure
+        )
+        recon = CampaignStructure.objects.get(campaign=self.campaign)
+        self.assertEqual(recon.status, StructureStatus.DESTROYED)
+
 
 class StructureScoutApiTests(TestCase):
     """POST /api/campaigns/{slug}/structures scout reports."""

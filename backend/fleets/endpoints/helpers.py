@@ -193,11 +193,19 @@ def _send_group_pre_ping(fleet: EveFleet) -> bool:
         fleet_start_time=fleet.start_time,
         content="",
     )
-    notification["flags"] = SILENT_MESSAGE_FLAG
-    queue_channel_message(
-        channel_id,
-        payload=notification,
-        context=f"group pre-ping for fleet {fleet.id}",
+    # pylint: disable-next=import-outside-toplevel
+    from tribes.helpers.fleet_post_destinations import send_group_post
+
+    # Silent everywhere, also in the corporation channels that follow the
+    # group, but only for a fleet open to the alliance: a members-only
+    # fleet stays in the group's channel (docs/tribes/group-fleet-roundup.md).
+    send_group_post(
+        group,
+        "pre_ping",
+        notification,
+        f"group pre-ping for fleet {fleet.id}",
+        queue=queue_channel_message,
+        to_follows=fleet.open_to_alliance,
     )
     return True
 

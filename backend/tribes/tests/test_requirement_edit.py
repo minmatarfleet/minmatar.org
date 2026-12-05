@@ -1,18 +1,27 @@
 """Chiefs edit their group's qualification requirements on the site (#3001)."""
 
 import json
+from unittest.mock import patch
 
 from django.contrib.auth.models import Group
+from django.db import DatabaseError, connection
 from django.test import Client, TestCase
+from django.test.utils import CaptureQueriesContext
 from eveuniverse.models import EveCategory, EveGroup, EveType
 
 from eveonline.models import EveLocation
 from audit.models import AuditEntry
+from tribes.helpers.requirement_edit import (
+    ShipInput,
+    SkillInput,
+    add_requirement,
+)
 from tribes.models import (
     Tribe,
     TribeGroup,
     TribeGroupChief,
     TribeGroupRequirement,
+    TribeGroupRequirementAssetType,
 )
 from tribes.tests.test_chief_volunteers import (  # noqa: F401  # pylint: disable=unused-import
     _auth,
@@ -117,7 +126,13 @@ class RequirementEditTestCase(TestCase):
         )
         self.assertEqual(
             body["locations"],
-            [{"location_id": self.staging.pk, "name": "Amamake - Staging"}],
+            [
+                {
+                    "location_id": self.staging.pk,
+                    "name": "Amamake - Staging",
+                    "active": True,
+                }
+            ],
         )
 
     def test_chief_replaces_and_removes_a_requirement(self):
@@ -179,24 +194,199 @@ class RequirementEditTestCase(TestCase):
         )
         self._assert_refused(self.pilot)
 
-    def test_changes_are_audited(self):
-        self._send("post", self.base, self.chief, self._body())
+    def test_changes_are_audited_with_what_changed(self):
+        self._send("post", self.base, self.chief, self._body(level=5))
         requirement = TribeGroupRequirement.objects.get(tribe_group=self.group)
+        self._send(
+            "put",
+            f"{self.base}/{requirement.pk}",
+            self.chief,
+            self._body(level=3, locations=[self.staging.pk]),
+        )
         self._send("delete", f"{self.base}/{requirement.pk}", self.chief)
         summaries = list(
-            AuditEntry.objects.filter(user=self.chief).values_list(
-                "summary", flat=True
+            AuditEntry.objects.filter(user=self.chief)
+            .order_by("pk")
+            .values_list("summary", flat=True)
+        )
+        prefix = f"Requirement {requirement.pk} of Capitals / Dreads: "
+        self.assertEqual(
+            summaries,
+            [
+                prefix + "added Minmatar Dreadnought V; Naglfar",
+                prefix + "Minmatar Dreadnought V; Naglfar -> "
+                "Minmatar Dreadnought III; Naglfar @ Amamake - Staging",
+                prefix + "removed Minmatar Dreadnought III; "
+                "Naglfar @ Amamake - Staging",
+            ],
+        )
+
+    @patch("eveonline.helpers.universe.live_esi_allowed", return_value=True)
+    @patch.object(
+        EveType.objects, "get_or_create_esi", side_effect=OSError("ESI down")
+    )
+    def test_an_esi_outage_is_not_reported_as_not_a_ship(self, esi, live):
+        # 99999 isn't stored yet, so the save asks ESI for it.
+        body = {"asset_types": [{"type_id": 99999, "location_ids": []}]}
+        response = self._send("post", self.base, self.chief, body)
+        self.assertEqual(response.status_code, 502, response.content)
+        detail = response.json()["detail"]
+        self.assertIn("ESI didn't answer", detail)
+        self.assertNotIn("isn't a ship", detail)
+        self.assertNotIn("Discord", detail)
+        self.assertFalse(TribeGroupRequirement.objects.exists())
+        self.assertTrue(live.called)
+        esi.assert_called_once_with(id=99999)
+
+    @patch("eveonline.helpers.universe.live_esi_allowed", return_value=True)
+    @patch.object(
+        EveType.objects,
+        "get_or_create_esi",
+        side_effect=DatabaseError("disk full"),
+    )
+    def test_a_database_error_is_not_reported_as_an_esi_outage(self, *_mocks):
+        body = {"asset_types": [{"type_id": 99999, "location_ids": []}]}
+        with self.assertRaises(DatabaseError):
+            add_requirement(self.group, [], [ShipInput(99999)], self.chief)
+        self.client.raise_request_exception = False
+        response = self._send("post", self.base, self.chief, body)
+        self.assertEqual(response.status_code, 500, response.content)
+        self.assertNotIn(b"ESI", response.content)
+
+    def test_the_editor_costs_the_same_with_more_requirements(self):
+        def queries_for_get():
+            with CaptureQueriesContext(connection) as captured:
+                response = self._send("get", self.base, self.chief)
+            self.assertEqual(response.status_code, 200, response.content)
+            return len(captured)
+
+        add_requirement(
+            self.group,
+            [SkillInput(self.skill.id, 3)],
+            [ShipInput(self.ship.id)],
+            self.chief,
+        )
+        one = queries_for_get()
+        for _ in range(4):
+            add_requirement(
+                self.group,
+                [SkillInput(self.skill.id, 3)],
+                [ShipInput(self.ship.id)],
+                self.chief,
             )
-        )
-        self.assertTrue(
-            any(s.startswith("Added requirement") for s in summaries)
-        )
-        self.assertTrue(
-            any(s.startswith("Removed requirement") for s in summaries)
-        )
+        self.assertEqual(queries_for_get(), one)
 
     def test_anonymous_is_refused(self):
         self.assertEqual(self._send("get", self.base, None).status_code, 401)
+
+    def test_saving_keeps_a_stored_asset_type_that_is_not_a_ship(self):
+        # Older requirements from the admin can name other categories.
+        charges = EveGroup.objects.create(
+            id=86,
+            name="Frequency Crystal",
+            published=True,
+            eve_category=EveCategory.objects.create(
+                id=8, name="Charge", published=True
+            ),
+        )
+        crystal = EveType.objects.create(
+            id=12822, name="Gleam L", eve_group=charges, published=True
+        )
+        requirement = TribeGroupRequirement.objects.create(
+            tribe_group=self.group
+        )
+        TribeGroupRequirementAssetType.objects.create(
+            requirement=requirement, eve_type=crystal
+        )
+        body = {"asset_types": [{"type_id": crystal.id, "location_ids": []}]}
+        response = self._send(
+            "put", f"{self.base}/{requirement.pk}", self.chief, body
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        # A new requirement still takes ships only.
+        response = self._send("post", self.base, self.chief, body)
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("isn't a ship", response.json()["detail"])
+
+    def test_an_inactive_staging_is_listed_by_name_and_can_be_removed(self):
+        old = EveLocation.objects.create(
+            location_id=1022167642199,
+            location_name="Old - Staging",
+            solar_system_id=30002538,
+            solar_system_name="Old",
+            short_name="Old",
+            staging_active=False,
+        )
+        EveLocation.objects.create(
+            location_id=1022167642200,
+            location_name="Unused - Staging",
+            solar_system_id=30002539,
+            solar_system_name="Unused",
+            short_name="Unused",
+            staging_active=False,
+        )
+        requirement = TribeGroupRequirement.objects.create(
+            tribe_group=self.group
+        )
+        row = TribeGroupRequirementAssetType.objects.create(
+            requirement=requirement, eve_type=self.ship
+        )
+        row.locations.set([old.pk])
+        # The editor lists it by name, marked inactive; other inactive
+        # locations stay out.
+        locations = self._send("get", self.base, self.chief).json()[
+            "locations"
+        ]
+        self.assertEqual(
+            locations,
+            [
+                {
+                    "location_id": self.staging.pk,
+                    "name": "Amamake - Staging",
+                    "active": True,
+                },
+                {
+                    "location_id": old.pk,
+                    "name": "Old - Staging",
+                    "active": False,
+                },
+            ],
+        )
+        # Ticked, it stays.
+        url = f"{self.base}/{requirement.pk}"
+        response = self._send(
+            "put",
+            url,
+            self.chief,
+            self._body(level=5, locations=[self.staging.pk, old.pk]),
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(
+            sorted(
+                requirement.asset_types.get().locations.values_list(
+                    "location_id", flat=True
+                )
+            ),
+            sorted([self.staging.pk, old.pk]),
+        )
+        # Unticked, it goes.
+        response = self._send(
+            "put", url, self.chief, self._body(locations=[self.staging.pk])
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(
+            list(
+                requirement.asset_types.get().locations.values_list(
+                    "location_id", flat=True
+                )
+            ),
+            [self.staging.pk],
+        )
+        # Naming an inactive staging that wasn't stored is still refused.
+        response = self._send(
+            "put", url, self.chief, self._body(locations=[old.pk])
+        )
+        self.assertEqual(response.status_code, 400)
 
     def test_bad_input_is_refused_with_a_reason(self):
         cases = {

@@ -56,6 +56,11 @@ const url = (params: Record<string, string>) => {
 }
 
 const location_names = new Map(data.locations.map((loc) => [loc.location_id, loc.name]))
+// A ship offers the active stagings, plus an inactive one it still names
+// (ticked, so a chief can untick it). The API lists inactive ones only when
+// a requirement names them.
+const ship_locations = (location_ids: number[]) => data.locations
+    .filter((loc) => loc.active !== false || location_ids.includes(loc.location_id))
 
 // The ships and skills render with TribalGroupRequirements, as on the
 // group page; only the staging locations are said in words.
@@ -140,17 +145,19 @@ const selected = (type_id: number | null) => type_id && editing
                                         {t('tribes.requirements_edit.remove_row')}
                                     </Button>
                                 </FlexInline>
-                                {data.locations.length > 0 && (
+                                {ship_locations(ship.location_ids).length > 0 && (
                                     <fieldset class="[ tribe-requirements__locations ]">
                                         <legend>{t('tribes.requirements_edit.locations')}</legend>
                                         <FlexInline gap="var(--space-2xs) var(--space-s)">
-                                            {data.locations.map((loc) => (
+                                            {ship_locations(ship.location_ids).map((loc) => (
                                                 <RadioCheckInput
                                                     type="checkbox"
                                                     name={`ship_loc_${i}`}
                                                     value={loc.location_id}
                                                     checked={ship.location_ids.includes(loc.location_id)}
-                                                    label={loc.name}
+                                                    label={loc.active === false
+                                                        ? t('tribes.requirements_edit.inactive_location').replace('~NAME', loc.name)
+                                                        : loc.name}
                                                 />
                                             ))}
                                         </FlexInline>
@@ -187,7 +194,7 @@ const selected = (type_id: number | null) => type_id && editing
                 {data.requirements.length === 0 ? (
                     <EmptyState title={t('tribes.requirements_edit.empty')} />
                 ) : (
-                    <SettingsGroup title={t('tribes.requirements_edit.list')}>
+                    <SettingsGroup>
                         {data.requirements.map((requirement, index) => {
                             const where = staging(requirement)
                             return (
@@ -212,7 +219,7 @@ const selected = (type_id: number | null) => type_id && editing
                                         narrow={true}
                                         type="button"
                                         data-confirm-title={t('tribes.requirements_edit.remove_title').replace('~N', String(index + 1))}
-                                        data-confirm-content={t('tribes.requirements_edit.remove_confirm')}
+                                        data-confirm-content={t(data.requirements.length === 1 ? 'tribes.requirements_edit.remove_last_confirm' : 'tribes.requirements_edit.remove_confirm')}
                                         data-post-url={url({ op: 'delete', requirement: String(requirement.id) })}
                                         x-on:click.prevent={`show_confirm_dialog({
                                             title: $el.dataset.confirmTitle,

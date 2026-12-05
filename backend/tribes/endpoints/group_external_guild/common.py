@@ -37,23 +37,19 @@ def payload(request, group: TribeGroup) -> dict:
         .select_related("guild")
         .first()
     )
-    channel = None
-    if binding and binding.alert_channel_id:
-        channel = binding.guild.channels.filter(
-            channel_id=binding.alert_channel_id
-        ).first()
     return {
         "binding": (
             {
                 "guild_id": str(binding.guild.guild_id),
                 "guild_name": binding.guild.name,
                 "member_role_id": str(binding.member_role_id),
+                "member_role_name": binding.member_role_name or None,
                 "alert_channel_id": (
                     str(binding.alert_channel_id)
                     if binding.alert_channel_id
                     else None
                 ),
-                "alert_channel_name": channel.name if channel else None,
+                "alert_channel_name": binding.alert_channel_name or None,
                 "is_active": binding.is_active,
                 "live_seats": live_seats(binding),
                 # Members the bot couldn't remove: the chiefs' task too.

@@ -120,6 +120,14 @@ def _viewer_flags(
     }
 
 
+# What serialize_requirements reads; prefetch it or pay a query per row.
+REQUIREMENT_PREFETCH = (
+    "requirements__asset_types__eve_type",
+    "requirements__asset_types__locations",
+    "requirements__qualifying_skills__eve_type",
+)
+
+
 def serialize_requirements(tg) -> list[RequirementSchema]:
     """The group's qualification requirements, as the API sends them."""
     return [
@@ -129,9 +137,10 @@ def serialize_requirements(tg) -> list[RequirementSchema]:
                 QualifyingAssetTypeSchema(
                     type_id=at.eve_type_id,
                     type_name=at.eve_type.name if at.eve_type else "",
-                    location_ids=list(
-                        at.locations.values_list("location_id", flat=True)
-                    ),
+                    # .all() reads the prefetch; values_list() would not.
+                    location_ids=[
+                        loc.location_id for loc in at.locations.all()
+                    ],
                 )
                 for at in req.asset_types.all()
                 if at.eve_type_id
@@ -146,7 +155,8 @@ def serialize_requirements(tg) -> list[RequirementSchema]:
                 if s.eve_type_id
             ],
         )
-        for req in tg.requirements.order_by("pk")
+        # Sorted in Python: .order_by() would skip the callers' prefetch.
+        for req in sorted(tg.requirements.all(), key=lambda req: req.pk)
     ]
 
 

@@ -3,10 +3,13 @@
 import json
 from unittest.mock import patch
 
-from django.contrib.auth.models import Group
+from django.contrib.auth.models import Group, User
+from django.db.models.signals import m2m_changed
 from django.test import Client, TestCase
 
 from audit.models import AuditEntry
+from discord.exceptions import DiscordRoleAssignmentError
+from discord.models import DiscordRole
 from groups.helpers.feature_access import clear_feature_cache
 from groups.management.commands.sync_pilot_features import (
     Command as SyncFeatures,
@@ -125,26 +128,118 @@ class RankEditTestCase(TestCase):
             rank=rank,
         )
         url = f"{self.base}/{rank.pk}"
-        body = self._send(
-            "patch", url, self.people, {"discord_role": True}
-        ).json()
+        with self.captureOnCommitCallbacks(execute=True):
+            body = self._send(
+                "patch", url, self.people, {"discord_role": True}
+            ).json()
         self.assertTrue(body["can_link_roles"])
         self.assertEqual(body["ranks"][0]["discord_role"], "FCs Strategic FC")
         self.assertEqual(body["ranks"][0]["holders"], 1)
         rank.refresh_from_db()
         self.assertTrue(self.pilot.groups.filter(pk=rank.group_id).exists())
 
-        # Renaming the rank renames its role.
+        # Renaming the rank leaves its role's name alone.
         self._send("patch", url, self.people, {"name": "Doctrine FC"})
         rank.refresh_from_db()
-        self.assertEqual(rank.group.name, "FCs Doctrine FC")
+        self.assertEqual(rank.group.name, "FCs Strategic FC")
 
         # Taking the role away takes it off the holders.
         group_id = rank.group_id
-        self._send("patch", url, self.people, {"discord_role": False})
+        with self.captureOnCommitCallbacks(execute=True):
+            self._send("patch", url, self.people, {"discord_role": False})
         self.assertFalse(self.pilot.groups.filter(pk=group_id).exists())
         rank.refresh_from_db()
         self.assertIsNone(rank.group_id)
+
+        # Linking again gives the same role back, whatever the rank is now
+        # called.
+        with self.captureOnCommitCallbacks(execute=True):
+            body = self._send(
+                "patch",
+                url,
+                self.people,
+                {"discord_role": True, "role_name": "Ignored"},
+            ).json()
+        self.assertEqual(body["ranks"][0]["discord_role"], "FCs Strategic FC")
+        rank.refresh_from_db()
+        self.assertEqual(rank.group_id, group_id)
+        self.assertTrue(self.pilot.groups.filter(pk=group_id).exists())
+
+    def test_renaming_a_rank_never_renames_its_role(self):
+        role = Group.objects.create(name="Strategic FC")
+        # bulk_create: saving a DiscordRole would reach Discord.
+        DiscordRole.objects.bulk_create(
+            [DiscordRole(group=role, name="Strategic FC", role_id=9)]
+        )
+        rank = TribeGroupRank.objects.create(
+            tribe_group=self.group,
+            name="Strategic",
+            code="strategic",
+            group=role,
+        )
+        response = self._send(
+            "patch",
+            f"{self.base}/{rank.pk}",
+            self.chief,
+            {"name": "Strategic FCs"},
+        )
+        self.assertEqual(response.status_code, 200)
+        rank.refresh_from_db()
+        role.refresh_from_db()
+        self.assertEqual(rank.name, "Strategic FCs")
+        self.assertEqual(role.name, "Strategic FC")
+        self.assertEqual(
+            DiscordRole.objects.get(group=role).name, "Strategic FC"
+        )
+
+    def test_a_new_role_can_be_given_its_own_name(self):
+        with self.captureOnCommitCallbacks(execute=True):
+            body = self._send(
+                "post",
+                self.base,
+                self.people,
+                {
+                    "name": "Strategic",
+                    "discord_role": True,
+                    "role_name": "Strategic FC",
+                },
+            ).json()
+        self.assertEqual(body["ranks"][0]["discord_role"], "Strategic FC")
+
+    def test_a_holder_without_discord_does_not_undo_the_link(self):
+        rank = TribeGroupRank.objects.create(
+            tribe_group=self.group, name="Strategic FC", code="strategic"
+        )
+        unlinked = User.objects.create(username="no-discord")
+        for user in (unlinked, self.pilot):
+            TribeGroupMembership.objects.create(
+                user=user,
+                tribe_group=self.group,
+                status=TribeGroupMembership.STATUS_ACTIVE,
+                rank=rank,
+            )
+
+        def refuse(instance, action, **kwargs):
+            # What discord.signals does for a pilot with no DiscordUser.
+            if action == "pre_add" and instance == unlinked:
+                raise DiscordRoleAssignmentError("no DiscordUser")
+
+        m2m_changed.connect(refuse, sender=User.groups.through)
+        self.addCleanup(
+            m2m_changed.disconnect, refuse, sender=User.groups.through
+        )
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self._send(
+                "patch",
+                f"{self.base}/{rank.pk}",
+                self.people,
+                {"discord_role": True},
+            )
+        self.assertEqual(response.status_code, 200)
+        rank.refresh_from_db()
+        self.assertIsNotNone(rank.group_id)
+        self.assertTrue(self.pilot.groups.filter(pk=rank.group_id).exists())
+        self.assertFalse(unlinked.groups.filter(pk=rank.group_id).exists())
 
     def test_a_role_name_another_group_or_role_has_is_refused(self):
         self.tribe.chief = self.people
@@ -180,9 +275,10 @@ class RankEditTestCase(TestCase):
             self._send("delete", url, self.chief).status_code, 403
         )
         self.assertTrue(self.pilot.groups.filter(pk=role.pk).exists())
-        self.assertEqual(
-            self._send("delete", url, self.people).status_code, 200
-        )
+        with self.captureOnCommitCallbacks(execute=True):
+            self.assertEqual(
+                self._send("delete", url, self.people).status_code, 200
+            )
         self.assertFalse(self.pilot.groups.filter(pk=role.pk).exists())
         membership.refresh_from_db()
         self.assertIsNone(membership.rank_id)
@@ -245,28 +341,6 @@ class RankEditTestCase(TestCase):
         )
         foreign.refresh_from_db()
         self.assertEqual(foreign.name, "Lead")
-
-    def test_a_chief_cannot_rename_a_rank_with_a_discord_role(self):
-        rank = TribeGroupRank.objects.create(
-            tribe_group=self.group,
-            name="Strategic",
-            code="strategic",
-            group=Group.objects.create(name="FCs Strategic"),
-        )
-        url = f"{self.base}/{rank.pk}"
-        self.assertEqual(
-            self._send(
-                "patch", url, self.chief, {"name": "Other"}
-            ).status_code,
-            403,
-        )
-        # Reordering it is still the chief's.
-        self.assertEqual(
-            self._send(
-                "patch", url, self.chief, {"sort_order": 5}
-            ).status_code,
-            200,
-        )
 
     def test_order_is_bounded(self):
         response = self._send(

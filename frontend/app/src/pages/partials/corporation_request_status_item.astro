@@ -22,6 +22,7 @@ import {
     descriptionFromCorporationPayload,
     isCorporationApplicationPayload,
 } from '@helpers/corporations/corporation_application'
+import { applicant_doctrine_readiness } from '@helpers/fetching/doctrine_readiness'
 
 let corporation:CorporationObject | null = null
 let create_corporation_application_error:string | false = false
@@ -42,7 +43,7 @@ if (Astro.request.method === "POST") {
             }
         } else if (isCorporationApplicationPayload(rawPayload)) {
             try {
-                description = descriptionFromCorporationPayload(rawPayload)
+                description = descriptionFromCorporationPayload(rawPayload, await applicant_doctrine_readiness(auth_token))
             } catch {
                 throw new Error(t('invalid_corporation_application'));
             }

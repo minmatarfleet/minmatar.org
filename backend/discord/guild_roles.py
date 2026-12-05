@@ -40,6 +40,23 @@ MANAGE_ROLES = 1 << 28
 MODERATION_PERMISSIONS = (
     ADMINISTRATOR | MANAGE_GUILD | MANAGE_ROLES | BAN_MEMBERS | KICK_MEMBERS
 )
+# A tribe group's external server gives one role to every member, so it also
+# refuses these (``assignable_roles``).
+MANAGE_CHANNELS = 1 << 4
+MANAGE_MESSAGES = 1 << 13
+MENTION_EVERYONE = 1 << 17
+MANAGE_NICKNAMES = 1 << 27
+MANAGE_WEBHOOKS = 1 << 29
+MODERATE_MEMBERS = 1 << 40
+EVERY_MEMBER_PERMISSIONS = (
+    MODERATION_PERMISSIONS
+    | MANAGE_CHANNELS
+    | MANAGE_MESSAGES
+    | MENTION_EVERYONE
+    | MANAGE_NICKNAMES
+    | MANAGE_WEBHOOKS
+    | MODERATE_MEMBERS
+)
 MISSING_ACCESS = 50001
 MISSING_PERMISSIONS = 50013
 UNKNOWN_GUILD = 10004
@@ -300,7 +317,7 @@ def _catalog(guild: DiscordGuild, roles: list, member: dict):
 def assignable_roles(guild: DiscordGuild, client) -> list[dict]:
     """The roles the bot may give on this server, read live, stored nowhere:
     below the bot's top role, not @everyone or managed, and granting no
-    moderation permission (MODERATION_PERMISSIONS). Raises what the read
+    moderation permission (EVERY_MEMBER_PERMISSIONS). Raises what the read
     raised. For callers whose server is one ``snapshot_guild_roles`` must
     not touch (a tribe group's external server)."""
     read = _read_roles(client)
@@ -317,7 +334,7 @@ def assignable_roles(guild: DiscordGuild, client) -> list[dict]:
         {"id": int(row["id"]), "name": row["name"]}
         for row in rows
         if row["assignable"]
-        and not permissions.get(int(row["id"]), 0) & MODERATION_PERMISSIONS
+        and not permissions.get(int(row["id"]), 0) & EVERY_MEMBER_PERMISSIONS
     ]
 
 

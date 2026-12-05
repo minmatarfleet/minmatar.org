@@ -1,8 +1,11 @@
 """Tests for isolated tribe-group external Discord guild seats."""
 
 from unittest.mock import MagicMock, patch
+from urllib.parse import parse_qs, urlsplit
 
+import jwt
 import requests
+from django.conf import settings
 from django.contrib.auth.models import Group, User
 from django.db.models import signals as django_signals
 from django.test import TestCase, override_settings
@@ -38,7 +41,8 @@ from tribes.models import (
     TribeGroupMembership,
 )
 from users.helpers import offboard_user
-from taskboard.signals import other_callbacks
+from notifications.types.tribes import TRIBE_EXTERNAL_GUILD_CLEANUP_KEY
+from taskboard.signals import is_task_refresh, other_callbacks
 
 
 def setUpModule():
@@ -216,6 +220,7 @@ class ExternalGuildSeatTestCase(TestCase):
             discord_user_id=self.discord_user.id,
             discord_username="bearthatcares",
             status=TribeExternalGuildSeat.STATUS_PRESENT,
+            invited=True,
         )
         membership = TribeGroupMembership.objects.create(
             user=self.user,
@@ -279,6 +284,7 @@ class ExternalGuildSeatTestCase(TestCase):
             discord_user_id=self.discord_user.id,
             discord_username="pilot",
             status=TribeExternalGuildSeat.STATUS_PRESENT,
+            invited=True,
         )
 
     @patch("tribes.helpers.external_guild.DiscordClient")
@@ -328,7 +334,7 @@ class ExternalGuildSeatTestCase(TestCase):
 
     @patch("tribes.helpers.external_guild.DiscordClient")
     @patch("tribes.helpers.external_guild.client_for_binding")
-    def test_permission_denied_realerts_after_cooldown(
+    def test_permission_denied_retry_does_not_realert(
         self, client_for_binding, discord_cls
     ):
         client = client_for_binding.return_value
@@ -354,7 +360,10 @@ class ExternalGuildSeatTestCase(TestCase):
         )
 
         reconcile_external_guilds()
-        discord_cls.return_value.create_message.assert_called_once()
+        # Retried after the cooldown, but the chiefs' task already says so.
+        self.assertEqual(client.kick_guild_member.call_count, 1)
+        discord_cls.return_value.create_message.assert_not_called()
+        discord_cls.return_value.send_dm.assert_not_called()
         seat.refresh_from_db()
         self.assertEqual(seat.failure_count, 53)
         self.assertEqual(
@@ -384,10 +393,11 @@ class ExternalGuildSeatTestCase(TestCase):
         )
         self.assertIn("Missing Permissions", seat.last_error)
 
+    @patch("tribes.helpers.external_guild.notify_users")
     @patch("tribes.helpers.external_guild.DiscordClient")
     @patch("tribes.helpers.external_guild.client_for_binding")
-    def test_cleanup_alert_channel_failure_dms_chief_once(
-        self, client_for_binding, discord_cls
+    def test_cleanup_alert_channel_failure_notifies_chiefs_once(
+        self, client_for_binding, discord_cls, notify_users
     ):
         TribeGroupChief.objects.create(
             tribe_group=self.tribe_group, region="US", user=self.user
@@ -403,10 +413,55 @@ class ExternalGuildSeatTestCase(TestCase):
             reconcile_external_guilds()
 
         discord_cls.return_value.create_message.assert_called_once()
-        discord_cls.return_value.send_dm.assert_called_once()
-        args, kwargs = discord_cls.return_value.send_dm.call_args
-        self.assertEqual(args[0], str(self.discord_user.id))
-        self.assertIn("Missing Permissions", kwargs["message"])
+        # Through the notification system, so a chief can turn it off.
+        discord_cls.return_value.send_dm.assert_not_called()
+        notify_users.assert_called_once()
+        users, type_key, context = notify_users.call_args.args
+        self.assertEqual(users, [self.user])
+        self.assertEqual(type_key, TRIBE_EXTERNAL_GUILD_CLEANUP_KEY)
+        self.assertEqual(context["group_name"], "Fishermen")
+        self.assertIn("Missing Permissions", context["error"])
+
+    @patch("tribes.helpers.external_guild.notify_users")
+    @patch("tribes.helpers.external_guild.DiscordClient")
+    @patch("tribes.helpers.external_guild.client_for_binding")
+    def test_cleanup_alert_without_channel_notifies_chiefs(
+        self, client_for_binding, discord_cls, notify_users
+    ):
+        self.binding.alert_channel_id = None
+        self.binding.save(update_fields=["alert_channel_id"])
+        TribeGroupChief.objects.create(
+            tribe_group=self.tribe_group, region="US", user=self.user
+        )
+        client = client_for_binding.return_value
+        client.kick_guild_member.side_effect = _missing_permissions_error()
+        self._present_seat()
+
+        for _ in range(CLEANUP_FAILURE_ALERT_THRESHOLD):
+            reconcile_external_guilds()
+
+        discord_cls.return_value.create_message.assert_not_called()
+        discord_cls.return_value.send_dm.assert_not_called()
+        notify_users.assert_called_once()
+
+    @patch("tribes.helpers.external_guild.notify_users")
+    @patch("tribes.helpers.external_guild.DiscordClient")
+    @patch("tribes.helpers.external_guild.client_for_binding")
+    def test_cleanup_failure_opens_the_chiefs_task_on_commit(
+        self, client_for_binding, discord_cls, notify_users
+    ):
+        del discord_cls, notify_users
+        client = client_for_binding.return_value
+        client.kick_guild_member.side_effect = _missing_permissions_error()
+        self._present_seat()
+
+        for _ in range(CLEANUP_FAILURE_ALERT_THRESHOLD - 1):
+            reconcile_external_guilds()
+        with self.captureOnCommitCallbacks() as callbacks:
+            reconcile_external_guilds()
+        refreshes = [c for c in callbacks if is_task_refresh(c)]
+        self.assertEqual(len(refreshes), 1)
+        self.assertEqual(refreshes[0].args, ("external_guild_cleanup",))
 
     @patch("tribes.helpers.external_guild.client_for_binding")
     @patch("discord.signals.remove_all_roles_from_guild_member")
@@ -422,6 +477,7 @@ class ExternalGuildSeatTestCase(TestCase):
             discord_nickname="[A-RAT] BearThatCares",
             eve_name="BearThatCares",
             status=TribeExternalGuildSeat.STATUS_PRESENT,
+            invited=True,
         )
         offboard_user(self.user.id)
         seat.refresh_from_db()
@@ -666,8 +722,234 @@ class ExternalGuildSeatTestCase(TestCase):
             discord_user_id=self.discord_user.id,
             discord_username="bearthatcares",
             status=TribeExternalGuildSeat.STATUS_PRESENT,
+            invited=True,
         )
         prepare_seats_for_user_delete(self.user)
         seat.refresh_from_db()
         self.assertIsNone(seat.user_id)
         client_for_binding.return_value.kick_guild_member.assert_called_once()
+
+    def _leave(self):
+        membership = TribeGroupMembership.objects.create(
+            user=self.user,
+            tribe_group=self.tribe_group,
+            status=TribeGroupMembership.STATUS_ACTIVE,
+        )
+        membership.status = TribeGroupMembership.STATUS_INACTIVE
+        membership.history_inactive_reason = "left"
+        with self.captureOnCommitCallbacks(execute=True):
+            membership.save()
+
+    @patch("tribes.helpers.external_guild.client_for_binding")
+    def test_someone_already_on_the_server_is_never_kicked(
+        self, client_for_binding
+    ):
+        client = client_for_binding.return_value
+        client.get_user.return_value = {"roles": []}
+        seat = self._present_seat()
+        seat.invited = False
+        seat.save(update_fields=["invited"])
+
+        self._leave()
+
+        client.kick_guild_member.assert_not_called()
+        client.remove_user_role.assert_called_once_with(
+            self.discord_user.id, self.binding.member_role_id
+        )
+        seat.refresh_from_db()
+        self.assertEqual(seat.status, TribeExternalGuildSeat.STATUS_REMOVED)
+
+    @patch("tribes.helpers.external_guild.client_for_binding")
+    def test_nothing_is_removed_from_the_alliance_server(
+        self, client_for_binding
+    ):
+        client = client_for_binding.return_value
+        self._present_seat()
+        DiscordGuild.objects.filter(is_primary=True).update(is_primary=False)
+        self.guild.is_primary = True
+        self.guild.save(update_fields=["is_primary"])
+
+        reconcile_external_guilds()
+
+        client.kick_guild_member.assert_not_called()
+        client.remove_user_role.assert_not_called()
+
+    @patch("tribes.helpers.external_guild.client_for_binding")
+    def test_a_switched_off_binding_is_paused(self, client_for_binding):
+        seat = self._present_seat()
+        seat.invited = True
+        seat.save(update_fields=["invited"])
+        self.binding.is_active = False
+        self.binding.save(update_fields=["is_active"])
+
+        self._leave()
+        reconcile_external_guilds()
+        prepare_seats_for_user_delete(self.user)
+
+        client_for_binding.assert_not_called()
+        seat.refresh_from_db()
+        self.assertEqual(seat.status, TribeExternalGuildSeat.STATUS_PRESENT)
+
+    @patch("tribes.helpers.external_guild.client_for_binding")
+    def test_joining_through_the_site_marks_who_the_binding_added(
+        self, client_for_binding
+    ):
+        client = client_for_binding.return_value
+        client.get_user.return_value = {"roles": []}
+        for added in (False, True):
+            with self.subTest(added=added):
+                client.add_guild_member.return_value = added
+                TribeExternalGuildSeat.objects.all().delete()
+                seat = TribeExternalGuildSeat.objects.create(
+                    binding=self.binding,
+                    user=self.user,
+                    discord_user_id=self.discord_user.id,
+                )
+                join_seat_with_oauth_token(seat, "oauth-token")
+                seat.refresh_from_db()
+                self.assertEqual(seat.invited, added)
+
+    @patch("tribes.helpers.external_guild.INVITES_PER_RECONCILE", 2)
+    @patch("tribes.helpers.external_guild.send_pending_join_dm")
+    @patch("tribes.helpers.external_guild.client_for_binding")
+    def test_invites_go_out_in_batches(self, client_for_binding, send_dm):
+        client_for_binding.return_value.get_user.side_effect = (
+            _unknown_member_error()
+        )
+        no_discord = User.objects.create_user(username="no-discord")
+        users = [no_discord]
+        for number in range(3):
+            user = User.objects.create_user(username=f"member{number}")
+            DiscordUser.objects.create(
+                id=500 + number, discord_tag=f"m{number}#0", user=user
+            )
+            users.append(user)
+        for user in users:
+            TribeGroupMembership.objects.create(
+                user=user,
+                tribe_group=self.tribe_group,
+                status=TribeGroupMembership.STATUS_ACTIVE,
+            )
+        TribeExternalGuildSeat.objects.all().delete()
+        send_dm.reset_mock()
+
+        reconcile_external_guilds()
+        self.assertEqual(send_dm.call_count, 2)
+        reconcile_external_guilds()
+        self.assertEqual(send_dm.call_count, 3)
+
+
+@override_settings(
+    DISCORD_EXTERNAL_GUILD_REDIRECT_URL=(
+        "http://localhost:4321/redirects/external_guild_callback"
+    ),
+    DISCORD_CLIENT_ID="client-id",
+    WEB_LINK_URL="https://my.minmatar.org",
+)
+class ExternalGuildJoinEndpointTestCase(TestCase):
+    """GET /api/tribes/external-guild/join tells the site why a join can't start."""
+
+    URL = "/api/tribes/external-guild/join"
+
+    def setUp(self):
+        guild = DiscordGuild.objects.create(
+            guild_id=834087499658952735,
+            name="Fishermen",
+            is_primary=False,
+            is_active=True,
+        )
+        tribe = Tribe.objects.create(name="Pulse", slug="pulse")
+        self.group = TribeGroup.objects.create(
+            tribe=tribe, name="Fishermen", code="pulse.fishermen"
+        )
+        self.binding = TribeExternalGuild.objects.create(
+            tribe_group=self.group,
+            guild=guild,
+            member_role_id=111,
+            is_active=True,
+        )
+        self.user = User.objects.create_user(username="pilot")
+        self.group_path = f"/alliance/tribes/{tribe.id}/{self.group.id}/"
+
+    def _get(self, group_id=None, **params):
+        token = jwt.encode(
+            {"user_id": self.user.pk}, settings.SECRET_KEY, "HS256"
+        )
+        return self.client.get(
+            self.URL,
+            {"group_id": group_id or self.group.id, **params},
+            HTTP_AUTHORIZATION=f"Bearer {token}",
+        )
+
+    def _seat(self, status):
+        return TribeExternalGuildSeat.objects.create(
+            binding=self.binding,
+            user=self.user,
+            discord_user_id=124039469488799746,
+            discord_username="pilot",
+            status=status,
+        )
+
+    def test_member_without_a_seat_gets_no_seat_and_the_group_page(self):
+        response = self._get()
+
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(response.json()["code"], "no_seat")
+        self.assertEqual(response.json()["return_path"], self.group_path)
+
+    def test_group_without_binding_gets_no_binding(self):
+        self.binding.is_active = False
+        self.binding.save()
+
+        response = self._get()
+
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(response.json()["code"], "no_binding")
+        self.assertEqual(response.json()["return_path"], self.group_path)
+
+    def test_unknown_group_has_no_return_path(self):
+        response = self._get(group_id=999999)
+
+        self.assertEqual(response.json()["code"], "no_binding")
+        self.assertIsNone(response.json()["return_path"])
+
+    def test_removed_seat_pending_cleanup_gets_seat_status(self):
+        self._seat(TribeExternalGuildSeat.STATUS_PENDING_REMOVE)
+
+        response = self._get()
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json()["code"], "seat_status")
+
+    @override_settings(DISCORD_EXTERNAL_GUILD_REDIRECT_URL="")
+    def test_missing_oauth_settings_gets_misconfigured(self):
+        response = self._get()
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json()["code"], "misconfigured")
+
+    def test_join_without_redirect_returns_to_the_group_page(self):
+        self._seat(TribeExternalGuildSeat.STATUS_PENDING_JOIN)
+
+        response = self._get()
+
+        self.assertEqual(response.status_code, 200)
+        state = parse_qs(urlsplit(response.json()["authorize_url"]).query)[
+            "state"
+        ][0]
+        self.assertEqual(
+            decode_oauth_state(state)["redirect_url"],
+            f"https://my.minmatar.org{self.group_path}",
+        )
+
+    def test_expired_dm_link_lands_on_the_tribes_index_with_a_message(self):
+        response = self.client.get(
+            "/api/tribes/external-guild/callback",
+            {"code": "abc", "state": "not-a-valid-or-expired-state"},
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(
+            response["Location"],
+            "https://my.minmatar.org/alliance/tribes/?external_guild=expired",
+        )

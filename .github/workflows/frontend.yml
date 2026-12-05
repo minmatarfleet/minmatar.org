@@ -1,6 +1,7 @@
 name: Frontend
 # Merge gate for the Astro frontend (frontend/app):
-#   - vitest, including the conventions ratchet in testing/conventions/
+#   - vitest, including the conventions ratchet in testing/conventions/, and
+#     the coverage of the lines a pull request changes
 #   - the astro check ratchet: fails when a file has more type errors than
 #     testing/conventions/type_check_baseline.json allows (scripts/check_ratchet.mjs)
 on:
@@ -28,8 +29,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          # Only the app is needed.
-          sparse-checkout: frontend/app
+          # The app, and the changed-line coverage check, which diffs
+          # against the base branch.
+          sparse-checkout: |
+            frontend/app
+            scripts
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           # Same major as frontend/Dockerfile.
@@ -38,7 +43,15 @@ jobs:
           cache-dependency-path: frontend/app/package-lock.json
       - run: npm ci
       - name: Unit and conventions tests
-        run: npm run test -- --run
+        run: >-
+          npm run test -- --run --coverage.enabled --coverage.reporter=json
+          --coverage.reportsDirectory=coverage-diff
+          --coverage.include='src/**/*.ts' --coverage.include='src/**/*.mjs' --coverage.include='src/**/*.js'
+      # The lines this pull request changes must run in the tests
+      # (scripts/check_diff_coverage.py, docs/testing/verification.md).
+      - name: Changed-line coverage
+        if: github.event_name == 'pull_request'
+        run: python3 ../../scripts/check_diff_coverage.py --base "origin/${{ github.base_ref }}" --istanbul coverage-diff/coverage-final.json
       - name: Type-check ratchet
         run: npm run check
 
