@@ -119,7 +119,8 @@ const copy_hits = (file: SourceFile, accept: (entry: UiEntry) => boolean): Hit[]
 
 const words = (value: string) => value.replace(/<[^>]+>|~[A-Z_]+|\{[^}]*\}/g, ' ').trim().split(/\s+/).filter(Boolean).length
 
-const KEY_LITERAL = /['"`]([A-Za-z0-9_][\w.\-:]*)['"`]/g
+// Spaces allowed: a few keys have one ('secondary _fittings_descriptions').
+const KEY_LITERAL = /['"`]([A-Za-z0-9_][\w.\-: ]*)['"`]/g
 const TEMPLATE_PREFIX = /`([A-Za-z0-9_][\w.\-:]*)\$\{/g
 const T_KEY_PREFIX = /t_key\(\s*['"`]([\w.\-:]*)['"`]/g
 
