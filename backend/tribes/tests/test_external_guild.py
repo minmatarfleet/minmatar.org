@@ -760,6 +760,34 @@ class ExternalGuildSeatTestCase(TestCase):
         self.assertEqual(seat.status, TribeExternalGuildSeat.STATUS_REMOVED)
 
     @patch("tribes.helpers.external_guild.client_for_binding")
+    def test_rejoining_on_their_own_after_a_kick_is_never_kicked_again(
+        self, client_for_binding
+    ):
+        client = client_for_binding.return_value
+        client.get_user.return_value = {"roles": []}
+        seat = self._present_seat()
+        seat.invited = True
+        seat.save(update_fields=["invited"])
+        self._leave()
+        client.kick_guild_member.assert_called_once()
+        client.reset_mock()
+
+        # Back in the group, and already on the server by their own doing.
+        membership = TribeGroupMembership.objects.get(user=self.user)
+        membership.status = TribeGroupMembership.STATUS_ACTIVE
+        with self.captureOnCommitCallbacks(execute=True):
+            membership.save()
+        seat.refresh_from_db()
+        self.assertFalse(seat.invited)
+
+        membership.status = TribeGroupMembership.STATUS_INACTIVE
+        membership.history_inactive_reason = "left"
+        with self.captureOnCommitCallbacks(execute=True):
+            membership.save()
+        client.kick_guild_member.assert_not_called()
+        client.remove_user_role.assert_called_once()
+
+    @patch("tribes.helpers.external_guild.client_for_binding")
     def test_nothing_is_removed_from_the_alliance_server(
         self, client_for_binding
     ):

@@ -166,6 +166,7 @@ def ensure_seat(
     seat.discord_username = fields["discord_username"]
     seat.discord_nickname = fields["discord_nickname"]
     seat.eve_name = fields["eve_name"]
+    was_removed = seat.status == TribeExternalGuildSeat.STATUS_REMOVED
     if seat.status in (
         TribeExternalGuildSeat.STATUS_REMOVED,
         TribeExternalGuildSeat.STATUS_PENDING_REMOVE,
@@ -175,6 +176,11 @@ def ensure_seat(
         seat.last_error = ""
         seat.failure_count = 0
         update_fields.extend(["status", "last_error", "failure_count"])
+        # Once removed, whether they are on the server again is their own
+        # doing, until a join through the site adds them.
+        if was_removed:
+            seat.invited = False
+            update_fields.append("invited")
     if not created:
         seat.save(update_fields=update_fields + ["updated_at"])
     return seat
