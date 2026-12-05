@@ -236,7 +236,9 @@ for (const sid of system_ids) {
     try {
         html = await readFile(file, 'utf8')
     } catch {
-        html = await fetch_text(`https://evemaps.dotlan.net/system/${encodeURIComponent(name)}`)
+        // By system ID: Dotlan redirects it to its own name for the system, which
+        // lags CCP renames (ESI's "Starkman" is still "Arzad" there and 404s by name).
+        html = await fetch_text(`https://evemaps.dotlan.net/system/${sid}`)
         await writeFile(file, html)
         // Dotlan has blocked this script before. One page per system, then a long
         // pause. The HTML is cached, so a re-run does not ask again.
