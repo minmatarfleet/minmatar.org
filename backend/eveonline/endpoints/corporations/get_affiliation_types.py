@@ -17,7 +17,6 @@ ROUTE_SPEC = {
     "response": {
         200: List[AffiliationTypeSummary],
         403: ErrorResponse,
-        404: ErrorResponse,
     },
     "auth": AuthBearer(),
     "summary": ("Affiliation types" " (corporations.affiliation.manage)"),

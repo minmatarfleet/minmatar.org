@@ -208,6 +208,23 @@ class AffiliationTypesPageTestCase(TestCase):
             [{"affiliation": "Associate", "via": "alliance", "count": 1}],
         )
 
+    def test_a_pilot_who_matches_no_type_is_left_with_none(self):
+        self.guest.delete()
+        users = {"a": self._member("a", 95001)}
+        set_listed(self.corp, self.associate, True, self.manager)
+        self._settle(users)
+        self.assertEqual(self._types_of(users), {"a": "Associate"})
+
+        preview = self._impact(self.associate, "remove").json()
+        set_listed(self.corp, self.associate, False, self.manager)
+        self._settle(users)
+
+        self.assertEqual(self._types_of(users), {"a": None})
+        self.assertEqual(
+            preview["moves"],
+            [{"from_type": "Associate", "to_type": None, "count": 1}],
+        )
+
     def test_the_preview_writes_nothing(self):
         self._seed_pilots()
         with CaptureQueriesContext(connection) as queries:
@@ -232,6 +249,17 @@ class AffiliationTypesPageTestCase(TestCase):
         with CaptureQueriesContext(connection) as five:
             self._impact(self.alliance_type, "add")
         self.assertEqual(len(five), len(one))
+
+    def test_the_preview_queries_do_not_grow_with_types(self):
+        self._member("a", 95001)
+        self._impact(self.alliance_type, "add")
+        with CaptureQueriesContext(connection) as few:
+            self._impact(self.alliance_type, "add")
+        _type("Militia", 10)
+        _type("Mercenary", 5)
+        with CaptureQueriesContext(connection) as more:
+            self._impact(self.alliance_type, "add")
+        self.assertEqual(len(more), len(few))
 
     def test_the_list_counts_each_types_corporations(self):
         set_listed(self.corp, self.alliance_type, True, self.manager)

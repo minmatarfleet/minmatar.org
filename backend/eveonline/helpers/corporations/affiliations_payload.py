@@ -16,7 +16,7 @@ def load_corporation(corporation_id: int):
 def affiliations_payload(corporation: EveCorporation) -> dict:
     rows = helpers.affiliation_rows(corporation)
     effective = helpers.effective_affiliation(rows)
-    entries, primaries = helpers.history(corporation)
+    entries, primaries = helpers.history(corporation=corporation)
     return {
         "corporation_id": corporation.corporation_id,
         "name": corporation.name,
