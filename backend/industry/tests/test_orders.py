@@ -1146,21 +1146,33 @@ class MarketOrderSubmitApiTests(OrdersEndpointTestCase):
         order = IndustryOrder.objects.get(pk=response.json()["order_id"])
         self.assertEqual(order.contract_to, "Owned Delivery Corp")
 
-    def test_create_requires_minimum_lead_time(self):
-        too_soon = (timezone.now() + timedelta(days=7)).date().isoformat()
-        response = self.client.post(
+    def _post_needed_by(self, needed_by):
+        return self.client.post(
             "/api/industry/orders",
             data=json.dumps(
                 self._create_body(
                     self.produced_type.id,
-                    needed_by=too_soon,
+                    needed_by=needed_by.isoformat(),
                 )
             ),
             content_type="application/json",
             HTTP_AUTHORIZATION=f"Bearer {self.token}",
         )
+
+    def test_create_allows_needed_by_under_two_weeks(self):
+        for days in (0, 7):
+            needed_by = timezone.localdate() + timedelta(days=days)
+            response = self._post_needed_by(needed_by)
+            self.assertEqual(response.status_code, 201, response.content)
+            order = IndustryOrder.objects.get(pk=response.json()["order_id"])
+            self.assertEqual(order.needed_by, needed_by)
+
+    def test_create_rejects_needed_by_in_the_past(self):
+        response = self._post_needed_by(
+            timezone.localdate() - timedelta(days=1)
+        )
         self.assertEqual(response.status_code, 400, response.content)
-        self.assertIn("14 days", response.json()["detail"])
+        self.assertIn("past", response.json()["detail"])
 
     def _line_pricing(self, floor=137_500_000):
         return LinePricing(

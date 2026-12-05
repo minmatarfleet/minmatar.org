@@ -1,6 +1,6 @@
 """Authorization helpers for creating industry manufacturing orders."""
 
-from datetime import date, timedelta
+from datetime import date
 
 from django.db.models import Q
 from django.utils import timezone
@@ -13,7 +13,6 @@ from industry.models.product import Strategy
 
 ORDER_SUBMIT_FEATURE = "industry.order.submit"
 ORDER_SUBMIT_PRODUCED_FEATURE = "industry.order.submit.produced"
-MIN_ORDER_LEAD_DAYS = 14
 
 
 def user_can_submit_orders_unrestricted(user) -> bool:
@@ -65,24 +64,15 @@ def validate_produced_catalog_items(eve_type_ids: list[int]) -> list[int]:
     return [tid for tid in eve_type_ids if tid not in produced_ids]
 
 
-def earliest_needed_by_date(today: date | None = None) -> date:
-    """Earliest allowed needed_by date (today + minimum lead time)."""
-    base = today if today is not None else timezone.localdate()
-    return base + timedelta(days=MIN_ORDER_LEAD_DAYS)
-
-
 def validate_needed_by(needed_by: date) -> str | None:
     """
-    Require needed_by at least MIN_ORDER_LEAD_DAYS from today.
+    Reject a needed_by in the past. Any date from today on is allowed; the
+    order form warns when it is under two weeks away.
 
     Returns an error detail string, or None when valid.
     """
-    earliest = earliest_needed_by_date()
-    if needed_by < earliest:
-        return (
-            f"Needed by must be at least {MIN_ORDER_LEAD_DAYS} days from today "
-            f"(earliest: {earliest.isoformat()})."
-        )
+    if needed_by < timezone.localdate():
+        return "Needed by can't be in the past."
     return None
 
 
