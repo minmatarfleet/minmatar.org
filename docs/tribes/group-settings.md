@@ -30,20 +30,22 @@ On the website the editor is a plain htmx form, the `requirements` section of `t
 
 A group's ranks (`TribeGroupRank`) are the ladder chiefs give members (e.g. Strategic / Skirmish FC). Chiefs add, rename, reorder and remove them, except as below. A rank's **code** is set once (from the name unless given) and stays when the rank is renamed; it is unique in the group.
 
-Anything that touches a rank's **Discord role** is for the People Team (`tribes.structure.manage`, as for new tribes and groups, [tribe-structure.md](tribe-structure.md)): giving a rank a role or taking it away, renaming a rank that has one (it renames the live role, as renaming a group does), and removing a rank that has one (it takes the role off every holder). Chiefs see the role read-only and can still reorder the rank. The People Team reaches the ranks without leading the group (`load_managed_group(..., allow_structure=True)`), and the Chiefs tab shows them the Ranks section. It makes an auth group named `{group} {rank}`, after the same name checks (no other auth group, stored Discord role or Discord server role with that name), and gives it to the rank's active holders; `tribes.helpers.tribe_auth_groups` keeps it in step after that. Renaming the rank renames the role. Taking the role away takes it off the holders and unlinks it; the auth group itself stays for a superuser to remove. Holders get the role through `sync_membership_rank_auth_groups`.
+**Renaming a rank never renames its Discord role**: roles such as "Strategic FC" are referenced elsewhere. Anything that touches the role is for the People Team (`tribes.structure.manage`, as for new tribes and groups, [tribe-structure.md](tribe-structure.md)): giving a rank a role, taking it off, and removing a rank that has one. Chiefs see the role. The People Team reaches the ranks without leading the group (`load_managed_group(..., allow_structure=True)`), so **anyone with that permission can add, rename, reorder and remove ranks on every group**, and the Chiefs tab shows them the Ranks section.
 
-Removing a rank leaves its holders in the group without a rank and takes its Discord role off them.
+A new role is an auth group named as the People Team types it (`role_name`; blank means `{group} {rank}`), after the same name checks (no other auth group, stored Discord role or Discord server role with that name). Taking a role off unlinks it and leaves the auth group; the rank remembers it (`unlinked_group`), and linking again gives back that same role. Removing a rank leaves its holders in the group without a rank and takes its role off them; the auth group stays for a superuser to remove.
+
+Holders get or lose the role **after** the change commits (`tribes.tasks.sync_rank_role`, `tribes/helpers/rank_roles.py`), one pilot at a time. The task compares with the ranks held now, so running late or twice does no harm. A pilot Discord refuses (no linked Discord, left the server, 403, timeout) is logged and skipped: the change stands, and nothing retries them. Assigning a rank to a member is not on the site yet (#3317).
 
 | Method | Path | Does |
 | --- | --- | --- |
 | GET | `/api/tribes/groups/{id}/ranks` | the ranks, their Discord role and active holders, and `can_link_roles` |
-| POST | `/api/tribes/groups/{id}/ranks` | add one: `{name, code?, sort_order?, discord_role?}` |
-| PATCH | `/api/tribes/groups/{id}/ranks/{rank_id}` | `{name?, sort_order?, discord_role?}` |
+| POST | `/api/tribes/groups/{id}/ranks` | add one: `{name, code?, sort_order?, discord_role?, role_name?}` |
+| PATCH | `/api/tribes/groups/{id}/ranks/{rank_id}` | `{name?, sort_order?, discord_role?, role_name?}` |
 | DELETE | `/api/tribes/groups/{id}/ranks/{rank_id}` | remove it |
 
-Each returns the group's ranks. Refused with a reason (400): no name, a code the group already has, more than 20 ranks, an order outside 0 to 1,000,000, a role name already taken; 403 for a chief doing any of the Discord-role changes above; 502 when Discord fails. Every change writes an audit entry. Code: `tribes/helpers/rank_edit.py`, `tribes/endpoints/ranks/`.
+Each returns the group's ranks. Refused with a reason (400): no name, a code the group already has, more than 20 ranks, an order outside 0 to 1,000,000, a role name already taken; 403 for a chief doing any of the Discord-role changes above; 502 when Discord fails while a new role is made. Every change writes an audit entry. Code: `tribes/helpers/rank_edit.py`, `tribes/endpoints/ranks/`.
 
-On the website each rank row is its own htmx form, the `ranks` section of `tribe_group_settings_component` (`helpers/fetching/tribe_group_ranks_section.ts`, `TribeGroupRanksEditor`); a form carries `role_field` only for viewers who may change Discord roles. An unknown op, or a save or delete without a valid rank, is a 400.
+On the website each rank row is its own htmx form, the `ranks` section of `tribe_group_settings_component` (`helpers/fetching/tribe_group_ranks_section.ts`, `TribeGroupRanksEditor`); a form carries `role_field` only for viewers who may change Discord roles. Taking a role off is its own `op=unlink` with a confirm dialog, so saving a row never strips a role. An unknown op, or a save, unlink or delete without a valid rank, is a 400.
 
 ## Shared by every Chiefs-tab section
 

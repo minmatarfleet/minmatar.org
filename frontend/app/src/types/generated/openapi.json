@@ -48299,6 +48299,11 @@
             "title": "Name",
             "type": "string"
           },
+          "role_name": {
+            "default": "",
+            "title": "Role Name",
+            "type": "string"
+          },
           "sort_order": {
             "anyOf": [
               {
@@ -48349,16 +48354,32 @@
             "title": "Name",
             "type": "string"
           },
+          "previous_role": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Role"
+          },
           "sort_order": {
             "default": 0,
             "title": "Sort Order",
             "type": "integer"
+          },
+          "suggested_role": {
+            "title": "Suggested Role",
+            "type": "string"
           }
         },
         "required": [
           "id",
           "code",
           "name",
+          "suggested_role",
           "holders"
         ],
         "title": "RankOut",
@@ -48387,6 +48408,17 @@
               }
             ],
             "title": "Name"
+          },
+          "role_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role Name"
           },
           "sort_order": {
             "anyOf": [

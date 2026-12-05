@@ -3,6 +3,7 @@
 from django.db.models import Count, Q
 
 from tribes.helpers.permissions import load_managed_group
+from tribes.helpers.rank_edit import previous_role, role_name_for
 from tribes.helpers.structure import can_manage_structure
 from tribes.models import TribeGroup, TribeGroupMembership
 
@@ -20,7 +21,7 @@ def load_group(request, group_id: int):
 
 def ranks_payload(request, group: TribeGroup) -> dict:
     ranks = (
-        group.ranks.select_related("group")
+        group.ranks.select_related("group", "unlinked_group")
         .annotate(
             holders=Count(
                 "memberships",
@@ -31,17 +32,22 @@ def ranks_payload(request, group: TribeGroup) -> dict:
         )
         .order_by("sort_order", "name")
     )
-    return {
-        "ranks": [
+    rows = []
+    for rank in ranks:
+        old = None if rank.group_id else previous_role(rank)
+        rows.append(
             {
                 "id": rank.pk,
                 "name": rank.name,
                 "code": rank.code,
                 "sort_order": rank.sort_order,
                 "discord_role": rank.group.name if rank.group_id else None,
+                "previous_role": old.name if old else None,
+                "suggested_role": role_name_for(group, rank.name),
                 "holders": rank.holders,
             }
-            for rank in ranks
-        ],
+        )
+    return {
+        "ranks": rows,
         "can_link_roles": can_manage_structure(request.user),
     }

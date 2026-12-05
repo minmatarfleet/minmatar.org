@@ -408,8 +408,9 @@ export const tribe_group_requirements_empty: TribeGroupRequirements = {
 
 export const tribe_group_ranks: TribeGroupRanks = {
     ranks: [
-        { id: 21, name: 'Strategic FC', code: 'strategic', sort_order: 10, discord_role: 'Fleet Commanders Strategic FC', holders: 4 },
-        { id: 22, name: 'Skirmish FC', code: 'skirmish', sort_order: 20, discord_role: null, holders: 9 },
+        { id: 21, name: 'Strategic FC', code: 'strategic', sort_order: 10, discord_role: 'Strategic FC', previous_role: null, suggested_role: 'Fleet Commanders Strategic FC', holders: 4 },
+        { id: 22, name: 'Skirmish FC', code: 'skirmish', sort_order: 20, discord_role: null, previous_role: null, suggested_role: 'Fleet Commanders Skirmish FC', holders: 9 },
+        { id: 23, name: 'Warzone FC', code: 'warzone', sort_order: 30, discord_role: null, previous_role: 'Warzone FC', suggested_role: 'Fleet Commanders Warzone FC', holders: 2 },
     ],
     can_link_roles: false,
 }

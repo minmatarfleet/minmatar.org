@@ -32175,6 +32175,11 @@ export interface components {
             discord_role?: boolean;
             /** Name */
             name: string;
+            /**
+             * Role Name
+             * @default
+             */
+            role_name?: string;
             /** Sort Order */
             sort_order?: number | null;
         };
@@ -32194,11 +32199,15 @@ export interface components {
             id: number;
             /** Name */
             name: string;
+            /** Previous Role */
+            previous_role?: string | null;
             /**
              * Sort Order
              * @default 0
              */
             sort_order?: number;
+            /** Suggested Role */
+            suggested_role: string;
         };
         /** RankPatch */
         RankPatch: {
@@ -32206,6 +32215,8 @@ export interface components {
             discord_role?: boolean | null;
             /** Name */
             name?: string | null;
+            /** Role Name */
+            role_name?: string | null;
             /** Sort Order */
             sort_order?: number | null;
         };

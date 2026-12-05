@@ -11,6 +11,7 @@ Tasks:
   and their groups' About tabs; refresh_tribe_group_about rebuilds one group.
 - create/update/cancel_tribe_discord_event: Push a group event to Discord.
 - sync_tribe_event_interest: Read interested counts, complete past events.
+- sync_rank_role: Give or take a rank's Discord role after a rank change.
 - expire_tribe_invitations: Mark invites past their 14 days as expired.
 - update_tribe_invitation_dm: Edit an answered invite's DM (no buttons).
 """
@@ -44,6 +45,7 @@ from tribes.helpers.external_guild import (
     on_membership_became_inactive,
     reconcile_external_guilds,
 )
+from tribes.helpers.rank_roles import sync_rank_role_for_users
 from tribes.helpers.about import refresh_group_about, refresh_tribe_about
 from tribes.helpers import chiefs, event_sync
 from tribes.helpers.invitation_discord import answered_embed
@@ -527,3 +529,9 @@ def post_group_fleet_roundups() -> int:
             # retried next hour.
             logger.exception("Fleet roundup failed for group %s", group.id)
     return sent
+
+
+@app.task(ignore_result=True)
+def sync_rank_role(group_id: int, user_ids: list[int]):
+    """Queued after a rank gains or loses its Discord role (#3001)."""
+    sync_rank_role_for_users(group_id, user_ids)

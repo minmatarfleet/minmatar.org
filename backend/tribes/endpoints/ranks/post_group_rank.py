@@ -33,6 +33,7 @@ def post_group_rank(request, group_id: int, payload: RankIn):
             code=payload.code,
             sort_order=payload.sort_order,
             discord_role=payload.discord_role,
+            role_name=payload.role_name,
         )
     )
     if error:

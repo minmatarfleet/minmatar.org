@@ -2,8 +2,8 @@
 /**
  * A tribe group's ranks, edited by its chiefs (#3001), on the group's Chiefs
  * tab: name and order each rank, add one, remove one. Giving a rank its own
- * Discord role is for the People Team (`can_link_roles`); chiefs see the
- * role read-only. Each row is its own htmx form posting to the partial.
+ * Discord role, or taking it off, is for the People Team (`can_link_roles`);
+ * chiefs see the role. Renaming a rank never renames its role. Each row is its own htmx form posting to the partial.
  */
 import { i18n } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
@@ -68,31 +68,56 @@ const htmx = (params: Record<string, string>) => ({
         ) : (
             <SettingsGroup title={t('tribes.ranks_edit.list')}>
                 {data.ranks.map((rank) => {
-                    // A rank with a Discord role is renamed and removed by the
-                    // People Team only (it changes the live role).
+                    // A rank with a Discord role is removed by the People Team
+                    // only (it takes the role off its holders).
                     const role_locked = rank.discord_role !== null && !data.can_link_roles
                     return (
                     <form class="[ tribe-ranks__row ]" {...htmx({ op: 'save', rank: String(rank.id) })}>
                         <FlexInline gap="var(--space-s)" class="[ tribe-ranks__line ]">
                             <div class="[ tribe-ranks__name ]">
                                 <label for={`rank-name-${rank.id}`}>{t('tribes.ranks_edit.name')}</label>
-                                <Input id={`rank-name-${rank.id}`} name="name" value={rank.name} maxlength="128" required readonly={role_locked} />
+                                <Input id={`rank-name-${rank.id}`} name="name" value={rank.name} maxlength="128" required />
                             </div>
                             <div class="[ tribe-ranks__order ]">
                                 <label for={`rank-order-${rank.id}`}>{t('tribes.ranks_edit.order')}</label>
                                 <Input id={`rank-order-${rank.id}`} name="sort_order" type="number" min="0" value={rank.sort_order} />
                             </div>
-                            {data.can_link_roles && <input type="hidden" name="role_field" value="1" />}
-                            {data.can_link_roles && (
-                                <RadioCheckInput
-                                    type="checkbox"
-                                    name="discord_role"
-                                    value="1"
-                                    checked={rank.discord_role !== null}
-                                    label={t('tribes.ranks_edit.discord_role')}
-                                />
+                            {data.can_link_roles && rank.discord_role === null && (
+                                <>
+                                    <input type="hidden" name="role_field" value="1" />
+                                    <RadioCheckInput
+                                        type="checkbox"
+                                        name="discord_role"
+                                        value="1"
+                                        label={rank.previous_role
+                                            ? t('tribes.ranks_edit.restore_role').replace('~ROLE', rank.previous_role)
+                                            : t('tribes.ranks_edit.discord_role')}
+                                    />
+                                    {!rank.previous_role && (
+                                        <div class="[ tribe-ranks__name ]">
+                                            <label for={`rank-role-${rank.id}`}>{t('tribes.ranks_edit.role_name')}</label>
+                                            <Input id={`rank-role-${rank.id}`} name="role_name" maxlength="150" placeholder={rank.suggested_role} />
+                                        </div>
+                                    )}
+                                </>
                             )}
                             <Button type="submit" size="sm" color="transparent" narrow={true}>{t('tribes.ranks_edit.save')}</Button>
+                            {data.can_link_roles && rank.discord_role !== null && <Button
+                                type="button"
+                                size="sm"
+                                color="transparent"
+                                narrow={true}
+                                data-confirm-title={t('tribes.ranks_edit.unlink_title').replace('~ROLE', rank.discord_role)}
+                                data-confirm-content={t('tribes.ranks_edit.unlink_confirm').replace('~COUNT', String(rank.holders))}
+                                data-post-url={url({ op: 'unlink', rank: String(rank.id) })}
+                                x-on:click.prevent={`show_confirm_dialog({
+                                    title: $el.dataset.confirmTitle,
+                                    content: $el.dataset.confirmContent,
+                                    hx: { method: 'post', url: $el.dataset.postUrl, target: '#${ROOT_ID}', swap: 'outerHTML' },
+                                })`}
+                            >
+                                {t('tribes.ranks_edit.unlink')}
+                            </Button>}
                             {!role_locked && <Button
                                 type="button"
                                 size="sm"
@@ -137,6 +162,12 @@ const htmx = (params: Record<string, string>) => ({
                 {data.can_link_roles && <input type="hidden" name="role_field" value="1" />}
                 {data.can_link_roles && (
                     <RadioCheckInput type="checkbox" name="discord_role" value="1" label={t('tribes.ranks_edit.discord_role')} />
+                )}
+                {data.can_link_roles && (
+                    <div class="[ tribe-ranks__name ]">
+                        <label for="rank-new-role">{t('tribes.ranks_edit.role_name')}</label>
+                        <Input id="rank-new-role" name="role_name" maxlength="150" placeholder={t('tribes.ranks_edit.role_name_blank')} />
+                    </div>
                 )}
                 <Button type="submit" size="sm">{t('tribes.ranks_edit.add')}</Button>
             </FlexInline>
