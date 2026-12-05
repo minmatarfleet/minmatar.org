@@ -12,9 +12,12 @@ from django.core.management.base import CommandError
 from django.db.models import signals
 from django.test import TestCase
 
+from campaigns.models import Campaign
+from campaigns.services import disclosure
 from discord.models import DiscordUser
 from eveonline.helpers.characters import user_primary_character
 from fleets.models import EveFleet
+from groups.helpers.feature_access import can_use_feature
 from groups.models import UserAffiliation
 from users.jwt_auth import decode_user_jwt
 
@@ -28,7 +31,9 @@ def _seed() -> dict:
 class SeedE2eTest(TestCase):
     def test_personas_sign_in_as_their_users(self):
         personas = _seed()
-        self.assertEqual(set(personas), {"admin", "member", "outsider"})
+        self.assertEqual(
+            set(personas), {"admin", "member", "outsider", "coordinator"}
+        )
         for persona in personas.values():
             claims = decode_user_jwt(persona["token"])
             self.assertEqual(claims["user_id"], persona["user_id"])
@@ -56,6 +61,16 @@ class SeedE2eTest(TestCase):
             UserAffiliation.objects.filter(user=outsider).exists()
         )
         self.assertIsNone(user_primary_character(outsider))
+
+    def test_coordinator_is_invited_to_the_campaign_from_outside(self):
+        personas = _seed()
+        coordinator = User.objects.get(id=personas["coordinator"]["user_id"])
+        campaign = Campaign.objects.get(slug="e2e-push")
+        self.assertEqual(
+            disclosure.role(coordinator, campaign), disclosure.COORDINATOR
+        )
+        # Not an alliance pilot: only the invite opens the campaign to them.
+        self.assertFalse(can_use_feature(coordinator, "campaigns.view"))
 
     def test_seeds_the_live_and_finished_fleets_the_specs_open(self):
         _seed()

@@ -10,6 +10,7 @@ from django.db.models import signals
 from django.db.utils import IntegrityError
 from django.contrib.auth.models import User
 from django.test import override_settings
+from django.utils import timezone
 from esi.models import Token, Scope
 
 from app.test import TestCase
@@ -353,6 +354,27 @@ class EveCorporationPopulateTestCase(TestCase):
 
         corporation.refresh_from_db()
         self.assertEqual(original_name, corporation.name)
+        self.assertIsNone(corporation.esi_refreshed_at)
+
+    @factory.django.mute_signals(signals.pre_save, signals.post_save)
+    @patch("eveonline.models.corporations.EsiClient")
+    def test_populate_records_when_esi_was_read(self, esi_client_cls):
+        esi_client_cls.return_value.get_corporation.return_value = EsiResponse(
+            response_code=200,
+            data={
+                "name": "Rattini Tribe",
+                "ticker": "RATT",
+                "member_count": 10,
+                "ceo_id": 96129158,
+            },
+        )
+        corporation = EveCorporation.objects.create(corporation_id=98835784)
+        before = timezone.now()
+
+        corporation.populate()
+
+        corporation.refresh_from_db()
+        self.assertGreaterEqual(corporation.esi_refreshed_at, before)
 
 
 class EveCharacterTestCase(TestCase):

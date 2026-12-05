@@ -2536,4 +2536,75 @@ const featured_guides = issue.get_involved.featured_guides
         object-fit: contain;
     }
 
+    /*
+     * Phones: keep each value and its month-over-month tick together, and give the
+     * cards their own columns. DataTable's card grid (equal columns) is more specific
+     * than a plain `.wz-table--x tr`, so these selectors name `.data-table--cards` too.
+     */
+    @media (max-width: 48rem) {
+        .wz-versus {
+            flex-wrap: nowrap;
+            gap: var(--space-xs);
+        }
+        .wz-versus__side:last-child {
+            flex-direction: row-reverse;
+            text-align: right;
+        }
+        .wz-versus__logo {
+            width: 2rem;
+            height: 2rem;
+        }
+
+        .wz-compare__row {
+            align-items: center;
+            gap: var(--space-2xs);
+        }
+        .wz-compare__label {
+            font-size: var(--step--2);
+            letter-spacing: 0.02em;
+        }
+        .wz-compare__value {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+        }
+        .wz-compare__value:last-child {
+            align-items: flex-end;
+        }
+        .wz-compare__value .wz-compare__trend {
+            order: 1;
+            margin-inline: 0;
+        }
+
+        /* Arrow next to its number: the fixed number column only lines up desktop table columns. */
+        .wz-delta,
+        .wz-delta--fit {
+            grid-template-columns: auto auto;
+            gap: 0.2em;
+        }
+        .wz-delta__num {
+            text-align: left;
+        }
+
+        :global(.wz-table--groups.data-table--cards tbody tr) {
+            grid-template-columns: 1.75rem minmax(0, 1fr) minmax(0, 1fr);
+        }
+        /* Its own line under the name, rather than wrapping with the inline indent. */
+        .wz-group-pilots {
+            display: block;
+            margin-inline-start: 0;
+        }
+
+        /* Owners share a row; ISK gets the widest column so its tick stays beside it. */
+        :global(.wz-table--flips.data-table--cards tbody tr) {
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.6fr);
+        }
+        :global(.wz-table--flips.data-table--cards td[data-label="Previous owner"]) {
+            grid-column: 1 / 3;
+        }
+        :global(.wz-table--flips.data-table--cards td[data-label="New owner"]) {
+            grid-column: 3;
+        }
+    }
+
 </style>

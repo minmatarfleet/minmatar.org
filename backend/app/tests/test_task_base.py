@@ -191,6 +191,23 @@ class AppTaskRunTestCase(SimpleTestCase):
             finally:
                 probe.pop_request()
 
+    def test_cooling_down_reports_the_cooldown_window(self):
+        self.assertFalse(probe.cooling_down(1))
+        _as_worker(probe, id="m1")
+        try:
+            probe(1)
+        finally:
+            probe.pop_request()
+        self.assertTrue(probe.cooling_down(1))
+        self.assertTrue(probe.cooling_down(item_id=1))
+        self.assertFalse(probe.cooling_down(2))
+        # A task without a cooldown is never cooling down.
+        self.assertFalse(plain_probe.cooling_down(1))
+
+    def test_cooling_down_is_false_when_the_cache_fails(self):
+        with patch("app.task_base.cache.get", side_effect=RuntimeError):
+            self.assertFalse(probe.cooling_down(1))
+
     def test_exclusive_skips_while_the_same_call_runs(self):
         cache.add(
             exclusive_probe.call_key("task-running", (1,), {}), "other", 60
