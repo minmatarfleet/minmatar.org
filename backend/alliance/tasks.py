@@ -12,11 +12,15 @@ from alliance.helpers.snapshot_retention import (
     prune_alliance_health_snapshots,
 )
 from alliance.helpers.status_change import (
-    ACTIONS,
     change_community_status,
-    current_status,
+    members_tab_reason,
 )
 from discord.exceptions import DiscordRoleAssignmentError
+from eveonline.helpers.corporations.permissions import (
+    can_promote_corporation_trials,
+)
+from eveonline.models import EveCorporation
+from groups.helpers import is_self_promotion, promote_from_trial
 
 logger = logging.getLogger(__name__)
 
@@ -67,21 +71,39 @@ def warm_landing_pages():
     retry_backoff=60,
     max_retries=3,
 )
-def apply_status_change(actor_id: int, user_id: int, action: str, reason: str):
-    """One pilot of a bulk status change (#3000), with the actor's right
-    checked again now. Safe to run twice."""
+def apply_status_change(
+    actor_id: int, user_id: int, action: str, corporation_id: int
+):
+    """One member of a bulk status change (#3000), the way the single button
+    does it, with the actor's right checked again now. Safe to run twice."""
     users = User.objects.in_bulk([actor_id, user_id])
     actor, target = users.get(actor_id), users.get(user_id)
-    if actor is None or target is None or not actor.is_active:
+    corporation = EveCorporation.objects.filter(
+        corporation_id=corporation_id
+    ).first()
+    if (
+        actor is None
+        or target is None
+        or corporation is None
+        or not actor.is_active
+    ):
         return "gone"
-    if current_status(target) == ACTIONS[action]:
-        return "already"
-    # Discord role sync fails closed: roll the whole pilot back with it.
+    reason = members_tab_reason(action, corporation.ticker)
+    # Discord role sync fails closed: roll the whole member back with it.
     with transaction.atomic():
+        if action == "promote":
+            if (
+                not can_promote_corporation_trials(actor, corporation)
+                or is_self_promotion(actor, target)
+                or not promote_from_trial(target, actor, reason)
+            ):
+                logger.info("Bulk promote skipped for user %s", user_id)
+                return "skipped"
+            return "updated"
         result = change_community_status(actor, target, action, reason)
     if result.error:
-        logger.warning(
-            "Bulk status %s refused for user %s: %s",
+        logger.info(
+            "Bulk status %s skipped for user %s: %s",
             action,
             user_id,
             result.error,

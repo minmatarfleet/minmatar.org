@@ -11,7 +11,10 @@ from typing import Literal
 
 from ninja import Router, Schema
 
-from alliance.helpers.status_change import change_community_status
+from alliance.helpers.status_change import (
+    change_community_status,
+    members_tab_reason,
+)
 from app.errors import ErrorResponse
 from authentication import AuthBearer
 from eveonline.endpoints.corporations.get_corp_member_insights import (
@@ -72,8 +75,7 @@ def post_corp_member_status(
     if payload.action == "alumni":
         reason = payload.reason
     else:
-        done = "Put on leave" if payload.action == "leave" else "Restored"
-        reason = f"{done} on the {corporation.ticker} Members tab"
+        reason = members_tab_reason(payload.action, corporation.ticker)
     result = change_community_status(
         request.user, character.user, payload.action, reason
     )

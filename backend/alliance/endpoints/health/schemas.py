@@ -307,50 +307,6 @@ class HealthStatusChangeResponse(BaseModel):
     detail: str
 
 
-class HealthBulkStatusRequest(BaseModel):
-    # Alumni stays one pilot at a time: it needs a write-up for each pilot.
-    action: Literal["promote", "leave", "restore"]
-    reason: str
-    # Selected rows...
-    user_ids: list[int] = []
-    # ...and/or pasted character names, or an old admin upload CSV: the
-    # first column and, with a header line, each row's reason are read.
-    names: list[str] = []
-
-
-BulkStatusOutcome = Literal[
-    "queued", "not_found", "denied", "skipped", "duplicate", "no_discord"
-]
-
-
-class HealthBulkStatusRow(BaseModel):
-    # What was asked for: the pasted name, or the user id as text.
-    entry: str
-    user_id: int | None = None
-    pilot: str = ""
-    outcome: BulkStatusOutcome
-    detail: str = ""
-
-
-class HealthBulkStatusResponse(BaseModel):
-    action: Literal["promote", "leave", "restore"]
-    queued: int
-    results: list[HealthBulkStatusRow]
-
-
-class HealthStatusHistoryEntry(BaseModel):
-    changed_at: str
-    from_status: str | None = None
-    to_status: str
-    changed_by: str | None = None
-    reason: str = ""
-
-
-class HealthStatusHistoryResponse(BaseModel):
-    user_id: int
-    entries: list[HealthStatusHistoryEntry]
-
-
 class _HasUserTimezone(Protocol):
     user_id: int
     timezone: TimezoneTag

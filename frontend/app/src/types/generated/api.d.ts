@@ -123,40 +123,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/alliance/health/status/bulk": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Post Health Status Bulk */
-        post: operations["alliance_endpoints_health_post_status_bulk_post_health_status_bulk"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/alliance/health/status/history": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Health Status History */
-        get: operations["alliance_endpoints_health_get_status_history_get_health_status_history"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/alliance/health/timezone-roles": {
         parameters: {
             query?: never;
@@ -3581,6 +3547,23 @@ export interface paths {
         get: operations["eveonline_endpoints_corporations_get_corp_member_details_get_corp_member_access"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/eveonline/corporations/corporations/{corporation_id}/members/status/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Promote, put on leave or restore many members */
+        post: operations["eveonline_endpoints_corporations_post_corp_member_status_bulk_post_corp_member_status_bulk"];
         delete?: never;
         options?: never;
         head?: never;
@@ -17968,6 +17951,38 @@ export interface components {
              */
             registered?: boolean;
         };
+        /** CorporationMemberStatusBulkRequest */
+        CorporationMemberStatusBulkRequest: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "promote" | "leave" | "restore";
+            /** Character Ids */
+            character_ids: number[];
+        };
+        /** CorporationMemberStatusBulkResponse */
+        CorporationMemberStatusBulkResponse: {
+            /** Queued */
+            queued: number;
+            /** Results */
+            results: components["schemas"]["CorporationMemberStatusBulkRow"][];
+        };
+        /** CorporationMemberStatusBulkRow */
+        CorporationMemberStatusBulkRow: {
+            /** Character Id */
+            character_id: number;
+            /**
+             * Detail
+             * @default
+             */
+            detail?: string;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "queued" | "not_found" | "denied" | "skipped" | "duplicate" | "no_discord";
+        };
         /** CorporationMemberStatusChange */
         CorporationMemberStatusChange: {
             /** Changed At */
@@ -24543,60 +24558,6 @@ export interface components {
             /** Pilots */
             pilots: components["schemas"]["AttentionPilot"][];
         };
-        /** HealthBulkStatusRequest */
-        HealthBulkStatusRequest: {
-            /**
-             * Action
-             * @enum {string}
-             */
-            action: "promote" | "leave" | "restore";
-            /**
-             * Names
-             * @default []
-             */
-            names?: string[];
-            /** Reason */
-            reason: string;
-            /**
-             * User Ids
-             * @default []
-             */
-            user_ids?: number[];
-        };
-        /** HealthBulkStatusResponse */
-        HealthBulkStatusResponse: {
-            /**
-             * Action
-             * @enum {string}
-             */
-            action: "promote" | "leave" | "restore";
-            /** Queued */
-            queued: number;
-            /** Results */
-            results: components["schemas"]["HealthBulkStatusRow"][];
-        };
-        /** HealthBulkStatusRow */
-        HealthBulkStatusRow: {
-            /**
-             * Detail
-             * @default
-             */
-            detail?: string;
-            /** Entry */
-            entry: string;
-            /**
-             * Outcome
-             * @enum {string}
-             */
-            outcome: "queued" | "not_found" | "denied" | "skipped" | "duplicate" | "no_discord";
-            /**
-             * Pilot
-             * @default
-             */
-            pilot?: string;
-            /** User Id */
-            user_id?: number | null;
-        };
         /** HealthCohortsResponse */
         HealthCohortsResponse: {
             /** Cohorts */
@@ -24801,29 +24762,6 @@ export interface components {
             detail: string;
             /** Status */
             status: string;
-            /** User Id */
-            user_id: number;
-        };
-        /** HealthStatusHistoryEntry */
-        HealthStatusHistoryEntry: {
-            /** Changed At */
-            changed_at: string;
-            /** Changed By */
-            changed_by?: string | null;
-            /** From Status */
-            from_status?: string | null;
-            /**
-             * Reason
-             * @default
-             */
-            reason?: string;
-            /** To Status */
-            to_status: string;
-        };
-        /** HealthStatusHistoryResponse */
-        HealthStatusHistoryResponse: {
-            /** Entries */
-            entries: components["schemas"]["HealthStatusHistoryEntry"][];
             /** User Id */
             user_id: number;
         };
@@ -38257,88 +38195,6 @@ export interface operations {
             };
         };
     };
-    alliance_endpoints_health_post_status_bulk_post_health_status_bulk: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["HealthBulkStatusRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HealthBulkStatusResponse"];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    alliance_endpoints_health_get_status_history_get_health_status_history: {
-        parameters: {
-            query: {
-                user_id: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HealthStatusHistoryResponse"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
     alliance_endpoints_health_get_timezone_roles_get_health_timezone_roles: {
         parameters: {
             query?: never;
@@ -46798,6 +46654,50 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CorporationMemberAccess"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    eveonline_endpoints_corporations_post_corp_member_status_bulk_post_corp_member_status_bulk: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                corporation_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CorporationMemberStatusBulkRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorporationMemberStatusBulkResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Not Found */

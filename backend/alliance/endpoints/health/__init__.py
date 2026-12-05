@@ -48,18 +48,6 @@ from alliance.endpoints.health.post_status import (
     ROUTE_SPEC as post_status_spec,
     post_health_status,
 )
-from alliance.endpoints.health.post_status_bulk import (
-    METHOD as post_status_bulk_method,
-    PATH as post_status_bulk_path,
-    ROUTE_SPEC as post_status_bulk_spec,
-    post_health_status_bulk,
-)
-from alliance.endpoints.health.get_status_history import (
-    METHOD as get_status_history_method,
-    PATH as get_status_history_path,
-    ROUTE_SPEC as get_status_history_spec,
-    get_health_status_history,
-)
 from alliance.endpoints.health.get_timezone_roles import (
     METHOD as get_timezone_roles_method,
     PATH as get_timezone_roles_path,
@@ -129,18 +117,6 @@ _ROUTES = (
         post_status_path,
         post_status_spec,
         post_health_status,
-    ),
-    (
-        post_status_bulk_method,
-        post_status_bulk_path,
-        post_status_bulk_spec,
-        post_health_status_bulk,
-    ),
-    (
-        get_status_history_method,
-        get_status_history_path,
-        get_status_history_spec,
-        get_health_status_history,
     ),
     (
         get_timezone_roles_method,

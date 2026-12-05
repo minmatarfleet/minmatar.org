@@ -1,223 +1,130 @@
-"""Promote, put on leave or restore many pilots at once (#3000).
+"""Promote, put on leave or restore many members at once from a
+corporation's Members tab (#3000).
 
-The request checks every line and answers at once; each permitted change
-is queued as ``alliance.tasks.apply_status_change``, which goes through
-``change_community_status`` again, so a bulk change has exactly the
-checks of one. The Discord role sync is too slow for a request.
+The request checks every picked member and answers at once; each permitted
+change is queued as ``alliance.tasks.apply_status_change``, which goes the
+same way as the single button and checks the right again. The Discord role
+sync is too slow for a request.
 """
 
 from __future__ import annotations
 
-import csv
 from dataclasses import dataclass
-from functools import reduce
-from operator import or_
 
 from django.contrib.auth.models import User
-from django.db.models import Q
 
+from alliance.helpers.access import status_rights
 from alliance.helpers.status_change import (
-    ACTIONS,
-    can_change_status,
-    current_status,
-    transition_error,
+    needs_ceo,
+    offer_error,
 )
 from alliance.tasks import apply_status_change
 from discord.models import DiscordUser
 from eveonline.helpers.characters.identity import (
     primary_characters_for_users,
 )
-from eveonline.models import EveCharacter
+from eveonline.models import EveCharacter, EveCorporation
 from groups.helpers import SELF_PROMOTE_ERROR, is_self_promotion
-from groups.models import UserCommunityStatusHistory
+from groups.models import UserCommunityStatus
 
 BULK_ACTIONS = ("promote", "leave", "restore")
-# Each pilot is one queued task with a few Discord role calls. Trial and
-# leave runs are usually well under this; a longer list goes in two batches.
+# Each member is one queued task with a few Discord role calls, and the
+# Members tab shows fewer rows than this on a page.
 BULK_MAX = 50
-REASON_MAX = 255
-HISTORY_MAX = 50
 
 # Adding the On Leave or affiliation group needs a Discord account, so these
 # fail every time for a pilot without one.
 _NEEDS_DISCORD = {"leave", "restore"}
-# The header of the CSV the admin upload took.
-_CSV_HEADERS = {"username", "character_name", "name", "pilot"}
+_NOT_ALLOWED = "Not allowed to change this member's community status"
 
 
 @dataclass
 class BulkRow:
-    entry: str
+    character_id: int
     outcome: str
-    user_id: int | None = None
-    pilot: str = ""
     detail: str = ""
 
 
-def parse_lines(lines: list[str]) -> list[tuple[str, str]]:
-    """Pasted lines to ``(name, reason)``: the first CSV column, and the
-    ``reason`` column when a header line names one ("" without)."""
-    parsed = []
-    reason_column = None
-    for line in lines:
-        cells = next(csv.reader([line or ""], skipinitialspace=True), [])
-        name = cells[0].strip().strip("\"'").strip() if cells else ""
-        if not name:
-            continue
-        if name.lower() in _CSV_HEADERS:
-            header = [cell.strip().lower() for cell in cells]
-            if "reason" in header:
-                reason_column = header.index("reason")
-            continue
-        reason = ""
-        if reason_column is not None and reason_column < len(cells):
-            reason = cells[reason_column].strip()
-        parsed.append((name, reason))
-    return parsed
-
-
-def _users_by_name(names: list[str]) -> dict[str, User]:
-    """Lower-cased name -> account: a character's name, else a username."""
-    if not names:
-        return {}
-    found: dict[str, User] = {}
-    characters = (
-        EveCharacter.objects.filter(user__isnull=False)
-        .filter(reduce(or_, (Q(character_name__iexact=n) for n in names)))
-        .select_related("user")
+def _members(
+    corporation: EveCorporation, character_ids: list[int]
+) -> dict[int, User]:
+    """Picked character id -> the member's account, when they are in the
+    corporation (through that character or another of theirs)."""
+    characters = list(
+        EveCharacter.objects.filter(
+            character_id__in=character_ids, user__isnull=False
+        ).select_related("user")
     )
-    for character in characters:
-        found.setdefault(character.character_name.lower(), character.user)
-    missing = [n for n in names if n.lower() not in found]
-    if missing:
-        usernames = User.objects.filter(
-            reduce(or_, (Q(username__iexact=n) for n in missing))
-        )
-        for user in usernames:
-            found.setdefault(user.username.lower(), user)
-    return found
-
-
-def _resolve(
-    user_ids: list[int], lines: list[tuple[str, str]]
-) -> list[tuple[str, User | None, str]]:
-    users = User.objects.in_bulk(user_ids)
-    by_name = _users_by_name([name for name, _ in lines])
-    entries = [(str(user_id), users.get(user_id), "") for user_id in user_ids]
-    entries += [
-        (name, by_name.get(name.lower()), reason) for name, reason in lines
-    ]
-    return entries
-
-
-def _pilot_names(user_ids) -> dict[int, str]:
-    return {
-        user_id: character.character_name
-        for user_id, character in primary_characters_for_users(
-            user_ids
-        ).items()
-    }
-
-
-def _refusal(actor: User, user: User, action: str, status) -> str | None:
-    """Why the actor may not make this change at all, or None."""
-    if action == "promote" and is_self_promotion(actor, user):
-        return SELF_PROMOTE_ERROR
-    if not can_change_status(actor, user, action, status):
-        return "Not allowed to change this member's community status"
-    return None
-
-
-def _outcome(
-    action: str, status, reason: str, has_discord: bool
-) -> tuple[str, str]:
-    """``(outcome, detail)`` for a pilot the actor may change."""
-    if status == ACTIONS[action]:
-        # Going through anyway would rewrite the reason on the pilot's
-        # last history row.
-        return "skipped", "Already " + status.replace("_", " ")
-    error = transition_error(action, status)
-    if error:
-        return "skipped", error
-    if len(reason) > REASON_MAX:
-        return "skipped", f"The reason is over {REASON_MAX} characters"
-    if action in _NEEDS_DISCORD and not has_discord:
-        return "no_discord", "No Discord linked"
-    return "queued", ""
+    in_corp = set(
+        EveCharacter.objects.filter(
+            user_id__in=[c.user_id for c in characters],
+            corporation_id=corporation.corporation_id,
+        ).values_list("user_id", flat=True)
+    )
+    return {c.character_id: c.user for c in characters if c.user_id in in_corp}
 
 
 def bulk_change_status(
     actor: User,
+    corporation: EveCorporation,
     action: str,
-    reason: str,
-    user_ids: list[int],
-    lines: list[tuple[str, str]],
+    character_ids: list[int],
 ) -> list[BulkRow]:
-    """``lines``: ``parse_lines`` of the pasted names. A line's own reason
-    wins over ``reason``."""
-    entries = _resolve(user_ids, lines)
-    found = {user.pk for _, user, _ in entries if user}
-    pilots = _pilot_names(found)
+    """One row per picked character, in the order picked. For ``promote``
+    the caller has checked ``can_promote_corporation_trials``."""
+    members = _members(corporation, character_ids)
+    user_ids = {user.pk for user in members.values()}
+    statuses = dict(
+        UserCommunityStatus.objects.filter(user_id__in=user_ids).values_list(
+            "user_id", "status"
+        )
+    )
     linked = set(
-        DiscordUser.objects.filter(user_id__in=found).values_list(
+        DiscordUser.objects.filter(user_id__in=user_ids).values_list(
             "user_id", flat=True
         )
     )
+    primaries = {}
+    allowed = None
+    if action != "promote":
+        primaries = primary_characters_for_users(user_ids)
+        allowed = status_rights(actor)
+
     seen: set[int] = set()
     rows = []
-    for entry, user, own_reason in entries:
+    for character_id in character_ids:
+        user = members.get(character_id)
         if user is None:
             rows.append(
-                BulkRow(entry, "not_found", detail="No pilot by that name")
-            )
-            continue
-        status = current_status(user)
-        refused = _refusal(actor, user, action, status)
-        if refused:
-            # Checked before anything else, so a line naming a pilot the
-            # actor can't change echoes only what was sent: not the pilot's
-            # account, main, status or whether it repeats an earlier line.
-            rows.append(BulkRow(entry, "denied", detail=refused))
-            continue
-        pilot = pilots.get(user.pk, user.username)
-        if user.pk in seen:
-            # An alt and its main, or the same name twice.
-            outcome, detail = "duplicate", "Same pilot as an earlier line"
-        else:
-            seen.add(user.pk)
-            line_reason = own_reason or reason
-            outcome, detail = _outcome(
-                action, status, line_reason, user.pk in linked
-            )
-            if outcome == "queued":
-                apply_status_change.delay(
-                    actor.pk, user.pk, action, line_reason
+                BulkRow(
+                    character_id,
+                    "not_found",
+                    "Not a member of this corporation",
                 )
-        rows.append(BulkRow(entry, outcome, user.pk, pilot, detail))
+            )
+            continue
+        status = statuses.get(user.pk)
+        # Rights first, so a refused member's row says nothing about them.
+        if action == "promote":
+            if is_self_promotion(actor, user):
+                rows.append(
+                    BulkRow(character_id, "denied", SELF_PROMOTE_ERROR)
+                )
+                continue
+        elif not allowed(primaries.get(user.pk), needs_ceo(action, status)):
+            rows.append(BulkRow(character_id, "denied", _NOT_ALLOWED))
+            continue
+        if user.pk in seen:
+            outcome, detail = "duplicate", "Same pilot as an earlier row"
+        elif error := offer_error(action, status):
+            outcome, detail = "skipped", error
+        elif action in _NEEDS_DISCORD and user.pk not in linked:
+            outcome, detail = "no_discord", "No Discord linked"
+        else:
+            outcome, detail = "queued", ""
+            apply_status_change.delay(
+                actor.pk, user.pk, action, corporation.corporation_id
+            )
+        seen.add(user.pk)
+        rows.append(BulkRow(character_id, outcome, detail))
     return rows
-
-
-def status_history(user: User) -> list[dict]:
-    """The pilot's latest status changes, newest first."""
-    history = list(
-        UserCommunityStatusHistory.objects.filter(user=user)
-        .select_related("changed_by")
-        .order_by("-changed_at")[:HISTORY_MAX]
-    )
-    names = _pilot_names(
-        {row.changed_by_id for row in history if row.changed_by_id}
-    )
-    return [
-        {
-            "changed_at": row.changed_at.isoformat(),
-            "from_status": row.from_status,
-            "to_status": row.to_status,
-            "changed_by": (
-                names.get(row.changed_by_id, row.changed_by.username)
-                if row.changed_by
-                else None
-            ),
-            "reason": row.reason or "",
-        }
-        for row in history
-    ]

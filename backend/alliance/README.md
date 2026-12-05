@@ -7,9 +7,9 @@ Hourly snapshot includes MAP, quiet pilots, corp health, cohorts, and trial/leav
 
 ## Bulk status changes
 
-`POST /api/alliance/health/status/bulk` promotes, puts on leave or restores up to 50 pilots (`helpers/bulk_status.py`). The request checks every line and answers at once with `queued`, `denied`, `not_found`, `skipped`, `duplicate` or `no_discord` (leave and restore add a Discord role, so a pilot without a linked Discord can't be changed). A pasted CSV with a header line keeps each row's `reason`; rows without one get the typed reason.
+`POST /api/eveonline/corporations/corporations/{id}/members/status/bulk` promotes, puts on leave or restores up to 50 members picked on a corporation's Members tab (`helpers/bulk_status.py`), with the same rights as the single buttons. The request checks every member and answers at once with `queued`, `denied`, `not_found`, `skipped`, `duplicate` or `no_discord` (leave and restore add a Discord role, so a pilot without a linked Discord can't be changed).
 
-Each `queued` pilot is one `alliance.tasks.apply_status_change` task on the `community` queue, because the Discord role sync is too slow for a request. The task checks the actor's right again, does nothing if the pilot already has the status, rolls the pilot back if Discord refuses, and retries that three times with backoff. The reply is not updated afterwards: the pilot list and `GET status/history` show what happened, and a change that still fails reaches Sentry. The snapshot patch locks the snapshot row, because these tasks run side by side.
+Each `queued` member is one `alliance.tasks.apply_status_change` task on the `community` queue, because the Discord role sync is too slow for a request. The task checks the actor's right again, does nothing if the change no longer applies, rolls the member back if Discord refuses, and retries that three times with backoff. The reply is not updated afterwards: the Members tab shows what happened, and a change that still fails reaches Sentry. The snapshot patch locks the snapshot row, because these tasks run side by side.
 
 ## Deploy
 

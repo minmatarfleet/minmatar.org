@@ -12096,6 +12096,86 @@
         "title": "CorporationMemberResponse",
         "type": "object"
       },
+      "CorporationMemberStatusBulkRequest": {
+        "properties": {
+          "action": {
+            "enum": [
+              "promote",
+              "leave",
+              "restore"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "character_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Character Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "action",
+          "character_ids"
+        ],
+        "title": "CorporationMemberStatusBulkRequest",
+        "type": "object"
+      },
+      "CorporationMemberStatusBulkResponse": {
+        "properties": {
+          "queued": {
+            "title": "Queued",
+            "type": "integer"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/CorporationMemberStatusBulkRow"
+            },
+            "title": "Results",
+            "type": "array"
+          }
+        },
+        "required": [
+          "queued",
+          "results"
+        ],
+        "title": "CorporationMemberStatusBulkResponse",
+        "type": "object"
+      },
+      "CorporationMemberStatusBulkRow": {
+        "properties": {
+          "character_id": {
+            "title": "Character Id",
+            "type": "integer"
+          },
+          "detail": {
+            "default": "",
+            "title": "Detail",
+            "type": "string"
+          },
+          "outcome": {
+            "enum": [
+              "queued",
+              "not_found",
+              "denied",
+              "skipped",
+              "duplicate",
+              "no_discord"
+            ],
+            "title": "Outcome",
+            "type": "string"
+          }
+        },
+        "required": [
+          "character_id",
+          "outcome"
+        ],
+        "title": "CorporationMemberStatusBulkRow",
+        "type": "object"
+      },
       "CorporationMemberStatusChange": {
         "properties": {
           "changed_at": {
@@ -28693,123 +28773,6 @@
         "title": "HealthAttentionResponse",
         "type": "object"
       },
-      "HealthBulkStatusRequest": {
-        "properties": {
-          "action": {
-            "enum": [
-              "promote",
-              "leave",
-              "restore"
-            ],
-            "title": "Action",
-            "type": "string"
-          },
-          "names": {
-            "default": [],
-            "items": {
-              "type": "string"
-            },
-            "title": "Names",
-            "type": "array"
-          },
-          "reason": {
-            "title": "Reason",
-            "type": "string"
-          },
-          "user_ids": {
-            "default": [],
-            "items": {
-              "type": "integer"
-            },
-            "title": "User Ids",
-            "type": "array"
-          }
-        },
-        "required": [
-          "action",
-          "reason"
-        ],
-        "title": "HealthBulkStatusRequest",
-        "type": "object"
-      },
-      "HealthBulkStatusResponse": {
-        "properties": {
-          "action": {
-            "enum": [
-              "promote",
-              "leave",
-              "restore"
-            ],
-            "title": "Action",
-            "type": "string"
-          },
-          "queued": {
-            "title": "Queued",
-            "type": "integer"
-          },
-          "results": {
-            "items": {
-              "$ref": "#/components/schemas/HealthBulkStatusRow"
-            },
-            "title": "Results",
-            "type": "array"
-          }
-        },
-        "required": [
-          "action",
-          "queued",
-          "results"
-        ],
-        "title": "HealthBulkStatusResponse",
-        "type": "object"
-      },
-      "HealthBulkStatusRow": {
-        "properties": {
-          "detail": {
-            "default": "",
-            "title": "Detail",
-            "type": "string"
-          },
-          "entry": {
-            "title": "Entry",
-            "type": "string"
-          },
-          "outcome": {
-            "enum": [
-              "queued",
-              "not_found",
-              "denied",
-              "skipped",
-              "duplicate",
-              "no_discord"
-            ],
-            "title": "Outcome",
-            "type": "string"
-          },
-          "pilot": {
-            "default": "",
-            "title": "Pilot",
-            "type": "string"
-          },
-          "user_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "User Id"
-          }
-        },
-        "required": [
-          "entry",
-          "outcome"
-        ],
-        "title": "HealthBulkStatusRow",
-        "type": "object"
-      },
       "HealthCohortsResponse": {
         "properties": {
           "cohorts": {
@@ -29261,72 +29224,6 @@
           "detail"
         ],
         "title": "HealthStatusChangeResponse",
-        "type": "object"
-      },
-      "HealthStatusHistoryEntry": {
-        "properties": {
-          "changed_at": {
-            "title": "Changed At",
-            "type": "string"
-          },
-          "changed_by": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Changed By"
-          },
-          "from_status": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "From Status"
-          },
-          "reason": {
-            "default": "",
-            "title": "Reason",
-            "type": "string"
-          },
-          "to_status": {
-            "title": "To Status",
-            "type": "string"
-          }
-        },
-        "required": [
-          "changed_at",
-          "to_status"
-        ],
-        "title": "HealthStatusHistoryEntry",
-        "type": "object"
-      },
-      "HealthStatusHistoryResponse": {
-        "properties": {
-          "entries": {
-            "items": {
-              "$ref": "#/components/schemas/HealthStatusHistoryEntry"
-            },
-            "title": "Entries",
-            "type": "array"
-          },
-          "user_id": {
-            "title": "User Id",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "user_id",
-          "entries"
-        ],
-        "title": "HealthStatusHistoryResponse",
         "type": "object"
       },
       "HealthTimezoneRole": {
@@ -62698,122 +62595,6 @@
         ]
       }
     },
-    "/api/alliance/health/status/bulk": {
-      "post": {
-        "operationId": "alliance_endpoints_health_post_status_bulk_post_health_status_bulk",
-        "parameters": [],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/HealthBulkStatusRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HealthBulkStatusResponse"
-                }
-              }
-            },
-            "description": "OK"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Bad Request"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Forbidden"
-          }
-        },
-        "security": [
-          {
-            "AuthBearer": []
-          }
-        ],
-        "summary": "Post Health Status Bulk",
-        "tags": [
-          "Alliance",
-          "Alliance - Health"
-        ]
-      }
-    },
-    "/api/alliance/health/status/history": {
-      "get": {
-        "operationId": "alliance_endpoints_health_get_status_history_get_health_status_history",
-        "parameters": [
-          {
-            "in": "query",
-            "name": "user_id",
-            "required": true,
-            "schema": {
-              "title": "User Id",
-              "type": "integer"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HealthStatusHistoryResponse"
-                }
-              }
-            },
-            "description": "OK"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Forbidden"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Not Found"
-          }
-        },
-        "security": [
-          {
-            "AuthBearer": []
-          }
-        ],
-        "summary": "Get Health Status History",
-        "tags": [
-          "Alliance",
-          "Alliance - Health"
-        ]
-      }
-    },
     "/api/alliance/health/timezone-roles": {
       "get": {
         "operationId": "alliance_endpoints_health_get_timezone_roles_get_health_timezone_roles",
@@ -75748,6 +75529,74 @@
           }
         ],
         "summary": "What the current user may see of a corporation's roster",
+        "tags": [
+          "Corporations",
+          "Corporations"
+        ]
+      }
+    },
+    "/api/eveonline/corporations/corporations/{corporation_id}/members/status/bulk": {
+      "post": {
+        "operationId": "eveonline_endpoints_corporations_post_corp_member_status_bulk_post_corp_member_status_bulk",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "corporation_id",
+            "required": true,
+            "schema": {
+              "title": "Corporation Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorporationMemberStatusBulkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorporationMemberStatusBulkResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Promote, put on leave or restore many members",
         "tags": [
           "Corporations",
           "Corporations"
