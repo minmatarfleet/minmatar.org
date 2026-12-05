@@ -17,10 +17,12 @@ export async function get_corporation_by_id(access_token:string, id:number) {
 }
 
 /** Signed in, the Discord link of a corporation-members-only server shows
- *  only to members of that corporation. */
+ *  only to members of that corporation. An unknown corporation is null (the
+ *  pages answer 404); other failures, a 502 included, still throw. */
 export async function get_corporation_info(id:number, access_token?:ApiToken) {
-    return await api_request<CorporationInfo>(`${API_ENDPOINT}/corporations/${id}/info`, {
+    return await api_request<CorporationInfo | null>(`${API_ENDPOINT}/corporations/${id}/info`, {
         token: access_token,
+        allow: [404],
         error: 'Error fetching corporation',
     })
 }
