@@ -17,15 +17,13 @@ def sync_rank_role_for_users(group_id: int, user_ids: list[int]) -> None:
     group = Group.objects.filter(pk=group_id).first()
     if group is None:
         return
-    holders = set(
-        TribeGroupMembership.objects.filter(
-            user_id__in=user_ids,
+    for user in User.objects.filter(pk__in=user_ids):
+        # Read per user: the rank may change while this runs.
+        wanted = TribeGroupMembership.objects.filter(
+            user=user,
             status=TribeGroupMembership.STATUS_ACTIVE,
             rank__group_id=group_id,
-        ).values_list("user_id", flat=True)
-    )
-    for user in User.objects.filter(pk__in=user_ids):
-        wanted = user.pk in holders
+        ).exists()
         try:
             with transaction.atomic():
                 if wanted == user.groups.filter(pk=group_id).exists():
