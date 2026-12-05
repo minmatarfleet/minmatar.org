@@ -171,6 +171,17 @@ approach in the memory note `reference-playwright-screenshots`.
   tiles skip them automatically.
 - Keep `.cache/warzone/` and `.cache/amamake-market/` between runs; deleting them forces a
   full re-fetch.
+- Freight uses packaged volume from the SDE's `invVolumes` table. Newer Fuzzwork dumps
+  (`latest-sqlite.db.gz`) leave `invVolumes` empty and put it in `invTypes.packagedVolume`, so
+  ships are charged at assembled volume and profit swings hundreds of billions negative. Fill
+  it first: `INSERT INTO invVolumes (typeID, volume) SELECT typeID, packagedVolume FROM invTypes
+  WHERE packagedVolume IS NOT NULL AND packagedVolume <> volume`. Check: re-extracting the prior
+  month should reproduce its published profit.
+- Without a staff token or `production_readonly` credentials, the same cache files
+  (`sales-*`, `jita-*`, `contracts-*` under `.cache/amamake-market/`) can be built from
+  read-only SQL on the production database (e.g. the Metabase connector), in the shape
+  `backend/scripts/dump_amamake_market_production_cache.py` writes. The prior month's sales
+  totals must match its published issue exactly.
 - The bundled SDE (`src/data/sde-*.sqlite`) lags CCP patches. The extractor fills missing
   type names from the sales payload, then ESI, so a new hull or SKIN never publishes as
   `Type {id}`. Refreshing the sqlite still helps volume/capital classification.

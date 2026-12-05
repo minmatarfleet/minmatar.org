@@ -144,10 +144,33 @@ class VoiceTaskTest(VoiceTestCase):
             self.assertIsNone(heartbeat_check())
         capture.assert_not_called()
 
-    def test_heartbeat_check_alerts_sentry(self):
+    def test_heartbeat_check_alerts_sentry_after_two_failed_checks(self):
+        cache.delete("voice:heartbeat:failures")
         with patch("voice.tasks.sentry_sdk.capture_message") as capture:
             self.assertEqual(heartbeat_check(), "no heartbeat")
+            capture.assert_not_called()
+            self.assertEqual(heartbeat_check(), "no heartbeat")
         capture.assert_called_once()
+
+    def test_heartbeat_check_one_late_beat_does_not_alert(self):
+        cache.delete("voice:heartbeat:failures")
+        now = timezone.now()
+        late = json.dumps(
+            {
+                "at": (now - timedelta(seconds=61)).isoformat(),
+                "authenticator": True,
+            }
+        )
+        fresh = json.dumps({"at": now.isoformat(), "authenticator": True})
+        client = store.get_client()
+        with patch("voice.tasks.sentry_sdk.capture_message") as capture:
+            client.set(store.HEARTBEAT_KEY, late)
+            self.assertIn("old", heartbeat_check())
+            client.set(store.HEARTBEAT_KEY, fresh)
+            self.assertIsNone(heartbeat_check())
+            client.set(store.HEARTBEAT_KEY, late)
+            self.assertIn("old", heartbeat_check())
+        capture.assert_not_called()
 
     def test_expire_grants_leases_tracked_fleets_and_publishes(self):
         fc_user, _ = self.pilot("fc", "Alliance")

@@ -79,6 +79,8 @@ const introductionCounterThreshold =
             id={`${id_prefix}-introduction`}
             name={fieldName('introduction')}
             x-model="introduction"
+            x-on:blur="touch('introduction')"
+            aria-describedby={`${id_prefix}-introduction-missing`}
             rows="4"
             maxlength={introductionLimit}
             required
@@ -92,6 +94,12 @@ const introductionCounterThreshold =
             {introductionLimit}
         </small>
     </div>
+    <small
+        id={`${id_prefix}-introduction-missing`}
+        class="[ corp-app-missing ]"
+        x-show="showMissing('introduction')"
+        x-cloak
+    >{t('corporation_application_field_required')}</small>
 </Flexblock>
 
 <style lang="scss">

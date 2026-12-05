@@ -94,7 +94,9 @@ If the backend schema changed, `npm run gen:api` must leave no diff. If Rust com
 run `RUST_STORY_FILTER=<folder> npx vitest run testing/rust` for the folders touched.
 
 Look at the change in a browser when it is visible (`npm run dev`, or Storybook with `npm run rust`), at desktop
-width and at 390px.
+width and at 390px. A new page goes in the e2e smoke matrix (`testing/e2e/routes.json`), and a behaviour only the
+browser shows gets an e2e spec (`docs/testing/e2e.md`); run `node testing/e2e/run.mjs --grep '<name>'`. The tests
+go in the pull request's Test plan (`docs/testing/verification.md`).
 
 ## 5. Fix, then report
 

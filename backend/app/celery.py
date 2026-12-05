@@ -47,6 +47,12 @@ app.conf.broker_transport_options = {
 app.conf.task_default_priority = 5
 app.conf.worker_prefetch_multiplier = 1
 
+# Replace a pool child after its current task once its resident memory passes
+# this (in KiB). A fresh child is about 235 MB; without a limit each one grows
+# all day until the container restarts. See docs/architecture/celery-queues.md.
+WORKER_MAX_MEMORY_PER_CHILD_KB = 400_000
+app.conf.worker_max_memory_per_child = WORKER_MAX_MEMORY_PER_CHILD_KB
+
 # celery_once: django-eveuniverse's tasks use QueueOnce. Our own tasks get
 # their dedupe from AppTask.
 app.conf.ONCE = {

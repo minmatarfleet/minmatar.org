@@ -67,7 +67,7 @@ def corporation_about(
 ) -> dict:
     """The About tab's cached facts for one corporation."""
     now = now or timezone.now()
-    owners = _owners(characters)
+    owners = person_owners(characters)
     mains = _mains(owners)
     stints = _stint_starts([c.character_id for c in characters], corporation)
     founded = corporation.date_founded or _earliest(stints.values())
@@ -109,7 +109,7 @@ def member_facts(
     repeated on every character that person owns."""
     now = now or timezone.now()
     ids = [c.character_id for c in characters]
-    owners = _owners(characters)
+    owners = person_owners(characters)
     stints = _stint_starts(ids, corporation)
     week_start = now - timedelta(weeks=WEEKS)
     cutoff = now - timedelta(days=ACTIVITY_DAYS)
@@ -170,8 +170,8 @@ def member_facts(
         owner = owners[character_id]
         top = top_hull.get(owner)
         facts[character_id] = {
-            "corp_joined_at": _iso(stints.get(character_id)),
-            "last_fleet_at": _iso(last.get(character_id)),
+            "corp_joined_at": iso_or_none(stints.get(character_id)),
+            "last_fleet_at": iso_or_none(last.get(character_id)),
             "person_fleets_90d": len(recent.get(owner, ())),
             "weekly_fleets": (
                 [len(week) for week in weeks[owner]]
@@ -219,7 +219,7 @@ def prime_windows(
     return windows
 
 
-def _owners(characters: list[EveCharacter]) -> dict[int, int]:
+def person_owners(characters: list[EveCharacter]) -> dict[int, int]:
     """character_id -> owning user id, or -character_id when unlinked, so
     alts fold together and unlinked characters count as their own person."""
     linked = owner_user_ids(c.character_id for c in characters)
@@ -406,5 +406,5 @@ def _earliest(values) -> datetime | None:
     return min(values) if values else None
 
 
-def _iso(value) -> str | None:
+def iso_or_none(value) -> str | None:
     return value.isoformat() if value else None

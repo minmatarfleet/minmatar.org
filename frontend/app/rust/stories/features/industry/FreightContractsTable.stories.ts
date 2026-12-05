@@ -1,6 +1,6 @@
 import { expect, within } from 'storybook/test'
 import FreightContractsTable from '@components/blocks/FreightContractsTable.astro'
-import { freight_history, freight_mixed } from '../../../fixtures/features/industry'
+import { freight_history, freight_mixed, freight_urgent } from '../../../fixtures/features/industry'
 
 type Ctx = { canvasElement: HTMLElement }
 
@@ -35,6 +35,19 @@ export const MixedStatuses = {
         await expect(canvas.getByText('Jita IV - Moon 4 - Caldari Navy Assembly Plant → Amamake - Rattini Tribe Freeport')).toBeVisible()
         await expect(canvas.getByText('2,500,000,000')).toBeVisible()
         await expect(canvas.getByRole('link', { name: 'View all historical contracts' })).toHaveAttribute('href', '/market/freight/contracts/history/')
+    },
+}
+
+export const HaulKinds = {
+    args: { contracts: [freight_urgent, ...freight_mixed] },
+    play: async ({ canvasElement }: Ctx) => {
+        const canvas = within(canvasElement)
+        // Corporation, Express and Urgent rows are tinted and tagged; standard rows aren't.
+        await expect(canvas.getByText('Urgent')).toBeVisible()
+        await expect(canvas.getByText('Corporation')).toBeVisible()
+        await expect(canvas.getByText('Express')).toBeVisible()
+        const kinds = [...canvasElement.querySelectorAll('[data-kind]')].map((row) => row.getAttribute('data-kind'))
+        await expect(kinds).toEqual(['urgent', 'corporation', 'express'])
     },
 }
 

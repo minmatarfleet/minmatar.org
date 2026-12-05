@@ -80,8 +80,12 @@ class OwnerUserIdsTest(OwnershipFixture):
             self.assertEqual(primary_characters_for_users([]), {})
 
     def test_characters_for_users_uses_same_rule(self):
+        # Character 11's stale token names alice, but bob owns it.
+        # Two indexed queries, not one OR across the token join.
+        with self.assertNumQueries(2):
+            owned = character_ids_for_users([self.alice.id])
         self.assertEqual(
-            character_ids_for_users([self.alice.id]),
+            owned,
             {1: self.alice.id, 2: self.alice.id, 3: self.alice.id},
         )
         self.assertEqual(

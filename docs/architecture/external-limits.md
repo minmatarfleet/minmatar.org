@@ -1,0 +1,63 @@
+# External limits
+
+The limits a feature has to fit inside: ESI's, Discord's, zKillboard's, and our own infrastructure's. The `architecture-review` skill (`.claude/skills/architecture-review/SKILL.md`) asks every pull request that adds a call or a schedule to show the numbers against this page. The patterns that enforce these limits are in [patterns.md](patterns.md).
+
+The constants below are copied from the code named next to them; when they disagree, the code wins and this page is fixed.
+
+## ESI
+
+ESI enforces two limits independently (`backend/eveonline/esi_budget.py`):
+
+- **The error limit**, app-wide: 100 non-2xx responses a minute across everything we run. Past it, ESI answers 420 to every call, from every worker, until the window resets. One noisy loop can stop character sync, campaign polls and the notification poller at once.
+- **Token buckets** per ESI group × our application × character, over a rolling 15 minutes. A 2xx costs 2 tokens, a 3xx (a 304 from an ETag) costs 1, a 4xx costs 5, a 5xx costs nothing. When a bucket is empty ESI answers 429 with `Retry-After`.
+
+`GROUP_LIMITS` holds the buckets we spend from. `esi_budget` refuses the last 20% of each (`RESERVE_RATIO`), holds every bucketed call when fewer than 20 errors are left in the minute (`ERROR_BUDGET_FLOOR`), and pauses a bucket, or all of them, for `Retry-After` (120 seconds when missing, 30 at least).
+
+| Group | Tokens per 15 min | Full 2xx fetches per character |
+| --- | --- | --- |
+| `char-notification` | 15 | 7 |
+| `char-killmail` | 30 | 15 |
+| `factional-warfare` | 150 | 75 |
+| `corp-project` | 600 | 300 |
+| `fleet` | 1,800 | 900 |
+| `killmail` | 3,600 | 1,800 |
+| `universe-names` | no bucket | error limit only |
+
+Rules:
+
+- **Every ESI call goes through the client or `esi_request`** (`backend/eveonline/client.py`, `backend/eveonline/esi_http.py`), so its errors count against the shared error budget. Never bare `requests`.
+- **Polling a bucketed group goes through `esi_budget`** (`can_spend`, `note_response`). Don't throttle with Celery's `rate_limit=`: it is per worker process, so the real rate changes with replicas and concurrency.
+- **Cost a schedule before building it**: characters × calls per character × runs per 15 minutes, against the group's tokens, and expected errors (404s for deleted structures, 403s for lost roles) against the error limit. About 2,800 alliance characters have tokens (Nov 2026).
+- **Use ETags** where ESI sends them; a 304 costs half a 200.
+- **Fan out per character through character sync** (`backend/eveonline/character_sync.py`) instead of adding another all-characters loop. Its scheduler paces the whole population; [character-sync.md](character-sync.md) records what happened when each feature ran its own loop.
+- **A 403 or 404 repeated every run is a cost.** Stop asking for a character or structure that keeps failing (mark it, as `esi_suspended` does), don't retry it forever.
+
+## Discord
+
+- **Never call Discord in a web request.** `DiscordClient` retries rate limits with exponential backoff, so one call can hold a web worker for minutes. Queue it with `backend/discord/outbox.py` or `notify_user` (`backend/notifications/service.py`). `backend/discord/test_request_path_guard.py` enforces it.
+- **`DiscordClient` allows 5 calls a second per process.** With several worker processes the total is higher; Discord's own global limit applies to the bot as a whole.
+- **DMs are paced cluster-wide**: a Redis token bucket at `NOTIFICATIONS_DISCORD_DM_RATE_PER_SECOND` (2 tokens a second by default), and a DM costs 2 (open the channel, then send), so about one DM a second. A fan-out spaces its sends with `paced_spacing` in `backend/notifications/rate_limit.py`. 500 DMs take about 12 minutes; say so in the design.
+- **Post once; don't edit in a loop.** Editing a message on every poll spends a per-channel limit and gets the bot throttled. Intel and capital pings post once and are never edited.
+- **Role changes are per member.** Syncing a role across 1,000 members is 1,000 calls; run it as a paced task, never in a request.
+
+## zKillboard
+
+- **Send the feed's User-Agent** on every call (`backend/feed/helpers/zkill_client.py`). zKillboard bans clients without one.
+- **R2Z2** (the live stream, `backend/feed/helpers/r2z2.py`): wait 100 ms after a hit and 6 seconds after a 404 (no new sequence yet). A 429 or a ban stops polling for an hour (`backend/feed/constants.py`).
+- **The zKill API** (history, backfills) has no published budget we rely on. Walk it one request at a time with a sleep between pages, as the backfills do, and never from a request.
+- zKill returns full killmails; don't fetch each one again from ESI when the zKill payload has what you need.
+- **Campaign battle reports** (`backend/campaigns/services/battle_reports.py`) walk one system's `pastSeconds` list for each system in a report, up to 10 pages, from a task on the `campaigns` queue. zKill lists no times, so each mail the feed lacks costs one ESI killmail fetch (`killmail` group, 3,600 tokens per 15 minutes) to place it, kills after the fight included, with a 0.25 second sleep between them; only mails inside the fight's window are stored. Reads are capped at 300 per system (`max_fetches`), so a report costs at most 300 tokens per system, about 75 seconds. A fight older than `pastSeconds` reaches (7 days) is read from the system's monthly listing (`kills/solarSystemID/<id>/year/<y>/month/<m>/page/<n>/`) instead, which returns full mails with their times, 200 a page, newest first: no ESI reads. The walk gallops by page number (1, 2, 4, ...) and halves to the first page that reaches the fight, so a fight early in a busy month costs a few calls, then reads on until a page ends before it, one call a second, capped at 200 pages per month (more leaves the report `unavailable`). Reports are added by hand, a few a day.
+
+## br.evetools
+
+- **No published API.** A battle report's systems and start time come from its page preview (`og:title`), read once per added report from a task with a 15-second timeout and the feed's User-Agent. It answers 404 to some server clients; the report then waits for its zKillboard related link instead of retrying.
+
+## Our infrastructure
+
+- **Celery workers are finite.** Each queue has its own service in `docker-compose-prod.yml`, with fixed replicas and `--concurrency` (for example `eveonline`: 4 replicas × 4). A task that takes a minute and runs for every member ties up that queue for `members ÷ (replicas × concurrency)` minutes. Estimate it, and put long work on its feature's queue, never the fast lane ([celery-queues.md](celery-queues.md)).
+- **Redelivery after an hour.** Redis hands a message out again when a worker held it past the one-hour visibility timeout. `AppTask` skips the second run; a task that runs longer than an hour still needs to be split.
+- **Worker memory**: a worker with `--concurrency 4` stays under about 2 GB, and the container is killed at 3 GB. Don't load a whole table into memory; iterate with `.iterator()` or in chunks.
+- **Redis is optional.** The site must render when the cache is down ([cached-aggregates.md](cached-aggregates.md)).
+- **Production data is much larger than development data.** Estimate row counts from production with the `debug-production-readonly-db` skill before calling a query cheap. A request that scans months of fleet, killmail or market rows belongs in a cached rollup.
+- **Deploys run old and new code side by side**, after the migrations have run ([deploys.md](deploys.md)). A migration must work with the code already running; a data migration on a large table must finish in reasonable time.
+- **Installed desktop apps run old versions for months.** Desktop-facing endpoints change additively (`.claude/rules/desktop-release.md`).

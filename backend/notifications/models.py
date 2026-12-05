@@ -135,3 +135,32 @@ class NotificationDelivery(models.Model):
             f"{self.notification_type}/{self.channel} → user {self.user_id} "
             f"[{self.status}]"
         )
+
+
+class NotificationFeedback(models.Model):
+    """A recipient's answer to "Was this helpful?" on one delivery.
+
+    Only types registered with ask_helpful show the button. Answering again
+    updates the row.
+    """
+
+    delivery = models.OneToOneField(
+        NotificationDelivery,
+        on_delete=models.CASCADE,
+        related_name="feedback",
+    )
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="notification_feedback",
+    )
+    # Copied from the delivery so answers filter by type without a join.
+    notification_type = models.CharField(max_length=128, db_index=True)
+    helpful = models.BooleanField()
+    comment = models.TextField(blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        answer = "yes" if self.helpful else "no"
+        return f"{self.notification_type} → user {self.user_id}: {answer}"

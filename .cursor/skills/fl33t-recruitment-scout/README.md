@@ -109,7 +109,8 @@ On r/eve the reply is one of those reports or a kit AAR. The corporation pitch s
 
 ### Reddit OAuth
 
-Load from **`backend/.env`** before running Reddit scripts:
+Agents read Reddit through the `reddit` MCP server (`docs/auth/agent-reddit-access.md`), which needs no Reddit
+credentials here. The scripts are the fallback; load these from **`backend/.env`** before running them:
 
 - `REDDIT_CLIENT_ID`
 - `REDDIT_SECRET`

@@ -1,0 +1,34 @@
+# Corporation member activity: PvP, mining and buyback
+
+A corporation's Members tab (CEO, directors and whoever may see the roster) judges who is active. A PvP corporation looks at fleets, kills and voice; a non-PvP one, like Minmatar Extraction Company (M-EXC), looks at mining and buyback contracts (#3266).
+
+## The setting
+
+`EveCorporation.activity_focus` picks what the tab measures: `pvp` (the default, unchanged), `mining` or `both`. M-EXC starts on `mining` (data migration). The CEO and directors change it with `PUT /api/eveonline/corporations/corporations/{id}/activity_focus` (`can_edit_corporation_settings`); `GET .../members/access` returns it as `activity_focus`.
+
+## Who sees the figures
+
+They are per-pilot ISK and ore, so only the CEO, directors and superusers get them (`can_view_member_economics`); `GET .../members/access` says so as `can_view_economics`. Recruiters and the People and Tech teams see the Members tab with these fields `null` (`mining_scope` stays: it is about the token), and `members/top?metric=mined|buyback` ranks them by fleets instead.
+
+## The figures
+
+All per person: alts fold together and every character carries its person's values, like the fleet figures. Totals cover the last 90 days; the weekly series are 13 weeks, oldest first, like `weekly_fleets`. Only the characters in this corporation count.
+
+| Field | From |
+| --- | --- |
+| `mined_m3_90d`, `weekly_mined_m3`, `mining_days_90d`, `last_mined_at` | the personal mining ledger (`EveCharacterMiningEntry`). m³ = units × the raw ore's volume; `Compressed X` counts as units × `X`'s volume |
+| `mining_scope` | false when no character has a working token with `esi-industry.read_character_mining.v1`: show "No mining access", not zero |
+| `mining_fleets_90d`, `last_mining_fleet_at` | fleets with `track_mining` |
+| `buyback_contracts_90d`, `buyback_isk_90d`, `buyback_m3_90d`, `weekly_buyback_isk`, `last_buyback_at` | finished item-exchange contracts to M-EXC (`BuybackContract.objects.finished()`) issued by one of the person's characters: ISK is what M-EXC paid (`price`), m³ the asteroid-category `in_contract` ledger lines, read by `counterparty_id` (the issuer) |
+| `last_active_at` | the latest of the last fleet, mining day and buyback contract |
+
+They are computed with the rest of the corporation's stats (`stats_cache.compute_corporation_stats`, keys `mining_facts` and `buyback_facts`) and read from the cache; a cache stored before these keys existed returns the fields as `null` (not computed yet, not zero). `GET .../members/top?metric=mined|buyback` ranks by m³ mined or buyback ISK, for activity rewards.
+
+Code: `eveonline/helpers/corporations/mining_activity.py`, `buyback/helpers/member_activity.py`, `eveonline/endpoints/corporations/get_corp_member_details.py`.
+
+## Minmatar standing
+
+Each character's and corporation's standing toward the Minmatar Republic is stored as `minmatar_standing` (#3191): characters by the 24-hour `standings` character-sync section (`esi-characters.read_standings.v1`, in Basic since November 2026, so it fills in as pilots log in again), corporations by `update_corporation` with a director's `esi-corporations.read_standings.v1`. No faction row in ESI's list means 0.
+
+The Members tab shows it per character in the opened row (red below 0, yellow at 0, green above; "—" until it was read) and has a **Negative standing** filter for people with any character below 0. The Alliance health Corporations table has a Minmatar standing column, read live rather than from the snapshot.
+

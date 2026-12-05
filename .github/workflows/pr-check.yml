@@ -103,6 +103,9 @@ jobs:
       TEST_DB_NAME: .test-db/test_db.sqlite3
     steps:
       - uses: actions/checkout@v4
+        with:
+          # The changed-line coverage check diffs against the base branch.
+          fetch-depth: 0
       - name: Set up Python 3.10
         uses: actions/setup-python@v5
         with:
@@ -154,6 +157,11 @@ jobs:
         run: cat testresults.txt
       - name: Write coverage summary
         run: python testsummary.py
+      # The lines this pull request changes must run in the tests
+      # (scripts/check_diff_coverage.py, docs/testing/verification.md).
+      - name: Changed-line coverage
+        if: github.event_name == 'pull_request'
+        run: python ../scripts/check_diff_coverage.py --base "origin/${{ github.base_ref }}" --python coverage.json
       - name: Publish results
         uses: actions/upload-artifact@v4
         with:

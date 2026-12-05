@@ -134,7 +134,7 @@ def make_test_fleet(request, data: TestFleetCreationRequest):
 
     hidden_audience = EveFleetAudience.objects.filter(hidden=True).first()
     if not hidden_audience:
-        return 404, ErrorResponse.log(detail="No hidden audience found")
+        return 404, ErrorResponse.warn(detail="No hidden audience found")
 
     if data.start_time is None:
         data.start_time = timezone.now()
@@ -469,7 +469,7 @@ def force_refresh(request, username: str):
 
     user = User.objects.filter(username=username).first()
     if user is None:
-        return 404, ErrorResponse.log(
+        return 404, ErrorResponse.warn(
             "User not found, cannot refresh", f"User not found: {username}"
         )
 
@@ -558,7 +558,7 @@ def reddit_test(request, subreddit: str):
     """
 
     if not permitted(request.user):
-        return 403, ErrorResponse.log("Not authorised for tech endpoints")
+        return 403, ErrorResponse.warn("Not authorised for tech endpoints")
 
     result = RedditService().post_test(subreddit)
 

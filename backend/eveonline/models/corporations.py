@@ -2,6 +2,7 @@ import logging
 
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.utils import timezone
 from eveuniverse.models import EveFaction
 
 from eveonline.client import EsiClient
@@ -33,6 +34,10 @@ class EveCorporation(models.Model):
     # From ESI; shown as "Founded" on the About tab.
     date_founded = models.DateTimeField(blank=True, null=True)
     recruitment_active = models.BooleanField(default=True)
+    # Raw standing toward the Minmatar Republic (-10..10), read with a
+    # director's esi-corporations.read_standings.v1; null until then (#3191).
+    minmatar_standing = models.FloatField(null=True, blank=True)
+    standings_synced_at = models.DateTimeField(null=True, blank=True)
     trial = models.BooleanField(
         default=False,
         help_text="Whether this corporation is on trial with the alliance.",
@@ -42,6 +47,22 @@ class EveCorporation(models.Model):
         default=False,
         db_default=False,
         help_text="Track pilots who leave, ask the CEO why, and survey those who left on their own.",
+    )
+
+    class ActivityFocus(models.TextChoices):
+        """What the Members tab measures (#3266): PvP fleets (the default),
+        the mining ledger and buyback contracts, or both. The API schemas
+        use this type too, so the choices are written once."""
+
+        PVP = "pvp", "PvP"
+        MINING = "mining", "Mining"
+        BOTH = "both", "Both"
+
+    activity_focus = models.CharField(
+        max_length=8,
+        choices=ActivityFocus.choices,
+        default=ActivityFocus.PVP,
+        db_default=ActivityFocus.PVP,
     )
     generate_corporation_groups = models.BooleanField(
         default=False,
@@ -170,6 +191,9 @@ class EveCorporation(models.Model):
     activity_summary = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True, null=True)
     updated_at = models.DateTimeField(auto_now=True, null=True)
+    # Last successful read of the public corporation from ESI (populate);
+    # updated_at changes on every save, settings edits included.
+    esi_refreshed_at = models.DateTimeField(blank=True, null=True)
 
     @property
     def type(self):
@@ -259,6 +283,7 @@ class EveCorporation(models.Model):
         elif esi_corporation["ceo_id"] == 1 and self.id is not None:
             self.delete()
             return
+        self.esi_refreshed_at = timezone.now()
         self.save()
 
     def __str__(self):
@@ -301,7 +326,15 @@ class EveCorporationContract(EsiContractFields):
     )
 
     class Meta:
-        indexes = [models.Index(fields=["corporation", "status"])]
+        indexes = [
+            models.Index(fields=["corporation", "status"]),
+            # FreightContract, BuybackContract and the alliance health
+            # rollups all filter on the assignee corporation and type; the
+            # freight report then takes one status in a completion window.
+            models.Index(
+                fields=["assignee_id", "type", "status", "date_completed"]
+            ),
+        ]
 
 
 class EveCorporationIndustryJob(models.Model):

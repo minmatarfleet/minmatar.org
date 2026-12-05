@@ -1,0 +1,98 @@
+---
+// What the site already knows for a corporation application (#3225), loaded
+// into the open form:
+//   ?part=doctrines  the applicant's ready doctrine ships (training overview);
+//                    the server writes the same line into the application.
+//   ?part=identity   their main's name and alliance, which fill the dual
+//                    citizen fields when those are ticked (still editable).
+// A box ticked before this loads is filled when it arrives.
+// no-error-refetch: optional help inside a form; on failure the form works as before.
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { get_request_user } from '@helpers/request_user'
+import { HTTP_403_Forbidden } from '@helpers/http_responses'
+import { get_training_overview } from '@helpers/api.minmatar.org/training'
+import { get_primary_characters } from '@helpers/api.minmatar.org/characters'
+import { doctrine_readiness, skills_read, type DoctrineReadinessRow } from '@helpers/corporations/doctrine_readiness'
+
+import FlexInline from '@components/compositions/FlexInline.astro'
+import Tag from '@components/blocks/Tag.astro'
+
+// Minmatar Fleet and its Associates (backend eveonline/constants.py).
+const FL33T_ALLIANCE_IDS = [99011978, 99012009]
+
+const { auth_token } = get_request_user(Astro)
+if (!auth_token) return HTTP_403_Forbidden()
+
+const part = Astro.url.searchParams.get('part')
+
+let rows: DoctrineReadinessRow[] | null = null
+// An L3ARN main's overview counts Academy fits only.
+let academy = false
+let prefill: { main: string, alliance: string } | null = null
+
+if (part === 'doctrines') {
+    try {
+        const overview = await get_training_overview(auth_token)
+        // No skills read yet: say nothing rather than "none ready".
+        rows = skills_read(overview) ? doctrine_readiness(overview) : null
+        academy = Boolean(overview?.bring?.academy)
+    } catch {
+        rows = null
+    }
+} else if (part === 'identity') {
+    try {
+        const primary = await get_primary_characters(auth_token)
+        prefill = {
+            main: primary?.character_name ?? '',
+            // A Minmatar Fleet main isn't "in another alliance": no pre-fill.
+            alliance: FL33T_ALLIANCE_IDS.includes(primary?.alliance_id ?? 0) ? '' : primary?.alliance_name ?? '',
+        }
+    } catch {
+        prefill = null
+    }
+}
+---
+
+{part === 'doctrines' && rows !== null && (
+    rows.length > 0 ? (
+        <div class="[ corp-app-readiness ]">
+            <small>{t(academy ? 'corporation_application_doctrines_ready_academy' : 'corporation_application_doctrines_ready')}</small>
+            <FlexInline gap="var(--space-3xs)">
+                {rows.map((row) => <Tag text={`${row.name} · ${row.ready}`} />)}
+            </FlexInline>
+        </div>
+    ) : (
+        <small class="[ corp-app-readiness ]">
+            {t('corporation_application_doctrines_none')}{' '}
+            <a href={translatePath('/account/#training')} target="_blank" rel="noreferrer noopener">
+                {t('corporation_application_doctrines_train')}
+                <span class="visually-hidden">{t('opens_in_new_tab')}</span>
+            </a>
+        </small>
+    )
+)}
+
+{part === 'identity' && prefill && (
+    <span
+        hidden
+        data-main={prefill.main}
+        data-alliance={prefill.alliance}
+        x-init="prefill = { main: $el.dataset.main, alliance: $el.dataset.alliance };
+            if (is_existing_player_alt) onExistingPlayerAltChange();
+            if (is_other_alliance_member) onOtherAllianceMemberChange()"
+    ></span>
+)}
+
+<style lang="scss">
+    .corp-app-readiness {
+        display: block;
+        color: var(--faded);
+    }
+
+    div.corp-app-readiness small {
+        display: block;
+        margin-block-end: var(--space-3xs);
+    }
+</style>

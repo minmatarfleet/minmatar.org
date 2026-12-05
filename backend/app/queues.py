@@ -87,7 +87,10 @@ QUEUES: dict[str, QueueSpec] = {
         QueueSpec(
             "market",
             "Market orders, contracts, prices, history, moon revenue",
-            max_wait_seconds=30 * 60,
+            # The daily item-history fan-out (12:15 UTC) queues one task per
+            # tracked type (~3,500), drained at 1/s per worker by its
+            # rate_limit: about 30 minutes of expected backlog.
+            max_wait_seconds=60 * 60,
             dedupe_ttl_seconds=60 * 60,
         ),
         QueueSpec(
@@ -169,9 +172,6 @@ ROUTES: dict[str, str] = {
     "structures.tasks.process_structure_notifications": "notifications_esi",
     "esi.": "eveonline",
     "eveuniverse.": "eveonline",
-    "eveuniverse.tasks.update_market_prices": "market",
-    "eveuniverse.tasks._fetch_market_prices_esi": "market",
-    "eveuniverse.tasks._update_market_prices_from_data": "market",
     "market.": "market",
     "freight.": "market",
     "moons.": "market",

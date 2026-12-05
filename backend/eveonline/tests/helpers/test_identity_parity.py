@@ -150,7 +150,7 @@ class TokenLinkBehaviourChangeTest(ParityFixture):
         old = {
             c.character_id: c.user_id or -c.character_id for c in self.chars
         }
-        new = corp_about._owners(self.chars)
+        new = corp_about.person_owners(self.chars)
         diff = {cid for cid in old if old[cid] != new[cid]}
         self.assertEqual(diff, {3})
         self.assertEqual(new[3], self.alice.id)

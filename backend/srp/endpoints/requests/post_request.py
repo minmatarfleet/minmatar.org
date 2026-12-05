@@ -70,12 +70,12 @@ def create_srp_request(request, payload: CreateSrpRequest):
     except UserCharacterMismatch:
         return 403, {"detail": "Character does not belong to user"}
     except InvalidKillmailLink:
-        return 400, ErrorResponse.log(
+        return 400, ErrorResponse.warn(
             "Killmail link not valid",
             f"Bad killmail link: '{payload.external_killmail_link}'",
         )
     except Exception as e:
-        return 400, ErrorResponse.log(
+        return 400, ErrorResponse.warn(
             "Unexpected error processing killmail",
             f"Error parsing killmail: user={request.user} killmail={payload.external_killmail_link} error={e}",
         )

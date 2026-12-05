@@ -1,0 +1,132 @@
+---
+/**
+ * "View supported systems": a quiet link beside the Route heading that opens
+ * the systems we deliver to in a dialog. Trade hubs first, then regions by
+ * how many systems they have, then the single-system regions together; each
+ * system with its security. "Find a system" filters the rendered list (local
+ * Alpine state).
+ */
+import type { FreightSystem } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    systems:    FreightSystem[];
+}
+
+const { systems } = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import { freight_system_groups } from '@helpers/fetching/freights'
+
+import DialogButton from '@components/blocks/DialogButton.astro'
+import Input from '@components/blocks/Input.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import SecurityStatus from '@components/blocks/sde/SecurityStatus.astro'
+
+const groups = freight_system_groups(systems)
+const group_name = (kind: string, name: string) =>
+    kind === 'hubs' ? t('freight.calculator.systems_hubs') : kind === 'other' ? t('freight.calculator.systems_other') : name
+const names_of = (members: FreightSystem[]) => JSON.stringify(members.map((system) => system.name.toLowerCase()))
+---
+
+<DialogButton styless={true} class="[ freight-systems-link ]" max_width="56rem">
+    {t('freight.calculator.systems_link')}
+    <h2 slot="header">{t('freight.calculator.systems_title')}</h2>
+    <div slot="dialog" class="[ freight-systems ]" x-data="{ query: '' }">
+        <div class="[ freight-systems__find ]">
+            <label for="freight-systems-find" class="[ visually-hidden ]">{t('freight.calculator.systems_find')}</label>
+            <Input id="freight-systems-find" type="search" autocomplete="off" placeholder={t('freight.calculator.systems_find')} x-model="query" />
+        </div>
+        {groups.map((group) =>
+            <section
+                class="[ freight-systems__group ]"
+                x-data={`{ names: ${names_of(group.systems)} }`}
+                x-show="!query || names.some((name) => name.includes(query.trim().toLowerCase()))"
+            >
+                <h3>
+                    {group_name(group.kind, group.name)}
+                    <span class="[ freight-systems__count ]">{group.systems.length}</span>
+                </h3>
+                <ul>
+                    {group.systems.map((system) =>
+                        <li
+                            class:list={['[ freight-systems__system ]', { 'freight-systems__system--hub': system.is_hub }]}
+                            title={group.kind === 'other' ? system.region_name : undefined}
+                            x-show={`!query || ${JSON.stringify(system.name.toLowerCase())}.includes(query.trim().toLowerCase())`}
+                        >
+                            {system.name}
+                            {system.security !== null && <SecurityStatus security={system.security} variant="outline" />}
+                        </li>
+                    )}
+                </ul>
+            </section>
+        )}
+        {groups.length === 0 && <EmptyState title={t('freight.calculator.systems_none')} />}
+        <p class="[ freight-systems__hint ]">{t('freight.calculator.systems_not_listed')}</p>
+    </div>
+</DialogButton>
+
+<style lang="scss">
+    :global(.freight-systems-link) {
+        color: var(--fleet-yellow);
+        font-size: var(--step--1);
+        text-decoration: none;
+
+        &:hover {
+            color: var(--highlight);
+        }
+    }
+
+    .freight-systems {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+    }
+
+    .freight-systems__group {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+
+        h3 {
+            display: flex;
+            align-items: baseline;
+            gap: var(--space-2xs);
+            margin: 0;
+        }
+
+        ul {
+            display: flex;
+            flex-wrap: wrap;
+            gap: var(--space-2xs);
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+    }
+
+    .freight-systems__count {
+        color: var(--faded);
+        font-size: var(--step--1);
+    }
+
+    .freight-systems__system {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-3xs);
+        padding: var(--space-3xs) var(--space-2xs);
+        border: 1px solid var(--border-color-hover);
+        background-color: var(--surface-sunken);
+    }
+
+    .freight-systems__system--hub {
+        border-color: color-mix(in srgb, var(--fleet-yellow) var(--tint-bold), transparent);
+    }
+
+    .freight-systems__hint {
+        margin: 0;
+        color: var(--faded);
+        font-size: var(--step--1);
+    }
+</style>

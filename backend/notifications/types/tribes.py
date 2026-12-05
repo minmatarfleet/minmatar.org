@@ -255,3 +255,53 @@ TRIBE_CHIEF_VOLUNTEERED = register(
         supports_topic_subscription=False,
     )
 )
+
+
+TRIBE_EXTERNAL_GUILD_CLEANUP_KEY = "tribes.external_guild_cleanup_failed"
+
+
+def render_external_guild_cleanup(ctx: dict) -> dict:
+    """ctx: group_name, guild_name, who, error, url."""
+    group_name = ctx["group_name"]
+    guild_name = ctx.get("guild_name") or "the group's Discord"
+    who = ctx["who"]
+    title = f"Remove {who} from {guild_name}"
+    body = (
+        f"{who} left {group_name}, but the bot couldn't kick them from "
+        f"{guild_name}. It's on your task list until they're gone."
+    )
+    error = (ctx.get("error") or "").strip()
+    message = f"**{title}**\n{body}"
+    if error:
+        message += f"\n- Error: `{error[:500]}`"
+    return {
+        "title": title,
+        "body": body,
+        "url": ctx.get("url") or "",
+        "discord_message": message,
+    }
+
+
+TRIBE_EXTERNAL_GUILD_CLEANUP = register(
+    NotificationType(
+        key=TRIBE_EXTERNAL_GUILD_CLEANUP_KEY,
+        feature="tribes",
+        label="The bot can't remove someone from my group's Discord",
+        description=(
+            "Ping me once when a pilot who left a group I lead is stuck in "
+            "the group's own Discord server. The task stays on my list "
+            "either way."
+        ),
+        channels=(
+            NotificationChannel.DISCORD,
+            NotificationChannel.WEB,
+        ),
+        # Discord on, as the old chief DM was; web push is opt-in.
+        defaults={
+            NotificationChannel.DISCORD: True,
+            NotificationChannel.WEB: False,
+        },
+        render=render_external_guild_cleanup,
+        supports_topic_subscription=False,
+    )
+)

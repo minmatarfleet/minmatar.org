@@ -4,6 +4,7 @@ The alliance health lists and the corp Members tab both change a member's
 community status through here, so they share the same permission checks
 (``can_put_on_leave`` for leave and alumni, ``can_mutate_status``
 otherwise), the same allowed transitions and the same snapshot patch.
+Nobody but a superuser promotes their own account off trial.
 
 Alumni are pilots who aren't coming back. The CEO writes why (an
 achievement, what they did for the alliance); that write-up is required,
@@ -22,7 +23,11 @@ from alliance.helpers.health_snapshot_patch import (
 from discord.models import DiscordUser
 from discord.outbox import queue_dm
 from eveonline.helpers.characters import user_primary_character
-from groups.helpers import process_bulk_community_status_row
+from groups.helpers import (
+    SELF_PROMOTE_ERROR,
+    is_self_promotion,
+    process_bulk_community_status_row,
+)
 from groups.models import UserCommunityStatus
 
 logger = logging.getLogger(__name__)
@@ -117,6 +122,15 @@ def available_actions(
     ]
 
 
+def transition_error(action: str, status: str | None) -> str | None:
+    """Why ``action`` can't start from ``status``, or None when it can."""
+    allowed_from = _FROM_STATUSES.get(action)
+    effective = status or UserCommunityStatus.STATUS_ACTIVE
+    if allowed_from is not None and effective not in allowed_from:
+        return _TRANSITION_ERRORS[action]
+    return None
+
+
 def change_community_status(
     actor: User, target: User, action: str, reason: str = ""
 ) -> StatusChangeResult:
@@ -124,16 +138,17 @@ def change_community_status(
         return StatusChangeResult(
             400, error="action must be promote, leave, alumni, or restore"
         )
+    if action == "promote" and is_self_promotion(actor, target):
+        return StatusChangeResult(403, error=SELF_PROMOTE_ERROR)
     current = current_status(target)
     if not can_change_status(actor, target, action, current):
         return StatusChangeResult(
             403,
             error="Not allowed to change this member's community status",
         )
-    allowed_from = _FROM_STATUSES.get(action)
-    effective = current or UserCommunityStatus.STATUS_ACTIVE
-    if allowed_from is not None and effective not in allowed_from:
-        return StatusChangeResult(400, error=_TRANSITION_ERRORS[action])
+    error = transition_error(action, current)
+    if error:
+        return StatusChangeResult(400, error=error)
     new_status = ACTIONS[action]
     reason = (reason or "").strip()
     if action == "alumni":

@@ -23,6 +23,8 @@ LP_BUYBACK_ISK_SENT_PREFIX = "lp_buyback:isk:"
 
 # Notification "Mark as read" (backend: notifications/discord_buttons.py)
 NOTIF_ACK_PREFIX = "notif_ack:"
+# Notification "Was this helpful?" (backend: notifications/discord_buttons.py)
+NOTIF_HELPFUL_PREFIX = "notif_helpful:"
 
 # NPSI event DMs (backend: fleets/helpers/npsi_discord.py)
 NPSI_POST_PREFIX = "npsi:create:"
@@ -91,6 +93,7 @@ BUYBACK_CLOSE_TEMPLATE = template(BUYBACK_CLOSE_PREFIX, "order_id")
 LP_BUYBACK_LP_SENT_TEMPLATE = template(LP_BUYBACK_LP_SENT_PREFIX, "order_id")
 LP_BUYBACK_ISK_SENT_TEMPLATE = template(LP_BUYBACK_ISK_SENT_PREFIX, "order_id")
 NOTIF_ACK_TEMPLATE = template(NOTIF_ACK_PREFIX, "delivery_id")
+NOTIF_HELPFUL_TEMPLATE = template(NOTIF_HELPFUL_PREFIX, "delivery_id")
 NPSI_POST_TEMPLATE = template(NPSI_POST_PREFIX, "event_id")
 NPSI_POST_ALIAS_TEMPLATE = template(NPSI_POST_ALIAS_PREFIX, "event_id")
 NPSI_PREPING_TEMPLATE = template(NPSI_PREPING_PREFIX, "event_id")

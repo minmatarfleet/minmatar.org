@@ -88,9 +88,17 @@ const STRUCTURE_TYPE_BY_ID:Record<string, number> = {
 
 export const get_structure_id = (structure_type:string):number => STRUCTURE_TYPE_BY_ID[structure_type] ?? null
 
-/** The structure_type key for an EVE type id (35832 → 'astrahus'), or null. */
-export const get_structure_type = (type_id:number):string | null =>
-    Object.entries(STRUCTURE_TYPE_BY_ID).find(([, id]) => id === type_id)?.[0] ?? null
+// Faction variants of a hull ('Draccous' Fortizar) share the hull's structure_type.
+const FACTION_HULL_BY_ID:Record<number, number> = {
+    47512: 35833, 47513: 35833, 47514: 35833, 47515: 35833, 47516: 35833,
+    40340: 35834,
+}
+
+/** The structure_type key for an EVE type id (35832 → 'astrahus', 47513 → 'fortizar'), or null. */
+export const get_structure_type = (type_id:number):string | null => {
+    const hull_id = FACTION_HULL_BY_ID[type_id] ?? type_id
+    return Object.entries(STRUCTURE_TYPE_BY_ID).find(([, id]) => id === hull_id)?.[0] ?? null
+}
 
 export const get_ship_type_icon = (ship_type:string):string | null => ship_group_icon(ship_type)
 

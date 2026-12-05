@@ -17,6 +17,10 @@ from eveonline.helpers.corporations import (
     update_corporation_wallet_journal as refresh_corporation_wallet_journal,
 )
 from eveonline.helpers.alliances import member_corporations
+from eveonline.helpers.standings import (
+    SCOPE_CORPORATION_STANDINGS,
+    update_corporation_standings,
+)
 from eveonline.helpers.corporations import projects
 from eveonline.helpers.corporations.discord_bot import (
     refresh_bot_invite,
@@ -166,6 +170,7 @@ def update_corporation(corporation_id):
             SCOPE_CORPORATION_INDUSTRY_JOBS,
             SCOPE_CORPORATION_BLUEPRINTS,
             SCOPE_CORPORATION_WALLET,
+            SCOPE_CORPORATION_STANDINGS,
         ],
     )
     if directors[tuple(SCOPE_CORPORATION_MEMBERSHIP)] and (
@@ -184,6 +189,23 @@ def update_corporation(corporation_id):
         refresh_corporation_blueprints(corporation_id)
     if directors[tuple(SCOPE_CORPORATION_WALLET)]:
         refresh_corporation_wallet_journal(corporation_id)
+    standings_director = directors[tuple(SCOPE_CORPORATION_STANDINGS)]
+    if standings_director:
+        update_corporation_standings(corporation, standings_director)
+
+
+# A CEO's or director's "Refresh now" reads one corporation at most once per
+# window (#3244).
+MANUAL_REFRESH_COOLDOWN = 10 * 60
+
+
+@app.task(cooldown=MANUAL_REFRESH_COOLDOWN)
+def refresh_corporation_on_request(corporation_id):
+    """Run update_corporation for one corporation now, at most once per
+    MANUAL_REFRESH_COOLDOWN. Its own task, so clicks don't queue behind or
+    hold up the hourly fan-out, and admin or override refreshes of
+    update_corporation never hit this cooldown."""
+    update_corporation(corporation_id)
 
 
 @app.task

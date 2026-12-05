@@ -68,7 +68,8 @@ def discord_login_redirect(request: HttpRequest):
             code, settings.DISCORD_ADMIN_REDIRECT_URL
         )
     except DiscordError as e:
-        logger.error(
+        logger.log(
+            e.log_level,
             "Discord OAuth backend login failed (%s): %d %s",
             e.id,
             e.status_code,

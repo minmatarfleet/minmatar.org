@@ -69,6 +69,22 @@ STRUCTURE_TYPE_BY_ID: dict[int, str] = {
     type_id: slug for slug, type_id in STRUCTURE_TYPE_IDS.items()
 }
 
+# Faction variant type id -> the hull it is built on. A 'Draccous' Fortizar
+# is a Fortizar with a different look and bonuses.
+FACTION_HULLS: dict[int, int] = {
+    47512: 35833,  # 'Moreau' Fortizar
+    47513: 35833,  # 'Draccous' Fortizar
+    47514: 35833,  # 'Horizon' Fortizar
+    47515: 35833,  # 'Marginis' Fortizar
+    47516: 35833,  # 'Prometheus' Fortizar
+    40340: 35834,  # Upwell Palatine Keepstar
+}
+
+
+def hull_type_id(type_id: int | None) -> int | None:
+    """The hull a structure type is built on: 47513 -> 35833 (Fortizar)."""
+    return FACTION_HULLS.get(type_id, type_id)
+
 
 # --- Event codes -----------------------------------------------------------
 # Seeded from a live pull on BearThatCares, 18 Sep YC128, then revised against

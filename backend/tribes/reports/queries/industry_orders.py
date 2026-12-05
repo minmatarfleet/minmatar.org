@@ -4,7 +4,7 @@ from collections import defaultdict
 from decimal import Decimal
 
 from eveonline.models import EveCharacter
-from eveonline.models.characters import EvePlayer
+from eveonline.helpers.characters.identity import primary_refs_for_users
 from industry.helpers.order_profit_breakdown import (
     stored_profit_per_unit_by_type,
 )
@@ -67,13 +67,14 @@ def run_industry_orders_report(
         if fulfilled_at and period_start_dt <= fulfilled_at <= period_end_dt:
             _add(delivered[uid], qty, unit_price, unit_profit)
 
+    names = _primary_names(user_ids)
     rows = []
     for uid in user_ids:
         c = committed[uid]
         d = delivered[uid]
         rows.append(
             {
-                "primary_character": _primary_name(uid),
+                "primary_character": names.get(uid, ""),
                 "committed_units": int(c["units"]),
                 "delivered_units": int(d["units"]),
                 "committed_estimate": float(c["estimate"]),
@@ -116,13 +117,19 @@ def _empty_totals():
     }
 
 
-def _primary_name(user_id):
-    player = (
-        EvePlayer.objects.filter(user_id=user_id)
-        .select_related("primary_character")
-        .first()
-    )
-    if player and player.primary_character:
-        return player.primary_character.character_name or ""
-    c = EveCharacter.objects.filter(user_id=user_id).first()
-    return c.character_name if c else ""
+def _primary_names(user_ids) -> dict[int, str]:
+    """User id -> main's name, or their first character's when they have
+    no main. Two queries for the whole roster."""
+    names = {
+        user_id: name
+        for user_id, (_, name) in primary_refs_for_users(user_ids).items()
+    }
+    missing = [uid for uid in user_ids if uid not in names]
+    # Oldest character first, so the first one seen per user is kept.
+    for user_id, name in (
+        EveCharacter.objects.filter(user_id__in=missing)
+        .order_by("pk")
+        .values_list("user_id", "character_name")
+    ):
+        names.setdefault(user_id, name or "")
+    return names

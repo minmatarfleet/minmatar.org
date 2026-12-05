@@ -17,6 +17,18 @@
         confirm_omega: false,
         confirm_auth_chars: false,
         error: true,
+        // Fields the pilot has left: their message shows next to them (#3225).
+        touched: {},
+        // The main's name and alliance from the account, set by the
+        // application prefill partial; they fill a disclosure field when its
+        // box is ticked and it is still empty (#3225).
+        prefill: {},
+        touch(field) {
+            this.touched = { ...this.touched, [field]: true };
+        },
+        showMissing(field) {
+            return Boolean(this.touched[field]) && !String(this[field] ?? '').trim();
+        },
         detectActivityRegion() {
             try {
                 const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -213,12 +225,16 @@
         onExistingPlayerAltChange() {
             if (!this.is_existing_player_alt) {
                 this.main_character_name = '';
+            } else if (!this.main_character_name && this.prefill.main) {
+                this.main_character_name = this.prefill.main;
             }
             this.updateApplicationStatus();
         },
         onOtherAllianceMemberChange() {
             if (!this.is_other_alliance_member) {
                 this.other_alliance_affiliation = '';
+            } else if (!this.other_alliance_affiliation && this.prefill.alliance) {
+                this.other_alliance_affiliation = this.prefill.alliance;
             }
             this.updateApplicationStatus();
         },

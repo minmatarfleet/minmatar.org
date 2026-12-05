@@ -1,0 +1,190 @@
+---
+/**
+ * One battle on the campaign Overview: system, time, ISK destroyed, pilots,
+ * the friendly alliances there, and links out to zKillboard and the report.
+ */
+import { i18n } from '@helpers/i18n'
+const { lang, t } = i18n(Astro.url)
+
+import type { CampaignBattle } from '@dtypes/api.minmatar.org'
+import { format_isk } from '@helpers/numbers'
+import { eve_date_time } from '@helpers/campaign_manage'
+import { battle_href, brtools_system_links, battle_report_status_text, more_systems_text } from '@helpers/campaign_battles'
+
+interface Props {
+    battle: CampaignBattle;
+    [propName: string]: any;
+}
+
+const {
+    battle,
+    ...attributes
+} = Astro.props
+
+delete attributes.class
+
+const href = battle_href(battle)
+const status_text = battle_report_status_text(battle, t)
+const more_systems = more_systems_text(battle, t)
+
+import CampaignAllianceLogos from '@components/blocks/CampaignAllianceLogos.astro'
+---
+
+<article class:list={['[ campaign-battle-card ]', Astro.props.class]} {...attributes}>
+    <header class="[ campaign-battle-card__head ]">
+        <h4 class="[ campaign-battle-card__system ]">
+            {href
+                ? <a href={href} target="_blank" rel="noopener noreferrer">{battle.solar_system_name || t('campaigns.battles.report')}</a>
+                : <span>{battle.solar_system_name || t('campaigns.battles.report')}</span>
+            }
+            {more_systems &&
+                <span class="[ campaign-battle-card__more ]" tabindex="0" data-tippy-content={battle.other_system_names.join(', ')}>{more_systems}</span>
+            }
+        </h4>
+        {battle.started_at && <time datetime={battle.started_at}>{eve_date_time(lang, battle.started_at)}</time>}
+    </header>
+
+    {status_text
+        ? <p class="[ campaign-battle-card__status ]">{status_text}</p>
+        :
+        <div class="[ campaign-battle-card__body ]">
+            <span class="[ campaign-battle-card__isk ]">{format_isk(battle.isk_destroyed)}</span>
+            <span class="[ campaign-battle-card__label ]">
+                {t('campaigns.battles.isk_pilots').replace('~COUNT', battle.pilot_count.toLocaleString(lang))}
+            </span>
+            {battle.allies.length > 0 &&
+                <div class="[ campaign-battle-card__with ]">
+                    <span class="[ campaign-battle-card__label ]">{t('campaigns.battles.with')}</span>
+                    <CampaignAllianceLogos alliances={battle.allies} size={28} label={t('campaigns.battles.with')} />
+                </div>
+            }
+        </div>
+    }
+
+    <footer class="[ campaign-battle-card__links ]">
+        {brtools_system_links(battle).length > 0
+            ? <span class="[ campaign-battle-card__brtools ]">
+                {t('campaigns.battles.brtools_label')}
+                {brtools_system_links(battle).map((link) =>
+                    <a href={link.url} target="_blank" rel="noopener noreferrer" aria-label={t('campaigns.battles.brtools_system').replace('~NAME', link.solar_system_name)}>{link.solar_system_name}</a>
+                )}
+            </span>
+            : battle.brtools_url && <a href={battle.brtools_url} target="_blank" rel="noopener noreferrer">{t('fleets.fights.brtools')}</a>
+        }
+        {battle.report_url && <a href={battle.report_url} target="_blank" rel="noopener noreferrer">{t('campaigns.battles.report')}</a>}
+    </footer>
+</article>
+
+<style lang="scss">
+    .campaign-battle-card {
+        display: flex;
+        flex-direction: column;
+        min-inline-size: 0;
+        border: 1px solid var(--border-color-hover);
+        background: var(--light-transparency-background);
+    }
+
+    .campaign-battle-card__head {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: var(--space-2xs);
+        padding: var(--space-s) var(--space-m) 0;
+
+        time {
+            flex: none;
+            font-size: var(--step--2);
+            color: var(--faded);
+            font-variant-numeric: tabular-nums;
+        }
+    }
+
+    .campaign-battle-card__system {
+        min-inline-size: 0;
+        margin: 0;
+        font-family: var(--heading-font);
+        font-size: var(--step-0);
+        font-weight: 400;
+        text-transform: uppercase;
+
+        a, span {
+            color: var(--highlight);
+            text-decoration: none;
+        }
+    }
+
+    .campaign-battle-card__more {
+        margin-inline-start: var(--space-3xs);
+        font-family: var(--default-font);
+        font-size: var(--step--2);
+        text-transform: none;
+        border-bottom: 1px dotted var(--faded);
+        cursor: help;
+
+        &, .campaign-battle-card__system & {
+            color: var(--faded);
+        }
+    }
+
+    .campaign-battle-card__body {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3xs);
+        padding: var(--space-s) var(--space-m);
+    }
+
+    .campaign-battle-card__isk {
+        font-family: var(--heading-font);
+        font-size: var(--step-3);
+        line-height: 1;
+        color: var(--highlight);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .campaign-battle-card__label {
+        font-size: var(--step--2);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--faded);
+    }
+
+    .campaign-battle-card__with {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2xs);
+        padding-block-start: var(--space-2xs);
+    }
+
+    .campaign-battle-card__status {
+        margin: 0;
+        padding: var(--space-s) var(--space-m);
+        font-size: var(--step--1);
+    }
+
+    .campaign-battle-card__brtools {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0 var(--space-3xs);
+        color: var(--faded);
+    }
+
+    .campaign-battle-card__links {
+        display: flex;
+        justify-content: space-between;
+        gap: var(--space-2xs);
+        margin-block-start: auto;
+        padding: var(--space-2xs) var(--space-m);
+        border-top: 1px solid var(--border-color);
+        background: var(--surface-sunken);
+        font-size: var(--step--2);
+
+        a {
+            color: var(--faded);
+        }
+
+        a:hover,
+        a:focus-visible {
+            color: var(--highlight);
+        }
+    }
+</style>

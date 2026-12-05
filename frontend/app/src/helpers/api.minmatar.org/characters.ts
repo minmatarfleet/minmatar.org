@@ -4,7 +4,8 @@ import type {
     CharacterAsset,
     CharacterSummary,
     CharacterESITokens,
-    CharacterTag
+    CharacterTag,
+    PrimaryCharacter,
 } from '@dtypes/api.minmatar.org'
 import { api_request, api_response, api_status_is } from '@helpers/api.minmatar.org/client'
 
@@ -49,7 +50,7 @@ export async function get_primary_characters(access_token:string) {
             });
         }
 
-        return await response.json() as Character;
+        return await response.json() as PrimaryCharacter;
     } catch (error) {
         throw new Error(`Error fetching main pilot: ${error.message}`, { cause: error.cause });
     }

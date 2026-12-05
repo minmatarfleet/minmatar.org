@@ -20,6 +20,7 @@ import {
 import {
     descriptionFromCorporationFormData,
 } from '@helpers/corporations/corporation_application'
+import { applicant_doctrine_readiness } from '@helpers/fetching/doctrine_readiness'
 import { get_corporation_list_by_id_auth } from '@helpers/fetching/corporations'
 
 let corporation:CorporationObject | null = null
@@ -42,7 +43,7 @@ if (Astro.request.method === "POST") {
             }
         } else {
             try {
-                description = descriptionFromCorporationFormData(data)
+                description = descriptionFromCorporationFormData(data, await applicant_doctrine_readiness(auth_token))
             } catch {
                 throw new Error(t('invalid_corporation_application'));
             }

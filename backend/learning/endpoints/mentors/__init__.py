@@ -33,6 +33,7 @@ from learning.endpoints.mentors import post_discord_pass
 from learning.endpoints.mentors import post_discord_cancel
 from learning.endpoints.mentors import post_discord_confirm
 from learning.endpoints.mentors import post_discord_feedback
+from learning.endpoints.mentors import get_request_calendar
 
 router = Router(tags=["Learning Center - Mentors"])
 
@@ -52,6 +53,7 @@ _MODULES = (
     put_admin_class_status,
     post_request,
     get_request_slots,
+    get_request_calendar,
     post_request_accept,
     post_request_reschedule,
     post_request_pass,

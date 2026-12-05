@@ -1,5 +1,5 @@
 """POST /api/alliance/health/status/bulk — promote, put on leave, or
-restore many pilots at once."""
+restore many pilots at once. Each permitted change is queued."""
 
 from alliance.endpoints.health.helpers import require_health_view
 from alliance.endpoints.health.schemas import (
@@ -11,6 +11,7 @@ from alliance.helpers.bulk_status import (
     BULK_MAX,
     REASON_MAX,
     bulk_change_status,
+    parse_lines,
 )
 from app.errors import ErrorResponse
 from authentication import AuthBearer
@@ -39,9 +40,10 @@ def post_health_status_bulk(request, payload: HealthBulkStatusRequest):
         return 400, ErrorResponse(
             detail=f"Keep the reason under {REASON_MAX} characters"
         )
-    if not payload.user_ids and not payload.names:
+    lines = parse_lines(payload.names)
+    if not payload.user_ids and not lines:
         return 400, ErrorResponse(detail="Pick pilots or paste their names")
-    if len(payload.user_ids) + len(payload.names) > BULK_MAX:
+    if len(payload.user_ids) + len(lines) > BULK_MAX:
         return 400, ErrorResponse(
             detail=f"At most {BULK_MAX} pilots at a time"
         )
@@ -50,11 +52,11 @@ def post_health_status_bulk(request, payload: HealthBulkStatusRequest):
         payload.action,
         reason,
         payload.user_ids,
-        payload.names,
+        lines,
     )
     return HealthBulkStatusResponse(
         action=payload.action,
-        updated=sum(1 for row in rows if row.outcome == "updated"),
+        queued=sum(1 for row in rows if row.outcome == "queued"),
         results=[
             HealthBulkStatusRow(
                 entry=row.entry,

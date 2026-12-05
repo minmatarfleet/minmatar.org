@@ -10,6 +10,8 @@ from __future__ import annotations
 import copy
 from typing import Any
 
+from django.db import transaction
+
 from alliance.helpers.health import is_gone_for_months_pilot, latest_snapshot
 from groups.models import UserCommunityStatus
 
@@ -93,9 +95,18 @@ def _recount_hygiene_lists(payload: dict[str, Any]) -> None:
 def apply_status_change_to_latest_snapshot(
     user_id: int, action: str, from_status: str | None
 ) -> None:
-    snap = latest_snapshot()
-    if snap is None or not snap.payload:
+    latest = latest_snapshot()
+    if latest is None:
         return
+    # Locked and read again: status changes run side by side on Celery, and
+    # an unlocked read-modify-write would undo each other's edits.
+    with transaction.atomic():
+        snap = type(latest).objects.select_for_update().get(pk=latest.pk)
+        if snap.payload:
+            _patch(snap, user_id, action, from_status)
+
+
+def _patch(snap, user_id: int, action: str, from_status: str | None) -> None:
     payload = copy.deepcopy(snap.payload)
 
     attention = payload.setdefault("attention", {})

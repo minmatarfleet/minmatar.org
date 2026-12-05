@@ -16,6 +16,7 @@ import {
     withResolvedL3arnApplicationTimezone,
     type L3arnApplicationAnswers,
 } from '@helpers/corporations/l3arn_application';
+import { DOCTRINE_READINESS_MAX_LENGTH } from '@helpers/corporations/doctrine_readiness';
 
 export {
     DISCORD_MESSAGE_MAX_LENGTH,
@@ -43,7 +44,8 @@ export type CorporationApplicationLimitedField =
  * Fixed template overhead for the Discord-bound formatted description
  * (labels/sections; excludes how_found and user-editable field bodies).
  */
-export const CORPORATION_APPLICATION_DESCRIPTION_FIXED_OVERHEAD = 620;
+export const CORPORATION_APPLICATION_DESCRIPTION_FIXED_OVERHEAD =
+    620 + DOCTRINE_READINESS_MAX_LENGTH + 40;
 
 export const CORPORATION_APPLICATION_FORM_PREFIX = 'corp_app_';
 
@@ -56,7 +58,14 @@ export interface CorporationApplicationAnswers {
     /** Applicant IANA timezone from the browser, e.g. America/New_York. */
     user_timezone: string;
     roles: string[];
+    /** Optional comment about doctrines; readiness comes from the site. */
     doctrines: string;
+    /**
+     * The applicant's ready doctrine ships, from their stored skills
+     * (format_doctrine_readiness). Set by the server at submit, never read
+     * from the form (#3225).
+     */
+    doctrine_readiness?: string | null;
     how_found: string;
     how_found_other: string;
     is_existing_player_alt: boolean;
@@ -161,12 +170,26 @@ export function isCorporationApplicationComplete(
         && isL3arnApplicationTimezone(resolved.timezone)
         && trim(answers.user_timezone).length > 0
         && answers.roles.some(isL3arnApplicationRole)
-        && trim(answers.doctrines).length > 0
         && isL3arnApplicationHowFoundComplete(answers)
         && answers.agree_tenets
         && answers.confirm_auth_chars
         && isCorporationApplicationWithinLimits(resolved)
     );
+}
+
+/** The doctrine lines: ready ships from the site, then the applicant's comment if any. */
+export function formatCorporationApplicationDoctrines(
+    answers: Pick<CorporationApplicationAnswers, 'doctrines' | 'doctrine_readiness'>,
+): string[] {
+    // null: the training overview couldn't be read (not the same as none ready).
+    const readiness = answers.doctrine_readiness === null
+        ? 'not available'
+        : trim(answers.doctrine_readiness ?? '').slice(0, DOCTRINE_READINESS_MAX_LENGTH) || 'none yet';
+    const comment = trim(answers.doctrines);
+    return [
+        `- Doctrine ships ready: ${readiness}`,
+        ...(comment ? [`- About doctrines: ${comment}`] : []),
+    ];
 }
 
 /** Discord-bound description; omits how_found (web-only analytics). */
@@ -180,7 +203,7 @@ export function formatCorporationApplicationDescription(
         'Questionnaire:',
         `- Timezone: ${formatL3arnApplicationTimezoneLine(resolved)}`,
         `- Roles interested in: ${formatL3arnApplicationRoles(answers.roles)}`,
-        `- Doctrine ships: ${trim(answers.doctrines)}`,
+        ...formatCorporationApplicationDoctrines(answers),
         '',
         'Affiliation disclosure:',
         ...formatL3arnApplicationDisclosure(answers),
@@ -203,7 +226,7 @@ export function formatCorporationApplicationWebDescription(
         'Questionnaire:',
         `- Timezone: ${formatL3arnApplicationTimezoneLine(resolved)}`,
         `- Roles interested in: ${formatL3arnApplicationRoles(answers.roles)}`,
-        `- Doctrine ships: ${trim(answers.doctrines)}`,
+        ...formatCorporationApplicationDoctrines(answers),
         `- How I found you: ${formatL3arnApplicationHowFound(answers)}`,
         '',
         'Affiliation disclosure:',
@@ -337,8 +360,11 @@ export function corporationAnswersFromPayload(
     return withResolvedTimezone(answers);
 }
 
-export function descriptionFromCorporationFormData(formData: FormData): string {
-    const answers = corporationAnswersFromFormData(formData);
+export function descriptionFromCorporationFormData(
+    formData: FormData,
+    doctrine_readiness: string | null = '',
+): string {
+    const answers = { ...corporationAnswersFromFormData(formData), doctrine_readiness };
 
     if (!areCorporationApplicationFieldsWithinLimits(answers)) {
         throw new Error(
@@ -361,8 +387,11 @@ export function descriptionFromCorporationFormData(formData: FormData): string {
     return formatCorporationApplicationWebDescription(answers);
 }
 
-export function descriptionFromCorporationPayload(value: unknown): string {
-    const answers = corporationAnswersFromPayload(value);
+export function descriptionFromCorporationPayload(
+    value: unknown,
+    doctrine_readiness: string | null = '',
+): string {
+    const answers = { ...corporationAnswersFromPayload(value), doctrine_readiness };
 
     if (!areCorporationApplicationFieldsWithinLimits(answers)) {
         throw new Error(

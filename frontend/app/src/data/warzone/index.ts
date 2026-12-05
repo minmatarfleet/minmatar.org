@@ -3,6 +3,7 @@ import { YC128_07 } from './yc128-07'
 import { YC128_08 } from './yc128-08'
 import { YC128_09 } from './yc128-09'
 import { YC128_10 } from './yc128-10'
+import { YC128_11 } from './yc128-11'
 import { GALLENTE_CALDARI_YC128_10 } from './gallente-caldari-yc128-10'
 
 export type { WarzoneIssue, WarzoneZoneId } from './types'
@@ -12,7 +13,7 @@ export const ZONE_SIDES: Record<WarzoneZoneId, readonly [WarzoneMilitiaId, Warzo
     'gallente-caldari': ['gallente', 'caldari'],
 }
 
-export const ISSUES: readonly WarzoneIssue[] = [YC128_10, GALLENTE_CALDARI_YC128_10, YC128_09, YC128_08, YC128_07] // pragma: allowlist secret
+export const ISSUES: readonly WarzoneIssue[] = [YC128_11, YC128_10, GALLENTE_CALDARI_YC128_10, YC128_09, YC128_08, YC128_07] // pragma: allowlist secret
 
 export function issue_zone(issue: WarzoneIssue): WarzoneZoneId {
     return issue.zone ?? 'amarr-minmatar' // pragma: allowlist secret

@@ -25,7 +25,7 @@ Each currency (`IndustryLoyaltyPoint`, edited in Django admin) has two published
 
 Every price change is recorded in `IndustryLoyaltyPointPriceHistory` with its tier and the admin who made it.
 
-Sell orders are posted in multiples of `SELL_LP_INCREMENT` (100,000 LP) up to `MAX_SELL_LP` (2,500,000 LP). Buy orders have no cap.
+Sell orders are posted in multiples of `SELL_LP_INCREMENT` (100,000 LP) up to `MAX_SELL_LP` (2,500,000 LP). A pilot can have one sell order in progress at a time, across all currencies (`MAX_ACTIVE_SELL_ORDERS_PER_PILOT`, any status in `ACTIVE_STATUSES`): the next one can be posted once it completes or is cancelled. Buy orders have no cap or limit.
 
 ## Order states
 

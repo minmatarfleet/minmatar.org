@@ -22,6 +22,11 @@ attributes, type names) from a local SQLite copy of CCP's static data export
 - Production: `docker-compose-prod.yml` mounts `./frontend/app/src/data` into
   the frontend container, so the file must be on the host. The Docker image
   build does not need it.
+- The backend reads the same file: `app` and every celery worker mount that
+  folder read-only at `/opt/frontend/app/src/data`, where
+  `campaigns/services/areas.py` takes the newest `sde-*.sqlite`
+  (`EVE_SDE_SQLITE_PATH` overrides it). Campaign areas expand into systems from
+  it; without the file an area matches no systems, silently.
 
 If no usable file is found, the first SDE query throws
 `SDE snapshot missing: expected src/data/sde-<build>.sqlite ...`. Importing a

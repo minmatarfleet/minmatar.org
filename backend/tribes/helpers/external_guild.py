@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import logging
 from datetime import timedelta
+from functools import partial
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 import requests
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.core import signing
+from django.db import transaction
 from django.utils import timezone
 
 from app.links import site_url
@@ -21,6 +23,8 @@ from discord.helpers import (
 )
 from discord.models import DiscordGuild, DiscordUser
 from eveonline.helpers.characters import user_primary_character
+from notifications.service import notify_users
+from notifications.types.tribes import TRIBE_EXTERNAL_GUILD_CLEANUP_KEY
 from tribes.models import (
     TribeExternalGuild,
     TribeExternalGuildSeat,
@@ -35,6 +39,8 @@ CLEANUP_FAILURE_ALERT_THRESHOLD = 3
 # someone fixes the guild. Retrying every reconcile only burns the API.
 CLEANUP_PERMISSION_RETRY = timedelta(days=1)
 _PERMISSION_KICK_MARKER = "the bot cannot kick them"
+# The taskboard rule that lists stuck seats for the group's chiefs.
+EXTERNAL_GUILD_CLEANUP_RULE = "external_guild_cleanup"
 OAUTH_STATE_SALT = "tribes.external_guild.oauth"
 OAUTH_STATE_MAX_AGE = 60 * 60 * 24 * 7
 
@@ -197,10 +203,9 @@ def _http_error_summary(exc: Exception) -> str:
     except ValueError:
         body = None
     if isinstance(body, dict) and (body.get("message") or body.get("code")):
-        return (
-            f"{response.status_code} {body.get('message', '')} "
-            f"(code {body.get('code')})"
-        ).strip()
+        message = body.get("message", "")
+        code = body.get("code")
+        return (f"{response.status_code} {message} (code {code})").strip()
     return str(exc)
 
 
@@ -214,7 +219,9 @@ def _kick_failure_message(exc: Exception) -> str:
     return f"kick: {summary}"
 
 
-def _is_permission_kick_error(message: str) -> bool:
+def is_permission_kick_error(message: str) -> bool:
+    """True for a 403 kick: the member is still there and the bot can't
+    kick them until the server's roles change."""
     return _PERMISSION_KICK_MARKER in (message or "")
 
 
@@ -222,7 +229,7 @@ def _permission_kick_on_cooldown(seat: TribeExternalGuildSeat) -> bool:
     """True when a 403 kick was tried recently and should not be repeated."""
     if seat.status != TribeExternalGuildSeat.STATUS_CLEANUP_FAILED:
         return False
-    if not _is_permission_kick_error(seat.last_error):
+    if not is_permission_kick_error(seat.last_error):
         return False
     if seat.updated_at is None:
         return False
@@ -233,14 +240,6 @@ def _record_seat_error(
     seat: TribeExternalGuildSeat, error: str, *, alert: bool = False
 ) -> None:
     message = str(error)[:2000]
-    # updated_at is still the previous attempt until this save.
-    realert = (
-        alert
-        and seat.status == TribeExternalGuildSeat.STATUS_CLEANUP_FAILED
-        and _is_permission_kick_error(message)
-        and seat.updated_at is not None
-        and timezone.now() - seat.updated_at >= CLEANUP_PERMISSION_RETRY
-    )
     seat.last_error = message
     seat.failure_count = (seat.failure_count or 0) + 1
     fields = ["last_error", "failure_count"]
@@ -251,7 +250,9 @@ def _record_seat_error(
         seat.status = TribeExternalGuildSeat.STATUS_CLEANUP_FAILED
         fields.append("status")
         _save_seat(seat, *fields)
-        if not already_failed or realert:
+        # Once per stuck seat: the chiefs' task stays open until it's gone,
+        # so a retry that still fails says nothing new (#3232).
+        if not already_failed:
             _alert_cleanup_failed(seat)
         return
     _save_seat(seat, *fields)
@@ -389,8 +390,8 @@ def _apply_remove(seat: TribeExternalGuildSeat, client: DiscordClient) -> str:
     # Leave the seat failed and try again after CLEANUP_PERMISSION_RETRY.
     if _permission_kick_on_cooldown(seat):
         return seat.status
-    # Stay on cleanup_failed across retries so the chief is alerted once
-    # per cooldown, not on every pass.
+    # Stay on cleanup_failed across retries so the chiefs are alerted once,
+    # not on every pass.
     if seat.status != TribeExternalGuildSeat.STATUS_CLEANUP_FAILED:
         seat.status = TribeExternalGuildSeat.STATUS_PENDING_REMOVE
         _save_seat(seat, "status")
@@ -545,10 +546,13 @@ def decode_oauth_state(state: str) -> dict | None:
     return payload
 
 
+def group_page_path(group: TribeGroup) -> str:
+    """Site path of the group's page, where join results are shown."""
+    return f"/alliance/tribes/{group.tribe_id}/{group.id}/"
+
+
 def pending_join_return_url(seat: TribeExternalGuildSeat) -> str:
-    base = site_url()
-    group = seat.binding.tribe_group
-    return f"{base}/alliance/tribes/{group.tribe_id}/{group.id}/"
+    return f"{site_url()}{group_page_path(seat.binding.tribe_group)}"
 
 
 def pending_join_oauth_url(seat: TribeExternalGuildSeat) -> str | None:
@@ -733,36 +737,70 @@ def _reconcile_binding(binding: TribeExternalGuild) -> dict:
 
 
 def _alert_cleanup_failed(seat: TribeExternalGuildSeat) -> None:
-    binding = seat.binding
-    message = (
-        f"**External Discord cleanup failed** for **{binding.tribe_group}**\n"
-        f"- Discord: `{seat.discord_username}` (`{seat.discord_user_id}`)\n"
-        f"- Nickname: `{seat.discord_nickname or '—'}`\n"
-        f"- EVE: `{seat.eve_name or '—'}`\n"
-        f"- Error: `{seat.last_error[:500]}`"
+    """Open the chiefs' task, then tell them once.
+
+    The binding's alert channel gets the post when it has one; otherwise
+    (or when that post fails) the chiefs get a notification, which each
+    chief can turn off on Account › Notifications.
+    """
+    # pylint: disable-next=import-outside-toplevel
+    from taskboard.signals import queue_rule_sync
+
+    transaction.on_commit(
+        partial(queue_rule_sync, EXTERNAL_GUILD_CLEANUP_RULE)
     )
-    client = DiscordClient()
+
+    binding = seat.binding
     if binding.alert_channel_id:
+        nickname = seat.discord_nickname or "—"
+        eve_name = seat.eve_name or "—"
+        message = (
+            f"**External Discord cleanup failed** for "
+            f"**{binding.tribe_group}**\n"
+            f"- Discord: `{seat.discord_username}` (`{seat.discord_user_id}`)\n"
+            f"- Nickname: `{nickname}`\n"
+            f"- EVE: `{eve_name}`\n"
+            f"- Error: `{seat.last_error[:500]}`"
+        )
         try:
-            client.create_message(binding.alert_channel_id, message=message)
+            DiscordClient().create_message(
+                binding.alert_channel_id, message=message
+            )
             return
         except (DiscordError, requests.RequestException) as exc:
             logger.warning(
                 "Failed alert channel post for seat %s: %s", seat.pk, exc
             )
+    _notify_chiefs_cleanup_failed(seat)
+
+
+def _notify_chiefs_cleanup_failed(seat: TribeExternalGuildSeat) -> None:
     # pylint: disable-next=import-outside-toplevel
     from tribes.helpers.chiefs import ChiefResolver
 
+    group = seat.binding.tribe_group
     # Every timezone chief, else the tribe chief, else the executor.
-    chief_ids = [
-        chief.id
-        for chief in ChiefResolver().for_group(binding.tribe_group).users
-    ]
-    for chief_discord in DiscordUser.objects.filter(user_id__in=chief_ids):
-        try:
-            client.send_dm(str(chief_discord.id), message=message)
-        except (DiscordError, requests.RequestException) as exc:
-            logger.warning("Failed chief DM for seat %s: %s", seat.pk, exc)
+    chiefs = list(ChiefResolver().for_group(group).users)
+    if not chiefs:
+        return
+    try:
+        notify_users(
+            chiefs,
+            TRIBE_EXTERNAL_GUILD_CLEANUP_KEY,
+            {
+                "group_name": group.name,
+                "guild_name": seat.binding.guild.name,
+                "who": seat.eve_name
+                or seat.discord_username
+                or str(seat.discord_user_id),
+                "error": seat.last_error,
+                "url": site_url("/tasks/"),
+            },
+        )
+    except Exception:  # pylint: disable=broad-except
+        # One seat's alert must not stop the reconcile of the others; the
+        # chiefs' task still opens.
+        logger.exception("Cleanup alert failed for seat %s", seat.pk)
 
 
 def append_query(base_url: str, **params: str) -> str:
