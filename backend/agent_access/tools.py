@@ -159,15 +159,34 @@ def can_post(ctx: Context, channel: dict) -> bool:
 
 
 def check_write(ctx: Context, channel: dict) -> None:
-    if not ctx.key.can_write:
-        raise ToolRefused("This key is read-only")
-    if not ctx.settings.writes_enabled:
-        raise ToolRefused("Agent writes are switched off")
+    _check_writes_allowed(ctx)
     if not can_post(ctx, channel):
         raise ToolRefused(
             "Posting here is not allowed. A Discord admin can add it under "
             "Agent access > post targets."
         )
+    _check_write_rate(ctx)
+
+
+def check_dm_write(ctx: Context) -> None:
+    """A direct message: no channel or post target, a key with DM access."""
+    _check_writes_allowed(ctx)
+    if not ctx.key.can_send_dms:
+        raise ToolRefused(
+            "This key may not send direct messages. An admin turned them "
+            "off for it (manage.py agent_key dms <prefix> turns them on)."
+        )
+    _check_write_rate(ctx)
+
+
+def _check_writes_allowed(ctx: Context) -> None:
+    if not ctx.key.can_write:
+        raise ToolRefused("This key is read-only")
+    if not ctx.settings.writes_enabled:
+        raise ToolRefused("Agent writes are switched off")
+
+
+def _check_write_rate(ctx: Context) -> None:
     now = timezone.now()
     writes = AgentDiscordCall.objects.filter(
         key=ctx.key, is_write=True, ok=True

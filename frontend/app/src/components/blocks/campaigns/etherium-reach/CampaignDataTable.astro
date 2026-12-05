@@ -35,7 +35,7 @@ const columns = headers.map((label, index) => ({
                             row.cell_icons?.[index]
                             ?? (index === 0 ? row.icon_url : undefined)
                         return (
-                            <td class:list={[index > 0 && 'data-table__numeric']}>
+                            <td class:list={[index > 0 && 'data-table__numeric', row.cell_tones?.[index] && `er-table__cell--${row.cell_tones[index]}`]}>
                                 {icon ? (
                                     <span class="er-table__name">
                                         <img
@@ -107,5 +107,18 @@ const columns = headers.map((label, index) => ({
 
     .er-table__row--warning td:first-child {
         color: var(--fleet-yellow);
+    }
+
+    // tr td outranks DataTable's td colour.
+    tr td.er-table__cell--success {
+        color: var(--green);
+    }
+
+    tr td.er-table__cell--warning {
+        color: var(--fleet-yellow);
+    }
+
+    tr td.er-table__cell--danger {
+        color: var(--fleet-red);
     }
 </style>

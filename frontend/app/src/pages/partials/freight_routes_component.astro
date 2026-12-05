@@ -1,11 +1,17 @@
 ---
 /**
- * Freight routes (pages/market/freight/routes.astro).
+ * Standard routes (pages/market/freight/routes.astro, Settings section "routes").
  *
- * part=list         view chips + the routes table (GET); POST action=add_route adds one
- * part=row&id=      an open route's detail (GET); POST saves it and answers with the row
- * part=switch&id=   the Live switch (POST): nothing to swap
- * part=quote&id=    the warning + quote for the unsaved boxes (POST)
+ * part=list            view chips, search and the lanes table (GET, ?view=&q=);
+ *                      POST action=add_route adds a route (and its way back)
+ * part=switch&id=      the Live switch (POST): answers with the list out of band
+ * part=editor&id=      the route editor for the page's modal (GET, ?direction=both|<id>)
+ * part=save&id=        saves the editor (POST): the editor again, the list out of band
+ * part=preview&id=     the editor's checkout preview for the unsaved boxes (POST)
+ * part=add_form        the Add route dialog's form (GET), loaded when it opens
+ * part=add_preview     the Add route dialog's preview (POST)
+ *
+ * Older names still answer: row (editor, or save on POST), quote (preview).
  */
 import { i18n, t_key } from '@helpers/i18n'
 import { get_request_user } from '@helpers/request_user'
@@ -13,54 +19,70 @@ import { HTTP_403_Forbidden } from '@helpers/http_responses'
 import { get_gates, can } from '@helpers/gates'
 const { t, translatePath } = i18n(Astro.url)
 
-import type { FreightEditorRoute, FreightRouteQuote } from '@helpers/market_settings'
+import type { FreightManageRoute, FreightPricingSettings, FreightRouteQuote } from '@dtypes/api.minmatar.org'
+import type { FreightRouteView } from '@helpers/market_settings'
 import {
     add_freight_route,
     get_freight_manage_routes,
+    get_freight_pricing,
     patch_freight_route,
     quote_freight_route,
 } from '@helpers/api.minmatar.org/freight_routes'
 import { error_text, form_flag, form_int, form_text } from '@helpers/manage_forms'
-import { freight_in_view, read_freight_pricing } from '@helpers/market_settings'
+import {
+    FREIGHT_ROUTE_VIEWS,
+    freight_find_route,
+    freight_lanes,
+    freight_lanes_in_view,
+    read_freight_pricing,
+} from '@helpers/market_settings'
 import { query_string } from '@helpers/string'
 
 import EmptyState from '@components/blocks/EmptyState.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import ViewChips from '@components/blocks/manage/ViewChips.astro'
-import ManageTable from '@components/blocks/manage/ManageTable.astro'
-import RowSwapFrame from '@components/blocks/manage/RowSwapFrame.astro'
-import FreightRouteRow from '@components/blocks/market_settings/FreightRouteRow.astro'
-import FreightRouteDetail from '@components/blocks/market_settings/FreightRouteDetail.astro'
-import FreightQuote from '@components/blocks/market_settings/FreightQuote.astro'
+import ManageSearch from '@components/blocks/manage/ManageSearch.astro'
+import FreightRouteLanes from '@components/blocks/freight/FreightRouteLanes.astro'
+import FreightRouteEditor from '@components/blocks/freight/FreightRouteEditor.astro'
+import FreightRoutePreview from '@components/blocks/freight/FreightRoutePreview.astro'
+import FreightAddRouteForm from '@components/blocks/freight/FreightAddRouteForm.astro'
 
 const { auth_token } = get_request_user(Astro)
 if (!auth_token) return HTTP_403_Forbidden()
 if (!can(await get_gates(Astro), 'freight.manage')) return HTTP_403_Forbidden()
 
 const params = Astro.url.searchParams
-const part = params.get('part') ?? 'list'
-const id = parseInt(params.get('id') ?? '') || 0
 const is_post = Astro.request.method === 'POST'
+const requested = params.get('part') ?? 'list'
+const ALIASES: Record<string, string> = { row: is_post ? 'save' : 'editor', quote: 'preview', add: 'list' }
+let part = ALIASES[requested] ?? requested
+const id = parseInt(params.get('id') ?? '') || 0
 const form = is_post ? await Astro.request.formData() : new FormData()
 const partial_url = (values: Record<string, string>) => translatePath(`/partials/freight_routes_component/?${query_string(values)}`)
 const failed = t('manage.kit.confirm_failed')
 const field_label = (name: string) => t(t_key('manage.freight.field_', name))
+const not_an_amount = (name: string) => t('manage.freight.not_an_amount').replace('~FIELD', field_label(name))
 
 const days = () => ({
     expiration_days: form_int(form, 'expiration_days') ?? 3,
     days_to_complete: form_int(form, 'days_to_complete') ?? 3,
 })
+const number_or_null = (name: string) => {
+    const value = parseFloat(form_text(form, name))
+    return Number.isFinite(value) ? value : null
+}
+const is_preview = part === 'preview' || part === 'add_preview'
 
-// The quote: price the unsaved boxes, change nothing.
+// The previews: price the unsaved boxes, change nothing.
 let quote: FreightRouteQuote | null = null
 let quote_invalid: string | undefined
-let quote_xl_fee = 0
-if (part === 'quote') {
+let quote_values = { route_type: 'rate', isk_per_m3: 0, xl_fee: 0 }
+if (is_preview) {
     const read = read_freight_pricing(form)
     if ('invalid' in read) {
         quote_invalid = field_label(read.invalid)
     } else {
-        quote_xl_fee = read.pricing.xl_fee_millions * 1e6
+        quote_values = { route_type: read.pricing.route_type, isk_per_m3: read.pricing.isk_per_m3, xl_fee: read.pricing.xl_fee_millions * 1e6 }
         try {
             quote = await quote_freight_route(auth_token, read.pricing)
         } catch (caught) {
@@ -71,38 +93,76 @@ if (part === 'quote') {
 
 let saved = false
 let error: string | undefined
+let routes: FreightManageRoute[] = []
+let pricing: FreightPricingSettings | null = null
+let fetching_error: Error | false = false
 
-if (is_post) {
+const load = async () => {
+    const [data, settings] = await Promise.all([
+        get_freight_manage_routes(auth_token),
+        get_freight_pricing(auth_token),
+    ])
+    routes = data?.routes ?? []
+    pricing = settings
+    return data !== null
+}
+
+if (!is_preview) {
     try {
-        if (part === 'list' && form_text(form, 'action') === 'add_route') {
+        if (!await load())
+            return HTTP_403_Forbidden()
+    } catch (caught) {
+        fetching_error = caught as Error
+    }
+}
+
+const capacity = () => (pricing as FreightPricingSettings | null)?.capacity_m3 ?? 0
+const alliance_price = (route_type: string, value: number | null) => route_type === 'fixed' ? null : value
+
+if (is_post && fetching_error === false) {
+    try {
+        if (part === 'list' && (form_text(form, 'action') === 'add_route' || requested === 'add')) {
             const origin = form_int(form, 'origin_location_id')
             const destination = form_int(form, 'destination_location_id')
             if (!origin || !destination)
                 return new Response(t('manage.freight.pick_both'), { status: 400 })
             const read = read_freight_pricing(form)
             if ('invalid' in read)
-                return new Response(t('manage.freight.not_an_amount').replace('~FIELD', field_label(read.invalid)), { status: 400 })
+                return new Response(not_an_amount(read.invalid), { status: 400 })
             await add_freight_route(auth_token, {
                 origin_location_id: origin,
                 destination_location_id: destination,
+                add_return: form_flag(form, 'add_return'),
                 ...read.pricing,
+                alliance_isk_per_m3: alliance_price(read.pricing.route_type, read.pricing.alliance_isk_per_m3),
                 ...days(),
                 active: true,
-                shadow_contracts: form_flag(form, 'shadow_contracts'),
+                shadow_contracts: false,
+                is_core: true,
             })
+            await load()
         } else if (part === 'switch' && id) {
             await patch_freight_route(auth_token, id, { active: form_flag(form, 'active') })
-            return new Response(null, { status: 204 })
-        } else if (part === 'row' && id) {
+            await load()
+        } else if (part === 'save' && id) {
             const read = read_freight_pricing(form)
-            if ('invalid' in read) {
-                error = t('manage.freight.not_an_amount').replace('~FIELD', field_label(read.invalid))
+            const found = freight_find_route(freight_lanes(routes, capacity()), id)
+            if (!found) {
+                error = t('manage.freight.not_found')
+            } else if ('invalid' in read) {
+                error = not_an_amount(read.invalid)
             } else {
-                await patch_freight_route(auth_token, id, {
-                    ...read.pricing,
-                    ...days(),
-                    shadow_contracts: form_flag(form, 'shadow_contracts'),
-                })
+                const both = form_text(form, 'direction') === 'both' && found.lane.same
+                for (const target of both ? found.lane.routes : [found.route]) {
+                    await patch_freight_route(auth_token, target.route_id, {
+                        ...read.pricing,
+                        alliance_isk_per_m3: alliance_price(read.pricing.route_type, read.pricing.alliance_isk_per_m3),
+                        ...days(),
+                        active: form_flag(form, 'active'),
+                        shadow_contracts: form_flag(form, 'shadow_contracts'),
+                    })
+                }
+                await load()
                 saved = true
             }
         }
@@ -113,77 +173,99 @@ if (is_post) {
     }
 }
 
-let routes: FreightEditorRoute[] = []
-let fetching_error: Error | false = false
-if (part !== 'quote') {
-    try {
-        const data = await get_freight_manage_routes(auth_token)
-        if (!data)
-            return HTTP_403_Forbidden()
-        routes = data.routes as FreightEditorRoute[]
-    } catch (caught) {
-        fetching_error = caught as Error
-    }
-}
+const lanes = freight_lanes(routes, capacity())
 
-const route = routes.find((candidate) => candidate.route_id === id) ?? null
-const view = params.get('view') || form_text(form, 'view') || 'all'
-const selected_view = ['all', 'live', 'retired', 'fee_never'].includes(view) ? view : 'all'
-const rows = routes.filter((candidate) => freight_in_view(selected_view, candidate))
-const count = (key: string) => routes.filter((candidate) => freight_in_view(key, candidate)).length
+// The list's view and search: the page's filter form posts them along.
+const requested_view = params.get('view') || form_text(form, 'view') || 'live'
+const view: FreightRouteView = (FREIGHT_ROUTE_VIEWS as string[]).includes(requested_view) ? requested_view as FreightRouteView : 'live'
+const q = params.get('q') ?? form_text(form, 'q')
+const shown = freight_lanes_in_view(lanes, view, q)
+const off_routes = view === 'live' ? freight_lanes_in_view(lanes, 'off', q).flatMap((lane) => lane.routes) : []
+const count_routes = (key: FreightRouteView) => freight_lanes_in_view(lanes, key, q).reduce((sum, lane) => sum + lane.routes.length, 0)
 const chips = {
     id: 'freight-filters',
     url: partial_url({ part: 'list' }),
-    target: 'freight-list',
-    selected: selected_view,
+    target: 'freight-routes-list',
+    selected: view,
+    search_id: 'freight-routes-search',
     legend: t('manage.freight.views'),
     views: [
-        { value: 'all', label: t('manage.freight.view_all'), count: routes.length },
-        { value: 'live', label: t('manage.freight.view_live'), count: count('live') },
-        { value: 'retired', label: t('manage.freight.view_retired'), count: count('retired') },
+        { value: 'live', label: t('manage.freight.view_live'), count: count_routes('live') },
+        { value: 'off', label: t('manage.freight.view_off'), count: count_routes('off') },
+        { value: 'all', label: t('manage.freight.view_all'), count: count_routes('all') },
     ],
     attention: [
-        { value: 'fee_never', label: t('manage.freight.view_fee_never'), count: count('fee_never'), tone: 'warn' as const },
+        { value: 'look', label: t('manage.freight.view_look'), count: freight_lanes_in_view(lanes, 'look', q).length, tone: 'warn' as const },
     ],
 }
-const columns = [
-    { label: t('manage.freight.col_route') },
-    { label: t('manage.freight.col_price'), phone: false },
-    { label: t('manage.freight.col_limits'), phone: false },
-    { label: t('manage.freight.col_days'), align: 'num' as const, phone: false },
-    { label: t('manage.freight.col_live'), align: 'act' as const },
-]
+
+// The editor: one direction, or both at once when the two match.
+const direction_param = params.get('direction') ?? form_text(form, 'direction')
+const editing = id ? freight_find_route(lanes, id) : null
+const direction: 'both' | number = editing && editing.lane.same && (direction_param === 'both' || direction_param === '')
+    ? 'both'
+    : (editing?.route.route_id ?? 0)
+// After a switch or a save, the list and its chips follow out of band.
+const list_oob = is_post && (part === 'switch' || saved)
+const oob = list_oob ? { 'hx-swap-oob': 'true' } : {}
 ---
 
-{part === 'quote'
+{is_preview
     ? (
-        <Fragment>
-            <FreightQuote route_key={`freight-${id}`} part="warning" quote={quote} xl_fee={quote_xl_fee} invalid={quote_invalid} />
-            <FreightQuote route_key={`freight-${id}`} part="quote" quote={quote} invalid={quote_invalid} oob={true} />
-        </Fragment>
+        <FreightRoutePreview
+            id={part === 'preview' ? `freight-edit-${id}-preview` : 'freight-add-preview'}
+            url={part === 'preview' ? partial_url({ part: 'preview', id: String(id) }) : partial_url({ part: 'add_preview' })}
+            quote={quote}
+            saved_cost={part === 'preview' ? number_or_null('saved_cost') : null}
+            freeform_full_load={part === 'preview' ? number_or_null('freeform_full_load') : null}
+            freeform_collateral_share={number_or_null('freeform_collateral_share') ?? 0}
+            route_type={quote_values.route_type}
+            isk_per_m3={quote_values.isk_per_m3}
+            capacity_m3={number_or_null('capacity_m3') ?? 0}
+            xl_fee={quote_values.xl_fee}
+            invalid={quote_invalid}
+        />
     )
     : fetching_error !== false
-    ? <ErrorRefetch args={{ partial: partial_url({ part, id: String(id) }), error: fetching_error, delay: parseInt(params.get('delay') ?? '0') }} />
-    : part === 'list'
-        ? (
-            <div id="freight-list-root" class="[ manage-list ]">
-                <ViewChips {...chips} />
-                <div id="freight-list" class="[ manage-list ]" aria-live="polite">
-                    {rows.length === 0
-                        ? <EmptyState title={routes.length === 0 ? t('freight.routes.empty') : t('manage.freight.none_in_view')} />
-                        : (
-                            <ManageTable caption={t('manage.freight.caption')} columns={columns}>
-                                {rows.map((row) => <FreightRouteRow route={row} />)}
-                            </ManageTable>
-                        )
-                    }
-                </div>
-            </div>
-        )
-    : part === 'row' && route
-        ? (is_post
-            // The row goes back inside a RowSwapFrame; the request picks it with hx-select.
-            ? <Fragment><RowSwapFrame><FreightRouteRow route={route} open={true} detail={{ saved, error }} /></RowSwapFrame><ViewChips {...chips} hx-swap-oob="true" /></Fragment>
-            : <FreightRouteDetail route={route} />)
-        : <EmptyState title={t('manage.freight.not_found')} />
+    ? <ErrorRefetch args={{ partial: partial_url({ part: part === 'save' ? 'editor' : part, id: String(id) }), error: fetching_error, delay: parseInt(params.get('delay') ?? '0') }} />
+    : (part === 'editor' || part === 'save') && !editing
+    ? <EmptyState title={t('manage.freight.not_found')} />
+    : (
+        <Fragment>
+            {(part === 'editor' || part === 'save') && editing &&
+                <FreightRouteEditor lane={editing.lane} route={editing.route} direction={direction} pricing={pricing} saved={saved} error={error} />
+            }
+            {part === 'add_form' && <FreightAddRouteForm lanes={lanes} pricing={pricing} />}
+            {list_oob
+                ? (
+                    <Fragment>
+                        <ViewChips {...chips} {...oob}>
+                            <div class="[ manage-toolbar ]">
+                                <ManageSearch id="freight-routes-search" value={q} label={t('manage.freight.search')} />
+                            </div>
+                        </ViewChips>
+                        <div id="freight-routes-list" class="[ manage-list ]" aria-live="polite" {...oob}>
+                            {shown.length === 0 && off_routes.length === 0
+                                ? <EmptyState title={routes.length === 0 ? t('freight.routes.empty') : t('manage.freight.none_in_view')} />
+                                : <FreightRouteLanes lanes={shown} off_routes={off_routes} />}
+                        </div>
+                    </Fragment>
+                )
+                : part === 'list' && (
+                    <div id="freight-routes-root" class="[ manage-list ]">
+                        <ViewChips {...chips}>
+                            <div class="[ manage-toolbar ]">
+                                <ManageSearch id="freight-routes-search" value={q} label={t('manage.freight.search')} />
+                            </div>
+                        </ViewChips>
+                        <div id="freight-routes-list" class="[ manage-list ]" aria-live="polite">
+                            {shown.length === 0 && off_routes.length === 0
+                                ? <EmptyState title={routes.length === 0 ? t('freight.routes.empty') : t('manage.freight.none_in_view')} />
+                                : <FreightRouteLanes lanes={shown} off_routes={off_routes} />}
+                        </div>
+                    </div>
+                )
+            }
+        </Fragment>
+    )
 }

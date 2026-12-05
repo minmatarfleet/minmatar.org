@@ -1,3 +1,13 @@
+---
+paths:
+  - "frontend/app/src/types/**"
+  - "frontend/app/src/helpers/api.minmatar.org/**"
+  - "backend/**/endpoints/**"
+  - "backend/**/router.py"
+  - "backend/**/schemas.py"
+  - "backend/**/schemas/**"
+---
+
 # Website API types come from the backend schema
 
 The website's API types are generated from the backend's OpenAPI document, not copied by hand.

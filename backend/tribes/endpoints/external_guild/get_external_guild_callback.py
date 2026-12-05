@@ -9,6 +9,7 @@ from django.shortcuts import redirect
 from ninja import Router
 
 from app.errors import create_error_id
+from app.links import site_url
 from discord.client import DiscordClient, DiscordError
 from discord.models import DiscordUser
 from tribes.helpers.external_guild import (
@@ -39,11 +40,18 @@ def get_external_guild_callback(
     state: Optional[str] = None,
 ):
     payload = decode_oauth_state(state or "")
-    redirect_url = (
-        payload["redirect_url"] if payload else settings.WEB_LINK_URL
-    )
+    if payload is None:
+        # Expired (DM links last OAUTH_STATE_MAX_AGE) or tampered state: no
+        # group to return to, so show the result on the tribes index.
+        logger.info("External guild OAuth state invalid or expired")
+        return redirect(
+            append_query(
+                f"{site_url()}/alliance/tribes/", external_guild="expired"
+            )
+        )
+    redirect_url = payload["redirect_url"]
 
-    if error or not code or payload is None:
+    if error or not code:
         error_id = create_error_id()
         logger.info(
             "External guild OAuth denied/invalid: error=%s state=%s (%s)",

@@ -122,7 +122,8 @@ def callback(
             code, settings.DISCORD_REDIRECT_URL
         )
     except DiscordError as e:
-        logger.error(
+        logger.log(
+            e.log_level,
             "Discord OAuth login failed (%s): %d %s",
             e.id,
             e.status_code,

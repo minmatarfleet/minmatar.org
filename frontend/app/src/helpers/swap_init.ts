@@ -10,6 +10,13 @@
  *   already has one. That covers partials, Alpine `x-teleport`/`x-for` copies
  *   and ClientRouter navigations without a per-component `x-init`.
  *
+ * - Detached targets: a swap whose target left the document while the request
+ *   was in flight (a 1s poll racing a form that replaced the same element, or
+ *   a page navigation) is dropped. htmx 1.9 would otherwise crash in its
+ *   outerHTML swap (`null.querySelector`). htmx fires `htmx:beforeSwap` on the
+ *   target, which a detached node can't bubble to the document, so the guard
+ *   listens on the target itself.
+ *
  * Deliberately no `htmx.process`: htmx processes what it swaps in, and
  * re-processing a `hx-trigger="load"` element whose attributes changed fires
  * its request a second time.
@@ -66,6 +73,23 @@ export function init_swapped_alpine(win: SwapInitWindow, target: unknown) {
     return true
 }
 
+const detached_guarded = new WeakSet<EventTarget>()
+
+/** Cancel a swap into `target` if it has left the document by then. */
+export function guard_detached_swap(target: unknown): boolean {
+    const element = target as Element | null | undefined
+    if (!element || typeof element.addEventListener !== 'function' || detached_guarded.has(element))
+        return false
+
+    detached_guarded.add(element)
+    element.addEventListener('htmx:beforeSwap', (event: Event) => {
+        const detail = (event as CustomEvent).detail
+        if (!element.isConnected && detail)
+            detail.shouldSwap = false
+    })
+    return true
+}
+
 /** Bind the tooltip delegate once tippy has loaded. Returns whether it is bound. */
 export function bind_tooltip_delegate(win: SwapInitWindow): boolean {
     if (win.__minmatar_tooltip_delegate)
@@ -96,6 +120,10 @@ export function bind_swap_init(win: SwapInitWindow) {
     win.__minmatar_swap_init_bound = true
 
     const doc = win.document
+
+    doc.addEventListener('htmx:beforeRequest', (event: Event) => {
+        guard_detached_swap((event as CustomEvent).detail?.target)
+    })
 
     doc.addEventListener('htmx:afterSwap', (event: Event) => {
         init_swapped_alpine(win, (event as CustomEvent).detail?.target)

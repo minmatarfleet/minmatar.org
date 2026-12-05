@@ -22,8 +22,12 @@ from eveonline.utils import get_esi_downtime_countdown
 
 logger = logging.getLogger(__name__)
 
-# Pace initial/stale corporation-history backfill (~10 chars/min).
+# Pace initial/stale corporation-history backfill (~10 chars/min): each
+# half-hourly batch is spread over its first five minutes, and a copy left
+# when the next batch queues is dropped.
 CORPORATION_HISTORY_BACKFILL_BATCH = 50
+CORPORATION_HISTORY_SPACING_SECONDS = 6
+CORPORATION_HISTORY_EXPIRES = timedelta(minutes=30)
 
 # The fan-out spreads members over its 4-hour window in 5-minute slots.
 FANOUT_WINDOW = timedelta(hours=4)
@@ -109,9 +113,15 @@ def update_all_character_public_data() -> int:
     return updated
 
 
-@app.task(rate_limit="10/m")
+@app.task(expires=CORPORATION_HISTORY_EXPIRES.total_seconds())
 def sync_character_corporation_history_task(eve_character_id: int) -> bool:
-    """Paced single-character corporation history sync (backfill / stale TTL)."""
+    """Paced single-character corporation history sync (backfill / stale TTL).
+
+    A paused ESI budget is expected, not a failure: return, and the next
+    half-hourly batch picks the character up again (still stale).
+    """
+    if not character_sync.budget_available():
+        return False
     character = EveCharacter.objects.filter(
         character_id=eve_character_id, esi_deleted=False
     ).first()
@@ -124,7 +134,7 @@ def sync_character_corporation_history_task(eve_character_id: int) -> bool:
             "ESI error limited syncing corporation history for %s",
             eve_character_id,
         )
-        raise
+        return False
 
 
 @app.task
@@ -142,9 +152,10 @@ def queue_stale_character_corporation_history(
         .order_by("corporation_history_synced_at", "character_id")
         .values_list("character_id", flat=True)[:batch_size]
     )
-    for character_id in character_ids:
+    for index, character_id in enumerate(character_ids):
         sync_character_corporation_history_task.apply_async(
             args=[character_id],
+            countdown=index * CORPORATION_HISTORY_SPACING_SECONDS,
         )
     logger.info(
         "Queued corporation history sync for %d character(s)",

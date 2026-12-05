@@ -11,6 +11,7 @@ import type {
     TribeGroupShowcase,
     CharacterMembership,
     TribeExternalGuildJoin,
+    TribeExternalGuildJoinError,
     TribeGroupPublishing,
     TribeGroupPublishingPatch,
     PublishableGroup,
@@ -33,7 +34,7 @@ import type {
     TribeStructurePatch,
 } from '@dtypes/api.minmatar.org'
 import { query_string } from '@helpers/string'
-import { api_request, api_response } from '@helpers/api.minmatar.org/client'
+import { api_request, api_response, read_json } from '@helpers/api.minmatar.org/client'
 
 const API_ENDPOINT = `${import.meta.env.API_URL}/api/tribes`
 
@@ -362,20 +363,34 @@ export async function add_character_to_membership(
     })
 }
 
+/**
+ * Starts a join of the group's own Discord server. A refusal the backend
+ * explains (400/404) comes back as `{ ok: false }` with its `code` and the
+ * group page to show it on; other failures throw.
+ */
 export async function get_external_guild_join(
     access_token: string,
     group_id: number,
-    redirect_url: string,
-): Promise<TribeExternalGuildJoin> {
+    redirect_url: string | null,
+): Promise<
+    | { ok: true, join: TribeExternalGuildJoin }
+    | { ok: false, error: TribeExternalGuildJoinError }
+> {
     const query = query_string({
         group_id,
-        redirect_url,
+        ...(redirect_url && { redirect_url }),
     })
 
-    return await api_request<TribeExternalGuildJoin>(`${API_ENDPOINT}/external-guild/join?${query}`, {
+    const response = await api_response(`${API_ENDPOINT}/external-guild/join?${query}`, {
         token: access_token,
         error: 'Error starting external guild join',
+        allow: [400, 404],
     })
+
+    if (response.ok)
+        return { ok: true, join: await read_json<TribeExternalGuildJoin>(response) }
+
+    return { ok: false, error: await read_json<TribeExternalGuildJoinError>(response) }
 }
 
 // Tribe publishing (docs/tribes/tribe-publishing.md)

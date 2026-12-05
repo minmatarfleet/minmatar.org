@@ -196,6 +196,9 @@ class CampaignDetail(Schema):
     # What this viewer may change: sides, structures, timers, roles (all of
     # them for managers).
     can_edit: list[str] = []
+    # Anyone taking part in the campaign adds timers to it on the website
+    # (disclosure.may_add_timer); no campaign role needed.
+    can_add_timer: bool = False
     short_code: str
     tagline: str = ""
     description_md: str = ""
@@ -1165,3 +1168,82 @@ class CampaignPeopleOut(Schema):
 
     is_member: bool = False
     groups: list[CampaignPeopleGroup] = []
+
+
+# Battles ----------------------------------------------------------------
+
+
+class CampaignSideAllianceOut(Schema):
+    alliance_id: int
+    name: str
+    ticker: str = ""
+
+
+class CampaignWarOut(Schema):
+    """The war's totals by side, counted from the killfeed and battle
+    reports: every kill in the campaign's scope, enlisted pilot or not."""
+
+    isk_destroyed: int = 0
+    isk_lost: int = 0
+    kills: int = 0
+    losses: int = 0
+    # Percent of ISK that died on the other side; null before any kill.
+    efficiency: int | None = None
+    battles: int = 0
+    allies: list[CampaignSideAllianceOut] = []
+    enemies: list[CampaignSideAllianceOut] = []
+    # Managers, Coordinators and FCs add battle reports.
+    can_add_report: bool = False
+
+
+class CampaignBattleBrtoolsLinkOut(Schema):
+    solar_system_id: int
+    solar_system_name: str
+    url: str
+
+
+class CampaignBattleSystemOut(Schema):
+    """One system of a battle: a row of its own on the Battles tab."""
+
+    solar_system_id: int
+    solar_system_name: str
+    # The first kill in this system.
+    started_at: datetime | None = None
+    isk_destroyed: int = 0
+    # Our alliances on this system's mails: ours first, then most mails.
+    allies: list[CampaignSideAllianceOut] = []
+    # br.evetools related page for this system at its busiest hour.
+    brtools_url: str = ""
+
+
+class CampaignBattleOut(Schema):
+    id: int
+    source: Literal["feed", "report"]
+    # "" for a feed battle; pending, imported, needs_link, unavailable
+    # (zKillboard didn't answer) or failed (no kills found).
+    report_status: str = ""
+    report_url: str = ""
+    started_at: datetime | None = None
+    ended_at: datetime | None = None
+    solar_system_id: int | None = None
+    solar_system_name: str = ""
+    # The other systems, by ISK destroyed.
+    other_system_names: list[str] = []
+    killmail_count: int = 0
+    pilot_count: int = 0
+    isk_destroyed: int = 0
+    # Friendly alliances on it: ours first, then most killmails.
+    allies: list[CampaignSideAllianceOut] = []
+    # br.evetools related page for the busiest system, at its busiest hour
+    # (the first of ``brtools_links``).
+    brtools_url: str = ""
+    # One br.evetools related page per system, busiest system first, each
+    # at the hour with the most kills there.
+    brtools_links: list[CampaignBattleBrtoolsLinkOut] = []
+    # The battle per system, in the order the fighting reached them.
+    systems: list[CampaignBattleSystemOut] = []
+    can_remove: bool = False
+
+
+class CampaignBattleReportRequest(Schema):
+    url: str = Field(max_length=500)

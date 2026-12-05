@@ -75,6 +75,7 @@ const archived_tribes = can_manage_structure
 const TRIBES_LIST_PARTIAL_URL = translatePath('/partials/tribes_list_component')
 
 import Viewport from '@layouts/Viewport.astro'
+import ExternalGuildResultAlert from '@components/blocks/ExternalGuildResultAlert.astro'
 import PageLanding from '@components/page/PageLanding.astro'
 import PageTitle from '@components/page/PageTitle.astro'
 import TextBox from '@components/layout/TextBox.astro'
@@ -98,6 +99,7 @@ const leading_text = t('tribes.leading_text')
         modal: true,
     }}
 >
+    <ExternalGuildResultAlert />
     <PageLanding
         cover={{
             image: "/images/groups-cover.jpg",

@@ -12,6 +12,7 @@ from __future__ import annotations
 import logging
 
 from app.cache import CachedRollup
+from buyback.helpers.member_activity import buyback_facts
 from eveonline.helpers.corporations.about import (
     corporation_about,
     member_facts,
@@ -19,6 +20,7 @@ from eveonline.helpers.corporations.about import (
 from eveonline.helpers.corporations.activity import activity_for_characters
 from eveonline.helpers.corporations.applications import application_process
 from eveonline.helpers.corporations.kills import RecentKills
+from eveonline.helpers.corporations.mining_activity import mining_facts
 from eveonline.helpers.corporations.summary import corporation_public_summary
 from eveonline.helpers.corporations.weekdays import weekday_distribution
 from eveonline.models import EveCharacter, EveCorporation
@@ -65,11 +67,15 @@ def compute_corporation_stats(
     if kills is None:
         kills = RecentKills([c.character_id for c in characters])
     user_ids = list({c.user_id for c in characters if c.user_id})
+
     return {
         "about": corporation_about(
             corporation, characters, brackets_for(user_ids)
         ),
         "member_facts": member_facts(characters, corporation),
+        # Mining and buyback per person for the Members tab (#3266).
+        "mining_facts": mining_facts(characters),
+        "buyback_facts": buyback_facts(characters),
         "human_count": len(user_ids),
         # Per character fleets / kills / voice for the Members endpoints.
         "member_activity": activity_for_characters(characters, kills),

@@ -95,6 +95,12 @@ class EveMarketContract(models.Model):
                 fields=["location", "status", "fitting"],
                 name="market_contract_loc_stat_fit",
             ),
+            # A seller's contracts: the Market tribe's sales report and
+            # the alliance character statistics filter on the issuer.
+            models.Index(
+                fields=["issuer_external_id", "status"],
+                name="market_contract_issuer_status",
+            ),
         ]
 
 

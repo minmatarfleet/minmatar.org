@@ -67,8 +67,12 @@ const dates = [
     { label: t('campaigns.overview.length'), value: `${weeks} ${t('weeks').toLowerCase()}` },
 ]
 
-/** Destruction totals under the briefing, when they are not in the hero above the tabs. */
-const show_totals = totals_in_overview(campaign)
+/** The war by side and its battles (the Battles switch), loaded after the page. */
+const show_war = campaign.features?.destruction ?? false
+const WAR_PARTIAL_URL = translatePath(`/partials/campaign_war_component?slug=${encodeURIComponent(campaign.slug)}`)
+
+/** Destruction totals under the briefing, when they are not in the hero above the tabs and the war block doesn't replace them. The public page has none. */
+const show_totals = totals_in_overview(campaign) && !show_war && !campaign.redacted
 const destruction_stats = show_totals ? destruction_totals_stats(campaign.totals, t, format_isk) : []
 
 const HINTS = {
@@ -102,6 +106,8 @@ import EmptyState from '@components/blocks/EmptyState.astro'
 import StylessButton from '@components/blocks/StylessButton.astro'
 import DialogButton from '@components/blocks/DialogButton.astro'
 import CampaignStatBar from '@components/blocks/CampaignStatBar.astro'
+import LazyPartial from '@components/blocks/LazyPartial.astro'
+import CampaignPanelSkeleton from '@components/blocks/CampaignPanelSkeleton.astro'
 ---
 
 <Flexblock gap='var(--space-m)' class:list={['[ campaign-overview ]', Astro.props.class]} {...attributes}>
@@ -125,6 +131,13 @@ import CampaignStatBar from '@components/blocks/CampaignStatBar.astro'
         </ComponentBlock>
         {show_totals &&
             <CampaignStatBar id="campaign-overview-totals" stats={destruction_stats} />
+        }
+        {show_war &&
+            <ComponentBlock padding_inline='var(--space-m)' padding_block='var(--space-m)'>
+                <LazyPartial url={WAR_PARTIAL_URL} trigger="reveal">
+                    <CampaignPanelSkeleton label={t('campaigns.war.loading')} />
+                </LazyPartial>
+            </ComponentBlock>
         }
         <ComponentBlock padding_inline='var(--space-m)' padding_block='var(--space-m)'>
             <Flexblock gap='var(--space-m)'>

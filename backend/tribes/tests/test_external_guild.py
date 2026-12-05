@@ -1,8 +1,11 @@
 """Tests for isolated tribe-group external Discord guild seats."""
 
 from unittest.mock import MagicMock, patch
+from urllib.parse import parse_qs, urlsplit
 
+import jwt
 import requests
+from django.conf import settings
 from django.contrib.auth.models import Group, User
 from django.db.models import signals as django_signals
 from django.test import TestCase, override_settings
@@ -721,3 +724,119 @@ class ExternalGuildSeatTestCase(TestCase):
         seat.refresh_from_db()
         self.assertIsNone(seat.user_id)
         client_for_binding.return_value.kick_guild_member.assert_called_once()
+
+
+@override_settings(
+    DISCORD_EXTERNAL_GUILD_REDIRECT_URL=(
+        "http://localhost:4321/redirects/external_guild_callback"
+    ),
+    DISCORD_CLIENT_ID="client-id",
+    WEB_LINK_URL="https://my.minmatar.org",
+)
+class ExternalGuildJoinEndpointTestCase(TestCase):
+    """GET /api/tribes/external-guild/join tells the site why a join can't start."""
+
+    URL = "/api/tribes/external-guild/join"
+
+    def setUp(self):
+        guild = DiscordGuild.objects.create(
+            guild_id=834087499658952735,
+            name="Fishermen",
+            is_primary=False,
+            is_active=True,
+        )
+        tribe = Tribe.objects.create(name="Pulse", slug="pulse")
+        self.group = TribeGroup.objects.create(
+            tribe=tribe, name="Fishermen", code="pulse.fishermen"
+        )
+        self.binding = TribeExternalGuild.objects.create(
+            tribe_group=self.group,
+            guild=guild,
+            member_role_id=111,
+            is_active=True,
+        )
+        self.user = User.objects.create_user(username="pilot")
+        self.group_path = f"/alliance/tribes/{tribe.id}/{self.group.id}/"
+
+    def _get(self, group_id=None, **params):
+        token = jwt.encode(
+            {"user_id": self.user.pk}, settings.SECRET_KEY, "HS256"
+        )
+        return self.client.get(
+            self.URL,
+            {"group_id": group_id or self.group.id, **params},
+            HTTP_AUTHORIZATION=f"Bearer {token}",
+        )
+
+    def _seat(self, status):
+        return TribeExternalGuildSeat.objects.create(
+            binding=self.binding,
+            user=self.user,
+            discord_user_id=124039469488799746,
+            discord_username="pilot",
+            status=status,
+        )
+
+    def test_member_without_a_seat_gets_no_seat_and_the_group_page(self):
+        response = self._get()
+
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(response.json()["code"], "no_seat")
+        self.assertEqual(response.json()["return_path"], self.group_path)
+
+    def test_group_without_binding_gets_no_binding(self):
+        self.binding.is_active = False
+        self.binding.save()
+
+        response = self._get()
+
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(response.json()["code"], "no_binding")
+        self.assertEqual(response.json()["return_path"], self.group_path)
+
+    def test_unknown_group_has_no_return_path(self):
+        response = self._get(group_id=999999)
+
+        self.assertEqual(response.json()["code"], "no_binding")
+        self.assertIsNone(response.json()["return_path"])
+
+    def test_removed_seat_pending_cleanup_gets_seat_status(self):
+        self._seat(TribeExternalGuildSeat.STATUS_PENDING_REMOVE)
+
+        response = self._get()
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json()["code"], "seat_status")
+
+    @override_settings(DISCORD_EXTERNAL_GUILD_REDIRECT_URL="")
+    def test_missing_oauth_settings_gets_misconfigured(self):
+        response = self._get()
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json()["code"], "misconfigured")
+
+    def test_join_without_redirect_returns_to_the_group_page(self):
+        self._seat(TribeExternalGuildSeat.STATUS_PENDING_JOIN)
+
+        response = self._get()
+
+        self.assertEqual(response.status_code, 200)
+        state = parse_qs(urlsplit(response.json()["authorize_url"]).query)[
+            "state"
+        ][0]
+        self.assertEqual(
+            decode_oauth_state(state)["redirect_url"],
+            f"https://my.minmatar.org{self.group_path}",
+        )
+
+    def test_expired_dm_link_lands_on_the_tribes_index_with_a_message(self):
+        response = self.client.get(
+            "/api/tribes/external-guild/callback",
+            {"code": "abc", "state": "not-a-valid-or-expired-state"},
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(
+            response["Location"],
+            "https://my.minmatar.org/alliance/tribes/?external_guild=expired",
+        )

@@ -39,8 +39,9 @@ zKill R2Z2 stream ──> poll_zkill_r2z2 (every 7 s) ──> upsert_feed_killma
 ```
 
 - **Live stream.** `feed.tasks.poll_zkill_r2z2` (every 15 seconds on the `feed` queue, never two at once; see [celery-queues.md](celery-queues.md)) reads zKillboard's R2Z2 sequence through `feed/helpers/r2z2.py`, keeping its place in `FeedR2z2Cursor`. The same loop sends capital kill pings (`feed/helpers/capital_pings.py`).
-- **Every path goes through one function.** `feed/helpers/ingest.py` `upsert_feed_killmail_from_r2z2` (or `upsert_feed_killmail_from_raw` for an ESI-shaped mail) is used by the stream and by the backfill commands (`backfill_feed_killmails`, `backfill_engagement`, `import_feed_killmail`). Never write `FeedKillmail` rows another way: campaign attribution is hooked in here, and campaigns have no other backfill.
+- **Every path goes through one function.** `feed/helpers/ingest.py` `upsert_feed_killmail_from_r2z2` (or `upsert_feed_killmail_from_raw` for an ESI-shaped mail) is used by the stream, by the backfill commands (`backfill_feed_killmails`, `backfill_engagement`, `import_feed_killmail`) and by campaign battle reports (`feed/helpers/zkill_backfill.py` `backfill_system_window`, which keeps a report's systems even when they aren't monitored). Never write `FeedKillmail` rows another way: campaign attribution is hooked in here, and campaigns have no other backfill.
 - **Campaign hook.** After the row is saved, the mail is handed to `attribute_feed_killmail`. A failure there is logged and swallowed so the feed keeps recording; `campaigns.tasks.sweep_campaign_killmails` re-attributes the last 48 hours. The import is inside the function on purpose: campaigns depend on the feed, not the other way round.
+- **Victim columns.** `FeedKillmail.save()` copies the victim's corporation, alliance and faction out of `raw_killmail` into `victim_corporation_id`, `victim_alliance_id` and `victim_faction_id`. Filter and read those, not `raw_killmail__victim__…`: extracting JSON on every row of a scan is slow (the landing page reads a week of the feed every two minutes). `created_at` is indexed for readers that take each pass's new mails (intel sightings); `killmail_time` for readers by fight time.
 - **Retention.** `purge_feed_killmails` (daily, 04:30) deletes `FeedKillmail` rows older than `FEED_KILLMAIL_RETENTION_DAYS` (30). Anything that needs a mail for longer copies what it needs (campaigns keep their own `CampaignKillmail` rows).
 
 Other scheduled feed tasks (`app/settings_celery.py`): `detect_feed_clusters` and `run_feed_rollups` every 3 minutes over the last 48 hours, `populate_feed_affiliations` every 3 minutes and `refresh_feed_affiliations` every 6 hours (pilot militia and alliance from ESI), and `poll_fw_contested_snapshots` hourly (`FeedSystemContestedSnapshot`).
@@ -70,7 +71,7 @@ Thresholds live in `DEFAULT_ROLLUP_CONFIG` (`feed/constants.py`) and can be over
 
 | Reader | What it uses |
 | --- | --- |
-| Campaigns (`backend/campaigns/`) | Ingest hook, `FeedKillmail`, `FeedMonitoredSystem` (see `backend/campaigns/README.md`) |
+| Campaigns (`backend/campaigns/`) | Ingest hook, `FeedKillmail`, `FeedMonitoredSystem`; battle reports pull a window of kills in any system through `backfill_system_window` (see `backend/campaigns/README.md`) |
 | Feed page and warzone briefing | `GET /api/feed/`, `GET /api/feed/warzone` (`feed/router.py`) |
 | Fleet results and history | `fleet_kills` events via `FeedEventFleetLink` |
 | Desktop Intel window | Home `FeedCapitalAlert` and `FeedAmarrFleetAlert` rows (`intel/services/recent.py`); pilot affiliations from `FeedCharacterAffiliation` (`intel/services/local.py`) |

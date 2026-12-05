@@ -288,6 +288,7 @@ const publishing_roster = (roster ?? [])
     .map((entry) => ({ character_id: entry.primary_character_id as number, character_name: entry.primary_character_name }))
 
 import Viewport from '@layouts/Viewport.astro'
+import ExternalGuildResultAlert from '@components/blocks/ExternalGuildResultAlert.astro'
 
 import PageBreadcrumbs from '@components/page/PageBreadcrumbs.astro'
 import PageLanding from '@components/page/PageLanding.astro'
@@ -336,6 +337,7 @@ import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
         modal: true,
     }}
 >
+    <ExternalGuildResultAlert />
     <PageLanding
         cover={{
             image: cover,

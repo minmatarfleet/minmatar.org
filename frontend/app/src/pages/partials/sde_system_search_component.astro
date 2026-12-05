@@ -1,7 +1,9 @@
 ---
 /**
  * SolarSystemSearch results: solar systems whose name contains `q`.
- * Rows are Combobox options: `<li role="option" data-value data-label>`.
+ * Rows are Combobox options: `<li role="option" data-value data-label>`, plus
+ * `data-security` and `data-security-token` so a picker can show the picked
+ * system's security status.
  * Query: q, region_ids (comma-separated), security (any/high/low/null/wormhole),
  * wormholes (0 to leave out J-space), limit (max 50).
  * Static data only, so no login is needed. Under 2 letters renders nothing.
@@ -52,6 +54,7 @@ const SELF_URL = `${translatePath('/partials/sde_system_search_component')}?${pa
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
 import SolarSystemTag from '@components/blocks/sde/SolarSystemTag.astro'
+import { format_security, security_token } from '@helpers/sde/display'
 const empty = query ? t('sde.no_systems_match').replace('~QUERY', query) : t('sde.no_systems')
 ---
 
@@ -62,7 +65,7 @@ const empty = query ? t('sde.no_systems_match').replace('~QUERY', query) : t('sd
         <li role="presentation"><EmptyState title={empty} /></li>
         :
         systems.map((system) =>
-            <li role="option" data-value={system.system_id} data-label={system.system_name}>
+            <li role="option" data-value={system.system_id} data-label={system.system_name} data-security={format_security(system.security)} data-security-token={security_token(system.security)}>
                 <SolarSystemTag system={system} icon={true} />
             </li>
         )

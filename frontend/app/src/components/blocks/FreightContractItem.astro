@@ -42,6 +42,14 @@ const delivery_tooltip = completed_date && delivery_duration
     : t('awaiting_delivery')
 
 const route_label = freight_route_label(contract.start_location_name, contract.end_location_name)
+// Corporation (at cost), Express and Urgent hauls get a faint tint and a tag
+// naming the kind, so the colour is never the only signal.
+const kind = ['corporation', 'express', 'urgent'].includes(contract.kind) ? contract.kind : null
+const KIND_TAG_COLORS: Record<string, TagColors> = {
+    corporation: 'alliance-blue',
+    express: 'fleet-yellow',
+    urgent: 'fleet-red',
+}
 const status_color = STATUS_COLORS[contract.status]
 const status_text_color = STATUS_TEXT_COLORS[contract.status]
 
@@ -52,7 +60,7 @@ import CharacterPicture from "@components/blocks/CharacterPicture.astro";
 import Tag from '@components/blocks/Tag.astro';
 ---
 
-<div class="[ data-grid-row freight-contract-item ]" role="row">
+<div class="[ data-grid-row freight-contract-item ]" data-kind={kind ?? undefined} role="row">
     <div
         class="[ freight-contract-item__created ]"
         role="cell"
@@ -72,7 +80,10 @@ import Tag from '@components/blocks/Tag.astro';
     </div>
 
     <div class="[ freight-contract-item__route ]" role="cell">
-        <span class="[ text-highlight ]">{route_label}</span>
+        <FlexInline gap="var(--space-2xs)">
+            <span class="[ text-highlight ]">{route_label}</span>
+            {kind && <Tag variant="outline" color={KIND_TAG_COLORS[kind]} text={t(t_key('freight.contracts.kind_', kind))} />}
+        </FlexInline>
     </div>
 
     <div
@@ -128,6 +139,18 @@ import Tag from '@components/blocks/Tag.astro';
 </div>
 
 <style lang="scss">
+    .freight-contract-item[data-kind='corporation'] {
+        background: color-mix(in srgb, var(--alliance-blue) var(--tint-subtle), transparent);
+    }
+
+    .freight-contract-item[data-kind='express'] {
+        background: color-mix(in srgb, var(--fleet-yellow) var(--tint-subtle), transparent);
+    }
+
+    .freight-contract-item[data-kind='urgent'] {
+        background: color-mix(in srgb, var(--fleet-red) var(--tint-subtle), transparent);
+    }
+
     /* Columns, gaps and padding come from DataGrid (ledger); phones get cards. */
     @media (max-width: 48rem) {
         .freight-contract-item {

@@ -18,13 +18,29 @@ class ErrorResponse(BaseModel):
 
     @classmethod
     def log(cls, detail: str, log_data: str | Exception | None = None):
+        """A 5xx response: logged at error, so Sentry opens an issue."""
+        return cls._logged(logging.ERROR, detail, log_data)
+
+    @classmethod
+    def warn(cls, detail: str, log_data: str | Exception | None = None):
+        """A 4xx response: the pilot's situation, not a fault. Logged at warning."""
+        return cls._logged(logging.WARNING, detail, log_data)
+
+    @classmethod
+    def _logged(
+        cls, level: int, detail: str, log_data: str | Exception | None
+    ):
         response = cls(detail=detail, id=create_error_id())
         if log_data is None:
-            logger.error("%s (%s)", detail, response.id)
+            logger.log(level, "%s (%s)", detail, response.id)
         elif isinstance(log_data, Exception):
-            logger.error("%s (%s)", detail, response.id, exc_info=log_data)
+            logger.log(
+                level, "%s (%s)", detail, response.id, exc_info=log_data
+            )
         else:
-            logger.error("%s : %s (%s)", detail, str(log_data), response.id)
+            logger.log(
+                level, "%s : %s (%s)", detail, str(log_data), response.id
+            )
         return response
 
 

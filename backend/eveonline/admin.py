@@ -49,6 +49,7 @@ from .helpers.corporations.discord_invite import (
 from .helpers.corporations.alliance_override import apply_alliance_override
 from .helpers.corporations.discord_bot import unlink_guild
 from .tasks import update_corporation
+from .utils import get_esi_downtime_countdown
 from .tasks.corporations import release_corporation_discord_guild
 from groups.helpers import (
     ensure_corporation_groups_for_corp,
@@ -230,8 +231,54 @@ class EveCharacterDiscordFilter(admin.SimpleListFilter):
         return queryset
 
 
+RESYNC_LIMIT = 200
+
+
+@admin.action(description="Re-sync from ESI", permissions=["change"])
+def resync_characters_action(modeladmin, request, queryset):
+    """Queue each character's public data and ESI sections (#3014): the fix
+    for a wrong mirrored row, instead of editing it. ESI-deleted characters
+    are skipped (the task ignores them), and nothing is queued during ESI
+    downtime (the task returns without updating)."""
+    # pylint: disable-next=import-outside-toplevel
+    from eveonline.tasks.characters import update_character
+
+    downtime = get_esi_downtime_countdown()
+    if downtime > 0:
+        modeladmin.message_user(
+            request,
+            "ESI is in its daily downtime: nothing was queued. "
+            f"Try again in {downtime // 60 + 1} minute(s).",
+            messages.WARNING,
+        )
+        return
+
+    rows = list(
+        queryset.values_list("character_id", "esi_deleted")[: RESYNC_LIMIT + 1]
+    )
+    truncated = len(rows) > RESYNC_LIMIT
+    rows = rows[:RESYNC_LIMIT]
+    ids = [character_id for character_id, deleted in rows if not deleted]
+    skipped = len(rows) - len(ids)
+    for character_id in ids:
+        # The fan-out may already hold a queued copy for hours; skip its
+        # dedupe so the admin's re-sync runs now (the task is safe to repeat).
+        update_character.apply_async(args=[character_id], dedupe=False)
+    message = f"Queued an ESI re-sync for {len(ids)} character(s)" + (
+        f" (of the first {RESYNC_LIMIT} selected)." if truncated else "."
+    )
+    if skipped:
+        message += f" Skipped {skipped} deleted from ESI."
+    modeladmin.message_user(
+        request,
+        message,
+        messages.SUCCESS if ids else messages.WARNING,
+    )
+
+
 @admin.register(EveCharacter)
 class EveCharacterAdmin(admin.ModelAdmin):
+    actions = [resync_characters_action]
     list_display = (
         "character_name",
         "corporation_display",

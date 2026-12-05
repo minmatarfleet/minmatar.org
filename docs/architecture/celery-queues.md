@@ -13,7 +13,7 @@ How background work is split across queues and workers, the rules every task fol
 | `campaigns` | FW campaigns: sweeps, polls, stats, lifecycle | `celery-campaigns` | 1 × 4 | 15 min |
 | `eveonline` | ESI sync for characters, corporations, structures, tokens, SDE | `celery-eveonline` | 4 × 4 | 30 min |
 | `notifications_esi` | Character notifications: minute poll, per-character fetches, structure pings | `celery-notifications-esi` | 1 × 4 | 5 min |
-| `market` | Market orders, contracts, prices, history, moon revenue | `celery-market` | 2 × 4 | 30 min |
+| `market` | Market orders, contracts, prices, history, moon revenue | `celery-market` | 2 × 4 | 60 min (the daily item-history fan-out drains in about 30) |
 | `industry` | Industry orders and jobs, LP store, LP and item buyback | `celery-industry` | 1 × 2 | 30 min |
 | `community` | Discord, groups, tribes, applications, content, upkeep | `celery-community` | 1 × 4 | 30 min |
 | `voice` | Fleet voice on Mumble: grants, leases, published access records | `celery-voice` | 1 × 2 | 1 min |
@@ -29,7 +29,7 @@ Children don't live forever. `worker_max_memory_per_child` (`backend/app/celery.
 `app.queues` decides every task's queue. The Celery router (`task_routes`) asks it, so it covers `delay`, `apply_async`, beat and `send_task` alike.
 
 1. A task listed in `FAST_TASKS` goes to the fast lane (`celery`).
-2. Otherwise the longest matching prefix in `ROUTES` wins (`market.` goes to `market`, `eveuniverse.tasks.update_market_prices` overrides `eveuniverse.`).
+2. Otherwise the longest matching prefix in `ROUTES` wins (`market.` goes to `market`, `eveonline.tasks.notifications.` overrides `eveonline.`).
 3. A task name with no route goes to `community` with a warning log. A registered task never gets there: the standards test fails first.
 
 Nothing else picks a queue. Task decorators, beat entries and call sites never pass `queue=`.
@@ -74,7 +74,7 @@ Never deduped: retries (`self.retry`), chord and group members, linked callbacks
 | Option | Use it when |
 | --- | --- |
 | `expires=<s>` | A copy that waited this long is stale. Required (as `expire_seconds` in the beat entry) for beat entries every 15 minutes or faster; set it on fan-out children to about their schedule interval. |
-| `cooldown=<s>` | The same call must not run twice within this window however it was queued, e.g. per-character ESI polls. |
+| `cooldown=<s>` | The same call must not run twice within this window however it was queued, e.g. per-character ESI polls. `task.cooling_down(*args)` says whether a call is inside its window, so an endpoint can answer "not queued" instead of queuing a run that would be skipped (`post_corporation_refresh.py`). |
 | `exclusive=<s>` | Two runs of the same call must never overlap. Set it to the longest expected runtime plus margin; a worker that dies holds it that long. |
 | `dedupe=False` | Every copy is distinct work. A call site can pass `apply_async(..., dedupe=False)` for one call. |
 

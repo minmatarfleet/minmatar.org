@@ -6,6 +6,8 @@ from typing import List, Literal, Optional
 
 from ninja import Field, Schema
 
+from eveonline.models import EveCorporation
+
 from timezones.schemas import TimezoneTag
 
 
@@ -247,6 +249,9 @@ class CorporationMemberDetails(Schema):
     needs_readd: bool = False
     token_count: int = 0
     token_level: str = None
+    # Toward the Minmatar Republic; null until the character's standings
+    # were read (needs esi-characters.read_standings.v1) (#3191).
+    minmatar_standing: Optional[float] = None
     fleets_90d: int = 0
     kills_90d: int = 0
     voice_hours_90d: float = 0
@@ -260,6 +265,30 @@ class CorporationMemberDetails(Schema):
     weekly_fleets: List[int] = []
     top_hull_id: Optional[int] = None
     top_hull_name: Optional[str] = None
+    # Mining and buyback (#3266) are per-pilot ISK and ore: null for anyone
+    # but the CEO, directors and superusers (can_view_member_economics).
+    # Mining: from the personal mining ledger, per person (alts folded),
+    # repeated on each character. m³ at raw ore volume.
+    last_mined_at: Optional[str] = None
+    mined_m3_90d: Optional[float] = None
+    # m³ per week, oldest first, like weekly_fleets.
+    weekly_mined_m3: Optional[List[float]] = None
+    mining_days_90d: Optional[int] = None
+    # Fleets that tracked mining.
+    mining_fleets_90d: Optional[int] = None
+    last_mining_fleet_at: Optional[str] = None
+    # False when no character's token can read the mining ledger: show
+    # "No mining access", not zero.
+    mining_scope: bool = False
+    # Buyback (#3266): finished contracts to M-EXC the person issued.
+    buyback_contracts_90d: Optional[int] = None
+    # What M-EXC paid.
+    buyback_isk_90d: Optional[int] = None
+    buyback_m3_90d: Optional[float] = None
+    weekly_buyback_isk: Optional[List[int]] = None
+    last_buyback_at: Optional[str] = None
+    # The latest of a fleet, a mining day or a buyback contract.
+    last_active_at: Optional[str] = None
     tribe_groups: List[str] = []
     status_history: List["CorporationMemberStatusChange"] = []
     # From the latest alliance health snapshot's trial review.
@@ -293,6 +322,20 @@ class CorporationMemberAccess(Schema):
     can_view_departures: bool = False
     # Graduation tab: the Academy only, for whoever sees its Members tab.
     can_view_graduation: bool = False
+    # Members tab mining and buyback figures: CEO, directors, superusers.
+    can_view_economics: bool = False
+    # What the Members tab measures (#3266).
+    activity_focus: EveCorporation.ActivityFocus = (
+        EveCorporation.ActivityFocus.PVP
+    )
+
+
+class CorporationActivityFocusUpdate(Schema):
+    activity_focus: EveCorporation.ActivityFocus
+
+
+class CorporationActivityFocus(Schema):
+    activity_focus: EveCorporation.ActivityFocus
 
 
 class CorporationDiscordBot(Schema):
@@ -729,3 +772,19 @@ class CorporationFleetFollows(Schema):
 
 class CorporationFleetFollowUpdate(Schema):
     channel_id: str
+
+
+class CorporationRefreshStatusResponse(Schema):
+    """When the corporation was last read from ESI (null before the first
+    read)."""
+
+    esi_refreshed_at: Optional[datetime] = None
+
+
+class CorporationRefreshResponse(Schema):
+    """A refresh from ESI: whether one was queued (false while the last read
+    is still inside the cooldown), and when the corporation was last read
+    from ESI (null before the first read)."""
+
+    queued: bool
+    esi_refreshed_at: Optional[datetime] = None

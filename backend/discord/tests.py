@@ -1,3 +1,4 @@
+import logging
 import unittest
 from unittest.mock import patch, Mock, MagicMock
 
@@ -1227,3 +1228,22 @@ class DiscordOffboardSyncTests(TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class DiscordErrorLogLevelTestCase(SimpleTestCase):
+    """A used or expired OAuth code (400) is the pilot's retry, not a fault."""
+
+    def _error(self, status_code):
+        response = Mock(status_code=status_code)
+        return DiscordError.for_response(
+            "Error exchanging token", "EXCHANGE", response
+        )
+
+    def test_400_logs_at_warning(self):
+        self.assertEqual(self._error(400).log_level, logging.WARNING)
+
+    def test_other_failures_log_at_error(self):
+        for status_code in (401, 429, 500, 502):
+            self.assertEqual(
+                self._error(status_code).log_level, logging.ERROR, status_code
+            )
