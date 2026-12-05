@@ -1,6 +1,6 @@
 import { expect, within } from 'storybook/test'
 import CampaignRolesPanel from '@components/blocks/CampaignRolesPanel.astro'
-import { campaign_discord_roles, campaign_roles_typical, campaign_roles_unsynced } from '../../../fixtures/features/campaigns'
+import { GRANT_ERROR, campaign_discord_roles, campaign_roles_grant_failed, campaign_roles_typical, campaign_roles_unsynced } from '../../../fixtures/features/campaigns'
 
 type Ctx = { canvasElement: HTMLElement }
 
@@ -76,6 +76,21 @@ export const Manager = {
         // The role's current Discord role is the one marked selected.
         await expect(picker.querySelector('option[selected]')?.textContent).toBe('FC')
         await expect(picker.options).toHaveLength(campaign_discord_roles.length + 1)
+    },
+}
+
+export const GrantFailed = {
+    args: { roles: campaign_roles_grant_failed, can_change: true },
+    play: async ({ canvasElement }: Ctx) => {
+        const fc = row(canvasElement, 'fc')
+        // Discord refused the role: the row says so, with the reason, instead of waiting.
+        const tag = fc.getByText("Couldn't give role")
+        await expect(tag).toBeVisible()
+        await expect(tag.closest('[title]')).toHaveAttribute('title', GRANT_ERROR)
+        await expect(fc.getByText(GRANT_ERROR)).toBeVisible()
+        await expect(fc.queryByText('Gets the role once they link Discord')).toBeNull()
+        // On the server, so Re-invite (which tries the role again).
+        await expect(fc.getByRole('button', { name: 'Send Arvid Holm their role DM again' })).toHaveTextContent('Re-invite')
     },
 }
 

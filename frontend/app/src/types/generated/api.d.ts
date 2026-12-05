@@ -1983,7 +1983,9 @@ export interface paths {
          * Invite Role Member
          * @description Send the role DM again: with a link to join the coordination
          *     Discord when they aren't on it ("Invite to Discord"), else as a
-         *     reminder ("Re-invite").
+         *     reminder ("Re-invite"). A pending holder already on the server with
+         *     Discord linked is given the Discord role first; ``granted`` says
+         *     whether that happened.
          */
         post: operations["campaigns_endpoints_post_role_member_invite_invite_role_member"];
         delete?: never;
@@ -15801,6 +15803,8 @@ export interface components {
             discord_name?: string;
             /** Discord User Id */
             discord_user_id?: string | null;
+            /** Grant Error */
+            grant_error?: string | null;
             /** Id */
             id: number;
             /** Invited At */
@@ -15938,6 +15942,8 @@ export interface components {
              * @default []
              */
             discord_roles?: components["schemas"]["DiscordRoleOption"][];
+            /** Granted */
+            granted?: boolean | null;
             /** Roles */
             roles: components["schemas"]["CampaignRoleOut"][];
         };

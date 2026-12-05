@@ -109,8 +109,17 @@ link servers, and the Discord tab shows only for those who may.
 Settings, disclosure, the order, the theater and the Discord role mapping
 stay with managers. Adding someone by character makes a pending `site` row
 that already counts on the site; once its owner links Discord and is on the
-server, the sync gives them the Discord role. Removing someone takes the
-Discord role away too. The owner of an added character gets a DM naming
+server, the sync gives them the Discord role. Linking Discord (a new
+`DiscordUser`, the `campaigns_role_link_sync` signal) queues
+`sync_campaign_roles` on commit for every unfinished campaign holding a
+`site` row of theirs (by user, or by a character they own) whose role has a
+Discord role, so they don't wait for the 15-minute beat; a queue failure
+never breaks the link. When Discord refuses the role (often 403 / 50013:
+the bot's role sits below the campaign role, or it lacks Manage Roles), the
+row keeps the reason in `grant_error` and the time in `grant_failed_at`,
+and the roster shows "Couldn't give role" with that reason instead of
+"Waiting for Discord"; the next grant that goes through clears both.
+Removing someone takes the Discord role away too. The owner of an added character gets a DM naming
 the role; when they aren't on the coordination server it carries a link to
 join it (`services/role_invites.py`: one week-long invite per server, made
 by the bot in the system channel or the first channel @everyone sees, and
@@ -118,7 +127,12 @@ shared for six days). A character nobody owns yet gets the DM when its owner
 signs in (the `EveCharacter` signal, rows with no `invited_at`). Each holder
 row has an "Invite to Discord" button when they aren't on the server and
 "Re-invite" when they are (`POST /{slug}/roles/{kind}/members/{id}/invite`):
-both send the DM again, the first with a fresh join link. The roster's
+both send the DM again, the first with a fresh join link. "Re-invite" on a
+pending `site` row whose holder is on the server, has linked Discord and
+whose role has a Discord role first tries to give them the role there (the
+same grant the sync makes, recording or clearing `grant_error`); on success
+the row becomes a `discord` one, and the response's `granted` says whether
+it happened. `discord`-source rows still sync only from the server. The roster's
 `on_server` reads the role sync's cached member list, never Discord.
 Invited coordinators (`CampaignCoordinator`) keep working
 unchanged, with `coordinator_scopes`; new invites always carry a role.
