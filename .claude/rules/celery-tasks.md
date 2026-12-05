@@ -34,6 +34,7 @@ Read **`docs/architecture/celery-queues.md`**. The non-negotiables:
 
 - Sentry setup lives only in `backend/app/monitoring.py`. Don't call `sentry_sdk.init` elsewhere.
 - A scheduled job whose silent failure would hurt goes in `CRON_MONITORED_SCHEDULES` (each monitor counts against the plan).
+- Removing a schedule from the monitored list (or switching `CHARACTER_SYNC_MODE`) leaves its Sentry monitor reporting a missed check-in every tick: say in the PR to run `manage.py cron_monitors --disable` after deploy.
 
 ## Verify
 
