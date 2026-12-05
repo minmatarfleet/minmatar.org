@@ -6,10 +6,12 @@ const { t } = i18n(Astro.url)
 import { get_request_user } from '@helpers/request_user'
 import { HTTP_403_Forbidden } from '@helpers/http_responses'
 import { can, get_gates } from '@helpers/gates'
+import { query_string } from '@helpers/string'
 import { get_affiliation_type, search_affiliation_corporations } from '@helpers/api.minmatar.org/affiliation_types'
 
 import SettingRow from '@components/blocks/SettingRow.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import AffiliationChangeButton from '@components/blocks/AffiliationChangeButton.astro'
 
 const { auth_token } = get_request_user(Astro)
@@ -22,15 +24,23 @@ const query = (Astro.url.searchParams.get('q') ?? '').trim()
 
 // One letter finds nothing, so ask for nothing.
 const searching = query.length >= 2
+let data_fetching_error: any = null
 const [type, matches] = searching
     ? await Promise.all([
-        get_affiliation_type(auth_token, affiliation_id).catch(() => null),
-        search_affiliation_corporations(auth_token, affiliation_id, query).catch(() => null),
-    ])
+        get_affiliation_type(auth_token, affiliation_id),
+        search_affiliation_corporations(auth_token, affiliation_id, query),
+    ]).catch((error) => {
+        data_fetching_error = error
+        return [null, null] as const
+    })
     : [null, null]
+const partial_url = translatePath(`/partials/affiliation_search_component/?${query_string({
+    affiliation_id: String(affiliation_id),
+    q: query,
+})}`)
 ---
 
-{searching && (!type || !matches) && <p role="alert">{t('affiliation_types.search_failed')}</p>}
+{searching && (!type || !matches) && <ErrorRefetch args={{ partial: partial_url, error: data_fetching_error, delay: 0 }} />}
 {searching && type && matches?.length === 0 && <EmptyState title={t('affiliation_types.search_none')} />}
 {type && matches?.map((corporation) => (
     <SettingRow title={corporation.name} description={corporation.ticker ?? undefined}>

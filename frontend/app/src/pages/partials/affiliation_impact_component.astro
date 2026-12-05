@@ -10,6 +10,7 @@ import { query_string } from '@helpers/string'
 import { get_affiliation_impact, get_affiliation_type } from '@helpers/api.minmatar.org/affiliation_types'
 
 import Button from '@components/blocks/Button.astro'
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import AffiliationImpactSummary from '@components/blocks/AffiliationImpactSummary.astro'
 
 const { auth_token } = get_request_user(Astro)
@@ -21,10 +22,19 @@ const corporation_id = parseInt(Astro.url.searchParams.get('corporation_id') ?? 
 const action = Astro.url.searchParams.get('action')
 if (!affiliation_id || !corporation_id || (action !== 'add' && action !== 'remove')) return HTTP_403_Forbidden()
 
+let data_fetching_error: any = null
 const [type, impact] = await Promise.all([
-    get_affiliation_type(auth_token, affiliation_id).catch(() => null),
-    get_affiliation_impact(auth_token, affiliation_id, corporation_id, action).catch(() => null),
-])
+    get_affiliation_type(auth_token, affiliation_id),
+    get_affiliation_impact(auth_token, affiliation_id, corporation_id, action),
+]).catch((error) => {
+    data_fetching_error = error
+    return [null, null] as const
+})
+const partial_url = translatePath(`/partials/affiliation_impact_component/?${query_string({
+    affiliation_id: String(affiliation_id),
+    corporation_id: String(corporation_id),
+    action,
+})}`)
 const post_url = translatePath(`/partials/affiliation_type_component/?${query_string({
     affiliation_id: String(affiliation_id),
     corporation_id: String(corporation_id),
@@ -41,6 +51,6 @@ const post_url = translatePath(`/partials/affiliation_type_component/?${query_st
         target={`#affiliation-type-${affiliation_id}`}
     />
 ) : (
-    <p role="alert">{t('affiliation_types.impact.failed')}</p>
+    <ErrorRefetch args={{ partial: partial_url, error: data_fetching_error, delay: 0 }} />
     <Button size="sm" narrow={true} type="button" color="transparent" x-on:click="close_dialog()">{t('cancel')}</Button>
 )}

@@ -89,6 +89,13 @@ describe('affiliation types partials', () => {
         expect(api.search).not.toHaveBeenCalled()
     })
 
+    test('a failed search offers to try again', async () => {
+        api.search.mockImplementation(async () => { throw new Error('Error 502') })
+        const { html } = await render(SearchPartial, 'affiliation_search_component', 'affiliation_id=3&q=found')
+        expect(html).toContain('affiliation_search_component')
+        expect(html).toContain('hx-get')
+    })
+
     test('search results offer to add the corporation', async () => {
         api.search.mockResolvedValue([{ corporation_id: 98000009, name: 'Found Corp', ticker: 'FND' }])
         const { html } = await render(SearchPartial, 'affiliation_search_component', 'affiliation_id=3&q=found')
@@ -99,7 +106,7 @@ describe('affiliation types partials', () => {
     test('no confirm button when the pilots could not be counted', async () => {
         api.impact.mockImplementation(async () => { throw new Error('Error 502') })
         const { html } = await render(ImpactPartial, 'affiliation_impact_component', change)
-        expect(html).toContain('count the pilots')
+        expect(html).toContain('affiliation_impact_component')
         expect(html).not.toContain('hx-post')
     })
 
