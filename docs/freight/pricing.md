@@ -27,6 +27,12 @@ per m³ with a minimum fee and should be the cheaper option. Freeform lanes see
 little traffic, so a freeform contract pays for the whole trip whatever its
 volume.
 
+A core route's minimum fee is a floor under the volume price: below
+`min_fee / isk_per_m3` m³ (60M at 450 ISK/m³ is 133,334 m³) every cargo costs
+the same. The quote returns it as `breakdown.min_fee` (ISK, 0 for none), and
+checkout's Cargo size tooltip shows it with that threshold, so a pilot who
+changes the volume and sees no change knows why.
+
 Seeded with Rattini Tribe and Minmatar Fleet Holdings (when the database knows
 them). Alliance logistics is for CEOs: a pilot can pick it only when one of
 their characters is the CEO (`EveCorporation.ceo`) of a listed corporation.
