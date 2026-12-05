@@ -209,6 +209,11 @@
             "legacy": { "perms": ["tribes.change_tribe"], "superuser": true },
             "note": "Create, rename and archive tribes and groups (People Team)."
         },
+        "corporations.affiliation.manage": {
+            "feature": "corporations.affiliation.manage",
+            "legacy": { "perms": ["groups.change_affiliationtype"], "superuser": true },
+            "note": "Put a corporation on an affiliation type or take it off (People Team)."
+        },
         "characters.readiness#strict": {
             "feature": "characters.readiness",
             "legacy": { "perms": ["eveonline.add_evecharactertag"], "superuser": false },

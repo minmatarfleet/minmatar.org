@@ -1,0 +1,79 @@
+---
+/** What the change would do to the corporation's registered pilots, and the buttons (#3004). */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { AffiliationImpact } from '@dtypes/api.minmatar.org'
+
+import Button from '@components/blocks/Button.astro'
+import FlexInline from '@components/compositions/FlexInline.astro'
+
+interface Props {
+    impact:     AffiliationImpact;
+    type_name:  string;
+    action:     'add' | 'remove';
+    /** POST makes the change; the response replaces `target`. */
+    post_url:   string;
+    target:     string;
+}
+
+const { impact, type_name, action, post_url, target } = Astro.props
+
+const none = t('affiliation_types.none')
+const VIA = {
+    character: t('affiliation_types.via.character'),
+    corporation: t('affiliation_types.via.corporation'),
+    alliance: t('affiliation_types.via.alliance'),
+    faction: t('affiliation_types.via.faction'),
+    default: t('affiliation_types.via.default'),
+}
+const sum = (rows: { count: number }[]) => rows.reduce((total, row) => total + row.count, 0)
+const line = (label: string, count: number) => ({ label, count })
+
+const leaving = sum(impact.moves.filter((move) => move.from_type === type_name))
+const joining = sum(impact.moves.filter((move) => move.to_type === type_name))
+const lines = [
+    line(t('affiliation_types.impact.pilots'), impact.pilots),
+    ...impact.moves.map((move) => line(`${move.from_type ?? none} → ${move.to_type ?? none}`, move.count)),
+    ...impact.keeps.filter((keep) => keep.affiliation !== null).map((keep) => line(
+        t('affiliation_types.impact.keep')
+            .replace('~TYPE', keep.affiliation ?? none)
+            .replace('~VIA', keep.via ? VIA[keep.via] : none),
+        keep.count,
+    )),
+    line(t('affiliation_types.impact.lose').replace('~TYPE', type_name), leaving),
+    line(t('affiliation_types.impact.gain').replace('~TYPE', type_name), joining),
+    line(t('affiliation_types.impact.trials_starting'), impact.trials_starting),
+    line(t('affiliation_types.impact.trials_ending'), impact.trials_ending),
+    line(t('affiliation_types.impact.leave_ending'), impact.leave_ending),
+].filter((row, index) => index === 0 || row.count > 0)
+---
+
+<ul class="[ affiliation-impact ]">
+    {lines.map((row) => <li><span>{row.label}</span> <strong>{row.count}</strong></li>)}
+</ul>
+{impact.moves.length === 0 && <p>{t('affiliation_types.impact.no_change')}</p>}
+<p><small>{t('affiliation_types.delay')}</small></p>
+<FlexInline justify="flex-end">
+    <Button size="sm" narrow={true} type="button" color="transparent" x-on:click="close_dialog()">{t('cancel')}</Button>
+    <Button
+        size="sm"
+        narrow={true}
+        type="button"
+        color={action === 'add' ? 'alliance-blue' : 'fleet-red'}
+        hx-post={post_url}
+        hx-target={target}
+        hx-swap="outerHTML"
+        x-on:click="close_dialog()"
+    >
+        {t(action === 'add' ? 'affiliation_types.add' : 'affiliation_types.remove_from').replace('~TYPE', type_name)}
+    </Button>
+</FlexInline>
+
+<style lang="scss">
+    .affiliation-impact li {
+        display: flex;
+        justify-content: space-between;
+        gap: var(--space-m);
+    }
+</style>
