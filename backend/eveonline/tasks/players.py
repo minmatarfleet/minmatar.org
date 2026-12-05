@@ -1,5 +1,6 @@
 import logging
 
+from django.db import IntegrityError, transaction
 from esi.models import Token
 
 from app.celery import app
@@ -66,6 +67,7 @@ def setup_players():
 def update_players():
     logger.info("Updating players")
     updated = 0
+    skipped = 0
     deleted = 0
     for player in EvePlayer.objects.all():
         if not player.user:
@@ -79,6 +81,7 @@ def update_players():
                 ),
             )
             deleted += 1
+            continue
 
         if player.primary_character:
             new_nickname = player.primary_character.character_name
@@ -86,9 +89,29 @@ def update_players():
             new_nickname = player.user.username
 
         if player.nickname != new_nickname:
+            old_nickname = player.nickname
             player.nickname = new_nickname
-            player.save()
+            try:
+                # Savepoint, so a collision doesn't poison an outer transaction
+                with transaction.atomic():
+                    player.save()
+            except IntegrityError:
+                # Another player already holds this nickname (nickname is
+                # unique). Keep the old one and carry on with the rest.
+                player.nickname = old_nickname
+                skipped += 1
+                logger.warning(
+                    "Skipped EvePlayer %s: nickname %r is already taken",
+                    player.pk,
+                    new_nickname,
+                )
+                continue
             updated += 1
-            logger.info("Updated EvePlayer nickmame: %s", new_nickname)
+            logger.info("Updated EvePlayer nickname: %s", new_nickname)
 
-    logger.info("EvePlayers updated: %d, deleted: %d", updated, deleted)
+    logger.info(
+        "EvePlayers updated: %d, skipped: %d, deleted: %d",
+        updated,
+        skipped,
+        deleted,
+    )
