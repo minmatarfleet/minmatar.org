@@ -2,11 +2,17 @@ from unittest.mock import MagicMock, patch
 
 from django.core.cache import cache
 from django.test import SimpleTestCase
-from esi.exceptions import ESIErrorLimitException, HTTPClientError
+from esi.exceptions import (
+    ESIBucketLimitException,
+    ESIErrorLimitException,
+    HTTPClientError,
+)
+from esi.rate_limiting import ESIRateLimitBucket
 
 from campaigns.services import esi_gate
 from eveonline.client import (
     ERROR_CALLING_ESI,
+    RATE_LIMITED,
     SUCCESS,
     EsiClient,
     EsiResponse,
@@ -348,3 +354,75 @@ class EsiClientTest(SimpleTestCase):
         self.assertIsNone(response.data)
         headers = get_mock.call_args.kwargs["headers"]
         self.assertEqual(headers["If-None-Match"], 'W/"abc"')
+
+
+class EsiBucketLimitTest(SimpleTestCase):
+    """django-esi refuses a call locally when its bucket is empty."""
+
+    def setUp(self):
+        cache.clear()
+        self.bucket = ESIRateLimitBucket("corp-contract:2118840902", 600, 900)
+
+    def _operation(self):
+        operation = MagicMock()
+        operation.bucket = self.bucket
+        operation.operation.operationId = (
+            "GetCorporationsCorporationIdContractsContractIdItems"
+        )
+        return operation
+
+    def test_empty_bucket_answers_429_and_holds_the_bucket(self):
+        operation = self._operation()
+        operation.results.side_effect = ESIBucketLimitException(
+            self.bucket, 840
+        )
+
+        with self.assertNoLogs("eveonline.client", level="WARNING"):
+            # pylint: disable-next=protected-access
+            response = EsiClient(2118840902)._operation_results(operation)
+
+        self.assertEqual(response.response_code, RATE_LIMITED)
+        self.assertTrue(response.rate_limited())
+        self.assertFalse(response.success())
+        self.assertEqual(response.retry_after, 840)
+        remaining = esi_gate.pause_remaining("corp-contract", 2118840902)
+        self.assertGreater(remaining, 800)
+        # A refusal is not an ESI response: the error budget is untouched.
+        self.assertEqual(esi_gate.error_budget(), 100)
+
+    def test_held_bucket_is_not_called_again(self):
+        esi_gate.pause("corp-contract", 2118840902, 600)
+        operation = self._operation()
+
+        # pylint: disable-next=protected-access
+        response = EsiClient(2118840902)._operation_results(operation)
+        # pylint: disable-next=protected-access
+        single = EsiClient(2118840902)._operation_result(operation)
+
+        operation.results.assert_not_called()
+        operation.result.assert_not_called()
+        self.assertTrue(response.rate_limited())
+        self.assertTrue(single.rate_limited())
+        self.assertGreater(response.retry_after, 0)
+
+    def test_app_wide_hold_is_left_to_django_esi(self):
+        esi_gate.pause(None, None, 600)
+        operation = self._operation()
+        operation.results.return_value = []
+
+        # pylint: disable-next=protected-access
+        response = EsiClient(2118840902)._operation_results(operation)
+
+        operation.results.assert_called_once()
+        self.assertEqual(response.response_code, SUCCESS)
+
+    def test_other_characters_bucket_is_not_held(self):
+        esi_gate.pause("corp-contract", 90000001, 600)
+        operation = self._operation()
+        operation.results.return_value = [{"type_id": 34, "quantity": 1}]
+
+        # pylint: disable-next=protected-access
+        response = EsiClient(2118840902)._operation_results(operation)
+
+        self.assertEqual(response.response_code, SUCCESS)
+        self.assertEqual(response.results(), [{"type_id": 34, "quantity": 1}])
