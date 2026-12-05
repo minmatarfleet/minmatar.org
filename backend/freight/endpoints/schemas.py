@@ -93,6 +93,8 @@ class FreightQuoteBreakdown(BaseModel):
     highsec: int = 0
     hauler_pay: int = 0
     volume_cost: int = 0
+    # A standard route's smallest reward before collateral (0: none).
+    min_fee: int = 0
     express: int = 0
     collateral: int = 0
 

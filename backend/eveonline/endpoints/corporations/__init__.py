@@ -3,6 +3,10 @@ from ninja import Router
 from eveonline.endpoints.corporations import (
     get_corporation_refresh,
     delete_corporation_affiliation,
+    get_affiliation_type,
+    get_affiliation_type_corporation_search,
+    get_affiliation_type_impact,
+    get_affiliation_types,
     get_corporation_affiliations,
     put_corporation_affiliation,
     delete_corporation_discord,
@@ -137,6 +141,10 @@ for endpoint in (
     get_corporation_affiliations,
     put_corporation_affiliation,
     delete_corporation_affiliation,
+    get_affiliation_types,
+    get_affiliation_type,
+    get_affiliation_type_corporation_search,
+    get_affiliation_type_impact,
 ):
     view = getattr(endpoint, endpoint.__name__.rsplit(".", 1)[-1])
     getattr(affiliations_router, endpoint.METHOD)(

@@ -1029,6 +1029,196 @@
         "title": "AdvantageResponse",
         "type": "object"
       },
+      "AffiliationCorporationMatch": {
+        "properties": {
+          "corporation_id": {
+            "title": "Corporation Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "ticker": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ticker"
+          }
+        },
+        "required": [
+          "corporation_id",
+          "name"
+        ],
+        "title": "AffiliationCorporationMatch",
+        "type": "object"
+      },
+      "AffiliationImpact": {
+        "properties": {
+          "keeps": {
+            "items": {
+              "$ref": "#/components/schemas/AffiliationImpactKeep"
+            },
+            "title": "Keeps",
+            "type": "array"
+          },
+          "leave_ending": {
+            "title": "Leave Ending",
+            "type": "integer"
+          },
+          "moves": {
+            "items": {
+              "$ref": "#/components/schemas/AffiliationImpactMove"
+            },
+            "title": "Moves",
+            "type": "array"
+          },
+          "pilots": {
+            "title": "Pilots",
+            "type": "integer"
+          },
+          "trials_ending": {
+            "title": "Trials Ending",
+            "type": "integer"
+          },
+          "trials_starting": {
+            "title": "Trials Starting",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "pilots",
+          "moves",
+          "keeps",
+          "trials_starting",
+          "trials_ending",
+          "leave_ending"
+        ],
+        "title": "AffiliationImpact",
+        "type": "object"
+      },
+      "AffiliationImpactKeep": {
+        "properties": {
+          "affiliation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Affiliation"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "via": {
+            "anyOf": [
+              {
+                "enum": [
+                  "character",
+                  "corporation",
+                  "alliance",
+                  "faction",
+                  "default"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Via"
+          }
+        },
+        "required": [
+          "count"
+        ],
+        "title": "AffiliationImpactKeep",
+        "type": "object"
+      },
+      "AffiliationImpactMove": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "from_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Type"
+          },
+          "to_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Type"
+          }
+        },
+        "required": [
+          "count"
+        ],
+        "title": "AffiliationImpactMove",
+        "type": "object"
+      },
+      "AffiliationListedCorporation": {
+        "properties": {
+          "corporation_id": {
+            "title": "Corporation Id",
+            "type": "integer"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "registered_pilots": {
+            "title": "Registered Pilots",
+            "type": "integer"
+          },
+          "ticker": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ticker"
+          }
+        },
+        "required": [
+          "corporation_id",
+          "registered_pilots"
+        ],
+        "title": "AffiliationListedCorporation",
+        "type": "object"
+      },
       "AffiliationRefSchema": {
         "properties": {
           "id": {
@@ -1153,6 +1343,159 @@
           "note"
         ],
         "title": "AffiliationSchema",
+        "type": "object"
+      },
+      "AffiliationTypeChangeOut": {
+        "properties": {
+          "action": {
+            "enum": [
+              "added",
+              "removed"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "changed_at": {
+            "format": "date-time",
+            "title": "Changed At",
+            "type": "string"
+          },
+          "changed_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Changed By"
+          },
+          "corporation_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corporation Name"
+          }
+        },
+        "required": [
+          "action",
+          "changed_at"
+        ],
+        "title": "AffiliationTypeChangeOut",
+        "type": "object"
+      },
+      "AffiliationTypeDetail": {
+        "properties": {
+          "affiliation_id": {
+            "title": "Affiliation Id",
+            "type": "integer"
+          },
+          "alliance_count": {
+            "title": "Alliance Count",
+            "type": "integer"
+          },
+          "corporations": {
+            "items": {
+              "$ref": "#/components/schemas/AffiliationListedCorporation"
+            },
+            "title": "Corporations",
+            "type": "array"
+          },
+          "default": {
+            "title": "Default",
+            "type": "boolean"
+          },
+          "faction_count": {
+            "title": "Faction Count",
+            "type": "integer"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/AffiliationTypeChangeOut"
+            },
+            "title": "History",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "pilot_count": {
+            "title": "Pilot Count",
+            "type": "integer"
+          },
+          "requires_trial": {
+            "title": "Requires Trial",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "affiliation_id",
+          "name",
+          "default",
+          "requires_trial",
+          "corporations",
+          "alliance_count",
+          "faction_count",
+          "pilot_count",
+          "history"
+        ],
+        "title": "AffiliationTypeDetail",
+        "type": "object"
+      },
+      "AffiliationTypeSummary": {
+        "properties": {
+          "affiliation_id": {
+            "title": "Affiliation Id",
+            "type": "integer"
+          },
+          "corporation_count": {
+            "title": "Corporation Count",
+            "type": "integer"
+          },
+          "default": {
+            "title": "Default",
+            "type": "boolean"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "priority": {
+            "title": "Priority",
+            "type": "integer"
+          },
+          "requires_trial": {
+            "title": "Requires Trial",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "affiliation_id",
+          "name",
+          "priority",
+          "default",
+          "requires_trial",
+          "corporation_count"
+        ],
+        "title": "AffiliationTypeSummary",
         "type": "object"
       },
       "AggregateSchema": {
@@ -6684,6 +7027,17 @@
             ],
             "title": "Discord User Id"
           },
+          "grant_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grant Error"
+          },
           "id": {
             "title": "Id",
             "type": "integer"
@@ -6914,6 +7268,17 @@
             },
             "title": "Discord Roles",
             "type": "array"
+          },
+          "granted": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Granted"
           },
           "roles": {
             "items": {
@@ -27418,6 +27783,11 @@
           "highsec": {
             "default": 0,
             "title": "Highsec",
+            "type": "integer"
+          },
+          "min_fee": {
+            "default": 0,
+            "title": "Min Fee",
             "type": "integer"
           },
           "volume_cost": {
@@ -69186,7 +69556,7 @@
     },
     "/api/campaigns/{slug}/roles/{kind}/members/{member_id}/invite": {
       "post": {
-        "description": "Send the role DM again: with a link to join the coordination\nDiscord when they aren't on it (\"Invite to Discord\"), else as a\nreminder (\"Re-invite\").",
+        "description": "Send the role DM again: with a link to join the coordination\nDiscord when they aren't on it (\"Invite to Discord\"), else as a\nreminder (\"Re-invite\"). A pending holder already on the server with\nDiscord linked is given the Discord role first; ``granted`` says\nwhether that happened.",
         "operationId": "campaigns_endpoints_post_role_member_invite_invite_role_member",
         "parameters": [
           {
@@ -73312,6 +73682,258 @@
         "tags": [
           "Eve Online",
           "Characters"
+        ]
+      }
+    },
+    "/api/eveonline/corporations/affiliation-types": {
+      "get": {
+        "operationId": "eveonline_endpoints_corporations_get_affiliation_types_get_affiliation_types",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AffiliationTypeSummary"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Affiliation types (corporations.affiliation.manage)",
+        "tags": [
+          "Corporations",
+          "Corporations"
+        ]
+      }
+    },
+    "/api/eveonline/corporations/affiliation-types/{affiliation_id}": {
+      "get": {
+        "operationId": "eveonline_endpoints_corporations_get_affiliation_type_get_affiliation_type",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "affiliation_id",
+            "required": true,
+            "schema": {
+              "title": "Affiliation Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AffiliationTypeDetail"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "An affiliation type's corporations (corporations.affiliation.manage)",
+        "tags": [
+          "Corporations",
+          "Corporations"
+        ]
+      }
+    },
+    "/api/eveonline/corporations/affiliation-types/{affiliation_id}/corporation-search": {
+      "get": {
+        "operationId": "eveonline_endpoints_corporations_get_affiliation_type_corporation_search_get_affiliation_type_corporation_search",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "affiliation_id",
+            "required": true,
+            "schema": {
+              "title": "Affiliation Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Q",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AffiliationCorporationMatch"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Corporations to add to an affiliation type (corporations.affiliation.manage)",
+        "tags": [
+          "Corporations",
+          "Corporations"
+        ]
+      }
+    },
+    "/api/eveonline/corporations/affiliation-types/{affiliation_id}/impact": {
+      "get": {
+        "operationId": "eveonline_endpoints_corporations_get_affiliation_type_impact_get_affiliation_type_impact",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "affiliation_id",
+            "required": true,
+            "schema": {
+              "title": "Affiliation Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "corporation_id",
+            "required": true,
+            "schema": {
+              "title": "Corporation Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "action",
+            "required": true,
+            "schema": {
+              "enum": [
+                "add",
+                "remove"
+              ],
+              "title": "Action",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AffiliationImpact"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Impact of an affiliation change (corporations.affiliation.manage)",
+        "tags": [
+          "Corporations",
+          "Corporations"
         ]
       }
     },

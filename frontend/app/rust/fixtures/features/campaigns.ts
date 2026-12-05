@@ -474,6 +474,7 @@ const role_member = (id: number, fields: Partial<CampaignRoleMember>): CampaignR
         on_server: source === 'discord',
         can_invite: signed_in,
         invited_at: null,
+        grant_error: null,
         ...fields,
     }
 }
@@ -525,6 +526,14 @@ export const campaign_roles_typical: CampaignRole[] = [
     ]),
 ]
 
+export const GRANT_ERROR = "The bot can't give this role: move its role above FC or give it Manage Roles."
+
+/** Discord refused to give the pending FC (Arvid Holm) the role. */
+export const campaign_roles_grant_failed: CampaignRole[] = campaign_roles_typical.map((role) => ({
+    ...role,
+    members: role.members.map((member) => member.source === 'site' ? { ...member, on_server: true, grant_error: GRANT_ERROR } : member),
+}))
+
 export const campaign_roles_unsynced: CampaignRole[] = campaign_roles_typical.map((role) => ({
     ...role,
     discord_role_id: null,
@@ -564,6 +573,15 @@ export const campaign_coordinator_roles: CampaignRole[] = [
         role_member(15, { discord_user_id: '710', discord_name: '[FRONT] Fallum Thenek', character_id: 2112938046, character_name: 'Fallum Thenek', ...FRONT, signed_in: false }),
     ]),
 ]
+
+/** The coalition roster with a pending FC whom Discord refused the role. */
+export const campaign_coordinator_roles_grant_failed: CampaignRole[] = campaign_coordinator_roles.map((role) => role.kind !== 'fc' ? role : {
+    ...role,
+    members: [
+        ...role.members,
+        role_member(16, { source: 'site', discord_user_id: null, character_id: 2116316440, character_name: 'Galius Corsonto', ...FL33T, on_server: true, can_invite: true, grant_error: GRANT_ERROR }),
+    ],
+})
 
 const suggestion = (id: number, fields: Partial<CampaignRoleSuggestion>): CampaignRoleSuggestion => ({
     discord_user_id: String(id),

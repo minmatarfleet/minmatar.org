@@ -88,6 +88,19 @@ class DiscordSimpleTests(SimpleTestCase):
         self.assertTrue(nickname.startswith("[L3ARN] "))
         self.assertTrue(nickname.endswith("…"))
 
+    def test_announcement_channels_are_typed(self):
+        client = DiscordClient()
+        raw = [
+            {"id": "1", "name": "chat", "type": 0},
+            {"id": "2", "name": "war-pings", "type": 5},
+        ]
+        with patch.object(client, "get", return_value=raw):
+            channels = client.get_guild_channels(guild_id=9)
+        self.assertEqual(
+            [channel["type"] for channel in channels],
+            ["text", "announcement"],
+        )
+
 
 class DiscordRateLimitTests(SimpleTestCase):
     def test_raise_discord_rate_limit_uses_retry_after(self):
