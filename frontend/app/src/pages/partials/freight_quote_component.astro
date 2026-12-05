@@ -86,6 +86,8 @@ const error: FreightQuoteError | null = result?.error ?? null
 const locked = freight_volume_locked(quote, routes)
 const per_m3 = !!quote && !locked && (quote.kind === 'core' || freight_lane_has_standard_route(routes, quote.origin.location_id, quote.destination.location_id))
 const needs_volume = !!quote && !locked && !m3
+// A contract with no collateral leaves the cargo uncovered: no price until it's typed.
+const needs_collateral = !!quote && !needs_volume && !(collateral > 0)
 const volume_hint = locked
     ? t('freight.calculator.full_loads_only')
     : capped_m3 !== null
@@ -106,6 +108,9 @@ if (!m3_valid)
     field_errors.m3 = { title: t('freight.calculator.invalid_volume'), hint: null }
 if (!collateral_valid)
     field_errors.collateral = { title: t('freight.calculator.invalid_collateral'), hint: null }
+// Empty is a prompt in the summary; a typed 0 is an error at the field.
+else if (collateral === 0 && (params.get('collateral') ?? '').trim() !== '')
+    field_errors.collateral = { title: t('freight.calculator.collateral_required'), hint: null }
 if (error)
     field_errors[freight_error_field(error.code)] = {
         title: (FREIGHT_QUOTE_ERROR_CODES as readonly string[]).includes(error.code) ? t(t_key('freight.quote.error_', error.code)) : error.detail,
@@ -135,7 +140,7 @@ import FreightStandardRoutes from '@components/blocks/freight/FreightStandardRou
     ? <ErrorRefetch args={{ partial: SELF_URL, error: fetch_error, delay: 0, target: '#freight-quote' }} />
     : (
         <Fragment>
-            <FreightQuoteResult quote={quote} error={summary_error} needs_volume={needs_volume} full_load={locked} />
+            <FreightQuoteResult quote={quote} error={summary_error} needs_volume={needs_volume} needs_collateral={needs_collateral} full_load={locked} />
             {locked !== was_locked
                 ? <FreightVolumeField oob={true} locked={locked} max_m3={quote?.max_m3 ?? null} hint={volume_hint} error={field_errors.m3?.title ?? null} />
                 : (
