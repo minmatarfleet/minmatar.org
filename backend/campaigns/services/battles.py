@@ -12,6 +12,8 @@ not anyone enlisted.
 - ``rebuild_feed_battles`` groups recent mails into battles: kills in one
   constellation with no gap longer than ``BATTLE_GAP``. It runs after every
   sweep (``tasks.sweep_campaign_killmails``).
+- A battle keeps only the systems an ally fought in (``ally_systems``): a
+  third party's kills next door are not our battle.
 - A coordinator's battle report (``services/battle_reports.py``) owns its
   mails; a rebuild never takes them back.
 """
@@ -157,6 +159,32 @@ def record_feed_killmail(
     return row
 
 
+def involves_ally(row: dict) -> bool:
+    """An ally killed it or flew it: friendly fire counts as being there."""
+    return (
+        row["outcome"] != SideOutcome.OTHER
+        or row["victim_side"] == PartySide.ALLY
+    )
+
+
+def ally_systems(rows) -> set[int]:
+    """The systems where an ally is on at least one of ``rows``."""
+    return {row["solar_system_id"] for row in rows if involves_ally(row)}
+
+
+def drop_systems_without_allies(battle: CampaignBattle) -> int:
+    """Take the battle's mails in systems no ally fought in off it. A mail
+    only the battle's report brought in is deleted; the rest go back to
+    the feed. Returns how many mails left the battle."""
+    mails = battle.killmails.all()
+    keep = ally_systems(
+        mails.values("solar_system_id", "outcome", "victim_side")
+    )
+    others = mails.exclude(solar_system_id__in=keep)
+    removed, _ = others.filter(from_report=True).delete()
+    return removed + others.update(battle=None)
+
+
 def _constellations(system_ids: set[int]) -> dict[int, int]:
     """{system id: constellation id}; a system we don't know is its own."""
     found = dict(
@@ -205,7 +233,12 @@ def rebuild_feed_battles(
         mails = mails.filter(killmail_time__gte=since)
     rows = list(
         mails.order_by("killmail_time", "killmail_id").values(
-            "id", "killmail_id", "killmail_time", "solar_system_id", "outcome"
+            "id",
+            "killmail_id",
+            "killmail_time",
+            "solar_system_id",
+            "outcome",
+            "victim_side",
         )
     )
     constellation = _constellations({row["solar_system_id"] for row in rows})
@@ -228,10 +261,12 @@ def rebuild_feed_battles(
     kept: list[CampaignBattle] = []
     battle_ids_by_row: dict[int, int | None] = {}
     for group in groups:
+        systems = ally_systems(group)
+        for row in group:
+            battle_ids_by_row[row["id"]] = None
+        group = [row for row in group if row["solar_system_id"] in systems]
         ours = any(row["outcome"] != SideOutcome.OTHER for row in group)
         if len(group) < BATTLE_MIN_KILLS or not ours:
-            for row in group:
-                battle_ids_by_row[row["id"]] = None
             continue
         battle, _ = CampaignBattle.objects.get_or_create(
             campaign=campaign,

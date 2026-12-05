@@ -4,7 +4,8 @@ A report is a link: a br.evetools battle report, or a zKillboard
 "related" page. Its kills are pulled from zKillboard into the feed
 (``feed.helpers.zkill_backfill.backfill_system_window``) and recorded for
 the campaign through the report's battle, so they count toward the war even
-outside the campaign's systems or dates.
+outside the campaign's systems or dates. Only the systems an ally fought in
+stay on the battle (``battles.drop_systems_without_allies``).
 
 - A zKillboard related link names its system and hour in the URL.
 - br.evetools has no published API. Its report page carries the systems and
@@ -201,6 +202,7 @@ def import_report(
         battles.record_feed_killmail(
             battle.campaign, feed_killmail, sides=sides, battle=battle
         )
+    battles.drop_systems_without_allies(battle)
     battles.refresh_battle(battle)
     if battle.killmail_count == 0:
         battle.started_at = battle.started_at or window.start
