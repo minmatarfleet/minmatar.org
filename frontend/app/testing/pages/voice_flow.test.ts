@@ -83,6 +83,24 @@ describe('the voice flow partial', () => {
         expect(html).toContain('Certificate Wizard')
     })
 
+    test('Download is a plain new-tab link to mumble.info, not behind the leaving-site dialog', async () => {
+        const html = await (await render(StatusPartial, STATUS_URL)).text()
+        const links = html.match(/<a[^>]*href="https:\/\/www\.mumble\.info\/downloads\/"[^>]*>/g) ?? []
+        expect(links.length).toBeGreaterThan(0)
+        for (const link of links) {
+            expect(link).toContain('target="_blank"')
+            expect(link).not.toContain('show_external_link_disclaimer')
+            expect(link).not.toContain('click.prevent')
+        }
+        expect(html).toContain('Download Mumble 1.5 or newer')
+    })
+
+    test('"Nothing happened" names an outdated Mumble as a cause', async () => {
+        status.certificate_count = 1
+        const html = await (await render(StatusPartial, `${STATUS_URL}?view=trouble`)).text()
+        expect(html).toContain('is older than 1.5')
+    })
+
     test('a pilot with a certificate sees only Connect', async () => {
         status.certificate_count = 1
         certificates = [{ id: 3, fingerprint: 'ab', created_at: '2026-11-01T00:00:00Z', last_used_at: null }]
