@@ -9,7 +9,7 @@ fill or empty any seat.
 import importlib
 from unittest.mock import patch
 
-from django.contrib.auth.models import Group, User
+from django.contrib.auth.models import Group, Permission, User
 from django.db.models import signals as django_signals
 from django.test import Client, TestCase, override_settings
 from django.utils import timezone
@@ -64,6 +64,13 @@ def setUpModule():
 
 def _pilot(username, character_id, home=None):
     user = User.objects.create_user(username=username)
+    # Volunteering takes the same right as applying (tribes.apply).
+    user.user_permissions.add(
+        Permission.objects.get(
+            codename="add_tribegroupmembership",
+            content_type__app_label="tribes",
+        )
+    )
     character = EveCharacter.objects.create(
         character_id=character_id, character_name=username.title(), user=user
     )
