@@ -9,6 +9,7 @@ import type { FleetResult } from '@helpers/api.minmatar.org/fleets'
 import { eve_clock } from '@helpers/fetching/fleet_schedule'
 import { format_isk } from '@helpers/numbers'
 import { marked } from 'marked'
+import { sanitize_html } from '@helpers/safe_html'
 
 /** One finished fleet: when, who, how long, how many, and what it killed and lost. */
 interface Props {
@@ -41,7 +42,7 @@ const length_text = length_minutes === null ? '—' :
 const left_on = length_minutes !== null && length_minutes > LEFT_ON_HOURS * 60
 
 const day = eve_day_short(lang, started, { weekday: true })
-const objective = fleet.objective ? marked.parseInline(fleet.objective) as string : t('fleet')
+const objective = fleet.objective ? sanitize_html(marked.parseInline(fleet.objective) as string) : t('fleet')
 const fc_line = [ fc_name, doctrine?.name ].filter(Boolean).join(' · ')
 
 const destroyed = result?.isk_destroyed ?? 0
