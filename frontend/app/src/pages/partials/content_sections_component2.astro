@@ -108,7 +108,7 @@ import StoreBanner from '@components/blocks/StoreBanner.astro';
                                             'hover-zoom pb-(--space-2xs)! text-nowrap! basis-[115px] text-center! self-center'
                                         ]}
                                     >
-                                        <b class="[ text-highlight ]">{tab.label_key ? t(tab.label_key) : tab.tag}</b>
+                                        <b class="[ text-highlight ]">{tab.label_key ? t(dynamic_key(tab.label_key)) : tab.tag}</b>
                                     </StylessButton>
                                 )}
                     {CONTENT_HUB_LINK_TABS.map(tab =>
@@ -116,7 +116,7 @@ import StoreBanner from '@components/blocks/StoreBanner.astro';
                                         href={translatePath(tab.path)}
                                         class="[ hover-zoom pb-(--space-2xs)! text-nowrap! basis-[115px] text-center! self-center ]"
                                     >
-                                        <b class="[ text-highlight ]">{t(tab.label_key)}</b>
+                                        <b class="[ text-highlight ]">{t(dynamic_key(tab.label_key))}</b>
                                     </StylessButton>
                                 )}
                 </FlexInline>
@@ -127,7 +127,7 @@ import StoreBanner from '@components/blocks/StoreBanner.astro';
 
             <PropagandaGrid
                 title={hub_meta.title}
-                description={hub_meta.description_key ? t(hub_meta.description_key) : ''}
+                description={hub_meta.description_key ? t(dynamic_key(hub_meta.description_key)) : ''}
                 hash={hub_meta.hash}
                 as_subsection={false}
                 posts={posts}
