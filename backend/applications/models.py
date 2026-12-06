@@ -33,7 +33,7 @@ class EveCorporationApplication(models.Model):
     # Set by the transfer endpoint: the receiving corporation's recruiter
     # clock starts here (applications.nudges).
     transferred_at = models.DateTimeField(blank=True, null=True)
-    # Recruiters set this (Django admin) to hold stall nudges in the
+    # Staff set this (Django admin) to hold stall nudges in the
     # thread until then, e.g. while the applicant leaves their old corp.
     nudges_paused_until = models.DateTimeField(
         blank=True,

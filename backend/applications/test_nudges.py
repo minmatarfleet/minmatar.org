@@ -3,6 +3,7 @@
 from datetime import timedelta
 from unittest.mock import MagicMock, patch
 
+import requests
 from django.contrib.auth.models import User
 from django.utils import timezone
 
@@ -271,16 +272,28 @@ class ApplicationNudgeTest(TestCase):
         client.get_messages.assert_not_called()
         client.create_message.assert_not_called()
 
-    def test_failed_post_frees_the_step_for_the_next_run(self):
+    def test_failed_post_keeps_the_step_claimed(self):
         client = _client([_message(RECRUITER_ID, self._ago(60))])
-        client.create_message.side_effect = RuntimeError("discord down")
+        client.create_message.side_effect = RuntimeError("timed out")
         with self.assertRaises(RuntimeError):
             nudge_application(self.application, client, self.now)
-        self.assertFalse(
+        second = self._step([_message(RECRUITER_ID, self._ago(60))])
+        self.assertIsNone(second)
+        self.assertEqual(
             ApplicationNudge.objects.filter(
                 application=self.application
-            ).exists()
+            ).count(),
+            1,
         )
+
+    def test_deleted_thread_is_skipped_without_error(self):
+        client = _client([])
+        response = MagicMock(status_code=404)
+        client.get_channel.side_effect = requests.HTTPError(response=response)
+        step = nudge_application(self.application, client, self.now)
+        self.assertIsNone(step)
+        client.get_messages.assert_not_called()
+        client.create_message.assert_not_called()
 
     def test_applicant_without_discord_is_skipped(self):
         other = User.objects.create(username="no-discord")

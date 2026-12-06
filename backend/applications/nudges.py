@@ -28,6 +28,7 @@ import logging
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
+import requests
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
@@ -54,6 +55,9 @@ MESSAGE_PAGE = 100
 # Messages people type: DEFAULT and REPLY. Joins, pins and thread notices
 # are not someone taking their turn.
 PERSON_MESSAGE_TYPES = (0, 19)
+
+# Thread deleted by hand, or the bot can't see it.
+GONE_STATUSES = (403, 404)
 
 WAITING_ON_RECRUITERS = "recruiters"
 WAITING_ON_APPLICANT = "applicant"
@@ -263,7 +267,20 @@ def nudge_application(
         return None
     thread_id = application.discord_thread_id
 
-    channel = client.get_channel(thread_id)
+    try:
+        channel = client.get_channel(thread_id)
+    except requests.HTTPError as error:
+        status = getattr(error.response, "status_code", None)
+        if status not in GONE_STATUSES:
+            raise
+        # Deleted by hand, or the bot lost access: nothing to nudge.
+        logger.warning(
+            "Application %s: thread %s answered %s; no nudge",
+            application.pk,
+            thread_id,
+            status,
+        )
+        return None
     if (channel.get("thread_metadata") or {}).get("locked"):
         # Closed by a decision or by hand: leave it shut.
         return None
@@ -282,7 +299,7 @@ def nudge_application(
     # unique constraint instead of pinging again.
     try:
         with transaction.atomic():
-            nudge = ApplicationNudge.objects.create(
+            ApplicationNudge.objects.create(
                 application=application,
                 step=step,
                 quiet_since=state.quiet_since,
@@ -290,17 +307,14 @@ def nudge_application(
             )
     except IntegrityError:
         return None
-    try:
-        client.create_message(
-            channel_id=thread_id,
-            payload=nudge_payload(
-                step, application, state, applicant_discord_id, now
-            ),
-        )
-    except Exception:
-        # Discord refused it: free the step so the next run tries again.
-        nudge.delete()
-        raise
+    # The claim stays even if the post fails: Discord may have accepted a
+    # post that timed out, and a lost nudge is better than a second ping.
+    client.create_message(
+        channel_id=thread_id,
+        payload=nudge_payload(
+            step, application, state, applicant_discord_id, now
+        ),
+    )
     logger.info(
         "Application %s: posted the %s nudge (quiet since %s)",
         application.pk,

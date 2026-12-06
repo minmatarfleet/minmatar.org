@@ -20,19 +20,20 @@ Each message sets `allowed_mentions` so it pings only the one role or user it na
 
 ## Never twice for the same stall
 
-Every nudge is an `ApplicationNudge` row (application, step, `quiet_since`), unique per application, step and stretch. The task claims the row before posting, so a repeated, overlapping or retried run fails the constraint instead of pinging again. A message from a person starts a new stretch, and the steps start over. If Discord refuses the post, the row is deleted so the next hour tries again.
+Every nudge is an `ApplicationNudge` row (application, step, `quiet_since`), unique per application, step and stretch. The task claims the row before posting, so a repeated, overlapping or retried run fails the constraint instead of pinging again. A message from a person starts a new stretch, and the steps start over. The row stays when the post fails: Discord may have accepted a post that timed out, and losing one nudge is better than pinging twice.
 
 ## What is skipped
 
 - Applications that aren't pending, or have no thread.
 - Applicants who already joined the corporation in game (`pending_applications_of_members` in `backend/applications/joined.py`). `accept_applications_of_members_task` accepts them at :15 and :45; the nudge task runs at :25.
-- Locked threads (closed by a decision or by hand). An archived but unlocked thread is still nudged: Discord auto-archives quiet forum posts, and posting reopens it.
+- Locked threads (closed by a decision or by hand). An archived but unlocked thread is still nudged: Discord auto-archives quiet forum posts, and posting reopens it. To stop nudges on a thread by hand, lock it or pause it; archiving alone doesn't.
+- Threads Discord answers 403 or 404 for (deleted, or the bot lost access): logged as a warning, one read an hour until the application is decided.
 - Applicants with no linked Discord account.
 - Paused applications.
 
 ## Pausing
 
-Recruiters set `nudges_paused_until` on the application in the Django admin, for example while an applicant leaves their current corporation. No nudges are posted until then. When it passes, the quiet clock restarts from that moment, so nobody is pinged at once for the time the pause covered.
+`nudges_paused_until` is set on the application in the Django admin, so staff (the People Team) set it when a recruiter asks; there is no site button yet. Use it for example while an applicant leaves their current corporation. No nudges are posted until then. When it passes, the quiet clock restarts from that moment, so nobody is pinged at once for the time the pause covered.
 
 ## Transfers
 
@@ -40,4 +41,4 @@ The transfer endpoint sets `transferred_at`. Until someone other than the applic
 
 ## Cost
 
-About 15 open threads (Dec 2026), two Discord reads each per run (`get_channel`, `get_messages`): about 30 reads and at most 15 posts an hour, on the `community` queue. See [external-limits.md](../architecture/external-limits.md#discord).
+About 15 open threads (Dec 2026), two Discord reads each per run (`get_channel`, `get_messages`): about 30 reads and at most 15 posts an hour, on the `community` queue. The first run after the feature deploys nudges every thread already past a threshold at once (at most one post per thread). See [external-limits.md](../architecture/external-limits.md#discord).
