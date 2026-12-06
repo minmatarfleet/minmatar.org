@@ -7,6 +7,7 @@ import type { FleetUI } from '@dtypes/layout_components'
 import type { SummaryCharacter } from '@dtypes/api.minmatar.org'
 import type { FleetCompositionEntry, FleetRoleCoverage, FleetShipVolunteer, FleetKills, FleetSrpLoss, FleetFights } from '@helpers/api.minmatar.org/fleets'
 import { role_tally } from '@helpers/fleet_roles'
+import { safe_href } from '@helpers/safe_html'
 import { get_item_icon } from '@helpers/eve_image'
 import { format_isk } from '@helpers/numbers'
 import { ships_and_pods } from '@helpers/fleet_fights'
@@ -91,6 +92,8 @@ import FleetNumbers from '@components/blocks/FleetNumbers.astro'
 import FleetFormUp from '@components/blocks/FleetFormUp.astro'
 import Markdown from '@components/blocks/Markdown.astro'
 import Button from '@components/blocks/Button.astro'
+// http(s) only: a javascript: AAR link would run on click (FLT-19).
+const aar_href = safe_href(fleet.aar_link)
 ---
 
 <div class="[ fleet-overview ]">
@@ -209,7 +212,7 @@ import Button from '@components/blocks/Button.astro'
                     <p class="[ fleet-overview__next ]">
                         <a href="#aar" class="[ fleet-overview__link ]">{t('fleets.outcome.read_aar')} →</a>
                         {fleet_kills.killmails.length > 0 && <a href="#kills" class="[ fleet-overview__link ]">{t('fleets.outcome.every_kill')} →</a>}
-                        {fleet.aar_link && <a href={fleet.aar_link} target="_blank" rel="noopener noreferrer" class="[ fleet-overview__link ]">{t('fleets.outcome.fc_aar')} ↗</a>}
+                        {aar_href && <a href={aar_href} target="_blank" rel="noopener noreferrer" class="[ fleet-overview__link ]">{t('fleets.outcome.fc_aar')} ↗</a>}
                     </p>
                 </>
             }
