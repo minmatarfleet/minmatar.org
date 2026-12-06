@@ -21,6 +21,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Dict, Iterable, List, Optional, Tuple
 
+from django.db.models import Q
+
 from eveonline.models import EveLocation
 from industry.helpers.facility_profiles import (
     ATHANOR_TYPE_ID,
@@ -198,14 +200,14 @@ def _system_locations(system_id: int) -> List[EveLocation]:
     ]
 
 
-def _security(system_id: int) -> Optional[float]:
+def _securities(system_ids: Iterable[int]) -> Dict[int, float]:
     # pylint: disable=import-outside-toplevel
     from eveuniverse.models import EveSolarSystem
 
-    return (
-        EveSolarSystem.objects.filter(id=system_id)
-        .values_list("security_status", flat=True)
-        .first()
+    return dict(
+        EveSolarSystem.objects.filter(id__in=set(system_ids)).values_list(
+            "id", "security_status"
+        )
     )
 
 
@@ -481,10 +483,14 @@ def _structure_fit(structure: _Structure, security) -> StructureFit:
 
 
 def _build(
-    key: str, system_id: int, system_name: str, locations: List[EveLocation]
+    key: str,
+    system_id: int,
+    system_name: str,
+    locations: List[EveLocation],
+    *,
+    security: Optional[float],
+    bonus: float,
 ) -> Facility:
-    security = _security(system_id)
-    bonus = system_cost_bonuses([system_id]).get(system_id, 0.0)
     structures = [_structure(location, security) for location in locations]
     return Facility(
         key=key,
@@ -518,14 +524,34 @@ def _industry_systems() -> Dict[str, Tuple[int, str]]:
 
 
 def _resolve(name: str) -> Optional[Tuple[str, int, str]]:
+    """Key -> system with one small query (no scan of every location)."""
     key = facility_key(name or "")
+    if not key:
+        return None
     if key in LEGACY_FACILITY_SYSTEMS:
         system_id, system_name = LEGACY_FACILITY_SYSTEMS[key]
         return key, system_id, system_name
-    found = _industry_systems().get(key)
-    if found is None:
-        return None
-    return key, found[0], found[1]
+    # Keys join the name's words with "-"; system names can hold "-" too.
+    rows = _public_locations().filter(
+        Q(solar_system_name__iexact=key)
+        | Q(solar_system_name__iexact=key.replace("-", " "))
+    )
+    for location in rows.only(
+        "location_id",
+        "solar_system_id",
+        "solar_system_name",
+        "type_id",
+        "fitting",
+    ):
+        if facility_key(
+            location.solar_system_name
+        ) == key and is_industry_structure(location):
+            return (
+                key,
+                int(location.solar_system_id),
+                (location.solar_system_name),
+            )
+    return None
 
 
 def facility_exists(name: str) -> bool:
@@ -545,7 +571,14 @@ def get_facility(name: str) -> Facility:
     if resolved is None:
         raise ValueError(f"Unknown facility {name!r}")
     key, system_id, system_name = resolved
-    return _build(key, system_id, system_name, _system_locations(system_id))
+    return _build(
+        key,
+        system_id,
+        system_name,
+        _system_locations(system_id),
+        security=_securities([system_id]).get(system_id),
+        bonus=system_cost_bonuses([system_id]).get(system_id, 0.0),
+    )
 
 
 def facility_systems() -> Dict[str, Tuple[int, str]]:
@@ -556,8 +589,30 @@ def facility_systems() -> Dict[str, Tuple[int, str]]:
 
 
 def list_facilities() -> List[Facility]:
-    """Every system with a reported industry structure, by name."""
-    return [get_facility(key) for key in list(facility_systems())]
+    """Every system with a reported industry structure, by name.
+
+    One scan of the public locations, then one query each for security and
+    FW bonuses, however many systems there are."""
+    by_system: Dict[int, List[EveLocation]] = {}
+    for location in _public_locations().order_by("location_name"):
+        if is_industry_structure(location):
+            by_system.setdefault(int(location.solar_system_id), []).append(
+                location
+            )
+    securities = _securities(by_system)
+    bonuses = system_cost_bonuses(by_system)
+    facilities = [
+        _build(
+            facility_key(locations[0].solar_system_name),
+            system_id,
+            locations[0].solar_system_name,
+            locations,
+            security=securities.get(system_id),
+            bonus=bonuses.get(system_id, 0.0),
+        )
+        for system_id, locations in by_system.items()
+    ]
+    return sorted(facilities, key=lambda facility: facility.system_name)
 
 
 def facility_key_for_system(system_id: int) -> Optional[str]:

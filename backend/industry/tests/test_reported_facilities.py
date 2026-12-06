@@ -257,3 +257,18 @@ class ReportedFacilitiesTestCase(TestCase):
             planner.facility_keys_for_systems([HUOLA_SYSTEM_ID]),
             {HUOLA_SYSTEM_ID: "huola"},
         )
+
+    def test_listing_does_not_query_per_system(self):
+        for system_id, name in ((ASSAH_SYSTEM_ID, "Assah"), (1, "Other")):
+            report_structure(
+                system_id, name, "Sotiyo", SOTIYO_TYPE_ID, rigs(XL_SHIP)
+            )
+        with self.assertNumQueries(3):
+            facilities = planner.list_facilities()
+        self.assertEqual([f.key for f in facilities], ["assah", "other"])
+
+    def test_multi_word_system_keys(self):
+        report_structure(
+            2, "Old Man Star", "Sotiyo", SOTIYO_TYPE_ID, rigs(XL_SHIP)
+        )
+        self.assertEqual(planner.get_facility("old-man-star").system_id, 2)
