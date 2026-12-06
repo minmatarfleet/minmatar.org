@@ -30,6 +30,19 @@ class EveCorporationApplication(models.Model):
         null=True,
     )
     discord_thread_id = models.BigIntegerField(blank=True, null=True)
+    # Set by the transfer endpoint: the receiving corporation's recruiter
+    # clock starts here (applications.nudges).
+    transferred_at = models.DateTimeField(blank=True, null=True)
+    # Recruiters set this (Django admin) to hold stall nudges in the
+    # thread until then, e.g. while the applicant leaves their old corp.
+    nudges_paused_until = models.DateTimeField(
+        blank=True,
+        null=True,
+        help_text=(
+            "No stall nudges in the Discord thread until this time. "
+            "The quiet clock restarts when it passes."
+        ),
+    )
 
     def __str__(self):
         primary_character = user_primary_character(self.user)
@@ -61,6 +74,49 @@ def open_application_detail(application) -> str:
         f"You already have an open application to {name}. "
         "Wait for a decision before applying again."
     )
+
+
+class ApplicationNudge(models.Model):
+    """One stall nudge the bot posted in an application's Discord thread.
+
+    ``quiet_since`` is when the quiet stretch began (the last message
+    that wasn't a bot's, or the application, transfer or pause end if
+    later). A step is posted at most once per quiet stretch, which the
+    unique constraint enforces; see applications.nudges.
+    """
+
+    STEP_RECRUITERS = "recruiters"
+    STEP_RECRUITERS_AGAIN = "recruiters_again"
+    STEP_APPLICANT = "applicant"
+    STEP_CLOSABLE = "closable"
+    STEP_CHOICES = [
+        (STEP_RECRUITERS, "Recruiters pinged"),
+        (STEP_RECRUITERS_AGAIN, "Recruiters pinged again"),
+        (STEP_APPLICANT, "Applicant pinged"),
+        (STEP_CLOSABLE, "Recruiters told it can be closed"),
+    ]
+
+    application = models.ForeignKey(
+        EveCorporationApplication,
+        on_delete=models.CASCADE,
+        related_name="nudges",
+    )
+    step = models.CharField(max_length=32, choices=STEP_CHOICES)
+    quiet_since = models.DateTimeField()
+    corporation_id = models.BigIntegerField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["application", "step", "quiet_since"],
+                name="application_nudge_once_per_stall",
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.application_id} {self.step} ({self.quiet_since})"
 
 
 class CorporationRequirement(models.Model):

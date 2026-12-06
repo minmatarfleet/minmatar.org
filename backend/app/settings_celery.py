@@ -154,6 +154,15 @@ CELERYBEAT_CHARACTERS = [
         },
     ),
     (
+        "[Characters] Nudge stalled applications in their threads",
+        {
+            "task": "applications.tasks.nudge_stalled_applications_task",
+            # After the :15 join check, so pilots who joined are accepted
+            # (and skipped) first.
+            "schedule": crontab(minute=25, hour="*"),
+        },
+    ),
+    (
         "[Characters] Update Players",
         {
             "task": "eveonline.tasks.players.update_players",
