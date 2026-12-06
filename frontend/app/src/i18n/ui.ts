@@ -10208,6 +10208,8 @@ export const ui = {
         'tasks.need_you': '~COUNT need you',
         'tasks.need_you_one': '1 needs you',
         'tasks.nothing_open': 'Nothing open',
+        'tasks.open_none_need_you': '~COUNT open, none need you',
+        'tasks.open_none_need_you_one': '1 open, nothing needs you',
         'tasks.group.now': 'Now',
         'tasks.group.week': 'This week',
         'tasks.group.later': 'Later',
