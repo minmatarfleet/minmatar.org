@@ -60,3 +60,30 @@ export const get_group_logo = (id:number, size:number = 32, kind?:string | null)
     const alliance = kind ? kind === 'alliance' : id >= FIRST_ALLIANCE_ID
     return alliance ? get_alliance_logo(id, size) : get_corporation_logo(id, size)
 }
+
+// EVE's default silhouette: the image server answers this id for a character it
+// has no portrait for (see #3170).
+export const DEFAULT_PORTRAIT_ID = 1
+
+const IMAGE_SERVER_URL = /^https:\/\/images\.evetech\.net\/(characters|types)\/(\d+)\/(portrait|icon|render)\?size=(\d+)$/
+
+/**
+ * A second URL to try when an image-server URL fails to load, so a Picture
+ * never stays an empty square: a portrait falls back to EVE's default
+ * silhouette, a type icon to the type's render and a render to its icon.
+ * Logos and blueprints have no stand-in (undefined), and neither does a URL
+ * that is not an image-server one.
+ */
+export const fallback_image_url = (src:string):string | undefined => {
+    const match = IMAGE_SERVER_URL.exec(src)
+    if (!match) return undefined
+
+    const [, collection, id, variant, size] = match
+    if (collection === 'characters')
+        return Number(id) === DEFAULT_PORTRAIT_ID ? undefined : get_player_icon(DEFAULT_PORTRAIT_ID, Number(size))
+
+    // Renders start at 64px; the icon takes any size.
+    return variant === 'icon'
+        ? get_type_render(Number(id), Math.max(64, Number(size)))
+        : get_type_icon(Number(id), Number(size))
+}
