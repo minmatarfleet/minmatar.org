@@ -131,6 +131,7 @@ def get_questions(request, campaign_id: int):
         campaign_id=campaign.pk,
         definition_key=definition.key,
         title=definition.title,
+        status=campaign.status,
         member_blocks=m_blocks,
     )
 

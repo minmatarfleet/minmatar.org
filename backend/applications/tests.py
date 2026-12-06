@@ -35,7 +35,12 @@ from applications.tasks import (
 from discord.models import DiscordUser
 from discord.testing import without_discord_group_sync
 from eveonline.helpers.characters import set_primary_character, user_player
+from eveonline.constants import (
+    MINMATAR_FLEET_ALLIANCE_ID,
+    MINMATAR_FLEET_ASSOCIATES_ALLIANCE_ID,
+)
 from eveonline.models import (
+    EveAlliance,
     EveCharacter,
     EveCharacterCorporationHistory,
     EveCorporation,
@@ -52,6 +57,27 @@ remove_alliance_application_permissions = importlib.import_module(
 ).remove_alliance_application_permissions
 
 BASE_URL = "/api/applications/"
+
+
+def _recruiting_corporation(**fields):
+    """An alliance corp that takes applications (#3453)."""
+    alliance, _ = EveAlliance.objects.get_or_create(
+        alliance_id=MINMATAR_FLEET_ALLIANCE_ID
+    )
+    return EveCorporation.objects.create(alliance=alliance, **fields)
+
+
+def _give_main(user, character_id=900001):
+    """The API refuses an applicant without a main (#3453)."""
+    character = EveCharacter.objects.create(
+        character_id=character_id, character_name="Applicant", user=user
+    )
+    player = EvePlayer.objects.filter(user=user).first()
+    if player is None:
+        player = EvePlayer(user=user, nickname=user.username)
+    player.primary_character = character
+    player.save()
+    return character
 
 
 # Create your tests here.
@@ -252,11 +278,12 @@ class EveCorporationApplicationTestCase(TestCase):
         self.assertEqual(recruiter.permissions.count(), len(permissions))
 
     def test_create_corporation_application_blocked_while_one_is_open(self):
-        first_corporation = EveCorporation.objects.create(
+        _give_main(self.user)
+        first_corporation = _recruiting_corporation(
             corporation_id=123,
             name="First Corporation",
         )
-        second_corporation = EveCorporation.objects.create(
+        second_corporation = _recruiting_corporation(
             corporation_id=456,
             name="Second Corporation",
         )
@@ -285,7 +312,8 @@ class EveCorporationApplicationTestCase(TestCase):
         )
 
     def test_create_corporation_application_allowed_after_decision(self):
-        corporation = EveCorporation.objects.create(
+        _give_main(self.user)
+        corporation = _recruiting_corporation(
             corporation_id=123,
             name="Test Corporation",
         )
@@ -313,7 +341,8 @@ class EveCorporationApplicationTestCase(TestCase):
     def test_create_corporation_application_ignores_another_users_open_application(
         self,
     ):
-        corporation = EveCorporation.objects.create(
+        _give_main(self.user)
+        corporation = _recruiting_corporation(
             corporation_id=123,
             name="Test Corporation",
         )
@@ -1004,7 +1033,8 @@ class ApplicationPrimeTimeTest(TestCase):
 
     def test_create_corporation_application_sets_prime_time(self):
         EvePlayer.objects.create(user=self.user, nickname="Player One")
-        corporation = EveCorporation.objects.create(
+        _give_main(self.user)
+        corporation = _recruiting_corporation(
             corporation_id=123,
             name="Test Corporation",
         )
@@ -1028,7 +1058,8 @@ class ApplicationPrimeTimeTest(TestCase):
     def test_application_timezone_reassesses_the_pilot_timezone(self):
         """The declared fallback reaches PilotTimezone straight away."""
         EvePlayer.objects.create(user=self.user, nickname="Player One")
-        corporation = EveCorporation.objects.create(
+        _give_main(self.user)
+        corporation = _recruiting_corporation(
             corporation_id=123,
             name="Test Corporation",
         )
@@ -1059,7 +1090,8 @@ class ApplicationPrimeTimeTest(TestCase):
             nickname="Player One",
             prime_time="AP",
         )
-        corporation = EveCorporation.objects.create(
+        _give_main(self.user)
+        corporation = _recruiting_corporation(
             corporation_id=123,
             name="Test Corporation",
         )
@@ -1327,3 +1359,129 @@ class AcceptApplicationsOfMembersTest(TestCase):
         discord_mock.create_forum_thread.assert_not_called()
         application.refresh_from_db()
         self.assertIsNone(application.discord_thread_id)
+
+
+class ApplicationCrawlFindingsTest(TestCase):
+    """The API refuses what the website already stops (#3453)."""
+
+    def setUp(self):
+        signals.post_save.disconnect(
+            sender=EveCharacter,
+            dispatch_uid="populate_eve_character_public_data",
+        )
+        signals.post_save.disconnect(
+            sender=EveCorporationApplication,
+            dispatch_uid="eve_corporation_application_post_save",
+        )
+        signals.post_save.disconnect(
+            sender=EveCorporation,
+            dispatch_uid="eve_corporation_post_save",
+        )
+        self.client = Client()
+        super().setUp()
+        self.corporation = _recruiting_corporation(
+            corporation_id=123, name="Test Corporation"
+        )
+
+    def tearDown(self):
+        signals.post_save.connect(
+            eve_corporation_application_post_save,
+            sender=EveCorporationApplication,
+            dispatch_uid="eve_corporation_application_post_save",
+        )
+        super().tearDown()
+
+    def _apply(self, corporation_id=123, description="Please have me."):
+        return self.client.post(
+            f"{BASE_URL}corporations/{corporation_id}/applications",
+            data={"description": description},
+            content_type="application/json",
+            HTTP_AUTHORIZATION=f"Bearer {self.token}",
+        )
+
+    def _assert_refused(self, response, detail):
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json()["detail"], detail)
+        self.assertFalse(EveCorporationApplication.objects.exists())
+
+    # PPL-3
+    def test_user_without_a_main_is_refused(self):
+        self._assert_refused(
+            self._apply(),
+            "Add a character and set your main before applying.",
+        )
+
+    def test_blank_description_is_refused(self):
+        _give_main(self.user)
+        self._assert_refused(
+            self._apply(description="   \n "),
+            "Write a few words about yourself before applying.",
+        )
+
+    def test_long_description_without_questionnaire_is_refused(self):
+        _give_main(self.user)
+        response = self._apply(
+            description="x" * (L3ARN_APPLICATION_DESCRIPTION_MAX_LENGTH + 1)
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(EveCorporationApplication.objects.exists())
+
+    # PPL-4
+    def test_corporation_outside_the_alliance_is_refused(self):
+        _give_main(self.user)
+        EveCorporation.objects.create(corporation_id=456, name="Elsewhere")
+        self._assert_refused(
+            self._apply(corporation_id=456),
+            "This corporation is not taking applications.",
+        )
+
+    def test_corporation_not_recruiting_is_refused(self):
+        _give_main(self.user)
+        self.corporation.recruitment_active = False
+        self.corporation.save()
+        self._assert_refused(
+            self._apply(), "This corporation is not taking applications."
+        )
+
+    def test_associate_corporation_takes_applications(self):
+        _give_main(self.user)
+        associates = EveAlliance.objects.create(
+            alliance_id=MINMATAR_FLEET_ASSOCIATES_ALLIANCE_ID
+        )
+        EveCorporation.objects.create(
+            corporation_id=789, name="Builders", alliance=associates
+        )
+        self.assertEqual(self._apply(corporation_id=789).status_code, 200)
+
+    # PPL-8
+    def test_accept_and_reject_unknown_application_are_404(self):
+        self.make_superuser()
+        for action in ("accept", "reject"):
+            response = self.client.post(
+                f"{BASE_URL}corporations/123/applications/999999/{action}",
+                HTTP_AUTHORIZATION=f"Bearer {self.token}",
+            )
+            self.assertEqual(response.status_code, 404, action)
+            self.assertEqual(
+                response.json()["detail"], "Application not found."
+            )
+
+    def test_accept_and_reject_lock_the_application_row(self):
+        self.make_superuser()
+        applicant = User.objects.create(username="applicant")
+        for action in ("accept", "reject"):
+            application = EveCorporationApplication.objects.create(
+                user=applicant, corporation_id=123, description="Hi"
+            )
+            with patch(
+                "applications.router.EveCorporationApplication.objects."
+                "select_for_update",
+                wraps=EveCorporationApplication.objects.select_for_update,
+            ) as select_for_update:
+                response = self.client.post(
+                    f"{BASE_URL}corporations/123/applications/"
+                    f"{application.id}/{action}",
+                    HTTP_AUTHORIZATION=f"Bearer {self.token}",
+                )
+            self.assertEqual(response.status_code, 200, action)
+            select_for_update.assert_called_once()

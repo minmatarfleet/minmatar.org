@@ -2,7 +2,8 @@
 /**
  * The alliance deployment bar: a compact toolbar that floats above the foot
  * of every page, with the deployment staging (the full station name) and
- * the campaign it serves, with View campaign.
+ * the campaign it serves, with View campaign. On phones it becomes a small
+ * card: the red band with Hide, the station, then the campaign row.
  *
  * A campaign's stations come only to alliance members and the campaign's
  * own members (the API leaves `locations` empty for everyone else), so the
@@ -10,11 +11,12 @@
  * campaign show as stations alone. Renders nothing when there is nothing to
  * show. Hide keeps it closed in this browser until the deployment changes.
  *
- * It docks above every other bar fixed to the foot of the screen (the phone
- * action bar, the ranking and news reels) and publishes its own top edge as
- * --bottom-bar-height: helpers/deployment_banner.ts. On desktop it floats
- * centred on the content column; on phones it is a one-line strip, flush on
- * top of the action bar, with the campaign (or the station) and View campaign.
+ * It floats above the page's action bar where that is pinned to the foot of
+ * the screen. The bar publishes its top edge as --bottom-bar-height, so a sticky SaveBar
+ * sits above it (as it does above the Enlist bar), and sizes a spacer at the
+ * end of the page so the last row scrolls clear of it. ClientRouter resets
+ * the <html> attributes on every navigation, which drops the published
+ * value, so the bar publishes it again after each swap.
  *
  * Its styles are global (styles/components/_deployment-banner.scss): the
  * persisted bar outlives the stylesheet its partial injects.
@@ -24,7 +26,6 @@ const { t, translatePath } = i18n(Astro.url)
 
 import type { Stagings, StagingLocation } from '@dtypes/api.minmatar.org'
 import { get_type_render } from '@helpers/eve_image'
-import { deployment_banner_alpine_state } from '@helpers/deployment_banner'
 
 interface Props {
     stagings:   Stagings;
@@ -60,7 +61,52 @@ import StylessButton from '@components/blocks/StylessButton.astro'
     <div
         {...attributes}
         class:list={['[ deployment-banner ]', Astro.props.class]}
-        x-data={deployment_banner_alpine_state(signature)}
+        x-data={`{
+            open: false,
+            published: '',
+            place: null,
+            observer: null,
+            init() {
+                let hidden = null
+                try { hidden = localStorage.getItem('deployment_banner_hidden') } catch (e) {}
+                this.open = hidden !== ${JSON.stringify(signature)}
+                this.place = () => this.publish()
+                this.$nextTick(this.place)
+                this.observer = new ResizeObserver(this.place)
+                this.observer.observe(this.$refs.dock)
+                window.addEventListener('resize', this.place)
+                document.addEventListener('astro:after-swap', this.place)
+            },
+            publish() {
+                if (!this.open || !this.$refs.dock) return this.clear()
+                this.$refs.dock.style.setProperty('--dock-lift', this.lift() + 'px')
+                this.published = Math.ceil(window.innerHeight - this.$refs.dock.getBoundingClientRect().top) + 'px'
+                document.documentElement.style.setProperty('--bottom-bar-height', this.published)
+            },
+            /* The page's action bar is pinned to the foot of the screen up to 1279px, but publishes its height only on phones. */
+            lift() {
+                const bar = document.querySelector('.subheader-bar')
+                if (!bar) return 0
+                const style = getComputedStyle(bar)
+                return style.position === 'fixed' && style.display !== 'none' ? bar.offsetHeight : 0
+            },
+            clear() {
+                const root = document.documentElement.style
+                if (this.published && root.getPropertyValue('--bottom-bar-height') === this.published) root.removeProperty('--bottom-bar-height')
+                this.published = ''
+            },
+            hide() {
+                this.open = false
+                this.clear()
+                try { localStorage.setItem('deployment_banner_hidden', ${JSON.stringify(signature)}) } catch (e) {}
+            },
+            destroy() {
+                this.observer?.disconnect()
+                window.removeEventListener('resize', this.place)
+                document.removeEventListener('astro:after-swap', this.place)
+                this.clear()
+            },
+        }`}
         x-show="open"
         x-cloak
     >
@@ -72,7 +118,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
         <aside x-ref="dock" class="[ deployment-banner__dock ]" aria-label={t('deployment_banner.title')}>
             <p class="[ deployment-banner__label ]">
                 <span class="[ deployment-banner__dot ]" aria-hidden="true"></span>
-                <span class="[ deployment-banner__title ]">{t('deployment_banner.title')}</span>
+                {t('deployment_banner.title')}
             </p>
             <ul class="[ deployment-banner__segments ]" role="list">
                 {segments.map((segment) =>

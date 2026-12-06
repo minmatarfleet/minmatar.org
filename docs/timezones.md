@@ -42,7 +42,7 @@ Time inside a pilot's own evening never counts toward another region. An EU pilo
 
 ### Declared prime time
 
-`EvePlayer.prime_time` is the starting point. It is set on the profile, or parsed from a corporation application. It also tilts the home model, and it wins whenever the model is less than 80% sure, which includes pilots with no activity yet.
+`EvePlayer.prime_time` is the starting point. The pilot sets it on Account → Account (or on the "set your timezone" task), or it is parsed from a corporation application. It also tilts the home model, and it wins whenever the model is less than 80% sure, which includes pilots with no activity yet.
 
 The application form turns "region + time of day" into a code, so the crossover codes mean the opposite of their labels:
 
