@@ -398,10 +398,9 @@ def resolve_refine_rate(
         )
         return rate, "character", skills
 
-    # Confirm profile exists; assume max skills (± RX-804 from implant flag).
-    get_facility_reprocessing(facility_key)
+    # Assume max skills (± RX-804 from implant flag); raises if unknown.
     implant = (
         MAX_REPROCESSING_IMPLANT_BONUS if use_reprocessing_implants else 0.0
     )
-    rate = get_facility_refine_rate(facility_key, implant=implant)
+    rate = get_facility_reprocessing(facility_key).refine_rate(implant=implant)
     return rate, "facility_default", None

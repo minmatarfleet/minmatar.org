@@ -15,9 +15,10 @@ from industry.helpers.reprocessing_skills import (
     resolve_character_reprocessing_skills,
     resolve_refine_rate,
 )
+from industry.tests.facility_fixtures import ReportedFreeportsMixin
 
 
-class ReprocessingSkillsTestCase(TestCase):
+class ReprocessingSkillsTestCase(ReportedFreeportsMixin, TestCase):
     def setUp(self):
         self.char = EveCharacter.objects.create(
             character_id=2122000001,

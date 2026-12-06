@@ -31,6 +31,7 @@ from industry.helpers.plan_costing import (
     plan_item_cost,
     resolve_production_isk_per_lp,
 )
+from industry.helpers.reported_facilities import costs_internally
 from industry.helpers.reprocessing_skills import resolve_refine_rate
 
 # Re-export constants used by other modules / tests.
@@ -117,6 +118,7 @@ def uncompressed_total_isk(plan, *, navy_bpc_isk: int) -> int:
     return int(item.grand_total_isk)
 
 
+@costs_internally
 def plan_product_unit_cost(
     type_id: int,
     *,

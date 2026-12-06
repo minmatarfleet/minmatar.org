@@ -5,10 +5,21 @@ from __future__ import annotations
 import logging
 
 from django.db import transaction
-from django.db.models.signals import m2m_changed, post_save, pre_delete
+from django.db.models.signals import (
+    m2m_changed,
+    post_delete,
+    post_save,
+    pre_delete,
+)
 from django.dispatch import receiver
 
-from industry.models import IndustryLoyaltyPointMarketOrder, IndustryOrder
+from eveonline.models import EveLocation
+from industry.helpers.reported_facilities import clear_facility_cache
+from industry.models import (
+    IndustryLoyaltyPointMarketOrder,
+    IndustryOrder,
+    IndustrySystemCostBonus,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -103,3 +114,13 @@ def announce_lp_buyback_cancel_in_thread(sender, instance, created, **kwargs):
             order_id, cancelled_by_id, reason
         )
     )
+
+
+@receiver(post_save, sender=EveLocation)
+@receiver(post_delete, sender=EveLocation)
+@receiver(post_save, sender=IndustrySystemCostBonus)
+@receiver(post_delete, sender=IndustrySystemCostBonus)
+def clear_planner_facilities(sender, **kwargs):
+    """Planner facilities are cached; a changed location (fit, taxes,
+    audience, name) or FW cost bonus clears this process's cache."""
+    clear_facility_cache()
