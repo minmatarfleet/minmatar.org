@@ -9,6 +9,7 @@ from unittest.mock import patch
 import jwt
 from django.conf import settings
 from django.contrib.auth.models import User
+from django.db import connection
 from django.test import Client
 from django.utils import timezone
 
@@ -1268,3 +1269,24 @@ class MarketOrderSubmitApiTests(OrdersEndpointTestCase):
             order_id=response.json()["order_id"]
         )
         self.assertIsNone(item.target_unit_price)
+
+
+class ProvisionalSchemaRemovedTests(AppTestCase):
+    """The provisional order columns and table are dropped (migration 0059)."""
+
+    def test_order_table_has_no_provisional_columns(self):
+        with connection.cursor() as cursor:
+            columns = {
+                column.name
+                for column in connection.introspection.get_table_description(
+                    cursor, IndustryOrder._meta.db_table
+                )
+            }
+        for name in ("starts_at", "started_at", "selection_notified_at"):
+            self.assertNotIn(name, columns)
+
+    def test_unfulfilled_items_table_is_gone(self):
+        self.assertNotIn(
+            "industry_industryorderunfulfilleditem",
+            connection.introspection.table_names(),
+        )
