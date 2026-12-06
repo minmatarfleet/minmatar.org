@@ -66,6 +66,28 @@ Discord post. A description is free text, so a word alone isn't enough:
   ignored.
 - **Express** only when the reward covers `express_fee_millions`.
 
+### Reward check
+
+After each contract sync, `freight/helpers/reward_check.py` quotes every
+contract issued in the last 2 hours that has no check yet, with the
+calculator's own `freeform.quote`: its start and end, volume and
+collateral, the `EXPRESS` tag (even when the reward doesn't cover the fee,
+so that contract shows Underpaid), and alliance logistics when it was
+issued for a listed corporation. It quotes as `ALL_ROUTES`, which sees
+every location and standard route (shadow ones too), because the issuer is
+often not a site user. The quote is stored once in `FreightContractCheck`
+(`expected_reward`, `kind` core/freeform, or an `error_code` such as
+`no_path` or `too_large`); later price or settings changes never re-judge
+it, and older contracts are never backfilled.
+
+`GET /api/freight/contracts` and `/contracts/history` compare the reward
+with the stored quote on read (`reward_check`, `expected_reward`): within
+1% is `correct`, below is `underpaid`, above is `above`, and no quote is
+`unchecked`. Only the people who see every contract get them (the
+Freighters group, `freight.manage` holders and superusers,
+`can_view_reward_check`); for anyone else both fields are null and the
+website leaves out the Quote check column.
+
 ## Quote
 
 `GET /api/freight/quote?origin_location_id=&destination_location_id=&m3=&collateral=&corporation_id=&express=&urgent=`

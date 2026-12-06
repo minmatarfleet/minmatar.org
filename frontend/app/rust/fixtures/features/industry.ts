@@ -533,6 +533,8 @@ const freight = (id: number, over: Partial<FreightContract>): FreightContract =>
     completed_by_id: null,
     completed_by_character_name: null,
     updated_at: iso_from_now(-HOUR),
+    reward_check: null,
+    expected_reward: null,
     ...over,
 })
 
@@ -583,6 +585,14 @@ export const freight_expiring: FreightContract[] = [
     freight(5, { date_issued: iso_from_now(-68 * HOUR), date_expired: iso_from_now(4 * HOUR) }),
     freight(6, { date_issued: iso_from_now(-56 * HOUR), date_expired: iso_from_now(16 * HOUR) }),
     freight(7, { date_issued: iso_from_now(-2 * HOUR), date_expired: iso_from_now(70 * HOUR) }),
+]
+
+/** As a hauler sees the list: each reward against the calculator's quote. */
+export const freight_reward_checks: FreightContract[] = [
+    freight(8, { reward_check: 'correct', expected_reward: 38_000_000 }),
+    freight(9, { reward_check: 'underpaid', reward: 25_000_000, expected_reward: 38_000_000 }),
+    freight(10, { reward_check: 'above', reward: 45_000_000, expected_reward: 38_000_000 }),
+    freight(11, { reward_check: 'unchecked' }),
 ]
 
 export const freight_history: FreightContract[] = Array.from({ length: 12 }, (_, index) => freight(100 + index, {

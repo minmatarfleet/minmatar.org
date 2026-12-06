@@ -23848,6 +23848,8 @@ export interface components {
             date_issued: string;
             /** End Location Name */
             end_location_name: string;
+            /** Expected Reward */
+            expected_reward?: number | null;
             /** Issuer Character Name */
             issuer_character_name?: string | null;
             /** Issuer Id */
@@ -23859,6 +23861,8 @@ export interface components {
             kind?: string;
             /** Reward */
             reward: number;
+            /** Reward Check */
+            reward_check?: string | null;
             /** Start Location Name */
             start_location_name: string;
             /** Status */
