@@ -2117,17 +2117,7 @@ export interface OrderBlueprintCoordinator {
     eve_types:          OrderBlueprintCoordinatorEveType[];
 }
 
-export interface FleetMetrics {
-    fleet_id:           number;
-    members:            number;
-    time_region:        string;
-    location_name:      string;
-    status:             string;
-    fc_corp_name:       string;
-    corporation_id:     number | null;
-    corporation_name:   string | null;
-    audience_name:      string;
-}
+export type FleetMetrics = ApiResponse<'EveFleetMetric'>
 
 export type FleetCommanderMetrics = ApiResponse<'EveFleetCommanderMetric'>
 export type FleetCommander = ApiResponse<'EveFleetCommander'>
