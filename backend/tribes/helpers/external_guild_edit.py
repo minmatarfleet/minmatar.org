@@ -18,7 +18,7 @@ from __future__ import annotations
 from django.db import transaction
 
 from audit.helpers import record_audit
-from discord.client import DiscordClient
+from discord.client import RequestDiscordClient
 from discord.guild_roles import assignable_roles
 from discord.models import DiscordGuild
 from tribes.helpers.external_guild import LIVE_SEATS
@@ -53,7 +53,7 @@ def guild_roles(guild: DiscordGuild) -> list[dict]:
     Discord (``discord.guild_roles.assignable_roles``), by name."""
     try:
         roles = assignable_roles(
-            guild, DiscordClient.for_guild(guild.guild_id)
+            guild, RequestDiscordClient.for_guild(guild.guild_id)
         )
     except Exception as exc:  # pylint: disable=broad-except
         raise StructureError(
@@ -65,7 +65,9 @@ def guild_roles(guild: DiscordGuild) -> list[dict]:
 def guild_text_channels(guild: DiscordGuild) -> list[dict]:
     """The server's text channels, live: nothing stores another server's."""
     try:
-        channels = DiscordClient.for_guild(guild.guild_id).get_guild_channels()
+        channels = RequestDiscordClient.for_guild(
+            guild.guild_id
+        ).get_guild_channels()
     except Exception as exc:  # pylint: disable=broad-except
         raise StructureError(
             f"Couldn't read the channels of {guild.name}.", status_code=502

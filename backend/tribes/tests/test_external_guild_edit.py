@@ -92,7 +92,9 @@ class ExternalGuildEditTestCase(TestCase):
             self.primary = DiscordGuild.objects.create(
                 guild_id=9100001, name="Minmatar", is_primary=True
             )
-        client = patch("tribes.helpers.external_guild_edit.DiscordClient")
+        client = patch(
+            "tribes.helpers.external_guild_edit.RequestDiscordClient"
+        )
         self.discord = client.start()
         guild_client = self.discord.for_guild.return_value
         guild_client.get_roles.return_value = ROLES

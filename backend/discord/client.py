@@ -231,6 +231,61 @@ def discord_authorize_url(
     return url
 
 
+class RequestDiscordClient:
+    """Reads for a web request: one attempt, a short timeout, no backoff.
+
+    ``DiscordClient`` backs off on rate limits (and its session retries),
+    so one call can hold a web worker for minutes
+    (``docs/architecture/external-limits.md``). A rate limit or timeout
+    here is a ``requests.RequestException`` the caller turns into a 502,
+    like ``agent_access/discord_api.py``. Only the reads a request needs.
+    """
+
+    TIMEOUT_SECONDS = 5
+
+    def __init__(self, guild_id: int | str):
+        self._client = DiscordClient.for_guild(guild_id)
+
+    @classmethod
+    def for_guild(cls, guild_id: int | str) -> "RequestDiscordClient":
+        return cls(guild_id)
+
+    def _get(self, url: str):
+        _assert_discord_http_allowed()
+        response = requests.get(
+            url,
+            headers={"Authorization": f"Bot {self._client.access_token}"},
+            timeout=self.TIMEOUT_SECONDS,
+        )
+        if response.status_code == 429:
+            retry = response.headers.get("Retry-After", "1")
+            raise requests.RequestException(
+                f"Discord rate limited; retry after {retry}s"
+            )
+        response.raise_for_status()
+        return response.json()
+
+    def get_current_user(self):
+        return self._get(f"{BASE_URL}/users/@me")
+
+    def get_user(self, user_id):
+        return self._get(
+            f"{BASE_URL}/guilds/{self._client.guild_id}/members/{user_id}"
+        )
+
+    def get_roles(self):
+        return self._get(f"{BASE_URL}/guilds/{self._client.guild_id}/roles")
+
+    def get_guild_channels(self):
+        """The server's text channels as ``{id, name, type}``."""
+        rows = self._get(f"{BASE_URL}/guilds/{self._client.guild_id}/channels")
+        return [
+            {"id": int(row["id"]), "name": row["name"], "type": "text"}
+            for row in rows
+            if row.get("type") == 0
+        ]
+
+
 class DiscordClient(DiscordBaseClient):
     """Discord API Client"""
 
