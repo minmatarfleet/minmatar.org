@@ -278,6 +278,16 @@ How the feed records killmails and hands them to campaigns: [docs/architecture/f
   target's baseline for advantage rows) and `flipped`, next to the older
   `change_24h` that installed desktop apps still read. A system that changed
   hands this week shows Captured / Lost instead of a move.
+- **A finished campaign reads as it ended.** "This week" is
+  `helpers.campaign_week`: the calendar week while the campaign runs, its
+  last week once it is over (completed, archived, or past `end_at`), and
+  numbers are read at `helpers.campaign_clock` (now, or the end). So
+  `GET /api/campaigns/{slug}/week`, the objective rows and the week boards
+  show the final week, not an empty current one, and the week plan carries
+  `ended`. The website then shows the final result (dates, week count,
+  destruction) instead of the weekly panel, and the campaigns list gives it
+  the past-campaign card. An end exactly on the Thursday 11:00 rollover
+  closes the week before rather than opening an empty one.
 - **Boards.** The site's leaderboard tabs are Kills, Complexes, Advantage
   and FCs (FCs ranks fleets led); the API also takes `isk`, `fleets`,
   `structures` and `capitals` (`BOARD_METRICS` in `services/stats.py`). The roster endpoint returns the pilots plus their

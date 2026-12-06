@@ -559,6 +559,8 @@ class WeekPlan(Schema):
     week_index: int = 1
     week_count: int = 1
     day_index: int = 1
+    # The campaign is over: the week is its last one, read as it ended.
+    ended: bool = False
     targets: list[WeekTargetOut] = []
     progress: list[WeekSystemProgressOut] = []
     objective_rows: list[WeekObjectiveRowOut] = []

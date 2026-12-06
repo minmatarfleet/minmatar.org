@@ -60639,6 +60639,11 @@
             "title": "Day Index",
             "type": "integer"
           },
+          "ended": {
+            "default": false,
+            "title": "Ended",
+            "type": "boolean"
+          },
           "objective_rows": {
             "default": [],
             "items": {

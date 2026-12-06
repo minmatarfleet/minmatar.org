@@ -2593,6 +2593,8 @@ export interface CampaignWeek {
     week_index:             number;
     week_count:             number;
     day_index:              number;
+    /** The campaign is over: the week is its last one, read as it ended. */
+    ended?:                 boolean;
     targets:                CampaignWeekTarget[];
     progress?:              CampaignWeekProgress[];
     /** The week's objective rows, built and ordered by the backend for the website and the desktop window. */

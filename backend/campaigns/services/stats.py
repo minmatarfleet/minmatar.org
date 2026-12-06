@@ -15,8 +15,9 @@ from django.utils import timezone
 
 from campaigns.constants import ADVANTAGE_DELTA_BY_SITE_KIND
 from campaigns.helpers import (
+    campaign_clock,
     campaign_day,
-    campaign_week_start,
+    campaign_week,
     day_bounds,
     week_start_for,
 )
@@ -531,7 +532,7 @@ def leaderboard(
     """Every board reads the same day rows; only the window changes."""
     field = BOARD_METRICS.get(metric, "kills")
     queryset = CampaignParticipantDay.objects.filter(campaign=campaign)
-    first_day = _period_first_day(period)
+    first_day = _period_first_day(campaign, period)
     if first_day:
         queryset = queryset.filter(day__gte=first_day)
 
@@ -571,7 +572,7 @@ def corporation_leaderboard(
     """
     field = BOARD_METRICS.get(metric, "kills")
     queryset = CampaignParticipantDay.objects.filter(campaign=campaign)
-    first_day = _period_first_day(period)
+    first_day = _period_first_day(campaign, period)
     if first_day:
         queryset = queryset.filter(day__gte=first_day)
 
@@ -662,12 +663,16 @@ KILL_BOARD_FILTERS = {
 }
 
 
-def _period_first_day(period: str) -> date | None:
-    """The first campaign day a board period covers; None for all of it."""
+def _period_first_day(campaign: Campaign, period: str) -> date | None:
+    """The first campaign day a board period covers; None for all of it.
+
+    A campaign that is over counts back from its end, so its "week" board
+    is its last week rather than an empty current one.
+    """
     if period == "week":
-        return campaign_week_start()
+        return campaign_week(campaign)
     if period == "rolling7":
-        return campaign_day() - timedelta(days=7)
+        return campaign_day(campaign_clock(campaign)) - timedelta(days=7)
     return None
 
 
@@ -801,7 +806,7 @@ def system_heat(campaign: Campaign, hours: int = 1) -> int:
 
 def week_summary(campaign: Campaign) -> dict:
     """The one-line result the Thursday post is built from."""
-    week_start = campaign_week_start()
+    week_start = campaign_week(campaign)
     rows = CampaignParticipantDay.objects.filter(
         campaign=campaign, day__gte=week_start
     )
@@ -819,7 +824,7 @@ def week_summary(campaign: Campaign) -> dict:
 def week_kills(campaign: Campaign) -> int:
     """Kills this campaign week, each mail once however many of us were on it."""
     return (
-        _kills_in_period(campaign, campaign_week_start())
+        _kills_in_period(campaign, campaign_week(campaign))
         .values("killmail_id")
         .distinct()
         .count()
