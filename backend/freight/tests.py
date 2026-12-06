@@ -539,6 +539,33 @@ class FreightContractsEndpointTestCase(TestCase):
         self.assertEqual(data[0]["issuer_id"], 88888)
         self.assertEqual(data[0]["issuer_character_name"], "Contract Issuer")
 
+    def test_active_contract_from_issuer_not_on_site_keeps_issuer_id(self):
+        """The website drops rows without an issuer_id, so a contract from a
+        customer with no EveCharacter row must still carry the ESI id."""
+        EveCorporationContract.objects.create(
+            contract_id=54322,
+            corporation=self.corp,
+            type=FREIGHT_CONTRACT_TYPE,
+            status="outstanding",
+            issuer_id=77777,
+            assignee_id=FREIGHT_CORPORATION_ID,
+            start_location_id=100001,
+            end_location_id=100002,
+            volume=340000,
+            collateral=2900000000,
+            reward=182000000,
+            date_issued=timezone.now(),
+        )
+        response = self.client.get(
+            f"{BASE_URL}/contracts",
+            HTTP_AUTHORIZATION=f"Bearer {self.token}",
+        )
+        self.assertEqual(200, response.status_code)
+        data = response.json()
+        self.assertEqual(len(data), 1)
+        self.assertEqual(data[0]["issuer_id"], 77777)
+        self.assertIsNone(data[0]["issuer_character_name"])
+
     def test_get_active_contracts_uses_location_short_names(self):
         EveLocation.objects.create(
             location_id=60003760,

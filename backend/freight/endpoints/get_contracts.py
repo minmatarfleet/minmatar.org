@@ -46,6 +46,11 @@ def _build_contract_response(
     )
 
     issuer_display = display_character(char_lookup.get(c.issuer_id))
+    # An issuer with no EveCharacter row (a customer not on the site) keeps
+    # the ESI id, like the acceptor below; the website hides rows without one.
+    issuer_id = (
+        issuer_display.character_id if issuer_display else c.issuer_id or None
+    )
 
     completed_by_id = None
     completed_by_character_name = None
@@ -77,7 +82,7 @@ def _build_contract_response(
         date_completed=(
             c.date_completed.isoformat() if c.date_completed else None
         ),
-        issuer_id=issuer_display.character_id if issuer_display else None,
+        issuer_id=issuer_id,
         issuer_character_name=(
             issuer_display.character_name if issuer_display else None
         ),
