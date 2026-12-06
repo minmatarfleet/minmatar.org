@@ -18,6 +18,11 @@ export default {
         can_leave: true,
         can_restore: true,
     },
+    // The members table owns `picked` and `names`; the buttons read them.
+    decorators: [
+        (Story: () => string) =>
+            `<div x-data="{ picked: [1, 2], names: { 1: 'Ada', 2: 'Bo' } }">${Story()}</div>`,
+    ],
 }
 
 const labels = (canvasElement: HTMLElement) =>
