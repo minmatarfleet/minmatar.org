@@ -1,4 +1,4 @@
-"""GET /facilities - list alliance freeport facility profiles."""
+"""GET /facilities - list planner facilities from reported structures."""
 
 from typing import List
 
@@ -8,7 +8,10 @@ from industry.helpers.facility_api import list_facility_summaries
 PATH = "facilities"
 METHOD = "get"
 ROUTE_SPEC = {
-    "summary": "List alliance freeport facility profiles (Amamake, Basgerin)",
+    "summary": (
+        "List planner facilities: systems with a reported industry "
+        "structure, costed with their scanned fittings"
+    ),
     "response": {
         200: List[FacilitySummarySchema],
     },

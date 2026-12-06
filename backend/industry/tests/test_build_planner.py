@@ -41,6 +41,7 @@ from industry.helpers.industry_formulas import (
     time_efficiency_multiplier,
 )
 from industry.models import IndustrySystemCostIndex
+from industry.tests.facility_fixtures import ReportedFreeportsMixin
 
 # Ravworks Typhoon ME0 plan 0XLRST5 reference (facility may differ slightly).
 RAVWORKS_ME0 = {
@@ -220,7 +221,7 @@ class IndustryFormulasTestCase(TestCase):
         self.assertEqual(cost.total, 11_061_493)
 
 
-class FacilityProfilesTestCase(TestCase):
+class FacilityProfilesTestCase(ReportedFreeportsMixin, TestCase):
     def test_amamake_ship_lowsec_scaled_rig(self):
         profile = get_facility_profile("amamake")
         ship = profile[JobClass.SHIP_MANUFACTURING]
@@ -437,7 +438,7 @@ class LiveCostIndexResolutionTestCase(TestCase):
         self.assertEqual(plan.system_id, AMAMAKE_SYSTEM_ID)
 
 
-class BuildPlannerFixtureTestCase(TestCase):
+class BuildPlannerFixtureTestCase(ReportedFreeportsMixin, TestCase):
     """Mini Typhoon-like tree with frozen indices and adjusted prices."""
 
     @classmethod

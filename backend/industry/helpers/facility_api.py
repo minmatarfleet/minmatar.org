@@ -2,38 +2,46 @@
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List
 
 from industry.helpers.cost_indices import (
     fetch_system_cost_indices,
     fetch_system_science_indices,
 )
 from industry.helpers.facility_profiles import (
-    AMAMAKE_SYSTEM_NAME,
-    AUNER_SYSTEM_NAME,
-    BASGERIN_SYSTEM_NAME,
-    GUKARLA_SYSTEM_NAME,
-    HUOLA_SYSTEM_NAME,
-    RESBROKO_SYSTEM_NAME,
-    FACILITY_PROFILES,
-    FACILITY_SYSTEM_IDS,
+    LEGACY_FACILITY_SYSTEMS,
     FacilityBonuses,
     JobClass,
     RigFit,
-    get_facility_profile,
-    get_facility_reprocessing,
-    get_facility_structures,
-    get_facility_system_id,
+    StructureFit,
+)
+from industry.helpers.reported_facilities import (
+    Facility,
+    facility_key_for_system,
+    facility_systems,
+    get_facility,
+    list_facilities,
 )
 
-FACILITY_SYSTEM_NAMES: Dict[str, str] = {
-    "amamake": AMAMAKE_SYSTEM_NAME,
-    "auner": AUNER_SYSTEM_NAME,
-    "basgerin": BASGERIN_SYSTEM_NAME,
-    "gukarla": GUKARLA_SYSTEM_NAME,
-    "huola": HUOLA_SYSTEM_NAME,
-    "resbroko": RESBROKO_SYSTEM_NAME,
-}
+__all__ = [
+    "facility_key_for_system",
+    "facility_system_name",
+    "facility_detail",
+    "facility_summary",
+    "list_facility_summaries",
+    "normalize_me_te",
+    "system_industry",
+]
+
+
+def facility_system_name(key: str) -> str:
+    """System name for a facility key, without building the facility."""
+    key = (key or "").strip().lower()
+    if key in LEGACY_FACILITY_SYSTEMS:
+        return LEGACY_FACILITY_SYSTEMS[key][1]
+    found = facility_systems().get(key)
+    return found[1] if found else key
+
 
 _JOB_CLASS_LABEL = {
     JobClass.SHIP_MANUFACTURING: "Ship manufacturing",
@@ -56,14 +64,6 @@ def normalize_me_te(value: float) -> float:
     if value >= 1.0:
         return value / 100.0
     return value
-
-
-def facility_key_for_system(system_id: int) -> Optional[str]:
-    """Return facility profile key for a solar system, or None."""
-    for key, sid in FACILITY_SYSTEM_IDS.items():
-        if int(sid) == int(system_id):
-            return key
-    return None
 
 
 def _pct_label(fraction: float) -> str:
@@ -106,8 +106,13 @@ def _job_class_effects(bonuses: FacilityBonuses) -> List[str]:
     return effects
 
 
-def _reprocess_effects(key: str) -> List[str]:
-    rp = get_facility_reprocessing(key)
+def _rig_label(name: str) -> str:
+    """`Standup L-Set Reprocessing Monitor I` → `L Reprocessing Monitor I`."""
+    return name.replace("Standup ", "").replace("-Set ", " ")
+
+
+def _reprocess_effects(facility: Facility) -> List[str]:
+    rp = facility.reprocessing
     return [
         f"Facility base yield {_pct_label(rp.facility_base_yield())}",
         f"Max-skills refine ≈ {_pct_label(rp.refine_rate())}",
@@ -115,117 +120,130 @@ def _reprocess_effects(key: str) -> List[str]:
     ]
 
 
-def _rig_payload(
-    rig: RigFit,
-    key: str,
-    profile: Dict[JobClass, FacilityBonuses],
-) -> Dict[str, Any]:
+def _rig_effects(
+    rig: RigFit, structure: StructureFit, facility: Facility
+) -> List[str]:
     if rig.job_class is not None:
-        bonuses = profile[rig.job_class]
-        effects = _me_te_effects(
+        bonuses = facility.bonuses[rig.job_class]
+        if bonuses.location_id != structure.location_id:
+            return [
+                "Not used: another structure here does "
+                f"{_JOB_CLASS_LABEL[rig.job_class].lower()} better"
+            ]
+        return _me_te_effects(
             _JOB_CLASS_LABEL[rig.job_class], bonuses.rig_me, bonuses.rig_te
         )
-    elif rig.aux == "lab":
-        effects = [
-            "Reduces laboratory research, copy, and invention job times",
-        ]
-    elif rig.aux == "reprocess":
-        effects = _reprocess_effects(key)
-    else:
-        effects = []
+    if rig.aux == "lab":
+        return ["Reduces laboratory research, copy, and invention job times"]
+    if rig.aux == "reprocess":
+        if facility.reprocessing.location_id == structure.location_id and (
+            facility.reprocessing.rig_type_id == rig.type_id
+        ):
+            return _reprocess_effects(facility)
+        return ["Not used for the planner's refine yield"]
+    return []
+
+
+def _rig_payload(
+    rig: RigFit, structure: StructureFit, facility: Facility
+) -> Dict[str, Any]:
     return {
         "name": rig.name,
         "type_id": rig.type_id,
         "job_class": rig.job_class.value if rig.job_class else None,
-        "effects": effects,
+        "tier": rig.tier,
+        "effects": _rig_effects(rig, structure, facility),
     }
 
 
 def _structure_role_effects_for(
-    structure_name: str, profile: Dict[JobClass, FacilityBonuses]
+    structure: StructureFit, facility: Facility
 ) -> List[str]:
-    """Role ME/TE/ISK lines from the first job class using this structure."""
+    """Role ME/TE/ISK lines from the first job class this structure runs."""
     for job_class in JobClass:
-        bonuses = profile[job_class]
-        if bonuses.structure_name == structure_name:
+        bonuses = facility.bonuses[job_class]
+        if bonuses.location_id == structure.location_id:
             return _structure_role_effects(bonuses)
     return []
 
 
-def _structures_for_profile(
-    key: str, profile: Dict[JobClass, FacilityBonuses]
-) -> List[Dict[str, Any]]:
-    """Fitted structures with type icons and rigs for the UI."""
+def _structures_payload(facility: Facility) -> List[Dict[str, Any]]:
+    """Reported structures with type icons and scanned rigs for the UI."""
     return [
         {
             "role": structure.role,
             "name": structure.name,
             "kind": structure.kind,
             "type_id": structure.type_id,
-            "effects": _structure_role_effects_for(structure.name, profile),
+            "location_id": structure.location_id,
+            "fitting_scanned_at": structure.fitting_scanned_at,
+            "effects": _structure_role_effects_for(structure, facility),
             "rigs": [
-                _rig_payload(rig, key, profile) for rig in structure.rigs
+                _rig_payload(rig, structure, facility)
+                for rig in structure.rigs
             ],
         }
-        for structure in get_facility_structures(key)
+        for structure in facility.structures
     ]
+
+
+def _reprocessing_payload(facility: Facility) -> Dict[str, Any]:
+    rp = facility.reprocessing
+    return {
+        "structure_name": rp.structure_name,
+        "structure_type_id": rp.structure_type_id,
+        "location_id": rp.location_id,
+        "rig_name": rp.rig_name,
+        "rig_type_id": rp.rig_type_id,
+        "rig_tier": rp.rig_tier,
+        "rig_label": _rig_label(rp.rig_name),
+        "fitting_scanned_at": rp.fitting_scanned_at,
+        "facility_base_yield": rp.facility_base_yield(),
+        "refine_rate": rp.refine_rate(),
+        "facility_tax": rp.facility_tax,
+        "effects": _reprocess_effects(facility),
+    }
+
+
+def _summary(facility: Facility) -> Dict[str, Any]:
+    ship = facility.bonuses[JobClass.SHIP_MANUFACTURING]
+    return {
+        "key": facility.key,
+        "system_id": facility.system_id,
+        "system_name": facility.system_name,
+        "structures": _structures_payload(facility),
+        "system_cost_bonus": facility.system_cost_bonus,
+        "facility_tax": ship.facility_tax,
+        "scc_surcharge": ship.scc_surcharge,
+        "reprocessing": _reprocessing_payload(facility),
+    }
 
 
 def list_facility_summaries() -> List[Dict[str, Any]]:
     """Cheap facility list (no ESI)."""
-    summaries = []
-    for key in sorted(FACILITY_PROFILES):
-        summaries.append(facility_summary(key))
-    return summaries
-
-
-def _reprocessing_payload(key: str) -> Dict[str, Any]:
-    rp = get_facility_reprocessing(key)
-    return {
-        "structure_name": rp.structure_name,
-        "structure_type_id": rp.structure_type_id,
-        "rig_name": rp.rig_name,
-        "rig_type_id": rp.rig_type_id,
-        "facility_base_yield": rp.facility_base_yield(),
-        "refine_rate": rp.refine_rate(),
-        "facility_tax": rp.facility_tax,
-        "effects": [
-            f"Facility base yield {_pct_label(rp.facility_base_yield())}",
-            f"Max-skills refine ≈ {_pct_label(rp.refine_rate())}",
-            f"Reprocessing tax {_pct_label(rp.facility_tax)}",
-        ],
-    }
+    return [_summary(facility) for facility in list_facilities()]
 
 
 def facility_summary(key: str) -> Dict[str, Any]:
-    profile = get_facility_profile(key)
-    sample = next(iter(profile.values()))
-    return {
-        "key": key,
-        "system_id": get_facility_system_id(key),
-        "system_name": FACILITY_SYSTEM_NAMES.get(key, key),
-        "structures": _structures_for_profile(key, profile),
-        "system_cost_bonus": sample.system_cost_bonus,
-        "facility_tax": sample.facility_tax,
-        "scc_surcharge": sample.scc_surcharge,
-        "reprocessing": _reprocessing_payload(key),
-    }
+    return _summary(get_facility(key))
 
 
 def facility_detail(key: str) -> Dict[str, Any]:
     """Facility summary plus job-class bonuses and live ESI cost indices."""
-    summary = facility_summary(key)
-    profile = get_facility_profile(key)
+    facility = get_facility(key)
+    summary = _summary(facility)
     job_classes = []
     for job_class in JobClass:
-        b = profile[job_class]
+        b = facility.bonuses[job_class]
         job_classes.append(
             {
                 "job_class": job_class.value,
                 "structure_name": b.structure_name,
                 "structure_type_id": b.structure_type_id,
+                "location_id": b.location_id,
                 "rig_name": b.rig_name,
                 "rig_type_id": b.rig_type_id,
+                "rig_tier": b.rig_tier,
                 "role_me": b.role_me,
                 "role_te": b.role_te,
                 "rig_me": b.rig_me,
@@ -251,7 +269,7 @@ def facility_detail(key: str) -> Dict[str, Any]:
 
 def system_industry(system_id: int) -> Dict[str, Any]:
     """
-    System industry view: optional matching freeport profile + live indexes.
+    System industry view: optional matching planner facility + live indexes.
 
     Always attempts ESI for the given system_id.
     """
@@ -261,7 +279,7 @@ def system_industry(system_id: int) -> Dict[str, Any]:
     return {
         "system_id": int(system_id),
         "system_name": (
-            FACILITY_SYSTEM_NAMES.get(key) if key else str(system_id)
+            facility["system_name"] if facility else str(system_id)
         ),
         "facility_key": key,
         "facility": facility,

@@ -7212,7 +7212,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List alliance freeport facility profiles (Amamake, Basgerin) */
+        /** List planner facilities: systems with a reported industry structure, costed with their scanned fittings */
         get: operations["industry_endpoints_planner_get_facilities_get_facilities"];
         put?: never;
         post?: never;
@@ -21551,6 +21551,11 @@ export interface components {
             job_class?: string | null;
             /** Name */
             name: string;
+            /**
+             * Tier
+             * @default
+             */
+            tier?: string;
             /** Type Id */
             type_id: number;
         };
@@ -21562,10 +21567,24 @@ export interface components {
             facility_base_yield: number;
             /** Facility Tax */
             facility_tax: number;
+            /** Fitting Scanned At */
+            fitting_scanned_at?: string | null;
+            /** Location Id */
+            location_id?: number | null;
             /** Refine Rate */
             refine_rate: number;
+            /**
+             * Rig Label
+             * @default
+             */
+            rig_label?: string;
             /** Rig Name */
             rig_name: string;
+            /**
+             * Rig Tier
+             * @default
+             */
+            rig_tier?: string;
             /** Rig Type Id */
             rig_type_id: number;
             /** Structure Name */
@@ -21577,8 +21596,12 @@ export interface components {
         FacilityStructureSchema: {
             /** Effects */
             effects: string[];
+            /** Fitting Scanned At */
+            fitting_scanned_at?: string | null;
             /** Kind */
             kind: string;
+            /** Location Id */
+            location_id?: number | null;
             /** Name */
             name: string;
             /** Rigs */
@@ -25740,12 +25763,19 @@ export interface components {
             effects: string[];
             /** Job Class */
             job_class: string;
+            /** Location Id */
+            location_id?: number | null;
             /** Rig Me */
             rig_me: number;
             /** Rig Name */
             rig_name: string;
             /** Rig Te */
             rig_te: number;
+            /**
+             * Rig Tier
+             * @default
+             */
+            rig_tier?: string;
             /** Rig Type Id */
             rig_type_id: number;
             /** Role Me */

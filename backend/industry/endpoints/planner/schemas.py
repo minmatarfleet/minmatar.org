@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Dict, List, Optional
 
 from ninja import Schema
@@ -12,6 +13,8 @@ class FacilityFittingPieceSchema(Schema):
     type_id: int
     effects: List[str]
     job_class: Optional[str] = None
+    # T1, T2 or Faction, from the scanned rig's name.
+    tier: str = ""
 
 
 class FacilityStructureSchema(Schema):
@@ -21,13 +24,23 @@ class FacilityStructureSchema(Schema):
     type_id: int
     effects: List[str]
     rigs: List[FacilityFittingPieceSchema]
+    # The reported location, and when its fit was last scanned (null: never,
+    # so it costs with no rig bonuses).
+    location_id: Optional[int] = None
+    fitting_scanned_at: Optional[datetime] = None
 
 
 class FacilityReprocessingSchema(Schema):
+    # Empty when no reported structure in the system reprocesses.
     structure_name: str
     structure_type_id: int
     rig_name: str
     rig_type_id: int
+    location_id: Optional[int] = None
+    rig_tier: str = ""
+    # Short rig name for the refine yield tooltip ("L Reprocessing Monitor I").
+    rig_label: str = ""
+    fitting_scanned_at: Optional[datetime] = None
     facility_base_yield: float
     refine_rate: float
     facility_tax: float
@@ -47,10 +60,13 @@ class FacilitySummarySchema(Schema):
 
 class JobClassBonusSchema(Schema):
     job_class: str
+    # Empty when no reported structure in the system runs this job class.
     structure_name: str
     structure_type_id: int
     rig_name: str
     rig_type_id: int
+    location_id: Optional[int] = None
+    rig_tier: str = ""
     role_me: float
     role_te: float
     rig_me: float

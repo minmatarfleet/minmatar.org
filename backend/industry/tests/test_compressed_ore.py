@@ -23,6 +23,7 @@ from industry.helpers.compressed_ore import (
 )
 from industry.helpers.facility_profiles import get_facility_refine_rate
 from industry.helpers.reprocessing_skills import resolve_refine_rate
+from industry.tests.facility_fixtures import ReportedFreeportsMixin
 
 
 def _belt_m3(belt_ore_units: dict) -> float:
@@ -347,7 +348,7 @@ class CompressionAllowlistTestCase(TestCase):
         self.assertEqual(plan.mineral_imports["Isogen"], 50_000)
 
 
-class CompressedOrePlanTestCase(TestCase):
+class CompressedOrePlanTestCase(ReportedFreeportsMixin, TestCase):
     @patch("industry.helpers.compressed_ore.base_belt_ore_yields")
     def test_build_plan_splits_belt_and_imports(self, mock_yields):
         refine = 0.84

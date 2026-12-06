@@ -7,6 +7,7 @@ from django.utils import timezone
 from app.test import TestCase
 from eveonline.models import EveCharacter, EveCharacterAsset, EveLocation
 from groups.helpers.feature_access import clear_feature_cache
+from industry.helpers import reported_facilities as planner
 from industry.models import IndustrySystemCostIndex
 from structures import capabilities as caps
 from structures import locations as svc
@@ -82,16 +83,49 @@ class RigDetailsTestCase(TestCase):
             )
         )
 
-    def test_facility_tax_only_for_profile_structures(self):
-        known = caps.facility_costs(
-            "amamake", "Amamake - Police Weapons Facility"
+    def test_facility_tax_from_the_location(self):
+        def location(fitting, **fields):
+            return EveLocation(
+                location_id=1,
+                location_name="Amamake - Somewhere",
+                solar_system_id=AMAMAKE,
+                solar_system_name="Amamake",
+                fitting=fitting,
+                **fields,
+            )
+
+        default = planner.location_costs(location(POLICE_FIT), -0.5)
+        self.assertEqual(default["facility_tax"], 0.0075)
+        self.assertEqual(default["index_discount"], -0.5)
+        own = planner.location_costs(
+            location(POLICE_FIT, industry_facility_tax=0.02)
         )
-        self.assertEqual(known["facility_tax"], 0.0075)
-        self.assertEqual(known["index_discount"], -0.5)
-        other = caps.facility_costs("amamake", "Amamake - Somebody's Raitaru")
-        self.assertIsNone(other["facility_tax"])
-        self.assertEqual(other["index_discount"], -0.5)
-        self.assertIsNone(caps.facility_costs(None, "x")["facility_tax"])
+        self.assertEqual(own["facility_tax"], 0.02)
+        self.assertEqual(own["index_discount"], 0.0)
+        market = planner.location_costs(
+            location([{"name": "Standup Market Hub I", "slot": "service"}])
+        )
+        self.assertIsNone(market["facility_tax"])
+
+    def test_m_set_variants_give_only_their_own_bonus(self):
+        materials = caps.rig_bonuses(
+            "Standup M-Set Biochemical Reactor Material Efficiency I", 0.4
+        )[0]
+        self.assertEqual(materials["materials"], 2.0)
+        self.assertIsNone(materials["time"])
+        time = caps.rig_bonuses(
+            "Standup M-Set Basic Medium Ship Manufacturing Time Efficiency I",
+            0.4,
+        )[0]
+        self.assertIsNone(time["materials"])
+        self.assertEqual(time["time"], 38.0)
+
+    def test_grading_processors_add_yield(self):
+        row = caps.rig_bonuses(
+            "Standup M-Set Asteroid Ore Grading Processor I", 0.4
+        )[0]
+        self.assertEqual(row["category"], "Asteroid ore reprocessing")
+        self.assertEqual(row["yield_bonus"], round(51 * 1.06, 2))
 
 
 class CardCostsTestCase(TestCase):

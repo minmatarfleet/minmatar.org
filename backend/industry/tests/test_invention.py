@@ -49,6 +49,7 @@ from industry.models import (
     InventionDecryptor,
     InventionOutcome,
 )
+from industry.tests.facility_fixtures import ReportedFreeportsMixin
 
 ACCELERANT = DecryptorOption(
     type_id=34201,
@@ -598,7 +599,7 @@ class ToyHacFixture(TestCase):
                 mock.side_effect = _jita
 
 
-class InventedPlanTests(ToyHacFixture):
+class InventedPlanTests(ReportedFreeportsMixin, ToyHacFixture):
     def test_quote_prices_fees_on_two_percent_of_the_product_eiv(self):
         choice = quote_invention(HAC, 1, "amamake")
         source = choice.best.source
