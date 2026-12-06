@@ -60,6 +60,16 @@ export const NotTakenUntilAccepted = {
     },
 }
 
+export const IssuerNotOnSite = {
+    args: { contracts: [{ ...freight_mixed[0], issuer_id: 77777, issuer_character_name: null }] },
+    play: async ({ canvasElement }: Ctx) => {
+        const canvas = within(canvasElement)
+        // A customer with no character on the site still gets a row, named "Unknown pilot".
+        await expect(canvas.getAllByRole('row')).toHaveLength(2)
+        await expect(canvas.getByText('Unknown pilot')).toBeVisible()
+    },
+}
+
 export const Empty = {
     args: { contracts: [] },
     play: async ({ canvasElement }: Ctx) => {
