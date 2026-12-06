@@ -140,6 +140,11 @@ gate exit prefers a system with an alliance structure (see Sync).
 
 ### Collateral
 
+The calculator needs a collateral above 0: an empty or 0 box shows no price and
+keeps "Get contract instructions" off, and `/market/freight/contract` refuses
+it. The quote API itself still prices 0 (the freight settings preview and the
+route editor quote at 0).
+
 | Service | Rate | Limit |
 |---|---|---|
 | Standard, freeform | `standard_collateral_modifier` (1%) on all of it; on a path through highsec gates at least `highsec_collateral_modifier` | `standard_max_collateral` (10B) |

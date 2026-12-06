@@ -31,6 +31,7 @@ export default {
         quote: { control: 'object', description: '`FreightQuote` from `GET /api/freight/quote`.' },
         error: { control: 'object', description: '`FreightQuoteError`: the 400 body, with a stable `code`.' },
         needs_volume: { control: 'boolean', description: 'A per-m³ lane quoted before the pilot typed a volume.' },
+        needs_collateral: { control: 'boolean', description: 'No collateral (or 0) typed: no price and no contract instructions.' },
     },
     args: { quote: freeform_freight_quote, error: null, needs_volume: false },
 }
@@ -176,6 +177,17 @@ export const NeedsVolume = {
         const canvas = within(canvasElement)
         await expect(canvas.getByText('Type the volume to see a price.')).toBeVisible()
         await expect(canvas.queryByText('24,000,000')).toBeNull()
+    },
+}
+
+/** No collateral typed: no price, and the contract button stays off, so no contract goes out uncovered. */
+export const NeedsCollateral = {
+    args: { quote: core_freight_quote, needs_collateral: true },
+    play: async ({ canvasElement }: Ctx) => {
+        const canvas = within(canvasElement)
+        await expect(canvas.getByText('Type the collateral to see a price.')).toBeVisible()
+        await expect(canvas.queryByText('24,000,000')).toBeNull()
+        await expect(canvas.getByRole('button', { name: 'Get contract instructions' })).toBeDisabled()
     },
 }
 
