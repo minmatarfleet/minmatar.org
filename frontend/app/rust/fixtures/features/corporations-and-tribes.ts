@@ -7,7 +7,7 @@ import type {
     TribeEventRowUI,
     TribeGroupRefUI,
 } from '@dtypes/layout_components'
-import type { AllianceHealthTimezoneRole, CorporationLeadershipMember, DepartureGroup, ExitSurveyForm, FlaggedJoin, HistoryEntry, TrialProgress, TribeMembership, TribeGroupRequirements, AffiliationImpact, AffiliationTypeDetail } from '@dtypes/api.minmatar.org'
+import type { AllianceHealthTimezoneRole, CorporationLeadershipMember, DepartureGroup, ExitSurveyForm, FlaggedJoin, HistoryEntry, TrialProgress, TribeMembership, TribeGroupRequirements, AffiliationImpact, AffiliationTypeDetail, TribeGroupRanks, TribeGroupExternalGuild, TribeGroupExternalGuildOptions } from '@dtypes/api.minmatar.org'
 import { EVE } from '../../stories/_controls'
 
 // Corporations -----------------------------------------------------------------------------
@@ -434,5 +434,44 @@ export const tribe_group_requirements_last: TribeGroupRequirements = {
 export const tribe_group_requirements_empty: TribeGroupRequirements = {
     requirements: [],
     locations: tribe_group_requirements.locations,
+}
+
+// Tribe group ranks editor (#3001) ----------------------------------------------------------
+
+export const tribe_group_ranks: TribeGroupRanks = {
+    ranks: [
+        { id: 21, name: 'Strategic FC', code: 'strategic', sort_order: 10, discord_role: 'Strategic FC', previous_role: null, suggested_role: 'Fleet Commanders Strategic FC', holders: 4 },
+        { id: 22, name: 'Skirmish FC', code: 'skirmish', sort_order: 20, discord_role: null, previous_role: null, suggested_role: 'Fleet Commanders Skirmish FC', holders: 9 },
+        { id: 23, name: 'Warzone FC', code: 'warzone', sort_order: 30, discord_role: null, previous_role: 'Warzone FC', suggested_role: 'Fleet Commanders Warzone FC', holders: 2 },
+    ],
+    can_link_roles: false,
+}
+
+// Tribe group secondary Discord server (#3001) ----------------------------------------------
+
+export const tribe_group_external_guild: TribeGroupExternalGuild = {
+    binding: {
+        guild_id: '834087499658952735',
+        guild_name: 'Fishermen',
+        member_role_id: '1543301902375329922', member_role_name: 'Fisherman',
+        alert_channel_id: '1543302547157286972',
+        alert_channel_name: 'info-fl33t',
+        is_active: true,
+        live_seats: 12,
+        stuck_seats: 1,
+    },
+    guilds: [],
+    can_edit: false,
+}
+
+export const tribe_group_external_guild_options: TribeGroupExternalGuildOptions = {
+    roles: [
+        { id: '1543301902375329922', name: 'Minmatar Fleet Alliance' },
+        { id: '1543301902375329923', name: 'Guests' },
+    ],
+    channels: [
+        { id: '1543302547157286972', name: 'info-fl33t' },
+        { id: '1543302547157286973', name: 'general' },
+    ],
 }
 

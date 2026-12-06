@@ -21029,6 +21029,111 @@
         "title": "ExitSurveySubmitResponse",
         "type": "object"
       },
+      "ExternalGuildBindingIn": {
+        "properties": {
+          "alert_channel_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alert Channel Id"
+          },
+          "guild_id": {
+            "title": "Guild Id",
+            "type": "string"
+          },
+          "is_active": {
+            "default": true,
+            "title": "Is Active",
+            "type": "boolean"
+          },
+          "member_role_id": {
+            "title": "Member Role Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "guild_id",
+          "member_role_id"
+        ],
+        "title": "ExternalGuildBindingIn",
+        "type": "object"
+      },
+      "ExternalGuildBindingOut": {
+        "properties": {
+          "alert_channel_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alert Channel Id"
+          },
+          "alert_channel_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alert Channel Name"
+          },
+          "guild_id": {
+            "title": "Guild Id",
+            "type": "string"
+          },
+          "guild_name": {
+            "title": "Guild Name",
+            "type": "string"
+          },
+          "is_active": {
+            "title": "Is Active",
+            "type": "boolean"
+          },
+          "live_seats": {
+            "title": "Live Seats",
+            "type": "integer"
+          },
+          "member_role_id": {
+            "title": "Member Role Id",
+            "type": "string"
+          },
+          "member_role_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Member Role Name"
+          },
+          "stuck_seats": {
+            "default": 0,
+            "title": "Stuck Seats",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "guild_id",
+          "guild_name",
+          "member_role_id",
+          "is_active",
+          "live_seats"
+        ],
+        "title": "ExternalGuildBindingOut",
+        "type": "object"
+      },
       "ExternalGuildJoinErrorSchema": {
         "description": "Why a join can't start. The website shows a message per `code`.",
         "properties": {
@@ -28516,6 +28621,37 @@
         "title": "GroupCorporationFollowSchema",
         "type": "object"
       },
+      "GroupExternalGuildResponse": {
+        "properties": {
+          "binding": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExternalGuildBindingOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "can_edit": {
+            "title": "Can Edit",
+            "type": "boolean"
+          },
+          "guilds": {
+            "items": {
+              "$ref": "#/components/schemas/NamedDiscordId"
+            },
+            "title": "Guilds",
+            "type": "array"
+          }
+        },
+        "required": [
+          "guilds",
+          "can_edit"
+        ],
+        "title": "GroupExternalGuildResponse",
+        "type": "object"
+      },
       "GroupStat": {
         "properties": {
           "approved": {
@@ -28547,6 +28683,30 @@
           "rejected"
         ],
         "title": "GroupStat",
+        "type": "object"
+      },
+      "GuildOptionsResponse": {
+        "properties": {
+          "channels": {
+            "items": {
+              "$ref": "#/components/schemas/NamedDiscordId"
+            },
+            "title": "Channels",
+            "type": "array"
+          },
+          "roles": {
+            "items": {
+              "$ref": "#/components/schemas/NamedDiscordId"
+            },
+            "title": "Roles",
+            "type": "array"
+          }
+        },
+        "required": [
+          "roles",
+          "channels"
+        ],
+        "title": "GuildOptionsResponse",
         "type": "object"
       },
       "HarvestDrillDownItem": {
@@ -41087,6 +41247,24 @@
         "title": "MyTasksResponse",
         "type": "object"
       },
+      "NamedDiscordId": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "NamedDiscordId",
+        "type": "object"
+      },
       "NestedBreakdownNode": {
         "description": "One node in a nested material breakdown tree.\nindustry_product_id is set when this type is an IndustryProduct, so the client\ncan fetch this node's breakdown via GET /products/{industry_product_id}/breakdown.",
         "properties": {
@@ -48505,6 +48683,160 @@
           }
         },
         "title": "QuietCounts",
+        "type": "object"
+      },
+      "RankIn": {
+        "properties": {
+          "code": {
+            "default": "",
+            "title": "Code",
+            "type": "string"
+          },
+          "discord_role": {
+            "default": false,
+            "title": "Discord Role",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "role_name": {
+            "default": "",
+            "title": "Role Name",
+            "type": "string"
+          },
+          "sort_order": {
+            "anyOf": [
+              {
+                "maximum": 1000000,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sort Order"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "RankIn",
+        "type": "object"
+      },
+      "RankOut": {
+        "description": "The group page's rank (id, code, name, sort_order) and what the\nChiefs tab shows with it.",
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "discord_role": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discord Role"
+          },
+          "holders": {
+            "title": "Holders",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "previous_role": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Role"
+          },
+          "sort_order": {
+            "default": 0,
+            "title": "Sort Order",
+            "type": "integer"
+          },
+          "suggested_role": {
+            "title": "Suggested Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name",
+          "suggested_role",
+          "holders"
+        ],
+        "title": "RankOut",
+        "type": "object"
+      },
+      "RankPatch": {
+        "properties": {
+          "discord_role": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discord Role"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "role_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role Name"
+          },
+          "sort_order": {
+            "anyOf": [
+              {
+                "maximum": 1000000,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sort Order"
+          }
+        },
+        "title": "RankPatch",
         "type": "object"
       },
       "RatQuoteResponse": {
@@ -58471,6 +58803,27 @@
           "name"
         ],
         "title": "TribeGroupRankSchema",
+        "type": "object"
+      },
+      "TribeGroupRanksResponse": {
+        "properties": {
+          "can_link_roles": {
+            "title": "Can Link Roles",
+            "type": "boolean"
+          },
+          "ranks": {
+            "items": {
+              "$ref": "#/components/schemas/RankOut"
+            },
+            "title": "Ranks",
+            "type": "array"
+          }
+        },
+        "required": [
+          "ranks",
+          "can_link_roles"
+        ],
+        "title": "TribeGroupRanksResponse",
         "type": "object"
       },
       "TribeGroupReportSchema": {
@@ -104857,6 +105210,227 @@
         ]
       }
     },
+    "/api/tribes/groups/{group_id}/external-guild": {
+      "get": {
+        "operationId": "tribes_endpoints_group_external_guild_get_group_external_guild_get_group_external_guild",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "title": "Group Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupExternalGuildResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "The group's secondary Discord server (chiefs see it; the People Team changes it)",
+        "tags": [
+          "Tribes",
+          "Tribes"
+        ]
+      },
+      "put": {
+        "operationId": "tribes_endpoints_group_external_guild_put_group_external_guild_put_group_external_guild",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "title": "Group Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExternalGuildBindingIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupExternalGuildResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Bind the group to a secondary Discord server, or change it (People Team)",
+        "tags": [
+          "Tribes",
+          "Tribes"
+        ]
+      }
+    },
+    "/api/tribes/groups/{group_id}/external-guild/options": {
+      "get": {
+        "operationId": "tribes_endpoints_group_external_guild_get_group_external_guild_options_get_group_external_guild_options",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "title": "Group Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "guild_id",
+            "required": true,
+            "schema": {
+              "title": "Guild Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GuildOptionsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "A server's roles and text channels, to bind the group (People Team)",
+        "tags": [
+          "Tribes",
+          "Tribes"
+        ]
+      }
+    },
     "/api/tribes/groups/{group_id}/publishing": {
       "get": {
         "description": "Managers of the group only.",
@@ -104990,6 +105564,312 @@
         "tags": [
           "Tribes",
           "Tribes - Publishing"
+        ]
+      }
+    },
+    "/api/tribes/groups/{group_id}/ranks": {
+      "get": {
+        "operationId": "tribes_endpoints_ranks_get_group_ranks_get_group_ranks",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "title": "Group Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TribeGroupRanksResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "The group's ranks, their Discord roles and holders (chiefs)",
+        "tags": [
+          "Tribes",
+          "Tribes"
+        ]
+      },
+      "post": {
+        "operationId": "tribes_endpoints_ranks_post_group_rank_post_group_rank",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "title": "Group Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RankIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TribeGroupRanksResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Add a rank (chiefs; a Discord role needs the People Team)",
+        "tags": [
+          "Tribes",
+          "Tribes"
+        ]
+      }
+    },
+    "/api/tribes/groups/{group_id}/ranks/{rank_id}": {
+      "delete": {
+        "operationId": "tribes_endpoints_ranks_delete_group_rank_delete_group_rank",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "title": "Group Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "rank_id",
+            "required": true,
+            "schema": {
+              "title": "Rank Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TribeGroupRanksResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Remove a rank: holders keep their membership without it (chiefs; one with a Discord role needs the People Team)",
+        "tags": [
+          "Tribes",
+          "Tribes"
+        ]
+      },
+      "patch": {
+        "operationId": "tribes_endpoints_ranks_patch_group_rank_patch_group_rank",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "title": "Group Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "rank_id",
+            "required": true,
+            "schema": {
+              "title": "Rank Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RankPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TribeGroupRanksResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Rename or reorder a rank (chiefs), or change its Discord role (People Team)",
+        "tags": [
+          "Tribes",
+          "Tribes"
         ]
       }
     },

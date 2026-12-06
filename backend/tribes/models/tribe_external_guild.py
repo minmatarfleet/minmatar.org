@@ -17,10 +17,20 @@ class TribeExternalGuild(models.Model):
     member_role_id = models.BigIntegerField(
         help_text="Discord role snowflake granted to active group members.",
     )
+    member_role_name = models.CharField(
+        max_length=100,
+        blank=True,
+        default="",
+        db_default="",
+        help_text="The role's name when it was picked, for chiefs to read.",
+    )
     alert_channel_id = models.BigIntegerField(
         null=True,
         blank=True,
         help_text="Channel for cleanup_failed alerts; falls back to chief DM.",
+    )
+    alert_channel_name = models.CharField(
+        max_length=100, blank=True, default="", db_default=""
     )
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -62,6 +72,12 @@ class TribeExternalGuildSeat(models.Model):
         related_name="tribe_external_guild_seats",
     )
     discord_user_id = models.BigIntegerField()
+    invited = models.BooleanField(
+        default=False,
+        db_default=False,
+        help_text="The binding added this person to the server. Only they "
+        "are ever removed from it; anyone else just loses the role.",
+    )
     discord_username = models.CharField(max_length=100, blank=True, default="")
     discord_nickname = models.CharField(max_length=100, blank=True, default="")
     eve_name = models.CharField(max_length=128, blank=True, default="")

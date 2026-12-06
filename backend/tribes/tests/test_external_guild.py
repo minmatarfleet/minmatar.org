@@ -220,6 +220,7 @@ class ExternalGuildSeatTestCase(TestCase):
             discord_user_id=self.discord_user.id,
             discord_username="bearthatcares",
             status=TribeExternalGuildSeat.STATUS_PRESENT,
+            invited=True,
         )
         membership = TribeGroupMembership.objects.create(
             user=self.user,
@@ -283,6 +284,7 @@ class ExternalGuildSeatTestCase(TestCase):
             discord_user_id=self.discord_user.id,
             discord_username="pilot",
             status=TribeExternalGuildSeat.STATUS_PRESENT,
+            invited=True,
         )
 
     @patch("tribes.helpers.external_guild.DiscordClient")
@@ -475,6 +477,7 @@ class ExternalGuildSeatTestCase(TestCase):
             discord_nickname="[A-RAT] BearThatCares",
             eve_name="BearThatCares",
             status=TribeExternalGuildSeat.STATUS_PRESENT,
+            invited=True,
         )
         offboard_user(self.user.id)
         seat.refresh_from_db()
@@ -719,11 +722,149 @@ class ExternalGuildSeatTestCase(TestCase):
             discord_user_id=self.discord_user.id,
             discord_username="bearthatcares",
             status=TribeExternalGuildSeat.STATUS_PRESENT,
+            invited=True,
         )
         prepare_seats_for_user_delete(self.user)
         seat.refresh_from_db()
         self.assertIsNone(seat.user_id)
         client_for_binding.return_value.kick_guild_member.assert_called_once()
+
+    def _leave(self):
+        membership = TribeGroupMembership.objects.create(
+            user=self.user,
+            tribe_group=self.tribe_group,
+            status=TribeGroupMembership.STATUS_ACTIVE,
+        )
+        membership.status = TribeGroupMembership.STATUS_INACTIVE
+        membership.history_inactive_reason = "left"
+        with self.captureOnCommitCallbacks(execute=True):
+            membership.save()
+
+    @patch("tribes.helpers.external_guild.client_for_binding")
+    def test_someone_already_on_the_server_is_never_kicked(
+        self, client_for_binding
+    ):
+        client = client_for_binding.return_value
+        client.get_user.return_value = {"roles": []}
+        seat = self._present_seat()
+        seat.invited = False
+        seat.save(update_fields=["invited"])
+
+        self._leave()
+
+        client.kick_guild_member.assert_not_called()
+        client.remove_user_role.assert_called_once_with(
+            self.discord_user.id, self.binding.member_role_id
+        )
+        seat.refresh_from_db()
+        self.assertEqual(seat.status, TribeExternalGuildSeat.STATUS_REMOVED)
+
+    @patch("tribes.helpers.external_guild.client_for_binding")
+    def test_rejoining_on_their_own_after_a_kick_is_never_kicked_again(
+        self, client_for_binding
+    ):
+        client = client_for_binding.return_value
+        client.get_user.return_value = {"roles": []}
+        seat = self._present_seat()
+        seat.invited = True
+        seat.save(update_fields=["invited"])
+        self._leave()
+        client.kick_guild_member.assert_called_once()
+        client.reset_mock()
+
+        # Back in the group, and already on the server by their own doing.
+        membership = TribeGroupMembership.objects.get(user=self.user)
+        membership.status = TribeGroupMembership.STATUS_ACTIVE
+        with self.captureOnCommitCallbacks(execute=True):
+            membership.save()
+        seat.refresh_from_db()
+        self.assertFalse(seat.invited)
+
+        membership.status = TribeGroupMembership.STATUS_INACTIVE
+        membership.history_inactive_reason = "left"
+        with self.captureOnCommitCallbacks(execute=True):
+            membership.save()
+        client.kick_guild_member.assert_not_called()
+        client.remove_user_role.assert_called_once()
+
+    @patch("tribes.helpers.external_guild.client_for_binding")
+    def test_nothing_is_removed_from_the_alliance_server(
+        self, client_for_binding
+    ):
+        client = client_for_binding.return_value
+        self._present_seat()
+        DiscordGuild.objects.filter(is_primary=True).update(is_primary=False)
+        self.guild.is_primary = True
+        self.guild.save(update_fields=["is_primary"])
+
+        reconcile_external_guilds()
+
+        client.kick_guild_member.assert_not_called()
+        client.remove_user_role.assert_not_called()
+
+    @patch("tribes.helpers.external_guild.client_for_binding")
+    def test_a_switched_off_binding_is_paused(self, client_for_binding):
+        seat = self._present_seat()
+        seat.invited = True
+        seat.save(update_fields=["invited"])
+        self.binding.is_active = False
+        self.binding.save(update_fields=["is_active"])
+
+        self._leave()
+        reconcile_external_guilds()
+        prepare_seats_for_user_delete(self.user)
+
+        client_for_binding.assert_not_called()
+        seat.refresh_from_db()
+        self.assertEqual(seat.status, TribeExternalGuildSeat.STATUS_PRESENT)
+
+    @patch("tribes.helpers.external_guild.client_for_binding")
+    def test_joining_through_the_site_marks_who_the_binding_added(
+        self, client_for_binding
+    ):
+        client = client_for_binding.return_value
+        client.get_user.return_value = {"roles": []}
+        for added in (False, True):
+            with self.subTest(added=added):
+                client.add_guild_member.return_value = added
+                TribeExternalGuildSeat.objects.all().delete()
+                seat = TribeExternalGuildSeat.objects.create(
+                    binding=self.binding,
+                    user=self.user,
+                    discord_user_id=self.discord_user.id,
+                )
+                join_seat_with_oauth_token(seat, "oauth-token")
+                seat.refresh_from_db()
+                self.assertEqual(seat.invited, added)
+
+    @patch("tribes.helpers.external_guild.INVITES_PER_RECONCILE", 2)
+    @patch("tribes.helpers.external_guild.send_pending_join_dm")
+    @patch("tribes.helpers.external_guild.client_for_binding")
+    def test_invites_go_out_in_batches(self, client_for_binding, send_dm):
+        client_for_binding.return_value.get_user.side_effect = (
+            _unknown_member_error()
+        )
+        no_discord = User.objects.create_user(username="no-discord")
+        users = [no_discord]
+        for number in range(3):
+            user = User.objects.create_user(username=f"member{number}")
+            DiscordUser.objects.create(
+                id=500 + number, discord_tag=f"m{number}#0", user=user
+            )
+            users.append(user)
+        for user in users:
+            TribeGroupMembership.objects.create(
+                user=user,
+                tribe_group=self.tribe_group,
+                status=TribeGroupMembership.STATUS_ACTIVE,
+            )
+        TribeExternalGuildSeat.objects.all().delete()
+        send_dm.reset_mock()
+
+        reconcile_external_guilds()
+        self.assertEqual(send_dm.call_count, 2)
+        reconcile_external_guilds()
+        self.assertEqual(send_dm.call_count, 3)
 
 
 @override_settings(

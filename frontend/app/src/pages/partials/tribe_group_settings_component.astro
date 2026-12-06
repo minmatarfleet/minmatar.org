@@ -6,6 +6,8 @@ import { get_request_user } from '@helpers/request_user'
 import { HTTP_400_Bad_Request, HTTP_403_Forbidden, is_htmx_request } from '@helpers/http_responses'
 import { query_string } from '@helpers/string'
 import { requirements_section, type RequirementsSection } from '@helpers/fetching/tribe_group_requirements_section'
+import { ranks_section, type RanksSection } from '@helpers/fetching/tribe_group_ranks_section'
+import { external_guild_section, type ExternalGuildSection } from '@helpers/fetching/tribe_group_external_guild_section'
 import type { Tribe, TribeGroupPublishing } from '@dtypes/api.minmatar.org'
 import type { DiscordChannelUI } from '@dtypes/layout_components'
 import {
@@ -25,8 +27,8 @@ import {
 
 // no-error-refetch: a section save; a failed save or load shows in the form it swaps back.
 // One section of the group page's Chiefs tab (Discord, Publishing or
-// Requirements). POST saves that section only, then renders it again with a
-// saved / error line. Requirements: helpers/fetching/tribe_group_requirements_section.ts.
+// Requirements, Ranks, External guild). POST saves that section only, then renders it again with a
+// saved / error line. Requirements and Ranks: helpers/fetching/tribe_group_*_section.ts.
 const { auth_token } = get_request_user(Astro)
 if (!auth_token) return HTTP_403_Forbidden()
 // Saves come only from these sections' own htmx forms; the middleware also
@@ -44,6 +46,8 @@ let status: { kind: 'success' | 'error', message: string } | null = null
 let saved: TribeGroupPublishing | null = null
 
 let requirements: RequirementsSection | null = null
+let ranks: RanksSection | null = null
+let external: ExternalGuildSection | null = null
 const SECTION_URL = translatePath(`/partials/tribe_group_settings_component/?${query_string({
     section: section,
     tribe_id: String(tribe_id),
@@ -52,6 +56,12 @@ const SECTION_URL = translatePath(`/partials/tribe_group_settings_component/?${q
 if (section === 'requirements') {
     requirements = await requirements_section(auth_token, group_id, Astro.request, params, t)
     if (requirements.bad_request) return HTTP_400_Bad_Request()
+} else if (section === 'ranks') {
+    ranks = await ranks_section(auth_token, group_id, Astro.request, params, t)
+    if (ranks.bad_request) return HTTP_400_Bad_Request()
+} else if (section === 'external_guild') {
+    external = await external_guild_section(auth_token, group_id, Astro.request, params, t)
+    if (external.bad_request) return HTTP_400_Bad_Request()
 } else if (Astro.request.method === 'POST') {
     const form = await Astro.request.formData()
     try {
@@ -69,7 +79,7 @@ let group_name = ''
 let channels: DiscordChannelUI[] | null = null
 let roster: { character_id: number, character_name: string }[] = []
 
-if (section !== 'requirements') try {
+if (section !== 'requirements' && section !== 'ranks' && section !== 'external_guild') try {
     const [group, loaded_tribe, loaded_settings] = await Promise.all([
         get_tribe_group(tribe_id, group_id, auth_token),
         get_tribe(tribe_id),
@@ -96,11 +106,26 @@ if (section !== 'requirements') try {
 
 import TribeGroupDiscordSettings from '@components/blocks/TribeGroupDiscordSettings.astro'
 import TribeGroupRequirementsEditor from '@components/blocks/TribeGroupRequirementsEditor.astro'
+import TribeGroupRanksEditor from '@components/blocks/TribeGroupRanksEditor.astro'
+import TribeGroupExternalGuildSettings from '@components/blocks/TribeGroupExternalGuildSettings.astro'
+import TribeGroupExternalGuildPickers from '@components/blocks/TribeGroupExternalGuildPickers.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import TribeGroupPublishingSettings from '@components/blocks/TribeGroupPublishingSettings.astro'
 ---
 
-{requirements ? (
+{external ? (
+    external.pickers_only ?
+        <TribeGroupExternalGuildPickers options={external.options} />
+    : external.error || !external.data ?
+        <ErrorRefetch args={{ partial: SECTION_URL, error: external.error, delay: 0 }} />
+        :
+        <TribeGroupExternalGuildSettings data={external.data} options={external.options} partial_url={SECTION_URL} status={external.status} />
+) : ranks ? (
+    ranks.error || !ranks.data ?
+        <ErrorRefetch args={{ partial: SECTION_URL, error: ranks.error, delay: 0 }} />
+        :
+        <TribeGroupRanksEditor data={ranks.data} partial_url={SECTION_URL} status={ranks.status} />
+) : requirements ? (
     requirements.error || !requirements.data ?
         <ErrorRefetch args={{ partial: SECTION_URL, error: requirements.error, delay: 0 }} />
         :

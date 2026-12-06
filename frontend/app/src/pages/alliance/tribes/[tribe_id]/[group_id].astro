@@ -258,8 +258,11 @@ function tribe_tab_label(tab: TribeGroupTab) {
 // Publishing settings come only to the API's managers; the chief seats to
 // superusers (set) and the executor (appoint volunteers).
 const show_publishing_settings = Boolean(tribe_group?.can_manage && publishing)
+// The People Team (can_manage_structure) links ranks to Discord roles
+// without leading the group.
 const show_chiefs = show_publishing_settings
     || Boolean(tribe_group?.can_set_chief || tribe_group?.can_appoint_chief)
+    || can_manage_structure
 const tribe_tab_ids = tribe_group_tab_ids({
     // The year's numbers always have something to say, even with no write-up.
     has_about: true,
@@ -644,6 +647,22 @@ import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
                                 <SectionTabPanel id="chiefs" id_prefix="tribe-group" is_default={default_tribe_tab === 'chiefs'}>
                                     <Flexblock gap="var(--space-l)">
                                         <TribeGroupChiefSettings group={tribe_group} />
+                                        {(tribe_group.can_manage || can_manage_structure) &&
+                                            <LazyPartial
+                                                url={translatePath(`/partials/tribe_group_settings_component/?section=external_guild&tribe_id=${tribe_id}&group_id=${group_id}`)}
+                                                trigger="reveal"
+                                            >
+                                                <small>{t('loading')}</small>
+                                            </LazyPartial>
+                                        }
+                                        {(tribe_group.can_manage || can_manage_structure) &&
+                                            <LazyPartial
+                                                url={translatePath(`/partials/tribe_group_settings_component/?section=ranks&tribe_id=${tribe_id}&group_id=${group_id}`)}
+                                                trigger="reveal"
+                                            >
+                                                <small>{t('loading')}</small>
+                                            </LazyPartial>
+                                        }
                                         {tribe_group.can_manage &&
                                             <LazyPartial
                                                 url={translatePath(`/partials/tribe_group_settings_component/?section=requirements&tribe_id=${tribe_id}&group_id=${group_id}`)}
