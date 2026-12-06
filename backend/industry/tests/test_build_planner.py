@@ -222,6 +222,17 @@ class IndustryFormulasTestCase(TestCase):
 
 
 class FacilityProfilesTestCase(ReportedFreeportsMixin, TestCase):
+    def test_component_uses_the_normal_thukker_bonus(self):
+        component = get_facility_profile("amamake")[
+            JobClass.COMPONENT_MANUFACTURING
+        ]
+        self.assertAlmostEqual(component.rig_me, 0.02 * 1.9, places=10)
+        self.assertAlmostEqual(component.rig_te, 0.20 * 1.9, places=10)
+        hydra = get_facility_profile("gukarla")[
+            JobClass.COMPONENT_MANUFACTURING
+        ]
+        self.assertAlmostEqual(hydra.rig_me, 0.02 * 1.9, places=10)
+
     def test_amamake_ship_lowsec_scaled_rig(self):
         profile = get_facility_profile("amamake")
         ship = profile[JobClass.SHIP_MANUFACTURING]

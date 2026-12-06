@@ -244,10 +244,14 @@ def _rig_effects(
                 points = caps.REPROCESS_POINTS.get(tier, 1)
                 reprocess = _RigEffect(name, type_id, tier)
             continue
+        if rule.kind == "thukker" and category.startswith(
+            ("Capital", "Advanced capital")
+        ):
+            # The planner costs components with the Thukker rigs' normal
+            # bonus, not the bigger capital-part one.
+            continue
         job = CATEGORY_JOBS.get(category)
         if job is None or job in by_job:
-            # Thukker rigs list the normal bonus first and the bigger
-            # capital-part one after; the planner costs with the normal one.
             continue
         by_job[job] = _RigEffect(
             name,
