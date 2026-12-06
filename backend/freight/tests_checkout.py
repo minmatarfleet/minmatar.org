@@ -273,6 +273,14 @@ class PresetsApiTests(FreeformBase):
             [row["location_id"] for row in self.presets(admin)],
         )
 
+    def test_queries_do_not_grow_with_the_routes(self):
+        EveFreightRoute.objects.create(
+            origin_location=self.basgerin, destination_location=self.assah
+        )
+        with self.assertNumQueries(5):
+            rows = self.presets()
+        self.assertEqual(len(rows), 5)
+
     def test_retired_routes_offer_nothing(self):
         EveFreightRoute.objects.update(active=False)
         self.assertEqual(self.presets(), [])
