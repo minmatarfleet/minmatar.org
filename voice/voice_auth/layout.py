@@ -3,9 +3,15 @@
 Minmatar Fleet (root)
 ├─ Lobby          default channel; community members not in a fleet
 ├─ Open 1, Open 2 informal fleets: any community member
-└─ Fleet 1..3     Command; Mainline, Logistics, Auxiliary A-C below.
-                  Fleet 1 is open: any community member may enter its
-                  subchannels; Fleet 2 and 3 are for their fleet only.
+└─ Fleet 1..3     Command; Mainline, Logistics, Auxiliary A-C and Quiet
+                  below. Fleet 1 is open: any community member may enter
+                  its subchannels; Fleet 2 and 3 are for their fleet only.
+
+Quiet is listen-only (issue #3389): the fleet may enter but not speak, so
+it hears only what commanders broadcast from Command (Whisper/Shout to the
+current channel with subchannels, which reaches every subchannel). Pilots
+move in themselves; placement never sends anyone there, so Django and the
+wing mapping don't know it (it is not in BRANCH_SUBCHANNELS).
 
 Nobody gets Ban or Write: Ban shows pilots' IP addresses. Text is off.
 """
@@ -22,6 +28,9 @@ MAINLINE = "Mainline"
 LOGISTICS = "Logistics"
 AUXILIARY = ("Auxiliary A", "Auxiliary B", "Auxiliary C")
 BRANCH_SUBCHANNELS = (MAINLINE, LOGISTICS, *AUXILIARY)
+QUIET = "Quiet"
+# Every channel below Command, as created in each branch.
+BRANCH_CHILDREN = (*BRANCH_SUBCHANNELS, QUIET)
 BRANCH_COUNT = 3
 OPEN_BRANCH = 1
 
@@ -116,6 +125,17 @@ OPEN_SUBCHANNEL_RULES = (
     *SUBCHANNEL_RULES,
     Rule(GROUP_COMMUNITY, allow=ENTER | SPEAK, subs=False),
 )
+# Listen-only: nobody speaks here, commanders included (they are in the
+# fleet group too). Broadcast is a whisper, which needs Whisper on this
+# channel, not Speak; commanders inherit that from Command.
+QUIET_RULES = (
+    Rule(GROUP_ALL, deny=SPEAK),
+    Rule(GROUP_FLEET, allow=ENTER, subs=False),
+)
+OPEN_QUIET_RULES = (
+    *QUIET_RULES,
+    Rule(GROUP_COMMUNITY, allow=ENTER, subs=False),
+)
 
 
 @dataclass
@@ -186,7 +206,7 @@ class Layout:
             branches[branch] = command
             subchannels[branch] = {
                 name: self._child(existing, name, command)
-                for name in BRANCH_SUBCHANNELS
+                for name in BRANCH_CHILDREN
             }
             self.reset_branch(command, subchannels[branch], branch=branch)
         return ChannelIds(root, lobby, opened, branches, subchannels)
@@ -198,6 +218,8 @@ class Layout:
         is_open = branch == OPEN_BRANCH
         command_rules = OPEN_COMMAND_RULES if is_open else COMMAND_RULES
         sub_rules = OPEN_SUBCHANNEL_RULES if is_open else SUBCHANNEL_RULES
+        quiet_rules = OPEN_QUIET_RULES if is_open else QUIET_RULES
         self.ice.set_acl(command, command_rules, BRANCH_GROUPS, inherit=True)
-        for cid in subchannels.values():
-            self.ice.set_acl(cid, sub_rules, (), inherit=True)
+        for name, cid in subchannels.items():
+            rules = quiet_rules if name == QUIET else sub_rules
+            self.ice.set_acl(cid, rules, (), inherit=True)
