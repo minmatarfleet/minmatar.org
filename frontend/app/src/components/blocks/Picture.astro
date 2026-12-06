@@ -87,7 +87,7 @@ const img_props = {
     alt: alt ? alt : undefined,
     onerror: fallback ? `
         this.onerror=null;
-        this.src=${JSON.stringify(fallback)};
+        this.src='${fallback}';
         this.height = ${size}
         this.width = ${size}
     ` : undefined,
