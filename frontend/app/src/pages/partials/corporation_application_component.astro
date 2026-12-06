@@ -8,11 +8,8 @@ import { get_request_user } from '@helpers/request_user'
 
 const { auth_token } = get_request_user(Astro)
 
-import { get_gates, can } from '@helpers/gates'
-const gates = await get_gates(Astro)
-
-const can_view_page = can(gates, 'applications.manage')
-
+// No staff gate: the API decides who reviews an application (the corp's CEO,
+// directors and recruiters as well as staff), and its 403 is answered below.
 import type { CharacterBasic, CorporationBasic } from '@dtypes/layout_components'
 const corporation = JSON.parse(Astro.url.searchParams.get('corporation') as string) as CorporationBasic
 
@@ -20,9 +17,6 @@ const corporation_id = corporation?.id ?? 0
 const application_id = parseInt(Astro.url.searchParams.get('application_id') as string)
 
 const valid_request = (corporation_id > 0 && application_id > 0)
-
-if (!can_view_page)
-    return HTTP_403_Forbidden()
 
 if (!valid_request)
     return HTTP_404_Not_Found()
@@ -95,6 +89,11 @@ try {
         application_id,
     )
 } catch (error) {
+    // After a POST (a transfer may move it out of the reviewer's corp) the
+    // action's own result still shows.
+    if (error?.cause === 403 && Astro.request.method !== 'POST')
+        return HTTP_403_Forbidden()
+
     get_corporation_application_error = error
 }
 

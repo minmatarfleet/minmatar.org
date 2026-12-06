@@ -53969,6 +53969,10 @@
             "title": "Member Blocks",
             "type": "array"
           },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
           "title": {
             "title": "Title",
             "type": "string"
@@ -53977,7 +53981,8 @@
         "required": [
           "campaign_id",
           "definition_key",
-          "title"
+          "title",
+          "status"
         ],
         "title": "SurveyQuestionsSchema",
         "type": "object"
@@ -61350,6 +61355,16 @@
             },
             "description": "Forbidden"
           },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
           "409": {
             "content": {
               "application/json": {
@@ -61425,6 +61440,16 @@
               }
             },
             "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
           }
         },
         "security": [
@@ -107972,6 +107997,16 @@
               }
             },
             "description": "Gone"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Gateway"
           }
         },
         "security": [

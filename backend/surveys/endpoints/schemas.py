@@ -37,6 +37,9 @@ class SurveyQuestionsSchema(Schema):
     campaign_id: int
     definition_key: str
     title: str
+    # draft, open or closed: only an open survey takes responses, so the
+    # fill page shows a closed state instead of the form (#3453).
+    status: str
     member_blocks: List[BlockSchema] = []
 
 

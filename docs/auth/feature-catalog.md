@@ -104,7 +104,7 @@ In Freight Routes, managers can enable **Shadow contracts** for one direction. T
 |------|-------|-------------------|----------------|
 | `applications.view` | `staff` | `applications.view_evecorporationapplication` | staff permission |
 | `recruitment.scout` | `staff` | `recruitment.add_scoutoutreach` | staff permission (register scout replies, read click stats) |
-| `applications.manage` | `staff` | `applications.change_evecorporationapplication` | staff permission |
+| `applications.manage` | `staff` | `applications.change_evecorporationapplication` | staff permission (the all-corporations queue; a single application's page follows the API, which also admits the corp's CEO, directors and recruiters) |
 | `characters.view_staff` | `staff` | `eveonline.view_evecharacter` | staff permission |
 | `characters.delete_staff` | `staff` | `eveonline.delete_evecharacter` | staff permission |
 | `fittings.doctrine.approve` | `tribe_chief` | — | Readiness tribe group (`pulse.readiness`) chiefs; the tier approve permissions still grant it in the API |

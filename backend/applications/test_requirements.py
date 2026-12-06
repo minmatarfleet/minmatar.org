@@ -36,7 +36,9 @@ from capabilities.models import (
 )
 from discord.models import DiscordUser
 from eveonline.character_sync import SKILLS
+from eveonline.constants import MINMATAR_FLEET_ALLIANCE_ID
 from eveonline.models import (
+    EveAlliance,
     EveCharacter,
     EveCharacterSyncState,
     EveCorporation,
@@ -76,6 +78,10 @@ class RequirementsTestCase(TestCase):
             corporation_id=98726134,
             name="Rattini Tribe",
             requirements="- Sense of humor\n- At least one rat meme",
+            # Only alliance and associate corps take applications.
+            alliance=EveAlliance.objects.get_or_create(
+                alliance_id=MINMATAR_FLEET_ALLIANCE_ID
+            )[0],
         )
         self.ceo_user = User.objects.create(username="ceo")
         self.ceo = EveCharacter.objects.create(
