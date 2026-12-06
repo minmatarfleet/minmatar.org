@@ -631,6 +631,98 @@ class TasksApiTestCase(TestCase):
         )
         self.assertEqual(response.json()["stop_after_days"], 10)
 
+    def test_a_rule_day_value_can_be_cleared(self):
+        # OPS-18 (#3458): null meant "unchanged", so 5 stayed 5 forever.
+        TaskRuleSetting.objects.create(
+            rule="set_timezone", stop_after_days=5, remind_after_days=7
+        )
+
+        def patch(body):
+            return self.client.patch(
+                "/api/tasks/rules/set_timezone",
+                data=json.dumps(body),
+                content_type="application/json",
+                **auth_headers(self.root),
+            )
+
+        patch({"enabled": False})
+        setting = TaskRuleSetting.objects.get(rule="set_timezone")
+        self.assertEqual(setting.stop_after_days, 5)
+        patch({"stop_after_days": None, "remind_after_days": 9})
+        setting.refresh_from_db()
+        self.assertIsNone(setting.stop_after_days)
+        self.assertEqual(setting.remind_after_days, 9)
+        self.assertFalse(setting.enabled)
+
+    def test_chiefs_assign_only_to_their_own_people(self):
+        # OPS-2 (#3458): any leader could task anyone on the site.
+        chief = make_pilot("Chief", 9101)
+        tribe = Tribe.objects.create(name="Pulse", slug="pulse", chief=chief)
+        group = TribeGroup.objects.create(
+            tribe=tribe, name="Thinkspeak", code="pulse.thinkspeak"
+        )
+        member = make_pilot("Tellus Member", 9102)
+        TribeGroupMembership.objects.create(
+            user=member,
+            tribe_group=group,
+            status=TribeGroupMembership.STATUS_ACTIVE,
+        )
+        stranger = make_pilot("Tellus Stranger", 9103)
+        nobody = User.objects.create(username="no-character")
+        for outsider in (stranger, nobody):
+            response = self.post(
+                "", chief, {"title": "x", "assignee_id": outsider.pk}
+            )
+            self.assertEqual(response.status_code, 403)
+        self.assertFalse(Task.objects.filter(created_by=chief).exists())
+        response = self.post(
+            "", chief, {"title": "x", "assignee_id": member.pk}
+        )
+        self.assertEqual(response.status_code, 201, response.content)
+        found = self.get("/assignees?q=tellus", chief).json()["people"]
+        self.assertEqual([row["user_id"] for row in found], [member.pk])
+
+    def test_a_task_cannot_be_due_in_the_past(self):
+        # OPS-9 (#3458): due_date=2020-01-01 was accepted.
+        response = self.post(
+            "",
+            self.root,
+            {
+                "title": "Late",
+                "assignee_id": self.pilot.pk,
+                "when": "date",
+                "due_date": "2020-01-01",
+            },
+        )
+        self.assertEqual(response.status_code, 400)
+        response = self.post(
+            "",
+            self.root,
+            {
+                "title": "On time",
+                "assignee_id": self.pilot.pk,
+                "when": "date",
+                "due_date": timezone.localdate().isoformat(),
+            },
+        )
+        self.assertEqual(response.status_code, 201, response.content)
+
+    def test_assigned_tasks_never_show_the_site_username(self):
+        # OPS-10 (#3458): the row read "<username> asked".
+        response = self.post(
+            "",
+            self.root,
+            {"title": "Write the guide", "assignee_id": self.pilot.pk},
+        )
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.json()["detail"], "")
+        self.assertNotIn("root", Task.objects.get().detail)
+        handed = self.post(
+            f"/{response.json()['id']}/actions/hand_back", self.pilot
+        )
+        self.assertEqual(handed.status_code, 200)
+        self.assertEqual(Task.objects.get().detail, "Teysha handed it back")
+
     def test_preferences(self):
         response = self.client.patch(
             "/api/tasks/preferences",

@@ -12,15 +12,19 @@ from dataclasses import dataclass, field
 from functools import cached_property
 from typing import Optional
 
+from django.contrib.auth.models import User
+from django.db.models import Q
+
 from eveonline.helpers.corporations.applications import can_review_applications
 from eveonline.helpers.corporations.permissions import (
     can_manage_corporation,
     user_is_ceo,
 )
-from eveonline.models import EveCorporation
+from eveonline.helpers.alliances import member_corporations
+from eveonline.models import EveCharacter, EveCorporation
 from manage_hub.screens import reachable_screens
 from tribes.helpers.permissions import user_can_manage_group
-from tribes.models import Tribe, TribeGroup
+from tribes.models import Tribe, TribeGroup, TribeGroupMembership
 from users.endpoints.get_me_gates import led_corporations
 from taskboard.models import TeamKind
 
@@ -158,6 +162,44 @@ class Membership:
                 )
             )
         return teams
+
+    def assignable_users(self):
+        """The users this leader may give a task to (#3458).
+
+        Admins: anyone. Everyone else: themselves, the pilots with a
+        character in a corporation they lead, the active members of the
+        tribe groups they manage, and, for manage-screen staff, the pilots
+        of the member alliances.
+        """
+        users = User.objects.all()
+        if self.user.is_superuser:
+            return users
+        corporation_ids = set(self.led_corporation_ids)
+        if self.staff_screens:
+            corporation_ids |= set(
+                member_corporations().values_list("corporation_id", flat=True)
+            )
+        group_ids = {
+            group_id for team in self.tribes for group_id in team.group_ids
+        }
+        scope = Q(pk=self.user.pk)
+        if corporation_ids:
+            scope |= Q(
+                pk__in=EveCharacter.objects.filter(
+                    corporation_id__in=corporation_ids, user__isnull=False
+                ).values("user_id")
+            )
+        if group_ids:
+            scope |= Q(
+                pk__in=TribeGroupMembership.objects.filter(
+                    tribe_group_id__in=group_ids,
+                    status=TribeGroupMembership.STATUS_ACTIVE,
+                ).values("user_id")
+            )
+        return users.filter(scope)
+
+    def can_assign_to(self, assignee) -> bool:
+        return self.assignable_users().filter(pk=assignee.pk).exists()
 
     @property
     def leads_anything(self) -> bool:

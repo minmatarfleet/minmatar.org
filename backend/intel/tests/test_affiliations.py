@@ -602,6 +602,92 @@ class AffiliationApiTests(TestCase):
         )
         self.assertFalse(IntelBloc.objects.filter(pk=rivals).exists())
 
+    @patch("intel.endpoints.affiliations.post_affiliation.EsiClient")
+    def test_affiliation_by_name_says_when_esi_fails(self, esi):
+        # OPS-15 (#3458): an ESI failure read "No alliance by that name."
+        esi.return_value.resolve_universe_ids.return_value.success.return_value = (
+            False
+        )
+        response = self.send(
+            "post",
+            "/affiliations",
+            {
+                "kind": "alliance",
+                "name": "Somebody Unknown",
+                "new_bloc_name": "Rivals",
+                "relation": "member",
+            },
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(
+            response.json()["detail"],
+            "ESI didn't respond. Try again, or use the EVE id.",
+        )
+
+    @patch("intel.endpoints.affiliations.post_affiliation.EsiClient")
+    def test_affiliation_by_name_finds_local_names_first(self, esi):
+        # OPS-15 (#3458): names we already hold never needed ESI.
+        response = self.send(
+            "post",
+            "/affiliations",
+            {
+                "kind": "alliance",
+                "name": f"group {RIVAL}",
+                "new_bloc_name": "Rivals",
+                "relation": "member",
+            },
+        )
+        self.assertEqual(response.status_code, 400)
+        group(RIVAL)
+        response = self.send(
+            "post",
+            "/affiliations",
+            {
+                "kind": "alliance",
+                "name": f"group {RIVAL}",
+                "new_bloc_name": "Rivals",
+                "relation": "member",
+            },
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(response.json()["entity"]["id"], RIVAL)
+
+    def test_a_new_bloc_name_already_taken_is_refused(self):
+        # OPS-16 (#3458): each add made another bloc of the same name.
+        body = {
+            "kind": "alliance",
+            "eve_id": RIVAL,
+            "new_bloc_name": "Rivals",
+            "relation": "member",
+        }
+        self.assertEqual(
+            self.send("post", "/affiliations", body).status_code, 200
+        )
+        body["eve_id"] = 99000004
+        body["new_bloc_name"] = "rivals"
+        self.assertEqual(
+            self.send("post", "/affiliations", body).status_code, 400
+        )
+        self.assertEqual(
+            IntelBloc.objects.filter(name__iexact="rivals").count(), 1
+        )
+        self.assertFalse(IntelEntity.objects.filter(eve_id=99000004).exists())
+
+    def test_a_refused_add_writes_nothing(self):
+        # OPS-16 (#3458): "No such bloc" still committed the entity.
+        response = self.send(
+            "post",
+            "/affiliations",
+            {
+                "kind": "alliance",
+                "eve_id": 99000005,
+                "bloc_id": 999999,
+                "relation": "member",
+            },
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(IntelEntity.objects.filter(eve_id=99000005).exists())
+
     def test_investigate_now_jumps_the_queue(self):
         response = self.send(
             "post", "/entities/corporation/98000099/investigate", {}

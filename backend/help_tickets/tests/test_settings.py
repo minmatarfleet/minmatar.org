@@ -71,7 +71,7 @@ class HelpSettingsTestCase(TestCase):
 
     def test_create_makes_a_unique_code_and_goes_last(self):
         self.grant()
-        response = self.send("post", "/categories", {"title": "First"})
+        response = self.send("post", "/categories", {"title": "First!"})
         self.assertEqual(200, response.status_code)
         body = response.json()
         self.assertEqual("first-2", body["code"])
@@ -79,6 +79,24 @@ class HelpSettingsTestCase(TestCase):
         self.assertEqual(
             400, self.send("post", "/categories", {"title": " "}).status_code
         )
+
+    def test_a_category_title_cannot_repeat_another(self):
+        # OPS-19 (#3458): two identical #help buttons, different routes.
+        self.grant()
+        response = self.send("post", "/categories", {"title": " first "})
+        self.assertEqual(400, response.status_code)
+        self.assertEqual(
+            "Another category already has that title.",
+            response.json()["detail"],
+        )
+        renamed = self.send(
+            "patch", f"/categories/{self.second.id}", {"title": "FIRST"}
+        )
+        self.assertEqual(400, renamed.status_code)
+        kept = self.send(
+            "patch", f"/categories/{self.first.id}", {"title": "First"}
+        )
+        self.assertEqual(200, kept.status_code)
 
     def test_create_linked_to_a_group_takes_its_code_once(self):
         self.grant()

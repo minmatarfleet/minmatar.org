@@ -68,6 +68,7 @@ import Textarea from '@components/blocks/Textarea.astro'
                         hx-post={SHARE_URL}
                         hx-target="#dscan-share-error"
                         hx-swap="innerHTML"
+                        hx-disabled-elt="find button[type=submit]"
                         x-data={`{
                             paste_anywhere(event) {
                                 if (event.target.closest('input, textarea, [contenteditable]')) return
