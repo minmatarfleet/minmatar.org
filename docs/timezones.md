@@ -96,7 +96,6 @@ Every one of these reads `PilotTimezone`; none reads `EvePlayer.prime_time` or g
 | Corporation page, Leadership | `leadership[].timezone` on `CorporationResponse` / `CorporationInfoResponse` | On Leave (community status) replaces the tags. The CEO and recruiter zone pills are the tag's regions (US, EU, AU). Read live, not from the cached profile stats. |
 | Corporation page, About | `about.prime_windows[].pilots` | Members holding a bracket in that window's region. The windows themselves come from the corp's own free-text timezones. |
 | Corporation Members roster | `CorporationMemberDetails.timezone` | Filter by USTZ, EUTZ or AUTZ (each takes in its + bracket) or No TZ yet; the timezone sort is bracket order. |
-| Alliance Health pilot cards | `timezone` on attention, trial and leave pilots | Sorts in bracket order; search matches bracket codes. |
 | Campaign roster | `RosterRow.timezone`, `Roster.by_timezone` | "Pilots by timezone": one count per bracket, then No TZ yet. |
 | Survey context card | `MemberContextSchema.timezone`, `timezone_note` | The note is the pilot's home region's share of eligible pilots (`home_counts()`). Survey responses still freeze the declared `prime_time` for segmentation, so past quarters stay comparable. |
 

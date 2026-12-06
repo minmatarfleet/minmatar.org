@@ -2,7 +2,7 @@
 
 Alliance landing page, trial progress, and the alliance health snapshot.
 
-The hourly `AllianceHealthSnapshot` holds MAP, quiet pilots, corp health, cohorts, and trial/leave hygiene. It has no page of its own (the `/alliance/health` dashboard was removed): the corporation pages, trial reports, standard fleet invites (onboarding buckets, `alliance/helpers/hygiene.py`) and the exit-survey giveback read it.
+The hourly `AllianceHealthSnapshot` holds MAP, quiet pilots, corp health, cohorts, and trial/leave hygiene. It has no page of its own (the `/alliance/health` dashboard was removed, and its URL redirects to the Manage hub): the corporation pages, trial reports, standard fleet invites (onboarding buckets, `alliance/helpers/hygiene.py`) and the exit-survey giveback read it.
 
 ## Bulk status changes
 
