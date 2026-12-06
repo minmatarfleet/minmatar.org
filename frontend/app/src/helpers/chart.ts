@@ -38,6 +38,11 @@ export interface ChartBeat {
     dx?:        number;
 }
 
+/** Canvas has no 'middle' text alignment (the SVG word): a beat's anchor maps to 'center'. */
+export function beat_text_align(anchor: ChartBeat['anchor']): CanvasTextAlign {
+    return anchor === 'start' || anchor === 'end' ? anchor : 'center'
+}
+
 /** Drawing the chart itself does not cover. Each is built in `build_plugin`. */
 export type ChartPluginSpec =
     /** A dropline from every point down to zero, in its dataset's tone. */
@@ -231,7 +236,7 @@ export function build_plugin(spec: ChartPluginSpec, read: TokenReader) {
 
                 ctx.font = `600 10px ${family || 'sans-serif'}`
                 ctx.fillStyle = with_alpha(color, 80)
-                ctx.textAlign = beat.anchor ?? 'middle'
+                ctx.textAlign = beat_text_align(beat.anchor)
                 ctx.textBaseline = 'middle'
                 ctx.fillText(beat.label, cx + dx, label_y)
             }

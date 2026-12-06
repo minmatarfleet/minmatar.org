@@ -91,7 +91,7 @@ const leading_text = settings?.leading_text?.trim() || ''
                         {t('view_buyback_contracts')}
                     </Button>
                     {can_manage_buyback &&
-                        <Button href={translatePath('/market/buyback/settings/')} color="transparent">
+                        <Button href={translatePath('/market/buyback/settings/')} outline={true}>
                             {t('buyback.settings.link')}
                         </Button>
                     }
