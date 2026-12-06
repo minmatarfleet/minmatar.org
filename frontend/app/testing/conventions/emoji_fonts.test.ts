@@ -21,12 +21,16 @@ function resolved(name: string): string {
     return ref ? resolved(ref[1]) : value
 }
 
+const FONTS = ['Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji']
+
+function expect_emoji_fonts(token: string) {
+    const stack = resolved(token)
+    for (const font of FONTS) expect(stack, `${token} lacks ${font}`).toContain(font)
+}
+
 describe('emoji fonts', () => {
-    for (const token of ['--default-font', '--content-font', '--button-font', '--heading-font']) {
-        test(`${token.slice(2)} falls back to an emoji font on every platform`, () => {
-            const stack = resolved(token)
-            for (const font of ['Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji'])
-                expect(stack, `${token} lacks ${font}`).toContain(font)
-        })
-    }
+    test('default-font falls back to an emoji font on every platform', () => expect_emoji_fonts('--default-font'))
+    test('content-font falls back to an emoji font on every platform', () => expect_emoji_fonts('--content-font'))
+    test('button-font falls back to an emoji font on every platform', () => expect_emoji_fonts('--button-font'))
+    test('heading-font falls back to an emoji font on every platform', () => expect_emoji_fonts('--heading-font'))
 })
