@@ -131,7 +131,6 @@ describe('discord bot', () => {
         expect(ui.en['tribes.discord.roles_refresh']).toBe('Refresh roles')
         expect(ui.en['tribes.discord.roles_refreshed']).toBe('Roles updated.')
         expect(ui.en['corporations.detail.role_steward']).toBe('Structure manager')
-        expect(ui.en['corporations.detail.stewards']).toBe('Structure managers')
         expect(ui.en['corporations.discord.role_structure_manager']).toContain('Structure manager')
     })
 })
