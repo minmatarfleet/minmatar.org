@@ -23,6 +23,8 @@ interface Props {
     login_href:             string;
     has_volunteered:        boolean;
     can_appoint:            boolean;
+    /** False when the viewer may not join the group, so may not offer to lead it. */
+    can_volunteer?:         boolean;
     /** A group's open timezone seats; empty for the tribe seat. */
     open_seats?:            TribeChiefOpenSeat[];
     /** Some of the group's seats are filled; only the rest need a chief. */
@@ -41,6 +43,7 @@ const {
     login_href,
     has_volunteered,
     can_appoint,
+    can_volunteer = true,
     open_seats = [],
     partly_filled = false,
     ...attributes
@@ -107,6 +110,7 @@ import Textarea from '@components/blocks/Textarea.astro'
             <Tag text={t('tribes.chief.volunteered')} color="attention" variant="outline" />
             : !is_auth ?
                 <Button size="sm" color="transparent" href={login_href}>{t('tribes.chief.log_in_to_volunteer')}</Button>
+                : !can_volunteer ? null
                 :
                 <DialogButton
                     size="sm"

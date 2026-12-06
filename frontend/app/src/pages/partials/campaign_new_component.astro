@@ -12,7 +12,7 @@ import { get_request_user } from '@helpers/request_user'
 import { get_gates, can } from '@helpers/gates'
 import { create_campaign, get_campaign_choices, type CampaignChoice } from '@helpers/api.minmatar.org/campaigns'
 import { form_text } from '@helpers/manage_forms'
-import { slug_from_name, refusal_text, type CampaignNewValues, type CampaignNewErrors } from '@helpers/campaign_manage'
+import { slug_from_name, refusal_text, campaign_new_error_field, type CampaignNewValues, type CampaignNewErrors } from '@helpers/campaign_manage'
 
 const { auth_token, user } = get_request_user(Astro)
 if (!user || !auth_token) return HTTP_403_Forbidden()
@@ -61,9 +61,7 @@ if (Astro.request.method === 'POST') {
         })
     } catch (error) {
         const message = refusal_text(error, t('campaigns.action_failed'))
-        if (/warzone/i.test(message)) errors.systems = message
-        else if (/slug/i.test(message)) errors.slug = message
-        else errors.form = message
+        errors[campaign_new_error_field(message)] = message
     }
 }
 

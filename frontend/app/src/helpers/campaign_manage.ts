@@ -67,6 +67,16 @@ export type CampaignNewErrors = {
     form?:      string;
     slug?:      string;
     systems?:   string;
+    /** Shown under the start and end fields. */
+    dates?:     string;
+}
+
+/** Which field of the new-campaign form a backend refusal is about. */
+export function campaign_new_error_field(message: string): keyof CampaignNewErrors {
+    if (/warzone/i.test(message)) return 'systems'
+    if (/slug/i.test(message)) return 'slug'
+    if (/\bend(_at)? must be after/i.test(message)) return 'dates'
+    return 'form'
 }
 
 

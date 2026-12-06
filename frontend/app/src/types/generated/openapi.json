@@ -102637,7 +102637,7 @@
     },
     "/api/tribes/discord-channels": {
       "get": {
-        "description": "Text channels, or voice channels (stage channels included). For anyone who can manage a group or create events for one. Cached for 10 minutes.",
+        "description": "Text channels, or voice channels (stage channels included). For anyone who can manage a group or create events for one. Cached for 10 minutes. 503 when Discord can't be reached, so the picker can say the list didn't load instead of showing it empty.",
         "operationId": "tribes_endpoints_publishing_get_discord_channels_get_discord_channels",
         "parameters": [
           {
@@ -102683,6 +102683,16 @@
               }
             },
             "description": "Forbidden"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
           }
         },
         "security": [
@@ -104495,6 +104505,7 @@
         ]
       },
       "post": {
+        "description": "Needs the same right as applying to the group (tribes.apply).",
         "operationId": "tribes_endpoints_chief_volunteers_seat_volunteers_post_chief_volunteer",
         "parameters": [
           {
@@ -104539,6 +104550,18 @@
               }
             },
             "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Forbidden"
           },
           "404": {
             "content": {
@@ -106238,6 +106261,18 @@
               }
             },
             "description": "Not Found"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Bad Gateway"
           }
         },
         "security": [

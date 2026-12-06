@@ -119,7 +119,7 @@ def patch_campaign(request, slug: str, payload: schemas.CampaignPatchRequest):
     start_at = payload.start_at or campaign.start_at
     end_at = payload.end_at or campaign.end_at
     if end_at <= start_at:
-        return 400, {"detail": "end_at must be after start_at"}
+        return 400, {"detail": "The end must be after the start."}
 
     fields = []
     for name in ("name", "tagline", "description_md", "status"):

@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 
 import type { Tribe, TribeGroup } from '@dtypes/api.minmatar.org'
-import { help_wanted_props } from '@helpers/tribe_chiefs'
+import { asks_to_volunteer, help_wanted_props } from '@helpers/tribe_chiefs'
 
 const faye = { character_id: 2120834555, character_name: 'Faye Vaelent' }
 const bear = { character_id: 634915984, character_name: 'BearThatCares' }
@@ -70,5 +70,21 @@ describe('help_wanted_props', () => {
         expect(props.group_id).toBeNull()
         expect(props.seat_name).toBe('Pulse')
         expect(props.has_volunteered).toBe(true)
+    })
+})
+
+describe('asks_to_volunteer', () => {
+    test('a signed-in pilot who may not join the group is not asked to lead it', () => {
+        expect(asks_to_volunteer(group({ can_apply: false }), true, false)).toBe(false)
+        expect(help_wanted_props(tribe(), group({ can_apply: false })).can_volunteer).toBe(false)
+    })
+
+    test('a pilot who may join the group is asked to lead it', () => {
+        expect(asks_to_volunteer(group({ can_apply: true }), true, false)).toBe(true)
+        expect(help_wanted_props(tribe(), group({ can_apply: true })).can_volunteer).toBe(true)
+    })
+
+    test('signed-out viewers still see the log-in button', () => {
+        expect(asks_to_volunteer(group({ can_apply: false }), false, false)).toBe(true)
     })
 })
