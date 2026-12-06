@@ -64,7 +64,7 @@ delete attributes.class
             <h2>{t('landing_new.reel_title')}</h2>
             <div class="landing-reel__controls">
                 <span class="landing-reel__count">
-                    <strong x-text="index + 1">1</strong> {t('landing_new.reel_of')} {items.length}
+                    <strong x-text="index + 1">1</strong>{` ${t('landing_new.reel_of')} ${items.length}`}
                 </span>
                 <StylessButton type="button" class="[ landing-reel__arrow ]" aria-label={t('landing_new.reel_newer')} x-on:click="go(index - 1)">‹</StylessButton>
                 <StylessButton type="button" class="[ landing-reel__arrow ]" aria-label={t('landing_new.reel_older')} x-on:click="go(index + 1)">›</StylessButton>
