@@ -21010,6 +21010,11 @@
             "title": "Facility Tax",
             "type": "number"
           },
+          "facility_tax_assumed": {
+            "default": false,
+            "title": "Facility Tax Assumed",
+            "type": "boolean"
+          },
           "indices_from_esi": {
             "title": "Indices From Esi",
             "type": "boolean"
@@ -21092,6 +21097,11 @@
             "title": "Name",
             "type": "string"
           },
+          "tier": {
+            "default": "",
+            "title": "Tier",
+            "type": "string"
+          },
           "type_id": {
             "title": "Type Id",
             "type": "integer"
@@ -21122,12 +21132,50 @@
             "title": "Facility Tax",
             "type": "number"
           },
+          "facility_tax_assumed": {
+            "default": false,
+            "title": "Facility Tax Assumed",
+            "type": "boolean"
+          },
+          "fitting_scanned_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fitting Scanned At"
+          },
+          "location_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location Id"
+          },
           "refine_rate": {
             "title": "Refine Rate",
             "type": "number"
           },
+          "rig_label": {
+            "default": "",
+            "title": "Rig Label",
+            "type": "string"
+          },
           "rig_name": {
             "title": "Rig Name",
+            "type": "string"
+          },
+          "rig_tier": {
+            "default": "",
+            "title": "Rig Tier",
             "type": "string"
           },
           "rig_type_id": {
@@ -21165,9 +21213,32 @@
             "title": "Effects",
             "type": "array"
           },
+          "fitting_scanned_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fitting Scanned At"
+          },
           "kind": {
             "title": "Kind",
             "type": "string"
+          },
+          "location_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location Id"
           },
           "name": {
             "title": "Name",
@@ -21205,6 +21276,11 @@
           "facility_tax": {
             "title": "Facility Tax",
             "type": "number"
+          },
+          "facility_tax_assumed": {
+            "default": false,
+            "title": "Facility Tax Assumed",
+            "type": "boolean"
           },
           "key": {
             "title": "Key",
@@ -31336,6 +31412,17 @@
             "title": "Job Class",
             "type": "string"
           },
+          "location_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location Id"
+          },
           "rig_me": {
             "title": "Rig Me",
             "type": "number"
@@ -31347,6 +31434,11 @@
           "rig_te": {
             "title": "Rig Te",
             "type": "number"
+          },
+          "rig_tier": {
+            "default": "",
+            "title": "Rig Tier",
+            "type": "string"
           },
           "rig_type_id": {
             "title": "Rig Type Id",
@@ -86444,7 +86536,7 @@
             "description": "OK"
           }
         },
-        "summary": "List alliance freeport facility profiles (Amamake, Basgerin)",
+        "summary": "List planner facilities: systems with a reported industry structure, costed with their scanned fittings",
         "tags": [
           "Industry",
           "Industry - Planner"

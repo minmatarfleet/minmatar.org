@@ -4,7 +4,8 @@ Rigs get a tier (T1, T2 or Faction), the best tier that rig line comes in,
 what it builds (for the card icon) and its real bonus per build category in
 the structure's security band. Services get their EVE type id so the cards
 can show the module icon. Costs come from the cached ESI cost indices and the
-planner's facility profiles; nothing here calls ESI."""
+location's own taxes; nothing here calls ESI. The industry planner reads rig
+bonuses from here too, so the cards and the planner always agree."""
 
 from dataclasses import dataclass
 from typing import Dict, Iterable, List, Optional
@@ -105,8 +106,22 @@ RIG_RULES = (
     RigRule(
         "Reprocessing Monitor", "reprocessing", "reprocess", ("Reprocessing",)
     ),
-    RigRule("Ore Grading", "reprocessing", "other", ("Ore reprocessing",)),
-    RigRule("Ice Grading", "reprocessing", "other", ("Ice reprocessing",)),
+    # M-Set grading processors add yield points like the L/XL monitors, but
+    # only for their own ore family.
+    RigRule(
+        "Asteroid Ore Grading",
+        "reprocessing",
+        "reprocess",
+        ("Asteroid ore reprocessing",),
+    ),
+    RigRule(
+        "Moon Ore Grading",
+        "reprocessing",
+        "reprocess",
+        ("Moon ore reprocessing",),
+    ),
+    RigRule("Ore Grading", "reprocessing", "reprocess", ("Ore reprocessing",)),
+    RigRule("Ice Grading", "reprocessing", "reprocess", ("Ice reprocessing",)),
 )
 
 
@@ -139,6 +154,16 @@ def security_band(security: Optional[float]) -> str:
 
 def _pct(fraction: float) -> float:
     return round(fraction * 100, 2)
+
+
+def _split_variant(name: str, rows: List[dict]) -> List[dict]:
+    """M-Set rigs come as a Material Efficiency and a Time Efficiency
+    version; each one gives only its own bonus."""
+    if "Material Efficiency" in name:
+        return [{**row, "time": None} for row in rows]
+    if "Time Efficiency" in name:
+        return [{**row, "materials": None} for row in rows]
+    return rows
 
 
 def _engineering(rule: RigRule, tier: str, band: str) -> List[dict]:
@@ -185,20 +210,23 @@ def rig_bonuses(name: str, security: Optional[float]) -> List[dict]:
     tier = rig_tier(name)
     band = security_band(security)
     if rule.kind in ("engineering", "thukker"):
-        return _engineering(rule, tier, band)
+        return _split_variant(name, _engineering(rule, tier, band))
     if rule.kind == "reactor":
         materials, time = REACTOR_BASE.get(tier, REACTOR_BASE["T1"])
         mult = REACTOR_MULTIPLIER[band]
-        return [
-            {
-                "category": category,
-                "materials": _pct(materials * mult),
-                "time": _pct(time * mult),
-                "cost": None,
-                "yield_bonus": None,
-            }
-            for category in rule.categories
-        ]
+        return _split_variant(
+            name,
+            [
+                {
+                    "category": category,
+                    "materials": _pct(materials * mult),
+                    "time": _pct(time * mult),
+                    "cost": None,
+                    "yield_bonus": None,
+                }
+                for category in rule.categories
+            ],
+        )
     if rule.kind == "lab":
         time, cost = LAB_BASE.get(tier, LAB_BASE["T1"])
         mult = ENGINEERING_MULTIPLIER[band]
@@ -339,33 +367,3 @@ def cost_indices(system_ids: Iterable[int]) -> Dict[int, tuple]:
             solar_system_id__in=ids
         ).values_list("solar_system_id", "manufacturing", "reaction")
     }
-
-
-def _plain(text: str) -> str:
-    return " ".join(text.lower().replace("–", "-").replace("(", " ").split())
-
-
-def facility_costs(facility_key: Optional[str], location_name: str) -> dict:
-    """Facility tax and the faction warfare discount on the system index.
-
-    The discount is system-wide. The tax comes from the planner's freeport
-    profile, so it is only known for the freeport structures it describes
-    (matched by name); other structures in the system show no tax."""
-    empty = {"facility_tax": None, "index_discount": 0.0}
-    if not facility_key:
-        return empty
-    # pylint: disable=import-outside-toplevel
-    from industry.helpers.facility_profiles import FACILITY_PROFILES
-
-    profile = FACILITY_PROFILES.get(facility_key) or {}
-    if not profile:
-        return empty
-    discount = next(iter(profile.values())).system_cost_bonus
-    own = _plain(location_name.split(" - ", 1)[-1])
-    for bonuses in profile.values():
-        if own and own in _plain(bonuses.structure_name):
-            return {
-                "facility_tax": bonuses.facility_tax,
-                "index_discount": discount,
-            }
-    return {"facility_tax": None, "index_discount": discount}

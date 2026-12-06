@@ -8,7 +8,7 @@ from industry.endpoints.planner.schemas import (
     RefineRateRequestSchema,
     RefineRateResponseSchema,
 )
-from industry.helpers.facility_profiles import FACILITY_PROFILES
+from industry.helpers.facility_profiles import facility_exists
 from industry.helpers.reprocessing_skills import (
     compression_ore_refine_yields,
     ore_refine_yields_payload,
@@ -53,7 +53,7 @@ def _skills_payload(skills) -> dict:
 
 def post_refine_rate(request, payload: RefineRateRequestSchema):
     key = payload.facility_key.lower().strip()
-    if key not in FACILITY_PROFILES:
+    if not facility_exists(key):
         return 400, ErrorResponse(
             detail=f"Unknown facility {payload.facility_key!r}"
         )
