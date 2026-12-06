@@ -83,10 +83,10 @@ it, and older contracts are never backfilled.
 `GET /api/freight/contracts` and `/contracts/history` compare the reward
 with the stored quote on read (`reward_check`, `expected_reward`): within
 1% is `correct`, below is `underpaid`, above is `above`, and no quote is
-`unchecked`. Only haulers, freight managers, superusers and holders of
-`freight.view_evefreightroute` get them (`can_view_reward_check`); for
-anyone else both fields are null and the website leaves out the Quote
-check column.
+`unchecked`. Only the people who see every contract get them (the
+Freighters group, `freight.manage` holders and superusers,
+`can_view_reward_check`); for anyone else both fields are null and the
+website leaves out the Quote check column.
 
 ## Quote
 

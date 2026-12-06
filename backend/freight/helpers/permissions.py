@@ -36,12 +36,10 @@ def can_view_all_contracts(user) -> bool:
 def can_view_reward_check(user) -> bool:
     """Whether each contract's reward-vs-quote check is shown.
 
-    The people who see every contract (haulers, freight managers,
-    superusers) and holders of the freight locations view permission.
+    The people who see every contract: the Freighters group, freight
+    managers (``freight.manage``) and superusers.
     """
-    return can_view_all_contracts(user) or user_has_legacy_perm(
-        user, VIEW_FREIGHT_LOCATIONS
-    )
+    return can_view_all_contracts(user)
 
 
 def user_has_perm(user, perm: str) -> bool:
