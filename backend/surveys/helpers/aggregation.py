@@ -131,13 +131,14 @@ def refresh_stale_aggregates(campaign) -> int:
     """Make sure the campaign has aggregates and return the response count
     they were computed from, so a page shows one count everywhere (#3409).
 
-    Never-computed aggregates are computed here, as before. Stale ones are
-    served as they are while Celery recomputes them (the task dedupes queued
-    copies), so a busy open survey doesn't rescan its answers per request.
+    A campaign with no aggregates is computed here, as before. Stale ones
+    (including snapshots from before the count was kept) are served as they
+    are while Celery recomputes them (the task dedupes queued copies), so a
+    busy open survey doesn't rescan its answers per request.
     """
     if not aggregates_are_stale(campaign):
         return campaign.aggregated_response_count
-    if campaign.aggregated_response_count is None:
+    if not campaign.aggregates.exists():
         try:
             compute_aggregates(campaign)
         except Exception:  # pragma: no cover - defensive
