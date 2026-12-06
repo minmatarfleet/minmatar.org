@@ -51,7 +51,7 @@ describe('relay_envelope', () => {
 
 		const [url, init] = fetch.mock.calls[0] as unknown as [string, RequestInit]
 		expect(url).toBe('https://o4500.ingest.us.sentry.io/api/4507/envelope/')
-		expect(new TextDecoder().decode(init.body as Uint8Array)).toBe(body)
+		expect(new TextDecoder().decode(init.body as ArrayBuffer)).toBe(body)
 		expect(init.headers).toEqual({ 'Content-Type': 'application/x-sentry-envelope' })
 	})
 

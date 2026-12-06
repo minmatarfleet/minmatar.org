@@ -34,6 +34,7 @@ export const CRAWLER_USER_AGENT = /(?:bot|crawler|spider|crawling)\b|HeadlessChr
 
 interface StackFrame { filename?: string }
 interface SentryEventLike {
+    message?:   string;
     exception?: { values?: { stacktrace?: { frames?: StackFrame[] } }[] };
     request?:   { headers?: Record<string, string> };
 }

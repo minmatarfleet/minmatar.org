@@ -142,7 +142,8 @@ export async function relay_envelope(
         upstream = await fetch_impl(envelope_url(ours), {
             method: 'POST',
             headers: { 'Content-Type': 'application/x-sentry-envelope' },
-            body,
+            // A plain ArrayBuffer: TypeScript's BodyInit won't take Uint8Array<ArrayBufferLike>.
+            body: body.buffer.slice(body.byteOffset, body.byteOffset + body.byteLength) as ArrayBuffer,
             signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
         })
     } catch (error) {
