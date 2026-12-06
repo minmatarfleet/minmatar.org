@@ -27646,6 +27646,17 @@
             "title": "End Location Name",
             "type": "string"
           },
+          "expected_reward": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Reward"
+          },
           "issuer_character_name": {
             "anyOf": [
               {
@@ -27676,6 +27687,17 @@
           "reward": {
             "title": "Reward",
             "type": "integer"
+          },
+          "reward_check": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reward Check"
           },
           "start_location_name": {
             "title": "Start Location Name",

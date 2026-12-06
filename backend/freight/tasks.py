@@ -1,10 +1,11 @@
-"""Freight Celery tasks: the freight group's Discord posts."""
+"""Freight Celery tasks: reward checks and the freight group's Discord posts."""
 
 from app.celery import app
 from freight.helpers.discord_posts import (
     announce_new_contracts,
     post_daily_summary,
 )
+from freight.helpers.reward_check import check_new_contracts
 from freight.helpers.system_bank import (
     sync_freight_systems as sync_bank,
 )
@@ -12,7 +13,9 @@ from freight.helpers.system_bank import (
 
 @app.task(expires=10 * 60, exclusive=5 * 60)
 def announce_new_freight_contracts() -> int:
-    """Post new courier contracts to the freight group's channel."""
+    """Check new courier contracts' rewards against the calculator, then
+    post them to the freight group's channel (when its alerts are on)."""
+    check_new_contracts()
     return announce_new_contracts()
 
 

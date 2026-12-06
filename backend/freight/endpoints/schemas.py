@@ -24,6 +24,11 @@ class FreightContractResponse(BaseModel):
     completed_by_id: Optional[int] = None
     completed_by_character_name: Optional[str] = None
     updated_at: Optional[str] = None
+    # Reward vs the calculator's quote when first seen: correct |
+    # underpaid | above | unchecked. Null for viewers who may not see it.
+    reward_check: Optional[str] = None
+    # The quote it was checked against (null: no quote, or hidden).
+    expected_reward: Optional[int] = None
 
 
 class FreightCharacterStatResponse(BaseModel):

@@ -22,7 +22,11 @@ from freight.helpers.contract_kind import (
     contract_kind,
     kind_context,
 )
-from freight.helpers.permissions import can_view_all_contracts
+from freight.helpers.permissions import (
+    can_view_all_contracts,
+    can_view_reward_check,
+)
+from freight.helpers.reward_check import checks_for, verdict
 from freight.models import FREIGHT_CORPORATION_ID, FreightContract
 
 router = Router(tags=["Freight"])
@@ -36,7 +40,12 @@ _freight_corp_display_name = freight_corp_display_name
 
 
 def _build_contract_response(
-    c, location_names, char_lookup, freight_corp_name=None, context=None
+    c,
+    location_names,
+    char_lookup,
+    freight_corp_name=None,
+    context=None,
+    checks=None,
 ):
     start_name = (
         location_names.get(int(c.start_location_id), "Unknown")
@@ -73,6 +82,14 @@ def _build_contract_response(
             # Acceptor known from ESI but not in EveCharacter yet.
             completed_by_id = c.acceptor_id
 
+    # None: the viewer may not see the check; {}: no contract checked yet.
+    reward_check = expected_reward = None
+    if checks is not None:
+        check = checks.get(c.contract_id)
+        reward_check = verdict(c.reward, check)
+        if check is not None:
+            expected_reward = check.expected_reward
+
     return FreightContractResponse(
         kind=contract_kind(c, context or KindContext()),
         contract_id=c.contract_id,
@@ -94,11 +111,16 @@ def _build_contract_response(
         completed_by_id=completed_by_id,
         completed_by_character_name=completed_by_character_name,
         updated_at=c.updated_at.isoformat() if c.updated_at else None,
+        reward_check=reward_check,
+        expected_reward=expected_reward,
     )
 
 
-def prepare_contract_responses(contracts):
-    """Bulk-resolve related data and build FreightContractResponse list."""
+def prepare_contract_responses(contracts, user=None):
+    """Bulk-resolve related data and build FreightContractResponse list.
+
+    The reward checks are loaded only when ``user`` may see them.
+    """
     location_ids = set()
     character_ids = set()
     has_freight_corp_acceptor = False
@@ -120,10 +142,15 @@ def prepare_contract_responses(contracts):
         freight_corp_display_name() if has_freight_corp_acceptor else None
     )
     context = kind_context(contracts)
+    checks = (
+        checks_for(c.contract_id for c in contracts)
+        if can_view_reward_check(user)
+        else None
+    )
 
     return [
         _build_contract_response(
-            c, location_names, char_lookup, freight_corp_name, context
+            c, location_names, char_lookup, freight_corp_name, context, checks
         )
         for c in contracts
     ]
@@ -173,4 +200,6 @@ def get_contracts(request):
     contracts = FreightContract.objects.visible_to(request.auth).active()
     if not can_view_all_contracts(request.auth):
         contracts = own_contracts(contracts, request.auth)
-    return queue_order(prepare_contract_responses(list(contracts)))
+    return queue_order(
+        prepare_contract_responses(list(contracts), request.auth)
+    )

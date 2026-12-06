@@ -19,27 +19,34 @@ import FlexInline from '@components/compositions/FlexInline.astro';
 import DataGrid from '@components/blocks/DataGrid.astro';
 import FreightContractItem from '@components/blocks/FreightContractItem.astro';
 import Button from '@components/blocks/Button.astro';
+
+// The API sends the reward check only to haulers and freight managers.
+const show_reward_check = contracts.some(contract => contract.reward_check != null)
+const columns = [
+    t('date_created'),
+    t('creator'),
+    t('route'),
+    t('status'),
+    t('size_m3'),
+    t('collateral'),
+    t('reward'),
+    ...(show_reward_check ? [t('freight.contracts.reward_check')] : []),
+    t('servicing'),
+]
+const reward_check_column = show_reward_check ? ' minmax(7rem, 0.8fr)' : ''
+const template = `minmax(6.5rem, 0.8fr) minmax(10rem, 1.4fr) minmax(8rem, 1fr) minmax(7rem, 0.9fr) minmax(6rem, 0.8fr) minmax(7rem, 1fr) minmax(7rem, 1fr)${reward_check_column} minmax(7rem, 1fr)`
 ---
 
 <Flexblock class="[ freight-contracts-table ]" gap='var(--space-l)'>
     <DataGrid
         variant="ledger"
         stack={true}
-        min_width="70rem"
-        template="minmax(6.5rem, 0.8fr) minmax(10rem, 1.4fr) minmax(8rem, 1fr) minmax(7rem, 0.9fr) minmax(6rem, 0.8fr) minmax(7rem, 1fr) minmax(7rem, 1fr) minmax(7rem, 1fr)"
-        columns={[
-            t('date_created'),
-            t('creator'),
-            t('route'),
-            t('status'),
-            t('size_m3'),
-            t('collateral'),
-            t('reward'),
-            t('servicing'),
-        ]}
+        min_width={show_reward_check ? '77rem' : '70rem'}
+        template={template}
+        columns={columns}
     >
         {contracts.map(contract =>
-            <FreightContractItem contract={contract} />
+            <FreightContractItem contract={contract} show_reward_check={show_reward_check} />
         )}
     </DataGrid>
 
