@@ -3,6 +3,9 @@
 import logging
 from collections import defaultdict
 
+from django.db import transaction
+from django.db.models import Max, Min
+
 from surveys.constants import SEGMENT_ALL
 from surveys.definitions.effective import build_effective_definition
 from surveys.models import (
@@ -59,7 +62,9 @@ def compute_aggregates(campaign) -> int:
 
     responses = {r.pk: r for r in campaign.responses.all()}
     if not responses:
-        campaign.aggregates.all().delete()
+        with transaction.atomic():
+            campaign.aggregates.all().delete()
+            _record_response_count(campaign, 0)
         return 0
 
     answers = SurveyAnswer.objects.filter(response__campaign=campaign)
@@ -79,7 +84,6 @@ def compute_aggregates(campaign) -> int:
             continue
         _accumulate_answer(q, ans, response, counts, numeric, dist)
 
-    campaign.aggregates.all().delete()
     rows = []
     for (question_key, seg), n in counts.items():
         num = numeric.get((question_key, seg))
@@ -94,5 +98,57 @@ def compute_aggregates(campaign) -> int:
                 distribution=dict(dist[(question_key, seg)]),
             )
         )
-    SurveyQuestionAggregate.objects.bulk_create(rows)
+    with transaction.atomic():
+        campaign.aggregates.all().delete()
+        SurveyQuestionAggregate.objects.bulk_create(rows)
+        _record_response_count(campaign, len(responses))
     return len(rows)
+
+
+def _record_response_count(campaign, count: int) -> None:
+    type(campaign).objects.filter(pk=campaign.pk).update(
+        aggregated_response_count=count
+    )
+    campaign.aggregated_response_count = count
+
+
+def aggregates_are_stale(campaign) -> bool:
+    """True when the stored aggregates no longer match the campaign's
+    responses: never computed, a response was added or removed since, or one
+    was submitted after the last snapshot (#3409)."""
+    if campaign.aggregated_response_count != campaign.responses.count():
+        return True
+    computed_at = campaign.aggregates.aggregate(oldest=Min("computed_at"))[
+        "oldest"
+    ]
+    if computed_at is None:
+        return False
+    latest = campaign.responses.aggregate(latest=Max("submitted_at"))["latest"]
+    return latest is not None and latest > computed_at
+
+
+def refresh_stale_aggregates(campaign) -> int:
+    """Make sure the campaign has aggregates and return the response count
+    they were computed from, so a page shows one count everywhere (#3409).
+
+    Never-computed aggregates are computed here, as before. Stale ones are
+    served as they are while Celery recomputes them (the task dedupes queued
+    copies), so a busy open survey doesn't rescan its answers per request.
+    """
+    if not aggregates_are_stale(campaign):
+        return campaign.aggregated_response_count
+    if campaign.aggregated_response_count is None:
+        try:
+            compute_aggregates(campaign)
+        except Exception:  # pragma: no cover - defensive
+            logger.exception("aggregate compute failed for %s", campaign.pk)
+    else:
+        from surveys.tasks import (  # pylint: disable=import-outside-toplevel
+            snapshot_survey_aggregates,
+        )
+
+        snapshot_survey_aggregates.delay(campaign.pk)
+        campaign.refresh_from_db(fields=["aggregated_response_count"])
+    if campaign.aggregated_response_count is None:
+        return campaign.responses.count()
+    return campaign.aggregated_response_count

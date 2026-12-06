@@ -3,7 +3,10 @@ from django.test import TestCase
 from django.utils import timezone
 
 from surveys.constants import STATUS_OPEN
-from surveys.helpers.aggregation import compute_aggregates
+from surveys.helpers.aggregation import (
+    aggregates_are_stale,
+    compute_aggregates,
+)
 from surveys.models import SurveyAnswer, SurveyCampaign, SurveyResponse
 
 
@@ -55,3 +58,14 @@ class AggregateTests(TestCase):
         )
         self.assertEqual(new_cohort.n, 1)
         self.assertAlmostEqual(new_cohort.mean, 2.0)
+
+    def test_aggregates_record_the_response_count_they_describe(self):
+        self._response("a", "A-RAT", "1yr+", 4)
+        self.assertTrue(aggregates_are_stale(self.campaign))
+        compute_aggregates(self.campaign)
+        self.campaign.refresh_from_db()
+        self.assertEqual(self.campaign.aggregated_response_count, 1)
+        self.assertFalse(aggregates_are_stale(self.campaign))
+
+        self._response("b", "SLTAR", "1yr+", 2)
+        self.assertTrue(aggregates_are_stale(self.campaign))

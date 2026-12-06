@@ -28,6 +28,11 @@ class SurveyCampaign(models.Model):
     #    "help": "", "choices": ["Yes", "Maybe", "No"], "required": false}
     # type is any survey question type (single/multi/agree/scale5/text).
     spotlight_questions = models.JSONField(default=list, blank=True)
+    # How many responses the stored aggregates were computed from, so the
+    # results page can tell when they are stale and show one consistent count.
+    aggregated_response_count = models.PositiveIntegerField(
+        null=True, blank=True
+    )
     created_by = models.ForeignKey(
         User, on_delete=models.SET_NULL, null=True, blank=True
     )

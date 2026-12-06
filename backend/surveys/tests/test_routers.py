@@ -1,10 +1,12 @@
 import json
+from unittest.mock import patch
 
 from django.contrib.auth.models import User
 from django.test import Client, TestCase
 from django.utils import timezone
 
 from surveys.constants import STATUS_CLOSED, STATUS_OPEN
+from surveys.helpers.aggregation import compute_aggregates
 from surveys.models import (
     SurveyAnswer,
     SurveyCampaign,
@@ -335,3 +337,85 @@ class SurveyRouterTests(TestCase):
         )
         self.assertEqual(r.status_code, 200, r.content)
         self.assertIn("aggregates", r.json())
+
+    # ---- results report (#3409) ----
+
+    def _seed_response(self, username, sat):
+        resp = SurveyResponse.objects.create(
+            campaign=self.campaign,
+            user=User.objects.create(username=username),
+        )
+        SurveyAnswer.objects.create(
+            response=resp, question_key="core.satisfaction", numeric_value=sat
+        )
+        return resp
+
+    def _report(self):
+        r = self.client.get(
+            f"{BASE}/{self.campaign.pk}/report", **_auth(self.manager)
+        )
+        self.assertEqual(r.status_code, 200, r.content)
+        return r.json()
+
+    @staticmethod
+    def _questions(body):
+        return {q["key"]: q for s in body["sections"] for q in s["questions"]}
+
+    def test_report_count_matches_question_n_after_a_response_is_removed(
+        self,
+    ):
+        # Aggregates snapshotted at close kept counting responses that were
+        # later deleted, so a question's n exceeded the header count.
+        self._seed_response("one", 5)
+        self._seed_response("two", 4)
+        gone = self._seed_response("three", 3)
+        self.campaign.status = STATUS_CLOSED
+        self.campaign.save()
+        compute_aggregates(self.campaign)
+        gone.user.delete()
+
+        body = self._report()
+        self.assertEqual(body["response_count"], 2)
+        self.assertEqual(self._questions(body)["core.satisfaction"]["n"], 2)
+
+    def test_report_picks_up_responses_after_the_last_snapshot(self):
+        self._seed_response("one", 5)
+        compute_aggregates(self.campaign)
+        self._seed_response("two", 1)
+
+        body = self._report()
+        self.assertEqual(body["response_count"], 2)
+        self.assertEqual(self._questions(body)["core.satisfaction"]["n"], 2)
+
+    def test_report_serves_a_stale_snapshot_with_its_own_count(self):
+        self._seed_response("one", 5)
+        compute_aggregates(self.campaign)
+        self._seed_response("two", 1)
+
+        with patch("surveys.tasks.snapshot_survey_aggregates.delay") as delay:
+            body = self._report()
+        delay.assert_called_once_with(self.campaign.pk)
+        self.assertEqual(body["response_count"], 1)
+        self.assertEqual(self._questions(body)["core.satisfaction"]["n"], 1)
+
+    def test_report_recomputes_aggregates_from_before_the_count_was_kept(
+        self,
+    ):
+        # Campaigns aggregated before this change have no stored count.
+        self._seed_response("one", 5)
+        gone = self._seed_response("two", 4)
+        compute_aggregates(self.campaign)
+        SurveyCampaign.objects.filter(pk=self.campaign.pk).update(
+            aggregated_response_count=None
+        )
+        gone.user.delete()
+
+        body = self._report()
+        self.assertEqual(body["response_count"], 1)
+        self.assertEqual(self._questions(body)["core.satisfaction"]["n"], 1)
+
+    def test_report_questions_carry_their_options_in_survey_order(self):
+        self._seed_response("one", 5)
+        teams = self._questions(self._report())["ops.teams"]
+        self.assertEqual(teams["choices"], ["1", "2", "3", "4", "5", "N/A"])
+        self.assertEqual(teams["scale_kind"], "rating")

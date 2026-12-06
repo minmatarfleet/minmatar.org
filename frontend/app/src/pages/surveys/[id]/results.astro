@@ -33,57 +33,10 @@ try {
     console.error('corp report fetch failed', error)
 }
 
-// ---- rendering helpers ----
-const SCALE_TYPES = ['scale5', 'agree', 'enps']
-const band = (frac: number) => `hsl(${Math.round(120 * frac)}, 60%, 47%)`
+import { matrix_result_rows, result_bars, scale_color } from '@helpers/survey_results'
 
-// Ordered [{label, count, color}] for a question's distribution.
-function bars(q: any) {
-    const dist: Record<string, number> = q.distribution || {}
-    let entries: { label: string; count: number; color: string }[] = []
-    if (SCALE_TYPES.includes(q.type)) {
-        entries = [1, 2, 3, 4, 5].map((n) => ({
-            label: `${n}`,
-            count: dist[`${n}`] || 0,
-            color: band((n - 1) / 4),
-        }))
-    } else {
-        entries = Object.entries(dist).map(([label, count]) => ({
-            label,
-            count: count as number,
-            color: 'var(--fleet-yellow)',
-        }))
-    }
-    const max = Math.max(1, ...entries.map((e) => e.count))
-    return entries.map((e) => ({ ...e, pct: (e.count / max) * 100 }))
-}
-
-// For matrix questions: {rowKey: [{label,count,color,pct}]}
-function matrix_bars(q: any) {
-    const dist: Record<string, number> = q.distribution || {}
-    const rows: Record<string, { label: string; count: number; color: string }[]> = {}
-    const opts: string[] = []
-    for (const key of Object.keys(dist)) {
-        const [rowKey, option] = key.split('|')
-        if (!option) continue
-        if (!opts.includes(option)) opts.push(option)
-        rows[rowKey] = rows[rowKey] || []
-    }
-    const scored = opts.filter((o) => o.toLowerCase() !== 'n/a')
-    const colorOf = (o: string) => {
-        if (o.toLowerCase() === 'n/a') return 'var(--foreground)'
-        const i = scored.indexOf(o)
-        return band(scored.length > 1 ? i / (scored.length - 1) : 0.5)
-    }
-    for (const rowKey of Object.keys(q.rows || {})) {
-        rows[rowKey] = opts.map((o) => ({
-            label: o,
-            count: dist[`${rowKey}|${o}`] || 0,
-            color: colorOf(o),
-        }))
-    }
-    return rows
-}
+// A corporation's mean (1-5) on the shared red -> green scale.
+const mean_frac = (mean: number | null) => (mean != null ? (mean - 1) / 4 : 0)
 
 import Viewport from '@layouts/Viewport.astro'
 import PageDefault from '@components/page/PageDefault.astro'
@@ -114,7 +67,6 @@ const page_title = report ? `Results — ${report.title}` : 'Survey results'
                             <div class="[ q ]">
                                 <div class="[ q-head ]">
                                     <span class="[ q-label ]">{q.group ? `${q.group} · ` : ''}{q.label}</span>
-                                    <code class="[ slug ]">{q.key}</code>
                                 </div>
                                 <div class="[ q-meta ]">
                                     {q.mean != null && <span class="[ mean ]">avg {q.mean.toFixed(2)}</span>}
@@ -123,7 +75,7 @@ const page_title = report ? `Results — ${report.title}` : 'Survey results'
 
                                 {q.type === 'matrix' ? (
                                     <div class="[ matrix ]">
-                                        {Object.entries(matrix_bars(q)).map(([rowKey, opts]: any) => (
+                                        {Object.entries(matrix_result_rows(q)).map(([rowKey, opts]: any) => (
                                             <div class="[ mrow ]">
                                                 <span class="[ mrow-label ]">{q.rows[rowKey] || rowKey}</span>
                                                 <div class="[ bars ]">
@@ -140,9 +92,9 @@ const page_title = report ? `Results — ${report.title}` : 'Survey results'
                                     </div>
                                 ) : (
                                     <div class="[ bars ]">
-                                        {bars(q).map((b) => (
+                                        {result_bars(q).map((b, _i, all) => (
                                             <div class="[ bar ]" title={`${b.label}: ${b.count}`}>
-                                                <div class="[ bar__fill ]" style={`width:${Math.max(2, b.pct)}%; background:${b.color}`}></div>
+                                                <div class="[ bar__fill ]" style={`width:${Math.max(2, (b.count / Math.max(1, ...all.map((x) => x.count))) * 100)}%; background:${b.color}`}></div>
                                                 <span class="[ bar__lbl ]">{b.label}</span>
                                                 <span class="[ bar__ct ]">{b.count}</span>
                                             </div>
@@ -163,7 +115,6 @@ const page_title = report ? `Results — ${report.title}` : 'Survey results'
                             <details class="[ writein ]">
                                 <summary>
                                     <span class="[ q-label ]">{w.label}</span>
-                                    <code class="[ slug ]">{w.key}</code>
                                     <span class="[ n ]">{w.responses.length}</span>
                                 </summary>
                                 <ul class="[ writein-list ]">
@@ -207,7 +158,7 @@ const page_title = report ? `Results — ${report.title}` : 'Survey results'
                                             <div class="[ corp-row ]">
                                                 <span class="[ crow-label ]">{q.label}</span>
                                                 <div class="[ meter ]">
-                                                    <div class="[ meter__fill ]" style={`width:${q.mean != null ? ((q.mean - 1) / 4) * 100 : 0}%; background:${band(q.mean != null ? (q.mean - 1) / 4 : 0)}`}></div>
+                                                    <div class="[ meter__fill ]" style={`width:${mean_frac(q.mean) * 100}%; background:${scale_color(mean_frac(q.mean))}`}></div>
                                                 </div>
                                                 <span class="[ crow-mean ]">{q.mean != null ? q.mean.toFixed(2) : '—'}</span>
                                             </div>
@@ -239,14 +190,6 @@ const page_title = report ? `Results — ${report.title}` : 'Survey results'
     }
     .q-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-s); flex-wrap: wrap; }
     .q-label { font-weight: 600; color: var(--highlight); }
-    .slug {
-        font-size: 0.72em;
-        color: var(--fleet-yellow);
-        opacity: 0.7;
-        background: color-mix(in srgb, var(--highlight) var(--tint-subtle), transparent);
-        padding: 1px 6px;
-        border-radius: 3px;
-    }
     .q-meta { display: flex; gap: var(--space-m); font-size: 0.85em; }
     .mean { color: var(--green); font-weight: 600; }
     .n { color: var(--foreground); opacity: 0.55; font-variant-numeric: tabular-nums; }

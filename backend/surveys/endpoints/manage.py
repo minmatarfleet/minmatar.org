@@ -26,7 +26,10 @@ from surveys.endpoints.schemas import (
     UpdateCampaignRequest,
 )
 from surveys.endpoints.serializers import serialize_campaign
-from surveys.helpers.aggregation import compute_aggregates
+from surveys.helpers.aggregation import (
+    compute_aggregates,
+    refresh_stale_aggregates,
+)
 from surveys.helpers.permissions import require_manage, require_superuser
 from surveys.helpers.teams import resolve_dynamic_rows
 from surveys.models import (
@@ -198,11 +201,7 @@ def get_results(request, campaign_id: int, segment: str = SEGMENT_ALL):
     campaign = SurveyCampaign.objects.filter(pk=campaign_id).first()
     if not campaign:
         return 404, {"detail": "Campaign not found."}
-    if not campaign.aggregates.exists():
-        try:
-            compute_aggregates(campaign)
-        except Exception:  # pragma: no cover - defensive
-            logger.exception("live aggregate compute failed")
+    refresh_stale_aggregates(campaign)
     rows = campaign.aggregates.filter(segment_key=segment)
     return 200, ResultsSchema(
         campaign_id=campaign.pk,
@@ -259,6 +258,10 @@ def _question_row(q, aggs) -> dict:
         "type": q.type,
         "group": q.group,
         "scale_labels": (list(q.scale_labels) if q.scale_labels else None),
+        # Options in the order the survey asks them (1-5, then N/A), so the
+        # results chart sorts and colours them the same way (#3409).
+        "choices": list(q.choices),
+        "scale_kind": q.scale_kind,
         "n": a.n if a else 0,
         "mean": a.mean if a else None,
         "distribution": a.distribution if a else {},
@@ -348,11 +351,8 @@ def get_report(request, campaign_id: int):
     if not definition:
         return 404, {"detail": "Survey definition not found."}
 
-    if not campaign.aggregates.exists() and campaign.responses.exists():
-        try:
-            compute_aggregates(campaign)
-        except Exception:  # pragma: no cover - defensive
-            logger.exception("report aggregate compute failed")
+    # The header count and every question's n come from the same snapshot.
+    response_count = refresh_stale_aggregates(campaign)
 
     aggs = {
         a.question_key: a
@@ -365,7 +365,7 @@ def get_report(request, campaign_id: int):
     return 200, {
         "campaign_id": campaign.pk,
         "title": campaign.title,
-        "response_count": campaign.responses.count(),
+        "response_count": response_count,
         "sections": sections,
         "write_ins": write_ins,
     }
@@ -447,11 +447,7 @@ def get_corp_report(request, campaign_id: int):
     if not definition:
         return 404, {"detail": "Survey definition not found."}
 
-    if not campaign.aggregates.exists() and campaign.responses.exists():
-        try:
-            compute_aggregates(campaign)
-        except Exception:  # pragma: no cover - defensive
-            logger.exception("corp report aggregate compute failed")
+    refresh_stale_aggregates(campaign)
 
     corp_questions = [
         (q.key, q.label)
