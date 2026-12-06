@@ -21,14 +21,17 @@
     }
 
     /*
-     * Floats above the page, centred on the content column, sized to what it
-     * holds. Everything but the label sits one inset (--dock-inset) from the
+     * Floats above the page and above every other bar fixed to its foot
+     * (--dock-lift, set by helpers/deployment_banner.ts; until then the phone
+     * action bar's published height), centred on the content column, sized to
+     * what it holds. Everything but the label sits one inset (--dock-inset) from the
      * frame, with inner corners the outer radius less that inset so the
      * curves stay concentric. The red label fills the bar's left end.
      */
     .deployment-banner__dock {
         --dock-gutter: var(--space-s);
         --dock-offset: 0px;
+        --dock-shift: -50%;
         --dock-inset: var(--space-3xs);
         --dock-radius: var(--space-2xs);
         --dock-inner-radius: calc(var(--dock-radius) - var(--dock-inset));
@@ -36,9 +39,9 @@
         --dock-rule: color-mix(in srgb, var(--highlight) var(--tint-subtle), transparent);
 
         position: fixed;
-        inset-block-end: calc(var(--dock-lift, 0px) + var(--dock-gutter));
+        inset-block-end: calc(var(--dock-lift, var(--subheader-bar-height, 0px)) + var(--dock-gutter));
         inset-inline-start: calc(50% + var(--dock-offset) / 2);
-        translate: -50% 0;
+        translate: var(--dock-shift) 0;
         z-index: var(--sticky-z-index);
         display: flex;
         align-items: stretch;
@@ -62,7 +65,7 @@
     @keyframes deployment-banner-rise {
         from {
             opacity: 0;
-            translate: -50% var(--space-s);
+            translate: var(--dock-shift) var(--space-s);
         }
     }
 
@@ -323,118 +326,82 @@
     }
 
     /*
-     * Phones: a small card in three rows, each with one job. The red band
-     * holds the label and Hide, then the station (full name, wrapping), then
-     * the campaign as one row-wide link.
+     * Phones: a one-line strip, edge to edge, flush on top of the action bar,
+     * so it covers no more than a row (#3405). The red end keeps the pulsing
+     * dot (the strip is labelled for screen readers), then the first
+     * deployment: its campaign with View campaign, or its station, then Hide.
      */
     @media (max-width: 48rem) {
         .deployment-banner__dock {
-            --dock-gutter: var(--space-xs);
+            --dock-gutter: 0px;
+            --dock-shift: 0px;
+            --dock-radius: 0px;
 
-            display: grid;
-            grid-template-columns: minmax(0, 1fr) auto;
-            grid-template-areas:
-                "label hide"
-                "segments segments";
+            inset-inline: 0;
             gap: 0;
-            inline-size: calc(100vw - 2 * var(--dock-gutter));
-            min-block-size: 0;
+            inline-size: auto;
+            max-inline-size: none;
+            min-block-size: var(--space-xl);
             padding: 0;
-            overflow: hidden;
             border: 0;
-            box-shadow:
-                0 0 0 1px color-mix(in srgb, var(--highlight) var(--tint-soft), transparent),
-                0 var(--space-3xs) var(--space-2xs) color-mix(in srgb, var(--background) var(--tint-bold), transparent),
-                0 var(--space-s) var(--space-xl) color-mix(in srgb, var(--background) var(--tint-heavy), transparent);
+            border-block-start: var(--dock-border) solid color-mix(in srgb, var(--highlight) var(--tint-soft), transparent);
+            box-shadow: 0 calc(-1 * var(--space-3xs)) var(--space-xs) color-mix(in srgb, var(--background) var(--tint-bold), transparent);
         }
 
         .deployment-banner__label {
-            grid-area: label;
             margin: 0;
-            padding-inline: var(--space-s) 0;
-            border-radius: 0;
-            font-size: var(--step--2);
+            padding-inline: var(--space-s);
         }
 
-        .deployment-banner__hide {
-            grid-area: hide;
-            inline-size: var(--space-xl);
-            block-size: var(--space-l);
-            color: var(--highlight);
-            background-color: var(--fleet-red);
-
-            &::before {
-                display: none;
-            }
+        .deployment-banner__title {
+            display: none;
         }
 
         .deployment-banner__segments {
-            grid-area: segments;
-            flex-direction: column;
+            flex: 1 1 auto;
             flex-wrap: nowrap;
         }
 
         .deployment-banner__segment {
-            flex-direction: column;
+            flex: 1 1 auto;
         }
 
-        .deployment-banner__segment + .deployment-banner__segment {
-            border-block-start: 1px solid var(--dock-rule);
-
-            &::before {
-                display: none;
-            }
+        /* One line holds one deployment; the campaign page lists the rest. */
+        .deployment-banner__segment + .deployment-banner__segment,
+        .deployment-banner__location:has(+ .deployment-banner__campaign) {
+            display: none;
         }
 
         .deployment-banner__location,
         .deployment-banner__campaign {
-            border-radius: 0;
+            flex: 1 1 auto;
+            gap: var(--space-xs);
             padding-inline: var(--space-s);
         }
 
-        .deployment-banner__location {
-            padding-block: var(--space-xs);
+        .deployment-banner__render {
+            display: none;
+        }
 
-            /* The red band already says what this is. */
-            small {
-                display: none;
-            }
-
-            b {
-                white-space: normal;
-                line-height: 1.3;
-            }
-
-            .deployment-banner__text {
-                flex-grow: 1;
-                padding-block: 0;
-            }
-
-            .deployment-banner__chevron {
-                display: block;
-            }
+        .deployment-banner__location .deployment-banner__chevron {
+            display: block;
         }
 
         .deployment-banner__campaign {
             justify-content: space-between;
-            min-block-size: var(--space-xl);
+        }
+
+        /* The red end already says what this is. */
+        .deployment-banner__text {
+            padding-block: 0;
 
             small {
                 display: none;
             }
-
-            b {
-                font-weight: 500;
-                color: color-mix(in srgb, var(--highlight) var(--tint-heavy), transparent);
-            }
         }
 
-        .deployment-banner__location + .deployment-banner__campaign {
-            border-block-start: 1px solid var(--dock-rule);
-
-            &::before {
-                display: none;
-            }
+        .deployment-banner__location .deployment-banner__text {
+            flex-grow: 1;
         }
 
         .deployment-banner__cta {
@@ -445,5 +412,9 @@
             .deployment-banner__chevron {
                 display: block;
             }
+        }
+
+        .deployment-banner__hide {
+            inline-size: var(--space-xl);
         }
     }
