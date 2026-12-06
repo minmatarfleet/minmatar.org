@@ -74,7 +74,7 @@ const page_title = t('industry.blueprints.page_title');
         x-data={`{
             blueprints: ${JSON.stringify(blueprints)},
             blueprints_sorted: [],
-            blueprint_query: '${blueprint_query}',
+            blueprint_query: ${JSON.stringify(blueprint_query)},
             user_characters_ids: ${JSON.stringify(user_characters_ids)},
             item_listing_limit: $persist(1000),
             showing_results: false,

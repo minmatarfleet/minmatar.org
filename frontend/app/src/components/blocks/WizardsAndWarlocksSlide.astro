@@ -22,6 +22,7 @@ const CRACKERC_ID = 909008587
 
 import { marked } from 'marked';
 import { renderer } from '@helpers/marked';
+import { sanitize_html } from '@helpers/safe_html'
 
 import Flexblock from '@components/compositions/Flexblock.astro';
 
@@ -58,7 +59,7 @@ import StylessButton from '@components/blocks/StylessButton.astro';
     <img slot="ships" class="[ sarathiel ]" src="/images/corporations/wandw/sarathiel.webp" />
     <img slot="ships" class="[ moros ]" src="/images/corporations/wandw/moros.webp" />
 
-    <Flexblock set:html={marked.parse(corporation.introduction ? corporation.introduction : t('soltech_armada_description_fallback'), { renderer })} />
+    <Flexblock set:html={sanitize_html(marked.parse(corporation.introduction ? corporation.introduction : t('soltech_armada_description_fallback'), { renderer }) as string)} />
 </CorporationSlide>
 
 <style lang="scss">

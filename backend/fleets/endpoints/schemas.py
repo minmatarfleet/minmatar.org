@@ -4,7 +4,9 @@ from datetime import datetime
 from enum import Enum
 from typing import Any, Dict, List, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
+
+from app.links import is_safe_link
 
 from timezones.schemas import TimezoneTag
 from tribes.schemas import HostGroupRef
@@ -220,6 +222,15 @@ class UpdateEveFleetRequest(BaseModel):
     # Left out: unchanged, unless the voice option changes (then none).
     voice_channel_id: Optional[str] = None
     mumble_open: Optional[bool] = None
+
+    @field_validator("aar_link")
+    @classmethod
+    def aar_link_is_http(cls, value: Optional[str]) -> Optional[str]:
+        # Shown as a link on the fleet page: a javascript: URL would run as
+        # whoever clicks it (FLT-19).
+        if value and not is_safe_link(value, site_paths=False):
+            raise ValueError("aar_link must be an http(s) link")
+        return value
 
 
 class FleetPingPreviewRequest(BaseModel):

@@ -52,6 +52,12 @@ Read **`docs/frontend-design.md`** — it is the source of truth. The rules belo
 - Empty lists/panels render `<EmptyState title={t(...)} />` (add `hint` for a whole-panel empty); a partial that fetches from the API renders failures with `ErrorRefetch`. Both are styled globally, so they work inside htmx partials. No new `__empty` styles.
 - Access gates (pages, partials, nav, tiles, buttons) use `can(await get_gates(Astro), '<gate>')` from `@helpers/gates`; gates live in `src/json/feature_gates.json` and map to pilot features (see `docs/auth/frontend-feature-gating.md`). Never check Django permission strings or the JWT `is_superuser` claim for access. Per-object rights come from the resource API (`can_manage`, ...).
 
+## 5.1 Text and links pilots write
+
+- Never `set:html` text a pilot wrote (Markdown, post bodies, a `?message=`) as it comes: render Markdown with `render_markdown()` or pass HTML through `sanitize_html()` (`@helpers/safe_html`). marked does not sanitize.
+- A URL a pilot typed goes into `href` through `safe_href()` (http(s) or a site path, else no link); the backend schema checks it too (`app.links.is_safe_link`).
+- Put server values into Alpine `x-data` with `JSON.stringify(value)`, never inside `'…'` or `` `…` `` in the expression.
+
 ## 6. Accessibility
 
 - Dark-only theme; never fight `body.color-blind-mode` (it swaps `--fleet-red`/`--green`/`--button-color` automatically).

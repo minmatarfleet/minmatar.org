@@ -22,6 +22,7 @@ const XXLOCALCHATBOTXX_ID = 2113870874
 
 import { marked } from 'marked';
 import { renderer } from '@helpers/marked';
+import { sanitize_html } from '@helpers/safe_html'
 
 import Flexblock from '@components/compositions/Flexblock.astro';
 
@@ -58,7 +59,7 @@ import StylessButton from '@components/blocks/StylessButton.astro';
     <img slot="ships" class="[ absolution ]" src="/images/corporations/j2b/absolution.png" />
     <img slot="ships" class="[ cenotaph ]" src="/images/corporations/j2b/cenotaph.png" />
 
-    <Flexblock set:html={marked.parse(corporation.introduction ? corporation.introduction : t('jump_2_beacon_description_fallback'), { renderer })} />
+    <Flexblock set:html={sanitize_html(marked.parse(corporation.introduction ? corporation.introduction : t('jump_2_beacon_description_fallback'), { renderer }) as string)} />
 </CorporationSlide>
 
 <style lang="scss">
