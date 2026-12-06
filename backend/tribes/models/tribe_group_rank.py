@@ -30,6 +30,16 @@ class TribeGroupRank(models.Model):
         help_text="Auth group applied when a member holds this rank (e.g. Strategic FC).",
     )
 
+    unlinked_group = models.ForeignKey(
+        "auth.Group",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        editable=False,
+        related_name="+",
+        help_text="The group this rank had before; linking it again reuses it.",
+    )
+
     def __str__(self):
         return f"{self.tribe_group} — {self.name}"
 

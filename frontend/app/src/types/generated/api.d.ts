@@ -11670,6 +11670,42 @@ export interface paths {
         patch: operations["tribes_endpoints_publishing_patch_group_publishing_patch_group_publishing"];
         trace?: never;
     };
+    "/api/tribes/groups/{group_id}/ranks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The group's ranks, their Discord roles and holders (chiefs) */
+        get: operations["tribes_endpoints_ranks_get_group_ranks_get_group_ranks"];
+        put?: never;
+        /** Add a rank (chiefs; a Discord role needs the People Team) */
+        post: operations["tribes_endpoints_ranks_post_group_rank_post_group_rank"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tribes/groups/{group_id}/ranks/{rank_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a rank: holders keep their membership without it (chiefs; one with a Discord role needs the People Team) */
+        delete: operations["tribes_endpoints_ranks_delete_group_rank_delete_group_rank"];
+        options?: never;
+        head?: never;
+        /** Rename or reorder a rank (chiefs), or change its Discord role (People Team) */
+        patch: operations["tribes_endpoints_ranks_patch_group_rank_patch_group_rank"];
+        trace?: never;
+    };
     "/api/tribes/groups/{group_id}/requirements": {
         parameters: {
             query?: never;
@@ -32326,6 +32362,65 @@ export interface components {
              */
             seasonal?: number;
         };
+        /** RankIn */
+        RankIn: {
+            /**
+             * Code
+             * @default
+             */
+            code?: string;
+            /**
+             * Discord Role
+             * @default false
+             */
+            discord_role?: boolean;
+            /** Name */
+            name: string;
+            /**
+             * Role Name
+             * @default
+             */
+            role_name?: string;
+            /** Sort Order */
+            sort_order?: number | null;
+        };
+        /**
+         * RankOut
+         * @description The group page's rank (id, code, name, sort_order) and what the
+         *     Chiefs tab shows with it.
+         */
+        RankOut: {
+            /** Code */
+            code: string;
+            /** Discord Role */
+            discord_role?: string | null;
+            /** Holders */
+            holders: number;
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Previous Role */
+            previous_role?: string | null;
+            /**
+             * Sort Order
+             * @default 0
+             */
+            sort_order?: number;
+            /** Suggested Role */
+            suggested_role: string;
+        };
+        /** RankPatch */
+        RankPatch: {
+            /** Discord Role */
+            discord_role?: boolean | null;
+            /** Name */
+            name?: string | null;
+            /** Role Name */
+            role_name?: string | null;
+            /** Sort Order */
+            sort_order?: number | null;
+        };
         /** RatQuoteResponse */
         RatQuoteResponse: {
             /** Quote */
@@ -36445,6 +36540,13 @@ export interface components {
              * @default 0
              */
             sort_order?: number;
+        };
+        /** TribeGroupRanksResponse */
+        TribeGroupRanksResponse: {
+            /** Can Link Roles */
+            can_link_roles: boolean;
+            /** Ranks */
+            ranks: components["schemas"]["RankOut"][];
         };
         /**
          * TribeGroupReportSchema
@@ -66434,6 +66536,212 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TribeGroupPublishingSchema"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    tribes_endpoints_ranks_get_group_ranks_get_group_ranks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TribeGroupRanksResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    tribes_endpoints_ranks_post_group_rank_post_group_rank: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RankIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TribeGroupRanksResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    tribes_endpoints_ranks_delete_group_rank_delete_group_rank: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: number;
+                rank_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TribeGroupRanksResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    tribes_endpoints_ranks_patch_group_rank_patch_group_rank: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: number;
+                rank_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RankPatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TribeGroupRanksResponse"];
                 };
             };
             /** @description Bad Request */
