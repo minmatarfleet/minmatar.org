@@ -42096,6 +42096,11 @@
             "title": "Orders",
             "type": "array"
           },
+          "pending_count": {
+            "default": 0,
+            "title": "Pending Count",
+            "type": "integer"
+          },
           "rows": {
             "items": {
               "$ref": "#/components/schemas/ProfitSummaryRowResponse"

@@ -29532,6 +29532,11 @@ export interface components {
             facility_key: string;
             /** Orders */
             orders: components["schemas"]["ProfitSummaryOrderResponse"][];
+            /**
+             * Pending Count
+             * @default 0
+             */
+            pending_count?: number;
             /** Rows */
             rows: components["schemas"]["ProfitSummaryRowResponse"][];
             totals: components["schemas"]["ProfitSummaryTotalsResponse"];

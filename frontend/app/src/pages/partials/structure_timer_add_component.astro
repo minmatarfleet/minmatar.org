@@ -20,6 +20,7 @@ import { get_campaign, get_campaigns } from '@helpers/api.minmatar.org/campaigns
 import { match_universe_structures } from '@helpers/api.minmatar.org/universe'
 import { get_structure_id } from '@helpers/eve'
 import { eve_time_iso, parse_selected_item_timer } from '@helpers/selected_item_timer'
+import { timer_in_past } from '@helpers/campaign_manage'
 import TimerAddSteps from '@components/blocks/structures/TimerAddSteps.astro'
 import type { TimerAddCampaign, TimerAddState } from '@components/blocks/structures/TimerAddSteps.astro'
 
@@ -100,6 +101,9 @@ try {
             && state.system_name && state.name && !Number.isNaN(Date.parse(state.timer))
         if (!ready) {
             error = t('timers.add.need_fields')
+            step = 'check'
+        } else if (timer_in_past(state.timer)) {
+            error = t('timers.add.timer_past')
             step = 'check'
         } else {
             step = 'owner'

@@ -2,6 +2,8 @@
 
 import logging
 
+from django.db import transaction
+
 from eveonline.helpers.characters import user_primary_character
 from eveonline.models import EveCharacter
 from eveuniverse.models import EveType
@@ -14,6 +16,8 @@ from industry.endpoints.orders.schemas import (
     CreateOrderResponse,
 )
 from industry.helpers.order_submit import (
+    MAX_ORDER_LINE_QUANTITY,
+    MAX_ORDER_MARGIN_PERCENT,
     ORDER_SUBMIT_FEATURE,
     resolve_staging_location,
     user_can_submit_orders,
@@ -81,6 +85,33 @@ def _resolve_order_location(payload: CreateOrderRequest):
     return location, None
 
 
+def _line_bounds_error(item) -> str | None:
+    """Why one order line is out of range, or None when it is fine."""
+    type_id = item.eve_type_id
+    if item.quantity < 1:
+        return f"Quantity must be positive for type_id {type_id}."
+    if item.quantity > MAX_ORDER_LINE_QUANTITY:
+        return (
+            f"Quantity can't be more than {MAX_ORDER_LINE_QUANTITY:,} "
+            f"for type_id {type_id}."
+        )
+    if item.self_assign_maximum is not None and not (
+        1 <= item.self_assign_maximum <= MAX_ORDER_LINE_QUANTITY
+    ):
+        return (
+            f"self_assign_maximum must be between 1 and "
+            f"{MAX_ORDER_LINE_QUANTITY:,} for type_id {type_id}."
+        )
+    if item.margin_percent is not None and not (
+        0 <= item.margin_percent <= MAX_ORDER_MARGIN_PERCENT
+    ):
+        return (
+            f"Margin must be between 0% and {MAX_ORDER_MARGIN_PERCENT:,}% "
+            f"for type_id {type_id}."
+        )
+    return None
+
+
 def _validate_items_and_eve_types(payload: CreateOrderRequest):
     if not payload.items:
         return None, (
@@ -94,26 +125,9 @@ def _validate_items_and_eve_types(payload: CreateOrderRequest):
             ErrorResponse(detail="Duplicate eve_type_id in items."),
         )
     for item in payload.items:
-        if item.quantity < 1:
-            return None, (
-                400,
-                ErrorResponse(
-                    detail=f"Quantity must be positive for type_id {item.eve_type_id}."
-                ),
-            )
-        if (
-            item.self_assign_maximum is not None
-            and item.self_assign_maximum < 1
-        ):
-            return None, (
-                400,
-                ErrorResponse(
-                    detail=(
-                        "self_assign_maximum must be positive for type_id "
-                        f"{item.eve_type_id}."
-                    ),
-                ),
-            )
+        detail = _line_bounds_error(item)
+        if detail:
+            return None, (400, ErrorResponse(detail=detail))
     eve_types = {t.id: t for t in EveType.objects.filter(id__in=type_ids)}
     missing = [tid for tid in type_ids if tid not in eve_types]
     if missing:
@@ -235,25 +249,36 @@ def post_order(request, payload: CreateOrderRequest):
     campaign = resolve_attachable_campaign(payload.campaign_id)
     if isinstance(campaign, tuple):
         return campaign
-    order, err = _create_order(
-        payload,
-        context["character"],
-        context["location"],
-        context["contract_to"],
-        campaign,
-    )
-    if err:
-        return err
     eve_types = context["eve_types"]
-    for item in payload.items:
-        IndustryOrderItem.objects.create(
-            order=order,
-            eve_type=eve_types[item.eve_type_id],
-            quantity=item.quantity,
-            self_assign_maximum=item.self_assign_maximum,
-            target_unit_price=_line_target_unit_price(item),
+    # Price the lines before opening the transaction: pricing can be slow.
+    target_prices = {
+        item.eve_type_id: _line_target_unit_price(item)
+        for item in payload.items
+    }
+    # The order and its lines land together or not at all, so a failed line
+    # never leaves an empty order on the public board.
+    with transaction.atomic():
+        order, err = _create_order(
+            payload,
+            context["character"],
+            context["location"],
+            context["contract_to"],
+            campaign,
         )
-    _enqueue_post_create_tasks(order.pk, request.user.id)
+        if err:
+            return err
+        for item in payload.items:
+            IndustryOrderItem.objects.create(
+                order=order,
+                eve_type=eve_types[item.eve_type_id],
+                quantity=item.quantity,
+                self_assign_maximum=item.self_assign_maximum,
+                target_unit_price=target_prices[item.eve_type_id],
+            )
+        user_id = request.user.id
+        transaction.on_commit(
+            lambda: _enqueue_post_create_tasks(order.pk, user_id)
+        )
     return 201, CreateOrderResponse(
         order_id=order.pk,
         public_short_code=order.public_short_code,
