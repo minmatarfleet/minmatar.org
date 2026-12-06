@@ -23,7 +23,7 @@ function resolved(name: string): string {
 
 describe('emoji fonts', () => {
     for (const token of ['--default-font', '--content-font', '--button-font', '--heading-font']) {
-        test(`${token} falls back to an emoji font on every platform`, () => {
+        test(`${token.slice(2)} falls back to an emoji font on every platform`, () => {
             const stack = resolved(token)
             for (const font of ['Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji'])
                 expect(stack, `${token} lacks ${font}`).toContain(font)
