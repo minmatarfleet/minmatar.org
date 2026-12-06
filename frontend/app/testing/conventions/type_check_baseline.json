@@ -1,8 +1,4 @@
 {
-    "src/components/blocks/AllianceHealthAttention.astro": 1,
-    "src/components/blocks/AllianceHealthLeave.astro": 2,
-    "src/components/blocks/AllianceHealthOnboarding.astro": 2,
-    "src/components/blocks/AllianceHealthTrials.astro": 2,
     "src/components/blocks/amamake-market/AmamakeMarketSoldTypes.astro": 1,
     "src/components/blocks/AugaInfo.astro": 1,
     "src/components/blocks/BuybackContractsPageShell.astro": 1,
@@ -35,7 +31,6 @@
     "src/helpers/loyalty_conversion_breakdown.ts": 3,
     "src/helpers/main_db.ts": 1,
     "src/models/sde/types.ts": 29,
-    "src/pages/alliance/health.astro": 16,
     "src/pages/fleets/history/[fleet_id].astro": 1,
     "src/pages/fleets/upcoming/[fleet_id]/refresh-motd.astro": 1,
     "src/pages/industry/loyalty.astro": 1,
