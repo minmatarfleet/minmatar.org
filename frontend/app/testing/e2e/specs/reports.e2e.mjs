@@ -36,3 +36,8 @@ test('Warzone: groups cards keep a narrow rank column on a phone', async ({ visi
     const [rank, group] = row.cells
     assert.ok(group.left - rank.left < 60, `the rank column is narrow: ${JSON.stringify(row.cells)}`)
 })
+
+test('Amamake market: the economic report has no warzone versus switch', async ({ visit }) => {
+    const { page } = await visit('anonymous', '/amamake-market/yc128-11/', { expect_status: 200 })
+    assert.equal(await page.locator('.zone-swap').count(), 0)
+})
