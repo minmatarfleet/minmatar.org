@@ -189,6 +189,7 @@ export const trial_on_pace: TrialProgress = { day: 18, on_pace: true, review_day
 export const trial_behind: TrialProgress = { day: 31, on_pace: false, review_day: 28, scale_days: 45, average_days: 34, average_scope: 'corporation' }
 export const trial_alliance_average: TrialProgress = { ...trial_on_pace, day: 9, average_days: 38, average_scope: 'alliance' }
 export const trial_no_average: TrialProgress = { day: 5, on_pace: true, review_day: 28, scale_days: 45, average_days: null, average_scope: null }
+export const trial_below_review_average: TrialProgress = { ...trial_on_pace, average_days: 20 }
 export const trial_overdue: TrialProgress = { day: 62, on_pace: false, review_day: 28, scale_days: 45, average_days: 34, average_scope: 'corporation' }
 
 const tz = (...brackets: string[]) => ({ brackets, secondary: [], source: 'declared', weekend: [] })
