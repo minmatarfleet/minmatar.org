@@ -1445,3 +1445,13 @@ Short punches from other FL33T recruiters on threads BearThatCares also hit or r
 | Anti-academy 11-day | (matched sent) | Short, graduate path, discord only |
 
 **Takeaway:** Corp-first + one concrete fear-killer beats OP mirroring or contrast openers. When OP has an industry side path, mention MFA alts inside an Academy pitch instead of routing industry-primary.
+
+---
+
+## 2026-12-06 scout run
+
+### AUTZ returning builder (BPO library, blockade runner alt, prefers highsec)
+**Thread:** [AUTZ Returning player finding my way back into the game again](https://forums.eveonline.com/t/autz-returning-player-finding-my-way-back-into-the-game-again/523105)  
+**Routed:** Minmatar Extraction Company (scout first drafted "the MFA network")
+
+**Correction:** MFA always routes to Minmatar Extraction Company, builders and haulers included, not only miners. The scout's "MFA network, no named corp" draft left the lead with no CEO to send it to. Extraction is the MFA front door, and its CEO gets the lead.

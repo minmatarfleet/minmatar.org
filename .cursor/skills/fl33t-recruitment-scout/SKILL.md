@@ -417,12 +417,14 @@ recognize complementary seats, not a pecking order.
 - Check each corp's `requirements` before routing. A corp that expects active
   fleet participation or leadership roles is a poor fit for casual or patchy
   playtime unless the pilot explicitly wants that commitment.
-- Industry-primary pilots belong in **Minmatar Fleet Associates (MFA)** associate
-  corps, not FW alliance corps. MFA lives in **highsec bulwark systems** with
-  **lowsec excursions** — pitch that, not FW daily life. Mention a PvP corp only
-  as an optional side path, not the primary pitch.
-- **Academy is Omega-only** (API `requirements`). Alpha seekers go MFA / highsec
-  PvE, not L3ARN.
+- Industry-primary pilots go to **Minmatar Extraction Company** (M-EXC), always.
+  It is the front door to Minmatar Fleet Associates (MFA): miners, builders,
+  PI, haulers and industry alts all route there, never to "the MFA network" with
+  no corp named. It lives in **highsec bulwark systems** with **lowsec
+  excursions**. Pitch that, not FW daily life. Mention a PvP corp only as an
+  optional side path, not the primary pitch.
+- **Academy is Omega-only** (API `requirements`). Alpha seekers go to
+  Minmatar Extraction Company / highsec PvE, not L3ARN.
 
 One primary corp per prospect. Optional one-liner for a graduate path or
 bigger/smaller corp in the same alliance — name only, no ad link. Use
@@ -447,7 +449,7 @@ Two axes, then timezone only where the layout has one:
 | **TDT** | The Dark Tribe | **USTZ** veterans who want **small gang**. Not the new-player door. API SP / killboard lines do not turn this into a newbro corp. |
 | **SOEXD** | Solaris Expeditionary Corps | **USTZ** **new or early-intermediate** pilots, with **wormhole use on the side** of faction warfare. Not the seat for veteran hole-only seekers, and not “any USTZ player.” |
 | **BNSQ** | Banshee Squadron | **EUTZ** **new or early-intermediate** pilots. The small EUTZ learning seat. Academy is the institutional new-player door when they want the school, not this crew. Not the seat for an EUTZ veteran. |
-| **L3ARN** | Minmatar Fleet Academy | **New players, institutional.** The structured learn-by-undocking corp. All timezones. Omega required. A returning pilot who has barely fought is still this seat. Alphas go MFA, not here. |
+| **L3ARN** | Minmatar Fleet Academy | **New players, institutional.** The structured learn-by-undocking corp. All timezones. Omega required. A returning pilot who has barely fought is still this seat. Alphas go to Minmatar Extraction Company, not here. |
 | **SLTAR** | Soltech Armada | **Intermediate or veteran, institutional**, including **EUTZ veterans who want small gang**. FOSFO disbanded and this is the veteran faction-warfare corp with EUTZ hours. Timezone does not decide this seat. Do not use it as the filler when the post is thin. |
 | **ARAT** | Rattini Tribe | **Veterans** flying **multiple characters and/or capitals**. Not the default veteran corp. One character and no capital ask stays SLTAR or TDT. |
 
@@ -458,7 +460,7 @@ Additional principles:
 - **EUTZ new or early intermediate:** BNSQ. **USTZ new or early intermediate,** especially with wormhole play beside faction warfare: SOEXD.
 - **EUTZ veteran, including small gang:** SLTAR. **USTZ veteran small gang:** TDT. **FOSFO disbanded.** Never route or link there.
 - **Intermediate or veteran, wants the organized corp, no small-gang specialty, no capital ask:** SLTAR.
-- **Industry-primary:** MFA associate corps primary. Base in highsec bulwark systems, lowsec excursions when people want out. PvP corp is a side note only. Name **Minmatar Extraction Company** (and its Amo mining ad) when they want organized mining fleets; the MFA network on `discord.gg/minmatar` for general industry/PvE. Do not name a Discord person. Dual accounts (mining main + PvP alt) can split Extraction + the FW seat that matches the combat character. On forums, linking `my.minmatar.org/alliance/corporations/` works when dual-routing. Small industry **corps** seeking a null alliance home still get Extraction (fleet density / ore volume). The video is **Rock Hoppin'**.
+- **Industry-primary:** **Minmatar Extraction Company**, always, whether they mine, build, run PI or haul. It is how a pilot gets into MFA; never route to "MFA" or "the MFA network" without naming it. Base in highsec bulwark systems, lowsec excursions when people want out. PvP corp is a side note only. Link its Amo mining ad. Do not name a Discord person. Dual accounts (mining main + PvP alt) can split Extraction + the FW seat that matches the combat character. On forums, linking `my.minmatar.org/alliance/corporations/` works when dual-routing. Small industry **corps** seeking a null alliance home still get Extraction (fleet density / ore volume). The video is **Rock Hoppin'**.
 - **Ex-FL33T returning:** if they already left Rattini and are not asking for dreads or a pile of characters, route **SLTAR** rather than sending them back to ARAT.
 - **Caps / multi-box veterans:** ARAT. Unused capital + learning lowsec → ARAT (own the dread-feed joke). Close with the capital video from the shelf, then the cap-feed AAR from the Current kit (Ahbazon 700B until a newer cap brawl replaces it). **Straylight is not in the alliance** — never route or link there.
 - **WH-only veterans, or jspace with no USTZ new/early-intermediate angle:** nameless FW redirect plus a fight video from the shelf and the newest kit AAR. Do not close that redirect with Rock Hoppin'. SOEXD is for USTZ new and early-intermediate pilots who still want a hole on the side.
@@ -597,7 +599,7 @@ any other link stay exactly as they are.
 1. After routing, register every thread you will draft for, second replies
    included:
    `python scripts/track_outreach.py register --surface evejobs|eve|forums
-   --thread <thread url> --prospect <their name> --seat <ticker, MFA, FW redirect>`.
+   --thread <thread url> --prospect <their name> --seat <ticker, M-EXC, FW redirect>`.
    It prints the code and a tracked URL per target. Drafting the same thread
    again on a later run returns the same code.
 2. The **visible text stays the real URL**. Only the href changes to
@@ -709,8 +711,9 @@ person running the scout says yes to the whole list or names the ones to
 send. Each `send_direct_message` call also asks for approval in the session.
 
 1. For each lead with a corp seat (not `FW redirect`, not a true no-reply),
-   call `find_corporation_ceo` with the ticker. MFA leads go to the corp the
-   reply names (Minmatar Extraction Company), not the alliance.
+   call `find_corporation_ceo` with the ticker. Industry and MFA leads always
+   go to Minmatar Extraction Company's CEO (`M-EXC`), never to the alliance and
+   never left unsent for lack of a named corp.
 2. Show one line per lead: thread, seat, CEO, and `linked` or `not linked`.
    A CEO who hasn't linked Discord on the site is listed as **unsent**: say
    so, don't look for anyone else in the corp to send it to.
