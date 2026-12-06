@@ -31,6 +31,15 @@ describe('LandingReel', () => {
         expect(html).toContain('Read the story')
     })
 
+    test('the arrows are the library Button and the first thumb starts current', async () => {
+        const html = await render([item('Amamake held'), item('Record turnout')])
+        const arrows = (html.match(/<button[^>]*>/g) ?? []).filter((tag) => /aria-label="(Newer|Older)"/.test(tag))
+        expect(arrows).toHaveLength(2)
+        for (const arrow of arrows) expect(arrow).toMatch(/class="\[ button \] narrow outline"/)
+        expect(html).not.toContain('landing-reel__arrow')
+        expect(html).toMatch(/class="[^"]*landing-reel__thumb[^"]*is-current/)
+    })
+
     test('renders nothing without moments', async () => {
         const html = await render([])
         expect(html).not.toContain('landing-reel')

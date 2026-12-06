@@ -31,12 +31,23 @@ const render = async (events: LandingEvent[]) => {
 describe('LandingLive', () => {
     test('is one quiet line: the newest event shows without JavaScript, the rest wait hidden', async () => {
         const html = await render([event('Newest Pilot', 7), event('Older Pilot', 5)])
-        const lines: string[] = html.match(/class="\[ landing-live__line \]"[^>]*>/g) ?? []
+        // Each line from its opening tag up to the next line.
+        const lines = html.split(/(?=<span class="\[ landing-live__line \]")/).slice(1)
         expect(lines).toHaveLength(2)
-        expect(lines.filter((line) => line.includes('display: none'))).toHaveLength(1)
+        const visible = lines.filter((line) => !/^<span[^>]*display: none/.test(line))
+        expect(visible).toHaveLength(1)
+        expect(visible[0]).toContain('Newest Pilot')
+        expect(visible[0]).not.toContain('Older Pilot')
         expect(html).toContain('Live')
         expect(html).toContain('The Bleak Lands · <time')
-        expect(html.indexOf('Older Pilot')).toBeLessThan(html.indexOf('Newest Pilot'))
+    })
+
+    test('playback starts on the newest line: hydration keeps it showing', async () => {
+        const html = await render([event('Newest Pilot', 7), event('Older Pilot', 5)])
+        expect(html).toContain('head: 0,')
+        expect(html).toContain('x-show="head === 0"')
+        expect(html.indexOf('Newest Pilot')).toBeLessThan(html.indexOf('Older Pilot'))
+        expect(html).not.toContain('this.head = 0')
     })
 
     test('has no view-more link (the hero peeks into Featured instead)', async () => {

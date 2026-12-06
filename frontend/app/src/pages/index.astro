@@ -7,7 +7,7 @@ import type { LandingPulse, LandingMoment, LandingWeek } from '@dtypes/api.minma
 import type { Alert, PostListUI, ContentFeatureItem } from '@dtypes/layout_components'
 import { get_landing_pulse, get_landing_week } from '@helpers/api.minmatar.org/landing'
 import { fetch_latest_published_posts, fetch_published_posts_tagged } from '@helpers/fetching/posts'
-import { dedupe_posts, eve_day, format_number, pick_premium_posts, week_last_column, WEEK_GRID, WEEK_LAST_LABELS } from '@helpers/landing'
+import { dedupe_posts, format_number, pick_premium_posts, week_last_column, WEEK_GRID, WEEK_LAST_LABELS } from '@helpers/landing'
 import { get_latest_issue as get_latest_market_issue } from '@/data/amamake-market'
 import { get_latest_issue as get_latest_warzone_issue } from '@/data/warzone'
 import { t_key } from '@helpers/i18n'
@@ -95,7 +95,9 @@ const premium: ContentFeatureItem[] = [
 const premium_ids = new Set(premium.map((item) => item.post_id).filter((id) => id !== undefined))
 const more_news = posts.filter((post) => !premium_ids.has(post.post_id)).slice(0, 3)
 
-// The hero's quiet numbers: what the alliance did in the last 7 days.
+// The hero's quiet numbers: what the alliance did in the last 7 days. The
+// labels say what is counted: the combat tab holds kill and loss lines, and
+// a mining line is one ledger sync batch for one character.
 const HERO_COUNTS = [
     { id: 'kills', label: t('landing_new.hero.kills') },
     { id: 'fights', label: t('landing_new.hero.fights') },
@@ -149,6 +151,7 @@ import Wrapper from '@components/compositions/Wrapper.astro'
 import Button from '@components/blocks/Button.astro'
 import ColorBlindPrompt from '@components/blocks/ColorBlindPrompt.astro'
 import ContentViewer from '@components/blocks/ContentViewer.astro'
+import ContentNewsGrid from '@components/blocks/ContentNewsGrid.astro'
 import ContentViewerLink from '@components/blocks/ContentViewerLink.astro'
 import DataGridSkeleton from '@components/blocks/DataGridSkeleton.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
@@ -206,17 +209,14 @@ import LandingReel from '@components/blocks/landing/LandingReel.astro'
         {premium.length > 0 &&
             <section class="landing-section landing-section--featured" aria-labelledby="landing-featured">
                 <Wrapper padding_inline="var(--landing-gutter)" padding_block="0" max_width="var(--landing-width)" centered={true}>
-                    <div class="landing-section__header">
-                        <h2 id="landing-featured" class="landing-title">{t('landing_new.premium')}</h2>
-                        <a href={translatePath('/posts/')}>{t('landing_new.all_stories')}</a>
-                    </div>
+                    <h2 id="landing-featured" class="landing-title">{t('landing_new.premium')}</h2>
                     <ul class="landing-featured">
                         {premium.map((item) =>
                             <li>
                                 <ContentViewerLink href={item.href} post={item.post_id} title={item.title} class="[ landing-tile crt ]">
                                     <img src={item.image} alt="" />
                                     <span class="landing-tile__copy">
-                                        <Tag text={item.kicker} color="fleet-yellow" class="[ landing-tag ]" />
+                                        <Tag text={item.kicker} color="fleet-yellow" />
                                         <span class="landing-tile__title">{item.title}</span>
                                     </span>
                                 </ContentViewerLink>
@@ -244,20 +244,7 @@ import LandingReel from '@components/blocks/landing/LandingReel.astro'
                 </div>
                 {more_news.length === 0
                     ? <EmptyState title={t('landing_new.feed_empty')} />
-                    : <ul class="landing-news">
-                        {more_news.map((post) =>
-                            <li>
-                                <ContentViewerLink href={post_href(post)} post={post.post_id} title={post.title} class="[ landing-news__card light-transparency ]">
-                                    <img src={post_thumb(post, '/images/posts-cover.jpg')} alt="" loading="lazy" />
-                                    <span class="landing-news__copy">
-                                        <Tag text={post.tags[0] ?? t('landing_new.moment.post')} color="fleet-yellow" class="[ landing-tag ]" />
-                                        <span class="landing-news__title">{post.title}</span>
-                                        <time class="landing-muted" datetime={post.date_posted}>{eve_day(post.date_posted)}</time>
-                                    </span>
-                                </ContentViewerLink>
-                            </li>
-                        )}
-                    </ul>
+                    : <ContentNewsGrid posts={more_news} fallback_image="/images/posts-cover.jpg" />
                 }
                 <nav class="landing-publications" aria-labelledby="landing-publications">
                     <h3 id="landing-publications">{t('landing_new.publications')}</h3>
@@ -273,7 +260,7 @@ import LandingReel from '@components/blocks/landing/LandingReel.astro'
         </section>
 
         <section id="week" class="landing-section" aria-labelledby="landing-week">
-            <Wrapper padding_inline="var(--landing-gutter)" padding_block="0" max_width="var(--landing-width)" centered={true} class="[ landing-week ]">
+            <Wrapper padding_inline="var(--landing-gutter)" padding_block="0" max_width="var(--landing-width)" centered={true}>
                 <h2 id="landing-week" class="landing-title">{t('landing_new.week_title')}</h2>
                 <SectionTabs tabs={week_tabs} aria_label={t('landing_new.week_title')} id_prefix="landing-week" default_tab="fights">
                     {WEEK_TABS.map((id) =>
@@ -338,11 +325,11 @@ import LandingReel from '@components/blocks/landing/LandingReel.astro'
 
 <style lang="scss">
     // One gutter and one section rhythm for the whole page: the content sits
-    // in a 72rem column (Wrapper; the gutters sit outside it, so wide screens
-    // don't lose width to them). Sections are separated by space, not rules.
+    // in a --max-col-width column (Wrapper; the gutters sit outside it, so wide
+    // screens don't lose width to them). Sections are separated by space, not rules.
     .landing {
         --landing-gutter: var(--space-2xl-3xl);
-        --landing-width: calc(76rem + 2 * var(--landing-gutter));
+        --landing-width: calc(var(--max-col-width) + 2 * var(--landing-gutter));
 
         background: var(--background);
         color: var(--fleet-yellow);
@@ -407,6 +394,7 @@ import LandingReel from '@components/blocks/landing/LandingReel.astro'
         position: relative;
         box-sizing: border-box;
         display: flex;
+        // Fixed cap: on tall screens the hero stops short so Featured peeks in.
         min-block-size: min(80svh, 56rem);
         padding-block: var(--space-xl) var(--space-l);
         overflow: hidden;
@@ -432,6 +420,7 @@ import LandingReel from '@components/blocks/landing/LandingReel.astro'
 
         > :global(*:not(.landing-hero__cover)) {
             position: relative;
+            // Local to the hero: above its own ::before/::after fades.
             z-index: 1;
         }
     }
@@ -458,13 +447,15 @@ import LandingReel from '@components/blocks/landing/LandingReel.astro'
         flex-direction: column;
         align-items: flex-start;
         gap: var(--space-s);
-        max-inline-size: 44rem;
+        max-inline-size: var(--max-landing-width);
 
         h1 {
             margin: 0;
             font-family: var(--heading-font);
             font-weight: normal;
-            font-size: clamp(3.5rem, 7.2vw, 6.5rem);
+            // The type scale tops out at --step-5 (the Join title); the hero
+            // title runs one notch past it.
+            font-size: calc(var(--step-5) * 1.25);
             line-height: 0.95;
             color: var(--highlight);
         }
@@ -478,6 +469,7 @@ import LandingReel from '@components/blocks/landing/LandingReel.astro'
 
     .landing-hero__lead {
         margin: 0;
+        // A reading measure for the lead, narrower than the pitch column.
         max-width: 36rem;
         font-size: var(--step-1);
         line-height: 1.5;
@@ -545,7 +537,7 @@ import LandingReel from '@components/blocks/landing/LandingReel.astro'
         height: 100%;
         object-fit: cover;
         opacity: 0.55;
-        mask-image: linear-gradient(180deg, transparent 0%, var(--background) 20%, var(--background) var(--tint-heavy), transparent 100%);
+        mask-image: linear-gradient(180deg, transparent 0%, var(--background) 20%, var(--background) 75%, transparent 100%);
     }
 
     /* Featured: the year in review large, the rest around it. */
@@ -555,6 +547,8 @@ import LandingReel from '@components/blocks/landing/LandingReel.astro'
         list-style: none;
         display: grid;
         grid-template-columns: repeat(4, minmax(0, 1fr));
+        // Fixed tile height: the first tile spans two rows, so the grid
+        // needs a row height rather than an aspect ratio.
         grid-auto-rows: 15.5rem;
         gap: var(--space-s);
 
@@ -581,6 +575,12 @@ import LandingReel from '@components/blocks/landing/LandingReel.astro'
         li:nth-child(2):nth-last-child(2),
         li:last-child:nth-child(3) {
             grid-column: span 2;
+        }
+
+        // Two tiles: two equal halves.
+        li:last-child:nth-child(2) {
+            grid-column: span 2;
+            grid-row: span 2;
         }
     }
 
@@ -613,6 +613,7 @@ import LandingReel from '@components/blocks/landing/LandingReel.astro'
     .landing-tile__copy {
         position: absolute;
         inset: 0;
+        // Over the tile's .crt::before (1) and ::after (2) scanlines.
         z-index: 3;
         display: flex;
         flex-direction: column;
@@ -635,64 +636,9 @@ import LandingReel from '@components/blocks/landing/LandingReel.astro'
         overflow: hidden;
     }
 
-    // Tags on imagery read in the heading face.
-    .landing :global(.landing-tag) {
-        font-family: var(--heading-font);
-        font-size: var(--step--1);
-    }
-
-    /* News: three glass cards, then the publications. */
-    .landing-news {
-        margin: 0 0 var(--space-2xl);
-        padding: 0;
-        list-style: none;
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
-        gap: var(--space-m);
-
-        li {
-            display: flex;
-        }
-    }
-
-    .landing-news :global(.landing-news__card) {
-        flex-grow: 1;
-        display: flex;
-        flex-direction: column;
-        color: var(--highlight);
-
-        img {
-            width: 100%;
-            aspect-ratio: 16 / 10;
-            object-fit: cover;
-        }
-    }
-
-    .landing-news__copy {
-        flex-grow: 1;
-        display: flex;
-        flex-direction: column;
-        align-items: flex-start;
-        gap: var(--space-xs);
-        padding: var(--space-m);
-        font-size: var(--step--1);
-        font-weight: normal;
-    }
-
-    .landing-news__title {
-        flex-grow: 1;
-        font-family: var(--heading-font);
-        font-size: var(--step-2);
-        line-height: 1.05;
-        color: var(--highlight);
-        display: -webkit-box;
-        -webkit-box-orient: vertical;
-        -webkit-line-clamp: 3;
-        line-clamp: 3;
-        overflow: hidden;
-    }
-
     .landing-publications {
+        margin-block-start: var(--space-2xl);
+
         h3 {
             margin: 0 0 var(--space-m);
             font-family: var(--heading-font);
@@ -701,6 +647,7 @@ import LandingReel from '@components/blocks/landing/LandingReel.astro'
             color: var(--highlight);
         }
 
+        // Fixed logo sizes: the publication marks are small bitmaps.
         > div {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
@@ -721,57 +668,7 @@ import LandingReel from '@components/blocks/landing/LandingReel.astro'
         }
     }
 
-    /* A week of Minmatar Fleet: big tabs, a glass panel. */
-    .landing-week :global(.section-tabs .section-tabs-list) {
-        gap: var(--space-l);
-        box-shadow: none;
-    }
-
-    .landing-week :global(.section-tabs .section-tab) {
-        position: relative;
-        padding: var(--space-2xs) 0 var(--space-xs);
-        border-bottom: 0;
-        box-shadow: none;
-        font-size: var(--step-2);
-        text-transform: none;
-        letter-spacing: normal;
-        color: var(--faded);
-        transition: var(--fast-transition);
-
-        &:hover {
-            color: var(--highlight);
-        }
-
-        // The active tab: white, with a short glowing bar under it.
-        &::after {
-            content: '';
-            position: absolute;
-            left: 0;
-            bottom: 0;
-            inline-size: var(--space-l);
-            block-size: var(--space-3xs);
-            background: var(--highlight);
-            box-shadow: 0 0 var(--space-xs) var(--highlight);
-            opacity: 0;
-            transition: var(--fast-transition);
-        }
-
-        &.is-active {
-            color: var(--highlight);
-
-            &::after {
-                opacity: 1;
-            }
-        }
-    }
-
-    .landing-week :global(.section-tabs .section-tab__meta) {
-        font-size: var(--step--1);
-        font-weight: normal;
-        color: var(--faded);
-        opacity: 1;
-    }
-
+    /* A week of Minmatar Fleet: the library tabs over a glass panel. */
     .landing-week-panel {
         overflow: hidden;
     }
@@ -790,6 +687,7 @@ import LandingReel from '@components/blocks/landing/LandingReel.astro'
 
     .landing-join__lead {
         margin: 0;
+        // A reading measure, as the hero lead.
         max-width: 32rem;
         font-size: var(--step-1);
         line-height: 1.5;
@@ -863,6 +761,7 @@ import LandingReel from '@components/blocks/landing/LandingReel.astro'
 
         .landing-featured {
             grid-template-columns: minmax(0, 1fr);
+            // Fixed phone tile height, as above.
             grid-auto-rows: 13rem;
 
             li:first-child {
@@ -880,21 +779,15 @@ import LandingReel from '@components/blocks/landing/LandingReel.astro'
 
             li:nth-child(4),
             li:nth-child(2):nth-last-child(2),
-            li:last-child:nth-child(3) {
+            li:last-child:nth-child(3),
+            li:last-child:nth-child(2) {
                 grid-column: auto;
+                grid-row: span 1;
             }
         }
 
         .landing-publications > div {
             grid-template-columns: repeat(2, minmax(0, 1fr));
-        }
-
-        .landing-week :global(.section-tabs .section-tabs-list) {
-            gap: var(--space-xs) var(--space-m);
-        }
-
-        .landing-week :global(.section-tabs .section-tab) {
-            font-size: var(--step-1);
         }
 
         .landing-join__chart {

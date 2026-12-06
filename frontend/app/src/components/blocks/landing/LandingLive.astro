@@ -8,9 +8,9 @@ import { eve_clock } from '@helpers/landing'
 import LandingLine from '@components/blocks/landing/LandingLine.astro'
 
 /**
- * The hero's quiet Live line: one pilot line at a time, oldest first, moving
- * on to the newest and stopping there. Every line is rendered here (the
- * newest shows without JavaScript); Alpine only moves `head` along them.
+ * The hero's quiet Live line: one pilot line at a time. The newest shows
+ * first, with or without JavaScript, then Alpine steps `head` back through
+ * the older lines and round to the newest again. Every line is rendered here.
  */
 interface Props {
     events:         LandingEvent[];
@@ -21,22 +21,21 @@ const { events, ...attributes } = Astro.props
 
 delete attributes.class
 
-// Oldest first, so playback runs forward to the newest line and stops there.
-const played = events.slice(0, 8).reverse()
-const last = Math.max(played.length - 1, 0)
+// Newest first (the API's order), so hydration keeps the line the server
+// rendered and playback starts from it.
+const played = events.slice(0, 8)
 ---
 
 {played.length > 0 &&
     <p
         class:list={['[ landing-live ]', Astro.props.class]}
         x-data={`{
-            head: ${last},
+            head: 0,
             init() {
-                if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-                this.head = 0
+                if (${played.length} < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
                 const timer = setInterval(() => {
-                    if (!this.$el.isConnected || this.head >= ${last}) { clearInterval(timer); return }
-                    this.head += 1
+                    if (!this.$el.isConnected) { clearInterval(timer); return }
+                    this.head = (this.head + 1) % ${played.length}
                 }, 3000)
             },
         }`}
@@ -48,7 +47,7 @@ const last = Math.max(played.length - 1, 0)
                 <span
                     class="[ landing-live__line ]"
                     x-show={`head === ${index}`}
-                    style={index === last ? undefined : 'display: none;'}
+                    style={index === 0 ? undefined : 'display: none;'}
                 >
                     <LandingLine event={event} />
                     <span class="[ landing-live__where ]">{event.region} · <time datetime={event.occurred_at}>{eve_clock(event.occurred_at)}</time></span>

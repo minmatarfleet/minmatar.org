@@ -4,6 +4,7 @@ const { t } = i18n(Astro.url)
 
 import { eve_day } from '@helpers/landing'
 
+import Button from '@components/blocks/Button.astro'
 import ContentViewerLink from '@components/blocks/ContentViewerLink.astro'
 import StylessButton from '@components/blocks/StylessButton.astro'
 
@@ -66,8 +67,8 @@ delete attributes.class
                 <span class="landing-reel__count">
                     <strong x-text="index + 1">1</strong>{` ${t('landing_new.reel_of')} ${items.length}`}
                 </span>
-                <StylessButton type="button" class="[ landing-reel__arrow ]" aria-label={t('landing_new.reel_newer')} x-on:click="go(index - 1)">‹</StylessButton>
-                <StylessButton type="button" class="[ landing-reel__arrow ]" aria-label={t('landing_new.reel_older')} x-on:click="go(index + 1)">›</StylessButton>
+                <Button type="button" size="sm" narrow={true} outline={true} aria-label={t('landing_new.reel_newer')} x-on:click="go(index - 1)">‹</Button>
+                <Button type="button" size="sm" narrow={true} outline={true} aria-label={t('landing_new.reel_older')} x-on:click="go(index + 1)">›</Button>
             </div>
         </div>
 
@@ -150,24 +151,6 @@ delete attributes.class
         gap: var(--space-2xs);
     }
 
-    // Transparent chevrons beside the counter.
-    .landing-reel__controls :global(.landing-reel__arrow) {
-        min-width: var(--space-xl);
-        min-height: var(--space-xl);
-        padding: 0;
-        background: transparent;
-        border: 0;
-        font-size: var(--step-3);
-        line-height: 1;
-        color: var(--highlight);
-        cursor: pointer;
-        transition: var(--fast-transition);
-
-        &:hover {
-            color: var(--fleet-yellow);
-        }
-    }
-
     .landing-reel__count {
         margin-inline-end: var(--space-xs);
         font-size: var(--step-0);
@@ -182,6 +165,7 @@ delete attributes.class
 
     .landing-reel__stage {
         position: relative;
+        // Fixed stage height: the slides are absolutely placed over it.
         height: 30rem;
         background: var(--component-background);
         overflow: hidden;
@@ -203,13 +187,14 @@ delete attributes.class
         }
     }
 
-    // The fade sits over the scanlines (.crt::before) and under the text.
+    // The fade sits over the slide's .crt::before (z-index 1) and ::after (2)
+    // scanlines, and under the text.
     .landing-reel__copy {
         position: relative;
         z-index: 3;
         height: 100%;
         box-sizing: border-box;
-        max-width: 44rem;
+        max-width: var(--max-landing-width);
         padding: var(--space-xl);
         display: flex;
         flex-direction: column;
@@ -271,6 +256,7 @@ delete attributes.class
         padding: 0;
         list-style: none;
         display: grid;
+        // Fixed thumb minimum: five thumbs fit one row on desktop.
         grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
         gap: var(--space-m);
 
@@ -296,10 +282,18 @@ delete attributes.class
         }
 
         img {
+            box-sizing: border-box;
             margin-bottom: var(--space-3xs);
             width: 100%;
             aspect-ratio: 16 / 9;
             object-fit: cover;
+            border-block-end: var(--space-3xs) solid transparent;
+        }
+
+        // The current thumb is marked by a bar under its image, not only by
+        // its brightness.
+        :global(.landing-reel__thumb.is-current) img {
+            border-block-end-color: var(--fleet-yellow);
         }
     }
 
@@ -328,6 +322,7 @@ delete attributes.class
 
     @media (max-width: 48rem) {
         .landing-reel__stage {
+            // Fixed phone stage height, as above.
             height: 24rem;
         }
 
