@@ -36996,6 +36996,11 @@ export interface components {
              */
             day_index?: number;
             /**
+             * Ended
+             * @default false
+             */
+            ended?: boolean;
+            /**
              * Objective Rows
              * @default []
              */

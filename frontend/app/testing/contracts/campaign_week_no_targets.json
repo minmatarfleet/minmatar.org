@@ -55,6 +55,7 @@
   "week": {
     "commander_order_text": "",
     "day_index": 3,
+    "ended": false,
     "objective_rows": [
       {
         "advantage_level": null,
