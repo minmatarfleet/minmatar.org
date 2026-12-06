@@ -1,6 +1,6 @@
 import { expect, within } from 'storybook/test'
 import FreightContractsTable from '@components/blocks/FreightContractsTable.astro'
-import { freight_history, freight_mixed, freight_urgent } from '../../../fixtures/features/industry'
+import { freight_expiring, freight_history, freight_mixed, freight_urgent } from '../../../fixtures/features/industry'
 
 type Ctx = { canvasElement: HTMLElement }
 
@@ -12,13 +12,14 @@ export default {
             description: {
                 component: [
                     'The ledger of courier contracts on the alliance freight service, at `/market/freight/contracts/` and its history page. Each row shows who issued the contract, the route, its status, volume, collateral, reward and which hauler is servicing it ("Not taken" until someone accepts).',
-                    'Outside history a button leads to the historical contracts. Scenarios show an empty ledger, a mix of outstanding, in-progress and finished contracts, and a long history list.',
+                    'The open list comes in queue order: Express and Urgent first, then oldest first. A contract still waiting for a hauler turns red when it expires within a day and pulses within 6 hours, with the time left as a tag.',
+                    'Outside history a button leads to the historical contracts. Scenarios show an empty ledger, a mix of outstanding, in-progress and finished contracts, contracts about to expire, and a long history list.',
                 ].join('\n\n'),
             },
         },
     },
     argTypes: {
-        contracts: { control: 'object', description: '`FreightContract[]`, newest first.' },
+        contracts: { control: 'object', description: '`FreightContract[]`, in the order to list them (queue order, or newest first in history).' },
         is_history: { control: 'boolean', description: 'Hides the "View all historical contracts" button.' },
     },
     args: { contracts: freight_mixed, is_history: false },
@@ -48,6 +49,17 @@ export const HaulKinds = {
         await expect(canvas.getByText('Express')).toBeVisible()
         const kinds = [...canvasElement.querySelectorAll('[data-kind]')].map((row) => row.getAttribute('data-kind'))
         await expect(kinds).toEqual(['urgent', 'corporation', 'express'])
+    },
+}
+
+export const ExpiringSoon = {
+    args: { contracts: freight_expiring },
+    play: async ({ canvasElement }: Ctx) => {
+        const canvas = within(canvasElement)
+        // Red within a day, pulsing within 6 hours; the time left is spelled out too.
+        const expiry = [...canvasElement.querySelectorAll('[role="row"].freight-contract-item')].map((row) => row.getAttribute('data-expiry'))
+        await expect(expiry).toEqual(['imminent', 'soon', null])
+        await expect(canvas.getAllByText(/^Expires in /)).toHaveLength(2)
     },
 }
 

@@ -27627,6 +27627,17 @@
             ],
             "title": "Date Completed"
           },
+          "date_expired": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Expired"
+          },
           "date_issued": {
             "title": "Date Issued",
             "type": "string"
@@ -82782,7 +82793,7 @@
     },
     "/api/freight/contracts": {
       "get": {
-        "description": "Fetch outstanding and in-progress freight contracts.",
+        "description": "Fetch outstanding and in-progress freight contracts, in queue order. Haulers see every contract; anyone else sees only their own.",
         "operationId": "freight_endpoints_get_contracts_get_contracts",
         "parameters": [],
         "responses": {

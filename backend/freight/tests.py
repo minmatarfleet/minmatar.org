@@ -29,6 +29,8 @@ from freight.models import (
     FREIGHT_CORPORATION_ID,
     FREIGHT_CONTRACT_TYPE,
 )
+from freight.tests_contract_queue import make_hauler
+from groups.helpers.feature_access import clear_feature_cache
 from groups.models import AffiliationType, UserAffiliation
 
 BASE_URL = "/api/freight"
@@ -401,6 +403,9 @@ class FreightContractsEndpointTestCase(TestCase):
             name="Freight Corp",
             ticker="FRT",
         )
+        # A hauler sees every open contract, not only their own.
+        make_hauler(self.user)
+        self.addCleanup(clear_feature_cache)
 
     def test_get_active_contracts(self):
         EveCorporationContract.objects.create(
@@ -1294,12 +1299,23 @@ class ShadowFreightRouteTestCase(TestCase):
                     date_completed=now if status == "finished" else None,
                 )
 
+        # The open list is haulers only (#3371); the shadow rule still
+        # applies on top of it.
+        make_hauler(self.user)
+        make_hauler(self.alliance_pilot)
+        self.addCleanup(clear_feature_cache)
+        self.assertEqual(self.client.get(f"{BASE_URL}/contracts").json(), [])
         for suffix, public_id, shadow_id in (
             ("", 90200, 90100),
             ("/history", 90201, 90101),
         ):
             url = f"{BASE_URL}/contracts{suffix}"
-            for headers in ({}, auth_headers(self.user)):
+            visitors = (
+                (auth_headers(self.user),)
+                if suffix == ""
+                else ({}, auth_headers(self.user))
+            )
+            for headers in visitors:
                 self.assertEqual(
                     [
                         row["contract_id"]
