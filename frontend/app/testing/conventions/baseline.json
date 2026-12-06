@@ -81,7 +81,7 @@
     "hand_rolled_pager": {},
     "local_semantic_colour": {},
     "unused_i18n_key": {
-        "src/i18n/ui.ts": 1494
+        "src/i18n/ui.ts": 1448
     },
     "native_confirm": {
         "src/components/blocks/CampaignCoordinatorsPanel.astro": 1,
@@ -111,9 +111,9 @@
         "src/i18n/ui.ts": 2
     },
     "happy_talk": {
-        "src/i18n/ui.ts": 6
+        "src/i18n/ui.ts": 5
     },
     "long_lead": {
-        "src/i18n/ui.ts": 48
+        "src/i18n/ui.ts": 20
     }
 }
