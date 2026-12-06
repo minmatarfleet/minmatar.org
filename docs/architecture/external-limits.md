@@ -52,6 +52,10 @@ Rules:
 
 - **No published API.** A battle report's systems and start time come from its page preview (`og:title`), read once per added report from a task with a 15-second timeout and the feed's User-Agent. It answers 404 to some server clients; the report then waits for its zKillboard related link instead of retrying.
 
+## PostHog
+
+- **Server-side events** go through `capture` in `backend/app/posthog.py`, one HTTP request per event to the capture endpoint with a 5-second timeout, from a Celery task on the feature's queue, never from a web request. PostHog's capture endpoint isn't rate limited for normal volumes; the free tier counts 1 million events a month. Voice joins (`voice.tasks.capture_join_event`) send one per Mumble login that spends a connect token: about 60 at a big form-up, a few thousand a month. Events carry ids only: no tokens, no IP addresses (`$ip` cleared, GeoIP off). A refused event is logged and dropped, not retried.
+
 ## Our infrastructure
 
 - **Celery workers are finite.** Each queue has its own service in `docker-compose-prod.yml`, with fixed replicas and `--concurrency` (for example `eveonline`: 4 replicas × 4). A task that takes a minute and runs for every member ties up that queue for `members ÷ (replicas × concurrency)` minutes. Estimate it, and put long work on its feature's queue, never the fast lane ([celery-queues.md](celery-queues.md)).

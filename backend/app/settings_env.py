@@ -102,6 +102,15 @@ VOICE_INTERNAL_SECRET = os.environ.get("VOICE_INTERNAL_SECRET", "")
 VOICE_HOST = os.environ.get("VOICE_HOST", "voice.minmatar.org")
 VOICE_PORT = env_int("VOICE_PORT", 64738)
 
+# Server-side PostHog events (app/posthog.py). The default is the website's
+# public, write-only project key; DEBUG (dev) leaves it empty, so only
+# production sends. Set POSTHOG_PROJECT_KEY to "" to switch it off.
+POSTHOG_HOST = os.environ.get("POSTHOG_HOST", "https://us.i.posthog.com")
+POSTHOG_PROJECT_KEY = os.environ.get(
+    "POSTHOG_PROJECT_KEY",
+    "" if DEBUG else "phc_pVmRBYB3d5GnrQ96rK7ucc3uxvZT4QV6b4G9KxHChPpK",
+)
+
 # DISCORD channel IDs
 DISCORD_PEOPLE_TEAM_CHANNEL_ID = env_int(
     "DISCORD_PEOPLE_TEAM_CHANNEL_ID", 1098974756356771870

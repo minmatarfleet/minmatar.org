@@ -4,7 +4,7 @@ excerpt: >
   How Minmatar Fleet Alliance collects, uses, and shares information on minmatar.org — including Discord login, EVE Online ESI data, cookies, and analytics.
 ---
 
-**Last updated: 20 October 2026**
+**Last updated: 5 December 2026**
 
 This Privacy Policy explains how Minmatar Fleet Alliance (“**FL33T**”, “**we**”, “**us**”) handles information when you use [minmatar.org](https://minmatar.org/) and related services (the “**Site**”).
 
@@ -67,7 +67,7 @@ We use information to:
 
 **Google Analytics** (property `G-H2HFG2XB2N`) runs on the Site and may set cookies and collect usage data (pages viewed, device/browser information, and approximate location derived by Google). See [Google’s privacy policy](https://policies.google.com/privacy). You can use browser controls or Google’s opt-out tools to limit this.
 
-**PostHog** runs on production builds of the Site. It records pages viewed, clicks, and device/browser information so we can see how the tools are used. Signed-in pilots are identified by their Site user id, not by Discord name or character name. Session replay is not enabled. See [PostHog’s privacy policy](https://posthog.com/privacy).
+**PostHog** runs on production builds of the Site. It records pages viewed, clicks, and device/browser information so we can see how the tools are used. Signed-in pilots are identified by their Site user id, not by Discord name or character name. When you connect to fleet voice (Mumble) from the Site, our server also tells PostHog whether the connection worked, with your Site user id (or, without a Site account, your character id) and the fleet, never your connection token or IP address. Session replay is not enabled. See [PostHog’s privacy policy](https://posthog.com/privacy).
 
 **Sentry** receives application error reports so we can fix bugs. Reports may include technical details about the failing request. We configure filters to reduce noisy or unnecessary events.
 

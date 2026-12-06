@@ -188,3 +188,20 @@ def publish_all_identities():
     publisher.publish_characters(
         VoiceIdentity.objects.values_list("character_id", flat=True)
     )
+
+
+@app.task(dedupe=False, expires=60 * 60)
+def capture_join_event(event: str, properties: dict):
+    """Send a redeem's PostHog event (voice.join_events), off the login path.
+
+    Each call is one login, so copies are never deduped. A lost event is
+    still counted in the audit log and the cache counter.
+    """
+    # pylint: disable=import-outside-toplevel
+    from app import posthog
+    from voice.join_events import distinct_id
+
+    if not posthog.enabled():
+        return
+    who, person = distinct_id(properties.get("character_id"))
+    posthog.capture(event, who, properties, person=person)
