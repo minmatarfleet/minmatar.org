@@ -12,7 +12,7 @@ Installed desktop versions can't be changed, so the website keeps these paths
 working, or redirects them, when its pages move.
 """
 
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlsplit
 
 from django.conf import settings
 
@@ -29,6 +29,20 @@ def site_url(path: str = "") -> str:
         return base
     path = path.lstrip("/")
     return f"{base}/{path}"
+
+
+def is_safe_link(url: str, site_paths: bool = True) -> bool:
+    """True for a link a pilot may give the site to show as an href.
+
+    An http(s) URL with a host, or (with ``site_paths``) a path on the site
+    such as "/fleets/1". Anything else, ``javascript:`` above all, would run
+    as script when someone clicks it.
+    """
+    value = (url or "").strip()
+    if site_paths and value.startswith("/"):
+        return not value.startswith(("//", "/\\"))
+    parts = urlsplit(value)
+    return parts.scheme in ("http", "https") and bool(parts.netloc)
 
 
 def upcoming_fleets_url() -> str:

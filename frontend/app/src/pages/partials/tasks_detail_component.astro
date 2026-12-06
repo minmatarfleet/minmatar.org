@@ -11,6 +11,7 @@ const { t, lang, translatePath } = i18n(Astro.url)
 
 import type { PrimeTime, TaskDetail } from '@dtypes/api.minmatar.org'
 import { get_request_user } from '@helpers/request_user'
+import { safe_href } from '@helpers/safe_html'
 import { HTTP_403_Forbidden, HTTP_404_Not_Found } from '@helpers/http_responses'
 import { get_task, post_task_comment } from '@helpers/api.minmatar.org/tasks'
 import { get_player_icon } from '@helpers/eve_image'
@@ -56,7 +57,9 @@ const repeats = task ? recurrence_day(task.recurrence, lang) : null
 // The row already shows the link unless one of these takes its place.
 const ROW_ACTIONS = ['take', 'keep', 'bring_back', 'thank']
 const row_shows_other = !!task && ROW_ACTIONS.some((action) => task!.actions.includes(action))
-const link = task && task.status === 'open' && task.link_url && row_shows_other ? translatePath(task.link_url) : null
+// http(s) or a site path only: a javascript: link would run on click (OPS-1).
+const safe_link = safe_href(task?.link_url)
+const link = task && task.status === 'open' && safe_link && row_shows_other ? translatePath(safe_link) : null
 // A pilot's own automatic task needs no discussion; everything else can.
 const has_comments = !!task && (task.kind === 'assigned' || !!task.team_kind)
 

@@ -454,6 +454,38 @@ class TasksApiTestCase(TestCase):
             self.post(f"/{task_id}/actions/explode", self.pilot).status_code,
         )
 
+    def test_task_links_must_be_http_or_a_site_path(self):
+        # OPS-1: the link is the assignee's "Show" href.
+        for link in ("javascript:alert(document.domain)", "data:text/html,x"):
+            response = self.post(
+                "",
+                self.root,
+                {
+                    "title": "Check your fit",
+                    "assignee_id": self.pilot.pk,
+                    "link_url": link,
+                },
+            )
+            self.assertEqual(response.status_code, 422, link)
+        self.assertFalse(Task.objects.filter(title="Check your fit").exists())
+        response = self.post(
+            "/projects",
+            self.root,
+            {"name": "Bad link", "link_url": "javascript:alert(1)"},
+        )
+        self.assertEqual(response.status_code, 422)
+        for link in ("/fleets/1", "https://discord.com/channels/1/2", ""):
+            response = self.post(
+                "",
+                self.root,
+                {
+                    "title": "Fine",
+                    "assignee_id": self.pilot.pk,
+                    "link_url": link,
+                },
+            )
+            self.assertEqual(response.status_code, 201, link)
+
     def test_strangers_cannot_see_other_pilots_tasks(self):
         task = services.create_task(
             self.root, title="Private", assignee=self.root
