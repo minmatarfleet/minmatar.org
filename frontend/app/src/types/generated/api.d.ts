@@ -5796,7 +5796,7 @@ export interface paths {
         };
         /**
          * Get Contracts
-         * @description Fetch outstanding and in-progress freight contracts.
+         * @description Fetch outstanding and in-progress freight contracts, in queue order. Haulers see every contract; anyone else sees only their own.
          */
         get: operations["freight_endpoints_get_contracts_get_contracts"];
         put?: never;
@@ -24070,6 +24070,8 @@ export interface components {
             contract_id: number;
             /** Date Completed */
             date_completed?: string | null;
+            /** Date Expired */
+            date_expired?: string | null;
             /** Date Issued */
             date_issued: string;
             /** End Location Name */

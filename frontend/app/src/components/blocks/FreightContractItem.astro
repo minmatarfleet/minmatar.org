@@ -4,7 +4,7 @@ const { lang, t } = i18n(Astro.url)
 
 import type { FreightContract, FreightContractStatus } from '@dtypes/api.minmatar.org'
 import type { TagColors } from '@dtypes/layout_components'
-import { freight_route_label } from '@helpers/fetching/freights'
+import { freight_contract_expiry, freight_route_label } from '@helpers/fetching/freights'
 import { number_name } from '@helpers/numbers.ts'
 import { format_date_short, format_date_time, humanize_date_diff_single } from '@helpers/date'
 
@@ -50,6 +50,12 @@ const KIND_TAG_COLORS: Record<string, TagColors> = {
     express: 'fleet-yellow',
     urgent: 'fleet-red',
 }
+// Waiting for a hauler and about to expire: red within a day, pulsing within
+// 6 hours, with the time left as text so the colour is never the only signal.
+const expiry = freight_contract_expiry(contract)
+const expires_in = expiry && contract.date_expired
+    ? t('freight.contracts.expires_in').replace('{duration}', humanize_date_diff_single(lang, new Date(), contract.date_expired))
+    : null
 const status_color = STATUS_COLORS[contract.status]
 const status_text_color = STATUS_TEXT_COLORS[contract.status]
 
@@ -60,7 +66,7 @@ import CharacterPicture from "@components/blocks/CharacterPicture.astro";
 import Tag from '@components/blocks/Tag.astro';
 ---
 
-<div class="[ data-grid-row freight-contract-item ]" data-kind={kind ?? undefined} role="row">
+<div class="[ data-grid-row freight-contract-item ]" data-kind={kind ?? undefined} data-expiry={expiry ?? undefined} role="row">
     <div
         class="[ freight-contract-item__created ]"
         role="cell"
@@ -91,12 +97,15 @@ import Tag from '@components/blocks/Tag.astro';
         role="cell"
         data-tippy-content={delivery_tooltip}
     >
-        <Tag
-            text={t(t_key('contract_', contract.status)) ?? contract.status}
-            color={status_color}
-            text_color={status_text_color}
-            narrow={true}
-        />
+        <FlexInline gap="var(--space-3xs)">
+            <Tag
+                text={t(t_key('contract_', contract.status)) ?? contract.status}
+                color={status_color}
+                text_color={status_text_color}
+                narrow={true}
+            />
+            {expires_in && <Tag variant="outline" color="fleet-red" text={expires_in} narrow={true} />}
+        </FlexInline>
     </div>
 
     <div class="[ freight-contract-item__size ]" role="cell" data-label={t('size_m3')}>
@@ -149,6 +158,28 @@ import Tag from '@components/blocks/Tag.astro';
 
     .freight-contract-item[data-kind='urgent'] {
         background: color-mix(in srgb, var(--fleet-red) var(--tint-subtle), transparent);
+    }
+
+    /* Expiring soon outranks the kind tint: take it before it lapses. */
+    .freight-contract-item[data-expiry] {
+        background: color-mix(in srgb, var(--fleet-red) var(--tint-soft), transparent);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .freight-contract-item[data-expiry='imminent'] {
+            animation: freight-expiry-pulse 2s ease-in-out infinite;
+        }
+    }
+
+    @keyframes freight-expiry-pulse {
+        0%,
+        100% {
+            background: color-mix(in srgb, var(--fleet-red) var(--tint-soft), transparent);
+        }
+
+        50% {
+            background: color-mix(in srgb, var(--fleet-red) var(--tint-medium), transparent);
+        }
     }
 
     /* Columns, gaps and padding come from DataGrid (ledger); phones get cards. */

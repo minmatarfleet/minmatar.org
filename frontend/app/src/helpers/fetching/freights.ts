@@ -304,9 +304,17 @@ export async function fetch_freight_calculator(token: ApiToken, to_location_id: 
     return { systems, from, to, options }
 }
 
+/**
+ * Freight contracts for the list. The open list keeps the backend's queue
+ * order (waiting before in progress, Express and Urgent first, then oldest
+ * first) so haulers take contracts from the top; history is newest first.
+ */
 export async function fetch_freight_contracts(history: boolean = false, token?: ApiToken): Promise<FreightContract[]> {
     const contracts = await get_contracts(history, token)
     const valid_contracts = contracts.filter(contract => (contract.issuer_id ?? 0) > 0)
+
+    if (!history)
+        return valid_contracts
 
     return valid_contracts.sort((a, b) => {
         const status_diff = (STATUS_SORT_ORDER[a.status] ?? 99) - (STATUS_SORT_ORDER[b.status] ?? 99)
@@ -317,6 +325,35 @@ export async function fetch_freight_contracts(history: boolean = false, token?: 
         const b_date = new Date(b.status === 'finished' ? (b.date_completed ?? b.date_issued) : b.date_issued).getTime()
         return b_date - a_date
     })
+}
+
+/** An outstanding contract this close to expiring turns red. */
+export const FREIGHT_EXPIRES_SOON_MS = 24 * 60 * 60 * 1000
+/** And this close, it pulses too. */
+export const FREIGHT_EXPIRES_IMMINENT_MS = 6 * 60 * 60 * 1000
+
+export type FreightContractExpiry = 'imminent' | 'soon'
+
+/**
+ * How close an outstanding contract is to expiring unaccepted: `imminent`
+ * within 6 hours, `soon` within a day, otherwise null. Contracts already
+ * taken, already expired or without an expiry date are never flagged.
+ */
+export function freight_contract_expiry(
+    contract: Pick<FreightContract, 'status' | 'date_expired'>,
+    now: Date = new Date(),
+): FreightContractExpiry | null {
+    if (contract.status !== 'outstanding' || !contract.date_expired)
+        return null
+
+    const left = new Date(contract.date_expired).getTime() - now.getTime()
+    if (Number.isNaN(left) || left <= 0)
+        return null
+    if (left <= FREIGHT_EXPIRES_IMMINENT_MS)
+        return 'imminent'
+    if (left <= FREIGHT_EXPIRES_SOON_MS)
+        return 'soon'
+    return null
 }
 
 export function filter_freight_contracts_by_location(

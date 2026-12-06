@@ -527,6 +527,7 @@ const freight = (id: number, over: Partial<FreightContract>): FreightContract =>
     reward: 38_000_000,
     date_issued: iso_from_now(-5 * HOUR),
     date_completed: null,
+    date_expired: null,
     issuer_id: kel.id,
     issuer_character_name: kel.name,
     completed_by_id: null,
@@ -576,6 +577,13 @@ export const freight_urgent: FreightContract = freight(4, {
     volume: 290_000,
     reward: 41_000_000,
 })
+
+/** Waiting for a hauler: one expires within 6 hours, one within a day, one later. */
+export const freight_expiring: FreightContract[] = [
+    freight(5, { date_issued: iso_from_now(-68 * HOUR), date_expired: iso_from_now(4 * HOUR) }),
+    freight(6, { date_issued: iso_from_now(-56 * HOUR), date_expired: iso_from_now(16 * HOUR) }),
+    freight(7, { date_issued: iso_from_now(-2 * HOUR), date_expired: iso_from_now(70 * HOUR) }),
+]
 
 export const freight_history: FreightContract[] = Array.from({ length: 12 }, (_, index) => freight(100 + index, {
     status: 'finished',

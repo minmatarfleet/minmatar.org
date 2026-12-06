@@ -17,6 +17,8 @@ class FreightContractResponse(BaseModel):
     reward: int
     date_issued: str
     date_completed: Optional[str] = None
+    # When an outstanding contract can no longer be accepted.
+    date_expired: Optional[str] = None
     issuer_id: Optional[int] = None
     issuer_character_name: Optional[str] = None
     completed_by_id: Optional[int] = None
