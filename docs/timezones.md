@@ -96,7 +96,6 @@ Every one of these reads `PilotTimezone`; none reads `EvePlayer.prime_time` or g
 | Corporation page, Leadership | `leadership[].timezone` on `CorporationResponse` / `CorporationInfoResponse` | On Leave (community status) replaces the tags. The CEO and recruiter zone pills are the tag's regions (US, EU, AU). Read live, not from the cached profile stats. |
 | Corporation page, About | `about.prime_windows[].pilots` | Members holding a bracket in that window's region. The windows themselves come from the corp's own free-text timezones. |
 | Corporation Members roster | `CorporationMemberDetails.timezone` | Filter by USTZ, EUTZ or AUTZ (each takes in its + bracket) or No TZ yet; the timezone sort is bracket order. |
-| Alliance Health pilot cards | `timezone` on attention, trial and leave pilots | Sorts in bracket order; search matches bracket codes. |
 | Campaign roster | `RosterRow.timezone`, `Roster.by_timezone` | "Pilots by timezone": one count per bracket, then No TZ yet. |
 | Survey context card | `MemberContextSchema.timezone`, `timezone_note` | The note is the pilot's home region's share of eligible pilots (`home_counts()`). Survey responses still freeze the declared `prime_time` for segmentation, so past quarters stay comparable. |
 
@@ -115,7 +114,7 @@ To react to changes, connect to `timezones.services.pilot_timezone_changed`. It 
 
 Each bracket is an auth group (`TimezoneRole`) named after its code. The usual group-to-role sync in `discord.signals` carries membership to Discord, fail-closed (see [auth/discord-groups.md](auth/discord-groups.md)). `timezones.discord_roles.apply_roles` is a desired-state reconciler: a refused add or remove is logged and retried on the next run.
 
-The mapping is code, not a setting: there is nothing to map by hand. **Alliance › Health › Timezone roles** (`GET /api/alliance/health/timezone-roles`, health viewers) lists each bracket's Discord role, how many pilots hold it and how many should (eligible pilots with that bracket). A gap closes at the next reconcile; a role not created yet appears after the first one. The Django admin page stays read-only.
+The mapping is code, not a setting: there is nothing to map by hand. A gap between who holds a role and who should closes at the next reconcile; a role not created yet appears after the first one. The Django admin page stays read-only.
 
 The first run after deploy creates the six groups, which creates their Discord roles, and assigns them to every eligible pilot: about 1,100 role adds, which take a few minutes behind the Discord client's rate limiting. To preview it first, run `manage.py assess_timezones --dry-run`; it saves nothing and touches no roles.
 

@@ -55,7 +55,7 @@ If data must change the DOM, use an **htmx partial + OOB swap** instead.
 
 ### Where `x-data` factories live
 
-A factory that `x-data` calls (`x-data="landing_rotator(4, 7000)"`) is defined on `window` in a `<head>` partial loaded before `AlpineCdn`: `LandingAlpine`, `LearningAlpine` and `AllianceHealthPilotAlpine` in `HeadScripts` (and `GuestsHeadScripts` for a page a guest page links to). Never define it in an `is:inline` script in the page body: on a ClientRouter soft navigation Alpine inits the swapped-in `x-data` before those scripts run, so every expression in it fails and the markup renders empty (MINMATAR-FRONTEND-KS). The `alpine_factory_in_body` conventions rule fails on it.
+A factory that `x-data` calls (`x-data="landing_rotator(4, 7000)"`) is defined on `window` in a `<head>` partial loaded before `AlpineCdn`: `LandingAlpine` and `LearningAlpine` in `HeadScripts` (and `GuestsHeadScripts` for a page a guest page links to). Never define it in an `is:inline` script in the page body: on a ClientRouter soft navigation Alpine inits the swapped-in `x-data` before those scripts run, so every expression in it fails and the markup renders empty (MINMATAR-FRONTEND-KS). The `alpine_factory_in_body` conventions rule fails on it.
 
 ### Migration
 
@@ -184,7 +184,7 @@ Reach for these before building a variant of your own (all in `src/components/bl
 | --- | --- |
 | `DataGrid` | Grid "tables" of rows you render (`data-grid-row`, one child per column). Owns the header, the column template, sideways scroll and, with `stack`, the phone card captions (`data-label`). `variant`: `compact` (boards) or `ledger` (contract lists). |
 | `RowList` | Older list-style rows (BlockList); not a column grid. |
-| `campaigns/etherium-reach/CampaignDataTable` | Real `<table>` rendered from row data (CSV export, search); used by the war reports and Alliance Health. |
+| `campaigns/etherium-reach/CampaignDataTable` | Real `<table>` rendered from row data (CSV export, search); used by the war reports. |
 | `StatCard` | Big-number stat: label, value, hint (`value`/`hint` slots for tooltips). |
 | `ActionMenu` + `ActionMenuItem` | Every action dropdown. Items can be links (`href`), submit buttons, status lines (`text_only`) or two-step confirms (`confirm_label`). |
 | `SectionTabs` + `SectionTabPanel` | Page-level tabs synced with the URL hash; `hash_aliases` maps deep-link prefixes to a tab. |
