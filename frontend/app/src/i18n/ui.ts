@@ -6132,6 +6132,8 @@ export const ui = {
         'freight.calculator.from_station': 'From station or structure',
         'freight.calculator.to_station': 'To station or structure',
         'freight.calculator.system_placeholder': 'Type a system',
+        'freight.calculator.from_presets': 'Usual pickup stations',
+        'freight.calculator.to_presets': 'Usual drop-off stations',
         'freight.calculator.kickout': 'Kickout',
         'freight.calculator.kickout_tip': 'Kickout station: undocking drops you outside docking range, so a freighter caught on undock can’t dock back up. We don’t deliver here.',
         'freight.calculator.kickout_more_one': '+ 1 more kickout station',

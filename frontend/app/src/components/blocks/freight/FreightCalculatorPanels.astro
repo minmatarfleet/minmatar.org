@@ -24,7 +24,7 @@ import FreightQuoteResult from '@components/blocks/freight/FreightQuoteResult.as
 ---
 
 <FluidFixed width="min(100%, 24rem)" breakpoint="60%" gap="var(--space-m)" class="[ freight-checkout ]">
-    <FreightCalculator systems={data.systems} from={data.from} to={data.to} options={data.options} signed_in={signed_in} />
+    <FreightCalculator systems={data.systems} from={data.from} to={data.to} options={data.options} signed_in={signed_in} presets={data.presets} />
     <aside class="[ freight-checkout__summary ]" aria-labelledby="freight-summary-heading">
         <div id="freight-quote" aria-live="polite">
             <FreightQuoteResult />

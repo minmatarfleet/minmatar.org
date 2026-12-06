@@ -15,6 +15,7 @@ vi.mock("@helpers/api.minmatar.org/freights", async (original) => ({
   ...(await original<typeof import("@helpers/api.minmatar.org/freights")>()),
   get_freight_quote: vi.fn(),
   get_freight_standard_routes: vi.fn(async () => []),
+  get_freight_presets: vi.fn(async () => []),
 }));
 
 import Contract from "../../src/pages/market/freight/contract.astro";

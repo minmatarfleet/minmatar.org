@@ -3,12 +3,13 @@ import type {
     FreightDestination,
     FreightDestinations,
     FreightQuote,
+    FreightPreset,
     FreightQuoteOptions,
     FreightStandardRoute,
     FreightSystem,
 } from '@dtypes/api.minmatar.org'
 
-import { get_contracts, get_freight_destinations, get_freight_quote_options, get_freight_systems, type FreightQuoteChoices, type FreightQuoteResult } from '@helpers/api.minmatar.org/freights'
+import { get_contracts, get_freight_destinations, get_freight_presets, get_freight_quote_options, get_freight_systems, type FreightQuoteChoices, type FreightQuoteResult } from '@helpers/api.minmatar.org/freights'
 import { get_locations_by_ids } from '@helpers/api.minmatar.org/locations'
 import type { ApiToken } from '@helpers/api.minmatar.org/client'
 import { get_system_security } from '@helpers/sde/map'
@@ -52,6 +53,8 @@ export interface FreightCalculatorData {
     to:         FreightCalculatorEnd;
     /** Corporation service, Urgent and Express for this pilot. */
     options:    FreightQuoteOptions;
+    /** The alliance's usual stations, one click from From and To. */
+    presets:    FreightPreset[];
 }
 
 /**
@@ -292,7 +295,7 @@ export async function fetch_freight_calculator(token: ApiToken, to_location_id: 
     }
     const from_system = in_bank(FREIGHT_DEFAULT_ORIGIN.system_id) ? FREIGHT_DEFAULT_ORIGIN.system_id : null
 
-    const [from, to, options] = await Promise.all([
+    const [from, to, options, presets] = await Promise.all([
         freight_calculator_end(from_system, bank_name(from_system), FREIGHT_DEFAULT_ORIGIN.location_id, token),
         freight_calculator_end(to_system, to_system_name, to_location_id, token),
         // Without options the calculator still quotes standard service.
@@ -300,8 +303,13 @@ export async function fetch_freight_calculator(token: ApiToken, to_location_id: 
             console.log(error)
             return FREIGHT_NO_OPTIONS
         }),
+        // A suggestion: the calculator works without it.
+        get_freight_presets(token).catch((error) => {
+            console.log(error)
+            return []
+        }),
     ])
-    return { systems, from, to, options }
+    return { systems, from, to, options, presets }
 }
 
 /**
