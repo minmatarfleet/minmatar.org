@@ -2148,7 +2148,7 @@ export const ui = {
         'mumble_guide.channels.open_note': "informal gangs",
         'mumble_guide.channels.fleet_1_note': "open to all members",
         'mumble_guide.channels.command_note': "FCs only",
-        'mumble_guide.channels.quiet_note': "listen only: you hear just the FC's broadcasts",
+        'mumble_guide.channels.quiet_note': "listen only: FC broadcasts",
         'mumble_guide.channels.restricted_note': "that fleet only",
         'mumble_guide.channels.table_caption': "Who can enter which channels",
         'mumble_guide.channels.you_are': "You are",
