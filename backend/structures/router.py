@@ -6,6 +6,7 @@ from enum import Enum
 from typing import List
 
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 from ninja import Router
 from pydantic import BaseModel
@@ -268,13 +269,21 @@ TIMER_PAST_GRACE = timedelta(hours=1)
 def _known_solar_system(location: str) -> bool:
     """Whether the location is in a real solar system (monitored, local or
     ESI). A skyhook's location is its planet ("I-MGAB VI"), so a trailing
-    planet numeral is dropped."""
-    name = re.sub(r"\s+[IVXLC]+$", "", (location or "").strip())
-    if not name:
+    planet numeral is dropped when the full name isn't a system."""
+    location = (location or "").strip()
+    if not location:
         return False
-    if FeedMonitoredSystem.objects.filter(name__iexact=name).exists():
+    planet_system = re.sub(r"\s+[IVXLC]+$", "", location)
+    names = list(dict.fromkeys([location, planet_system or location]))
+    monitored = Q()
+    for name in names:
+        monitored |= Q(name__iexact=name)
+    if FeedMonitoredSystem.objects.filter(monitored).exists():
         return True
-    return solar_system_id(name) is not None
+    for name in names:
+        if solar_system_id(name) is not None:
+            return True
+    return False
 
 
 def _timer_input_error(payload, structure_response) -> str | None:
