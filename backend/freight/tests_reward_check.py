@@ -5,7 +5,7 @@ from unittest.mock import patch
 
 from django.contrib.auth.models import User
 from django.db import connection
-from django.test import Client
+from django.test import Client, SimpleTestCase
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
@@ -370,3 +370,19 @@ class RewardCheckApiTests(RewardCheckBase):
         with CaptureQueriesContext(connection) as many:
             self.rows(**headers)
         self.assertEqual(len(many), len(few))
+
+
+class AnnounceTaskTestCase(SimpleTestCase):
+    def test_a_failed_check_still_posts_to_discord(self):
+        # pylint: disable=import-outside-toplevel
+        from freight import tasks
+
+        with patch.object(
+            tasks, "check_new_contracts", side_effect=RuntimeError("boom")
+        ), patch.object(
+            tasks, "announce_new_contracts", return_value=2
+        ) as announce, self.assertLogs(
+            "freight.tasks", "ERROR"
+        ):
+            self.assertEqual(tasks.announce_new_freight_contracts.run(), 2)
+        announce.assert_called_once()
