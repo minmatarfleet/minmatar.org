@@ -313,6 +313,10 @@ CorporationMemberDetails.model_rebuild()
 class CorporationMemberAccess(Schema):
     can_view_members: bool
     can_view_characters: bool
+    # Members tab status buttons: promote trials, put on leave, take off.
+    can_promote_trials: bool = False
+    can_put_on_leave: bool = False
+    can_restore_members: bool = False
     # CEO and directors: the corporation page's Settings tab.
     can_edit_settings: bool = False
     # Projects tab: corp leadership sees it; CEO and directors attach.

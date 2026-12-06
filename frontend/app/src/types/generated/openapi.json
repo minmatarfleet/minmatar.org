@@ -11620,6 +11620,21 @@
             "title": "Can Manage Projects",
             "type": "boolean"
           },
+          "can_promote_trials": {
+            "default": false,
+            "title": "Can Promote Trials",
+            "type": "boolean"
+          },
+          "can_put_on_leave": {
+            "default": false,
+            "title": "Can Put On Leave",
+            "type": "boolean"
+          },
+          "can_restore_members": {
+            "default": false,
+            "title": "Can Restore Members",
+            "type": "boolean"
+          },
           "can_view_characters": {
             "title": "Can View Characters",
             "type": "boolean"
@@ -12094,6 +12109,86 @@
           "character_name"
         ],
         "title": "CorporationMemberResponse",
+        "type": "object"
+      },
+      "CorporationMemberStatusBulkRequest": {
+        "properties": {
+          "action": {
+            "enum": [
+              "promote",
+              "leave",
+              "restore"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "character_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Character Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "action",
+          "character_ids"
+        ],
+        "title": "CorporationMemberStatusBulkRequest",
+        "type": "object"
+      },
+      "CorporationMemberStatusBulkResponse": {
+        "properties": {
+          "queued": {
+            "title": "Queued",
+            "type": "integer"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/CorporationMemberStatusBulkRow"
+            },
+            "title": "Results",
+            "type": "array"
+          }
+        },
+        "required": [
+          "queued",
+          "results"
+        ],
+        "title": "CorporationMemberStatusBulkResponse",
+        "type": "object"
+      },
+      "CorporationMemberStatusBulkRow": {
+        "properties": {
+          "character_id": {
+            "title": "Character Id",
+            "type": "integer"
+          },
+          "detail": {
+            "default": "",
+            "title": "Detail",
+            "type": "string"
+          },
+          "outcome": {
+            "enum": [
+              "queued",
+              "not_found",
+              "denied",
+              "skipped",
+              "duplicate",
+              "no_discord"
+            ],
+            "title": "Outcome",
+            "type": "string"
+          }
+        },
+        "required": [
+          "character_id",
+          "outcome"
+        ],
+        "title": "CorporationMemberStatusBulkRow",
         "type": "object"
       },
       "CorporationMemberStatusChange": {
@@ -75449,6 +75544,74 @@
           }
         ],
         "summary": "What the current user may see of a corporation's roster",
+        "tags": [
+          "Corporations",
+          "Corporations"
+        ]
+      }
+    },
+    "/api/eveonline/corporations/corporations/{corporation_id}/members/status/bulk": {
+      "post": {
+        "operationId": "eveonline_endpoints_corporations_post_corp_member_status_bulk_post_corp_member_status_bulk",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "corporation_id",
+            "required": true,
+            "schema": {
+              "title": "Corporation Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorporationMemberStatusBulkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorporationMemberStatusBulkResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Promote, put on leave or restore many members",
         "tags": [
           "Corporations",
           "Corporations"

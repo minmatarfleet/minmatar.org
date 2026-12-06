@@ -7,6 +7,7 @@ superuser can promote their own account: trial review is someone else's.
 
 from ninja import Router, Schema
 
+from alliance.helpers.status_change import members_tab_reason
 from app.errors import ErrorResponse
 from authentication import AuthBearer
 from eveonline.endpoints.corporations.get_corp_member_insights import (
@@ -60,7 +61,7 @@ def post_corp_member_promote(request, corporation_id: int, character_id: int):
         return 404, ErrorResponse(detail="Member not found")
     if is_self_promotion(request.user, character.user):
         return 403, ErrorResponse(detail=SELF_PROMOTE_ERROR)
-    reason = f"Promoted from trial on the {corporation.ticker} Members tab"
+    reason = members_tab_reason("promote", corporation.ticker)
     if not promote_from_trial(character.user, request.user, reason):
         return 409, ErrorResponse(detail="Not on trial")
     return CorporationMemberPromoteResponse(community_status="active")
