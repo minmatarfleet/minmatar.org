@@ -10,6 +10,7 @@ from django.utils import timezone
 from eveuniverse.models import EveType
 from pydantic import BaseModel
 
+from app.errors import ErrorResponse
 from eveonline.client import EsiClient
 from eveonline.models import EveCharacter
 from eveonline.helpers.characters import user_primary_character
@@ -52,6 +53,17 @@ class InvalidKillmailLink(Exception):
     pass
 
 
+class KillmailServiceUnavailable(Exception):
+    """ESI didn't answer (an outage, error limit or network failure)."""
+
+
+KILLMAIL_UNAVAILABLE = (
+    "EVE's killmail service didn't answer. Try again in a few minutes."
+)
+# ESI's answers for a killmail id and hash that don't match a killmail.
+BAD_KILLMAIL_CODES = (400, 404, 422)
+
+
 KILLMAIL_REGEX = re.compile(
     r"https:\/\/esi.evetech.net\/(?:v\d+\/)?killmails\/(?P<id>\d+)\/(?P<hash>[a-f0-9]+)"
 )
@@ -67,14 +79,24 @@ def get_killmail_details(external_link: str, user: User):
         raise InvalidKillmailLink()
     killmail_id = int(killmail.group("id"))
     killmail_hash = killmail.group("hash")
-    result = (
-        EsiClient(None)
-        .get_character_killmail(killmail_id, killmail_hash)
-        .results()
-    )
+    try:
+        response = EsiClient(None).get_character_killmail(
+            killmail_id, killmail_hash
+        )
+    except OSError as error:
+        raise KillmailServiceUnavailable(str(error)) from error
+    if response.response_code in BAD_KILLMAIL_CODES:
+        raise InvalidKillmailLink()
+    if not response.success():
+        raise KillmailServiceUnavailable(response.error_text())
+    result = response.data
     character_id = result["victim"]["character_id"]
     ship_type_id = result["victim"]["ship_type_id"]
-    ship_type = EsiClient(None).get_eve_type(ship_type_id)
+    try:
+        ship_type = EsiClient(None).get_eve_type(ship_type_id)
+    except OSError as error:
+        # bravado's HTTPError and requests' errors are both OSErrors.
+        raise KillmailServiceUnavailable(str(error)) from error
 
     primary_character = user_primary_character(user)
     if not primary_character:
@@ -94,6 +116,38 @@ def get_killmail_details(external_link: str, user: User):
         ship=ship_type,
         timestamp=result["killmail_time"],
     )
+
+
+def killmail_details_or_error(external_link: str, user: User):
+    """``get_killmail_details``, or the Ninja error response for why not.
+
+    Shared by resolve-killmail and the SRP submit so both explain an ESI
+    outage the same way (503, try again) instead of "Unexpected error".
+    """
+    # pylint: disable=too-many-return-statements
+    try:
+        return get_killmail_details(external_link, user)
+    except PrimaryCharacterDoesNotExist:
+        return 404, {"detail": "Primary character does not exist"}
+    except CharacterDoesNotExist as e:
+        return 404, {"detail": str(e)}
+    except UserCharacterMismatch:
+        return 403, {"detail": "Character does not belong to user"}
+    except InvalidKillmailLink:
+        return 400, ErrorResponse.warn(
+            "Killmail link not valid",
+            f"Bad killmail link: '{external_link}'",
+        )
+    except KillmailServiceUnavailable as e:
+        return 503, ErrorResponse.warn(
+            KILLMAIL_UNAVAILABLE,
+            f"ESI killmail lookup failed: killmail={external_link} error={e}",
+        )
+    except Exception as e:  # pylint: disable=broad-exception-caught
+        return 400, ErrorResponse.warn(
+            "Unexpected error processing killmail",
+            f"Error parsing killmail: user={user} killmail={external_link} error={e}",
+        )
 
 
 def get_latest_program_amount(
@@ -307,7 +361,7 @@ def make_reimbursement_evemail(reimbursement):
     else:
         mail_body = f"Your non-fleet SRP request ({reimbursement.ship_name}) has been {reimbursement.status}."
     if reimbursement.status == "approved":
-        mail_body += f" You have been reimbursed {reimbursement.amount} ISK."
+        mail_body += f" You have been reimbursed {reimbursement.amount:,} ISK."
 
     # get random rat quote
     rat_quote_index = randint(0, len(rat_quotes) - 1)

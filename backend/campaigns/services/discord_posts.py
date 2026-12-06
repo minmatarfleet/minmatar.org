@@ -510,6 +510,7 @@ def campaign_ping_payload(
     voice: tuple[str | None, str | None],
     voice_channel_name: str = "",
     relay: bool,
+    objective: str | None = None,
 ) -> dict:
     """The alliance start ping ("INCOMING PING TRANSMISSION..."), with the
     campaign as the audience. A coordinator's server (``relay``) gets the
@@ -531,6 +532,7 @@ def campaign_ping_payload(
         fleet_commander_id=fc.character_id if fc else 0,
         fleet_commander_in_game_name=alt.character_name if alt else None,
         fleet_description=description,
+        fleet_objective=objective,
         fleet_voice_channel=voice_line,
         fleet_voice_channel_link=voice_url,
         content="@everyone",
@@ -556,7 +558,8 @@ def fleet_ping(fleet, relay: bool) -> dict:
         location_name=location.location_name if location else None,
         fc=fleet.fleet_commander,
         alt=fleet.fleet_commander_alt,
-        description=fleet.description or fleet.objective,
+        description=fleet.description,
+        objective=fleet.objective,
         voice=ping_voice(fleet),
         voice_channel_name=fleet.voice_channel_name,
         relay=relay,

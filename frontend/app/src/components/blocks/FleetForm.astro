@@ -5,11 +5,11 @@ const { t, translatePath } = i18n(Astro.url)
 import type { Audience, Location, CampaignListItem, PublishableGroup, FleetVoiceOption, FleetCampaignHost } from '@dtypes/api.minmatar.org'
 import type { DoctrineType, SelectOptions, FleetUI, CharacterBasic, HostOptionUI } from '@dtypes/layout_components'
 import { fleet_types } from '@dtypes/api.minmatar.org'
-import { get_player_icon } from '@helpers/eve_image'
 import { staging_location } from '@helpers/fleet_form_up'
 import { ALLIANCE_HOST, campaign_host_value, parse_campaign_host } from '@helpers/fleet_hosts'
 import { tribe_group_cover } from '@helpers/tribe_covers'
 import type { FleetPingPreviewUI } from '@helpers/fetching/fleet_ping_preview'
+import { FLEET_OBJECTIVE_MAX_LENGTH, type PostedFleetValues } from '@helpers/fleet_form_values'
 
 interface Props {
     fleet?:                         FleetUI | null;
@@ -49,6 +49,8 @@ interface Props {
     ping_preview?:                  FleetPingPreviewUI | null;
     /** Strategic FCs creating a fleet may make it invite only (docs/fleets/private-fleets.md). */
     can_invite_only?:               boolean;
+    /** What the FC posted, when the save failed: the form re-renders with it, not the stored fleet. */
+    posted?:                        PostedFleetValues | null;
 }
 
 const {
@@ -76,6 +78,7 @@ const {
     cancel_href = null,
     ping_preview = null,
     can_invite_only = false,
+    posted = null,
 } = Astro.props
 
 const audiences = Array.isArray(audiences_prop) ? audiences_prop : []
@@ -234,7 +237,7 @@ if (fleet?.location) {
 
 // Keep the fleet's own location when editing; otherwise the home staging.
 const default_location_id = fleet_location_id ?? staging_location(locations)?.location_id ?? null
-const default_location_value = default_location_id !== null ? String(default_location_id) : ''
+const default_location_value = posted?.location_id || (default_location_id !== null ? String(default_location_id) : '')
 
 const show_audience_picker = audiences.length > 1
 
@@ -258,10 +261,10 @@ if (fleet) {
 }
 
 // A group fleet can't be Strategic, so a new one opens on Non-strategic.
-const default_fleet_type = fleet?.type ?? (initial_is_group ? 'non_strategic' : fleet_types_select_options[0].value)
+const default_fleet_type = posted?.fleet_type || fleet?.type || (initial_is_group ? 'non_strategic' : fleet_types_select_options[0].value)
 // The fleet's own doctrine id, not the fetched doctrine: when that fetch
 // fails the form must not fall back to "No doctrine" and clear it on save.
-const default_doctrine = fleet?.doctrine_id ?? fleet?.doctrine?.id ?? doctrines_select_options[0].value
+const default_doctrine = posted?.doctrine_id || (fleet?.doctrine_id ?? fleet?.doctrine?.id ?? doctrines_select_options[0].value)
 // A fleet keeps its voice option; a new fleet starts on the default one.
 const default_voice_option = fleet?.voice_option_id
     ?? voice_options.find((option) => option.is_default)?.id
@@ -296,7 +299,8 @@ const mumble_option = voice_options.find((option) => option.kind === 'mumble') ?
 const initial_mumble_open = fleet ? Boolean(fleet.mumble_open) : true
 
 // The fleet's own campaign wins; a new fleet takes the one the page asked for.
-const wanted_campaign_id = fleet?.campaign_id ?? default_campaign_id
+const posted_campaign_id = posted?.campaign_id ? parseInt(posted.campaign_id) : null
+const wanted_campaign_id = posted_campaign_id ?? fleet?.campaign_id ?? default_campaign_id
 const default_campaign = campaigns_select_options.find(
     (option) => option.value === wanted_campaign_id
 )?.value ?? campaigns_select_options[0].value
@@ -307,7 +311,10 @@ const default_audience = fleet_audience_id ?? (
 )
 
 // Alpine state holds the audience as a string so it matches the `<select>` value
-const default_audience_value = String(default_audience ?? '')
+const default_audience_value = posted?.audience_id || String(default_audience ?? '')
+// A failed save re-renders what the FC typed, never the stored values.
+const initial_objective = posted ? posted.objective : (fleet?.objective ?? '')
+const initial_description = posted ? posted.description : fleet?.description
 
 // AUDIENCE_ICONS is deprecated - use audience.image_url instead
 
@@ -377,27 +384,10 @@ import TimerIcon from '@components/icons/buttons/TimerIcon.astro';
             location_id: ${JSON.stringify(default_location_value)},
             doctrine_id: ${JSON.stringify(String(default_doctrine))},
             campaign_id: ${JSON.stringify(String(default_campaign))},
-            objective: ${JSON.stringify(fleet?.objective ?? '')},
+            objective: ${JSON.stringify(initial_objective)},
             local_datetime: '',
             audiences: ${JSON.stringify(AUDIENCES)},
             fleet_types: ${JSON.stringify(FLEET_TYPES_LABELS)},
-            get_images() {
-                let images = [{
-                    src: ${JSON.stringify(get_player_icon(fleet_commander?.character_id ?? 0))},
-                    width: 64,
-                    height: 64,
-                }];
-
-                document.querySelectorAll('#doctrine-badge picture img').forEach((img) => {
-                    images.push({
-                        src: img.getAttribute('src'),
-                        width: 64,
-                        height: 64,
-                    })
-                })
-                
-                return images
-            },
             fleet_datetime(utc) {
                 const date_time = this.eve_date+' '+this.eve_time
                 const date_string = new Date(date_time+(utc ? ' UTC' : '')).toLocaleDateString(
@@ -408,7 +398,7 @@ import TimerIcon from '@components/icons/buttons/TimerIcon.astro';
                 return (date_string != 'Invalid Date' ? date_string : ${JSON.stringify(t('waiting_fleet_time'))})
             },
         }`}
-        x-on:submit="launch_confetti(get_images()); submitted = true;"
+        x-on:submit="submitted = true;"
     >
         <Wrapper max_width="var(--max-col-width)" padding_inline="0" padding_block="0">
             <Flexblock gap='var(--space-3xs)'>
@@ -723,7 +713,8 @@ import TimerIcon from '@components/icons/buttons/TimerIcon.astro';
                                     id="objective"
                                     name="objective"
                                     rows="5"
-                                    value={fleet?.objective ? fleet?.objective : undefined}
+                                    value={initial_objective || undefined}
+                                    maxlength={FLEET_OBJECTIVE_MAX_LENGTH}
                                     required
                                     x-model="objective"
                                 />
@@ -738,7 +729,7 @@ import TimerIcon from '@components/icons/buttons/TimerIcon.astro';
                                         rows="5"
                                         required
                                         placeholder={t('fleet_description_placeholder')}
-                                    >{fleet?.description}</MarkdownTextArea>
+                                    >{initial_description}</MarkdownTextArea>
                                 </Flexblock>
                             </Context>
 

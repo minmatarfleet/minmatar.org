@@ -12,6 +12,7 @@ import type {
     SRPProgramAmount,
     SRPRecalculationPreview,
     SRPRecalculationResult,
+    SRPPatchResult,
 } from '@dtypes/api.minmatar.org'
 
 const API_ENDPOINT = `${import.meta.env.API_URL}/api/srp`
@@ -53,8 +54,9 @@ export async function create_fleet_srp(access_token:string, srp_request:SRPReque
     })
 }
 
+/** Saves the decision; `evemail_status` says whether the pilot's EVE mail went out ("Success", "N/A" or the error). */
 export async function update_fleet_srp(access_token:string, status:SRPStatus, reimbursement_id:number) {
-    return await api_status_is(`${API_ENDPOINT}/${reimbursement_id}`, {
+    return await api_request<SRPPatchResult>(`${API_ENDPOINT}/${reimbursement_id}`, {
         method: 'PATCH',
         token: access_token,
         body: {

@@ -54,6 +54,10 @@ try {
     fetch_doctrines_error = error
 }
 
+// The edit form's retry: only those the API lets manage the fleet get it.
+if (fleet && fleet.can_manage === false)
+    return HTTP_403_Forbidden()
+
 const FLEET_FORM_PARTIAL_URL = translatePath('/partials/fleet_form_component')
 const delay = parseInt(Astro.url.searchParams.get('delay') ?? '0')
 

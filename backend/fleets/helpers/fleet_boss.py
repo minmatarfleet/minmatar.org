@@ -22,22 +22,47 @@ logger = logging.getLogger(__name__)
 NOT_IN_FLEET = "not in a fleet"
 NOT_BOSS = "not the fleet commander"
 NO_BOSS = "None of your characters is the fleet boss"
+ESI_UNANSWERED = "ESI didn't answer for"
+NO_FLEET_TOKEN = "has no usable fleet token"
+# EsiClient's codes for a character without a usable token: retrying won't help.
+TOKEN_CODES = (902, 903, 904, 905)
+
+
+class EsiUnanswered(RuntimeError):
+    """ESI failed (an outage, error limit or network failure): try again."""
+
+
+def _esi_failed(code: int) -> bool:
+    return (code >= 500 and code not in TOKEN_CODES) or code in (420, 429)
 
 
 def active_fleet_as_boss(character: EveCharacter, fleet_id: int) -> dict:
     """ESI's active fleet for ``character``, who must be its boss.
 
-    Raises RuntimeError naming why not (NOT_IN_FLEET, NOT_BOSS, an ESI error).
+    Raises RuntimeError naming why not (NOT_IN_FLEET, NOT_BOSS,
+    NO_FLEET_TOKEN, an ESI error), or EsiUnanswered when ESI itself failed.
     """
     esi_response = EsiClient(character).get_active_fleet()
     if not esi_response.success():
-        if not esi_response.data:
-            msg = f"ESI error {esi_response.response_code} starting fleet {fleet_id}"
-        elif "Character is not in a fleet" in esi_response.data["error"]:
-            msg = f"Character {character.character_name} {NOT_IN_FLEET} (starting fleet {fleet_id})"
-        else:
-            msg = f"ESI error {esi_response.response_code} starting fleet {fleet_id}, {esi_response.data}"
-        raise RuntimeError(msg)
+        code = esi_response.response_code
+        if code in TOKEN_CODES:
+            raise RuntimeError(
+                f"Character {character.character_name} {NO_FLEET_TOKEN} "
+                f"(ESI {code}, starting fleet {fleet_id})"
+            )
+        data = esi_response.data
+        if isinstance(data, dict) and "Character is not in a fleet" in str(
+            data.get("error", "")
+        ):
+            raise RuntimeError(
+                f"Character {character.character_name} {NOT_IN_FLEET} "
+                f"(starting fleet {fleet_id})"
+            )
+        error_class = EsiUnanswered if _esi_failed(code) else RuntimeError
+        detail = f", {data}" if data else ""
+        raise error_class(
+            f"ESI error {code} starting fleet {fleet_id}{detail}"
+        )
 
     response = esi_response.data
     # Only the in-game fleet boss may link/start tracking.
@@ -53,34 +78,45 @@ def active_fleet_as_boss(character: EveCharacter, fleet_id: int) -> dict:
 def find_fleet_boss(user: User, fleet_id: int) -> tuple[EveCharacter, dict]:
     """The user's character that is fleet boss in game, and its ESI fleet.
 
-    Tries the main first, then the user's other characters by name. With
-    only a main, its own error is raised; otherwise NO_BOSS, naming the
-    characters checked.
+    Tries the main first, then the user's other characters by name. When
+    ESI itself failed for any of them (EsiUnanswered), that is raised,
+    naming those characters: the boss may be one ESI didn't answer for, so
+    "none of your characters is the boss" would send the FC to recreate a
+    fleet that exists. A character without a usable token counts as
+    checked. Otherwise, with only a main, its own error is raised; with
+    more, NO_BOSS, naming the characters checked.
     """
     primary = user_primary_character(user)
-    checked = []
-    first_error = None
-    if primary:
-        try:
-            return primary, active_fleet_as_boss(primary, fleet_id)
-        except RuntimeError as error:
-            first_error = error
-            checked.append(primary.character_name)
-
-    others = [
+    characters = list(
         character
         for character in user_characters(user).order_by("character_name")
         if not primary or character.character_id != primary.character_id
-    ]
-    for character in others:
+    )
+    if primary:
+        characters.insert(0, primary)
+
+    errors: list[tuple[str, RuntimeError]] = []
+    for character in characters:
         try:
             return character, active_fleet_as_boss(character, fleet_id)
-        except RuntimeError:
-            checked.append(character.character_name)
+        except RuntimeError as error:
+            errors.append((character.character_name, error))
 
-    if first_error and len(checked) == 1:
-        raise first_error
-    raise RuntimeError(f"{NO_BOSS} (checked {', '.join(checked)})")
+    unanswered = [
+        (name, error)
+        for name, error in errors
+        if isinstance(error, EsiUnanswered)
+    ]
+    if unanswered:
+        names = ", ".join(name for name, _ in unanswered)
+        raise EsiUnanswered(
+            f"{ESI_UNANSWERED} {names} ({unanswered[0][1]}). "
+            "Try again in a minute: the fleet may already exist in game."
+        )
+    if len(errors) == 1:
+        raise errors[0][1]
+    checked = ", ".join(name for name, _ in errors)
+    raise RuntimeError(f"{NO_BOSS} (checked {checked})")
 
 
 def fleet_boss_alt(fleet) -> EveCharacter | None:
