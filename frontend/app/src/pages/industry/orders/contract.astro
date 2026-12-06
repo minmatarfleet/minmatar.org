@@ -25,10 +25,12 @@ const order_id = parseInt(Astro.url.searchParams.get('order_id') ?? '0')
 const item_id = parseInt(Astro.url.searchParams.get('item_id') ?? '0')
 const assignment_id = parseInt(Astro.url.searchParams.get('assignment_id') ?? '0')
 
+// No order to show (no ?order_id=, 0 or not a number): send the pilot to their orders
+// instead of asking the API for order 0 (#3411).
+if (isNaN(order_id) || order_id <= 0)
+    return Astro.redirect(translatePath('/industry/orders/'))
+
 try {
-    if (isNaN(order_id) || order_id < 0)
-        throw new Error(t('invalid_order_id'), { cause: 400 })
-    
     if (isNaN(item_id) || item_id < 0)
         throw new Error(t('invalid_item_id'), { cause: 400 })
     
