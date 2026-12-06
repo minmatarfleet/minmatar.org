@@ -12,7 +12,15 @@ const event = (character_name: string, minute: number): LandingEvent => ({
     occurred_at: `2026-12-06T14:${String(minute).padStart(2, '0')}:00Z`,
     others: 0,
     region: 'The Bleak Lands',
+    verb: 'killed',
     subject: 'Algos',
+    subject_type: 'type',
+    subject_id: 32872,
+    tail: '',
+    detail: '',
+    amount: 0,
+    on_alt: false,
+    undisclosed: false,
 })
 
 const render = async (events: LandingEvent[]) => {
@@ -23,7 +31,7 @@ const render = async (events: LandingEvent[]) => {
 describe('LandingLive', () => {
     test('is one quiet line: the newest event shows without JavaScript, the rest wait hidden', async () => {
         const html = await render([event('Newest Pilot', 7), event('Older Pilot', 5)])
-        const lines = html.match(/class="\[ landing-live__line \]"[^>]*>/g) ?? []
+        const lines: string[] = html.match(/class="\[ landing-live__line \]"[^>]*>/g) ?? []
         expect(lines).toHaveLength(2)
         expect(lines.filter((line) => line.includes('display: none'))).toHaveLength(1)
         expect(html).toContain('Live')
