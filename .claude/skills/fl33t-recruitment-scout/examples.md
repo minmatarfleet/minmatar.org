@@ -1445,3 +1445,25 @@ Short punches from other FL33T recruiters on threads BearThatCares also hit or r
 | Anti-academy 11-day | (matched sent) | Short, graduate path, discord only |
 
 **Takeaway:** Corp-first + one concrete fear-killer beats OP mirroring or contrast openers. When OP has an industry side path, mention MFA alts inside an Academy pitch instead of routing industry-primary.
+
+---
+
+## 2026-12-06 scout run
+
+### AUTZ returning builder (BPO library, blockade runner alt, prefers highsec)
+**Thread:** [AUTZ Returning player finding my way back into the game again](https://forums.eveonline.com/t/autz-returning-player-finding-my-way-back-into-the-game-again/523105)  
+**Routed:** Minmatar Extraction Company (scout first drafted "the MFA network")
+
+**Correction:** MFA always routes to Minmatar Extraction Company, builders and haulers included, not only miners. The scout's "MFA network, no named corp" draft left the lead with no CEO to send it to. Extraction is the MFA front door, and its CEO gets the lead.
+
+### Run notes (2026-12-06)
+
+| Situation | What the run did |
+|-----------|------------------|
+| EUTZ returning vet who prefers wormholes, has a 110m alt and one dread | ARAT, not a nameless WH redirect: two characters plus a capital is the Rattini seat, and "Rattini came out of wormhole groups" answers the hole preference |
+| USTZ vet, main + combat alt, seasonal, refuses mandatory ops | ARAT with one sentence in a 35-comment thread; the "no CTAs" line answers the one thing he asked |
+| USTZ vet who explicitly hates big fleets | TDT with a skit (Super Feeders) and no AAR: a 625B brawl answers a question he didn't ask |
+| Crowded thread where the pilot complains replies didn't read his post | Quote his condition back ("since you're open to lowsec") instead of a generic pitch |
+| Two posts in the window where the pilot already found a corp | No draft; noted in section 1 |
+| No `MINMATAR_API_TOKEN` in a cloud session | Plain links, no stats; say so in section 1 |
+| New AAR with no ISK total (5 Dec, 230 into 380 battleships in Providence) | Left the 625B Amamake AAR as default until the BR total is known |
