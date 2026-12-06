@@ -9,22 +9,25 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
-const PAGES = [
-  "src/pages/industry/orders/onboarding.astro",
-  "src/pages/ships/srp/onboarding.astro",
-];
-
 function bottom_bar_rule(source: string): string {
   const match = source.match(/\.bottom-bar\s*\{([^}]*)\}/);
   return match ? match[1] : "";
 }
 
+function rule_for(page: string): string {
+  return bottom_bar_rule(readFileSync(resolve(__dirname, "../..", page), "utf8"));
+}
+
 describe("onboarding accept bars", () => {
-  for (const page of PAGES) {
-    it(`${page} sits above the deployment banner`, () => {
-      const rule = bottom_bar_rule(readFileSync(resolve(__dirname, "../..", page), "utf8"));
-      expect(rule).toContain("position: fixed");
-      expect(rule).toMatch(/bottom:\s*var\(--bottom-bar-height/);
-    });
-  }
+  it("the orders onboarding bar sits above the deployment banner", () => {
+    const rule = rule_for("src/pages/industry/orders/onboarding.astro");
+    expect(rule).toContain("position: fixed");
+    expect(rule).toMatch(/bottom:\s*var\(--bottom-bar-height/);
+  });
+
+  it("the SRP onboarding bar sits above the deployment banner", () => {
+    const rule = rule_for("src/pages/ships/srp/onboarding.astro");
+    expect(rule).toContain("position: fixed");
+    expect(rule).toMatch(/bottom:\s*var\(--bottom-bar-height/);
+  });
 });
