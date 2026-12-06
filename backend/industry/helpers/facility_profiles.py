@@ -33,6 +33,19 @@ class JobClass(str, Enum):
     SCIENCE = "science"
 
 
+# Rig categories (structures.capabilities.RIG_RULES) that only speed up some
+# products of a job class. A rig in one of these counts only when the
+# product is in that category (`build_planner.classify_job`); the other
+# categories count for every job of their class.
+NARROW_RIG_CATEGORY_JOBS: Dict[str, JobClass] = {
+    "Capital ships": JobClass.SHIP_MANUFACTURING,
+    "Capital components": JobClass.COMPONENT_MANUFACTURING,
+    "Advanced capital components": JobClass.COMPONENT_MANUFACTURING,
+    "Ammunition": JobClass.EQUIPMENT_MANUFACTURING,
+    "Drones and fighters": JobClass.EQUIPMENT_MANUFACTURING,
+}
+
+
 @dataclass(frozen=True)
 class FacilityBonuses:
     """Effective ME/TE fractions (0.038 = 3.8%) and ISK cost reduction."""
@@ -44,6 +57,9 @@ class FacilityBonuses:
     rig_te: float
     structure_isk_bonus: float
     facility_tax: float = 0.0
+    # True when the structure has no tax set and facility_tax is the
+    # freeport default.
+    facility_tax_assumed: bool = False
     scc_surcharge: float = 0.04
     # Multiplicative bonus on system-index gross cost (e.g. -0.5 for FW -50%).
     # Does not apply to facility tax or SCC surcharge.
@@ -91,6 +107,8 @@ class ReprocessingProfile:
     structure_modifier: float = 0.0
     # Corp reprocessing tax on output value (e.g. 2.5%).
     facility_tax: float = 0.0
+    # True when the structure has no tax set and facility_tax is the default.
+    facility_tax_assumed: bool = False
     # Structure hull + the rig the yield comes from (UI / API only).
     structure_kind: str = "tatara"
     structure_type_id: int = 0
@@ -147,6 +165,9 @@ class RigFit:
     job_class: Optional[JobClass] = None
     aux: str = ""
     tier: str = ""
+    # The narrow rig category, when the rig only speeds up those products
+    # (e.g. "Capital components").
+    category: str = ""
 
 
 @dataclass(frozen=True)
@@ -200,6 +221,12 @@ def _facility(name: str):
     from industry.helpers.reported_facilities import get_facility
 
     return get_facility(name)
+
+
+def get_planner_facility(name: str):
+    """The cached `reported_facilities.Facility` for a key: build it once
+    and read every bonus from it (raises ValueError if unknown)."""
+    return _facility(name)
 
 
 def facility_exists(name: str) -> bool:

@@ -214,6 +214,7 @@ const planner_copy = JSON.stringify({
     refine_rig_none: t('industry.orders.planner.refine_rig_none'),
     structure_scanned: t('industry.orders.planner.structure_scanned'),
     structure_no_scan: t('industry.orders.planner.structure_no_scan'),
+    tax_assumed: t('industry.orders.planner.tax_assumed'),
     structures_base: translatePath('/structures/'),
     error: t('industry.orders.planner.error'),
     subitem_import: t('industry.orders.planner.subitem_import').trim(),
@@ -466,6 +467,12 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                             },
                             // When the fit the numbers use was scanned; no scan
                             // means the structure is costed with no rig bonuses.
+                            // A structure with no tax set is costed with the
+                            // freeport default, labelled as assumed.
+                            taxText(tax, assumed) {
+                                const value = this.pct(tax)
+                                return assumed ? this.copy.tax_assumed.replace('~TAX', value) : value
+                            },
                             structureScanText(structure) {
                                 if (!structure?.fitting_scanned_at)
                                     return this.copy.structure_no_scan
@@ -1380,7 +1387,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                                                     <TextGroup title={t('industry.orders.planner.facility_tax')} gap='var(--space-3xs)'>
                                                         <span
                                                             class="[ planner-tip__mark ]"
-                                                            x-text="pct(facility_detail.facility_tax)"
+                                                            x-text="taxText(facility_detail.facility_tax, facility_detail.facility_tax_assumed)"
                                                         ></span>
                                                     </TextGroup>
                                                 </div>
@@ -1414,7 +1421,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                                                     <TextGroup title={t('industry.orders.planner.reprocessing_tax')} gap='var(--space-3xs)'>
                                                         <span
                                                             class="[ planner-tip__mark ]"
-                                                            x-text="pct(facility_detail.reprocessing?.facility_tax)"
+                                                            x-text="taxText(facility_detail.reprocessing?.facility_tax, facility_detail.reprocessing?.facility_tax_assumed)"
                                                         ></span>
                                                     </TextGroup>
                                                 </div>

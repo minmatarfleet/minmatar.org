@@ -94,9 +94,11 @@ class RigDetailsTestCase(TestCase):
                 **fields,
             )
 
-        default = planner.location_costs(location(POLICE_FIT), -0.5)
-        self.assertEqual(default["facility_tax"], 0.0075)
-        self.assertEqual(default["index_discount"], -0.5)
+        # No tax set: unknown, so the card shows none (the planner costs
+        # with the freeport default and labels it assumed).
+        unset = planner.location_costs(location(POLICE_FIT), -0.5)
+        self.assertIsNone(unset["facility_tax"])
+        self.assertEqual(unset["index_discount"], -0.5)
         own = planner.location_costs(
             location(POLICE_FIT, industry_facility_tax=0.02)
         )
@@ -158,7 +160,7 @@ class CardCostsTestCase(TestCase):
         self.assertTrue(card["industry"])
         self.assertEqual(card["manufacturing_index"], 0.1309)
         self.assertEqual(card["reaction_index"], 0.1362)
-        self.assertEqual(card["facility_tax"], 0.0075)
+        self.assertIsNone(card["facility_tax"])  # not set: unknown
         self.assertEqual(card["office_fee_isk"], 50_000_000)
         self.assertEqual(card["rigs"][0]["tier"], "T1")
         self.assertEqual(card["rigs"][1]["use"], "components")
@@ -166,6 +168,14 @@ class CardCostsTestCase(TestCase):
             card["service_modules"][0]["label"], "Manufacturing Plant"
         )
         self.assertFalse(card["freight_route"])
+
+    def test_card_shows_a_set_tax_and_none_when_unset(self):
+        response = self.client.get("/api/structures/locations")
+        self.assertIsNone(response.json()["locations"][0]["facility_tax"])
+        self.location.industry_facility_tax = 0.01
+        self.location.save()
+        response = self.client.get("/api/structures/locations")
+        self.assertEqual(response.json()["locations"][0]["facility_tax"], 0.01)
 
     def test_detail_lists_planner_systems(self):
         response = self.client.get(

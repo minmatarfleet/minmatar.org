@@ -44,6 +44,7 @@ class FacilityReprocessingSchema(Schema):
     facility_base_yield: float
     refine_rate: float
     facility_tax: float
+    facility_tax_assumed: bool = False
     effects: List[str]
 
 
@@ -54,6 +55,8 @@ class FacilitySummarySchema(Schema):
     structures: List[FacilityStructureSchema]
     system_cost_bonus: float
     facility_tax: float
+    # The structure has no tax set: facility_tax is the freeport default.
+    facility_tax_assumed: bool = False
     scc_surcharge: float
     reprocessing: FacilityReprocessingSchema
 

@@ -21186,6 +21186,11 @@
             "title": "Facility Tax",
             "type": "number"
           },
+          "facility_tax_assumed": {
+            "default": false,
+            "title": "Facility Tax Assumed",
+            "type": "boolean"
+          },
           "indices_from_esi": {
             "title": "Indices From Esi",
             "type": "boolean"
@@ -21302,6 +21307,11 @@
           "facility_tax": {
             "title": "Facility Tax",
             "type": "number"
+          },
+          "facility_tax_assumed": {
+            "default": false,
+            "title": "Facility Tax Assumed",
+            "type": "boolean"
           },
           "fitting_scanned_at": {
             "anyOf": [
@@ -21442,6 +21452,11 @@
           "facility_tax": {
             "title": "Facility Tax",
             "type": "number"
+          },
+          "facility_tax_assumed": {
+            "default": false,
+            "title": "Facility Tax Assumed",
+            "type": "boolean"
           },
           "key": {
             "title": "Key",

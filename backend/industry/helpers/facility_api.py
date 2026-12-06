@@ -116,7 +116,8 @@ def _reprocess_effects(facility: Facility) -> List[str]:
     return [
         f"Facility base yield {_pct_label(rp.facility_base_yield())}",
         f"Max-skills refine ≈ {_pct_label(rp.refine_rate())}",
-        f"Reprocessing tax {_pct_label(rp.facility_tax)}",
+        f"Reprocessing tax {_pct_label(rp.facility_tax)}"
+        + (" (assumed)" if rp.facility_tax_assumed else ""),
     ]
 
 
@@ -124,15 +125,14 @@ def _rig_effects(
     rig: RigFit, structure: StructureFit, facility: Facility
 ) -> List[str]:
     if rig.job_class is not None:
-        bonuses = facility.bonuses[rig.job_class]
+        bonuses = facility.job_bonuses(rig.job_class, rig.category or None)
+        label = rig.category or _JOB_CLASS_LABEL[rig.job_class]
         if bonuses.location_id != structure.location_id:
             return [
                 "Not used: another structure here does "
-                f"{_JOB_CLASS_LABEL[rig.job_class].lower()} better"
+                f"{label.lower()} better"
             ]
-        return _me_te_effects(
-            _JOB_CLASS_LABEL[rig.job_class], bonuses.rig_me, bonuses.rig_te
-        )
+        return _me_te_effects(label, bonuses.rig_me, bonuses.rig_te)
     if rig.aux == "lab":
         return ["Reduces laboratory research, copy, and invention job times"]
     if rig.aux == "reprocess":
@@ -201,6 +201,7 @@ def _reprocessing_payload(facility: Facility) -> Dict[str, Any]:
         "facility_base_yield": rp.facility_base_yield(),
         "refine_rate": rp.refine_rate(),
         "facility_tax": rp.facility_tax,
+        "facility_tax_assumed": rp.facility_tax_assumed,
         "effects": _reprocess_effects(facility),
     }
 
@@ -214,6 +215,7 @@ def _summary(facility: Facility) -> Dict[str, Any]:
         "structures": _structures_payload(facility),
         "system_cost_bonus": facility.system_cost_bonus,
         "facility_tax": ship.facility_tax,
+        "facility_tax_assumed": ship.facility_tax_assumed,
         "scc_surcharge": ship.scc_surcharge,
         "reprocessing": _reprocessing_payload(facility),
     }

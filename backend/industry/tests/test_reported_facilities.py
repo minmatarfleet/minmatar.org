@@ -1,11 +1,31 @@
 """The planner costs with reported locations and their scanned fittings."""
 
+from datetime import timedelta
+from unittest.mock import patch
+
+from django.db import connection
 from django.test import Client
+from django.test.utils import CaptureQueriesContext, override_settings
+from django.utils import timezone
+from eveuniverse.models import (
+    EveCategory,
+    EveGroup,
+    EveIndustryActivity,
+    EveIndustryActivityDuration,
+    EveIndustryActivityMaterial,
+    EveIndustryActivityProduct,
+    EveMarketPrice,
+    EveType,
+)
 
 from app.test import TestCase
-from eveonline.models import EveLocation
+from buyback.helpers.purchase_fill import fill_purchase
+from eveonline.models import EveCharacter, EveLocation
 from industry.helpers import reported_facilities as planner
+from industry.helpers.build_planner import Recipe, classify_job
+from industry.helpers.orders_profit_summary import build_orders_profit_summary
 from industry.helpers.facility_profiles import (
+    AMAMAKE_SYSTEM_ID,
     AZBEL_TYPE_ID,
     BASGERIN_SYSTEM_ID,
     HUOLA_SYSTEM_ID,
@@ -17,11 +37,20 @@ from industry.helpers.facility_profiles import (
     get_facility_refine_rate,
     get_facility_reprocessing,
 )
-from industry.models import IndustrySystemCostBonus, IndustrySystemCostIndex
+from industry.models import (
+    IndustryOrderItem,
+    IndustrySystemCostBonus,
+    IndustrySystemCostIndex,
+)
+from industry.test_utils import create_industry_order
 from industry.tests.facility_fixtures import (
+    L_BASIC_CAP,
+    L_CAP_SHIP,
     L_MONITOR_I,
+    L_MONITOR_II,
     L_REACTOR_II,
     XL_SHIP,
+    XL_THUKKER,
     report_structure,
     rigs,
 )
@@ -272,3 +301,377 @@ class ReportedFacilitiesTestCase(TestCase):
             2, "Old Man Star", "Sotiyo", SOTIYO_TYPE_ID, rigs(XL_SHIP)
         )
         self.assertEqual(planner.get_facility("old-man-star").system_id, 2)
+
+
+M_AMMO = ("Standup M-Set Ammunition Manufacturing Material Efficiency I", 3)
+
+
+def _recipe(type_id: int) -> Recipe:
+    return Recipe(
+        blueprint_type_id=type_id + 1,
+        activity_id=1,
+        product_type_id=type_id,
+        product_name=str(type_id),
+        product_quantity=1,
+        base_time=100,
+        materials=[],
+    )
+
+
+def _type_in(type_id: int, group_id: int, category_id: int) -> EveType:
+    category, _ = EveCategory.objects.get_or_create(
+        id=category_id, defaults={"name": str(category_id), "published": True}
+    )
+    group, _ = EveGroup.objects.get_or_create(
+        id=group_id,
+        defaults={
+            "name": str(group_id),
+            "published": True,
+            "eve_category": category,
+        },
+    )
+    return EveType.objects.create(
+        id=type_id, name=str(type_id), published=True, eve_group=group
+    )
+
+
+class RigCategoryTestCase(TestCase):
+    """A narrow rig (capital, ammunition, drones) only speeds up its own
+    products, not every job of its class."""
+
+    def test_capital_component_rig_gives_no_me_to_advanced_components(self):
+        report_structure(
+            ASSAH_SYSTEM_ID,
+            "Assah",
+            "Capital Parts Azbel",
+            AZBEL_TYPE_ID,
+            rigs(L_BASIC_CAP),
+        )
+        facility = planner.get_facility("assah")
+        # An advanced (T2) component has no narrow category.
+        advanced = facility.job_bonuses(JobClass.COMPONENT_MANUFACTURING)
+        self.assertEqual(advanced.rig_me, 0.0)
+        self.assertEqual(advanced.rig_name, "")
+        self.assertEqual(advanced.role_me, 0.01)
+        capital = facility.job_bonuses(
+            JobClass.COMPONENT_MANUFACTURING, "Capital components"
+        )
+        self.assertGreater(capital.rig_me, 0.0)
+        self.assertEqual(capital.rig_name, L_BASIC_CAP[0])
+
+    def test_capital_ship_and_ammunition_rigs_only_for_their_products(self):
+        report_structure(
+            ASSAH_SYSTEM_ID,
+            "Assah",
+            "Capital Yard",
+            AZBEL_TYPE_ID,
+            rigs(L_CAP_SHIP, M_AMMO),
+        )
+        facility = planner.get_facility("assah")
+        self.assertEqual(
+            facility.job_bonuses(JobClass.SHIP_MANUFACTURING).rig_me, 0.0
+        )
+        self.assertGreater(
+            facility.job_bonuses(
+                JobClass.SHIP_MANUFACTURING, "Capital ships"
+            ).rig_me,
+            0.0,
+        )
+        self.assertEqual(
+            facility.job_bonuses(JobClass.EQUIPMENT_MANUFACTURING).rig_me, 0.0
+        )
+        self.assertGreater(
+            facility.job_bonuses(
+                JobClass.EQUIPMENT_MANUFACTURING, "Ammunition"
+            ).rig_me,
+            0.0,
+        )
+        self.assertEqual(
+            facility.job_bonuses(
+                JobClass.EQUIPMENT_MANUFACTURING, "Drones and fighters"
+            ).rig_me,
+            0.0,
+        )
+
+    def test_thukker_gives_capital_parts_their_bonus_only(self):
+        report_structure(
+            ASSAH_SYSTEM_ID,
+            "Assah",
+            "Thukker Sotiyo",
+            SOTIYO_TYPE_ID,
+            rigs(XL_THUKKER),
+        )
+        facility = planner.get_facility("assah")
+        component = facility.job_bonuses(JobClass.COMPONENT_MANUFACTURING)
+        self.assertAlmostEqual(component.rig_me, 0.02 * 1.9)
+        capital = facility.job_bonuses(
+            JobClass.COMPONENT_MANUFACTURING, "Capital components"
+        )
+        self.assertAlmostEqual(capital.rig_me, 0.037 * 1.9)
+
+    def test_products_get_their_narrow_category(self):
+        cases = {
+            # T2 construction component: the class's broad rigs only.
+            (1001, 334, 17): (JobClass.COMPONENT_MANUFACTURING, None),
+            (1002, 873, 17): (
+                JobClass.COMPONENT_MANUFACTURING,
+                "Capital components",
+            ),
+            (1003, 485, 6): (JobClass.SHIP_MANUFACTURING, "Capital ships"),
+            (1004, 27, 6): (JobClass.SHIP_MANUFACTURING, None),
+            (1005, 83, 8): (JobClass.EQUIPMENT_MANUFACTURING, "Ammunition"),
+            (1006, 100, 18): (
+                JobClass.EQUIPMENT_MANUFACTURING,
+                "Drones and fighters",
+            ),
+            (1007, 53, 7): (JobClass.EQUIPMENT_MANUFACTURING, None),
+        }
+        for (type_id, group_id, category_id), expected in cases.items():
+            _type_in(type_id, group_id, category_id)
+            with self.subTest(group_id=group_id):
+                self.assertEqual(
+                    classify_job(_recipe(type_id), root_type_id=1), expected
+                )
+
+
+class InternalCostingTestCase(TestCase):
+    """Costing that names no structure uses every reported location; the
+    planner list and card only name public ones."""
+
+    def setUp(self):
+        super().setUp()
+        report_structure(
+            HUOLA_SYSTEM_ID,
+            "Huola",
+            "Alliance Refinery",
+            TATARA_TYPE_ID,
+            rigs(L_MONITOR_II),
+            audience=EveLocation.AUDIENCE_ALLIANCE,
+        )
+
+    def test_an_alliance_refinery_sets_the_buyback_refine_rate(self):
+        public_rate = get_facility_refine_rate("huola")
+        with planner.internal_costing():
+            internal_rate = get_facility_refine_rate("huola")
+        self.assertGreater(internal_rate, public_rate)
+        fill = fill_purchase("", facility_key="huola")
+        self.assertAlmostEqual(fill.refine_rate, internal_rate)
+
+    @patch("industry.helpers.facility_api.fetch_system_science_indices")
+    @patch("industry.helpers.facility_api.fetch_system_cost_indices")
+    def test_an_anonymous_planner_card_does_not_name_it(
+        self, cost_indices, science_indices
+    ):
+        cost_indices.return_value = (0.05, 0.05)
+        science_indices.return_value = (0.05, 0.05)
+        response = Client().get(f"{BASE}/facilities/huola")
+        self.assertEqual(response.status_code, 200)
+        body = response.json()
+        self.assertEqual(body["structures"], [])
+        self.assertEqual(body["reprocessing"]["structure_name"], "")
+        self.assertNotIn("Alliance Refinery", response.content.decode())
+
+
+class AssumedTaxTestCase(TestCase):
+    def test_an_unset_tax_is_costed_with_the_default_and_labelled(self):
+        report_structure(
+            ASSAH_SYSTEM_ID,
+            "Assah",
+            "Untaxed Sotiyo",
+            SOTIYO_TYPE_ID,
+            rigs(XL_SHIP),
+        )
+        report_structure(
+            ASSAH_SYSTEM_ID,
+            "Assah",
+            "Taxed Tatara",
+            TATARA_TYPE_ID,
+            rigs(L_MONITOR_I),
+            reprocessing_tax=0.04,
+        )
+        with patch(
+            "industry.helpers.facility_api.fetch_system_cost_indices",
+            return_value=(0.05, 0.05),
+        ), patch(
+            "industry.helpers.facility_api.fetch_system_science_indices",
+            return_value=(0.05, 0.05),
+        ):
+            body = Client().get(f"{BASE}/facilities/assah").json()
+        self.assertEqual(body["facility_tax"], 0.0075)
+        self.assertTrue(body["facility_tax_assumed"])
+        self.assertEqual(body["reprocessing"]["facility_tax"], 0.04)
+        self.assertFalse(body["reprocessing"]["facility_tax_assumed"])
+
+
+def _probe_hull(type_id: int) -> EveType:
+    """A buildable battleship: one blueprint of 1,000 Tritanium."""
+    ship, _ = EveCategory.objects.get_or_create(
+        id=6, defaults={"name": "Ship", "published": True}
+    )
+    battleship, _ = EveGroup.objects.get_or_create(
+        id=27,
+        defaults={
+            "name": "Battleship",
+            "published": True,
+            "eve_category": ship,
+        },
+    )
+    material, _ = EveCategory.objects.get_or_create(
+        id=4, defaults={"name": "Material", "published": True}
+    )
+    mineral, _ = EveGroup.objects.get_or_create(
+        id=18,
+        defaults={
+            "name": "Mineral",
+            "published": True,
+            "eve_category": material,
+        },
+    )
+    EveIndustryActivity.objects.get_or_create(
+        id=1, defaults={"name": "Manufacturing", "description": "m"}
+    )
+    trit, created = EveType.objects.get_or_create(
+        id=34,
+        defaults={
+            "name": "Tritanium",
+            "published": True,
+            "eve_group": mineral,
+        },
+    )
+    if created:
+        EveMarketPrice.objects.create(
+            eve_type=trit, adjusted_price=5.0, average_price=6.0
+        )
+    hull = EveType.objects.create(
+        id=type_id,
+        name=f"Probe Hull {type_id}",
+        published=True,
+        eve_group=battleship,
+    )
+    blueprint = EveType.objects.create(
+        id=type_id + 1,
+        name=f"Probe Hull {type_id} Blueprint",
+        published=True,
+        eve_group=mineral,
+    )
+    EveIndustryActivityProduct.objects.create(
+        eve_type=blueprint, activity_id=1, product_eve_type=hull, quantity=1
+    )
+    EveIndustryActivityDuration.objects.create(
+        eve_type=blueprint, activity_id=1, time=18000
+    )
+    EveIndustryActivityMaterial.objects.create(
+        eve_type=blueprint,
+        activity_id=1,
+        material_eve_type=trit,
+        quantity=1000,
+    )
+    return hull
+
+
+def _facility_queries(captured) -> dict:
+    """How often facilities were read: the planner's location reads select
+    only the fit fields (`.only`), unlike other location lookups (pricing
+    baselines, the order's location)."""
+    sql = [q["sql"].lower() for q in captured.captured_queries]
+    return {
+        "locations": sum(
+            '"eveonline_evelocation"."fitting"' in q
+            and '"eveonline_evelocation"."short_name"' not in q
+            for q in sql
+        ),
+        "cost_bonuses": sum(
+            "industry_industrysystemcostbonus" in q for q in sql
+        ),
+    }
+
+
+@override_settings(PLANNER_FACILITY_CACHE_SECONDS=60)
+@patch(
+    "industry.helpers.build_planner.resolve_cost_indices",
+    return_value=(0.05, 0.04, AMAMAKE_SYSTEM_ID),
+)
+class FacilityCacheTestCase(TestCase):
+    """A facility is built once per key, however many times costing reads
+    it."""
+
+    def setUp(self):
+        super().setUp()
+        planner.clear_facility_cache()
+        self.addCleanup(planner.clear_facility_cache)
+        report_structure(
+            AMAMAKE_SYSTEM_ID,
+            "Amamake",
+            "Police Weapons Facility",
+            SOTIYO_TYPE_ID,
+            rigs(XL_SHIP, XL_THUKKER),
+        )
+        self.tatara = report_structure(
+            AMAMAKE_SYSTEM_ID,
+            "Amamake",
+            "Reactions & Reprocessing",
+            TATARA_TYPE_ID,
+            rigs(L_REACTOR_II, L_MONITOR_II),
+        )
+        self.hulls = [
+            _probe_hull(type_id) for type_id in (900300, 900310, 900320)
+        ]
+
+    def _plan(self):
+        return Client().post(
+            f"{BASE}/plans",
+            data={
+                "product_type_id": self.hulls[0].id,
+                "quantity": 2,
+                "facility_key": "amamake",
+                "compressed": True,
+            },
+            content_type="application/json",
+        )
+
+    def test_post_plan_builds_the_facility_once(self, indices):
+        with CaptureQueriesContext(connection) as first:
+            response = self._plan()
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(
+            _facility_queries(first), {"locations": 1, "cost_bonuses": 1}
+        )
+        with CaptureQueriesContext(connection) as second:
+            self.assertEqual(self._plan().status_code, 200)
+        self.assertEqual(
+            _facility_queries(second), {"locations": 0, "cost_bonuses": 0}
+        )
+
+    def test_order_profit_summary_builds_the_facility_once(self, indices):
+        character = EveCharacter.objects.create(
+            character_id=2122000001, character_name="Buyer", user=self.user
+        )
+        needed = (timezone.now() + timedelta(days=7)).date()
+        order = create_industry_order(
+            needed_by=needed, character=character, location=self.tatara
+        )
+        for hull in self.hulls:
+            IndustryOrderItem.objects.create(
+                order=order, eve_type=hull, quantity=2
+            )
+        with CaptureQueriesContext(connection) as captured:
+            summary = build_orders_profit_summary(facility_key="amamake")
+        self.assertEqual(len(summary.rows), 3)
+        self.assertTrue(all(row.cost_per > 0 for row in summary.rows))
+        self.assertEqual(
+            _facility_queries(captured), {"locations": 1, "cost_bonuses": 1}
+        )
+
+    def test_saving_a_location_clears_the_cache(self, indices):
+        before = get_facility_reprocessing("amamake")
+        self.assertEqual(before.rig_tier, "T2")
+        self.tatara.fitting = rigs(L_REACTOR_II, L_MONITOR_I)
+        self.tatara.save()
+        self.assertEqual(get_facility_reprocessing("amamake").rig_tier, "T1")
+        IndustrySystemCostBonus.objects.update_or_create(
+            solar_system_id=AMAMAKE_SYSTEM_ID,
+            defaults={"system_cost_bonus": -0.25},
+        )
+        self.assertEqual(
+            planner.get_facility("amamake").system_cost_bonus, -0.25
+        )

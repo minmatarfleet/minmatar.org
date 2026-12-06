@@ -21525,6 +21525,11 @@ export interface components {
             cost_indices: components["schemas"]["CostIndicesSchema"];
             /** Facility Tax */
             facility_tax: number;
+            /**
+             * Facility Tax Assumed
+             * @default false
+             */
+            facility_tax_assumed?: boolean;
             /** Indices From Esi */
             indices_from_esi: boolean;
             /** Job Classes */
@@ -21567,6 +21572,11 @@ export interface components {
             facility_base_yield: number;
             /** Facility Tax */
             facility_tax: number;
+            /**
+             * Facility Tax Assumed
+             * @default false
+             */
+            facility_tax_assumed?: boolean;
             /** Fitting Scanned At */
             fitting_scanned_at?: string | null;
             /** Location Id */
@@ -21615,6 +21625,11 @@ export interface components {
         FacilitySummarySchema: {
             /** Facility Tax */
             facility_tax: number;
+            /**
+             * Facility Tax Assumed
+             * @default false
+             */
+            facility_tax_assumed?: boolean;
             /** Key */
             key: string;
             reprocessing: components["schemas"]["FacilityReprocessingSchema"];

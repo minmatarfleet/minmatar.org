@@ -24,7 +24,7 @@ from industry.helpers.build_planner import (
     Recipe,
     RootBlueprint,
     adjusted_prices,
-    classify_job_class,
+    classify_job,
     get_recipe,
     plan_build,
     resolve_cost_indices,
@@ -35,7 +35,7 @@ from industry.helpers.cost_indices import fetch_system_science_indices
 from industry.helpers.facility_profiles import (
     FacilityBonuses,
     JobClass,
-    get_facility_profile,
+    get_planner_facility,
 )
 from industry.helpers.industry_formulas import (
     batched_job_installation_cost,
@@ -373,14 +373,14 @@ def quote_invention(
     if recipe is None:
         raise ValueError(f"No manufacturing recipe for {eve_type.name}")
 
-    profile = get_facility_profile(facility)
+    planner_facility = get_planner_facility(facility)
     mfg_index, invention_index, copying_index = _resolve_indices(
         facility, manufacturing_index, invention_index, copying_index
     )
     ctx = _quote_context(
         recipe,
         outcomes,
-        profile[JobClass.SCIENCE],
+        planner_facility.bonuses[JobClass.SCIENCE],
         invention_index,
         copying_index,
         request.skills,
@@ -393,7 +393,7 @@ def quote_invention(
         products_per_run=recipe.product_quantity,
         build_cost=_root_build_cost(
             recipe,
-            profile[classify_job_class(recipe, eve_type.id)],
+            planner_facility.job_bonuses(*classify_job(recipe, eve_type.id)),
             quantity,
             ctx.jita,
             ctx.eiv_prices,

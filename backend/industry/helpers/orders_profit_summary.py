@@ -21,6 +21,7 @@ from industry.helpers.product_unit_cost import (
     ProductUnitCost,
     plan_product_unit_cost,
 )
+from industry.helpers.reported_facilities import costs_internally
 from industry.models import IndustryOrder, IndustryOrderItem
 
 logger = logging.getLogger(__name__)
@@ -115,6 +116,7 @@ def _line_ask_isk(item: IndustryOrderItem) -> Optional[int]:
     return int(Decimal(unit))
 
 
+@costs_internally
 def build_orders_profit_summary(  # noqa: C901
     *,
     needed_by_from: Optional[date] = None,

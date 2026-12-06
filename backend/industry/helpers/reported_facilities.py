@@ -14,13 +14,28 @@ each system's faction warfare cost bonus (`IndustrySystemCostBonus`).
 
 A structure without a scan gets its hull's role bonuses and no rig bonuses:
 the planner never guesses a fit.
+
+Two audiences. The planner list, card and plans name structures to whoever
+opens them, so they only use public locations. Internal costing (buyback
+refine, order pricing, order profit summaries) names no structure and uses
+every reported location: wrap it in `internal_costing()`.
+
+Facilities are cached per process for `PLANNER_FACILITY_CACHE_SECONDS`
+(60 by default), keyed by audience and key. Saving or deleting an
+`EveLocation` or an `IndustrySystemCostBonus` clears this process's cache
+(`industry.signals`); other workers pick the change up when it expires.
 """
 
 from __future__ import annotations
 
+import contextlib
+import contextvars
+import functools
+import time as clock
 from dataclasses import dataclass
-from typing import Dict, Iterable, List, Optional, Tuple
+from typing import Callable, Dict, Iterable, List, Optional, Tuple
 
+from django.conf import settings
 from django.db.models import Q
 
 from eveonline.models import EveLocation
@@ -31,6 +46,7 @@ from industry.helpers.facility_profiles import (
     RAITARU_TYPE_ID,
     SOTIYO_TYPE_ID,
     TATARA_TYPE_ID,
+    NARROW_RIG_CATEGORY_JOBS,
     FacilityBonuses,
     JobClass,
     ReprocessingProfile,
@@ -90,15 +106,16 @@ SERVICE_JOBS = (
 REPROCESSING_SERVICE = "Reprocessing Facility"
 
 # Structure-card rig categories (structures.capabilities.RIG_RULES) by the
-# planner job class they speed up.
+# planner job class they speed up. The narrow ones (NARROW_RIG_CATEGORIES)
+# only count when the product is in that category; the rest count for every
+# job of their class.
 CATEGORY_JOBS = {
     "Ships": JobClass.SHIP_MANUFACTURING,
-    # The planner has one ship class: a capital ship rig counts for it, as it
-    # did for the Hydra Azbels, so a sub-capital build there is optimistic.
     "Capital ships": JobClass.SHIP_MANUFACTURING,
     "Structure components": JobClass.COMPONENT_MANUFACTURING,
     "Capital components": JobClass.COMPONENT_MANUFACTURING,
     "Advanced components": JobClass.COMPONENT_MANUFACTURING,
+    "Advanced capital components": JobClass.COMPONENT_MANUFACTURING,
     "Modules": JobClass.EQUIPMENT_MANUFACTURING,
     "Ammunition": JobClass.EQUIPMENT_MANUFACTURING,
     "Drones and fighters": JobClass.EQUIPMENT_MANUFACTURING,
@@ -109,6 +126,7 @@ CATEGORY_JOBS = {
     "Composite reactions": JobClass.REACTION,
     "Hybrid reactions": JobClass.REACTION,
 }
+NARROW_RIG_CATEGORIES = frozenset(NARROW_RIG_CATEGORY_JOBS)
 # The planner refines asteroid ore: monitors cover every ore, grading
 # processors only their own family.
 ORE_REPROCESSING = ("Reprocessing", "Asteroid ore reprocessing")
@@ -136,8 +154,8 @@ class _Structure:
     band: str
     jobs: frozenset
     reprocesses: bool
-    # job class -> best (materials, time, cost) rigs
-    rigs: Dict[JobClass, Tuple[_RigEffect, ...]]
+    # rig category -> the rigs that speed it up
+    rigs: Dict[str, Tuple[_RigEffect, ...]]
     reprocess_rig: Optional[_RigEffect]
     reprocess_points: int
 
@@ -147,9 +165,17 @@ class _Structure:
         return DEFAULT_FACILITY_TAX if tax is None else float(tax)
 
     @property
+    def facility_tax_assumed(self) -> bool:
+        return self.location.industry_facility_tax is None
+
+    @property
     def reprocessing_tax(self) -> float:
         tax = self.location.reprocessing_tax
         return DEFAULT_REPROCESSING_TAX if tax is None else float(tax)
+
+    @property
+    def reprocessing_tax_assumed(self) -> bool:
+        return self.location.reprocessing_tax is None
 
 
 @dataclass(frozen=True)
@@ -159,9 +185,24 @@ class Facility:
     system_name: str
     security: Optional[float]
     system_cost_bonus: float
+    # Per job class, with the rigs that count for every job of that class.
     bonuses: Dict[JobClass, FacilityBonuses]
     reprocessing: ReprocessingProfile
     structures: Tuple[StructureFit, ...]
+    # Per narrow rig category (capital ships and components, ammunition,
+    # drones and fighters): the class's rigs plus that category's.
+    category_bonuses: Dict[str, FacilityBonuses] = None  # type: ignore
+
+    def job_bonuses(
+        self, job_class: JobClass, category: Optional[str] = None
+    ) -> FacilityBonuses:
+        """Bonuses for one job; `category` is the product's narrow rig
+        category, if it has one."""
+        if category and self.category_bonuses:
+            found = self.category_bonuses.get(category)
+            if found is not None:
+                return found
+        return self.bonuses[job_class]
 
 
 # Locations ------------------------------------------------------------------
@@ -184,20 +225,118 @@ def is_industry_structure(location: EveLocation) -> bool:
     )
 
 
-def _public_locations():
-    # Anyone can open the planner, so it only names structures anyone may
-    # see on the structure browser.
-    return EveLocation.objects.filter(audience=EveLocation.AUDIENCE_PUBLIC)
+# Audiences -------------------------------------------------------------------
+
+PUBLIC = "public"
+INTERNAL = "internal"
+_AUDIENCE = contextvars.ContextVar("planner_facility_audience", default=PUBLIC)
+
+
+@contextlib.contextmanager
+def internal_costing():
+    """Cost with every reported structure, whoever may see it.
+
+    For costing that never names a structure to a viewer: buyback refine,
+    order pricing and order profit summaries."""
+    token = _AUDIENCE.set(INTERNAL)
+    try:
+        yield
+    finally:
+        _AUDIENCE.reset(token)
+
+
+def costs_internally(func):
+    """Decorator: run `func` under `internal_costing()`."""
+
+    @functools.wraps(func)
+    def wrapper(*args, **kwargs):
+        with internal_costing():
+            return func(*args, **kwargs)
+
+    return wrapper
+
+
+def _audience() -> str:
+    return _AUDIENCE.get()
+
+
+# The fields building a facility reads.
+_FACILITY_FIELDS = (
+    "location_id",
+    "location_name",
+    "solar_system_id",
+    "solar_system_name",
+    "type_id",
+    "fitting",
+    "fitting_scanned_at",
+    "industry_facility_tax",
+    "reprocessing_tax",
+)
+_KEY_FIELDS = (
+    "location_id",
+    "solar_system_id",
+    "solar_system_name",
+    "type_id",
+    "fitting",
+)
+
+
+def _locations():
+    """Locations the current audience may cost with. The manager already
+    leaves soft-deleted rows out. Anyone can open the planner, so outside
+    `internal_costing()` it only names structures anyone may see on the
+    structure browser."""
+    rows = EveLocation.objects.all()
+    if _audience() == PUBLIC:
+        rows = rows.filter(audience=EveLocation.AUDIENCE_PUBLIC)
+    return rows
 
 
 def _system_locations(system_id: int) -> List[EveLocation]:
     return [
         location
-        for location in _public_locations()
+        for location in _locations()
         .filter(solar_system_id=system_id)
+        .only(*_FACILITY_FIELDS)
         .order_by("location_name")
         if is_industry_structure(location)
     ]
+
+
+# Cache -----------------------------------------------------------------------
+
+_CACHE: Dict[tuple, Tuple[float, object]] = {}
+_CACHE_MAX_ENTRIES = 512
+
+
+def _cache_seconds() -> float:
+    return float(settings.PLANNER_FACILITY_CACHE_SECONDS)
+
+
+def _cached(key: tuple, build: Callable[[], object]):
+    ttl = _cache_seconds()
+    if ttl <= 0:
+        return build()
+    now = clock.monotonic()
+    hit = _CACHE.get(key)
+    if hit is not None and hit[0] > now:
+        return hit[1]
+    value = build()
+    if len(_CACHE) >= _CACHE_MAX_ENTRIES:
+        _CACHE.clear()
+    _CACHE[key] = (now + ttl, value)
+    return value
+
+
+def _remember(key: tuple, value) -> None:
+    ttl = _cache_seconds()
+    if ttl > 0 and len(_CACHE) < _CACHE_MAX_ENTRIES:
+        _CACHE[key] = (clock.monotonic() + ttl, value)
+
+
+def clear_facility_cache(**_kwargs) -> None:
+    """Forget every cached facility (signal receiver; kwargs ignored)."""
+    _CACHE.clear()
 
 
 def _securities(system_ids: Iterable[int]) -> Dict[int, float]:
@@ -228,15 +367,15 @@ def system_cost_bonuses(system_ids: Iterable[int]) -> Dict[int, float]:
 
 def _rig_effects(
     module: dict, security: Optional[float]
-) -> Tuple[Dict[JobClass, _RigEffect], Optional[_RigEffect], int]:
-    """One rig's effect per job class, and its reprocessing points."""
+) -> Tuple[Dict[str, _RigEffect], Optional[_RigEffect], int]:
+    """One rig's effect per rig category, and its reprocessing points."""
     name = module.get("name", "")
     rule = caps.rig_rule(name)
     if rule is None:
         return {}, None, 0
     tier = caps.rig_tier(name)
     type_id = int(module.get("type_id") or 0)
-    by_job: Dict[JobClass, _RigEffect] = {}
+    by_category: Dict[str, _RigEffect] = {}
     reprocess = None
     points = 0
     for row in caps.rig_bonuses(name, security):
@@ -246,16 +385,11 @@ def _rig_effects(
                 points = caps.REPROCESS_POINTS.get(tier, 1)
                 reprocess = _RigEffect(name, type_id, tier)
             continue
-        if rule.kind == "thukker" and category.startswith(
-            ("Capital", "Advanced capital")
-        ):
-            # The planner costs components with the Thukker rigs' normal
-            # bonus, not the bigger capital-part one.
+        # Thukker rigs give capital parts a bigger bonus; that row is a
+        # narrow category, so it only counts when building capital parts.
+        if category not in CATEGORY_JOBS or category in by_category:
             continue
-        job = CATEGORY_JOBS.get(category)
-        if job is None or job in by_job:
-            continue
-        by_job[job] = _RigEffect(
+        by_category[category] = _RigEffect(
             name,
             type_id,
             tier,
@@ -263,7 +397,11 @@ def _rig_effects(
             time=(row.get("time") or 0.0) / 100.0,
             cost=(row.get("cost") or 0.0) / 100.0,
         )
-    return by_job, reprocess, points
+    return by_category, reprocess, points
+
+
+def _rig_jobs(categories: Iterable[str]) -> set:
+    return {CATEGORY_JOBS[c] for c in categories if c in CATEGORY_JOBS}
 
 
 def _runs(
@@ -299,25 +437,25 @@ def _runs(
 
 def _structure(location: EveLocation, security: Optional[float]) -> _Structure:
     hull = _hull(location)
-    rigs: Dict[JobClass, List[_RigEffect]] = {}
+    rigs: Dict[str, List[_RigEffect]] = {}
     reprocess_rig = None
     reprocess_points = 0
     for module in location.fitting or []:
         if module.get("slot") != "rig":
             continue
-        by_job, reprocess, points = _rig_effects(module, security)
-        for job, effect in by_job.items():
-            rigs.setdefault(job, []).append(effect)
+        by_category, reprocess, points = _rig_effects(module, security)
+        for category, effect in by_category.items():
+            rigs.setdefault(category, []).append(effect)
         if points > reprocess_points:
             reprocess_rig, reprocess_points = reprocess, points
-    jobs, reprocesses = _runs(location, hull, rigs)
+    jobs, reprocesses = _runs(location, hull, _rig_jobs(rigs))
     return _Structure(
         location=location,
         hull=hull,
         band=caps.security_band(security),
         jobs=jobs,
         reprocesses=reprocesses,
-        rigs={job: tuple(effects) for job, effects in rigs.items()},
+        rigs={c: tuple(effects) for c, effects in rigs.items()},
         reprocess_rig=reprocess_rig,
         reprocess_points=reprocess_points,
     )
@@ -326,11 +464,33 @@ def _structure(location: EveLocation, security: Optional[float]) -> _Structure:
 # Bonuses --------------------------------------------------------------------
 
 
+def _counted_categories(job: JobClass, category: Optional[str]) -> set:
+    """The rig categories that speed up a job: its class's broad ones, plus
+    the product's narrow one."""
+    counted = {
+        c
+        for c, j in CATEGORY_JOBS.items()
+        if j == job and c not in NARROW_RIG_CATEGORIES
+    }
+    if category in NARROW_RIG_CATEGORIES:
+        counted.add(category)
+    return counted
+
+
 def _job_bonuses(
-    structure: _Structure, job: JobClass, system_cost_bonus: float
+    structure: _Structure,
+    job: JobClass,
+    system_cost_bonus: float,
+    category: Optional[str] = None,
 ) -> FacilityBonuses:
     hull = structure.hull
-    effects = structure.rigs.get(job, ())
+    counted = _counted_categories(job, category)
+    effects = tuple(
+        effect
+        for c, rigs in structure.rigs.items()
+        if c in counted
+        for effect in rigs
+    )
     materials = max((e.materials for e in effects), default=0.0)
     time = max((e.time for e in effects), default=0.0)
     cost = max((e.cost for e in effects), default=0.0)
@@ -352,6 +512,7 @@ def _job_bonuses(
         rig_te=time,
         structure_isk_bonus=isk,
         facility_tax=structure.facility_tax,
+        facility_tax_assumed=structure.facility_tax_assumed,
         system_cost_bonus=system_cost_bonus,
         structure_kind=hull.kind,
         structure_type_id=location.type_id or 0,
@@ -372,32 +533,53 @@ def _no_structure(system_cost_bonus: float) -> FacilityBonuses:
         rig_te=0.0,
         structure_isk_bonus=0.0,
         facility_tax=DEFAULT_FACILITY_TAX,
+        facility_tax_assumed=True,
         system_cost_bonus=system_cost_bonus,
         structure_kind="",
+    )
+
+
+def _best_job_bonuses(
+    structures: List[_Structure],
+    job: JobClass,
+    system_cost_bonus: float,
+    category: Optional[str] = None,
+) -> FacilityBonuses:
+    options = [
+        _job_bonuses(s, job, system_cost_bonus, category)
+        for s in structures
+        if job in s.jobs
+    ]
+    return max(
+        options,
+        key=lambda b: (
+            b.effective_me,
+            b.effective_te,
+            b.structure_isk_bonus,
+            -b.facility_tax,
+        ),
+        default=_no_structure(system_cost_bonus),
     )
 
 
 def _best_bonuses(
     structures: List[_Structure], system_cost_bonus: float
 ) -> Dict[JobClass, FacilityBonuses]:
-    out = {}
-    for job in JobClass:
-        options = [
-            _job_bonuses(s, job, system_cost_bonus)
-            for s in structures
-            if job in s.jobs
-        ]
-        out[job] = max(
-            options,
-            key=lambda b: (
-                b.effective_me,
-                b.effective_te,
-                b.structure_isk_bonus,
-                -b.facility_tax,
-            ),
-            default=_no_structure(system_cost_bonus),
+    return {
+        job: _best_job_bonuses(structures, job, system_cost_bonus)
+        for job in JobClass
+    }
+
+
+def _best_category_bonuses(
+    structures: List[_Structure], system_cost_bonus: float
+) -> Dict[str, FacilityBonuses]:
+    return {
+        category: _best_job_bonuses(
+            structures, job, system_cost_bonus, category
         )
-    return out
+        for category, job in NARROW_RIG_CATEGORY_JOBS.items()
+    }
 
 
 def _reprocessing(structure: _Structure) -> ReprocessingProfile:
@@ -414,6 +596,7 @@ def _reprocessing(structure: _Structure) -> ReprocessingProfile:
         ),
         structure_modifier=structure.hull.reprocess_sm,
         facility_tax=structure.reprocessing_tax,
+        facility_tax_assumed=structure.reprocessing_tax_assumed,
         structure_kind=structure.hull.kind,
         structure_type_id=location.type_id or 0,
         rig_type_id=rig.type_id if rig else 0,
@@ -432,6 +615,7 @@ def _best_reprocessing(structures: List[_Structure]) -> ReprocessingProfile:
             structure_name="",
             rig_name="",
             facility_tax=DEFAULT_REPROCESSING_TAX,
+            facility_tax_assumed=True,
             structure_kind="",
         ),
     )
@@ -439,14 +623,19 @@ def _best_reprocessing(structures: List[_Structure]) -> ReprocessingProfile:
 
 def _rig_fit(module: dict, security: Optional[float]) -> RigFit:
     name = module.get("name", "")
-    by_job, reprocess, _ = _rig_effects(module, security)
+    by_category, reprocess, _ = _rig_effects(module, security)
     rule = caps.rig_rule(name)
+    jobs = _rig_jobs(by_category)
     job = next(
-        (j for j in JobClass if j in by_job and j != JobClass.SCIENCE), None
+        (j for j in JobClass if j in jobs and j != JobClass.SCIENCE), None
     )
+    # A rig that only speeds up narrow categories (a capital component rig)
+    # is shown with the bonuses for that category.
+    narrow = [c for c in by_category if c in NARROW_RIG_CATEGORIES]
+    category = narrow[0] if narrow and len(narrow) == len(by_category) else ""
     if reprocess or (rule and rule.kind == "reprocess"):
         aux = "reprocess"
-    elif JobClass.SCIENCE in by_job:
+    elif JobClass.SCIENCE in jobs:
         aux = "lab"
     else:
         aux = ""
@@ -456,6 +645,7 @@ def _rig_fit(module: dict, security: Optional[float]) -> RigFit:
         job_class=job,
         aux=aux,
         tier=caps.rig_tier(name),
+        category=category,
     )
 
 
@@ -501,20 +691,13 @@ def _build(
         bonuses=_best_bonuses(structures, bonus),
         reprocessing=_best_reprocessing(structures),
         structures=tuple(_structure_fit(s, security) for s in structures),
+        category_bonuses=_best_category_bonuses(structures, bonus),
     )
 
 
-def _industry_systems() -> Dict[str, Tuple[int, str]]:
-    """{key: (system_id, system_name)} for systems with an industry
-    structure."""
+def _scan_industry_systems() -> Dict[str, Tuple[int, str]]:
     systems: Dict[str, Tuple[int, str]] = {}
-    for location in _public_locations().only(
-        "location_id",
-        "solar_system_id",
-        "solar_system_name",
-        "type_id",
-        "fitting",
-    ):
+    for location in _locations().only(*_KEY_FIELDS):
         if is_industry_structure(location):
             systems[facility_key(location.solar_system_name)] = (
                 int(location.solar_system_id),
@@ -523,26 +706,38 @@ def _industry_systems() -> Dict[str, Tuple[int, str]]:
     return systems
 
 
+def _industry_systems() -> Dict[str, Tuple[int, str]]:
+    """{key: (system_id, system_name)} for systems with an industry
+    structure (cached)."""
+    return dict(_cached(("systems", _audience()), _scan_industry_systems))
+
+
 def _resolve(name: str) -> Optional[Tuple[str, int, str]]:
-    """Key -> system with one small query (no scan of every location)."""
+    """Key -> system, cached; a miss costs one small query (no scan of
+    every location)."""
     key = facility_key(name or "")
     if not key:
         return None
     if key in LEGACY_FACILITY_SYSTEMS:
         system_id, system_name = LEGACY_FACILITY_SYSTEMS[key]
         return key, system_id, system_name
+    cache_key = ("resolve", _audience(), key)
+    hit = _CACHE.get(cache_key)
+    if hit is not None and hit[0] > clock.monotonic():
+        return hit[1]  # type: ignore[return-value]
+    resolved = _resolve_uncached(key)
+    if resolved is not None:
+        _remember(cache_key, resolved)
+    return resolved
+
+
+def _resolve_uncached(key: str) -> Optional[Tuple[str, int, str]]:
     # Keys join the name's words with "-"; system names can hold "-" too.
-    rows = _public_locations().filter(
+    rows = _locations().filter(
         Q(solar_system_name__iexact=key)
         | Q(solar_system_name__iexact=key.replace("-", " "))
     )
-    for location in rows.only(
-        "location_id",
-        "solar_system_id",
-        "solar_system_name",
-        "type_id",
-        "fitting",
-    ):
+    for location in rows.only(*_KEY_FIELDS):
         if facility_key(
             location.solar_system_name
         ) == key and is_industry_structure(location):
@@ -567,18 +762,23 @@ def facility_system_id(name: str) -> int:
 
 
 def get_facility(name: str) -> Facility:
+    """The facility for a key, built once per audience and cache period."""
     resolved = _resolve(name)
     if resolved is None:
         raise ValueError(f"Unknown facility {name!r}")
     key, system_id, system_name = resolved
-    return _build(
-        key,
-        system_id,
-        system_name,
-        _system_locations(system_id),
-        security=_securities([system_id]).get(system_id),
-        bonus=system_cost_bonuses([system_id]).get(system_id, 0.0),
-    )
+
+    def build() -> Facility:
+        return _build(
+            key,
+            system_id,
+            system_name,
+            _system_locations(system_id),
+            security=_securities([system_id]).get(system_id),
+            bonus=system_cost_bonuses([system_id]).get(system_id, 0.0),
+        )
+
+    return _cached(("facility", _audience(), key), build)  # type: ignore
 
 
 def facility_systems() -> Dict[str, Tuple[int, str]]:
@@ -591,10 +791,17 @@ def facility_systems() -> Dict[str, Tuple[int, str]]:
 def list_facilities() -> List[Facility]:
     """Every system with a reported industry structure, by name.
 
-    One scan of the public locations, then one query each for security and
-    FW bonuses, however many systems there are."""
+    One scan of the locations, then one query each for security and FW
+    bonuses, however many systems there are. Each facility is cached for
+    `get_facility` too."""
+    return list(_cached(("list", _audience()), _list_facilities))
+
+
+def _list_facilities() -> Tuple[Facility, ...]:
     by_system: Dict[int, List[EveLocation]] = {}
-    for location in _public_locations().order_by("location_name"):
+    for location in (
+        _locations().only(*_FACILITY_FIELDS).order_by("location_name")
+    ):
         if is_industry_structure(location):
             by_system.setdefault(int(location.solar_system_id), []).append(
                 location
@@ -612,7 +819,10 @@ def list_facilities() -> List[Facility]:
         )
         for system_id, locations in by_system.items()
     ]
-    return sorted(facilities, key=lambda facility: facility.system_name)
+    audience = _audience()
+    for facility in facilities:
+        _remember(("facility", audience, facility.key), facility)
+    return tuple(sorted(facilities, key=lambda facility: facility.system_name))
 
 
 def facility_key_for_system(system_id: int) -> Optional[str]:
@@ -644,12 +854,13 @@ def location_costs(
     location: EveLocation, system_cost_bonus: float = 0.0
 ) -> dict:
     """Facility tax and the FW discount on the system index, for a
-    structure card. The tax is only shown for industry structures."""
+    structure card. The tax is only shown for industry structures, and only
+    when someone set it: an empty tax is unknown, so the card shows none
+    (the planner still costs with the default, labelled assumed)."""
     tax = None
-    if is_industry_structure(location):
-        tax = (
-            DEFAULT_FACILITY_TAX
-            if location.industry_facility_tax is None
-            else float(location.industry_facility_tax)
-        )
+    if (
+        is_industry_structure(location)
+        and location.industry_facility_tax is not None
+    ):
+        tax = float(location.industry_facility_tax)
     return {"facility_tax": tax, "index_discount": system_cost_bonus}
