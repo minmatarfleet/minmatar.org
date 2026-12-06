@@ -63,8 +63,7 @@ if (!post && !gate_group)
 const host_group = post?.host_group ?? null
 const group_href = host_group ? translatePath(group_posts_href(host_group)) : null
 
-import { marked } from 'marked';
-import { renderer } from '@helpers/marked';
+import { render_markdown } from '@helpers/safe_html';
 import { strip_markdown } from '@helpers/string';
 import { format_date } from '@helpers/date'
 
@@ -159,12 +158,12 @@ if (user) share_url.searchParams.set('ref', user.user_id.toString())
                         </PilotBadge>
 
                         {post.excerpt &&
-                            <Flexblock class="[ excerpt ]" gap='var(--space-m)' set:html={marked.parse(post.excerpt as string, { renderer })}></Flexblock>
+                            <Flexblock class="[ excerpt ]" gap='var(--space-m)' set:html={render_markdown(post.excerpt)}></Flexblock>
                         }
 
                         <div
                             class="[ prose ]"
-                            set:html={marked.parse(post.content as string, { renderer })}
+                            set:html={render_markdown(post.content)}
                             x-data={`{
                                 init_zoom() {
                                     if (!window.mediumZoom) return

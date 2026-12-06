@@ -662,6 +662,12 @@ def feedback(req: MentorRequest, user, answer: str, note: str = "") -> str:
     if role == "pilot":
         if answer not in dict(MentorRequest.RATING_CHOICES):
             raise MentorError("Unknown answer.")
+        # One answer, while the class is still booked, as the UI offers it
+        # (can_feedback in learning.mentors.views) (#3458).
+        if req.status != MentorRequest.STATUS_BOOKED:
+            raise MentorError("This class is already closed.")
+        if req.pilot_answered_at:
+            raise MentorError("You already answered.")
         req.pilot_rating = answer
         req.pilot_note = note
         req.pilot_answered_at = now

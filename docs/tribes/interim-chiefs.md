@@ -58,8 +58,11 @@ are, by `ensure_tribe_chiefs_have_group_memberships`).
 
 ## Volunteering
 
-- Any logged-in pilot can volunteer for an open seat, once, with an optional
-  note (500 characters). A filled seat refuses offers.
+- A pilot who may join the group (the `tribes.apply` feature, same as
+  applying) can volunteer for an open seat, once, with an optional note (500
+  characters). Anyone else gets a 403 and no DM goes out; the group page
+  hides the banner from signed-in pilots who can't join (logged-out viewers
+  still see the log-in button). A filled seat refuses offers.
 - A group offer is for one timezone seat (`region`). Without one, the pilot's
   own timezone is used when that seat is open, else the first open seat. A
   group with some seats filled shows a quieter "open chief seats" banner
@@ -100,7 +103,7 @@ meaning: the real chief, or null.
 
 | Route | Who |
 |---|---|
-| `POST /api/tribes/{tribe_id}/chief-volunteers` `{tribe_group_id?, region?, note}` | Any pilot |
+| `POST /api/tribes/{tribe_id}/chief-volunteers` `{tribe_group_id?, region?, note}` | Pilots with `tribes.apply` for the seat |
 | `GET /api/tribes/{tribe_id}/chief-volunteers?tribe_group_id=&region=` | Executor |
 | `PUT /api/tribes/{tribe_id}/groups/{group_id}/chief` `{user_id, region}` | Superusers: fill, move or empty one seat |
 | `POST /api/tribes/chief-volunteers/{id}/appoint` and `/decline` | Executor |

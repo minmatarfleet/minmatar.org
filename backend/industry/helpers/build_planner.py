@@ -26,8 +26,8 @@ from industry.helpers.cost_indices import fetch_system_cost_indices
 from industry.helpers.facility_profiles import (
     FacilityBonuses,
     JobClass,
-    get_facility_profile,
     get_facility_system_id,
+    get_planner_facility,
 )
 from industry.helpers.industry_formulas import (
     JobCostBreakdown,
@@ -59,6 +59,25 @@ CATEGORY_SUBSYSTEM = 32
 SHIP_RIG_CATEGORIES = frozenset({CATEGORY_SHIP, CATEGORY_SUBSYSTEM})
 EQUIPMENT_CATEGORIES = frozenset({7, 8, 18, 20, 22, 87})
 GROUP_CONSTRUCTION_COMPONENTS = 334
+# Narrow rig categories (facility_profiles.NARROW_RIG_CATEGORY_JOBS): the
+# products a capital, ammunition or drone rig speeds up.
+CAPITAL_SHIP_GROUPS = frozenset(
+    {
+        30,  # Titan
+        485,  # Dreadnought
+        513,  # Freighter
+        547,  # Carrier
+        659,  # Supercarrier
+        883,  # Capital Industrial Ship
+        902,  # Jump Freighter
+        1538,  # Force Auxiliary
+        4594,  # Lancer Dreadnought
+    }
+)
+GROUP_CAPITAL_CONSTRUCTION_COMPONENTS = 873
+GROUP_ADVANCED_CAPITAL_CONSTRUCTION_COMPONENTS = 913
+CATEGORY_CHARGE = 8
+DRONE_CATEGORIES = frozenset({18, 87})  # Drone, Fighter
 GROUP_FUEL_BLOCK = 1136
 # Composite / hybrid / biochemical reaction intermediates
 GROUP_COMPOSITE = 429
@@ -253,37 +272,66 @@ def get_recipe(product_type_id: int) -> Optional[Recipe]:
     return _get_recipe(product_type_id)
 
 
-def _product_category_id(type_id: int) -> Optional[int]:
-    return (
+def _product_group_category(
+    type_id: int,
+) -> Tuple[Optional[int], Optional[int]]:
+    row = (
         EveType.objects.filter(id=type_id)
-        .values_list("eve_group__eve_category_id", flat=True)
+        .values_list("eve_group_id", "eve_group__eve_category_id")
         .first()
     )
+    return row if row is not None else (None, None)
 
 
-def _classify_job_class(recipe: Recipe, root_type_id: int) -> JobClass:
-    """Which freeport rig set a job uses, from the SDE rig target filters.
+def _narrow_rig_category(
+    job_class: JobClass, group_id: Optional[int], category_id: Optional[int]
+) -> Optional[str]:
+    """The product's narrow rig category, if a narrower rig applies to it."""
+    if job_class == JobClass.SHIP_MANUFACTURING:
+        return "Capital ships" if group_id in CAPITAL_SHIP_GROUPS else None
+    if job_class == JobClass.COMPONENT_MANUFACTURING:
+        if group_id == GROUP_CAPITAL_CONSTRUCTION_COMPONENTS:
+            return "Capital components"
+        if group_id == GROUP_ADVANCED_CAPITAL_CONSTRUCTION_COMPONENTS:
+            return "Advanced capital components"
+        return None
+    if job_class == JobClass.EQUIPMENT_MANUFACTURING:
+        if category_id == CATEGORY_CHARGE:
+            return "Ammunition"
+        if category_id in DRONE_CATEGORIES:
+            return "Drones and fighters"
+    return None
 
-    Ships and subsystems use the ship rig; modules, charges, drones and the
-    rest of the Equipment filters use no rig. Any other root (fuel blocks,
-    structures, components) keeps the ship profile it always had; every
-    other job is component manufacturing.
+
+def classify_job(
+    recipe: Recipe, root_type_id: int
+) -> Tuple[JobClass, Optional[str]]:
+    """Which freeport rig set a job uses, from the SDE rig target filters,
+    and the product's narrow rig category (capital ships and components,
+    ammunition, drones and fighters), if it has one.
+
+    Ships and subsystems use the ship rigs; modules, charges, drones and the
+    rest of the Equipment filters use the equipment rigs. Any other root
+    (fuel blocks, structures, components) keeps the ship profile it always
+    had; every other job is component manufacturing.
     """
     if recipe.activity_id == ACTIVITY_REACTION:
-        return JobClass.REACTION
-    category_id = _product_category_id(recipe.product_type_id)
+        return JobClass.REACTION, None
+    group_id, category_id = _product_group_category(recipe.product_type_id)
     if category_id in SHIP_RIG_CATEGORIES:
-        return JobClass.SHIP_MANUFACTURING
-    if category_id in EQUIPMENT_CATEGORIES:
-        return JobClass.EQUIPMENT_MANUFACTURING
-    if recipe.product_type_id == root_type_id:
-        return JobClass.SHIP_MANUFACTURING
-    return JobClass.COMPONENT_MANUFACTURING
+        job_class = JobClass.SHIP_MANUFACTURING
+    elif category_id in EQUIPMENT_CATEGORIES:
+        job_class = JobClass.EQUIPMENT_MANUFACTURING
+    elif recipe.product_type_id == root_type_id:
+        job_class = JobClass.SHIP_MANUFACTURING
+    else:
+        job_class = JobClass.COMPONENT_MANUFACTURING
+    return job_class, _narrow_rig_category(job_class, group_id, category_id)
 
 
 def classify_job_class(recipe: Recipe, root_type_id: int) -> JobClass:
-    """Public alias of the planner's job-class rule (invention quotes use it)."""
-    return _classify_job_class(recipe, root_type_id)
+    """The planner's job-class rule (see `classify_job`)."""
+    return classify_job(recipe, root_type_id)[0]
 
 
 def _is_advanced_component(type_id: int) -> bool:
@@ -397,7 +445,7 @@ def _stabilize_demand(
     root_id: int,
     quantity: int,
     blueprint_me: float,
-    profile: Dict[JobClass, FacilityBonuses],
+    job_bonuses: Callable[[Recipe], Tuple[JobClass, FacilityBonuses]],
     is_buildable,
     recipe_for,
     max_runs_per_job: Optional[int] = None,
@@ -420,8 +468,7 @@ def _stabilize_demand(
             if recipe is None:
                 continue
             runs = ceil(needed / recipe.product_quantity)
-            job_class = _classify_job_class(recipe, root_id)
-            bonuses = profile[job_class]
+            job_class, bonuses = job_bonuses(recipe)
             bp_me, _, job_runs_cap = _job_blueprint(
                 type_id=type_id,
                 recipe=recipe,
@@ -480,7 +527,7 @@ def _build_job_plan(
     runs: int,
     job_class: JobClass,
     bucket: JobBucket,
-    profile: Dict[JobClass, FacilityBonuses],
+    bonuses: FacilityBonuses,
     blueprint_me: float,
     blueprint_te: float,
     skills: SkillSettings,
@@ -491,7 +538,6 @@ def _build_job_plan(
     root_id: int = 0,
     root_blueprint: Optional[RootBlueprint] = None,
 ) -> JobPlan:
-    bonuses = profile[job_class]
     is_reaction = recipe.activity_id == ACTIVITY_REACTION
     bp_me, bp_te, max_runs_per_job = _job_blueprint(
         type_id=type_id,
@@ -729,7 +775,8 @@ def plan_build(
 
     root = _resolve_root_product(product)
     skills = skills or SkillSettings()
-    profile = get_facility_profile(facility)
+    # One facility for the whole plan; every job reads its bonuses.
+    planner_facility = get_planner_facility(facility)
     indices_overridden = (
         manufacturing_index is not None and reaction_index is not None
     )
@@ -738,7 +785,11 @@ def plan_build(
             facility,
             manufacturing_index=manufacturing_index,
             reaction_index=reaction_index,
-            system_id=system_id,
+            system_id=(
+                system_id
+                if system_id is not None
+                else planner_facility.system_id
+            ),
         )
     )
 
@@ -753,6 +804,17 @@ def plan_build(
 
     recipe_cache: Dict[int, Optional[Recipe]] = {}
     wanted_descendant_cache: Dict[int, bool] = {}
+    job_cache: Dict[int, Tuple[JobClass, FacilityBonuses]] = {}
+
+    def job_bonuses(recipe: Recipe) -> Tuple[JobClass, FacilityBonuses]:
+        type_id = int(recipe.product_type_id)
+        if type_id not in job_cache:
+            job_class, category = classify_job(recipe, root_id)
+            job_cache[type_id] = (
+                job_class,
+                planner_facility.job_bonuses(job_class, category),
+            )
+        return job_cache[type_id]
 
     def recipe_for(type_id: int) -> Optional[Recipe]:
         return _cached_recipe(type_id, recipe_cache)
@@ -772,7 +834,7 @@ def plan_build(
         root_id=root.id,
         quantity=quantity,
         blueprint_me=blueprint_me,
-        profile=profile,
+        job_bonuses=job_bonuses,
         is_buildable=is_buildable,
         recipe_for=recipe_for,
         max_runs_per_job=max_runs_per_job,
@@ -792,7 +854,7 @@ def plan_build(
             runs=runs,
             job_class=job_class,
             bucket=buckets[type_id],
-            profile=profile,
+            bonuses=job_bonuses(recipe)[1],
             blueprint_me=blueprint_me,
             blueprint_te=blueprint_te,
             skills=skills,

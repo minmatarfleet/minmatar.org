@@ -1,4 +1,4 @@
-"""Who can view alliance health and change community status."""
+"""Who can change community status."""
 
 from django.contrib.auth.models import User
 
@@ -48,34 +48,6 @@ def is_alliance_executor(user: User) -> bool:
     return can_use_feature(user, EXECUTOR_FEATURE, allow_legacy=False)
 
 
-def can_view_health(user: User) -> bool:
-    if is_alliance_executor(user):
-        return True
-    if can_use_feature(user, "alliance.health"):
-        return True
-    return bool(officer_corp_ids(user))
-
-
-def viewer_home_corp_id(user: User) -> int | None:
-    """Default corp filter: primary MFA corp, else a corp they officer."""
-    if not user or not user.is_authenticated:
-        return None
-    mfa_ids = set(
-        mfa_corporation_qs().values_list("corporation_id", flat=True)
-    )
-    primary = user_primary_character(user)
-    if primary and primary.corporation_id in mfa_ids:
-        return primary.corporation_id
-    ids = officer_corp_ids(user)
-    if len(ids) == 1:
-        return next(iter(ids))
-    if primary and primary.corporation_id in ids:
-        return primary.corporation_id
-    if ids:
-        return sorted(ids)[0]
-    return None
-
-
 def can_mutate_status(actor: User, target: User) -> bool:
     """Promote (and other People/officer mutations) for a target member."""
     if is_alliance_executor(actor):
@@ -96,3 +68,20 @@ def can_put_on_leave(actor: User, target: User) -> bool:
     if primary is None or primary.corporation_id is None:
         return False
     return primary.corporation_id in ceo_corp_ids(actor)
+
+
+def status_rights(actor: User):
+    """``can_put_on_leave`` and ``can_mutate_status`` for many members, with
+    the actor's rights read once. Returns ``allowed(primary, ceo_only)``,
+    where ``primary`` is the member's main character."""
+    executor = is_alliance_executor(actor)
+    ceo = ceo_corp_ids(actor)
+    officer = officer_corp_ids(actor)
+
+    def allowed(primary, ceo_only: bool) -> bool:
+        corporation_id = primary.corporation_id if primary else None
+        if ceo_only:
+            return actor.is_superuser or corporation_id in ceo
+        return executor or corporation_id in officer
+
+    return allowed

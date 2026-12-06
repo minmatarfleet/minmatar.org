@@ -294,6 +294,8 @@ class OrdersProfitSummaryResponse(BaseModel):
     assumptions: List[str]
     facility_key: str
     compressed: bool
+    # Included orders with no stored profit breakdown yet (still computing).
+    pending_count: int = 0
 
 
 class OrderProfitBreakdownResponse(BaseModel):

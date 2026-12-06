@@ -9,7 +9,7 @@ const is_auth = Boolean(user)
 
 import { get_user_profile } from '@helpers/permissions'
 import { login_url } from '@helpers/http_responses'
-import { help_wanted_props, needs_chief } from '@helpers/tribe_chiefs'
+import { asks_to_volunteer, help_wanted_props, needs_chief } from '@helpers/tribe_chiefs'
 import { get_gates, can } from '@helpers/gates'
 import { HTTP_400_Bad_Request, HTTP_404_Not_Found } from '@helpers/http_responses'
 import { strip_markdown } from '@helpers/string'
@@ -450,7 +450,7 @@ import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
                                 available_characters={available_characters}
                             />
                         }
-                        {tribe && needs_chief(tribe_group) && (tribe_group.chief_is_interim || !can_manage || tribe_group.can_appoint_chief) &&
+                        {tribe && needs_chief(tribe_group) && (tribe_group.chief_is_interim || !can_manage || tribe_group.can_appoint_chief) && asks_to_volunteer(tribe_group, is_auth, can_manage) &&
                             <div class="[ mb-[var(--space-l)] ]">
                                 <TribeChiefHelpWanted
                                     {...help_wanted_props(tribe, tribe_group)}

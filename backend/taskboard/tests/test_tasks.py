@@ -1,5 +1,7 @@
 import json
 from datetime import timedelta
+from types import SimpleNamespace
+from unittest.mock import patch
 
 from django.contrib.auth.models import Group, Permission, User
 from django.test import Client
@@ -454,6 +456,38 @@ class TasksApiTestCase(TestCase):
             self.post(f"/{task_id}/actions/explode", self.pilot).status_code,
         )
 
+    def test_task_links_must_be_http_or_a_site_path(self):
+        # OPS-1: the link is the assignee's "Show" href.
+        for link in ("javascript:alert(document.domain)", "data:text/html,x"):
+            response = self.post(
+                "",
+                self.root,
+                {
+                    "title": "Check your fit",
+                    "assignee_id": self.pilot.pk,
+                    "link_url": link,
+                },
+            )
+            self.assertEqual(response.status_code, 422, link)
+        self.assertFalse(Task.objects.filter(title="Check your fit").exists())
+        response = self.post(
+            "/projects",
+            self.root,
+            {"name": "Bad link", "link_url": "javascript:alert(1)"},
+        )
+        self.assertEqual(response.status_code, 422)
+        for link in ("/fleets/1", "https://discord.com/channels/1/2", ""):
+            response = self.post(
+                "",
+                self.root,
+                {
+                    "title": "Fine",
+                    "assignee_id": self.pilot.pk,
+                    "link_url": link,
+                },
+            )
+            self.assertEqual(response.status_code, 201, link)
+
     def test_strangers_cannot_see_other_pilots_tasks(self):
         task = services.create_task(
             self.root, title="Private", assignee=self.root
@@ -598,6 +632,115 @@ class TasksApiTestCase(TestCase):
             **auth_headers(self.root),
         )
         self.assertEqual(response.json()["stop_after_days"], 10)
+
+    def test_a_rule_day_value_can_be_cleared(self):
+        # OPS-18 (#3458): null meant "unchanged", so 5 stayed 5 forever.
+        TaskRuleSetting.objects.create(
+            rule="set_timezone", stop_after_days=5, remind_after_days=7
+        )
+
+        def send(body):
+            return self.client.patch(
+                "/api/tasks/rules/set_timezone",
+                data=json.dumps(body),
+                content_type="application/json",
+                **auth_headers(self.root),
+            )
+
+        send({"enabled": False})
+        setting = TaskRuleSetting.objects.get(rule="set_timezone")
+        self.assertEqual(setting.stop_after_days, 5)
+        send({"stop_after_days": None, "remind_after_days": 9})
+        setting.refresh_from_db()
+        self.assertIsNone(setting.stop_after_days)
+        self.assertEqual(setting.remind_after_days, 9)
+        self.assertFalse(setting.enabled)
+
+    def test_chiefs_assign_only_to_their_own_people(self):
+        # OPS-2 (#3458): any leader could task anyone on the site.
+        chief = make_pilot("Chief", 9101)
+        tribe = Tribe.objects.create(name="Pulse", slug="pulse", chief=chief)
+        group = TribeGroup.objects.create(
+            tribe=tribe, name="Thinkspeak", code="pulse.thinkspeak"
+        )
+        member = make_pilot("Tellus Member", 9102)
+        TribeGroupMembership.objects.create(
+            user=member,
+            tribe_group=group,
+            status=TribeGroupMembership.STATUS_ACTIVE,
+        )
+        stranger = make_pilot("Tellus Stranger", 9103)
+        nobody = User.objects.create(username="no-character")
+        for outsider in (stranger, nobody):
+            response = self.post(
+                "", chief, {"title": "x", "assignee_id": outsider.pk}
+            )
+            self.assertEqual(response.status_code, 403)
+        self.assertFalse(Task.objects.filter(created_by=chief).exists())
+        response = self.post(
+            "", chief, {"title": "x", "assignee_id": member.pk}
+        )
+        self.assertEqual(response.status_code, 201, response.content)
+        found = self.get("/assignees?q=tellus", chief).json()["people"]
+        self.assertEqual([row["user_id"] for row in found], [member.pk])
+
+    def test_staff_assign_to_alliance_pilots_only(self):
+        # OPS-2 (#3458): manage-screen staff reach the member alliances.
+        alliance = EveAlliance.objects.create(
+            alliance_id=99011978, name="Minmatar Fleet Alliance"
+        )
+        EveCorporation.objects.create(
+            corporation_id=98726134, name="Rattini Tribe", alliance=alliance
+        )
+        staff = make_pilot("Staffer", 9201)
+        member = make_pilot("Alliance Pilot", 9202, corporation_id=98726134)
+        stranger = make_pilot("Neutral Pilot", 9203, corporation_id=98000001)
+        screens = [SimpleNamespace(key="payout_codes")]
+        with patch("taskboard.teams.reachable_screens", return_value=screens):
+            membership = Membership(staff)
+            self.assertTrue(membership.can_assign_to(member))
+            self.assertTrue(membership.can_assign_to(staff))
+            self.assertFalse(membership.can_assign_to(stranger))
+
+    def test_a_task_cannot_be_due_in_the_past(self):
+        # OPS-9 (#3458): due_date=2020-01-01 was accepted.
+        response = self.post(
+            "",
+            self.root,
+            {
+                "title": "Late",
+                "assignee_id": self.pilot.pk,
+                "when": "date",
+                "due_date": "2020-01-01",
+            },
+        )
+        self.assertEqual(response.status_code, 400)
+        response = self.post(
+            "",
+            self.root,
+            {
+                "title": "On time",
+                "assignee_id": self.pilot.pk,
+                "when": "date",
+                "due_date": timezone.localdate().isoformat(),
+            },
+        )
+        self.assertEqual(response.status_code, 201, response.content)
+
+    def test_assigned_tasks_never_show_the_site_username(self):
+        # OPS-10 (#3458): the row read "<username> asked".
+        response = self.post(
+            "",
+            self.root,
+            {"title": "Write the guide", "assignee_id": self.pilot.pk},
+        )
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.json()["detail"], "")
+        self.assertNotIn("root", Task.objects.get().detail)
+        task_id = response.json()["id"]
+        handed = self.post(f"/{task_id}/actions/hand_back", self.pilot)
+        self.assertEqual(handed.status_code, 200)
+        self.assertEqual(Task.objects.get().detail, "Teysha handed it back")
 
     def test_preferences(self):
         response = self.client.patch(

@@ -206,7 +206,8 @@ const acknowledgments = [
     .bottom-bar {
         position: fixed;
         left: 0;
-        bottom: 0;
+        // Sit above the Alliance Deployment banner, which publishes its top edge.
+        bottom: var(--bottom-bar-height, 0px);
         width: 100%;
         z-index: var(--sticky-z-index);
     }

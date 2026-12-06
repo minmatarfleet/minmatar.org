@@ -442,21 +442,6 @@
         }
     },
     {
-        "slug": "alliance.health",
-        "path": "/alliance/health/",
-        "description": "page_finder.alliance.health.description",
-        "publish": true,
-        "keywords": [
-            "alliance",
-            "health",
-            "map",
-            "retention"
-        ],
-        "permissions": {
-            "auth": true
-        }
-    },
-    {
         "slug": "corporations.members.unregistered",
         "path": "/alliance/corporations/members/unregistered/",
         "description": "page_finder.corporations.members.unregistered.description",

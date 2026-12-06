@@ -12,44 +12,64 @@ import intersect from '@alpinejs/intersect'
 let started = false
 export const alpine_errors: string[] = []
 
-// Timers that stories start (an x-init `setTimeout(() => $dispatch(...))`) can
-// fire after vitest has torn the window down, where dispatchEvent throws
-// "parameter 1 is not of type 'Event'" and fails a run whose tests all passed.
-// Track them so the test file can clear what is still pending when it ends.
-const pending_timers = new Set<ReturnType<typeof setTimeout>>()
+// Timers started while a story is mounted. vitest's happy-dom environment
+// keeps Node's timers, so a timer a story leaves behind outlives the window:
+// when it fires after teardown, `new CustomEvent()` is Node's again and
+// happy-dom's dispatchEvent throws an unhandled "parameter 1 is not of type
+// 'Event'" that fails the run although every test passed.
+//
+// The ids are numbers, as in a browser. Node returns a Timeout object, which
+// Alpine wraps in a reactive proxy when a component stores it (`this.timer`),
+// and clearInterval(proxy) would not find the timer.
+type NodeTimer = ReturnType<typeof setTimeout>
+const story_intervals = new Map<number, { timer: NodeTimer, stack: string }>()
+const story_timeouts = new Map<number, NodeTimer>()
+let next_timer_id = 1_000_000
+let tracking = false
 
 function track_timers() {
-    const original_set = globalThis.setTimeout
-    const original_clear = globalThis.clearTimeout
-    const tracked = ((handler: TimerHandler, timeout?: number, ...args: unknown[]) => {
-        const id = original_set((...inner: unknown[]) => {
-            pending_timers.delete(id)
-            if (typeof handler === 'function') handler(...inner)
-        }, timeout, ...args)
-        pending_timers.add(id)
+    const g = globalThis as any
+    const { setTimeout: set_timeout, clearTimeout: clear_timeout, setInterval: set_interval, clearInterval: clear_interval } = g
+    g.setTimeout = function (handler: any, ...rest: any[]) {
+        if (!tracking || typeof handler !== 'function')
+            return set_timeout(handler, ...rest)
+        const id = next_timer_id++
+        story_timeouts.set(id, set_timeout((...args: any[]) => {
+            story_timeouts.delete(id)
+            return handler(...args)
+        }, ...rest))
         return id
-    }) as typeof setTimeout
-    globalThis.setTimeout = tracked
-    globalThis.clearTimeout = ((id?: ReturnType<typeof setTimeout>) => {
-        if (id !== undefined) pending_timers.delete(id)
-        original_clear(id)
-    }) as typeof clearTimeout
-}
-
-/** Clears every timer a story left running; call once the stories are done. */
-export function clear_story_timers() {
-    for (const id of pending_timers) clearTimeout(id)
-    pending_timers.clear()
+    }
+    g.clearTimeout = function (id: any) {
+        if (typeof id !== 'number')
+            return clear_timeout(id)
+        clear_timeout(story_timeouts.get(id))
+        story_timeouts.delete(id)
+    }
+    g.setInterval = function (...args: any[]) {
+        if (!tracking)
+            return set_interval(...args)
+        const id = next_timer_id++
+        const stack = new Error().stack?.split('\n').slice(2, 6).join('\n') ?? ''
+        story_intervals.set(id, { timer: set_interval(...args), stack })
+        return id
+    }
+    g.clearInterval = function (id: any) {
+        if (typeof id !== 'number')
+            return clear_interval(id)
+        clear_interval(story_intervals.get(id)?.timer)
+        story_intervals.delete(id)
+    }
 }
 
 function start_alpine() {
     if (started)
         return
     started = true
-    track_timers()
 
     const win = window as any
     win.Alpine = Alpine
+    track_timers()
     // Globals the site's scripts define and components call from x-init.
     win.tippy = win.tippy ?? (() => ({ destroy() {}, setContent() {}, show() {}, hide() {} }))
     win.tippy_options = win.tippy_options ?? {}
@@ -69,15 +89,32 @@ function start_alpine() {
     Alpine.start()
 }
 
-export async function mount_story(html: string): Promise<HTMLElement> {
-    start_alpine()
-    alpine_errors.length = 0
-
+/**
+ * Destroys the mounted story the way the site removes a component (Alpine's
+ * destroy() runs) and returns the intervals it left running, so the caller
+ * can fail the story: a component must clear its interval in destroy(). Any
+ * timer still pending is cleared here so nothing fires after the test.
+ */
+export function unmount_story(): string[] {
     const previous = document.getElementById('storybook-root')
     if (previous) {
         Alpine.destroyTree(previous)
         Alpine.mutateDom(() => previous.remove())
     }
+    tracking = false
+    const leaked = [...story_intervals.values()].map(({ stack }) => stack)
+    for (const id of [...story_intervals.keys()])
+        clearInterval(id)
+    for (const id of [...story_timeouts.keys()])
+        clearTimeout(id)
+    return leaked
+}
+
+export async function mount_story(html: string): Promise<HTMLElement> {
+    start_alpine()
+    alpine_errors.length = 0
+    unmount_story()
+    tracking = true
 
     const root = document.createElement('div')
     root.id = 'storybook-root'

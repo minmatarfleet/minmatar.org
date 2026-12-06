@@ -109,6 +109,15 @@ def channel_name(m):
     return m.channels[me["channel_id"]]["name"]
 
 
+def child_channel(m, parent_name, name):
+    parent = next(c for c in m.channels.values() if c["name"] == parent_name)
+    return next(
+        c
+        for c in m.channels.values()
+        if c["name"] == name and c.get("parent") == parent["channel_id"]
+    )
+
+
 results = {}
 m, ok = connect("Nobody")
 results["no credentials refused"] = not ok
@@ -138,6 +147,11 @@ if ok:
     results["certificate decides identity"] = (
         m.users.myself["name"] == "[FL33T] O'Neil Logi"
     )
+    # Quiet (issue #3389): the pilot may move in, stays there, and Murmur
+    # suppresses them because the channel gives nobody Speak.
+    child_channel(m, "Fleet 1", "Quiet").move_in()
+    results["moves into Quiet and stays"] = channel_name(m) == "Quiet"
+    results["suppressed in Quiet"] = bool(m.users.myself.get("suppress"))
 m.stop()
 m, ok = connect("Replay", "good-token")
 results["spent token refused"] = not ok

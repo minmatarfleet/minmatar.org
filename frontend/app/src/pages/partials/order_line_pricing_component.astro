@@ -12,7 +12,9 @@ if (!auth_token)
 import { get_order_line_pricing } from '@helpers/api.minmatar.org/industry'
 import type { OrderLinePricing, OrderPriceBasis } from '@dtypes/api.minmatar.org'
 import {
+    MAX_ORDER_MARGIN_PERCENT,
     ORDER_PRICE_BASES,
+    clamp_order_quantity,
     parse_margin,
     parse_price_basis,
     preset_available,
@@ -28,7 +30,7 @@ import { query_string } from '@helpers/string'
 // own basis and margin; the line's quantity input is included the same way.
 const params = Astro.url.searchParams
 const type_id = parseInt(params.get('type_id') ?? '0')
-const quantity = Math.max(1, parseInt(params.get(`quantity_${type_id}`) ?? params.get('quantity') ?? '1') || 1)
+const quantity = clamp_order_quantity(params.get(`quantity_${type_id}`) ?? params.get('quantity') ?? '1')
 const requested_basis = parse_price_basis(params.get(`price_basis_${type_id}`))
 const requested_margin = parse_margin(params.get(`margin_${type_id}`))
 const delay = parseInt(params.get('delay') ?? '0') || 0
@@ -150,6 +152,7 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
                     type="number"
                     name={`margin_${type_id}`}
                     min="0"
+                    max={MAX_ORDER_MARGIN_PERCENT}
                     step="1"
                     size="sm"
                     width="6rem"

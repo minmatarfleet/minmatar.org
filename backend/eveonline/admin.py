@@ -835,6 +835,14 @@ class EveLocationAdmin(SafeDeleteAdmin):
                 )
             },
         ),
+        (
+            "Industry planner",
+            {
+                "description": "Taxes a ship scan can't show. The planner "
+                "costs jobs in this structure with them.",
+                "fields": ("industry_facility_tax", "reprocessing_tax"),
+            },
+        ),
     )
 
 

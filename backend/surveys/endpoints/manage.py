@@ -26,7 +26,10 @@ from surveys.endpoints.schemas import (
     UpdateCampaignRequest,
 )
 from surveys.endpoints.serializers import serialize_campaign
-from surveys.helpers.aggregation import compute_aggregates
+from surveys.helpers.aggregation import (
+    compute_aggregates,
+    ensure_current_aggregates,
+)
 from surveys.helpers.permissions import require_manage, require_superuser
 from surveys.helpers.teams import resolve_dynamic_rows
 from surveys.models import (
@@ -198,11 +201,7 @@ def get_results(request, campaign_id: int, segment: str = SEGMENT_ALL):
     campaign = SurveyCampaign.objects.filter(pk=campaign_id).first()
     if not campaign:
         return 404, {"detail": "Campaign not found."}
-    if not campaign.aggregates.exists():
-        try:
-            compute_aggregates(campaign)
-        except Exception:  # pragma: no cover - defensive
-            logger.exception("live aggregate compute failed")
+    ensure_current_aggregates(campaign)
     rows = campaign.aggregates.filter(segment_key=segment)
     return 200, ResultsSchema(
         campaign_id=campaign.pk,
@@ -263,6 +262,10 @@ def _question_row(q, aggs) -> dict:
         "mean": a.mean if a else None,
         "distribution": a.distribution if a else {},
         "rows": _row_label_map(q) if q.type == "matrix" else {},
+        # Column options in the order the survey asks them (1..5, then N/A),
+        # so a chart doesn't order them by whichever got a vote first.
+        "options": list(q.choices),
+        "scale_kind": q.scale_kind,
     }
 
 
@@ -348,11 +351,7 @@ def get_report(request, campaign_id: int):
     if not definition:
         return 404, {"detail": "Survey definition not found."}
 
-    if not campaign.aggregates.exists() and campaign.responses.exists():
-        try:
-            compute_aggregates(campaign)
-        except Exception:  # pragma: no cover - defensive
-            logger.exception("report aggregate compute failed")
+    ensure_current_aggregates(campaign)
 
     aggs = {
         a.question_key: a
@@ -447,11 +446,7 @@ def get_corp_report(request, campaign_id: int):
     if not definition:
         return 404, {"detail": "Survey definition not found."}
 
-    if not campaign.aggregates.exists() and campaign.responses.exists():
-        try:
-            compute_aggregates(campaign)
-        except Exception:  # pragma: no cover - defensive
-            logger.exception("corp report aggregate compute failed")
+    ensure_current_aggregates(campaign)
 
     corp_questions = [
         (q.key, q.label)

@@ -70,6 +70,15 @@ class FormSupportTestCase(TestCase):
         response = self._create(slug="given", short_code="hpx")
         self.assertEqual(response.json()["short_code"], "HPX")
 
+    def test_end_before_start_is_refused_in_words(self):
+        """TRB-7: the refusal names no backend fields."""
+        now = timezone.now()
+        response = self._create(end_at=(now - timedelta(days=1)).isoformat())
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(
+            response.json()["detail"], "The end must be after the start."
+        )
+
     def test_faction_warfare_needs_a_warzone_system(self):
         response = self._create(system_ids=[])
         self.assertEqual(response.status_code, 400)

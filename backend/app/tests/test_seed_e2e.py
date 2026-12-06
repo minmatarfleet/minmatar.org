@@ -76,6 +76,15 @@ class SeedE2eTest(TestCase):
         _seed()
         self.assertEqual(EveFleet.objects.get(id=123).status, "active")
         self.assertEqual(EveFleet.objects.get(id=124).status, "complete")
+        # The live fleet has a ship to pick (the fleet_signed_up spec).
+        self.assertEqual(
+            list(
+                EveFleet.objects.get(id=123).fleet_fittings.values_list(
+                    "name", flat=True
+                )
+            ),
+            ["AC Rifter"],
+        )
 
     def test_refuses_a_database_with_users(self):
         User.objects.create(username="someone")

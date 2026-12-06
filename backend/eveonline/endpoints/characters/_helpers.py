@@ -105,16 +105,28 @@ def can_manage_tags(user: User, character: EveCharacter) -> bool:
     return False
 
 
-def outdated_scope_labels(char: EveCharacter) -> list[str]:
-    """What a new login would add to this working token (ESI health)."""
+def outdated_scope_labels(
+    char: EveCharacter,
+    scopes: set[str] | None = None,
+    rollouts: list | None = None,
+) -> list[str]:
+    """What a new login would add to this working token (ESI health).
+
+    The one "Needs refresh" test: the account page and the campaign
+    readiness table both read it. Pass ``scopes`` and ``rollouts`` when
+    checking many characters at once to skip the per-character queries.
+    """
     # pylint: disable=import-outside-toplevel
     from esi_health.models import ScopeRollout
     from esi_health.services import missing_scope_labels, token_scopes
 
     if not char.token_id or char.esi_suspended:
         return []
-    scopes = token_scopes([char.token_id]).get(char.token_id, set())
-    return missing_scope_labels(char, scopes, list(ScopeRollout.objects.all()))
+    if scopes is None:
+        scopes = token_scopes([char.token_id]).get(char.token_id, set())
+    if rollouts is None:
+        rollouts = list(ScopeRollout.objects.all())
+    return missing_scope_labels(char, scopes, rollouts)
 
 
 def is_primary(char: EveCharacter, primary: EveCharacter | None) -> bool:

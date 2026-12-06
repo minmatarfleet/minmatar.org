@@ -56,6 +56,7 @@ const minimum_pod:CargoItem[] = fitting?.minimum_pod ? await parse_pod(fitting?.
 const recommended_pod:CargoItem[] = fitting?.minimum_pod ? await parse_pod(fitting?.recommended_pod) : []
 
 import { marked } from 'marked';
+import { sanitize_html } from '@helpers/safe_html'
 
 import Viewport from '@layouts/Viewport.astro';
 
@@ -220,7 +221,7 @@ const ships_url = seo_input.shipsUrl
 
         <Flexblock gap="var(--space-xl)">
             <TextBox>
-                <Flexblock set:html={marked.parse(fitting?.description as string)} />
+                <Flexblock set:html={sanitize_html(marked.parse(fitting?.description ?? '') as string)} />
             </TextBox>
             
             <Fit fitting_groups={fitting_groups} />

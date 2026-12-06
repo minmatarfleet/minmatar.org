@@ -5,6 +5,7 @@ import type {
     FreightQuote,
     FreightQuoteError,
     FreightQuoteOptions,
+    FreightPreset,
     FreightStandardRoute,
     FreightSystem,
     SpaceTruckerStatistics,
@@ -68,6 +69,18 @@ export async function get_freight_standard_routes(origin_system_id: number | nul
     return await api_request<FreightStandardRoute[]>(`${API_ENDPOINT}/standard-routes?${params}`, {
         token,
         error: 'Error fetching freight standard routes',
+    })
+}
+
+/**
+ * The alliance's usual stations, offered as one-click From and To: the ends
+ * of the standard routes, busiest first, each one a stop the calculator can
+ * price from anywhere.
+ */
+export async function get_freight_presets(token?: ApiToken) {
+    return await api_request<FreightPreset[]>(`${API_ENDPOINT}/presets`, {
+        token,
+        error: 'Error fetching freight presets',
     })
 }
 

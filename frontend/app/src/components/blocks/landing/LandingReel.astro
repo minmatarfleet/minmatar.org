@@ -29,7 +29,6 @@ const { items, ...attributes } = Astro.props
 
 delete attributes.class
 
-const pad = (n: number) => String(n).padStart(2, '0')
 ---
 
 {items.length > 0 &&
@@ -63,23 +62,20 @@ const pad = (n: number) => String(n).padStart(2, '0')
         {...attributes}
     >
         <div class="landing-reel__header">
-            <div>
-                <p class="landing-reel__eyebrow">{t('landing_new.reel_eyebrow')}</p>
-                <h2>{t('landing_new.reel_title')}</h2>
-            </div>
+            <h2>{t('landing_new.reel_title')}</h2>
             <div class="landing-reel__controls">
                 <span class="landing-reel__count">
-                    <strong x-text="String(index + 1).padStart(2, '0')">01</strong> / {pad(items.length)}
+                    <strong x-text="index + 1">1</strong>{` ${t('landing_new.reel_of')} ${items.length}`}
                 </span>
-                <Button size="sm" outline={true} narrow={true} type="button" off_disable={true} class="[ landing-reel__arrow ]" aria-label={t('landing_new.reel_newer')} x-on:click="go(index - 1)">‹</Button>
-                <Button size="sm" outline={true} narrow={true} type="button" off_disable={true} class="[ landing-reel__arrow ]" aria-label={t('landing_new.reel_older')} x-on:click="go(index + 1)">›</Button>
+                <Button type="button" size="sm" narrow={true} outline={true} aria-label={t('landing_new.reel_newer')} x-on:click="go(index - 1)">‹</Button>
+                <Button type="button" size="sm" narrow={true} outline={true} aria-label={t('landing_new.reel_older')} x-on:click="go(index + 1)">›</Button>
             </div>
         </div>
 
         <div class="landing-reel__stage" aria-live="polite">
             {items.map((item, index) => {
                 const slide = {
-                    class: 'landing-reel__slide',
+                    class: 'landing-reel__slide crt',
                     'x-show': `index === ${index}`,
                     style: index === 0 ? undefined : 'display: none;',
                 }
@@ -87,7 +83,7 @@ const pad = (n: number) => String(n).padStart(2, '0')
                     <img src={item.image} alt="" loading={index === 0 ? 'eager' : 'lazy'} />
                     <span class="landing-reel__copy">
                         <span class="landing-reel__meta">
-                            <span>{item.kicker}</span>
+                            <span class="landing-reel__kicker">{item.kicker}</span>
                             <span>{eve_day(item.occurred_at)}</span>
                         </span>
                         <span class="landing-reel__title">{item.title}</span>
@@ -148,41 +144,29 @@ const pad = (n: number) => String(n).padStart(2, '0')
         }
     }
 
-    .landing-reel__eyebrow {
-        margin: 0 0 var(--space-2xs);
-        font-size: var(--step--1);
-        font-weight: 600;
-        letter-spacing: 0.14em;
-        text-transform: uppercase;
-    }
-
     .landing-reel__controls {
         margin-inline-start: auto;
         display: flex;
         align-items: center;
-        gap: var(--space-xs);
-
-    }
-
-    // Square arrows: Button (outline), sized to the counter beside them.
-    .landing-reel__controls :global(.landing-reel__arrow) {
-        min-width: var(--space-xl);
-        font-size: var(--step-1);
+        gap: var(--space-2xs);
     }
 
     .landing-reel__count {
-        font-size: var(--step--1);
+        margin-inline-end: var(--space-xs);
+        font-size: var(--step-0);
         color: var(--faded);
         font-variant-numeric: tabular-nums;
 
         strong {
+            font-weight: 600;
             color: var(--highlight);
         }
     }
 
     .landing-reel__stage {
         position: relative;
-        height: 28rem;
+        // Fixed stage height: the slides are absolutely placed over it.
+        height: 30rem;
         background: var(--component-background);
         overflow: hidden;
     }
@@ -201,44 +185,42 @@ const pad = (n: number) => String(n).padStart(2, '0')
             height: 100%;
             object-fit: cover;
         }
-
-        &::after {
-            content: '';
-            position: absolute;
-            inset: 0;
-            background: linear-gradient(90deg, var(--background) 0%, color-mix(in srgb, var(--background) var(--tint-heavy), transparent) 40%, transparent 80%);
-        }
     }
 
+    // The fade sits over the slide's .crt::before (z-index 1) and ::after (2)
+    // scanlines, and under the text.
     .landing-reel__copy {
         position: relative;
-        z-index: 1;
+        z-index: 3;
         height: 100%;
         box-sizing: border-box;
-        max-width: 40rem;
+        max-width: var(--max-landing-width);
         padding: var(--space-xl);
         display: flex;
         flex-direction: column;
         justify-content: flex-end;
+        align-items: flex-start;
         gap: var(--space-s);
+        background: linear-gradient(90deg, color-mix(in srgb, var(--background) var(--tint-dense), transparent) 0%, color-mix(in srgb, var(--background) var(--tint-bold), transparent) 60%, transparent 100%);
     }
 
     .landing-reel__meta {
         display: flex;
+        align-items: baseline;
         gap: var(--space-s);
-        font-size: var(--step--1);
-        font-weight: 600;
-        letter-spacing: 0.14em;
-        text-transform: uppercase;
+        font-size: var(--step-0);
+        color: var(--faded);
+    }
 
-        span:last-child {
-            color: var(--faded);
-        }
+    .landing-reel__kicker {
+        font-family: var(--heading-font);
+        font-size: var(--step-1);
+        color: var(--fleet-yellow);
     }
 
     .landing-reel__title {
         font-family: var(--heading-font);
-        font-size: var(--step-3);
+        font-size: var(--step-4);
         line-height: 1;
         color: var(--highlight);
         display: -webkit-box;
@@ -259,8 +241,14 @@ const pad = (n: number) => String(n).padStart(2, '0')
         }
     }
 
+    // Drawn as the primary button; the whole slide is the link.
     .landing-reel__read {
+        margin-top: var(--space-xs);
+        padding: var(--space-s) var(--space-l);
+        background: var(--fleet-red);
+        font-family: var(--button-font);
         font-weight: 600;
+        color: var(--fleet-yellow);
     }
 
     .landing-reel__strip {
@@ -268,8 +256,9 @@ const pad = (n: number) => String(n).padStart(2, '0')
         padding: 0;
         list-style: none;
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr));
-        gap: var(--space-xs);
+        // Fixed thumb minimum: five thumbs fit one row on desktop.
+        grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+        gap: var(--space-m);
 
         :global(.landing-reel__thumb) {
             width: 100%;
@@ -279,36 +268,37 @@ const pad = (n: number) => String(n).padStart(2, '0')
             padding: 0;
             background: transparent;
             border: 0;
-            border-top: 3px solid var(--border-color-hover);
             color: inherit;
             text-align: start;
             cursor: pointer;
             opacity: 0.55;
             transition: opacity var(--fast-transition);
 
-            &.is-current {
-                opacity: 1;
-                border-top-color: var(--fleet-yellow);
-            }
-
+            &.is-current,
+            &:hover,
             &:focus-visible {
                 opacity: 1;
             }
         }
 
         img {
-            margin-top: var(--space-2xs);
+            box-sizing: border-box;
+            margin-bottom: var(--space-3xs);
             width: 100%;
             aspect-ratio: 16 / 9;
             object-fit: cover;
+            border-block-end: var(--space-3xs) solid transparent;
+        }
+
+        // The current thumb is marked by a bar under its image, not only by
+        // its brightness.
+        :global(.landing-reel__thumb.is-current) img {
+            border-block-end-color: var(--fleet-yellow);
         }
     }
 
     .landing-reel__strip-date {
-        font-size: var(--step--2);
-        font-weight: 600;
-        letter-spacing: 0.1em;
-        text-transform: uppercase;
+        font-size: var(--step--1);
         color: var(--faded);
     }
 
@@ -318,7 +308,7 @@ const pad = (n: number) => String(n).padStart(2, '0')
         --lines: 3;
         --line-height: 1.3;
 
-        font-size: var(--step--1);
+        font-size: var(--step-0);
         font-weight: 600;
         line-height: var(--line-height);
         color: var(--highlight);
@@ -328,5 +318,21 @@ const pad = (n: number) => String(n).padStart(2, '0')
         -webkit-line-clamp: var(--lines);
         line-clamp: var(--lines);
         overflow: hidden;
+    }
+
+    @media (max-width: 48rem) {
+        .landing-reel__stage {
+            // Fixed phone stage height, as above.
+            height: 24rem;
+        }
+
+        .landing-reel__copy {
+            padding: var(--space-m);
+            background: linear-gradient(180deg, transparent 20%, color-mix(in srgb, var(--background) var(--tint-dense), transparent) 100%);
+        }
+
+        .landing-reel__strip {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
     }
 </style>

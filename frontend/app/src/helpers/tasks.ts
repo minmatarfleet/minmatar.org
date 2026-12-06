@@ -10,17 +10,28 @@ type Translate = ReturnType<typeof i18n>['t']
 const HOUR = 60 * 60 * 1000
 const DAY = 24 * HOUR
 
-/** "Fri 20 Nov", in EVE time. */
-export function task_date(value:string | Date, lang:string):string {
-    const date = typeof value === 'string' ? new Date(value.length === 10 ? `${value}T12:00:00Z` : value) : value
+function as_date(value:string | Date):Date {
+    return typeof value === 'string' ? new Date(value.length === 10 ? `${value}T12:00:00Z` : value) : value
+}
+
+/** "Fri 20 Nov", in EVE time; "Wed 1 Jan 2020" when it isn't this year. */
+export function task_date(value:string | Date, lang:string, now:Date = new Date()):string {
+    const date = as_date(value)
     const parts = new Intl.DateTimeFormat(lang, {
         weekday: 'short',
         day: 'numeric',
         month: 'short',
+        year: 'numeric',
         timeZone: 'UTC',
     }).formatToParts(date)
     const part = (type:string) => parts.find((item) => item.type === type)?.value ?? ''
-    return `${part('weekday')} ${part('day')} ${part('month')}`
+    const label = `${part('weekday')} ${part('day')} ${part('month')}`
+    return date.getUTCFullYear() === now.getUTCFullYear() ? label : `${label} ${part('year')}`
+}
+
+/** Today in EVE time, as the YYYY-MM-DD a date input takes. */
+export function eve_today(now:Date = new Date()):string {
+    return now.toISOString().slice(0, 10)
 }
 
 /** "Thursday", for "Repeats every Thursday" (recurrence "weekly:3"). */
@@ -49,7 +60,8 @@ export function when_label(t:Translate, lang:string, task:TaskItem, now:Date = n
     if (task.waiting_on)
         return t('tasks.when.waiting_on').replace('~TITLE', task.waiting_on.title)
     if (task.due_date)
-        return t('tasks.when.due').replace('~DATE', task_date(task.due_date, lang))
+        return t(task.due_date < eve_today(now) ? 'tasks.when.overdue' : 'tasks.when.due')
+            .replace('~DATE', task_date(task.due_date, lang, now))
     if (task.when === 'no_rush')
         return t('tasks.when.no_rush')
     return waiting_label(t, task.opened_at, now)

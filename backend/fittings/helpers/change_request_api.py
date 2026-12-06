@@ -2,7 +2,9 @@
 
 import difflib
 
-from fittings.eft import parse_eft_header
+from eveuniverse.models import EveType
+
+from fittings.eft import item_quantities, parse_eft_header
 from fittings.helpers.permissions import (
     can_approve_doctrine_request,
     can_approve_fitting_request,
@@ -199,3 +201,17 @@ def serialize_request(user, kind: str, change_request) -> dict:
 def eft_ship_matches(fitting: EveFitting, eft: str) -> bool:
     """The edited EFT must stay on the fit's current hull."""
     return parse_eft_header(eft)[0] == parse_eft_header(fitting.eft_format)[0]
+
+
+def unknown_eft_items(eft: str) -> list[str]:
+    """Item names below the EFT header that match no EveType, sorted.
+
+    Names match exactly, as EVE and pyfa copy them (the hull is checked
+    by ``eft_ship_matches``).
+    """
+    ship, _ = parse_eft_header(eft)
+    names = {name for name in item_quantities(eft) if name != ship}
+    known = set(
+        EveType.objects.filter(name__in=names).values_list("name", flat=True)
+    )
+    return sorted(names - known)

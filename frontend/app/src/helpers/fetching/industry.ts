@@ -8,9 +8,24 @@ import {
     get_orders_with_location,
     get_blueprints,
     get_order_by_id,
+    get_order_capabilities,
     get_order_claim_characters,
     get_order_orderitems,
 } from '@helpers/api.minmatar.org/industry'
+
+/**
+ * Whether the signed-in pilot may place an order. Who may is set by the
+ * order features, so the API answers; signed out or on error, no.
+ */
+export async function fetch_can_submit_order(auth_token: string | false | null | undefined): Promise<boolean> {
+    if (!auth_token)
+        return false
+    try {
+        return Boolean((await get_order_capabilities(auth_token)).can_submit)
+    } catch {
+        return false
+    }
+}
 
 export async function fetch_orders_by_locations(history:boolean = false) {
     const api_orders = await get_orders_with_location()

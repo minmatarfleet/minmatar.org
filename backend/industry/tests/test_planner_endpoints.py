@@ -34,12 +34,13 @@ from industry.helpers.reprocessing_skills import (
     SKILL_UBIQUITOUS_MOON_ORE_PROCESSING,
 )
 from industry.models import IndustryLoyaltyPoint, IndustryLpStoreOffer
+from industry.tests.facility_fixtures import ReportedFreeportsMixin
 from app.testing import make_token
 
 BASE = "/api/industry/planner"
 
 
-class PlannerFacilitiesEndpointTestCase(TestCase):
+class PlannerFacilitiesEndpointTestCase(ReportedFreeportsMixin, TestCase):
     def setUp(self):
         self.client = Client()
         self.user = User.objects.create_user(username="planner", password="x")

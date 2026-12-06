@@ -5,6 +5,7 @@ from collections import defaultdict
 from django.db.models import Count
 from ninja import Router
 
+from alliance.helpers.access import status_rights
 from alliance.models import AllianceHealthSnapshot
 from app.errors import ErrorResponse
 from authentication import AuthBearer
@@ -17,6 +18,7 @@ from eveonline.helpers.corporations.permissions import (
     can_edit_corporation_settings,
     can_view_academy_graduation,
     can_manage_corporation_projects,
+    can_promote_corporation_trials,
     can_view_corporation_members,
     can_view_corporation_projects,
     can_view_member_characters,
@@ -80,10 +82,15 @@ def get_corp_member_access(request, corporation_id: int):
     corporation = load_corporation(corporation_id)
     if corporation is None:
         return 404, ErrorResponse(detail="Corporation not found")
+    # Asked of the corporation itself: a member whose main is in it.
+    allowed = status_rights(request.user)
+    can_view = can_view_corporation_members(request.user, corporation)
     return {
-        "can_view_members": can_view_corporation_members(
-            request.user, corporation
-        ),
+        "can_view_members": can_view,
+        "can_promote_trials": can_view
+        and can_promote_corporation_trials(request.user, corporation),
+        "can_put_on_leave": can_view and allowed(corporation, True),
+        "can_restore_members": can_view and allowed(corporation, False),
         "can_view_characters": can_view_member_characters(
             request.user, corporation
         ),

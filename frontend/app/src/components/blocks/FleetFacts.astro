@@ -19,7 +19,10 @@ interface Props {
     corporation_id?:        number;
     corporation_name?:      string;
     fleet_count?:           number;
+    /** Pilots: one per account (the Participants tab's count). */
     members_count?:         number;
+    /** Characters tracked in the fleet; shown when pilots are unknown. */
+    characters_count?:      number;
     masthead?:              boolean;
 }
 
@@ -30,12 +33,16 @@ const {
     corporation_name = '',
     fleet_count,
     members_count,
+    characters_count,
     masthead = false,
 } = Astro.props
 
 const live = !history && Boolean(fleet.tracking?.start_time) && !fleet.tracking?.end_time
 const cancelled = fleet.status === 'cancelled'
 const counted_from = live && fleet.tracking?.start_time ? fleet.tracking.start_time : fleet.start_time
+// A pending fleet past its form-up stops counting: it says it's late instead.
+const late_text = t('fleets.facts.late').replace('{time}', eve_clock(fleet.start_time))
+const late = !history && !live && !cancelled && new Date(fleet.start_time).getTime() < Date.now()
 const [ system, station ] = fleet.location?.split(' - ') ?? []
 
 const day = eve_day_short(lang, fleet.start_time, { weekday: true })
@@ -67,16 +74,20 @@ import FleetIcon from '@components/icons/FleetIcon.astro'
     </div>
 
     <div>
-        <dt>{history ? t('fleets.history.column_length') : live ? t('fleets.spotlight.running_for') : t('fleets.facts.starts_in')}</dt>
+        <dt>{history ? t('fleets.history.column_length') : live ? t('fleets.spotlight.running_for') : late ? t('fleets.facts.status') : t('fleets.facts.starts_in')}</dt>
         <dd>
             {history ?
                 <b>{length_text}</b> :
                 cancelled ?
                     <b style="color: var(--fleet-red)">{t('cancelled')}</b> :
-                    <Countdown date={counted_from} id={fleet.id} tag='countdown-facts' />
+                    <Countdown date={counted_from} id={fleet.id} tag='countdown-facts' expired_text={live ? undefined : late_text} />
             }
-            {history && members_count !== undefined &&
-                <small>{t('fleets.facts.pilots').replace('{count}', members_count.toString())}</small>
+            {history && members_count !== undefined ?
+                <small
+                    title={characters_count !== undefined ? t('fleets.facts.pilots_explain').replace('{characters}', characters_count.toString()) : undefined}
+                >{t('fleets.facts.pilots').replace('{count}', members_count.toString())}</small> :
+            history && characters_count !== undefined &&
+                <small>{t('fleets.facts.characters').replace('{count}', characters_count.toString())}</small>
             }
             {live && fleet.tracking?.start_time &&
                 <small>{t('fleets.spotlight.started_at').replace('{time}', eve_clock(fleet.tracking.start_time))}</small>

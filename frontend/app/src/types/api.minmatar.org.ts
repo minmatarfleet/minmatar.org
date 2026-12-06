@@ -58,8 +58,6 @@ export type DiscordNicknamePatch = ApiRequest<'DiscordNicknamePatchSchema'>
 export type CampaignStructureOwnerCheck = ApiResponse<'StructureOwnerCheckOut'>
 export type CampaignStructureOwnerCheckRequest = ApiRequest<'StructureOwnerCheckRequest'>
 
-export type AllianceHealthTimezoneRoles = ApiResponse<'HealthTimezoneRolesResponse'>
-export type AllianceHealthTimezoneRole = ApiResponse<'HealthTimezoneRole'>
 export type TimezoneTag = ApiResponse<'TimezoneTag'>
 export type TribeQualifyingAssetType = ApiResponse<'QualifyingAssetTypeSchema'>
 export type TribeGroupExternalGuild = ApiResponse<'GroupExternalGuildResponse'>
@@ -1212,6 +1210,8 @@ export const srp_status = [ 'pending', 'approved', 'rejected', 'withdrawn' ] as 
 export type SRPStatus = typeof srp_status[number]
 
 export type SRP = ApiResponse<'SrpRequestResponse'>
+/** PATCH /api/srp/{id}: the decision saved; `evemail_status` is "Success", "N/A" or why the pilot's mail failed. */
+export type SRPPatchResult = ApiResponse<'SrpPatchResult'>
 
 export interface SRPFilter {
     fleet_id?:  number;
@@ -1497,50 +1497,10 @@ export interface CreateOrderResponse {
     public_short_code:  string;
 }
 
-export interface OrdersProfitSummaryOrder {
-    id:                 number;
-    public_short_code:  string;
-    needed_by:          string;
-    location_label:     string;
-    fulfilled_at:       string | null;
-    item_count:         number;
-    item_type_ids:      number[];
-    included:           boolean;
-}
-
-export interface OrdersProfitSummaryRow {
-    name:           string;
-    type_id:        number;
-    kind:           string;
-    qty:            number;
-    isk_per_lp:     number | null;
-    cost_per:       number;
-    unit_price:     number;
-    price_source:   string;
-    profit_per:     number;
-    order_profit:   number;
-    note?:          string | null;
-}
-
-export interface OrdersProfitSummaryTotals {
-    total_order_amount: number;
-    total_profit:   number;
-    line_count:     number;
-    total_qty:      number;
-    best_name:      string | null;
-    best_profit:    number | null;
-    worst_name:     string | null;
-    worst_profit:   number | null;
-}
-
-export interface OrdersProfitSummary {
-    orders:         OrdersProfitSummaryOrder[];
-    rows:           OrdersProfitSummaryRow[];
-    totals:         OrdersProfitSummaryTotals;
-    assumptions:    string[];
-    facility_key:   string;
-    compressed:     boolean;
-}
+export type OrdersProfitSummaryOrder = ApiResponse<'ProfitSummaryOrderResponse'>
+export type OrdersProfitSummaryRow = ApiResponse<'ProfitSummaryRowResponse'>
+export type OrdersProfitSummaryTotals = ApiResponse<'ProfitSummaryTotalsResponse'>
+export type OrdersProfitSummary = ApiResponse<'OrdersProfitSummaryResponse'>
 
 export const freight_contract_statuses = [ 'outstanding', 'in_progress', 'finished'  ] as const
 export type FreightContractStatus = typeof freight_contract_statuses[number]
@@ -2126,17 +2086,7 @@ export interface OrderBlueprintCoordinator {
     eve_types:          OrderBlueprintCoordinatorEveType[];
 }
 
-export interface FleetMetrics {
-    fleet_id:           number;
-    members:            number;
-    time_region:        string;
-    location_name:      string;
-    status:             string;
-    fc_corp_name:       string;
-    corporation_id:     number | null;
-    corporation_name:   string | null;
-    audience_name:      string;
-}
+export type FleetMetrics = ApiResponse<'EveFleetMetric'>
 
 export type FleetCommanderMetrics = ApiResponse<'EveFleetCommanderMetric'>
 export type FleetCommander = ApiResponse<'EveFleetCommander'>
@@ -2354,259 +2304,6 @@ export interface LearningImportResponse {
     persona:                LearningPersona | null;
     completed_learning_slugs: string[];
     awards:                 LearningCertificateAward[];
-}
-
-export interface AllianceHealthStatusCounts {
-    active:     number;
-    trial:      number;
-    on_leave:   number;
-}
-
-export interface AllianceHealthStatusWindowCounts {
-    d30:    number;
-    d90:    number;
-    d180:   number;
-}
-
-export interface AllianceHealthStatusWindows {
-    active:     AllianceHealthStatusWindowCounts;
-    trial:      AllianceHealthStatusWindowCounts;
-    on_leave:   AllianceHealthStatusWindowCounts;
-}
-
-export interface AllianceHealthSignals30 {
-    fleets:         number;
-    small_gang:     number;
-    solo:           number;
-    supply:         number;
-}
-
-export interface AllianceHealthQuietCounts {
-    fading:     number;
-    dark:       number;
-    seasonal:   number;
-}
-
-export interface AllianceHealthMonthlyPoint {
-    month:      string;
-    label:      string;
-    active:     number;
-    fleet:      number;
-    small_gang: number;
-    solo:       number;
-    supply?:    number;
-}
-
-export interface AllianceHealthOverview {
-    computed_at:    string;
-    goal_map:       number;
-    map_7d:         number;
-    map_14d:        number;
-    map_30d:        number;
-    roster_people:  number;
-    status:         AllianceHealthStatusCounts;
-    status_windows: AllianceHealthStatusWindows;
-    signals_30d:    AllianceHealthSignals30;
-    quiet:          AllianceHealthQuietCounts;
-    monthly:        AllianceHealthMonthlyPoint[];
-    tribes_monthly: AllianceHealthTribesMonthly;
-    unknown_characters: AllianceHealthUnknownCharacter[];
-    hygiene:        AllianceHealthHygieneCounts;
-    viewer:         AllianceHealthViewer;
-    delta_30d:      AllianceHealthStatusCounts;
-}
-
-export interface AllianceHealthTrialCounts {
-    approve:    number;
-    too_early:  number;
-    fail:       number;
-    nudge:      number;
-    hold:       number;
-    current:    number;
-    add:        number;
-    remove:     number;
-    flagged:    number;
-    passing:    number;
-    failing:    number;
-    evaluating: number;
-}
-
-export interface AllianceHealthLeaveCounts {
-    recommended:    number;
-    kept:           number;
-    exempt:         number;
-    current:        number;
-    add:            number;
-    remove:         number;
-    flagged:        number;
-    inactive:       number;
-    returning:      number;
-}
-
-export interface AllianceHealthHygieneCounts {
-    trial:  AllianceHealthTrialCounts;
-    leave:  AllianceHealthLeaveCounts;
-}
-
-export type AllianceHealthAttentionBucket = 'fading' | 'dark' | 'seasonal'
-
-export type AllianceHealthTrialBucket =
-    | 'current'
-    | 'passing'
-    | 'failing'
-    | 'evaluating'
-    | 'add'
-    | 'remove'
-    | 'flagged'
-    | 'approve'
-    | 'too_early'
-    | 'fail'
-    | 'nudge'
-
-export type AllianceHealthLeaveBucket =
-    | 'current'
-    | 'inactive'
-    | 'returning'
-    | 'add'
-    | 'remove'
-    | 'flagged'
-
-export interface AllianceHealthViewer {
-    alliance_wide:      boolean;
-    home_corp_id:       number | null;
-    can_mutate:         boolean;
-    can_leave_any:      boolean;
-    officer_corp_ids:   number[];
-    ceo_corp_ids:       number[];
-}
-
-export interface AllianceHealthUnknownCharacter {
-    character_id:       number;
-    character_name:     string;
-    corporation_id:     number;
-    corp:               string;
-}
-
-export interface AllianceHealthTribeMonthLabel {
-    month:  string;
-    label:  string;
-}
-
-export interface AllianceHealthTribeSeries {
-    tribe_id:   number;
-    name:       string;
-    counts:     number[];
-}
-
-export interface AllianceHealthTribesMonthly {
-    months:     AllianceHealthTribeMonthLabel[];
-    series:     AllianceHealthTribeSeries[];
-}
-
-export interface AllianceHealthAttentionPilot {
-    user_id:            number;
-    pilot:              string;
-    corp:               string;
-    status:             string;
-    days_quiet:         number | string;
-    active_months:      number;
-    character_id?:      number | null;
-    corporation_id?:    number | null;
-    timezone?:          TimezoneTag | null;
-}
-
-export interface AllianceHealthAttention {
-    computed_at:    string;
-    bucket:         AllianceHealthAttentionBucket;
-    pilots:         AllianceHealthAttentionPilot[];
-    counts:         AllianceHealthQuietCounts;
-    counts_by_corp: Record<string, AllianceHealthQuietCounts>;
-}
-
-export interface AllianceHealthTrialPilot {
-    user_id:                number;
-    username:               string;
-    pilot:                  string;
-    corp:                   string;
-    corporation_id?:        number | null;
-    character_id?:          number | null;
-    alliance_days?:         number | null;
-    fleets:                 number;
-    kills:                  number;
-    kills_small:            number;
-    voice_hours:            number;
-    slice_30d:              string;
-    days_since_activity?:   number | null;
-    path:                   string;
-    conf:                   string;
-    reason:                 string;
-    decision?:              string | null;
-    timezone?:              TimezoneTag | null;
-}
-
-export interface AllianceHealthTrials {
-    computed_at:    string;
-    bucket:         AllianceHealthTrialBucket;
-    counts:         AllianceHealthTrialCounts;
-    counts_by_corp: Record<string, AllianceHealthTrialCounts>;
-    pilots:         AllianceHealthTrialPilot[];
-}
-
-export type AllianceHealthOnboardingBucket = 'first_week' | 'more_fleets'
-
-export interface AllianceHealthOnboardingCounts {
-    first_week:     number;
-    more_fleets:    number;
-}
-
-export interface AllianceHealthOnboarding {
-    computed_at:    string;
-    bucket:         AllianceHealthOnboardingBucket;
-    counts:         AllianceHealthOnboardingCounts;
-    counts_by_corp: Record<string, AllianceHealthOnboardingCounts>;
-    pilots:         AllianceHealthTrialPilot[];
-}
-
-export interface AllianceHealthLeavePilot {
-    user_id:            number;
-    username:           string;
-    pilot:              string;
-    corp:               string;
-    corporation_id?:    number | null;
-    character_id?:      number | null;
-    fleets:             number;
-    kills:              number;
-    voice_hours:        number;
-    story:              string;
-    conf:               string;
-    reason:             string;
-    timezone?:          TimezoneTag | null;
-}
-
-export interface AllianceHealthLeave {
-    computed_at:    string;
-    bucket:         AllianceHealthLeaveBucket;
-    counts:         AllianceHealthLeaveCounts;
-    counts_by_corp: Record<string, AllianceHealthLeaveCounts>;
-    pilots:         AllianceHealthLeavePilot[];
-}
-
-export type AllianceHealthCorporationRow = ApiResponse<'CorporationHealthRow'>
-
-export interface AllianceHealthCorporations {
-    computed_at:    string;
-    corporations:   AllianceHealthCorporationRow[];
-}
-
-export interface AllianceHealthCohortRow {
-    month:                  string;
-    label:                  string;
-    applications:           number;
-    accepts:                number;
-    academy_accepts:        number;
-    fleet_first_week_pct:   number;
-    fleet_1_30d_pct:        number;
-    fleet_3_30d_pct:        number;
 }
 
 export interface CreatorAccount {
@@ -2855,6 +2552,8 @@ export interface CampaignWeek {
     week_index:             number;
     week_count:             number;
     day_index:              number;
+    /** The campaign is over: the week is its last one, read as it ended. */
+    ended?:                 boolean;
     targets:                CampaignWeekTarget[];
     progress?:              CampaignWeekProgress[];
     /** The week's objective rows, built and ordered by the backend for the website and the desktop window. */
@@ -2994,22 +2693,12 @@ export interface CampaignRoster {
     by_timezone:    { bracket: string | null; pilots: number }[];
 }
 
-export interface CampaignReadinessCharacter {
-    character_id:       number;
-    character_name:     string;
-    corporation_id:     number | null;
-    is_primary:         boolean;
-    token_type:         string;
-    counts_for:         string;
+export type CampaignReadinessCharacter = Omit<ApiResponse<'CharacterReadiness'>, 'state'> & {
     state:              CampaignCharacterState;
-    included:           boolean;
-    action_url:         string;
 }
 
-export interface CampaignReadiness {
+export type CampaignReadiness = Omit<ApiResponse<'ReadinessOut'>, 'characters'> & {
     characters: CampaignReadinessCharacter[];
-    tracked:    number;
-    total:      number;
 }
 
 export interface CampaignEnlistRequest {
@@ -3286,6 +2975,7 @@ export type FreightQuoteOptions = ApiResponse<'FreightQuoteOptionsResponse'>
 export type FreightQuoteCorporation = ApiResponse<'FreightQuoteCorporation'>
 export type FreightQuotePlace = ApiResponse<'FreightQuotePlace'>
 export type FreightStandardRoute = ApiResponse<'FreightStandardRoute'>
+export type FreightPreset = ApiResponse<'FreightPresetResponse'>
 export type FreightServiceCorporation = ApiResponse<'ServiceCorporation'>
 export type CampaignSettings = ApiResponse<'CampaignSettingsOut'>
 export type CampaignCoordination = ApiResponse<'CampaignCoordinationOut'>

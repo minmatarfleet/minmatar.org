@@ -5,6 +5,8 @@ const { t, translatePath } = i18n(Astro.url)
 import { HTTP_400_Bad_Request, HTTP_404_Not_Found, HTTP_403_Forbidden, login_redirect } from '@helpers/http_responses'
 
 import { get_request_user } from '@helpers/request_user'
+import { FLEET_SAVED_COOKIE } from '@helpers/fleet_form_values'
+import { get_player_icon } from '@helpers/eve_image'
 
 const user_agent = Astro.request.headers.get('user-agent')
 
@@ -208,6 +210,12 @@ const fleet_tracking_error_text = fleet_tracking_error ? `${fleet_tracking_error
 if (Astro.cookies.has('fleet_tracking_error'))
     Astro.cookies.delete('fleet_tracking_error', { path: '/' })
 
+// The add or edit page saved this fleet: celebrate now that the API accepted it.
+const fleet_saved = Astro.cookies.has(FLEET_SAVED_COOKIE)
+if (fleet_saved)
+    Astro.cookies.delete(FLEET_SAVED_COOKIE, { path: '/' })
+const confetti_images = fleet ? [{ src: get_player_icon((fleet as FleetUI).fleet_commander_id), width: 64, height: 64 }] : []
+
 const motd_refreshed = Astro.url.searchParams.get('motd_refreshed') === '1'
 const motd_error = Astro.url.searchParams.get('motd_error') === '1'
 const motd_alert = motd_refreshed ? { title: t('refresh_motd'), content: t('refresh_motd_success') } : motd_error ? { title: t('refresh_motd'), content: t('refresh_motd_error') } : null
@@ -276,6 +284,7 @@ const breadcrumbs = [
             align: get_location_video_cover(fleet?.location ?? '') ? 'right' : 'left',
         }}
         x-init={[
+            fleet_saved && fleet ? `launch_confetti(${JSON.stringify(confetti_images)})` : '',
             fleet_tracking_error_text ? `show_alert_dialog(${JSON.stringify({ title: t('start_fleet_tracking'), content: fleet_tracking_error_text })})` : '',
             page_alert ? `show_alert_dialog(${JSON.stringify(page_alert)}); if($el.dataset.cleanUrl) history.replaceState(null,'',$el.dataset.cleanUrl)` : '',
         ].filter(Boolean).join('; ') || undefined}

@@ -19,6 +19,10 @@ interface Props {
 const { summary, not_costed = null } = Astro.props
 const { lang, t } = i18n(Astro.url)
 const totals = summary.totals
+// Every included order is still waiting for its profit breakdown: the totals
+// are empty, not zero, so say so instead of showing 0 ISK / 0 products.
+const calculating = (summary.pending_count ?? 0) > 0 && summary.rows.length === 0
+const calculating_text = t('industry.orders.profit_calculating')
 
 function days_remaining_until(needed_by: string): number {
     const today = moment().startOf('day').toDate()
@@ -57,15 +61,23 @@ const days_remaining_display =
     min_item_width="200px"
 >
     <StatCard variant="glass" label="Total order amount" tone="info">
-        <span
-            data-tippy-content={number_name(totals.total_order_amount, lang)}
-        >
-            {formatIskCompact(totals.total_order_amount)}
-        </span>
+        {calculating ?
+            <span class="[ order-metrics-muted ]">{calculating_text}</span>
+            :
+            <span
+                data-tippy-content={number_name(totals.total_order_amount, lang)}
+            >
+                {formatIskCompact(totals.total_order_amount)}
+            </span>
+        }
     </StatCard>
     {not_costed ?
         <StatCard variant="glass" label="Total order profit">
             <span class="[ order-metrics-muted ]">{not_costed}</span>
+        </StatCard>
+        : calculating ?
+        <StatCard variant="glass" label="Total order profit">
+            <span class="[ order-metrics-muted ]">{calculating_text}</span>
         </StatCard>
         :
         <StatCard variant="glass"
@@ -78,7 +90,11 @@ const days_remaining_display =
         </StatCard>
     }
     <StatCard variant="glass" label="Total products" tone="info">
-        {totals.line_count}
+        {calculating ?
+            <span class="[ order-metrics-muted ]">{calculating_text}</span>
+            :
+            totals.line_count
+        }
     </StatCard>
     <StatCard variant="glass" label={days_remaining_label} tone={days_remaining_tone}>
         {days_remaining_display}

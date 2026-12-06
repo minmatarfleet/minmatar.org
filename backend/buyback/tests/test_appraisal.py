@@ -49,6 +49,34 @@ class ParseEvePasteTestCase(TestCase):
         self.assertEqual(by_name["Coolant"], 100)
         self.assertEqual(by_name["Scorched Telemetry Processor"], 2)
 
+    def test_dot_grouped_thousands(self):
+        """#3451 IND-14: German-client dot grouping is thousands."""
+        lines = parse_eve_paste(
+            "Compressed Crokite\t1.000\nWater\t1.234.567\nCoolant 2.500"
+        )
+        by_name = {line.name: line.quantity for line in lines}
+        self.assertEqual(by_name["Compressed Crokite"], 1000)
+        self.assertEqual(by_name["Water"], 1_234_567)
+        self.assertEqual(by_name["Coolant"], 2500)
+
+    def test_space_and_comma_grouped_thousands(self):
+        lines = parse_eve_paste(
+            "Compressed Crokite\t1 234 567\nWater\t1,234,567"
+        )
+        by_name = {line.name: line.quantity for line in lines}
+        self.assertEqual(by_name["Compressed Crokite"], 1_234_567)
+        self.assertEqual(by_name["Water"], 1_234_567)
+
+    def test_fractional_quantity_is_refused_not_truncated(self):
+        lines = parse_eve_paste("Compressed Crokite\t1.5\nWater\t12,5")
+        self.assertEqual(lines, [])
+
+    def test_zero_decimal_tail_is_whole_quantity(self):
+        lines = parse_eve_paste("Water\t1,234.00\nCoolant\t1.234,00")
+        by_name = {line.name: line.quantity for line in lines}
+        self.assertEqual(by_name["Water"], 1234)
+        self.assertEqual(by_name["Coolant"], 1234)
+
     def test_skips_header(self):
         paste = "Item\tQuantity\tVolume\nCompressed Veldspar\t100\t1.0"
         lines = parse_eve_paste(paste)

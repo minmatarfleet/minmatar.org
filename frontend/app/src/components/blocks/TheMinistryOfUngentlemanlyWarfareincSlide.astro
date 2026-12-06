@@ -22,6 +22,7 @@ const HENO = 242136282
 
 import { marked } from 'marked';
 import { renderer } from '@helpers/marked';
+import { sanitize_html } from '@helpers/safe_html'
 
 import Flexblock from '@components/compositions/Flexblock.astro';
 
@@ -58,7 +59,7 @@ import StylessButton from '@components/blocks/StylessButton.astro';
     <img slot="ships" class="[ hecate ]" src="/images/corporations/ministry/hecate.png" />
     <img slot="ships" class="[ orthrus ]" src="/images/corporations/ministry/orthrus.png" />
 
-    <Flexblock set:html={marked.parse(corporation.introduction ? corporation.introduction : t('ministry_description_fallback'), { renderer })} />
+    <Flexblock set:html={sanitize_html(marked.parse(corporation.introduction ? corporation.introduction : t('ministry_description_fallback'), { renderer }) as string)} />
 </CorporationSlide>
 
 <style lang="scss">

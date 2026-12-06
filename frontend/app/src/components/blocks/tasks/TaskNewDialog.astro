@@ -9,6 +9,7 @@ import { i18n, t_key } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
 import type { TaskAssignees } from '@dtypes/api.minmatar.org'
+import { eve_today } from '@helpers/tasks'
 
 interface Props {
     teams:          TaskAssignees['teams'];
@@ -98,7 +99,7 @@ import Flexblock from '@components/compositions/Flexblock.astro'
 
             <div x-show="when === 'date'" x-cloak>
                 <ManageField label={t('tasks.new.date')} for={`${id}-date`}>
-                    <Input id={`${id}-date`} name="due_date" type="date" x-bind:required="when === 'date'" />
+                    <Input id={`${id}-date`} name="due_date" type="date" min={eve_today()} x-bind:required="when === 'date'" />
                 </ManageField>
             </div>
 
