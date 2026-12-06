@@ -750,6 +750,32 @@ the tool says it may not send direct messages, report that and leave the leads i
 section 4 for the person to pass on by hand. Their Was this helpful? answers
 are in the admin under Notification feedback, type `recruitment.lead`.
 
+## Unattended runs (scheduled task)
+
+A scheduled task runs this skill every two days with nobody watching. Its
+prompt says the owner has already approved sending leads. Only then does this
+section replace "Never send without asking" above.
+
+- Do pre-scout and scout exactly as above, including the four sections, but
+  keep them for the summary instead of waiting for a reply.
+- Send every lead that has a corp seat to that corp's CEO without asking.
+  Industry and MFA leads go to Minmatar Extraction Company. The thread URL is
+  the `dedupe_key`, so a lead an earlier run sent comes back `already_sent`.
+  That is expected: count it and move on.
+- A CEO who hasn't linked Discord, or who turned these messages off, stays
+  unsent. Don't look for someone else in the corp.
+- `FW redirect` and r/eve plugs have no CEO. They go in the summary only.
+- End by sending one summary DM (kind `message`, `dedupe_key`
+  `scout-summary-<YYYY-MM-DD>`) to the owner Discord id named in the
+  scheduled prompt: counts per section, each lead and its result (sent,
+  already sent, unsent and why), the unsent replies in full so the owner can
+  post them by hand, and any kit change worth making.
+- Don't change the repository, open pull requests or post anywhere else. A
+  kit change or a lesson goes in the summary for a person to make.
+- If Reddit, the forums or Discord can't be reached, say so in the summary
+  (or in the session's final message when Discord is the one that failed) and
+  stop. Never invent posts or results.
+
 ## Configuration
 
 `config.json` tells the optional collector **where to fetch** — API URL, subreddits,
