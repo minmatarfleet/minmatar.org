@@ -1424,7 +1424,10 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                                                 <h4>{t('industry.orders.planner.structures')}</h4>
                                                 <p class="[ text-gray planner-section-hint ]">{t('industry.orders.planner.structures_hint')}</p>
                                                 <div x-show="!(facility_detail.structures || []).length">
-                                                    <EmptyState title={t('industry.orders.planner.structures_none')} />
+                                                    <EmptyState
+                                                        title={t('industry.orders.planner.structures_none')}
+                                                        hint={t('industry.orders.planner.structures_none_hint')}
+                                                    />
                                                 </div>
                                                 <div class="[ planner-fittings ]">
                                                     <template x-for="structure in (facility_detail.structures || [])" :key="structure.location_id ?? structure.name">
