@@ -24,7 +24,7 @@ def seed_fw_bonuses(apps, schema_editor):
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("industry", "0058_remove_provisional_orders_state"),
+        ("industry", "0059_drop_provisional_columns"),
     ]
 
     operations = [
