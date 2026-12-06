@@ -1298,7 +1298,8 @@ class FleetRouterTestCase(TestCase):
             HTTP_AUTHORIZATION=f"Bearer {self.token}",
         )
         self.assertEqual(400, response.status_code)
-        self.assertEqual("Error starting fleet 1", response.json()["detail"])
+        # ESI failing says so, not a bare "Error starting fleet" (#3450, FLT-6).
+        self.assertIn("ESI didn't answer for Mr FC", response.json()["detail"])
 
     def test_get_v3_requires_view_evefleet(self):
         make_test_fleet("Listed", self.user)
