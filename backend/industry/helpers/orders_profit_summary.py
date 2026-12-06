@@ -74,6 +74,9 @@ class OrdersProfitSummary:
     assumptions: List[str]
     facility_key: str
     compressed: bool
+    # Included orders whose profit breakdown isn't stored yet: their figures
+    # are missing from the totals, so the UI shows "Calculating…", not 0.
+    pending_count: int = 0
 
 
 def _parse_order_ids(raw: Optional[str | Sequence[int]]) -> Optional[Set[int]]:

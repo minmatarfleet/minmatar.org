@@ -162,6 +162,52 @@ class OrderProfitBreakdownTestCase(AppTestCase):
         self.assertEqual(summary.rows[0].order_profit, 7_500_000)
         self.assertEqual(summary.totals.total_profit, 7_500_000)
 
+    def test_profit_summary_counts_orders_still_calculating(self):
+        """#3451 IND-7: an order with no snapshot yet is pending, not 0."""
+        needed = (timezone.now() + timedelta(days=14)).date()
+        order = create_industry_order(
+            needed_by=needed,
+            character=self.character,
+            location=self.location,
+        )
+        IndustryOrderItem.objects.create(
+            order=order, eve_type=self.eve_type, quantity=3
+        )
+        response = self.client.get(
+            "/api/industry/orders/profit-summary",
+            {"order_ids": str(order.pk), "open_only": "false"},
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        body = response.json()
+        self.assertEqual(body["pending_count"], 1)
+        self.assertEqual(body["rows"], [])
+
+    @patch("industry.helpers.orders_profit_summary.plan_product_unit_cost")
+    @patch(
+        "industry.helpers.orders_profit_summary.jita_sell_prices_by_type_id"
+    )
+    def test_compose_has_nothing_pending_with_snapshots(
+        self, mock_prices, mock_plan
+    ):
+        mock_prices.return_value = {self.eve_type.id: 1_500_000}
+        mock_plan.side_effect = lambda tid, **kw: self._unit_cost(
+            tid, self.eve_type.name
+        )
+        needed = (timezone.now() + timedelta(days=14)).date()
+        order = create_industry_order(
+            needed_by=needed,
+            character=self.character,
+            location=self.location,
+        )
+        IndustryOrderItem.objects.create(
+            order=order, eve_type=self.eve_type, quantity=2
+        )
+        ensure_order_profit_breakdown(order)
+        summary = compose_orders_profit_summary_from_snapshots(
+            order_ids=[order.pk], open_only=False
+        )
+        self.assertEqual(summary.pending_count, 0)
+
     @patch("industry.helpers.orders_profit_summary.plan_product_unit_cost")
     @patch(
         "industry.helpers.orders_profit_summary.jita_sell_prices_by_type_id"
@@ -254,12 +300,14 @@ class OrderProfitBreakdownTestCase(AppTestCase):
             "contract_to": self.character.character_name,
             "items": [{"eve_type_id": self.eve_type.id, "quantity": 3}],
         }
-        response = self.client.post(
-            "/api/industry/orders",
-            data=json.dumps(body),
-            content_type="application/json",
-            HTTP_AUTHORIZATION=f"Bearer {self.token}",
-        )
+        # The breakdown task is queued once the order commits.
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.client.post(
+                "/api/industry/orders",
+                data=json.dumps(body),
+                content_type="application/json",
+                HTTP_AUTHORIZATION=f"Bearer {self.token}",
+            )
         self.assertEqual(response.status_code, 201, response.content)
         order_id = response.json()["order_id"]
         order = IndustryOrder.objects.get(pk=order_id)

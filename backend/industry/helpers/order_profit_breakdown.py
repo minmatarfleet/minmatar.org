@@ -407,4 +407,5 @@ def compose_orders_profit_summary_from_snapshots(
         assumptions=assumptions,
         facility_key=facility_key,
         compressed=compressed,
+        pending_count=missing,
     )

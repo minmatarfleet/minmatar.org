@@ -46,6 +46,9 @@ const {
 import { hours_diff } from '@helpers/date'
 import { query_string } from '@helpers/string'
 
+// Null until the order's profit breakdown is stored: not a 0 ISK profit.
+const profit_known = item.estimated_profit_per_unit != null
+
 const is_assign_window = new Date(item.self_assign_window_ends_at) > new Date()
 const hours_left = hours_diff(new Date(), item.self_assign_window_ends_at)
 
@@ -223,10 +226,12 @@ import AddIcon from '@components/icons/buttons/AddIcon.astro';
                         </FlexInline>
                         <FlexInline justification='flex-end'>
                             <small>{t('estimated_profit_per_unit')}</small>
-                            <small class="[ basis-[160px] text-right ]">{number_thousand_separator(item.estimated_profit_per_unit ?? 0)} ISK</small>
+                            <small class="[ basis-[160px] text-right ]">{profit_known ? `${number_thousand_separator(item.estimated_profit_per_unit ?? 0)} ISK` : t('industry.orders.profit_calculating')}</small>
                         </FlexInline>
                         <FlexInline justification='flex-end'>
-                            <p class="[ basis-[160px] text-green text-right ]"><b x-text="total_text">0 ISK</b></p>
+                            {profit_known &&
+                                <p class="[ basis-[160px] text-green text-right ]"><b x-text="total_text">0 ISK</b></p>
+                            }
                         </FlexInline>
                     </Flexblock>
                 </Flexblock>

@@ -25,3 +25,16 @@ test("a harvested item has no Build tab or planner", async () => {
     expect(result).not.toContain("planner");
     expect(result).toContain("Harvested");
 });
+
+test("Order this shows only to pilots who may place orders (#3451)", async () => {
+    const container = await AstroContainer.create();
+    const hidden = await container.renderToString(ProductHeader, {
+        props: { product: product(), view: "overview" },
+    });
+    expect(hidden).not.toContain("/industry/orders/create");
+
+    const shown = await container.renderToString(ProductHeader, {
+        props: { product: product(), view: "overview", can_order: true },
+    });
+    expect(shown).toContain("/industry/orders/create?type_id=24692");
+});

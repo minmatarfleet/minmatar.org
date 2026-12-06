@@ -1,9 +1,12 @@
 import logging
-from datetime import datetime
+import re
+from datetime import datetime, timedelta
+from datetime import timezone as dt_timezone
 from enum import Enum
 from typing import List
 
 from django.db import transaction
+from django.utils import timezone
 from ninja import Router
 from pydantic import BaseModel
 
@@ -11,12 +14,14 @@ from app.errors import ErrorResponse
 from authentication import AuthBearer
 from groups.helpers.feature_access import can_use_feature
 
+from audit.models import AuditEntry
+from feed.models import FeedMonitoredSystem
 from structures.helpers import (
     get_skyhook_details,
     get_structure_details,
     get_generic_details,
 )
-from audit.models import AuditEntry
+from structures.reported import solar_system_id
 from .models import EveStructure, EveStructurePing, EveStructureTimer
 
 router = Router(tags=["Structures"])
@@ -210,6 +215,10 @@ def create_structure_timer(request, payload: EveStructureTimerRequest):
     except ValueError as e:
         return 400, ErrorResponse.warn("Invalid request", str(e))
 
+    invalid = _timer_input_error(payload, structure_response)
+    if invalid:
+        return 400, ErrorResponse(detail=invalid)
+
     # Create the structure timer. A campaign that cannot take it (a system
     # name nobody knows) refuses the whole timer, so none is left unlinked.
     try:
@@ -249,6 +258,44 @@ def create_structure_timer(request, payload: EveStructureTimerRequest):
     }
 
     return response
+
+
+# A timer this far in the past is a typo (wrong year or day), not a live
+# timer: the active board would hide it the moment it was added.
+TIMER_PAST_GRACE = timedelta(hours=1)
+
+
+def _known_solar_system(location: str) -> bool:
+    """Whether the location is in a real solar system (monitored, local or
+    ESI). A skyhook's location is its planet ("I-MGAB VI"), so a trailing
+    planet numeral is dropped."""
+    name = re.sub(r"\s+[IVXLC]+$", "", (location or "").strip())
+    if not name:
+        return False
+    if FeedMonitoredSystem.objects.filter(name__iexact=name).exists():
+        return True
+    return solar_system_id(name) is not None
+
+
+def _timer_input_error(payload, structure_response) -> str | None:
+    """Why a parsed timer can't go on the board, or None when it can."""
+    if not (payload.corporation_name or "").strip():
+        return "Enter the corporation that owns the structure."
+    when = structure_response.timer
+    if when is None:
+        return "Enter when the timer comes out."
+    if timezone.is_naive(when):
+        # EVE time is UTC; pasted and typed timers carry no offset.
+        when = timezone.make_aware(when, dt_timezone.utc)
+    if when < timezone.now() - TIMER_PAST_GRACE:
+        return (
+            f"That timer ({when:%Y-%m-%d %H:%M} EVE) is in the past. "
+            "Check the date and year."
+        )
+    location = (structure_response.location or "").strip()
+    if not _known_solar_system(location):
+        return f"That is an unknown solar system: {location or '(none)'!r}."
+    return None
 
 
 def _campaign_timer_editor(user, campaign_id: int | None) -> bool:
