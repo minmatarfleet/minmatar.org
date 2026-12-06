@@ -9,6 +9,7 @@ import type { FleetCompositionEntry, FleetRoleCoverage, FleetShipVolunteer, Flee
 import { role_tally } from '@helpers/fleet_roles'
 import { get_item_icon } from '@helpers/eve_image'
 import { format_isk } from '@helpers/numbers'
+import { ships_and_pods } from '@helpers/fleet_fights'
 
 /**
  * The Overview tab: what the fleet is (type, doctrine, campaign) and the
@@ -177,12 +178,12 @@ import Button from '@components/blocks/Button.astro'
                         <div class="[ fleet-overview__card ]">
                             <span class="[ fleet-overview__label ]">{t('fleets.outcome.destroyed')}</span>
                             <b class="[ fleet-overview__big fleet-overview__kill ]">{format_isk(fleet_kills.isk_destroyed)}</b>
-                            <small>{t('fleets.outcome.ships').replace('{count}', fleet_kills.ships_destroyed.toString())}</small>
+                            <small>{ships_and_pods(fleet_kills.ships_destroyed, fleet_kills.pods_destroyed, t)}</small>
                         </div>
                         <div class="[ fleet-overview__card ]">
                             <span class="[ fleet-overview__label ]">{t('fleets.outcome.lost')}</span>
                             <b class="[ fleet-overview__big fleet-overview__loss ]">{format_isk(fleet_kills.isk_lost)}</b>
-                            <small>{t('fleets.outcome.ships').replace('{count}', fleet_kills.ships_lost.toString())}</small>
+                            <small>{ships_and_pods(fleet_kills.ships_lost, fleet_kills.pods_lost, t)}</small>
                         </div>
                         <div class="[ fleet-overview__card ]">
                             <span class="[ fleet-overview__label ]">{t('fleets.history.isk_efficiency')}</span>

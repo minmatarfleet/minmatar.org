@@ -4115,7 +4115,7 @@ export interface paths {
         };
         /**
          * Get fleet metrics
-         * @description All fleets of the last year, or just ``fleet_id`` (same filters).
+         * @description Alliance fleets of the last year, or just fleet_id. characters counts the distinct characters tracked in the fleet across every instance; members counts member rows, so a character tracked in two instances counts twice there.
          */
         get: operations["fleets_endpoints_metrics_get_fleet_metrics_get_fleet_metrics"];
         put?: never;
@@ -5230,7 +5230,7 @@ export interface paths {
         };
         /**
          * Get Fleet Public Kills
-         * @description What a finished fleet killed and lost, for a public page; no login needed. 404 until every tracked instance has ended, and always for cancelled fleets, members-only tribe group fleets and fleets for a hidden audience. Only what the killmails already show publicly: the roster, doctrine, staging and description are never included. Killmails are newest first; totals count capsules towards ISK but not ships. our_pilots counts the pilots tracked in the fleet and hostile_pilots the hostiles on its killmails; both are null until there is something to count.
+         * @description What a finished fleet killed and lost, for a public page; no login needed. 404 until every tracked instance has ended, and always for cancelled fleets, members-only tribe group fleets and fleets for a hidden audience. Only what the killmails already show publicly: the roster, doctrine, staging and description are never included. Killmails are newest first; totals count capsules towards ISK but not ships. our_pilots counts the distinct characters tracked in the fleet and hostile_pilots the hostile characters on its killmails; both are null until there is something to count.
          */
         get: operations["fleets_endpoints_fleet_get_fleet_public_kills_get_fleet_public_kills"];
         put?: never;
@@ -20541,6 +20541,11 @@ export interface components {
         EveFleetMetric: {
             /** Audience Name */
             audience_name: string;
+            /**
+             * Characters
+             * @default 0
+             */
+            characters?: number;
             /** Corporation Id */
             corporation_id?: number | null;
             /** Corporation Name */

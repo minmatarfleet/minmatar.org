@@ -173,7 +173,6 @@
       "LoyaltyOffersList": "closest backend schema LoyaltyOffersListResponse, no field or null drift found; alias it when its domain is next changed",
       "OrderBlueprintCoordinatorEveType": "closest backend schema BlueprintCoordinatorEveTypeResponse, no field or null drift found; alias it when its domain is next changed",
       "OrderBlueprintCoordinator": "closest backend schema BlueprintCoordinatorResponse, no field or null drift found; alias it when its domain is next changed",
-      "FleetMetrics": "closest backend schema EveFleetMetric, no field or null drift found; alias it when its domain is next changed",
       "CandidateFleetCommander": "closest backend schema CandidateFleetCommanderResponse, no field or null drift found; alias it when its domain is next changed",
       "EVEType": "closest backend schema AffiliationRefSchema, no field or null drift found; alias it when its domain is next changed",
       "EVEGroup": "closest backend schema AffiliationRefSchema, no field or null drift found; alias it when its domain is next changed",

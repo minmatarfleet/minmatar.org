@@ -256,7 +256,11 @@ class FleetPingPreviewResponse(BaseModel):
 
 class EveFleetMetric(BaseModel):
     fleet_id: int
+    # Member rows across every tracked instance: a character tracked twice
+    # counts twice. Kept for older readers; characters is the fleet's size.
     members: int
+    # Distinct characters tracked in the fleet, across every instance.
+    characters: int = 0
     time_region: str
     location_name: str
     status: str
@@ -985,7 +989,8 @@ class EveFleetFightsResponse(BaseModel):
     events: List[FleetFightEvent] = []
     chart: FleetFightChart | None = None
     edits: List[FleetFightEdit] = []
-    # Pilots tracked in the fleet, and hostiles seen on its killmails.
+    # Distinct characters tracked in the fleet (not one per account), and
+    # hostile characters seen on its killmails.
     our_pilots: int | None = None
     hostile_pilots: int | None = None
 
