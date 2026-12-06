@@ -8765,6 +8765,19 @@
             "title": "Is Primary",
             "type": "boolean"
           },
+          "refresh_labels": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Refresh Labels",
+            "type": "array"
+          },
+          "refresh_url": {
+            "default": "",
+            "title": "Refresh Url",
+            "type": "string"
+          },
           "state": {
             "default": "missing",
             "title": "State",

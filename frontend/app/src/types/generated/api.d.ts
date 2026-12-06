@@ -16532,6 +16532,16 @@ export interface components {
              */
             is_primary?: boolean;
             /**
+             * Refresh Labels
+             * @default []
+             */
+            refresh_labels?: string[];
+            /**
+             * Refresh Url
+             * @default
+             */
+            refresh_url?: string;
+            /**
              * State
              * @default missing
              */
