@@ -34,13 +34,14 @@ describe('before_send', () => {
 		expect(before_send(event, CHROME)).toBe(event)
 	})
 
-	it.each([
-		'chrome-extension://abc/content.js',
-		'moz-extension://abc/content.js',
-		'safari-web-extension://abc/content.js',
-		'webkit-masked-url://hidden/',
-	])('drops errors thrown by an extension (%s)', (filename) => {
-		expect(before_send(error_from('https://my.minmatar.org/_astro/page.js', filename), CHROME)).toBeNull()
+	it('drops errors thrown by an extension', () => {
+		for (const filename of [
+			'chrome-extension://abc/content.js',
+			'moz-extension://abc/content.js',
+			'safari-web-extension://abc/content.js',
+			'webkit-masked-url://hidden/',
+		])
+			expect(before_send(error_from('https://my.minmatar.org/_astro/page.js', filename), CHROME), filename).toBeNull()
 	})
 
 	it('drops crawler events, from the event or the browser', () => {

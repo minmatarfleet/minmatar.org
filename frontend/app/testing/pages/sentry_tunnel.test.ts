@@ -62,15 +62,18 @@ describe('relay_envelope', () => {
 		expect(response.headers.get('Retry-After')).toBe('60')
 	})
 
-	it.each([
-		['another host', 'https://abc123@evil.example.com/4507'],
-		['another project', 'https://abc123@o4500.ingest.us.sentry.io/9999'],
-		['another key', 'https://other@o4500.ingest.us.sentry.io/4507'],
-		['plain http', 'http://abc123@o4500.ingest.us.sentry.io/4507'],
-	])('refuses an envelope for %s', async (_label, dsn) => {
+	it('refuses an envelope for another host, project, key or scheme', async () => {
+		const foreign = [
+			'https://abc123@evil.example.com/4507',
+			'https://abc123@o4500.ingest.us.sentry.io/9999',
+			'https://other@o4500.ingest.us.sentry.io/4507',
+			'http://abc123@o4500.ingest.us.sentry.io/4507',
+		]
 		const fetch = vi.fn()
-		const response = await relay_envelope(post(envelope(dsn)), DSN, fetch)
-		expect(response.status).toBe(403)
+		for (const dsn of foreign) {
+			const response = await relay_envelope(post(envelope(dsn)), DSN, fetch)
+			expect(response.status, dsn).toBe(403)
+		}
 		expect(fetch).not.toHaveBeenCalled()
 	})
 
