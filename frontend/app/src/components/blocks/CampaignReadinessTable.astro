@@ -60,22 +60,49 @@ let update_all_url = RETURN_URL
 for (const character of [ ...pending ].reverse())
     update_all_url = build_action_url(character.action_url, update_all_url)
 
-const status_for = (character:CampaignReadiness['characters'][number]) => {
+type ReadinessCharacter = CampaignReadiness['characters'][number]
+
+/** The account page's test: a new login would add scopes. Older backends send no field. */
+const needs_refresh = (character:ReadinessCharacter) => (character.refresh_labels ?? []).length > 0
+
+const status_for = (character:ReadinessCharacter):{ label:string, color:TagColors, text_color?:string } => {
+    // Same label and colour as the account page's lapsed token.
+    if (character.state === 'lapsed' || character.state === 'removed')
+        return {
+            label: t('account.token_suspended'),
+            color: 'security-status-point-4',
+            text_color: 'var(--background)',
+        }
     if (character.state !== 'ready')
         return {
             label: t('campaigns.readiness.state.missing_scopes'),
-            color: 'fleet-yellow' as TagColors,
+            color: 'fleet-yellow',
         }
     if (mode === 'campaign' && character.included)
         return {
             label: t('campaigns.readiness.state.enlisted'),
-            color: 'green' as TagColors,
+            color: 'green',
         }
     return {
-        label: t('campaigns.readiness.state.good_to_go'),
-        color: 'green' as TagColors,
+        // "Good to go" beside the account page's "Needs refresh" read as a contradiction (#3414).
+        label: needs_refresh(character) ? t('campaigns.readiness.state.tracked') : t('campaigns.readiness.state.good_to_go'),
+        color: 'green',
     }
 }
+
+/** What the In-campaign toggle says: included only counts in full once the token is ready. */
+const inclusion_for = (character:ReadinessCharacter) => {
+    if (!character.included)
+        return { label: t('campaigns.readiness.excluded'), hint: undefined }
+    if (character.state === 'ready')
+        return { label: t('campaigns.readiness.included'), hint: undefined }
+    if (character.state === 'needs_update')
+        return { label: t('campaigns.readiness.included_kills_only'), hint: t('campaigns.readiness.included_kills_only_hint') }
+    return { label: t('campaigns.readiness.included_not_counted'), hint: t('campaigns.readiness.included_not_counted_hint') }
+}
+
+const refresh_hint = (character:ReadinessCharacter) =>
+    [ t('account.esi_update_hint'), (character.refresh_labels ?? []).join(', ') ].filter(Boolean).join(' ')
 
 const CHARACTER_PARTIAL_URL = campaign_slug
     ? translatePath(`/partials/campaign_character_component?slug=${campaign_slug}&mode=${mode}`)
@@ -138,6 +165,7 @@ import DataGrid from '@components/blocks/DataGrid.astro'
         >
             {readiness.characters.map(character => {
                 const status = status_for(character)
+                const inclusion = inclusion_for(character)
                 return (
                 <div class="[ data-grid-row ]" role="row">
                     <div class="[ data-grid-media ]" role="cell">
@@ -170,6 +198,7 @@ import DataGrid from '@components/blocks/DataGrid.astro'
                         role="cell"
                         text={status.label}
                         color={status.color}
+                        text_color={status.text_color}
                         narrow={true}
                     />
                     {show_inclusion && (campaign_slug ?
@@ -181,12 +210,13 @@ import DataGrid from '@components/blocks/DataGrid.astro'
                                 hx-target='#campaign-readiness'
                                 hx-swap='outerHTML'
                                 hx-indicator='.loader'
+                                data-tippy-content={inclusion.hint}
                             >
-                                {character.included ? t('campaigns.readiness.included') : t('campaigns.readiness.excluded')}
+                                {inclusion.label}
                             </Button>
                         </span>
                         :
-                        <span role="cell" class="[ data-grid-muted ]" data-label={t('campaigns.readiness.in_campaign')}>{character.included ? t('campaigns.readiness.included') : '—'}</span>
+                        <span role="cell" class="[ data-grid-muted ]" data-label={t('campaigns.readiness.in_campaign')} data-tippy-content={inclusion.hint}>{character.included ? inclusion.label : '—'}</span>
                     )}
                     {mode === 'campaign' ? (
                         character.action_url ?
@@ -216,6 +246,17 @@ import DataGrid from '@components/blocks/DataGrid.astro'
                             <span role="cell" class="[ data-grid-cell ]">
                                 <Button size='sm' color='fleet-red' href={build_action_url(character.action_url, RETURN_URL)}>
                                     {t('campaigns.readiness.update')}
+                                </Button>
+                            </span>
+                        : needs_refresh(character) && character.refresh_url ?
+                            <span role="cell" class="[ data-grid-cell ]">
+                                <Button
+                                    size='sm'
+                                    color='transparent'
+                                    href={build_action_url(character.refresh_url, RETURN_URL)}
+                                    data-tippy-content={refresh_hint(character)}
+                                >
+                                    {t('account.esi_update')}
                                 </Button>
                             </span>
                         :

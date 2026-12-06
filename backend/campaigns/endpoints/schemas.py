@@ -729,6 +729,10 @@ class CharacterReadiness(Schema):
     state: str = "missing"
     included: bool = True
     action_url: str = ""
+    # Same test as the account page's "Needs refresh": scopes a new login
+    # would add, whether or not campaigns need them. Empty when up to date.
+    refresh_labels: list[str] = []
+    refresh_url: str = ""
 
 
 class ReadinessOut(Schema):

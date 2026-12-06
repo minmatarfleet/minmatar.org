@@ -220,8 +220,6 @@
       "CampaignRosterCorporation": "closest backend schema RosterCorporation, no field or null drift found; alias it when its domain is next changed",
       "CampaignCoverageHour": "no matching backend schema: an untyped (dict) response, a request or query shape, or a client-side type",
       "CampaignRoster": "closest backend schema Roster, no field or null drift found; alias it when its domain is next changed",
-      "CampaignReadinessCharacter": "closest backend schema CharacterReadiness, no field or null drift found; alias it when its domain is next changed",
-      "CampaignReadiness": "closest backend schema ReadinessOut, no field or null drift found; alias it when its domain is next changed",
       "CampaignEnlistRequest": "closest backend schema EnlistRequest, no field or null drift found; alias it when its domain is next changed",
       "CampaignEnlistResponse": "closest backend schema EnlistResponse, no field or null drift found; alias it when its domain is next changed",
       "CampaignAdvantageRequest": "closest backend schema AdvantageRequest, no field or null drift found; alias it when its domain is next changed",

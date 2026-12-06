@@ -2722,22 +2722,12 @@ export interface CampaignRoster {
     by_timezone:    { bracket: string | null; pilots: number }[];
 }
 
-export interface CampaignReadinessCharacter {
-    character_id:       number;
-    character_name:     string;
-    corporation_id:     number | null;
-    is_primary:         boolean;
-    token_type:         string;
-    counts_for:         string;
+export type CampaignReadinessCharacter = Omit<ApiResponse<'CharacterReadiness'>, 'state'> & {
     state:              CampaignCharacterState;
-    included:           boolean;
-    action_url:         string;
 }
 
-export interface CampaignReadiness {
+export type CampaignReadiness = Omit<ApiResponse<'ReadinessOut'>, 'characters'> & {
     characters: CampaignReadinessCharacter[];
-    tracked:    number;
-    total:      number;
 }
 
 export interface CampaignEnlistRequest {
