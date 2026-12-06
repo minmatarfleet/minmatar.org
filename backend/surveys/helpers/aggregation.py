@@ -3,7 +3,9 @@
 import logging
 from collections import defaultdict
 
-from surveys.constants import SEGMENT_ALL
+from django.db import transaction
+
+from surveys.constants import SEGMENT_ALL, STATUS_OPEN
 from surveys.definitions.effective import build_effective_definition
 from surveys.models import (
     SurveyAnswer,
@@ -96,3 +98,40 @@ def compute_aggregates(campaign) -> int:
         )
     SurveyQuestionAggregate.objects.bulk_create(rows)
     return len(rows)
+
+
+def aggregates_are_stale(campaign) -> bool:
+    """True when the stored aggregates can't be trusted to match the responses.
+
+    Aggregates are a snapshot (hourly while a survey is open, once on close),
+    but the results header counts responses live, so the two drifted: a
+    question could show n=109 under a "101 responses" header (#3409). A survey
+    still taking answers is always stale; a closed one only when it has no
+    snapshot yet or the snapshot holds more answers than there are responses.
+    """
+    if campaign.status == STATUS_OPEN:
+        return True
+    top = (
+        campaign.aggregates.filter(segment_key=SEGMENT_ALL)
+        .order_by("-n")
+        .values_list("n", flat=True)
+        .first()
+    )
+    if top is None:
+        return campaign.responses.exists()
+    return top > campaign.responses.count()
+
+
+def ensure_current_aggregates(campaign) -> None:
+    """Recompute the aggregates if they no longer match the responses, so the
+    results page counts responses one way everywhere."""
+    if not aggregates_are_stale(campaign):
+        return
+    try:
+        # Two leaders opening the report at once must not both delete and
+        # re-insert the rows: one waits on the campaign row for the other.
+        with transaction.atomic():
+            type(campaign).objects.select_for_update().get(pk=campaign.pk)
+            compute_aggregates(campaign)
+    except Exception:  # pragma: no cover - defensive
+        logger.exception("aggregate refresh failed for %s", campaign.pk)
