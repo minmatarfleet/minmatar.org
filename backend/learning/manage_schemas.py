@@ -57,7 +57,10 @@ class ManageCertificateOrderRequest(Schema):
 
 
 class ManageAwardRequest(Schema):
-    username: str
+    # The pilot, by any of their characters' names (#3458).
+    character_name: str = ""
+    # Older callers: the site username, used when no character name is sent.
+    username: str = ""
     certificate_slug: str
     reason: str
 
