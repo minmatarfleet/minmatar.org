@@ -71,7 +71,7 @@ test("every tab tag has meta, and a tag without meta still gets a title", () => 
   expect(content_hub_meta("Brand New")).toEqual({ title: "Brand New", description_key: "", hash: "Brand_New" });
 });
 
-test("the hub serves a tag with its own description, 404s an unknown one and redirects Campaigns", async () => {
+test("the hub partial serves a tag with its own description, 404s an unknown one and Campaigns", async () => {
   const frontlines = await render("Frontlines");
   expect(frontlines.status).toBe(200);
   const html = await frontlines.text();
@@ -79,7 +79,5 @@ test("the hub serves a tag with its own description, 404s an unknown one and red
   expect(html).not.toContain("Unbiased news from the Minmatar Republic");
 
   expect((await render("Nonsense")).status).toBe(404);
-  const campaigns = await render("Campaigns");
-  expect(campaigns.status).toBe(301);
-  expect(campaigns.headers.get("location")).toMatch(/\/campaigns\/$/);
+  expect((await render("Campaigns")).status).toBe(404);
 });
