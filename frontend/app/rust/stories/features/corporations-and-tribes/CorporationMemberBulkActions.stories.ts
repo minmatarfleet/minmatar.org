@@ -1,4 +1,4 @@
-import { expect } from 'storybook/test'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
 import CorporationMemberBulkActions from '@components/blocks/CorporationMemberBulkActions.astro'
 
 export default {
@@ -38,5 +38,22 @@ export const Director = {
     args: { can_leave: false },
     play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
         await expect(labels(canvasElement)).not.toContain('Put on leave')
+    },
+}
+
+const after_request = (canvasElement: HTMLElement, successful: boolean) => {
+    const confirm = document.querySelector<HTMLElement>('[hx-post]')
+    confirm?.dispatchEvent(new CustomEvent('htmx:after-request', { bubbles: true, detail: { successful } }))
+    return (window as any).Alpine.$data(canvasElement.querySelector('[x-data]')).picked as number[]
+}
+
+export const ClearsThePickAfterAChange = {
+    name: 'A successful change clears the pick; a failed one keeps it',
+    play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+        // The confirm only exists once its dialog is open.
+        await userEvent.click(within(canvasElement).getByRole('button', { name: 'Promote to member' }))
+        await waitFor(() => expect(document.querySelector('[hx-post]')).not.toBeNull())
+        await expect(after_request(canvasElement, false)).toEqual([1, 2])
+        await expect(after_request(canvasElement, true)).toEqual([])
     },
 }

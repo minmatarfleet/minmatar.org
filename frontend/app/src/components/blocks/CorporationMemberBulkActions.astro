@@ -61,6 +61,7 @@ const vals = `JSON.stringify({ character_ids: picked.join(','), names: JSON.stri
                     hx-swap="innerHTML"
                     x-bind:hx-vals={vals}
                     x-on:click="close_dialog()"
+                    {...{ 'x-on:htmx:after-request': 'if ($event.detail.successful) picked = []' }}
                 >
                     {item.label}
                 </Button>
