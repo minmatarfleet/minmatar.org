@@ -19,13 +19,15 @@ const OPTIONS: sanitize.IOptions = {
     allowedTags: [
         ...sanitize.defaults.allowedTags,
         'img', 'del', 'details', 'summary', 'input',
-        // YouTube embeds in posts (the editor's YT button).
-        'lite-youtube',
+        // YouTube embeds in posts (the editor's YT button), and Reddit
+        // embeds, limited to the hosts below.
+        'lite-youtube', 'iframe',
     ],
     allowedAttributes: {
         a: ['href', 'name', 'target', 'title', 'rel', 'x-data', 'x-on:click.prevent'],
         img: ['src', 'alt', 'title', 'width', 'height', 'loading', 'class', 'data-zoomable'],
         'lite-youtube': ['videoid', 'posterquality', 'autoload', 'title', 'params', 'playlabel'],
+        iframe: ['src', 'width', 'height', 'title', 'allow', 'allowfullscreen', 'frameborder', 'scrolling', 'sandbox'],
         code: ['class'],
         div: ['class'],
         span: ['class'],
@@ -37,6 +39,10 @@ const OPTIONS: sanitize.IOptions = {
         input: ['type', 'checked', 'disabled'],
     },
     allowedSchemes: ['http', 'https', 'mailto'],
+    allowedIframeHostnames: ['embed.reddit.com', 'www.youtube.com', 'www.youtube-nocookie.com'],
+    allowIframeRelativeUrls: false,
+    // An iframe whose host isn't allowed loses its src: drop it whole.
+    exclusiveFilter: (frame) => frame.tag === 'iframe' && !frame.attribs.src,
     transformTags: {
         a: (tag_name, attribs) => {
             const kept = { ...attribs }
@@ -72,4 +78,22 @@ export function render_markdown(markdown: string | null | undefined, options: Re
         : marked.parse(markdown, parse_options) as string
 
     return sanitize_html(html)
+}
+
+/**
+ * A URL a pilot typed, for an href: a site path (`/…`) or an http(s) link,
+ * otherwise null so the caller renders no link. Stops `javascript:` and other
+ * schemes that run script when the link is clicked.
+ */
+export function safe_href(url: string | null | undefined): string | null {
+    const value = url?.trim()
+    if (!value) return null
+    if (value.startsWith('/')) return /^\/[\/\\]/.test(value) ? null : value
+
+    try {
+        const parsed = new URL(value)
+        return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? value : null
+    } catch {
+        return null
+    }
 }
