@@ -22,22 +22,23 @@ const ATTACK = [
     '<iframe src="https://example.com"></iframe>',
 ].join('\n\n')
 
-describe('Markdown', () => {
-    for (const inline of [false, true]) {
-        test(`drops script, handlers, javascript: links and foreign Alpine attributes (inline: ${inline})`, async () => {
-            const { html, doc } = await render(ATTACK, inline)
+async function expect_attack_dropped(inline: boolean) {
+    const { html, doc } = await render(ATTACK, inline)
 
-            expect(doc.querySelector('script')).toBeNull()
-            expect(doc.querySelector('iframe')).toBeNull()
-            expect(html).not.toMatch(/onerror/i)
-            expect(html).not.toMatch(/javascript:/i)
-            for (const el of doc.querySelectorAll('[x-data]'))
-                expect(el.getAttribute('x-data')).toBe(EXTERNAL_LINK_X_DATA)
-            for (const el of doc.querySelectorAll('a'))
-                expect(el.getAttribute('x-on:click.prevent') ?? EXTERNAL_LINK_X_ON_CLICK).toBe(EXTERNAL_LINK_X_ON_CLICK)
-            expect(html).not.toContain('alert(')
-        })
-    }
+    expect(doc.querySelector('script')).toBeNull()
+    expect(doc.querySelector('iframe')).toBeNull()
+    expect(html).not.toMatch(/onerror/i)
+    expect(html).not.toMatch(/javascript:/i)
+    for (const el of doc.querySelectorAll('[x-data]'))
+        expect(el.getAttribute('x-data')).toBe(EXTERNAL_LINK_X_DATA)
+    for (const el of doc.querySelectorAll('a'))
+        expect(el.getAttribute('x-on:click.prevent') ?? EXTERNAL_LINK_X_ON_CLICK).toBe(EXTERNAL_LINK_X_ON_CLICK)
+    expect(html).not.toContain('alert(')
+}
+
+describe('Markdown', () => {
+    test('drops script, handlers, javascript: links and foreign Alpine attributes (inline: false)', () => expect_attack_dropped(false))
+    test('drops script, handlers, javascript: links and foreign Alpine attributes (inline: true)', () => expect_attack_dropped(true))
 
     test('keeps formatting, images and the off-site link disclaimer', async () => {
         const { doc } = await render([

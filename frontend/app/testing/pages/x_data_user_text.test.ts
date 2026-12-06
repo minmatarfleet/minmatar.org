@@ -50,48 +50,44 @@ afterEach(() => {
     vi.restoreAllMocks()
 })
 
-for (const [name, Page, url] of [
-    ['propaganda editor', PropagandaEditor, 'http://localhost:4321/alliance/propaganda/399/editor'],
-    ['post editor', PostEditor, 'http://localhost:4321/posts/399'],
-] as const) {
-    test(`the ${name} passes the title and excerpt to Alpine as JSON`, async () => {
-        const container = await AstroContainer.create()
-        const response = await container.renderToResponse(Page, {
-            params: { post_id: '399' },
-            request: new Request(url, { headers: { cookie: AUTH } }),
-        })
-        const html = await response.text()
-
-        expect(response.status).toBe(200)
-        // The x-data attribute, decoded the way the browser hands it to Alpine.
-        const x_data = html.match(/<form[^>]*x-data="([^"]*)"/)?.[1]
-            ?.replace(/&(quot|#34);/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&')
-        expect(x_data).toBeDefined()
-        expect(x_data).toContain(`title: ${JSON.stringify(TITLE)}`)
-        expect(x_data).toContain(`excerpt: ${JSON.stringify(EXCERPT)}`)
-        expect(x_data).not.toContain('`${')
+async function expect_title_and_excerpt_as_json(Page: any, url: string) {
+    const container = await AstroContainer.create()
+    const response = await container.renderToResponse(Page, {
+        params: { post_id: '399' },
+        request: new Request(url, { headers: { cookie: AUTH } }),
     })
+    const html = await response.text()
+
+    expect(response.status).toBe(200)
+    // The x-data attribute, decoded the way the browser hands it to Alpine.
+    const x_data = html.match(/<form[^>]*x-data="([^"]*)"/)?.[1]
+        ?.replace(/&(quot|#34);/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&')
+    expect(x_data).toBeDefined()
+    expect(x_data).toContain(`title: ${JSON.stringify(TITLE)}`)
+    expect(x_data).toContain(`excerpt: ${JSON.stringify(EXCERPT)}`)
+    expect(x_data).not.toContain('`${')
 }
+
+test("the propaganda editor passes the title and excerpt to Alpine as JSON", () => expect_title_and_excerpt_as_json(PropagandaEditor, 'http://localhost:4321/alliance/propaganda/399/editor'))
+test("the post editor passes the title and excerpt to Alpine as JSON", () => expect_title_and_excerpt_as_json(PostEditor, 'http://localhost:4321/posts/399'))
 
 // Same bug, reflected: the blueprint search box echoes ?blueprint_query= into
 // x-data, so a crafted link ran script for whoever opened it.
 import Blueprints from '@/pages/industry/blueprints.astro'
 import BlueprintCopies from '@/pages/industry/blueprints/copies.astro'
 
-for (const [name, Page, path] of [
-    ['blueprints', Blueprints, '/industry/blueprints'],
-    ['blueprint copies', BlueprintCopies, '/industry/blueprints/copies'],
-] as const) {
-    test(`the ${name} page passes the search query to Alpine as JSON`, async () => {
-        const query = "x');alert(document.domain);//"
-        const container = await AstroContainer.create()
-        const response = await container.renderToResponse(Page, {
-            request: new Request(`http://localhost:4321${path}?blueprint_query=${encodeURIComponent(query)}`),
-        })
-        const html = await response.text()
-        const x_data = html.match(/blueprint_query: ([^\n]*),\n/)?.[1]
-            ?.replace(/&(quot|#34);/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&')
-
-        expect(x_data).toBe(JSON.stringify(query))
+async function expect_query_as_json(Page: any, path: string) {
+    const query = "x');alert(document.domain);//"
+    const container = await AstroContainer.create()
+    const response = await container.renderToResponse(Page, {
+        request: new Request(`http://localhost:4321${path}?blueprint_query=${encodeURIComponent(query)}`),
     })
+    const html = await response.text()
+    const x_data = html.match(/blueprint_query: ([^\n]*),\n/)?.[1]
+        ?.replace(/&(quot|#34);/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&')
+
+    expect(x_data).toBe(JSON.stringify(query))
 }
+
+test("the blueprints page passes the search query to Alpine as JSON", () => expect_query_as_json(Blueprints, '/industry/blueprints'))
+test("the blueprint copies page passes the search query to Alpine as JSON", () => expect_query_as_json(BlueprintCopies, '/industry/blueprints/copies'))
