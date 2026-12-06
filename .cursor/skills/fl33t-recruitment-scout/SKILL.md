@@ -309,6 +309,11 @@ is looking for a corporation — not where a corp is recruiting.
 | r/eve | Same; some pilots post outside evejobs. Reply with one content piece (warzone report, Amamake market report, or an AAR). The corp pitch stays on r/evejobs and the forums. |
 | EVE Forums | Recruitment Center latest, or search the category |
 
+`fetch_forums.py` returns every topic with a post inside the window, so most of
+its list is old corp ads that someone bumped. Use each topic's `created` date to
+find the pilots who posted inside the window, then read those threads in full
+(`https://forums.eveonline.com/t/<id>.json`) for the replies.
+
 Search terms and browsing strategy are your call. Use judgment, not a fixed
 keyword checklist. A post counts if the author is clearly a pilot seeking a home.
 
@@ -327,6 +332,7 @@ join — read the title and body, do not pattern-match keywords.
 - A corp or alliance is recruiting members (the recruiter posted, not the pilot)
 - The pilot explicitly does not want a corporation
 - The post is outside the lookback window
+- The pilot already said they found a corp (on Reddit or the forums). Name the thread in section 1, no draft
 - It is your own alliance recruitment post (e.g. `Recruiting corporations who want help growing!` from `u/MinmatarFleet`)
 
 **Poor corp fit ≠ silent skip.** Still draft outreach (section 3 and a copy block
