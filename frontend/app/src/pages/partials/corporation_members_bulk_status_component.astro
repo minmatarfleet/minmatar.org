@@ -1,0 +1,49 @@
+---
+// A bulk status change picked on the corp Members tab (#3000). The API
+// checks the viewer's right for every member.
+// no-error-refetch: a mutation, so a retry could change twice; the answer
+// says it couldn't confirm and offers a refresh.
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import { get_request_user } from '@helpers/request_user'
+import { HTTP_403_Forbidden, is_htmx_request } from '@helpers/http_responses'
+import { set_corporation_member_status_bulk } from '@helpers/api.minmatar.org/corporations'
+
+import CorporationMemberBulkResult from '@components/blocks/CorporationMemberBulkResult.astro'
+
+const { auth_token } = get_request_user(Astro)
+if (!auth_token) return HTTP_403_Forbidden()
+// Changes come only from the confirm dialog (htmx). The middleware already
+// refuses cross-site writes; this is a second check.
+if (Astro.request.method !== 'POST' || !is_htmx_request(Astro.request)) return HTTP_403_Forbidden()
+
+const corporation_id = parseInt(Astro.url.searchParams.get('corporation_id') ?? '')
+const action = Astro.url.searchParams.get('action')
+if (!corporation_id || (action !== 'promote' && action !== 'leave' && action !== 'restore')) return HTTP_403_Forbidden()
+
+const form = await Astro.request.formData()
+const character_ids = String(form.get('character_ids') ?? '').split(',').map(Number).filter(Boolean)
+let names: string[] = []
+try {
+    names = JSON.parse(String(form.get('names') ?? '[]'))
+} catch {
+    names = []
+}
+const name_of = (id: number) => names[character_ids.indexOf(id)] ?? String(id)
+
+let queued: number | null = null
+let refused: { name: string; detail: string }[] = []
+let error: string | null = null
+try {
+    const result = await set_corporation_member_status_bulk(auth_token, corporation_id, action, character_ids)
+    queued = result.queued
+    refused = result.results
+        .filter((row) => row.outcome !== 'queued')
+        .map((row) => ({ name: name_of(row.character_id), detail: row.detail ?? '' }))
+} catch (caught) {
+    error = (caught as Error).message || t('trial.status_failed')
+}
+---
+
+<CorporationMemberBulkResult queued={queued} refused={refused} error={error} />

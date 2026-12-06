@@ -96,3 +96,20 @@ def can_put_on_leave(actor: User, target: User) -> bool:
     if primary is None or primary.corporation_id is None:
         return False
     return primary.corporation_id in ceo_corp_ids(actor)
+
+
+def status_rights(actor: User):
+    """``can_put_on_leave`` and ``can_mutate_status`` for many members, with
+    the actor's rights read once. Returns ``allowed(primary, ceo_only)``,
+    where ``primary`` is the member's main character."""
+    executor = is_alliance_executor(actor)
+    ceo = ceo_corp_ids(actor)
+    officer = officer_corp_ids(actor)
+
+    def allowed(primary, ceo_only: bool) -> bool:
+        corporation_id = primary.corporation_id if primary else None
+        if ceo_only:
+            return actor.is_superuser or corporation_id in ceo
+        return executor or corporation_id in officer
+
+    return allowed

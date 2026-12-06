@@ -1,0 +1,52 @@
+---
+/**
+ * What a bulk status change on the Members tab answered (#3000): how many
+ * members are queued, and why each other one isn't. The changes run
+ * afterwards, so the list is refreshed by hand.
+ */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import Button from '@components/blocks/Button.astro'
+import Flexblock from '@components/compositions/Flexblock.astro'
+
+interface Props {
+    /** Members queued to change; null when the request failed. */
+    queued?:  number | null;
+    /** The members that won't change, with the reason. */
+    refused?: { name: string; detail: string }[];
+    error?:   string | null;
+}
+
+const { queued = null, refused = [], error = null } = Astro.props
+---
+
+<div class="[ member-bulk-result ]" x-data>
+    <Flexblock gap="var(--space-3xs)">
+        {error
+            ? <p role="alert">{t('corporations.members.bulk.error').replace('~ERROR', error)}</p>
+            : <p><strong>{queued
+                ? t('corporations.members.bulk.queued').replace('~COUNT', String(queued))
+                : t('corporations.members.bulk.none')
+            }</strong></p>
+        }
+        {refused.length > 0 && (
+            <ul>
+                {refused.map((row) => <li><strong>{row.name}</strong>: {row.detail}</li>)}
+            </ul>
+        )}
+        {(error || (queued ?? 0) > 0) && (
+            <Button size="sm" narrow={true} type="button" color="transparent" x-on:click="$dispatch('corporation-members-changed')">
+                {t('corporations.members.bulk.refresh')}
+            </Button>
+        )}
+    </Flexblock>
+</div>
+
+<style lang="scss">
+    .member-bulk-result p,
+    .member-bulk-result ul {
+        margin: 0;
+        font-size: var(--step--1);
+    }
+</style>

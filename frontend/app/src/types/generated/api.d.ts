@@ -3553,6 +3553,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/eveonline/corporations/corporations/{corporation_id}/members/status/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Promote, put on leave or restore many members */
+        post: operations["eveonline_endpoints_corporations_post_corp_member_status_bulk_post_corp_member_status_bulk"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/eveonline/corporations/corporations/{corporation_id}/members/top": {
         parameters: {
             query?: never;
@@ -17747,6 +17764,21 @@ export interface components {
              * @default false
              */
             can_manage_projects?: boolean;
+            /**
+             * Can Promote Trials
+             * @default false
+             */
+            can_promote_trials?: boolean;
+            /**
+             * Can Put On Leave
+             * @default false
+             */
+            can_put_on_leave?: boolean;
+            /**
+             * Can Restore Members
+             * @default false
+             */
+            can_restore_members?: boolean;
             /** Can View Characters */
             can_view_characters: boolean;
             /**
@@ -17933,6 +17965,38 @@ export interface components {
              * @default false
              */
             registered?: boolean;
+        };
+        /** CorporationMemberStatusBulkRequest */
+        CorporationMemberStatusBulkRequest: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "promote" | "leave" | "restore";
+            /** Character Ids */
+            character_ids: number[];
+        };
+        /** CorporationMemberStatusBulkResponse */
+        CorporationMemberStatusBulkResponse: {
+            /** Queued */
+            queued: number;
+            /** Results */
+            results: components["schemas"]["CorporationMemberStatusBulkRow"][];
+        };
+        /** CorporationMemberStatusBulkRow */
+        CorporationMemberStatusBulkRow: {
+            /** Character Id */
+            character_id: number;
+            /**
+             * Detail
+             * @default
+             */
+            detail?: string;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "queued" | "not_found" | "denied" | "skipped" | "duplicate" | "no_discord";
         };
         /** CorporationMemberStatusChange */
         CorporationMemberStatusChange: {
@@ -46605,6 +46669,50 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CorporationMemberAccess"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    eveonline_endpoints_corporations_post_corp_member_status_bulk_post_corp_member_status_bulk: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                corporation_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CorporationMemberStatusBulkRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorporationMemberStatusBulkResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Not Found */

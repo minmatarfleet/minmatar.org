@@ -93,11 +93,9 @@ def current_status(user: User) -> str | None:
 def can_change_status(
     actor: User, target: User, action: str, status: str | None = None
 ) -> bool:
-    """Leave and alumni are the CEO's call (or a superuser's); so is taking
-    someone off alumni. Everything else: officers and the People team."""
-    if action in ("leave", "alumni"):
-        return can_put_on_leave(actor, target)
-    if action == "restore" and status == UserCommunityStatus.STATUS_ALUMNI:
+    """What ``needs_ceo`` names is the CEO's call. Everything else: officers
+    and the People team."""
+    if needs_ceo(action, status):
         return can_put_on_leave(actor, target)
     return can_mutate_status(actor, target)
 
@@ -122,6 +120,49 @@ def available_actions(
     ]
 
 
+def members_tab_reason(action: str, ticker: str) -> str:
+    done = {
+        "promote": "Promoted from trial",
+        "leave": "Put on leave",
+        "restore": "Restored",
+    }[action]
+    return f"{done} on the {ticker} Members tab"
+
+
+def needs_ceo(action: str, status: str | None) -> bool:
+    """Leave and alumni are the CEO's call (or a superuser's); so is taking
+    someone off alumni."""
+    return action in ("leave", "alumni") or (
+        action == "restore" and status == UserCommunityStatus.STATUS_ALUMNI
+    )
+
+
+def offer_error(action: str, status: str | None) -> str | None:
+    """Why the lists offer no ``action`` button for ``status``, or None.
+    Stricter than ``transition_error`` for leave: an alumni isn't put on
+    leave in bulk."""
+    if action == "promote" and status != UserCommunityStatus.STATUS_TRIAL:
+        return "Not on trial"
+    if action == "leave" and status not in _OFFER_LEAVE_FROM:
+        if status == UserCommunityStatus.STATUS_ON_LEAVE:
+            return "Already on leave"
+        return "Not active or on trial"
+    return transition_error(action, status)
+
+
+def transition_error(action: str, status: str | None) -> str | None:
+    """Why ``action`` can't start from ``status``, or None when it can."""
+    # Going through anyway would rewrite the reason on the pilot's last
+    # history row.
+    if action == "leave" and status == UserCommunityStatus.STATUS_ON_LEAVE:
+        return "Already on leave"
+    allowed_from = _FROM_STATUSES.get(action)
+    effective = status or UserCommunityStatus.STATUS_ACTIVE
+    if allowed_from is not None and effective not in allowed_from:
+        return _TRANSITION_ERRORS[action]
+    return None
+
+
 def change_community_status(
     actor: User, target: User, action: str, reason: str = ""
 ) -> StatusChangeResult:
@@ -137,10 +178,9 @@ def change_community_status(
             403,
             error="Not allowed to change this member's community status",
         )
-    allowed_from = _FROM_STATUSES.get(action)
-    effective = current or UserCommunityStatus.STATUS_ACTIVE
-    if allowed_from is not None and effective not in allowed_from:
-        return StatusChangeResult(400, error=_TRANSITION_ERRORS[action])
+    error = transition_error(action, current)
+    if error:
+        return StatusChangeResult(400, error=error)
     new_status = ACTIONS[action]
     reason = (reason or "").strip()
     if action == "alumni":
