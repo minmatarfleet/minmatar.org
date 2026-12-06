@@ -97,6 +97,10 @@ class HelpSettingsTestCase(TestCase):
             "patch", f"/categories/{self.first.id}", {"title": "First"}
         )
         self.assertEqual(200, kept.status_code)
+        emptied = self.send(
+            "patch", f"/categories/{self.first.id}", {"title": " "}
+        )
+        self.assertEqual(400, emptied.status_code)
 
     def test_create_linked_to_a_group_takes_its_code_once(self):
         self.grant()

@@ -1,5 +1,7 @@
 import json
 from datetime import timedelta
+from types import SimpleNamespace
+from unittest.mock import patch
 
 from django.contrib.auth.models import Group, Permission, User
 from django.test import Client
@@ -637,7 +639,7 @@ class TasksApiTestCase(TestCase):
             rule="set_timezone", stop_after_days=5, remind_after_days=7
         )
 
-        def patch(body):
+        def send(body):
             return self.client.patch(
                 "/api/tasks/rules/set_timezone",
                 data=json.dumps(body),
@@ -645,10 +647,10 @@ class TasksApiTestCase(TestCase):
                 **auth_headers(self.root),
             )
 
-        patch({"enabled": False})
+        send({"enabled": False})
         setting = TaskRuleSetting.objects.get(rule="set_timezone")
         self.assertEqual(setting.stop_after_days, 5)
-        patch({"stop_after_days": None, "remind_after_days": 9})
+        send({"stop_after_days": None, "remind_after_days": 9})
         setting.refresh_from_db()
         self.assertIsNone(setting.stop_after_days)
         self.assertEqual(setting.remind_after_days, 9)
@@ -681,6 +683,24 @@ class TasksApiTestCase(TestCase):
         self.assertEqual(response.status_code, 201, response.content)
         found = self.get("/assignees?q=tellus", chief).json()["people"]
         self.assertEqual([row["user_id"] for row in found], [member.pk])
+
+    def test_staff_assign_to_alliance_pilots_only(self):
+        # OPS-2 (#3458): manage-screen staff reach the member alliances.
+        alliance = EveAlliance.objects.create(
+            alliance_id=99011978, name="Minmatar Fleet Alliance"
+        )
+        EveCorporation.objects.create(
+            corporation_id=98726134, name="Rattini Tribe", alliance=alliance
+        )
+        staff = make_pilot("Staffer", 9201)
+        member = make_pilot("Alliance Pilot", 9202, corporation_id=98726134)
+        stranger = make_pilot("Neutral Pilot", 9203, corporation_id=98000001)
+        screens = [SimpleNamespace(key="payout_codes")]
+        with patch("taskboard.teams.reachable_screens", return_value=screens):
+            membership = Membership(staff)
+            self.assertTrue(membership.can_assign_to(member))
+            self.assertTrue(membership.can_assign_to(staff))
+            self.assertFalse(membership.can_assign_to(stranger))
 
     def test_a_task_cannot_be_due_in_the_past(self):
         # OPS-9 (#3458): due_date=2020-01-01 was accepted.
