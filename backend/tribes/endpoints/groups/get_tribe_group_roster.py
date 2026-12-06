@@ -81,6 +81,7 @@ def get_tribe_group_roster(request, tribe_id: int, group_id: int):
         rows.append(
             TribeGroupRosterEntrySchema(
                 user_id=membership.user_id,
+                membership_id=membership.pk,
                 primary_character_id=(
                     primary.character_id if primary else None
                 ),

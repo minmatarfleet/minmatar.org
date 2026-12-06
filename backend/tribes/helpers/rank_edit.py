@@ -10,6 +10,9 @@ writes an audit entry.
 Holders get or lose the role after the change commits
 (``tribes.tasks.sync_rank_role``), one by one, so one pilot Discord refuses
 doesn't undo the change for everyone or leave a role behind.
+
+Chiefs also give members ranks (``assign_rank``, #3317), under the same
+split: a rank with a Discord role is the People Team's to give or take.
 """
 
 from __future__ import annotations
@@ -19,6 +22,7 @@ from django.utils.text import slugify
 
 from audit.helpers import record_audit
 from discord.outbox import on_commit_enqueue
+from eveonline.helpers.characters.identity import primary_characters_for_users
 from tribes.helpers.structure import (
     StructureError,
     can_manage_structure,
@@ -214,3 +218,55 @@ def remove_rank(by, rank: TribeGroupRank) -> None:
         _audit(by, rank, "Removed")
         _unlink_role(rank)
         rank.delete()
+
+
+def _member_name(membership: TribeGroupMembership) -> str:
+    primary = primary_characters_for_users([membership.user_id]).get(
+        membership.user_id
+    )
+    if primary is not None and primary.character_name:
+        return primary.character_name
+    return membership.user.username
+
+
+def assign_rank(
+    by, membership: TribeGroupMembership, rank: TribeGroupRank | None
+) -> TribeGroupMembership:
+    """Give an active member one of the group's ranks, or none (#3317).
+
+    Chiefs move members between ranks without a Discord role. A rank that
+    has one grants site permissions (such as Strategic FC) and a role, so
+    giving it, or taking it away, is for the People Team, as linking the
+    role is. The membership save syncs the rank's auth group (so its
+    Discord role) in the same transaction (``tribes.signals``)."""
+    if membership.status != TribeGroupMembership.STATUS_ACTIVE:
+        raise StructureError("Only an active member can hold a rank.")
+    if rank is not None and rank.tribe_group_id != membership.tribe_group_id:
+        raise StructureError("Rank not found.", status_code=404)
+    old = membership.rank
+    if (old.pk if old else None) == (rank.pk if rank else None):
+        return membership
+    if (old is not None and old.group_id is not None) or (
+        rank is not None and rank.group_id is not None
+    ):
+        _require_structure(
+            by,
+            "Only the People Team can give or take a rank with a Discord role.",
+        )
+    group = membership.tribe_group
+    who = _member_name(membership)
+    with transaction.atomic():
+        membership.rank = rank
+        membership.history_changed_by = by
+        membership.save(update_fields=["rank"])
+        where = f"{group.tribe.name} / {group.name}"
+        if rank is None:
+            summary = f"Cleared rank {old.name} of {who} in {where}"
+        elif old is None:
+            summary = f"Gave {who} rank {rank.name} in {where}"
+        else:
+            summary = (
+                f"Moved {who} from rank {old.name} to {rank.name} in {where}"
+            )
+        record_audit(by, summary)
+    return membership

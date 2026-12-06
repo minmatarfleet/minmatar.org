@@ -42,3 +42,14 @@ class RankPatch(BaseModel):
     discord_role: Optional[bool] = None
     # Name for a new role; ignored when the rank gets its old one back.
     role_name: Optional[str] = None
+
+
+class MembershipRankIn(BaseModel):
+    # One of the group's ranks, or null for none (#3317).
+    rank_id: Optional[int] = None
+
+
+class MembershipRankOut(BaseModel):
+    membership_id: int
+    rank_id: Optional[int] = None
+    rank_name: Optional[str] = None

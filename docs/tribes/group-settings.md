@@ -34,7 +34,7 @@ A group's ranks (`TribeGroupRank`) are the ladder chiefs give members (e.g. Stra
 
 A new role is an auth group named as the People Team types it (`role_name`; blank means `{group} {rank}`), after the same name checks (no other auth group, stored Discord role or Discord server role with that name). Taking a role off unlinks it and leaves the auth group; the rank remembers it (`unlinked_group`), and linking again gives back that same role. Removing a rank leaves its holders in the group without a rank and takes its role off them; the auth group stays for a superuser to remove.
 
-Holders get or lose the role **after** the change commits (`tribes.tasks.sync_rank_role`, `tribes/helpers/rank_roles.py`), one pilot at a time. The task compares with the ranks held now, so running late or twice does no harm. A pilot Discord refuses (no linked Discord, left the server, 403, timeout) is logged and skipped: the change stands, and nothing retries them. Assigning a rank to a member is not on the site yet (#3317).
+Holders get or lose the role **after** the change commits (`tribes.tasks.sync_rank_role`, `tribes/helpers/rank_roles.py`), one pilot at a time. The task compares with the ranks held now, so running late or twice does no harm. A pilot Discord refuses (no linked Discord, left the server, 403, timeout) is logged and skipped: the change stands, and nothing retries them.
 
 | Method | Path | Does |
 | --- | --- | --- |
@@ -46,6 +46,20 @@ Holders get or lose the role **after** the change commits (`tribes.tasks.sync_ra
 Each returns the group's ranks. Refused with a reason (400): no name, a code the group already has, more than 20 ranks, an order outside 0 to 1,000,000, a role name already taken; 403 for a chief doing any of the Discord-role changes above; 502 when Discord fails while a new role is made. Every change writes an audit entry. Code: `tribes/helpers/rank_edit.py`, `tribes/endpoints/ranks/`.
 
 On the website each rank row is its own htmx form, the `ranks` section of `tribe_group_settings_component` (`helpers/fetching/tribe_group_ranks_section.ts`, `TribeGroupRanksEditor`); a form carries `role_field` only for viewers who may change Discord roles. Taking a role off is its own `op=unlink` with a confirm dialog, so saving a row never strips a role. An unknown op, or a save, unlink or delete without a valid rank, is a 400.
+
+## Giving members a rank
+
+Chiefs give a member a rank, move them to another, or clear it on the group's **Members** tab (#3317): **Change ranks** shows a rank picker under each member, and picking one saves it. The split is the one above: chiefs give and take ranks **without** a Discord role. A rank with one grants site permissions (such as Strategic FC) and a role, so giving it, or moving a member off it (to another rank or none), is for the People Team (`tribes.structure.manage`). For a chief those ranks are disabled in the picker, and a member holding one shows the rank without a picker. The People Team gets the picker on every group's Members tab, as on the Ranks section.
+
+| Method | Path | Does |
+| --- | --- | --- |
+| PATCH | `/api/tribes/groups/{id}/memberships/{membership_id}/rank` | `{rank_id}` (one of the group's ranks, or `null` for none); returns `{membership_id, rank_id, rank_name}` |
+
+404 for a membership or rank of another group; 400 for a membership that isn't active; 403 for a chief and a rank with a Discord role (given or taken). Picking the rank the member already holds changes nothing. Each change writes an audit entry (`Gave Pilot rank Trainee in Pulse / FCs`, `Moved Pilot from rank Trainee to Skirmish FC in …`, `Cleared rank Skirmish FC of Pilot in …`). The roster (`GET /api/tribes/{tribe_id}/groups/{id}/roster`) carries each row's `membership_id` for this. Code: `assign_rank` in `tribes/helpers/rank_edit.py`, `tribes/endpoints/ranks/patch_membership_rank.py`.
+
+The member's role follows through the membership save (`tribes.signals` → `sync_membership_rank_auth_groups`), in the same transaction: when Discord refuses the role, the rank is not changed and the answer is 502. The Django admin stays as break-glass for superusers.
+
+On the website the tab is `TribeGroupMembersGallery`; each picker is an htmx form posting to `tribe_group_members_component?membership=<id>`, which renders the tab again with a saved / error line (`helpers/fetching/tribe_group_members_section.ts`, options from `helpers/tribe_member_ranks.ts`). Opening and closing the pickers is Alpine state on the tab.
 
 ## Shared by every Chiefs-tab section
 

@@ -38148,6 +38148,58 @@
         "title": "MembershipHistorySchema",
         "type": "object"
       },
+      "MembershipRankIn": {
+        "properties": {
+          "rank_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rank Id"
+          }
+        },
+        "title": "MembershipRankIn",
+        "type": "object"
+      },
+      "MembershipRankOut": {
+        "properties": {
+          "membership_id": {
+            "title": "Membership Id",
+            "type": "integer"
+          },
+          "rank_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rank Id"
+          },
+          "rank_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rank Name"
+          }
+        },
+        "required": [
+          "membership_id"
+        ],
+        "title": "MembershipRankOut",
+        "type": "object"
+      },
       "MembershipSchema": {
         "properties": {
           "approved_at": {
@@ -58794,6 +58846,17 @@
               }
             ],
             "title": "Corporation Name"
+          },
+          "membership_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Membership Id"
           },
           "primary_character_id": {
             "anyOf": [
@@ -105029,6 +105092,103 @@
         "tags": [
           "Tribes - Events",
           "Tribes - Events"
+        ]
+      }
+    },
+    "/api/tribes/groups/{group_id}/memberships/{membership_id}/rank": {
+      "patch": {
+        "operationId": "tribes_endpoints_ranks_patch_membership_rank_patch_membership_rank",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "title": "Group Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "membership_id",
+            "required": true,
+            "schema": {
+              "title": "Membership Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MembershipRankIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MembershipRankOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Give a member one of the group's ranks, or clear it (chiefs; ranks with a Discord role: People Team)",
+        "tags": [
+          "Tribes",
+          "Tribes"
         ]
       }
     },
