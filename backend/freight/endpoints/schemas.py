@@ -77,6 +77,16 @@ class FreightQuotePlace(BaseModel):
     solar_system_name: str
 
 
+class FreightPresetResponse(BaseModel):
+    """A station offered as a one-click From or To on the calculator."""
+
+    location_id: int
+    name: str
+    short_name: str
+    solar_system_id: int
+    solar_system_name: str
+
+
 class FreightQuoteLeg(BaseModel):
     from_system_id: int
     from_system_name: str

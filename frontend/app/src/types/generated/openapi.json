@@ -27820,6 +27820,40 @@
         "title": "FreightDestinationsResponse",
         "type": "object"
       },
+      "FreightPresetResponse": {
+        "description": "A station offered as a one-click From or To on the calculator.",
+        "properties": {
+          "location_id": {
+            "title": "Location Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "short_name": {
+            "title": "Short Name",
+            "type": "string"
+          },
+          "solar_system_id": {
+            "title": "Solar System Id",
+            "type": "integer"
+          },
+          "solar_system_name": {
+            "title": "Solar System Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "location_id",
+          "name",
+          "short_name",
+          "solar_system_id",
+          "solar_system_name"
+        ],
+        "title": "FreightPresetResponse",
+        "type": "object"
+      },
       "FreightQuoteBreakdown": {
         "properties": {
           "collateral": {
@@ -83808,6 +83842,38 @@
           }
         ],
         "summary": "Remove a freight delivery system",
+        "tags": [
+          "Freight",
+          "Freight"
+        ]
+      }
+    },
+    "/api/freight/presets": {
+      "get": {
+        "operationId": "freight_endpoints_get_freight_presets_get_freight_presets",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/FreightPresetResponse"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "AuthLenient": []
+          }
+        ],
+        "summary": "The alliance's usual pickup and drop-off stations",
         "tags": [
           "Freight",
           "Freight"

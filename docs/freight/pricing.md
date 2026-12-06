@@ -79,6 +79,16 @@ lists the live standard routes leaving the From system (`group: from`) and
 reaching the To system (`group: into`), for the "Choose a standard route"
 suggestion.
 
+`GET /api/freight/presets` lists the calculator's preset stations, the chips
+under From and To: the ends of the live, visible standard routes, busiest
+first (at most six). Nobody keeps a separate list: freight managers change
+the presets by changing the routes. A preset is only a stop freeform can
+price from anywhere: a `freight_active` location the pilot may see, in a
+delivery system, not an NPC station of a blocked model. Ends of shadow routes
+show only to pilots who see shadow routes. The website leaves out the presets
+in the other end's system (`same_system`) and refreshes both rows with every
+quote. Presets are shared by the alliance; there are no personal favourites.
+
 1. Both ends resolve to an `EveLocation` (structures and stations we know)
    or an NPC `eveuniverse.EveStation`.
 2. Freeform needs both systems in the delivery bank, and neither end may

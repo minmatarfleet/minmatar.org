@@ -6076,6 +6076,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/freight/presets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The alliance's usual pickup and drop-off stations */
+        get: operations["freight_endpoints_get_freight_presets_get_freight_presets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/freight/quote": {
         parameters: {
             query?: never;
@@ -24139,6 +24156,22 @@ export interface components {
             served: boolean;
             /** Solar System Id */
             solar_system_id: number;
+        };
+        /**
+         * FreightPresetResponse
+         * @description A station offered as a one-click From or To on the calculator.
+         */
+        FreightPresetResponse: {
+            /** Location Id */
+            location_id: number;
+            /** Name */
+            name: string;
+            /** Short Name */
+            short_name: string;
+            /** Solar System Id */
+            solar_system_id: number;
+            /** Solar System Name */
+            solar_system_name: string;
         };
         /** FreightQuoteBreakdown */
         FreightQuoteBreakdown: {
@@ -52480,6 +52513,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    freight_endpoints_get_freight_presets_get_freight_presets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FreightPresetResponse"][];
                 };
             };
         };

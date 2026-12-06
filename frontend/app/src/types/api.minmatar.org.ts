@@ -3279,6 +3279,7 @@ export type FreightQuoteOptions = ApiResponse<'FreightQuoteOptionsResponse'>
 export type FreightQuoteCorporation = ApiResponse<'FreightQuoteCorporation'>
 export type FreightQuotePlace = ApiResponse<'FreightQuotePlace'>
 export type FreightStandardRoute = ApiResponse<'FreightStandardRoute'>
+export type FreightPreset = ApiResponse<'FreightPresetResponse'>
 export type FreightServiceCorporation = ApiResponse<'ServiceCorporation'>
 export type CampaignSettings = ApiResponse<'CampaignSettingsOut'>
 export type CampaignCoordination = ApiResponse<'CampaignCoordinationOut'>
