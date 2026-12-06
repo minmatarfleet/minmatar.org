@@ -17,6 +17,7 @@ export default {
             description: {
                 component: [
                     'The alliance deployment bar, a compact toolbar floating above the foot of every page (`Viewport` loads it from `deployment_banner_component`). It names the station the alliance is deployed to, in full, and the campaign it serves, with View campaign.',
+                    'It docks above every other bar fixed to the foot of the screen (the phone action bar, the ranking and news reels) and publishes its top edge as `--bottom-bar-height` (`helpers/deployment_banner.ts`). On phones it is a one-line strip on top of the action bar: the first deployment\'s campaign with View campaign, or its station.',
                     'A campaign\'s stations come only to alliance members and the campaign\'s members; everyone else sees the campaign and its button. A deployment that serves no campaign shows its station alone. Hide keeps it closed in this browser until the deployment changes.',
                 ].join('\n\n'),
             },
