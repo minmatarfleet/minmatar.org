@@ -36,7 +36,7 @@ describe('parse_dsn', () => {
 })
 
 describe('relay_envelope', () => {
-	it('forwards an envelope for our DSN to its envelope endpoint, without the visitor\'s headers', async () => {
+	it('forwards an envelope for our DSN to its envelope endpoint, without visitor headers', async () => {
 		const fetch = vi.fn(async () => new Response('{"id":"1"}', {
 			status: 200,
 			headers: { 'Content-Type': 'application/json', 'X-Sentry-Rate-Limits': '60:error:org', 'Set-Cookie': 'x=1' },
@@ -55,7 +55,7 @@ describe('relay_envelope', () => {
 		expect(init.headers).toEqual({ 'Content-Type': 'application/x-sentry-envelope' })
 	})
 
-	it('passes Sentry\'s rate limit through', async () => {
+	it('passes the Sentry rate limit through', async () => {
 		const fetch = vi.fn(async () => new Response('', { status: 429, headers: { 'Retry-After': '60' } }))
 		const response = await relay_envelope(post(envelope(DSN)), DSN, fetch)
 		expect(response.status).toBe(429)
