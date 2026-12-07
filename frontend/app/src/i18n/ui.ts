@@ -839,6 +839,7 @@ export const ui = {
         'guides.seo.index.keywords': 'EVE Online guides, faction warfare guide, FW plexing, FW advantage, navy destroyer, navy frigate, navy cruiser, abyssal deadspace, militia fleet, Minmatar Fleet',
 
         'learning.page_title': 'Learning',
+        'learning.open_hub': 'Open Learning',
         'learning.tabs.label': 'Learning Center sections',
         'learning.tabs.certificates': 'Fleet roles',
         'learning.tabs.mentors': 'Mentors',
