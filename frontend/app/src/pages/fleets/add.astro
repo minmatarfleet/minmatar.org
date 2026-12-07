@@ -169,26 +169,32 @@ let fleet_commander:CharacterBasic | null = null
 let fetch_doctrines_error: Error | false = false
 let audiences:Audience[] = []
 let locations:Location[] = []
+// The account has no main character: the page says so and links to the
+// account page instead of an error asking to reload or open a ticket.
+let no_main_character = false
 
 try {
     const user_profile = await get_user_character((user as User).user_id)
 
-    if (!user_profile)
-        throw new Error(t('not_valid_character'), { cause: 400 })
+    // No profile means no primary character; a failed lookup answers an
+    // "Unknown pilot" profile instead, so it still reaches the form.
+    if (!user_profile) {
+        no_main_character = true
+    } else {
+        fleet_commander = {
+            character_id: user_profile.character_id,
+            character_name: user_profile.character_name,
+        }
 
-    fleet_commander = {
-        character_id: user_profile.character_id,
-        character_name: user_profile.character_name,
+        doctrines = await fetch_doctrine_options()
+        // Audiences are for alliance fleets (fleets.create); a pilot who only
+        // hosts group fleets gets none, and the API would refuse them.
+        audiences = can_create_alliance_fleets ? await get_audiences(auth_token as string) : []
+        locations = await get_locations(auth_token as string)
+        // Never fatal: swallows its own errors and answers [] instead.
+        campaigns = await fetch_campaign_options(auth_token as string)
+        voice_options = await fetch_voice_options(auth_token as string)
     }
-
-    doctrines = await fetch_doctrine_options()
-    // Audiences are for alliance fleets (fleets.create); a pilot who only
-    // hosts group fleets gets none, and the API would refuse them.
-    audiences = can_create_alliance_fleets ? await get_audiences(auth_token as string) : []
-    locations = await get_locations(auth_token as string)
-    // Never fatal: swallows its own errors and answers [] instead.
-    campaigns = await fetch_campaign_options(auth_token as string)
-    voice_options = await fetch_voice_options(auth_token as string)
 } catch (error) {
     fetch_doctrines_error = error
 }
@@ -232,7 +238,7 @@ const cancel_href = host_groups.length === 0 && host_campaigns.length === 0 ? nu
 
 // The start ping these defaults would send; the form re-renders it as fields change.
 let ping_preview:FleetPingPreviewUI | null = null
-if ((host_groups.length > 0 || host_campaigns.length > 0) && !fetch_doctrines_error) {
+if ((host_groups.length > 0 || host_campaigns.length > 0) && !fetch_doctrines_error && !no_main_character) {
     const selected_group = host_groups.find((group) => String(group.id) === selected_host) ?? null
     const default_location = staging_location(locations)
     const preview_form = new Map<string, string>([
@@ -261,6 +267,7 @@ import FlexInline from '@components/compositions/FlexInline.astro';
 
 import Button from '@components/blocks/Button.astro';
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
+import EmptyState from '@components/blocks/EmptyState.astro';
 
 import HistoryIcon from '@components/icons/buttons/HistoryIcon.astro';
 import FleetIcon from '@components/icons/buttons/FleetIcon.astro';
@@ -318,7 +325,17 @@ const eve_time = posted?.eve_time || eve_clock(eve_datetime)
         <Flexblock gap="var(--space-xl)">
             <TextBox><p>{t('fleets.add.page_leading_text')}</p></TextBox>
 
-            {fetch_doctrines_error ?
+            {no_main_character ?
+                <EmptyState
+                    title={t('no_main_character.title')}
+                    hint={t('no_main_character.hint')}
+                >
+                    <Button slot="action" href={translatePath('/account/')}>
+                        {t('no_main_character.action')}
+                    </Button>
+                </EmptyState>
+                :
+                fetch_doctrines_error ?
                 <ErrorRefetch
                     args={{
                         partial: `${FLEET_FORM_PARTIAL_URL}`,
