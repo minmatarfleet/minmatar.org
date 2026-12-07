@@ -712,3 +712,76 @@ class FleetHistoryBackfillTests(TestCase):
             ).exists()
         )
         self.assertEqual([], backfill_fleets(self.start))
+
+    def test_rebuildable_fleets_take_settled_and_old_fleets(self):
+        live = self.make_fleet(2, self.now - timedelta(hours=1), None)
+        settled = self.make_fleet(5, self.start, self.end)
+        EveFleetFightTimeline.objects.create(
+            eve_fleet=settled, settled_at=self.now
+        )
+        old = self.make_fleet(6, self.now - timedelta(days=400), self.end)
+        picked = [self.fleet.id, live.id, settled.id, old.id]
+
+        self.assertEqual(
+            {self.fleet.id, settled.id, old.id},
+            {f.id for f in fleet_backfill.rebuildable_fleets(picked)},
+        )
+
+    def test_task_backfills_one_fleet(self):
+        # pylint: disable-next=import-outside-toplevel
+        from fleets.tasks import backfill_fleet_history
+
+        stats = {
+            "zkill": {"added": 1},
+            "fleets": {self.fleet.id: {"cards": 1}},
+        }
+        with patch(
+            "fleets.helpers.fights.backfill.backfill", return_value=stats
+        ) as run:
+            live = self.make_fleet(2, self.now - timedelta(hours=1), None)
+            result = backfill_fleet_history([self.fleet.id, live.id])
+        run.assert_called_once()
+        self.assertEqual(
+            [self.fleet.id], [f.id for f in run.call_args.args[0]]
+        )
+        self.assertEqual(
+            {
+                "zkill": {"added": 1},
+                "fleets": {str(self.fleet.id): {"cards": 1}},
+            },
+            result,
+        )
+
+        with patch("fleets.helpers.fights.backfill.backfill") as run:
+            self.assertIsNone(backfill_fleet_history([live.id]))
+        run.assert_not_called()
+
+    def test_backfill_task_runs_on_the_intel_queue(self):
+        # pylint: disable-next=import-outside-toplevel
+        from app.queues import matched_route
+
+        self.assertEqual(
+            "intel", matched_route("fleets.tasks.backfill_fleet_history")
+        )
+
+    def test_admin_action_queues_eligible_fleets(self):
+        self.user.is_staff = True
+        self.make_superuser()
+        live = self.make_fleet(2, self.now - timedelta(hours=1), None)
+        client = Client()
+        client.force_login(self.user)
+        with patch("fleets.tasks.backfill_fleet_history.delay") as delay:
+            response = client.post(
+                "/admin/fleets/evefleet/",
+                {
+                    "action": "backfill_fleet_history_action",
+                    "_selected_action": [self.fleet.id, live.id],
+                },
+                follow=True,
+            )
+        self.assertEqual(200, response.status_code)
+        delay.assert_called_once_with([self.fleet.id])
+        self.assertContains(
+            response, "Queued the history backfill for 1 fleet(s)."
+        )
+        self.assertContains(response, "Skipped 1")

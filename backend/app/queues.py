@@ -164,6 +164,9 @@ FAST_TASKS = frozenset(
 ROUTES: dict[str, str] = {
     "feed.": "feed",
     "fleets.": "fleets",
+    # The admin's fleet history backfill walks zKill for minutes: keep it off
+    # the fleets queue's 30-second live ticks.
+    "fleets.tasks.backfill_fleet_history": "intel",
     "intel.": "intel",
     "campaigns.": "campaigns",
     "eveonline.": "eveonline",
