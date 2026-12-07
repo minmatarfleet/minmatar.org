@@ -117,7 +117,7 @@ const event_text = (event: FreightDiscountCodeDetail['history'][number]) => t(t_
                     {detail.contracts.map((contract) =>
                         <tr class="[ manage-row ]">
                             <td>
-                                {contract.issuer_character_name ?? t('unknown')}
+                                {contract.issuer_character_name ?? contract.issuer_name ?? t('unknown')}
                                 <span class="[ freight-discount-detail__haul manage-muted ]">{[contract.date_issued && eve_day_short(lang, contract.date_issued), `${contract.start_location_name} → ${contract.end_location_name}`].filter(Boolean).join(' · ')}</span>
                             </td>
                             <td class="[ num ]">{number_thousand_separator(contract.reward)}</td>

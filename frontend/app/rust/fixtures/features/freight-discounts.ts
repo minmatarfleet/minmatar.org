@@ -59,6 +59,7 @@ export const winter_code_detail: FreightDiscountCodeDetail = {
             date_expired: null,
             issuer_id: 90000001,
             issuer_character_name: 'Pilot E',
+            issuer_name: null,
             completed_by_id: null,
             completed_by_character_name: null,
             updated_at: null,

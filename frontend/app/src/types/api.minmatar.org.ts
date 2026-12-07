@@ -62,6 +62,13 @@ export type CampaignStructureOwnerCheckRequest = ApiRequest<'StructureOwnerCheck
 
 export type TimezoneTag = ApiResponse<'TimezoneTag'>
 export type TribeQualifyingAssetType = ApiResponse<'QualifyingAssetTypeSchema'>
+export type TribeGroupExternalGuild = ApiResponse<'GroupExternalGuildResponse'>
+export type TribeGroupExternalGuildOptions = ApiResponse<'GuildOptionsResponse'>
+export type TribeGroupExternalGuildIn = ApiRequest<'ExternalGuildBindingIn'>
+export type TribeGroupRanks = ApiResponse<'TribeGroupRanksResponse'>
+export type TribeGroupRankEdit = ApiResponse<'RankOut'>
+export type TribeGroupRankIn = ApiRequest<'RankIn'>
+export type TribeGroupRankPatch = ApiRequest<'RankPatch'>
 export type TribeGroupRequirement = ApiResponse<'RequirementSchema'>
 export type TribeGroupRequirements = ApiResponse<'TribeGroupRequirementsResponse'>
 export type TribeGroupRequirementIn = ApiRequest<'RequirementIn'>

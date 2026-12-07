@@ -702,7 +702,6 @@ def collect_external_guild_cleanup(user_ids=None) -> list[Item]:
 
     seats = TribeExternalGuildSeat.objects.filter(
         status=TribeExternalGuildSeat.STATUS_CLEANUP_FAILED,
-        binding__is_active=True,
     ).select_related("binding__guild", "binding__tribe_group")
     items = []
     for seat in seats:

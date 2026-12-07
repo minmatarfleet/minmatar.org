@@ -63,6 +63,20 @@ def expected_external_guild_nickname(eve_name: str) -> str:
     return format_discord_nickname(EXTERNAL_GUILD_NICK_PREFIX, name)
 
 
+# Seats that still hold (or may hold) a place on the server.
+LIVE_SEATS = (
+    TribeExternalGuildSeat.STATUS_PENDING_JOIN,
+    TribeExternalGuildSeat.STATUS_PRESENT,
+    TribeExternalGuildSeat.STATUS_PENDING_REMOVE,
+    TribeExternalGuildSeat.STATUS_CLEANUP_FAILED,
+)
+
+# Members without a seat are invited (a DM each) this many per binding on each
+# reconcile (every 15 minutes), so switching on a big group doesn't send them
+# all at once.
+INVITES_PER_RECONCILE = 20
+
+
 def client_for_binding(binding: TribeExternalGuild) -> DiscordClient:
     return DiscordClient.for_guild(binding.guild.guild_id)
 
@@ -152,6 +166,7 @@ def ensure_seat(
     seat.discord_username = fields["discord_username"]
     seat.discord_nickname = fields["discord_nickname"]
     seat.eve_name = fields["eve_name"]
+    was_removed = seat.status == TribeExternalGuildSeat.STATUS_REMOVED
     if seat.status in (
         TribeExternalGuildSeat.STATUS_REMOVED,
         TribeExternalGuildSeat.STATUS_PENDING_REMOVE,
@@ -161,6 +176,11 @@ def ensure_seat(
         seat.last_error = ""
         seat.failure_count = 0
         update_fields.extend(["status", "last_error", "failure_count"])
+        # Once removed, whether they are on the server again is their own
+        # doing, until a join through the site adds them.
+        if was_removed:
+            seat.invited = False
+            update_fields.append("invited")
     if not created:
         seat.save(update_fields=update_fields + ["updated_at"])
     return seat
@@ -310,7 +330,7 @@ def _try_oauth_guild_join(
 ) -> bool:
     """Join guild via OAuth token. Returns False when the seat was errored."""
     try:
-        client.add_guild_member(seat.discord_user_id, access_token)
+        added = client.add_guild_member(seat.discord_user_id, access_token)
     except DiscordError as exc:
         if getattr(exc, "status_code", None) != 400:
             _record_seat_error(seat, f"guild_join: {exc}")
@@ -318,6 +338,11 @@ def _try_oauth_guild_join(
     except requests.RequestException as exc:
         _record_seat_error(seat, f"guild_join: {exc}")
         return False
+    else:
+        # True only when they weren't on the server before.
+        if added is True and not seat.invited:
+            seat.invited = True
+            _save_seat(seat, "invited")
     return True
 
 
@@ -384,7 +409,15 @@ def apply_seat(
 
 
 def _apply_remove(seat: TribeExternalGuildSeat, client: DiscordClient) -> str:
+    """Take the seat away: kick only someone the binding itself added to the
+    server; anyone else keeps their place and loses the member role."""
     if seat.status == TribeExternalGuildSeat.STATUS_REMOVED:
+        return seat.status
+    if seat.binding.guild.is_primary:
+        logger.error(
+            "Binding %s points at the alliance server: removing nobody",
+            seat.binding.pk,
+        )
         return seat.status
     # A permission-denied kick does not succeed until the guild changes.
     # Leave the seat failed and try again after CLEANUP_PERMISSION_RETRY.
@@ -396,7 +429,12 @@ def _apply_remove(seat: TribeExternalGuildSeat, client: DiscordClient) -> str:
         seat.status = TribeExternalGuildSeat.STATUS_PENDING_REMOVE
         _save_seat(seat, "status")
     try:
-        client.kick_guild_member(seat.discord_user_id)
+        if seat.invited:
+            client.kick_guild_member(seat.discord_user_id)
+        else:
+            client.remove_user_role(
+                seat.discord_user_id, seat.binding.member_role_id
+            )
     except requests.exceptions.HTTPError as exc:
         if is_discord_unknown_guild_member_error(exc):
             _mark_removed(seat)
@@ -479,7 +517,10 @@ def prepare_seats_for_user_delete(user: User) -> None:
             "discord_nickname",
             "eve_name",
         )
-        apply_seat(seat, entitled=False)
+        # A switched-off binding is paused: the seat is dealt with when it
+        # is switched on again.
+        if seat.binding.is_active:
+            apply_seat(seat, entitled=False)
 
 
 def seat_for_user_group(
@@ -659,7 +700,11 @@ def _ensure_seats_for_active_members(
     missing_ids = active_user_ids - seated_user_ids
     if not missing_ids:
         return result
-    for user in User.objects.filter(id__in=missing_ids):
+    # Pilots with no Discord get no seat, so they mustn't use up the batch.
+    batch = User.objects.filter(
+        id__in=missing_ids, discord_user__isnull=False
+    ).order_by("pk")[:INVITES_PER_RECONCILE]
+    for user in batch:
         seat = ensure_seat(user, binding)
         if seat is None:
             continue

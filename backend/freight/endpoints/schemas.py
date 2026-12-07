@@ -21,7 +21,11 @@ class FreightContractResponse(BaseModel):
     # When an outstanding contract can no longer be accepted.
     date_expired: Optional[str] = None
     issuer_id: Optional[int] = None
+    # The issuer's site character (primary), null when not on the site.
     issuer_character_name: Optional[str] = None
+    # The issuer's EVE character name, stored when contracts sync. Null
+    # until it has been looked up, or when ESI has none.
+    issuer_name: Optional[str] = None
     completed_by_id: Optional[int] = None
     completed_by_character_name: Optional[str] = None
     updated_at: Optional[str] = None
