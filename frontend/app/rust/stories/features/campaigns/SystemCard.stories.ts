@@ -12,7 +12,7 @@ export default {
         docs: {
             description: {
                 component: [
-                    'A card for one solar system in the theatre: the sun picture, constellation and region, the system name with its security status, the moon count, a progress bar and the distance in light years from home. The slot (right side of the footer) takes extra actions.',
+                    'A card for one solar system in the theatre: the sun picture, constellation and region, the system name with its security status, how many of its moons are scanned, a scan-progress bar and the distance in light years from home. The slot (right side of the footer) takes extra actions.',
                     'Scenarios: the home system Amamake (shows "Home system" instead of a distance), a neighbouring lowsec system, a far system without moons, a system with no progress, and a finished one.',
                 ].join('\n\n'),
             },
@@ -30,7 +30,7 @@ export const HomeSystem = {
         await expect(canvas.getByRole('heading', { name: /Amamake/ })).toBeVisible()
         await expect(canvas.getByText('Hed ‹ Heimatar')).toBeVisible()
         await expect(canvas.getByText('0.4')).toBeVisible()
-        await expect(canvas.getByText('11 moons')).toBeVisible()
+        await expect(canvas.getByText('7 out of 11 moons scanned')).toBeVisible()
         await expect(canvas.getByText('Home system')).toBeVisible()
         await expect(canvasElement.querySelector('progress')).toHaveAttribute('value', '61')
     },
@@ -52,7 +52,7 @@ export const FarSystemNoMoons = {
         const canvas = within(canvasElement)
         await expect(canvas.getByText('Sasen ‹ The Bleak Lands')).toBeVisible()
         await expect(canvas.getByText('6.18')).toBeVisible()
-        await expect(canvas.getByText('0 moons')).toBeVisible()
+        await expect(canvas.getByText('0 out of 0 moons scanned')).toBeVisible()
     },
 }
 
@@ -61,7 +61,7 @@ export const NoProgress = {
     play: async ({ canvasElement }: Ctx) => {
         const canvas = within(canvasElement)
         await expect(canvas.getByRole('heading', { name: /Vard/ })).toBeVisible()
-        await expect(canvas.getByText('4 moons')).toBeVisible()
+        await expect(canvas.getByText('0 out of 4 moons scanned')).toBeVisible()
         await expect(canvasElement.querySelector('progress')).not.toBeNull()
     },
 }

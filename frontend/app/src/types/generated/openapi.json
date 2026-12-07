@@ -49734,6 +49734,11 @@
             },
             "title": "Suggestions",
             "type": "array"
+          },
+          "total": {
+            "default": 0,
+            "title": "Total",
+            "type": "integer"
           }
         },
         "required": [
