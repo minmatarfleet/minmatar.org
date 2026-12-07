@@ -53,7 +53,7 @@ import PageSubheader from '@components/page/PageSubheader.astro';
 import Flexblock from '@components/compositions/Flexblock.astro';
 import FlexInline from '@components/compositions/FlexInline.astro';
 
-import StructureTimerList from '@components/blocks/StructureTimerList.astro';
+import StructureTimerHistoryGrid from '@components/blocks/structures/StructureTimerHistoryGrid.astro';
 import Button from '@components/blocks/Button.astro';
 import TimerAddDialog from '@components/blocks/structures/TimerAddDialog.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
@@ -121,7 +121,7 @@ const page_title = t('intel.timers.history.page_title');
             />
             :
             <div class="[ structure-timers-list-container ]">
-                <StructureTimerList structure_timers={structure_timers} />
+                <StructureTimerHistoryGrid structure_timers={structure_timers} />
             </div>
         }
 	</PageWide>

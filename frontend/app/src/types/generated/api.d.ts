@@ -32685,6 +32685,11 @@ export interface components {
             queue: components["schemas"]["QueueStatsSchema"];
             /** Suggestions */
             suggestions: components["schemas"]["AffiliationSchema"][];
+            /**
+             * Total
+             * @default 0
+             */
+            total?: number;
         };
         /** RigBonus */
         RigBonus: {

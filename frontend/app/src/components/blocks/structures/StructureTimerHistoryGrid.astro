@@ -1,0 +1,67 @@
+---
+import { i18n, dynamic_key } from '@helpers/i18n'
+const { lang, t } = i18n(Astro.url)
+
+import type { StructureTimerUI } from '@dtypes/layout_components'
+import { get_item_icon } from '@helpers/eve_image'
+
+/** Past structure timers, one compact row each: when it came out, where, what, whose. */
+interface Props {
+    structure_timers:   StructureTimerUI[];
+    [propName: string]: any;
+}
+
+const {
+    structure_timers,
+    ...attributes
+} = Astro.props
+
+delete attributes.class
+
+const eve_time_text = (timer:string):string =>
+    new Date(timer).toLocaleDateString(lang, JSON.parse(import.meta.env.DATETIME_FORMAT))
+
+import DataGrid from '@components/blocks/DataGrid.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import Tag from '@components/blocks/Tag.astro'
+---
+
+{structure_timers.length === 0 ?
+    <EmptyState title={t('no_structure_timers')} class:list={[Astro.props.class]} {...attributes} />
+    :
+    <DataGrid
+        min_width='44rem'
+        template='12rem minmax(14rem, 2fr) minmax(10rem, 1fr) minmax(10rem, 1fr) 6rem'
+        columns={[
+            t('eve_time'),
+            t('location'),
+            t('structure_type'),
+            t('corporation'),
+            t('state'),
+        ]}
+        class:list={[Astro.props.class]}
+        {...attributes}
+    >
+        {structure_timers.map(structure_timer =>
+            <div class="[ data-grid-row ]" role="row">
+                <small role="cell" class="[ data-grid-muted ]">{eve_time_text(structure_timer.timer)}</small>
+                <span role="cell">
+                    <b>{structure_timer.system_name}</b> - {structure_timer.name}
+                    {structure_timer.verified && <Tag color='green' text={t('verified')} />}
+                </span>
+                <div class="[ data-grid-media ]" role="cell">
+                    <img
+                        loading='lazy'
+                        width='32'
+                        height='32'
+                        src={get_item_icon(structure_timer.structure_type_id ?? 0, 32)}
+                        alt=''
+                    />
+                    <span>{t(dynamic_key(structure_timer.structure_type)) ?? structure_timer.structure_type}</span>
+                </div>
+                <span role="cell">{structure_timer.corporation_name ?? ''}</span>
+                <small role="cell">{t(dynamic_key(structure_timer.state)) ?? structure_timer.state}</small>
+            </div>
+        )}
+    </DataGrid>
+}
