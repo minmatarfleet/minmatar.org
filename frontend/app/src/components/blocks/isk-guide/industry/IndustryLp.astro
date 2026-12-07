@@ -1,0 +1,135 @@
+---
+/**
+ * LP builds: what 12,000 LP pays on the loyalty desk against building a
+ * Thrasher Fleet Issue from its copy, and how the build goes.
+ */
+import { industry_lp as lp } from '@/data/isk-guides/industry'
+import IndustryDont from './IndustryDont.astro'
+---
+
+<div class="[ isk-panel ]">
+    <span class="[ isk-label ]">{lp.label}</span>
+    <ul class="[ industry-lp__rows ]">
+        {lp.rows.map((row) => (
+            <li class:list={{ 'is-win': row.win }}>
+                <span><b>{row.title}</b><small>{row.note}</small></span>
+                <span class="[ industry-lp__bar ]" aria-hidden="true"><i style={`width:${row.width.toFixed(1)}%`} /></span>
+                <span class="[ isk-num ]">{row.value}</span>
+            </li>
+        ))}
+    </ul>
+</div>
+
+<ol class="[ industry-lp__flow ]">
+    {lp.flow.map((step) => (
+        <li><b>{step.title}</b>{step.text}</li>
+    ))}
+</ol>
+
+<div class="[ industry-lp__pair ]">
+    <p class="[ isk-prose ]">{lp.note}</p>
+    <div class="[ industry-lp__donts ]">
+        {lp.donts.map((dont) => <IndustryDont title={dont.title} text={dont.text} />)}
+    </div>
+</div>
+
+<style lang="scss">
+    .industry-lp__rows {
+        display: grid;
+        gap: var(--space-m);
+        margin: var(--space-m) 0 0;
+        padding: 0;
+        list-style: none;
+
+        li {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            gap: var(--space-2xs) var(--space-m);
+            align-items: center;
+
+            @container (min-width: 48rem) {
+                grid-template-columns: 20rem minmax(0, 1fr) 7.5rem;
+            }
+        }
+
+        b {
+            display: block;
+            font-weight: 600;
+            color: var(--highlight);
+        }
+
+        small {
+            font-size: var(--step--1);
+        }
+
+        .isk-num {
+            font-size: var(--step-3);
+            text-align: right;
+            color: var(--fleet-yellow);
+        }
+
+        .is-win .isk-num {
+            color: var(--highlight);
+        }
+    }
+
+    .industry-lp__bar {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        height: var(--space-l);
+        background: var(--border-color);
+
+        i {
+            display: block;
+            height: 100%;
+            background: var(--isk-accent-soft);
+        }
+
+        .is-win & i {
+            background: var(--isk-accent);
+        }
+
+        @container (min-width: 48rem) {
+            grid-column: auto;
+            grid-row: auto;
+        }
+    }
+
+    .industry-lp__flow {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+        gap: var(--space-l);
+        margin: var(--space-l) 0 0;
+        padding: 0;
+        list-style: none;
+
+        li {
+            padding-top: var(--space-s);
+            font-size: var(--step--1);
+            border-top: 2px solid var(--isk-accent);
+        }
+
+        b {
+            display: block;
+            font-size: var(--step-0);
+            font-weight: 600;
+            color: var(--highlight);
+        }
+    }
+
+    .industry-lp__pair {
+        display: grid;
+        gap: var(--space-l);
+        align-items: start;
+        margin-top: var(--space-l);
+
+        @container (min-width: 56rem) {
+            grid-template-columns: 1fr 1fr;
+        }
+    }
+
+    .industry-lp__donts {
+        display: grid;
+        gap: var(--space-2xs);
+    }
+</style>

@@ -1,0 +1,99 @@
+---
+/**
+ * Numbered steps down a thin line: a bold action, then one line on how. The
+ * `extra` slot renders under the step at `extra_index` (e.g. a skill plan link).
+ */
+interface Props {
+    steps: { title: string; text: string }[]
+    /** Plain numbers instead of numbered circles. */
+    plain?: boolean
+    extra_index?: number
+    [propName: string]: any
+}
+
+const { steps, plain = false, extra_index = -1, ...attributes } = Astro.props
+delete attributes.class
+---
+
+<ol class:list={['[ industry-steps ]', { 'is-plain': plain }, Astro.props.class]} {...attributes}>
+    {steps.map((step, index) => (
+        <li>
+            <b>{step.title}</b>
+            <span>{step.text}</span>
+            {index === extra_index && <div class="[ industry-steps__extra ]"><slot name="extra" /></div>}
+        </li>
+    ))}
+</ol>
+
+<style lang="scss">
+    .industry-steps {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        counter-reset: step;
+
+        li {
+            position: relative;
+            padding: 0 0 var(--space-m) calc(var(--space-xl) + var(--space-s));
+            line-height: 1.4;
+            counter-increment: step;
+
+            &::before {
+                position: absolute;
+                top: calc(var(--space-3xs) * -1);
+                left: 0;
+                display: grid;
+                place-items: center;
+                width: var(--space-xl);
+                height: var(--space-xl);
+                font-family: var(--heading-font);
+                font-size: var(--step-1);
+                color: var(--highlight);
+                content: counter(step);
+                border: 1px solid var(--border-color-hover);
+                border-radius: 50%;
+            }
+
+            &::after {
+                position: absolute;
+                top: calc(var(--space-xl) + var(--space-3xs));
+                bottom: var(--space-3xs);
+                left: calc(var(--space-xl) / 2);
+                width: 1px;
+                content: '';
+                background: var(--border-color);
+            }
+
+            &:last-child::after {
+                display: none;
+            }
+        }
+
+        b {
+            display: block;
+            font-weight: 600;
+            color: var(--highlight);
+        }
+
+        span {
+            display: block;
+            font-size: var(--step--1);
+            line-height: 1.5;
+        }
+
+        &.is-plain li {
+            &::before {
+                border: 0;
+                font-size: var(--step-2);
+            }
+
+            &::after {
+                display: none;
+            }
+        }
+    }
+
+    .industry-steps__extra {
+        margin-top: var(--space-2xs);
+    }
+</style>

@@ -1,0 +1,216 @@
+---
+/**
+ * What to build: hulls the warzone loses faster than Amamake sells them, and
+ * how far above Jita each kind of item sells.
+ */
+import { i18n } from '@helpers/i18n'
+const { translatePath } = i18n(Astro.url)
+
+import { industry_pick as pick, type_icon } from '@/data/isk-guides/industry'
+import Button from '@components/blocks/Button.astro'
+import IndustryNext from './IndustryNext.astro'
+
+const pct = (value: number, max: number) => `${((value / max) * 100).toFixed(1)}%`
+const count = (value: number) => value.toLocaleString('en-US')
+---
+
+<div class="[ industry-pick ]">
+    <div>
+        <h3 class="[ industry-pick__h ]">{pick.lost_title}</h3>
+        <p class="[ industry-pick__key ]">
+            <span><i class="is-sold" />{pick.key_sold}</span>
+            <span><i class="is-lost" />{pick.key_lost}</span>
+            <span>{pick.key_month}</span>
+        </p>
+        <ul class="[ industry-pick__rows ]">
+            {pick.hulls.map((hull) => (
+                <li class="[ industry-pick__hull ]">
+                    <img src={type_icon(hull.type_id)} alt="" width="44" height="44" loading="lazy" />
+                    <span><b>{hull.name}</b><small>{hull.class}</small></span>
+                    <span class="[ industry-pick__bars ]">
+                        <span class="[ industry-pick__bar ]">
+                            <span class="is-sold" style={`width:${pct(hull.sold, pick.bar_max)}`} />
+                            <em class="[ isk-num ]"><span class="[ visually-hidden ]">{pick.key_sold}: </span>{count(hull.sold)}</em>
+                        </span>
+                        <span class="[ industry-pick__bar ]">
+                            <span class="is-lost" style={`width:${pct(hull.lost, pick.bar_max)}`} />
+                            <em class="[ isk-num ]"><span class="[ visually-hidden ]">{pick.key_lost}: </span>{count(hull.lost)}</em>
+                        </span>
+                    </span>
+                </li>
+            ))}
+        </ul>
+    </div>
+    <div>
+        <h3 class="[ industry-pick__h ]">{pick.price_title}</h3>
+        <p class="[ industry-pick__key ]"><span>{pick.price_key}</span></p>
+        <ul class="[ industry-pick__rows ]">
+            {pick.cats.map((cat) => (
+                <li class:list={['[ industry-pick__cat ]', { 'is-dim': !cat.on }]}>
+                    <span><b>{cat.name}</b><small>{cat.sold}</small></span>
+                    <span class="[ isk-hbar ]" aria-hidden="true"><span class="lo" style={`width:${pct(cat.pct, pick.cat_max)}`} /></span>
+                    <span class="[ isk-num ]">+{cat.pct}%</span>
+                </li>
+            ))}
+        </ul>
+        <p class="[ isk-prose ]">{pick.price_note}</p>
+    </div>
+</div>
+<IndustryNext text={pick.next}>
+    <Button href={translatePath('/amamake-market/')} size="sm" color="transparent" outline={true}>{pick.next_button}</Button>
+</IndustryNext>
+
+<style lang="scss">
+    .industry-pick {
+        display: grid;
+        gap: var(--space-xl);
+        align-items: start;
+
+        @container (min-width: 60rem) {
+            grid-template-columns: 1.15fr 1fr;
+        }
+
+        .isk-prose {
+            margin-top: var(--space-m);
+        }
+    }
+
+    .industry-pick__h {
+        margin: 0 0 var(--space-s);
+        font-family: var(--heading-font);
+        font-weight: 400;
+        font-size: var(--step-2);
+        line-height: 1;
+        text-transform: uppercase;
+        color: var(--highlight);
+    }
+
+    .industry-pick__key {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-3xs) var(--space-m);
+        margin: 0 0 var(--space-2xs);
+        font-size: var(--step--2);
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--foreground);
+
+        i {
+            display: inline-block;
+            width: var(--space-xs);
+            height: var(--space-xs);
+            margin-right: var(--space-3xs);
+            vertical-align: -0.1em;
+        }
+    }
+
+    .is-sold {
+        background: var(--fleet-yellow);
+    }
+
+    .is-lost {
+        background: var(--isk-accent);
+    }
+
+    .industry-pick__rows {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        border-top: 1px solid var(--border-color-hover);
+
+        li {
+            display: grid;
+            align-items: center;
+            gap: var(--space-s);
+            padding: var(--space-s) 0;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        b {
+            display: block;
+            font-weight: 600;
+            color: var(--highlight);
+        }
+
+        small {
+            display: block;
+            font-size: var(--step--2);
+            color: var(--foreground);
+        }
+    }
+
+    .industry-pick__hull {
+        grid-template-columns: auto minmax(0, 1fr);
+
+        img {
+            width: var(--space-l);
+            height: var(--space-l);
+            border: 1px solid var(--border-color);
+        }
+
+        @container (min-width: 34rem) {
+            grid-template-columns: auto 12rem minmax(0, 1fr);
+        }
+    }
+
+    .industry-pick__bars {
+        display: grid;
+        grid-column: 1 / -1;
+        gap: var(--space-3xs);
+
+        @container (min-width: 34rem) {
+            grid-column: auto;
+        }
+    }
+
+    .industry-pick__bar {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 4.5rem;
+        align-items: center;
+        gap: var(--space-xs);
+
+        > span {
+            display: block;
+            height: var(--space-xs);
+        }
+
+        em {
+            font-style: normal;
+            font-size: var(--step-1);
+            text-align: right;
+        }
+    }
+
+    .industry-pick__cat {
+        grid-template-columns: minmax(0, 1fr) auto;
+
+        .isk-hbar {
+            grid-column: 1 / -1;
+            grid-row: 2;
+        }
+
+        .isk-num {
+            font-size: var(--step-2);
+            text-align: right;
+        }
+
+        @container (min-width: 34rem) {
+            grid-template-columns: 7.5rem minmax(0, 1fr) 6.5rem;
+
+            .isk-hbar {
+                grid-column: auto;
+                grid-row: auto;
+            }
+        }
+
+        &.is-dim {
+            .isk-num {
+                color: var(--foreground);
+            }
+
+            .isk-hbar .lo {
+                background: var(--isk-accent-soft);
+            }
+        }
+    }
+</style>

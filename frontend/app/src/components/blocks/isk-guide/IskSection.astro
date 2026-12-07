@@ -1,0 +1,67 @@
+---
+/**
+ * One section of an ISK Generation guide: a small kicker, a display title and
+ * a one-line subtitle, then the section's teaching visual in the slot. The id
+ * is the page-progress section id and the hero chip's anchor.
+ */
+interface Props {
+    id: string
+    kicker: string
+    title: string
+    sub?: string
+    [propName: string]: any
+}
+
+const { id, kicker, title, sub, ...attributes } = Astro.props
+delete attributes.class
+---
+
+<section
+    id={id}
+    data-section-id={id}
+    class:list={['[ isk-section ]', Astro.props.class]}
+    aria-labelledby={`${id}-title`}
+    {...attributes}
+>
+    <p class="[ isk-section__kicker ]">{kicker}</p>
+    <h2 id={`${id}-title`} class="[ isk-section__title ]">{title}</h2>
+    {sub && <p class="[ isk-section__sub ]">{sub}</p>}
+    <div class="[ isk-section__body ]">
+        <slot />
+    </div>
+</section>
+
+<style lang="scss">
+    .isk-section {
+        scroll-margin-top: var(--space-3xl);
+    }
+
+    .isk-section__kicker {
+        margin: 0 0 var(--space-2xs);
+        font-family: var(--heading-font);
+        font-size: var(--step-0);
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--isk-accent);
+    }
+
+    .isk-section__title {
+        margin: 0;
+        font-family: var(--heading-font);
+        font-weight: 400;
+        font-size: var(--step-4);
+        line-height: 1;
+        text-transform: uppercase;
+        color: var(--highlight);
+    }
+
+    .isk-section__sub {
+        max-width: 60ch;
+        margin: var(--space-2xs) 0 0;
+        color: var(--foreground);
+    }
+
+    .isk-section__body {
+        margin-top: var(--space-l);
+    }
+</style>

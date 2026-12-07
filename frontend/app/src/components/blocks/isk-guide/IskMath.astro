@@ -1,0 +1,313 @@
+---
+/**
+ * "Make your alts pay for themselves": what an alt costs a month, what its
+ * training and event logins pay back, what the activity has to pay for the
+ * rest, then the hours it takes, and the alliance's call to action.
+ */
+import { i18n } from '@helpers/i18n'
+import { get_item_icon, get_type_render } from '@helpers/eve_image'
+const { t } = i18n(Astro.url)
+
+export interface IskMathRow {
+    label: string
+    /** Hours; hi > lo draws a lighter range. */
+    lo: number
+    hi: number
+    text: string
+    on?: boolean
+    /** What those hours look like, e.g. "A few nights of running complexes". */
+    outcome?: string
+}
+
+interface Props {
+    /** e.g. "Plexing pays the rest" */
+    rest_label: string
+    /** e.g. "<1 hour of Moderates" */
+    rest_note: string
+    /** Hours a month to pay for both alts. Left out when the guide only shows the dread. */
+    pay_rows?: IskMathRow[]
+    pay_max?: number
+    rev_rows: IskMathRow[]
+    rev_max: number
+    rev_label: string
+    rev_title: string
+    call_head: string
+    call_text: string
+}
+
+const { rest_label, rest_note, pay_rows, pay_max = 1, rev_rows, rev_max, rev_label, rev_title, call_head, call_text } = Astro.props
+const width = (value: number, max: number) => `${((value / max) * 100).toFixed(1)}%`
+const icon = (type_id: number) => get_item_icon(type_id, 64)
+const rev_sorted = [...rev_rows].sort((a, b) => Number(!!b.on) - Number(!!a.on))
+
+---
+
+<span class="[ isk-label ]">{t('isk_guides.math_one_alt')}</span>
+<ol class="[ isk-math__ledger ]">
+    <li>
+        <span class="[ isk-label ]">{t('isk_guides.math_omega')}</span>
+        <span class="[ isk-num ]">1,110M</span>
+        <small>{t('isk_guides.math_omega_note')}</small>
+        <span class="[ isk-math__icons ]"><img src={icon(44992)} alt="" width="40" height="40" loading="lazy" /></span>
+    </li>
+    <li class="is-pay">
+        <span class="[ isk-label ]">{t('isk_guides.math_training')}</span>
+        <span class="[ isk-num ]">~780M</span>
+        <small>{t('isk_guides.math_training_note')}</small>
+        <span class="[ isk-math__icons ]">
+            <img src={icon(40519)} alt="" width="40" height="40" loading="lazy" />
+            <img src={icon(40520)} alt="" width="40" height="40" loading="lazy" />
+        </span>
+    </li>
+    <li class="is-pay">
+        <span class="[ isk-label ]">{t('isk_guides.math_events')}</span>
+        <span class="[ isk-num ]">~50M</span>
+        <small>{t('isk_guides.math_events_note')}</small>
+    </li>
+    <li class="is-rest">
+        <span class="[ isk-label ]">{rest_label}</span>
+        <span class="[ isk-num ]">~280M</span>
+        <small>{rest_note}</small>
+    </li>
+</ol>
+
+<div class:list={['[ isk-math__hours ]', { 'is-one': !pay_rows }]}>
+    {pay_rows && (
+        <div class="[ isk-panel ]">
+            <span class="[ isk-label ]">{t('isk_guides.math_every_month')}</span>
+            <h3>{t('isk_guides.math_pay_both')}</h3>
+            <ul class="[ isk-math__rows ]">
+                {pay_rows.map((row) => (
+                    <li class:list={{ 'is-on': row.on }}>
+                        <span>{row.label}</span>
+                        <span class="[ isk-hbar ]" aria-hidden="true">
+                            <span class="lo" style={`width:${width(row.lo, pay_max)}`} />
+                            {row.hi > row.lo && <span class="hi" style={`width:${width(row.hi - row.lo, pay_max)}`} />}
+                        </span>
+                        <span class="[ isk-num ]">{row.text}</span>
+                    </li>
+                ))}
+            </ul>
+        </div>
+    )}
+    <div class="[ isk-panel ]">
+        <div class="[ isk-math__rev ]">
+            <img src={get_type_render(19720, 128)} alt="" width="72" height="72" loading="lazy" />
+            <div>
+                <span class="[ isk-label ]">{rev_label}</span>
+                <h3>{rev_title}</h3>
+            </div>
+        </div>
+        <ul class="[ isk-math__rows ]">
+            {rev_sorted.map((row) => (
+                <li class:list={{ 'is-on': row.on, 'has-outcome': !!row.outcome }}>
+                    <span>{row.label}</span>
+                    {row.outcome && <b>{row.outcome}</b>}
+                    <span class="[ isk-hbar ]" aria-hidden="true">
+                        <span class="lo" style={`width:${width(row.lo, rev_max)}`} />
+                        {row.hi > row.lo && <span class="hi" style={`width:${width(row.hi - row.lo, rev_max)}`} />}
+                    </span>
+                    <span class="[ isk-num ]">{row.text}</span>
+                </li>
+            ))}
+        </ul>
+    </div>
+</div>
+
+<div class="[ isk-math__call ]">
+    <h3>{call_head}</h3>
+    <p>{call_text}</p>
+</div>
+
+
+
+<style lang="scss">
+    .isk-math__ledger {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+        gap: var(--space-s);
+        margin: var(--space-2xs) 0 0;
+        padding: 0;
+        list-style: none;
+
+        li {
+            padding: var(--space-l);
+            background: var(--surface-sunken);
+            border: 1px solid var(--border-color);
+        }
+
+        .isk-num {
+            display: block;
+            margin-top: var(--space-2xs);
+            font-size: var(--step-4);
+        }
+
+        small {
+            display: block;
+            margin-top: var(--space-3xs);
+            font-size: var(--step--1);
+            color: var(--foreground);
+        }
+
+        .is-pay {
+            border-color: color-mix(in srgb, var(--green) var(--tint-bold), transparent);
+
+            .isk-num {
+                color: var(--green);
+            }
+        }
+
+        .is-rest {
+            border-color: var(--isk-accent);
+
+            .isk-num {
+                color: var(--isk-accent);
+            }
+        }
+    }
+
+    .isk-math__icons {
+        display: flex;
+        gap: var(--space-3xs);
+        margin-top: var(--space-s);
+    }
+
+    .isk-math__hours {
+        display: grid;
+        gap: var(--space-3xs);
+        margin-top: var(--space-xl);
+
+        @container (min-width: 60rem) {
+            &:not(.is-one) {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        h3 {
+            margin: 0 0 var(--space-m);
+            font-family: var(--heading-font);
+            font-weight: 400;
+            font-size: var(--step-2);
+            text-transform: uppercase;
+            color: var(--highlight);
+        }
+    }
+
+    .isk-math__rev {
+        display: flex;
+        align-items: center;
+        gap: var(--space-m);
+        margin-bottom: var(--space-s);
+
+        img {
+            flex: none;
+        }
+
+        h3 {
+            margin-bottom: 0;
+        }
+    }
+
+    .isk-math__rows {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        li {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            align-items: center;
+            gap: var(--space-2xs) var(--space-m);
+            padding: var(--space-s) 0;
+            font-size: var(--step--1);
+            border-top: 1px solid var(--border-color);
+
+            .isk-hbar {
+                grid-column: 1 / -1;
+                grid-row: 2;
+            }
+
+            // Narrow, with an outcome: who and hours on top, the outcome, then the bar.
+            @container (max-width: 39.99rem) {
+            &.has-outcome {
+                grid-template-areas: 'who hours' 'outcome outcome' 'bar bar';
+
+                > :nth-child(1) {
+                    grid-area: who;
+                }
+
+                > b {
+                    grid-area: outcome;
+                }
+
+                .isk-hbar {
+                    grid-area: bar;
+                }
+
+                .isk-num {
+                    grid-area: hours;
+                }
+            }
+            }
+
+            @container (min-width: 40rem) {
+                grid-template-columns: 9rem minmax(0, 1fr) 7.5rem;
+
+                .isk-hbar {
+                    grid-column: auto;
+                    grid-row: auto;
+                }
+
+                &.has-outcome {
+                    grid-template-columns: 8rem minmax(0, 1.4fr) minmax(0, 1fr) 7rem;
+                }
+            }
+        }
+
+        b {
+            font-weight: 600;
+            color: var(--foreground);
+        }
+
+        .is-on b {
+            color: var(--highlight);
+        }
+
+        .isk-num {
+            font-size: var(--step-2);
+            text-align: right;
+        }
+
+        .is-on .isk-num {
+            color: var(--isk-accent);
+        }
+
+        li:not(.is-on) .isk-hbar .lo {
+            background: color-mix(in srgb, var(--highlight) var(--tint-medium), transparent);
+        }
+    }
+
+    .isk-math__call {
+        margin-top: var(--space-xl);
+        padding: var(--space-l) var(--space-xl);
+        border-left: 4px solid var(--isk-accent);
+        background: var(--isk-row-on);
+
+        h3 {
+            margin: 0;
+            font-family: var(--heading-font);
+            font-weight: 400;
+            font-size: var(--step-3);
+            line-height: 1;
+            text-transform: uppercase;
+            color: var(--highlight);
+        }
+
+        p {
+            max-width: 60ch;
+            margin: var(--space-xs) 0 0;
+            font-size: var(--step-0);
+            color: var(--foreground);
+        }
+    }
+</style>

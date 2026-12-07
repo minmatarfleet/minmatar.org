@@ -1,0 +1,176 @@
+---
+/**
+ * With friends: an example alliance order line, the five steps from claim to
+ * invoice, and the way to open orders.
+ */
+import { i18n } from '@helpers/i18n'
+const { translatePath } = i18n(Astro.url)
+
+import { industry_orders as orders, type_icon } from '@/data/isk-guides/industry'
+import Button from '@components/blocks/Button.astro'
+import IndustryDont from './IndustryDont.astro'
+import IndustryNext from './IndustryNext.astro'
+import IndustrySteps from './IndustrySteps.astro'
+---
+
+<div class="[ industry-orders ]">
+    <div>
+        <span class="[ isk-label ]">{orders.example}</span>
+        <div class="[ industry-orders__card ]">
+            <div class="[ industry-orders__item ]">
+                <img src={type_icon(orders.item.type_id)} alt="" width="64" height="64" loading="lazy" />
+                <span><b>{orders.item.name}</b><small>{orders.item.note}</small></span>
+            </div>
+            <dl>
+                {orders.figures.map((figure) => (
+                    <div><dt class="[ isk-label ]">{figure.label}</dt><dd class="[ isk-num ]">{figure.value}</dd></div>
+                ))}
+            </dl>
+            <div class="[ industry-orders__claim ]">
+                <span class="[ isk-label ]">{orders.claimed}</span>
+                <span class="[ industry-orders__meter ]" aria-hidden="true">
+                    <i style={`width:${orders.claimed_taken}%`} />
+                    <i style={`width:${orders.claimed_yours}%`} />
+                </span>
+                <small>{orders.claimed_note}</small>
+            </div>
+            <div class="[ industry-orders__foot ]">
+                <span>{orders.claim_note}</span>
+                <span class="[ industry-orders__claim-btn ]" aria-hidden="true">{orders.claim}</span>
+            </div>
+        </div>
+    </div>
+    <div>
+        <IndustrySteps class="[ industry-orders__steps ]" steps={orders.steps} plain={true} />
+        <IndustryDont title={orders.dont.title} text={orders.dont.text} />
+    </div>
+</div>
+<IndustryNext>
+    <Fragment slot="text">
+        <img src="/images/icons/48px-Planets.png" alt="" width="28" height="28" loading="lazy" />
+        {orders.next}
+    </Fragment>
+    <Button href={translatePath('/industry/orders/')} size="sm" color="transparent" outline={true}>{orders.next_button}</Button>
+</IndustryNext>
+
+<style lang="scss">
+    .industry-orders {
+        display: grid;
+        gap: var(--space-xl);
+        align-items: start;
+
+        @container (min-width: 56rem) {
+            grid-template-columns: 1fr 1fr;
+        }
+
+        > div {
+            min-width: 0;
+        }
+    }
+
+    .industry-orders__card {
+        margin-top: var(--space-2xs);
+        background: var(--surface-sunken);
+        border: 1px solid var(--border-color-hover);
+
+        dl {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            margin: 0;
+
+            div {
+                min-width: 0;
+                padding: var(--space-s) var(--space-m);
+
+                & + div {
+                    border-left: 1px solid var(--border-color);
+                }
+            }
+        }
+
+        dd {
+            margin: var(--space-3xs) 0 0;
+            font-size: var(--step-1);
+
+            @container (min-width: 30rem) {
+                font-size: var(--step-2);
+            }
+        }
+    }
+
+    .industry-orders__item {
+        display: flex;
+        align-items: center;
+        gap: var(--space-s);
+        padding: var(--space-m);
+        border-bottom: 1px solid var(--border-color);
+
+        img {
+            width: var(--space-2xl);
+            height: var(--space-2xl);
+            border: 1px solid var(--border-color);
+        }
+
+        b {
+            display: block;
+            font-size: var(--step-1);
+            font-weight: 600;
+            color: var(--highlight);
+        }
+
+        small {
+            font-size: var(--step--1);
+            color: var(--foreground);
+        }
+    }
+
+    .industry-orders__claim {
+        padding: var(--space-s) var(--space-m) var(--space-m);
+        border-top: 1px solid var(--border-color);
+
+        small {
+            font-size: var(--step--1);
+            color: var(--foreground);
+        }
+    }
+
+    .industry-orders__meter {
+        display: flex;
+        height: var(--space-xs);
+        margin: var(--space-2xs) 0 var(--space-3xs);
+        background: var(--border-color);
+
+        i {
+            background: var(--isk-accent);
+
+            & + i {
+                background: var(--fleet-yellow);
+            }
+        }
+    }
+
+    .industry-orders__foot {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-s);
+        padding: var(--space-s) var(--space-m);
+        font-size: var(--step--1);
+        border-top: 1px solid var(--border-color);
+    }
+
+    .industry-orders__claim-btn {
+        padding: var(--space-2xs) var(--space-s);
+        font-family: var(--button-font);
+        font-size: var(--step--1);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--highlight);
+        border: 1px solid var(--fleet-yellow);
+    }
+
+    .industry-orders__steps {
+        margin-bottom: var(--space-s);
+    }
+</style>

@@ -1,0 +1,170 @@
+---
+/**
+ * Solo: the four hulls to climb, each with what it sells for, what it leaves
+ * you, its blueprint in the planner and the builder's skill plan.
+ */
+import { i18n } from '@helpers/i18n'
+const { translatePath } = i18n(Astro.url)
+
+import { guidePath } from '@/data/guides/urls'
+import { industry_path as path, type_icon, type_render } from '@/data/isk-guides/industry'
+import Button from '@components/blocks/Button.astro'
+import IndustryNext from './IndustryNext.astro'
+
+const planner = (type_id: number) => `${translatePath('/industry/orders/planner/')}?type_id=${type_id}`
+---
+
+<ol class="[ industry-path ]">
+    {path.rungs.map((rung) => (
+        <li class="[ industry-path__rung ]">
+            <img class="[ industry-path__render ]" src={type_render(rung.type_id)} alt="" width="512" height="512" loading="lazy" />
+            <div class="[ industry-path__body ]">
+                <span class="[ industry-path__level ]">{rung.level}</span>
+                <h3>{rung.name}</h3>
+                <span class="[ industry-path__class ]">{rung.class}</span>
+                <dl>
+                    <div><dt class="[ isk-label ]">{path.sells_label}</dt><dd><span class="[ isk-num ]">{rung.sells}</span><small>{rung.sells_note}</small></dd></div>
+                    <div><dt class="[ isk-label ]">{path.profit_label}</dt><dd><span class="[ isk-num ]">{rung.profit}</span><small>{rung.profit_note}</small></dd></div>
+                </dl>
+                <p>{rung.text}</p>
+                <div class="[ industry-path__actions ]">
+                    <Button href={planner(rung.type_id)} size="sm">{path.blueprint_button}</Button>
+                    <Button
+                        href="#skills"
+                        size="sm"
+                        color="transparent"
+                        outline={true}
+                        x-data
+                        x-on:click={`$dispatch('industry-skill-plan', '${rung.plan}')`}
+                    >
+                        {path.skills_button}
+                    </Button>
+                </div>
+            </div>
+        </li>
+    ))}
+</ol>
+<IndustryNext text={path.next}>
+    {path.guides.map((guide) => (
+        <Button href={translatePath(guidePath(guide.guide_slug))} size="sm" color="transparent" outline={true}>
+            <img slot="icon" class="[ industry-path__guide-icon ]" src={type_icon(guide.type_id)} alt="" width="28" height="28" loading="lazy" />
+            {guide.label}
+        </Button>
+    ))}
+    <Button href={translatePath('/industry/products/')} size="sm" color="transparent" outline={true}>{path.supply_chain}</Button>
+</IndustryNext>
+
+<style lang="scss">
+    .industry-path {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+        gap: var(--space-m);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .industry-path__rung {
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        background: var(--surface-sunken);
+        border: 1px solid var(--border-color);
+    }
+
+    .industry-path__render {
+        width: 100%;
+        height: 11rem;
+        object-fit: cover;
+        mask-image: linear-gradient(black 60%, transparent);
+    }
+
+    .industry-path__body {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        padding: var(--space-s) var(--space-m) var(--space-m);
+
+        h3 {
+            display: flex;
+            align-items: flex-end;
+            min-height: 2em;
+            margin: var(--space-3xs) 0 0;
+            font-family: var(--heading-font);
+            font-weight: 400;
+            font-size: var(--step-2);
+            line-height: 1;
+            text-transform: uppercase;
+            color: var(--highlight);
+        }
+
+        dl {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            margin: var(--space-s) 0 0;
+            border-block: 1px solid var(--border-color);
+
+            div {
+                padding: var(--space-xs) 0;
+            }
+
+            div + div {
+                padding-left: var(--space-s);
+                border-left: 1px solid var(--border-color);
+            }
+        }
+
+        dd {
+            margin: var(--space-3xs) 0 0;
+
+            .isk-num {
+                display: block;
+                font-size: var(--step-1);
+            }
+
+            small {
+                display: block;
+                margin-top: var(--space-3xs);
+                font-size: var(--step--2);
+                color: var(--foreground);
+            }
+        }
+
+        p {
+            margin: var(--space-s) 0 var(--space-s);
+            font-size: var(--step--1);
+        }
+    }
+
+    .industry-path__level {
+        font-family: var(--heading-font);
+        font-size: var(--step-0);
+        color: var(--isk-accent);
+    }
+
+    .industry-path__class {
+        font-size: var(--step--1);
+        color: var(--foreground);
+    }
+
+    .industry-path__actions {
+        display: grid;
+        gap: var(--space-2xs);
+        margin-top: auto;
+        padding-top: var(--space-s);
+        border-top: 1px solid var(--border-color);
+
+        :global(.button) {
+            width: 100%;
+            text-align: center;
+        }
+    }
+
+    .industry-path__guide-icon {
+        width: var(--space-m);
+        height: var(--space-m);
+        border: 1px solid var(--border-color-hover);
+        border-radius: 50%;
+        object-fit: cover;
+    }
+</style>

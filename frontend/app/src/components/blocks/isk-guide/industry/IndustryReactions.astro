@@ -1,0 +1,115 @@
+---
+/**
+ * Reactions: 11 more slots per character in one of our refineries, how to
+ * start, and the way to the live tracker below (which carries today's ISK).
+ */
+import { industry_path, industry_reactions as rx, industry_skills } from '@/data/isk-guides/industry'
+import Button from '@components/blocks/Button.astro'
+import IndustryDont from './IndustryDont.astro'
+import IndustryNext from './IndustryNext.astro'
+import IndustrySteps from './IndustrySteps.astro'
+
+const skills_button = industry_path.skills_button
+const plan = industry_skills.plans.find((entry) => entry.key === 'reactions')!
+---
+
+<div class="[ industry-rx ]">
+    <div class="[ isk-panel ]">
+        <div class="[ industry-rx__row industry-rx__head ]">
+            <span>{rx.head}</span>
+            <span>{rx.head_start}</span>
+        </div>
+        <ul class="[ industry-rx__refineries ]">
+            {rx.refineries.map((refinery) => (
+                <li class="[ industry-rx__row ]">
+                    <span><b>{refinery.name}</b><small>{refinery.structure} · {refinery.fee} {rx.fee_suffix}</small></span>
+                    <span class="[ industry-rx__start ]">{refinery.start}</span>
+                </li>
+            ))}
+        </ul>
+        <p class="[ isk-prose ]">{rx.panel_note}</p>
+    </div>
+    <div>
+        <IndustrySteps steps={rx.steps} extra_index={0}>
+            <Button
+                slot="extra"
+                href="#skills"
+                size="sm"
+                color="transparent"
+                outline={true}
+                aria-label={`${skills_button}: ${plan.name}`}
+                x-data
+                x-on:click="$dispatch('industry-skill-plan', 'reactions')"
+            >
+                {skills_button}
+            </Button>
+        </IndustrySteps>
+        <div class="[ industry-rx__donts ]">
+            {rx.donts.map((dont) => <IndustryDont title={dont.title} text={dont.text} />)}
+        </div>
+    </div>
+</div>
+<IndustryNext text={rx.next}>
+    <Button href="#tracker" size="sm" color="transparent" outline={true}>{rx.tracker_button}</Button>
+    <Button href={rx.wiki_href} size="sm" color="transparent" outline={true} external={true} new_tab={true}>{rx.wiki_button}</Button>
+</IndustryNext>
+
+<style lang="scss">
+    .industry-rx {
+        display: grid;
+        gap: var(--space-xl);
+        align-items: start;
+
+        @container (min-width: 60rem) {
+            grid-template-columns: 1.2fr 1fr;
+        }
+
+        .isk-prose {
+            margin-top: var(--space-s);
+        }
+    }
+
+    .industry-rx__refineries {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .industry-rx__row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: var(--space-s);
+        align-items: center;
+        padding: var(--space-xs) 0;
+        border-bottom: 1px solid var(--border-color);
+
+        b {
+            display: block;
+            font-weight: 600;
+            color: var(--highlight);
+        }
+
+        small {
+            display: block;
+            font-size: var(--step--2);
+        }
+    }
+
+    .industry-rx__head {
+        padding-top: 0;
+        font-size: var(--step--2);
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        border-bottom-color: var(--border-color-hover);
+    }
+
+    .industry-rx__start {
+        font-size: var(--step--1);
+        text-align: right;
+    }
+
+    .industry-rx__donts {
+        display: grid;
+        gap: var(--space-2xs);
+    }
+</style>

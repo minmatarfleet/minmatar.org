@@ -1,0 +1,249 @@
+---
+/**
+ * The builder's skill plans: pick what you build, then Basic (first jobs
+ * running) and what Advanced adds (all 11 slots), each copyable into EVE.
+ * "View skill plan" buttons elsewhere on the page pick a plan here with the
+ * `industry-skill-plan` window event.
+ */
+import { i18n } from '@helpers/i18n'
+const { translatePath } = i18n(Astro.url)
+
+import {
+    SKILL_GROUP_LABELS,
+    industry_skills as skills,
+    type IndustryPlan,
+    type IndustryPlanSkill,
+    type_icon,
+    type_render,
+} from '@/data/isk-guides/industry'
+import { SKILL_LEVEL_ROMAN } from '@helpers/skill_plan'
+import ClipboardButton from '@components/blocks/ClipboardButton.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+
+const GROUPS = Object.keys(SKILL_GROUP_LABELS) as IndustryPlanSkill['group'][]
+const groups = (plan: IndustryPlan, list: IndustryPlanSkill[]) => GROUPS
+    .map((group) => ({
+        title: group === 'build' && plan.build_label ? plan.build_label : SKILL_GROUP_LABELS[group],
+        skills: list.filter((skill) => skill.group === group),
+    }))
+    .filter((group) => group.skills.length > 0)
+const first = skills.plans[0].key
+---
+
+<div
+    class="[ industry-skills ]"
+    x-data={`{ plan: '${first}' }`}
+    x-on:industry-skill-plan.window="plan = $event.detail"
+>
+    <div class="[ industry-skills__picker ]" role="group">
+        {skills.plans.map((plan) => (
+            <StylessButton
+                class:list={['[ industry-skills__pick ]', { 'is-on': plan.key === first }]}
+                x-bind:class={`{ 'is-on': plan === '${plan.key}' }`}
+                x-bind:aria-pressed={`plan === '${plan.key}'`}
+                aria-pressed={plan.key === first ? 'true' : 'false'}
+                x-on:click={`plan = '${plan.key}'`}
+            >
+                <img src={plan.icon ? type_icon(plan.type_id) : type_render(plan.type_id)} alt="" width="40" height="32" loading="lazy" class:list={{ 'is-icon': plan.icon }} />
+                <span>
+                    <b>{plan.name}</b>
+                    <small>{plan.days_to_start} days to start · {plan.note}</small>
+                </span>
+            </StylessButton>
+        ))}
+    </div>
+
+    {skills.plans.map((plan) => (
+        <section
+            class="[ industry-skills__plan ]"
+            x-show={`plan === '${plan.key}'`}
+            style={plan.key === first ? undefined : 'display: none'}
+            aria-label={skills.plan_title.replace('{name}', plan.name)}
+        >
+            <header class="[ industry-skills__head ]">
+                <h3>{skills.plan_title.replace('{name}', plan.name)}</h3>
+                <a href={translatePath('/account/#training')}>{skills.check_skills}</a>
+            </header>
+            {([['basic', skills.basic], ['advanced', skills.advanced]] as const).map(([tier, title]) => (
+                <div class="[ industry-skills__tier ]">
+                    <div class="[ industry-skills__row ]">
+                        <h4>{title}</h4>
+                        <p>{plan[tier].days_line}</p>
+                        <ClipboardButton id={`industry-plan-${plan.key}-${tier}`} text={skills.copy} iconed={false} source="isk-guide-industry-skill-plan">{plan[tier].eve_text}</ClipboardButton>
+                    </div>
+                    <div class="[ industry-skills__groups ]">
+                        {groups(plan, plan[tier].skills).map((group) => (
+                            <section>
+                                <h5>{group.title}</h5>
+                                <ul>
+                                    {group.skills.map((skill) => (
+                                        <li><span>{skill.name}</span><span>{SKILL_LEVEL_ROMAN[skill.level]}</span></li>
+                                    ))}
+                                </ul>
+                            </section>
+                        ))}
+                    </div>
+                </div>
+            ))}
+        </section>
+    ))}
+</div>
+
+<style lang="scss">
+    .industry-skills__picker {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+        gap: var(--space-2xs);
+    }
+
+    .industry-skills__pick {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2xs);
+        min-width: 0;
+        padding: var(--space-2xs);
+        font: inherit;
+        text-align: left;
+        color: inherit;
+        cursor: pointer;
+        background: var(--surface-sunken);
+        border: 1px solid var(--border-color-hover);
+
+        img {
+            flex: none;
+            width: 2.5rem;
+            height: 2rem;
+            object-fit: cover;
+
+            &.is-icon {
+                object-fit: contain;
+            }
+        }
+
+        span {
+            min-width: 0;
+        }
+
+        b {
+            display: block;
+            font-size: var(--step--1);
+            font-weight: 600;
+            line-height: 1.2;
+            color: var(--highlight);
+        }
+
+        small {
+            display: block;
+            font-size: var(--step--2);
+            color: var(--faded);
+        }
+
+        &:hover {
+            border-color: var(--isk-accent-soft);
+        }
+
+        &.is-on {
+            background: var(--isk-row-on);
+            border-color: var(--isk-accent);
+        }
+    }
+
+    .industry-skills__plan {
+        margin-top: var(--space-s);
+        border: 1px solid var(--border-color-hover);
+        background: var(--background);
+    }
+
+    .industry-skills__head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-s);
+        padding: var(--space-s) var(--space-m);
+        border-bottom: 1px solid var(--border-color-hover);
+
+        h3 {
+            margin: 0;
+            font-family: var(--heading-font);
+            font-weight: 400;
+            font-size: var(--step-1);
+            text-transform: uppercase;
+            color: var(--highlight);
+        }
+
+        a {
+            font-size: var(--step--1);
+            color: var(--fleet-yellow);
+        }
+    }
+
+    .industry-skills__tier {
+        padding: var(--space-m);
+
+        & + & {
+            border-top: 1px solid var(--border-color);
+        }
+
+        @container (min-width: 48rem) {
+            padding: var(--space-m) var(--space-l) var(--space-l);
+        }
+    }
+
+    .industry-skills__row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-2xs) var(--space-m);
+        margin-bottom: var(--space-m);
+
+        h4 {
+            margin: 0;
+            font-family: var(--heading-font);
+            font-weight: 400;
+            font-size: var(--step-2);
+            line-height: 1;
+            text-transform: uppercase;
+            color: var(--highlight);
+        }
+
+        p {
+            flex: 1;
+            margin: 0;
+            font-size: var(--step--1);
+            color: var(--highlight);
+        }
+    }
+
+    .industry-skills__groups {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+        gap: var(--space-m) var(--space-xl);
+
+        h5 {
+            margin: 0 0 var(--space-3xs);
+            font-family: var(--button-font);
+            font-size: var(--step--2);
+            font-weight: 600;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--faded);
+        }
+
+        ul {
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        li {
+            display: flex;
+            justify-content: space-between;
+            gap: var(--space-xs);
+            padding: var(--space-3xs) 0;
+            font-size: var(--step--1);
+            color: var(--highlight);
+            border-bottom: 1px solid var(--border-color);
+        }
+    }
+</style>
