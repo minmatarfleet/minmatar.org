@@ -16,10 +16,7 @@ The full version is on [Alliance Values](/alliance/values/).
 
 ## Town hall
 
-The alliance holds a town hall **about once a month**, usually mid-month on a Saturday around **17:00–18:00 EVE time**, on the Town Hall stage in the Alliance Discord.
-
-- It is pinged in `#announcements`.
-- Recordings go up on YouTube afterwards.
+The alliance holds a town hall on the Town Hall stage in the Alliance Discord. The date and time change from one to the next, so watch `#announcements`, where each one is pinged. Some go up on YouTube afterwards as a full recording, and some only as a highlights cut.
 
 It is the easiest way to hear where the alliance is going and who runs what.
 
