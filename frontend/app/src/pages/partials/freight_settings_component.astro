@@ -258,9 +258,13 @@ const ROMAN = ['0', 'I', 'II', 'III', 'IV', 'V']
 const millions = (value: number | null | undefined) => value == null ? '' : isk_input_text(value * 1e6)
 const percent = (share: number | null | undefined) => share_to_percent(share)
 const names = (rows: { name: string }[]) => rows.map((row) => row.name).join(', ')
-const confirm = (title: string, content: string, url: string, target: string) => `show_confirm_dialog(${JSON.stringify({
+// A labelled question; `danger` for the ones that take something away.
+const confirm = (title: string, content: string, url: string, target: string, accept_label: string, danger = false) => `show_confirm_dialog(${JSON.stringify({
     title,
     content,
+    accept_label,
+    cancel_label: t('cancel'),
+    danger,
     hx: { method: 'post', url, target, swap: 'outerHTML' },
 })})`
 
@@ -471,6 +475,8 @@ import FreightDiscountCodeDetail from '@components/blocks/freight/FreightDiscoun
                                             t('manage.freight.remove_corporation_text').replace('~NAME', corporation.name),
                                             self_url({ action: 'remove_corporation', id: String(corporation.corporation_id), fragment: 'corporations' }),
                                             '#freight-corporations',
+                                            t('manage.freight.remove_corporation_accept'),
+                                            true,
                                         )}
                                     >{t('manage.freight.remove')}</Button>
                                 </li>
@@ -818,6 +824,8 @@ import FreightDiscountCodeDetail from '@components/blocks/freight/FreightDiscoun
                                                         t('manage.freight.remove_text').replace('~NAME', system.name),
                                                         self_url({ action: 'remove', id: String(system.solar_system_id) }),
                                                         '#freight-systems',
+                                                        t('manage.freight.remove_accept'),
+                                                        true,
                                                     )}
                                                 >
                                                     <span aria-hidden="true">✕</span>
@@ -895,6 +903,7 @@ import FreightDiscountCodeDetail from '@components/blocks/freight/FreightDiscoun
                                                             .replace('~NAME', row.name),
                                                         self_url({ action: 'unblock', id: String(row.id) }),
                                                         '#freight-blocked',
+                                                        t('manage.freight.unblock'),
                                                     )}
                                                 >{t('manage.freight.unblock')}</Button>
                                             )

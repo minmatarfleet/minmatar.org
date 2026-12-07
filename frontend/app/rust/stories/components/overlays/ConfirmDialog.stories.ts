@@ -1,4 +1,4 @@
-import { expect, screen, userEvent, waitFor, within } from 'storybook/test'
+import { expect, fn, screen, userEvent, waitFor, within } from 'storybook/test'
 import ConfirmDialog from '@components/blocks/ConfirmDialog.astro'
 import PageScope from '../../../components/PageScope.astro'
 
@@ -7,11 +7,16 @@ import PageScope from '../../../components/PageScope.astro'
 const attr = (el: Element, name: string) => Array.from(el.attributes).find((a) => a.name === name)?.value
 
 // Opens the dialog the way pages do: on the Alpine scope the layout puts on <body>. Resolves true/false.
-const show = (canvasElement: HTMLElement, args: Record<string, unknown>) => {
-    const scope = canvasElement.querySelector('[data-page-scope]')
-    return (window as any).Alpine.$data(scope).show_confirm_dialog(args) as Promise<boolean>
+const scope = (canvasElement: HTMLElement) => (window as any).Alpine.$data(canvasElement.querySelector('[data-page-scope]'))
+const show = (canvasElement: HTMLElement, args: Record<string, unknown>) =>
+    scope(canvasElement).show_confirm_dialog(args) as Promise<boolean>
+
+const DOCTRINE = {
+    title: 'Retire Rifter Fleet?',
+    content: 'Pilots will no longer see Rifter Fleet in the doctrine list. Fleets that use it keep it.',
+    accept_label: 'Retire doctrine',
+    cancel_label: 'Keep doctrine',
 }
-const DOCTRINE = { title: 'Delete this doctrine?', content: 'Pilots will no longer see Rifter Fleet in the doctrine list.' }
 
 export default {
     title: 'Components/Overlays/ConfirmDialog',
@@ -21,10 +26,10 @@ export default {
         docs: {
             description: {
                 component: [
-                    'The site-wide yes/no question: one instance in the page layout, driven by `show_confirm_dialog({ title, content, partial, accept_disabled, hx })` on the body\'s Alpine scope. The returned promise resolves `true` on Yes and `false` on No, the backdrop or Escape.',
-                    'Use it for destructive or irreversible actions where the caller wants the answer back; use `AlertDialog` for a notice and `DialogButton` for a form. With `hx` the Yes button performs the htmx request itself; with `partial` the body is loaded from that URL.',
-                    'Yes is the success action (`green`) and No the destructive one (`fleet-red`), so the two never look alike.',
-                    'It has no props: it needs the `confirm_dialog_*` state (`ConfirmDialogXData`). The stories use the `PageScope` decorator, which provides the same state the page layout does.',
+                    'The site-wide confirmation: one instance in the page layout, driven by `show_confirm_dialog({ title, content, accept_label, cancel_label, partial, accept_disabled, hx })` on the body\'s Alpine scope. The returned promise resolves `true` on accept and `false` on cancel, the backdrop, Escape or the corner button.',
+                    'Both buttons say what they do: `accept_label` is a verb ("Start fleet", "Accept application") and `cancel_label` what staying put means ("Keep pilot", "Cancel"). There is no Yes/No default: without the labels (or the title) the call rejects and nothing opens. The `content` names the target and what changes.',
+                    'For an action that removes, ends or cannot be undone use `DestructiveConfirm` (or `show_destructive_confirm({ action_label, target, consequence })`), which opens this dialog with the red accept button, the target, the consequence and an optional type-to-confirm field. An hx-* element asks first with `confirm_attributes()` from `@helpers/confirm_dialog`, never the browser\'s `hx-confirm`.',
+                    'The accept button is `green` (red for a destructive one) and cancel the quiet outline, so the two never look alike. On a phone the buttons stack full width. It has no props: it needs the `confirm_dialog_*` state (`ConfirmDialogXData`); the stories use the `PageScope` decorator, which provides the same state the page layout does.',
                 ].join('\n\n'),
             },
         },
@@ -44,30 +49,31 @@ export const Default = {
         await expect(attr(open, 'class')).toContain('open')
         await expect(open).toHaveAttribute('aria-labelledby', 'confirm-dialog-title')
         await waitFor(() => expect(within(open).getByText(/no longer see Rifter Fleet/)).toBeVisible())
-        await waitFor(() => expect(within(open).getByRole('button', { name: 'Yes' })).toBeVisible())
-        await expect(within(open).getByRole('button', { name: 'No' })).toBeInTheDocument()
+        await waitFor(() => expect(within(open).getByRole('button', { name: 'Retire doctrine' })).toBeVisible())
+        await expect(within(open).getByRole('button', { name: 'Keep doctrine' })).toBeInTheDocument()
+        await expect(within(open).queryByRole('button', { name: 'Yes' })).toBeNull()
     },
 }
 
 export const Confirm = {
-    name: 'Yes resolves true',
+    name: 'Accept resolves true',
     play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
         const canvas = within(canvasElement)
         const result = show(canvasElement, DOCTRINE)
         const open = await canvas.findByRole('dialog', { name: DOCTRINE.title })
-        await userEvent.click(within(open).getByRole('button', { name: 'Yes' }))
+        await userEvent.click(await within(open).findByRole('button', { name: 'Retire doctrine' }))
         await expect(await result).toBe(true)
         await waitFor(() => expect(canvas.queryByRole('dialog')).toBeNull())
     },
 }
 
 export const Cancel = {
-    name: 'No resolves false',
+    name: 'Cancel resolves false',
     play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
         const canvas = within(canvasElement)
         const result = show(canvasElement, DOCTRINE)
         const open = await canvas.findByRole('dialog', { name: DOCTRINE.title })
-        await userEvent.click(within(open).getByRole('button', { name: 'No' }))
+        await userEvent.click(await within(open).findByRole('button', { name: 'Keep doctrine' }))
         await expect(await result).toBe(false)
         await waitFor(() => expect(canvas.queryByRole('dialog')).toBeNull())
     },
@@ -96,26 +102,61 @@ export const EscapeCancels = {
 }
 
 export const AcceptDisabled = {
-    name: 'Yes disabled until ready',
+    name: 'Accept disabled until ready',
     play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
         const canvas = within(canvasElement)
-        show(canvasElement, { title: 'Remove Sneak from the fleet?', content: 'Type the fleet name to confirm.', accept_disabled: true })
-        const open = await canvas.findByRole('dialog', { name: /Remove Sneak/ })
-        await expect(within(open).getByRole('button', { name: 'Yes' })).toBeDisabled()
-        await expect(within(open).getByRole('button', { name: 'No' })).toBeEnabled()
+        show(canvasElement, {
+            title: 'Send invites to 12 pilots?',
+            content: 'Pick at least one ship first.',
+            accept_label: 'Send invites',
+            cancel_label: 'Cancel',
+            accept_disabled: true,
+        })
+        const open = await canvas.findByRole('dialog', { name: /Send invites/ })
+        await waitFor(() => expect(within(open).getByRole('button', { name: 'Send invites' })).toBeDisabled())
+        await expect(within(open).getByRole('button', { name: 'Cancel' })).toBeEnabled()
     },
 }
 
 export const ButtonColors = {
-    name: 'Yes is green, No is red',
+    name: 'Accept is green, cancel the quiet outline',
     play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
         const canvas = within(canvasElement)
         show(canvasElement, DOCTRINE)
         const open = await canvas.findByRole('dialog', { name: DOCTRINE.title })
-        const yes = within(open).getByRole('button', { name: 'Yes' })
-        const no = within(open).getByRole('button', { name: 'No' })
-        await expect(yes.getAttribute('style')).toContain('--button_background_color: var(--green)')
-        await expect(no.getAttribute('style')).toContain('--button_background_color: var(--fleet-red)')
-        await expect(yes.getAttribute('style')).not.toBe(no.getAttribute('style'))
+        const accept = open.querySelector('[data-accept]') as HTMLElement
+        const cancel = open.querySelector('[data-cancel]') as HTMLElement
+        await waitFor(() => expect(attr(accept, 'style')).toContain('--button_background_color: var(--green)'))
+        await expect(cancel).toHaveClass('outline')
+        await expect(accept).not.toHaveClass('outline')
+    },
+}
+
+export const LabelsRequired = {
+    name: 'No labels, no dialog',
+    play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+        await expect(show(canvasElement, { title: 'Delete this order?', content: 'It goes.' })).rejects.toThrow(/accept_label/)
+        await expect(show(canvasElement, { title: 'Delete this order?', accept_label: 'Delete order' })).rejects.toThrow(/cancel_label/)
+        await expect(within(canvasElement).queryByRole('dialog')).toBeNull()
+    },
+}
+
+export const FromHtmx = {
+    name: 'Asked before an htmx request',
+    play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+        // What confirm_attributes() puts on an hx-* element; htmx fires htmx:confirm before the request.
+        const trigger = document.createElement('button')
+        trigger.dataset.confirm = JSON.stringify(DOCTRINE)
+        trigger.setAttribute('x-on:htmx:confirm', 'confirm_htmx_request($event)')
+        canvasElement.querySelector('[data-page-scope]')!.appendChild(trigger)
+        await (window as any).Alpine.nextTick()
+
+        const issueRequest = fn()
+        const went_ahead = trigger.dispatchEvent(new CustomEvent('htmx:confirm', { bubbles: true, cancelable: true, detail: { elt: trigger, issueRequest } }))
+        await expect(went_ahead).toBe(false)
+        const open = await within(canvasElement).findByRole('dialog', { name: DOCTRINE.title })
+        await userEvent.click(await within(open).findByRole('button', { name: 'Retire doctrine' }))
+        await waitFor(() => expect(issueRequest).toHaveBeenCalledWith(true))
+        trigger.remove()
     },
 }

@@ -101,6 +101,8 @@ import ApplicationAllianceHistory from '@components/blocks/ApplicationAllianceHi
             show_confirm_dialog({
                 title: ${JSON.stringify(t('transfer_application_dialog_title'))},
                 partial: '${DIALOG_WITH_APPLICATION_URL}?character=' + character_param + '&corporation=' + target_corporation_param + '&application_id=${application.id}&type=transfer&message=' + encodeURIComponent(${JSON.stringify(t('transfer_application_dialog_text'))}),
+                accept_label: ${JSON.stringify(t('transfer_application_dialog_title'))},
+                cancel_label: ${JSON.stringify(t('cancel'))},
                 hx: {
                     method: 'post',
                     url: '${CORPORATION_APPLICATION_PARTIAL_URL}?corporation=' + source_corporation_param + '&application_id=${application.id}&action=transfer&target_corporation=' + target_corporation_param,
@@ -140,6 +142,8 @@ import ApplicationAllianceHistory from '@components/blocks/ApplicationAllianceHi
                                     type: 'accept',
                                     message: accept_message,
                                 })}',
+                                accept_label: ${JSON.stringify(t('accept_application_dialog_title'))},
+                                cancel_label: ${JSON.stringify(t('cancel'))},
                                 hx: {
                                     method: 'post',
                                     url: '${CORPORATION_APPLICATION_PARTIAL_URL}?${query_string({
@@ -173,6 +177,9 @@ import ApplicationAllianceHistory from '@components/blocks/ApplicationAllianceHi
                                     type: 'deny',
                                     message: t('deny_application_dialog_text'),
                                 })}',
+                                accept_label: ${JSON.stringify(t('deny_application_dialog_title'))},
+                                cancel_label: ${JSON.stringify(t('cancel'))},
+                                danger: true,
                                 hx: {
                                     method: 'post',
                                     url: '${CORPORATION_APPLICATION_PARTIAL_URL}?${query_string({

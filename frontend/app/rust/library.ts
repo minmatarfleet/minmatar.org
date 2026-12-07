@@ -40,7 +40,7 @@ export const RUST_LIBRARY = {
         'blocks/HtmxPager', 'blocks/FilterChip', 'blocks/ChipGroup', 'blocks/ExternalLink',
     ],
     'Components/Overlays': [
-        'blocks/Dialog', 'blocks/DialogBase', 'blocks/DialogButton', 'blocks/AlertDialog', 'blocks/ConfirmDialog', 'blocks/Modal',
+        'blocks/Dialog', 'blocks/DialogBase', 'blocks/DialogButton', 'blocks/AlertDialog', 'blocks/ConfirmDialog', 'blocks/DestructiveConfirm', 'blocks/Modal',
         'blocks/ContentViewer', 'blocks/ContentViewerLink', 'blocks/FittingView', 'blocks/FittingViewLink', 'blocks/Tippy',
     ],
     'EVE': [

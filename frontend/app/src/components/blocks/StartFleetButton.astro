@@ -29,6 +29,8 @@ const confirm_data = `{
         show_confirm_dialog({
             title: '${t('start_tracking_dialog_title')}',
             content: '${character_id ? t('start_tracking_as_dialog_text') : t('start_tracking_dialog_text')}',
+            accept_label: ${JSON.stringify(t('start_tracking_accept'))},
+            cancel_label: ${JSON.stringify(t('not_yet'))},
             hx: {
                 method: 'post',
                 url: '${FLEET_STATUS_PARTIAL_URL}?${query_string({

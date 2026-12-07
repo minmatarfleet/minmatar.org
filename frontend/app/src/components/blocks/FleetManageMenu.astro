@@ -24,6 +24,22 @@ const state_url = `${translatePath('/partials/fleet_state_button_component')}?${
     status: cancelled ? 'pending' : 'cancelled',
 })}`
 
+const state_hx = { method: 'patch', url: state_url, target: '#fleet-manage-sink', swap: 'innerHTML' }
+// Restoring is a plain question; cancelling names the fleet and what happens.
+const state_confirm = cancelled ? {
+    title: t('restore_fleet_dialog_title'),
+    content: t('restore_fleet_dialog_text'),
+    accept_label: t('restore_fleet'),
+    cancel_label: t('cancel'),
+    hx: state_hx,
+} : {
+    action_label: t('cancel_fleet_dialog_title'),
+    target: t('fleet_target').replace('~ID', String(fleet.id)),
+    consequence: t('cancel_fleet_dialog_text'),
+    cancel_label: t('keep_fleet'),
+    hx: state_hx,
+}
+
 import ActionMenu from '@components/blocks/ActionMenu.astro'
 import ActionMenuItem from '@components/blocks/ActionMenuItem.astro'
 ---
@@ -41,16 +57,7 @@ import ActionMenuItem from '@components/blocks/ActionMenuItem.astro'
     }
     {!history && fleet.tracking === null &&
         <ActionMenuItem
-            x-on:click={`show_confirm_dialog({
-                title: ${JSON.stringify(cancelled ? t('restore_fleet_dialog_title') : t('cancel_fleet_dialog_title'))},
-                content: ${JSON.stringify(cancelled ? t('restore_fleet_dialog_text') : t('cancel_fleet_dialog_text'))},
-                hx: {
-                    method: 'patch',
-                    url: ${JSON.stringify(state_url)},
-                    target: '#fleet-manage-sink',
-                    swap: 'innerHTML'
-                }
-            })`}
+            x-on:click={`${cancelled ? 'show_confirm_dialog' : 'show_destructive_confirm'}(${JSON.stringify(state_confirm)})`}
         >
             {cancelled ? t('restore_fleet') : t('cancel_fleet')}
         </ActionMenuItem>

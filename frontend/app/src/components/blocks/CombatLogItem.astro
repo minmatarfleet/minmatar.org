@@ -55,9 +55,10 @@ import TrashIcon from '@components/icons/buttons/TrashIcon.astro';
             narrow={true}
             x-data={`{
                 show_remove_log_dialog() {
-                    show_confirm_dialog({
-                        title: '${t('remove_log_dialog_title')}',
-                        content: '${t('remove_log_dialog_text')}',
+                    show_destructive_confirm({
+                        action_label: ${JSON.stringify(t('remove_log_dialog_title'))},
+                        target: ${JSON.stringify(t('combat_log_target').replace('~ID', String(log.id)))},
+                        consequence: ${JSON.stringify(t('remove_log_dialog_text'))},
                         hx: {
                             method: 'delete',
                             url: '${COMBATLOG_LIST_PARTIAL_URL}?id=${log.id}',

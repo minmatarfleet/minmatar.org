@@ -106,6 +106,9 @@ import Tag from '@components/blocks/Tag.astro';
                                 type: 'deny',
                                 message: t('deny_application_dialog_text'),
                             })}',
+                            accept_label: ${JSON.stringify(t('deny_application_dialog_title'))},
+                            cancel_label: ${JSON.stringify(t('cancel'))},
+                            danger: true,
                             hx: {
                                 method: 'post',
                                 url: '${CORPORATION_APPLICATION_ITEM_PARTIAL_URL}?${query_string({

@@ -56,8 +56,10 @@ import VisibilityTag from '@components/blocks/tribes/VisibilityTag.astro';
                                     x-data={`{
                                         show_publish_post_confirm() {
                                             show_confirm_dialog({
-                                                title: '${t('publish_post_dialog_title')}',
-                                                content: '${t('publish_post_dialog_text')}',
+                                                title: ${JSON.stringify(t('publish_post_confirm').replace('~TITLE', post.title))},
+                                                accept_label: ${JSON.stringify(t('publish_post_dialog_title'))},
+                                                cancel_label: ${JSON.stringify(t('cancel'))},
+                                                content: ${JSON.stringify(t('publish_post_dialog_text'))},
                                                 hx: {
                                                     method: 'patch',
                                                     url: '${USER_POST_LIST_PARTIAL_URL}?id=${post.post_id}&new_state=published',
@@ -82,8 +84,10 @@ import VisibilityTag from '@components/blocks/tribes/VisibilityTag.astro';
                                     x-data={`{
                                         show_unpublish_post_confirm() {
                                             show_confirm_dialog({
-                                                title: '${t('unpublish_post_dialog_title')}',
-                                                content: '${t('unpublish_post_dialog_text')}',
+                                                title: ${JSON.stringify(t('unpublish_post_confirm').replace('~TITLE', post.title))},
+                                                accept_label: ${JSON.stringify(t('unpublish_post_dialog_title'))},
+                                                cancel_label: ${JSON.stringify(t('cancel'))},
+                                                content: ${JSON.stringify(t('unpublish_post_dialog_text'))},
                                                 hx: {
                                                     method: 'patch',
                                                     url: '${USER_POST_LIST_PARTIAL_URL}?id=${post.post_id}&new_state=draft',
@@ -126,9 +130,11 @@ import VisibilityTag from '@components/blocks/tribes/VisibilityTag.astro';
                                     outline={true}
                                     x-data={`{
                                         show_trash_post_confirm() {
-                                            show_confirm_dialog({
-                                                title: '${t('trash_post_dialog_title')}',
-                                                content: '${t('trash_post_dialog_text')}',
+                                            show_destructive_confirm({
+                                                action_label: ${JSON.stringify(t('trash_post_dialog_title'))},
+                                                target: ${JSON.stringify(post.title)},
+                                                cancel_label: ${JSON.stringify(t('keep_post'))},
+                                                consequence: ${JSON.stringify(t('trash_post_dialog_text'))},
                                                 hx: {
                                                     method: 'patch',
                                                     url: '${USER_POST_LIST_PARTIAL_URL}?id=${post.post_id}&new_state=trash',
@@ -157,8 +163,10 @@ import VisibilityTag from '@components/blocks/tribes/VisibilityTag.astro';
                                     x-data={`{
                                         show_restore_post_confirm() {
                                             show_confirm_dialog({
-                                                title: '${t('restore_post_dialog_title')}',
-                                                content: '${t('restore_post_dialog_text')}',
+                                                title: ${JSON.stringify(t('restore_post_confirm').replace('~TITLE', post.title))},
+                                                accept_label: ${JSON.stringify(t('restore_post_dialog_title'))},
+                                                cancel_label: ${JSON.stringify(t('cancel'))},
+                                                content: ${JSON.stringify(t('restore_post_dialog_text'))},
                                                 hx: {
                                                     method: 'patch',
                                                     url: '${USER_POST_LIST_PARTIAL_URL}?id=${post.post_id}&state=trash&new_state=draft',
@@ -178,9 +186,11 @@ import VisibilityTag from '@components/blocks/tribes/VisibilityTag.astro';
                                     outline={true}
                                     x-data={`{
                                         show_remove_post_confirm() {
-                                            show_confirm_dialog({
-                                                title: '${t('remove_post_dialog_title')}',
-                                                content: '${t('remove_post_dialog_text')}',
+                                            show_destructive_confirm({
+                                                action_label: ${JSON.stringify(t('remove_post_dialog_title'))},
+                                                target: ${JSON.stringify(post.title)},
+                                                cancel_label: ${JSON.stringify(t('keep_post'))},
+                                                consequence: ${JSON.stringify(t('remove_post_dialog_text'))},
                                                 hx: {
                                                     method: 'delete',
                                                     url: '${USER_POST_LIST_PARTIAL_URL}?id=${post.post_id}&state=trash',

@@ -27,6 +27,8 @@ import Button from '@components/blocks/Button.astro';
             show_confirm_dialog({
                 title: '${t('preping_dialog_title')}',
                 content: '${t('preping_dialog_text')}',
+                accept_label: ${JSON.stringify(t('preping_accept'))},
+                cancel_label: ${JSON.stringify(t('not_yet'))},
                 hx: {
                     method: 'post',
                     url: '${PREPING_BUTTON_PARTIAL_URL}',

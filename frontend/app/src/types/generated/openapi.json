@@ -474,6 +474,59 @@
         "title": "AccountCreateRequest",
         "type": "object"
       },
+      "AccountDeleteSchema": {
+        "properties": {
+          "confirm_name": {
+            "title": "Confirm Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "confirm_name"
+        ],
+        "title": "AccountDeleteSchema",
+        "type": "object"
+      },
+      "AccountDeletionSummarySchema": {
+        "description": "What deleting the account removes, and what the pilot types (#3225).",
+        "properties": {
+          "characters": {
+            "title": "Characters",
+            "type": "integer"
+          },
+          "confirm_name": {
+            "title": "Confirm Name",
+            "type": "string"
+          },
+          "discord_roles": {
+            "title": "Discord Roles",
+            "type": "integer"
+          },
+          "discord_tag": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discord Tag"
+          },
+          "srp_requests": {
+            "title": "Srp Requests",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "characters",
+          "srp_requests",
+          "discord_roles",
+          "confirm_name"
+        ],
+        "title": "AccountDeletionSummarySchema",
+        "type": "object"
+      },
       "AccountMoveRequest": {
         "properties": {
           "account": {
@@ -109824,12 +109877,40 @@
     },
     "/api/users/delete": {
       "delete": {
-        "description": "This will delete the user account and all associated data. This action is irreversible.",
+        "description": "Deletes the user account and all associated data at once. This action is irreversible. `confirm_name` must be the main character's name (case-insensitive), as GET /me/deletion gives it.",
         "operationId": "users_router_delete_account",
         "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountDeleteSchema"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Response",
+                  "type": "string"
+                }
+              }
+            },
             "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
           }
         },
         "security": [
@@ -109917,6 +109998,34 @@
           }
         ],
         "summary": "Get the authenticated user profile",
+        "tags": [
+          "Authentication"
+        ]
+      }
+    },
+    "/api/users/me/deletion": {
+      "get": {
+        "description": "For the delete confirmation: the counts that go with the account and the name to type (the main character's, or DELETE without a main).",
+        "operationId": "users_router_get_account_deletion_summary",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountDeletionSummarySchema"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "What deleting your account removes",
         "tags": [
           "Authentication"
         ]

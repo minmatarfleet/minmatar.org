@@ -107,13 +107,15 @@ const htmx = (params: Record<string, string>) => ({
                                 size="sm"
                                 color="transparent"
                                 narrow={true}
-                                data-confirm-title={t('tribes.ranks_edit.unlink_title').replace('~ROLE', rank.discord_role)}
+                                data-confirm-target={t('tribes.ranks_edit.unlink_target').replace('~ROLE', rank.discord_role).replace('~NAME', rank.name)}
                                 data-confirm-content={t('tribes.ranks_edit.unlink_confirm').replace('~COUNT', String(rank.holders))}
                                 data-post-url={url({ op: 'unlink', rank: String(rank.id) })}
-                                x-on:click.prevent={`show_confirm_dialog({
-                                    title: $el.dataset.confirmTitle,
-                                    content: $el.dataset.confirmContent,
-                                    hx: { method: 'post', url: $el.dataset.postUrl, target: '#${ROOT_ID}', swap: 'outerHTML' },
+                                x-on:click.prevent={`show_destructive_confirm({
+                                    action_label: ${JSON.stringify(t('tribes.ranks_edit.unlink'))},
+                                    target: $el.dataset.confirmTarget,
+                                    consequence: $el.dataset.confirmContent,
+                                    affected_count: ${rank.holders},
+                                    hx:{ method: 'post', url: $el.dataset.postUrl, target: '#${ROOT_ID}', swap: 'outerHTML' },
                                 })`}
                             >
                                 {t('tribes.ranks_edit.unlink')}
@@ -123,13 +125,15 @@ const htmx = (params: Record<string, string>) => ({
                                 size="sm"
                                 color="transparent"
                                 narrow={true}
-                                data-confirm-title={t('tribes.ranks_edit.remove_title').replace('~NAME', rank.name)}
+                                data-confirm-target={rank.name}
                                 data-confirm-content={t('tribes.ranks_edit.remove_confirm').replace('~COUNT', String(rank.holders))}
                                 data-post-url={url({ op: 'delete', rank: String(rank.id) })}
-                                x-on:click.prevent={`show_confirm_dialog({
-                                    title: $el.dataset.confirmTitle,
-                                    content: $el.dataset.confirmContent,
-                                    hx: { method: 'post', url: $el.dataset.postUrl, target: '#${ROOT_ID}', swap: 'outerHTML' },
+                                x-on:click.prevent={`show_destructive_confirm({
+                                    action_label: ${JSON.stringify(t('tribes.ranks_edit.remove_rank'))},
+                                    target: $el.dataset.confirmTarget,
+                                    consequence: $el.dataset.confirmContent,
+                                    affected_count: ${rank.holders},
+                                    hx:{ method: 'post', url: $el.dataset.postUrl, target: '#${ROOT_ID}', swap: 'outerHTML' },
                                 })`}
                             >
                                 {t('tribes.ranks_edit.remove')}
