@@ -56,6 +56,7 @@ const DIALOG_WITH_APPLICATION_URL = translatePath('/partials/dialog_with_applica
 
 import { format_date_time } from '@helpers/date'
 import { marked } from 'marked'
+import { sanitize_html } from '@helpers/safe_html'
 
 import Context from '@components/layout/Context.astro';
 import FlexInline from '@components/compositions/FlexInline.astro';
@@ -160,6 +161,7 @@ import ApplicationAllianceHistory from '@components/blocks/ApplicationAllianceHi
                 
                 <Button
                     size='sm'
+                    outline={true}
                     x-data={`{
                         show_deny_application_dialog() {
                             show_confirm_dialog({
@@ -192,6 +194,7 @@ import ApplicationAllianceHistory from '@components/blocks/ApplicationAllianceHi
                 <Button
                     size='sm'
                     type="button"
+                    outline={true}
                     x-on:click="show_transfer_application_dialog()"
                 >
                     {t('transfer_to_corporation')}
@@ -247,7 +250,7 @@ import ApplicationAllianceHistory from '@components/blocks/ApplicationAllianceHi
                 <label>{t('application_text')}</label>
                 <Flexblock
                     class="corporation-application-description"
-                    set:html={marked.parse(application.description)}
+                    set:html={sanitize_html(marked.parse(application.description) as string)}
                 />
             </Context>
         </Flexblock>

@@ -15,13 +15,14 @@ import { structure_states, structure_types } from '@dtypes/api.minmatar.org'
 import { get_request_user } from '@helpers/request_user'
 import { HTTP_403_Forbidden } from '@helpers/http_responses'
 import { get_gates, can } from '@helpers/gates'
-import { create_structure_timer, verify_structure_timer } from '@helpers/api.minmatar.org/structures'
+import { create_structure_timer, verify_structure_timer, TimerAlreadyReportedError } from '@helpers/api.minmatar.org/structures'
 import { get_campaign, get_campaigns } from '@helpers/api.minmatar.org/campaigns'
 import { match_universe_structures } from '@helpers/api.minmatar.org/universe'
 import { get_structure_id } from '@helpers/eve'
 import { eve_time_iso, parse_selected_item_timer } from '@helpers/selected_item_timer'
+import { timer_in_past } from '@helpers/campaign_manage'
 import TimerAddSteps from '@components/blocks/structures/TimerAddSteps.astro'
-import type { TimerAddCampaign, TimerAddState } from '@components/blocks/structures/TimerAddSteps.astro'
+import type { TimerAddCampaign, TimerAddReported, TimerAddState } from '@components/blocks/structures/TimerAddSteps.astro'
 
 const { auth_token } = get_request_user(Astro)
 if (!auth_token || Astro.request.method !== 'POST') return HTTP_403_Forbidden()
@@ -58,6 +59,7 @@ let unread = false
 let known = false
 let verify_error: string | null = null
 let error: string | null = null
+let already_reported: TimerAddReported | null = null
 const go = text('go') || 'paste'
 
 const live_campaigns = async (): Promise<TimerAddCampaign[]> => {
@@ -100,6 +102,9 @@ try {
             && state.system_name && state.name && !Number.isNaN(Date.parse(state.timer))
         if (!ready) {
             error = t('timers.add.need_fields')
+            step = 'check'
+        } else if (timer_in_past(state.timer)) {
+            error = t('timers.add.timer_past')
             step = 'check'
         } else {
             step = 'owner'
@@ -155,7 +160,12 @@ try {
         }
     }
 } catch (failure) {
-    error = (failure as Error).message
+    if (failure instanceof TimerAlreadyReportedError) {
+        // The API added nothing: point at the timer already on the board.
+        already_reported = { id: failure.timer?.id ?? null }
+    } else {
+        error = (failure as Error).message
+    }
     step = go === 'send' ? 'owner' : 'paste'
 }
 ---
@@ -170,4 +180,5 @@ try {
     known={known}
     verify_error={verify_error}
     error={error}
+    already_reported={already_reported}
 />

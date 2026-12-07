@@ -10,6 +10,7 @@ from esi.exceptions import (
 from esi.rate_limiting import ESIRateLimitBucket
 
 from campaigns.services import esi_gate
+from eveonline import esi_budget
 from eveonline.client import (
     ERROR_CALLING_ESI,
     RATE_LIMITED,
@@ -426,3 +427,41 @@ class EsiBucketLimitTest(SimpleTestCase):
 
         self.assertEqual(response.response_code, SUCCESS)
         self.assertEqual(response.results(), [{"type_id": 34, "quantity": 1}])
+
+    def test_local_refusal_is_not_charged_as_an_esi_429(self):
+        operation = self._operation()
+        operation.results.side_effect = ESIBucketLimitException(
+            self.bucket, 840
+        )
+        # pylint: disable-next=protected-access
+        refused = EsiClient(2118840902)._operation_results(operation)
+        # pylint: disable-next=protected-access
+        held = EsiClient(2118840902)._operation_results(operation)
+
+        with self.assertNoLogs("eveonline.esi_budget", level="WARNING"):
+            esi_gate.note_response("corp-contract", 2118840902, refused)
+            esi_gate.note_response("corp-contract", 2118840902, held)
+
+        self.assertTrue(refused.refused_locally)
+        self.assertTrue(held.refused_locally)
+        self.assertEqual(esi_gate.error_budget(), 100)
+        self.assertTrue(esi_gate.can_spend("char-killmail", 2118840902))
+        # The hold stays django-esi's wait, not DEFAULT_RETRY_AFTER.
+        self.assertGreater(
+            esi_gate.pause_remaining("corp-contract", 2118840902), 800
+        )
+        # No tokens spent on the bucket.
+        self.assertIsNone(
+            # pylint: disable-next=protected-access
+            cache.get(esi_budget._bucket_key("corp-contract", 2118840902))
+        )
+
+    def test_real_429_is_still_charged(self):
+        before = esi_gate.error_budget()
+        esi_gate.note_response(
+            "char-killmail", 2118840902, EsiResponse(RATE_LIMITED)
+        )
+        self.assertEqual(esi_gate.error_budget(), before - 1)
+        self.assertGreater(
+            esi_gate.pause_remaining("char-killmail", 2118840902), 0
+        )

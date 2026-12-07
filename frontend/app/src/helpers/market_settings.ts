@@ -3,6 +3,7 @@
  * and buyback settings (pages/partials/{loyalty,freight_routes,buyback}_settings_component).
  */
 import type { i18n } from '@helpers/i18n'
+import { normalise_isk_text } from '@helpers/isk_shorthand'
 import type {
     BuybackManageItem,
     BuybackManageSettings,
@@ -51,16 +52,14 @@ const ISK_SUFFIXES: Record<string, number> = {
 }
 
 /**
- * Read an ISK amount as typed: "95m", "5b", "1.5B", "350,000", "95 000 000",
+ * Read an ISK amount as typed: "95m", "5b", "1.5B", "1,5b", "350,000", "95 000 000",
  * "40M ISK". Returns null for an empty box and NaN for text that is not an
  * amount. The result is whole ISK.
  */
 export function parse_isk(text: string | null | undefined): number | null {
-    const cleaned = String(text ?? '')
-        .trim()
-        .toLowerCase()
-        .replace(/isk$/, '')
-        .replace(/[\s,_]/g, '')
+    const cleaned = normalise_isk_text(text)
+    if (cleaned === null)
+        return NaN
     if (cleaned === '')
         return null
     const match = cleaned.match(/^(\d+(?:\.\d+)?|\.\d+)([kmbt]?)$/)

@@ -68,7 +68,7 @@ import StatCard from '@components/blocks/StatCard.astro';
                         >
                             {type === 'approved' ? '▲' : '▼'}
                         </span>
-                        <Fragment slot="value"><span data-tippy-content={number_name(stats_history[type], lang)}>{number_thousand_separator(stats_history[type])}</span>&nbsp;ISK</Fragment>
+                        <Fragment slot="value"><span data-tippy-content={number_name(stats_history[type], lang)}>{number_thousand_separator(stats_history[type])}</span>&nbsp;ISK <small class="[ text-muted ]">{t(`srp.${type}_90_days`)}</small></Fragment>
                     </StatCard>
                 )}
             </FlexInline>

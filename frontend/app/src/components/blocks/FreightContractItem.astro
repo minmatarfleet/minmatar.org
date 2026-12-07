@@ -4,16 +4,18 @@ const { lang, t } = i18n(Astro.url)
 
 import type { FreightContract, FreightContractStatus } from '@dtypes/api.minmatar.org'
 import type { TagColors } from '@dtypes/layout_components'
-import { freight_route_label } from '@helpers/fetching/freights'
+import { freight_contract_expiry, freight_route_label } from '@helpers/fetching/freights'
 import { number_name } from '@helpers/numbers.ts'
 import { format_date_short, format_date_time, humanize_date_diff_single } from '@helpers/date'
 
 interface Props {
-    contract:       FreightContract;
+    contract:           FreightContract;
+    show_reward_check?: boolean;
 }
 
 const {
     contract,
+    show_reward_check = false,
 } = Astro.props
 
 const STATUS_COLORS: Record<FreightContractStatus, TagColors> = {
@@ -50,6 +52,31 @@ const KIND_TAG_COLORS: Record<string, TagColors> = {
     express: 'fleet-yellow',
     urgent: 'fleet-red',
 }
+// Waiting for a hauler and about to expire: red within a day, pulsing within
+// 6 hours, with the time left as text so the colour is never the only signal.
+const expiry = freight_contract_expiry(contract)
+const expires_in = expiry && contract.date_expired
+    ? t('freight.contracts.expires_in').replace('{duration}', humanize_date_diff_single(lang, new Date(), contract.date_expired))
+    : null
+// Reward against the calculator's quote: the verdict as text, the quote and
+// the difference in the tooltip. Only Underpaid is coloured.
+const REWARD_CHECKS = ['correct', 'underpaid', 'above', 'unchecked']
+const reward_check = REWARD_CHECKS.includes(contract.reward_check ?? '') ? contract.reward_check! : 'unchecked'
+const REWARD_CHECK_COLORS: Record<string, TagColors | undefined> = {
+    correct: 'green',
+    underpaid: 'fleet-red',
+}
+const quote_isk = contract.expected_reward?.toLocaleString() ?? ''
+const reward_difference = Math.abs(contract.reward - (contract.expected_reward ?? contract.reward)).toLocaleString()
+const reward_check_tooltip = contract.expected_reward == null
+    ? t('freight.contracts.reward_check_none')
+    : t(
+        reward_check === 'underpaid' ? 'freight.contracts.reward_check_short'
+            : reward_check === 'above' ? 'freight.contracts.reward_check_over'
+            : 'freight.contracts.reward_check_quote'
+    )
+        .replace('{quote}', quote_isk)
+        .replace('{difference}', reward_difference)
 const status_color = STATUS_COLORS[contract.status]
 const status_text_color = STATUS_TEXT_COLORS[contract.status]
 
@@ -60,7 +87,7 @@ import CharacterPicture from "@components/blocks/CharacterPicture.astro";
 import Tag from '@components/blocks/Tag.astro';
 ---
 
-<div class="[ data-grid-row freight-contract-item ]" data-kind={kind ?? undefined} role="row">
+<div class="[ data-grid-row freight-contract-item ]" data-kind={kind ?? undefined} data-expiry={expiry ?? undefined} data-reward-check={show_reward_check ? reward_check : undefined} role="row">
     <div
         class="[ freight-contract-item__created ]"
         role="cell"
@@ -73,7 +100,7 @@ import Tag from '@components/blocks/Tag.astro';
     <div class="[ freight-contract-item__creator ]" role="cell">
         <PilotBadge
             character_id={contract.issuer_id ?? 0}
-            character_name={contract.issuer_character_name ?? ''}
+            character_name={contract.issuer_character_name ?? t('unknown_pilot')}
             size={32}
             icon_quality={64}
         />
@@ -91,12 +118,15 @@ import Tag from '@components/blocks/Tag.astro';
         role="cell"
         data-tippy-content={delivery_tooltip}
     >
-        <Tag
-            text={t(t_key('contract_', contract.status)) ?? contract.status}
-            color={status_color}
-            text_color={status_text_color}
-            narrow={true}
-        />
+        <FlexInline gap="var(--space-3xs)">
+            <Tag
+                text={t(t_key('contract_', contract.status)) ?? contract.status}
+                color={status_color}
+                text_color={status_text_color}
+                narrow={true}
+            />
+            {expires_in && <Tag variant="outline" color="fleet-red" text={expires_in} narrow={true} />}
+        </FlexInline>
     </div>
 
     <div class="[ freight-contract-item__size ]" role="cell" data-label={t('size_m3')}>
@@ -116,6 +146,18 @@ import Tag from '@components/blocks/Tag.astro';
             data-tippy-content={number_name(contract.reward, lang)}
         >{contract.reward.toLocaleString()}</span> <span>ISK</span>
     </div>
+
+    {show_reward_check &&
+        <div class="[ freight-contract-item__check ]" role="cell" data-label={t('freight.contracts.reward_check')}>
+            <Tag
+                variant="outline"
+                color={REWARD_CHECK_COLORS[reward_check]}
+                text={t(t_key('freight.contracts.reward_check_', reward_check))}
+                narrow={true}
+                data-tippy-content={reward_check_tooltip}
+            />
+        </div>
+    }
 
     <div class="[ freight-contract-item__servicing ]" role="cell" data-label={t('servicing')}>
         {(contract.completed_by_id || contract.completed_by_character_name) ?
@@ -151,6 +193,28 @@ import Tag from '@components/blocks/Tag.astro';
         background: color-mix(in srgb, var(--fleet-red) var(--tint-subtle), transparent);
     }
 
+    /* Expiring soon outranks the kind tint: take it before it lapses. */
+    .freight-contract-item[data-expiry] {
+        background: color-mix(in srgb, var(--fleet-red) var(--tint-soft), transparent);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .freight-contract-item[data-expiry='imminent'] {
+            animation: freight-expiry-pulse 2s ease-in-out infinite;
+        }
+    }
+
+    @keyframes freight-expiry-pulse {
+        0%,
+        100% {
+            background: color-mix(in srgb, var(--fleet-red) var(--tint-soft), transparent);
+        }
+
+        50% {
+            background: color-mix(in srgb, var(--fleet-red) var(--tint-medium), transparent);
+        }
+    }
+
     /* Columns, gaps and padding come from DataGrid (ledger); phones get cards. */
     @media (max-width: 48rem) {
         .freight-contract-item {
@@ -171,6 +235,17 @@ import Tag from '@components/blocks/Tag.astro';
         .freight-contract-item__collateral { grid-area: collateral; }
         .freight-contract-item__reward { grid-area: reward; }
         .freight-contract-item__servicing { grid-area: servicing; }
+        .freight-contract-item__check { grid-area: check; }
+
+        .freight-contract-item[data-reward-check] {
+            grid-template-areas:
+                "creator status"
+                "route route"
+                "created size"
+                "collateral reward"
+                "check check"
+                "servicing servicing";
+        }
 
         .freight-contract-item__servicing {
             display: flex;

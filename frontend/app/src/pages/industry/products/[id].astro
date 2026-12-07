@@ -38,6 +38,9 @@ if (product && auth_token) {
 }
 
 import { query_string } from '@helpers/string'
+import { fetch_can_submit_order } from '@helpers/fetching/industry'
+
+const can_order = product ? await fetch_can_submit_order(auth_token) : false
 
 const has_build = !!product?.blueprint_or_reaction_type_id
 const BUILD_PATH = has_build ? translatePath(`/industry/products/${product_id}/build/`) : null
@@ -92,7 +95,7 @@ import ProductInsightsPanel from '@components/blocks/ProductInsightsPanel.astro'
         breadcrumbs={breadcrumbs}
     >
         {product ?
-            <ProductHeader slot="header" product={product} view="overview" />
+            <ProductHeader slot="header" product={product} view="overview" can_order={can_order} />
             :
             <PageTitle slot="header">{page_title}</PageTitle>
         }

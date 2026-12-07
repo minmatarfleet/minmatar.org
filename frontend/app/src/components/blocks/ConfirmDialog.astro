@@ -18,6 +18,7 @@ interface Props {
 >
     <Button
         size='sm'
+        color='green'
         confirm-dialog-action="accept"
         x-bind:hx-get="confirm_dialog_hx?.method == 'get' ? (confirm_dialog_hx?.url ?? false) : false"
         x-bind:hx-post="confirm_dialog_hx?.method == 'post' ? (confirm_dialog_hx?.url ?? false) : false"
@@ -32,5 +33,5 @@ interface Props {
     >
         {t('yes')}
     </Button>
-    <Button size='sm' confirm-dialog-action="cancel">{t('no')}</Button>
+    <Button size='sm' color='fleet-red' confirm-dialog-action="cancel">{t('no')}</Button>
 </DialogBase>

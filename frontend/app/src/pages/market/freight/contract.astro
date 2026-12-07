@@ -39,6 +39,9 @@ try {
     collateral = parse_isk(String(data.get('collateral') ?? '')) ?? 0
     if (!Number.isFinite(collateral) || collateral < 0)
         throw new Error(t('invalid_collateral'), { cause: 400 })
+    // A contract without collateral leaves the cargo uncovered.
+    if (collateral === 0)
+        throw new Error(t('freight.calculator.collateral_required'), { cause: 400 })
 
     if (!origin_id || !destination_id)
         throw new Error(t('freight.quote.prompt'), { cause: 400 })

@@ -32,7 +32,7 @@ Code: `eveonline/helpers/corporations/mining_activity.py`, `buyback/helpers/memb
 
 Each character's and corporation's standing toward the Minmatar Republic is stored as `minmatar_standing` (#3191): characters by the 24-hour `standings` character-sync section (`esi-characters.read_standings.v1`, in Basic since November 2026, so it fills in as pilots log in again), corporations by `update_corporation` with a director's `esi-corporations.read_standings.v1`. No faction row in ESI's list means 0.
 
-The Members tab shows it per character in the opened row (red below 0, yellow at 0, green above; "—" until it was read) and has a **Negative standing** filter for people with any character below 0. The Alliance health Corporations table has a Minmatar standing column, read live rather than from the snapshot.
+The Members tab shows it per character in the opened row (red below 0, yellow at 0, green above; "—" until it was read) and has a **Negative standing** filter for people with any character below 0.
 
 ## On the website
 

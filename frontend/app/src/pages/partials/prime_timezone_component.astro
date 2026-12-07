@@ -1,0 +1,76 @@
+---
+// The declared timezone picker: GET renders it (Account → Account loads it
+// lazily), PATCH saves the choice and re-renders it with "Saved".
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import { HTTP_403_Forbidden, HTTP_500_Server_Error } from '@helpers/http_responses'
+
+import { get_request_user } from '@helpers/request_user'
+
+const { auth_token, user } = get_request_user(Astro)
+
+if (!auth_token || !user)
+    return HTTP_403_Forbidden()
+
+import type { Player, PrimeTime } from '@dtypes/api.minmatar.org'
+import { get_current_player, update_prime_time } from '@helpers/api.minmatar.org/players'
+import { prime_times } from '@dtypes/api.minmatar.org'
+import type { Alert } from '@dtypes/layout_components'
+
+const nickname = Astro.url.searchParams.get('nickname') ?? ''
+const in_row = Astro.url.searchParams.get('row') === '1'
+
+let alert:Alert | false = false
+let saved = false
+
+if (Astro.request.method === "PATCH") {
+    try {
+        const data = await Astro.request.formData()
+        const prime_time = data.get("prime-time") as PrimeTime
+
+        if (!prime_times.includes(prime_time))
+            throw new Error(t('invalid_prime_time'))
+
+        if (!nickname)
+            throw new Error(t('invalid_nickname'))
+
+        saved = await update_prime_time(auth_token, prime_time, nickname)
+        if (!saved)
+            throw new Error(t('set_prime_time_error'))
+    } catch (error) {
+        alert = {
+            title: t('set_prime_time'),
+            content: error.message,
+        } as Alert
+    }
+}
+
+let current_player:Player | null = null
+let no_player = false
+
+try {
+    current_player = await get_current_player(auth_token as string)
+} catch (error) {
+    // A pilot without characters has no player to save a timezone on.
+    if (!(in_row && error?.cause === 404))
+        return HTTP_500_Server_Error();
+    no_player = true
+}
+
+import PrimeTimezone from '@components/blocks/PrimeTimezone.astro'
+import ShowAlert from '@components/blocks/ShowAlert.astro'
+---
+{/* no-error-refetch: a failed save opens the alert dialog, and a failed player read is a 500 the form never swaps in. */}
+
+{alert && <ShowAlert alert={alert} /> }
+
+{no_player || !current_player
+    ? <small id="prime-timezone">{t('account.add_character_first')}</small>
+    : <PrimeTimezone
+        prime_time={current_player.prime_time as PrimeTime | null}
+        nickname={current_player.nickname ?? ''}
+        in_row={in_row}
+        saved={saved}
+    />
+}

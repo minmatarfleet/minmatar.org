@@ -34,8 +34,8 @@ const brought_academy = !!report && !report.academy && report.fleets.some((fleet
 
 const group = trial?.average_scope === 'corporation' && ticker ? ticker : t('trial.alliance')
 const pace_line = !trial ? '' : trial.on_pace
-    ? t('trial.pace_on').replace('{day}', String(trial.review_day)).replace('{group}', group)
-    : trial.average_days !== null
+    ? t('trial.pace_on').replace('{day}', String(trial.review_day))
+    : trial.average_days !== null && trial.average_days >= trial.review_day
         ? t('trial.pace_behind').replace('{group}', group).replace('{days}', String(trial.average_days))
         : t('trial.pace_behind_no_average').replace('{day}', String(trial.review_day))
 

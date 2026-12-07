@@ -25,9 +25,9 @@ import ArrowRight from '@components/icons/buttons/ArrowRight.astro';
     class:list={[ 'banner border', { thin } ]}
     padding_block='0'
     padding_inline='0'
-    max_width='var(--max-text-width)'
+    max_width='100%'
 >
-    <img src="/images/pilot_readiness_bg.jpg" height="233" width="960" />
+    <img src="/images/pilot_readiness_bg.jpg" height="233" width="960" alt="" />
     <Wrapper
         padding_block='0'
         padding_inline='var(--space-l-xl)'
@@ -64,11 +64,17 @@ import ArrowRight from '@components/icons/buttons/ArrowRight.astro';
         img {
             position: absolute;
             left: 0;
+            min-width: 100%;
             object-fit: cover;
             object-position: left;
 
             animation: pilot ease both 30s;
             animation-iteration-count: infinite;
+
+            /* On a phone the heading sits over the busy part of the art: dim it so the text reads. */
+            @media (max-width: 48rem) {
+                filter: brightness(0.5);
+            }
         }
 
         h2 {

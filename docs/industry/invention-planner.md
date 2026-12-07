@@ -36,9 +36,9 @@ How the data is loaded and refreshed:
 | Copy fee (T2) | `0.02 × EIV(T1 product run)` at the copying index |
 | Science times | Sotiyo −30%, XL Laboratory Optimization I −20% × 1.9 in lowsec. Advanced Industry −3%/level on invention; Science −5%/level on copying. |
 
-Facility profiles gained two job classes in `backend/industry/helpers/facility_profiles.py`:
-- `SCIENCE`: the hull plus the XL lab rig at the Sotiyo freeports, the Azbel role bonus at Hydra.
-- `EQUIPMENT_MANUFACTURING`: modules, charges, drones, fighters, implants and deployables. These are the SDE Equipment / Charges / Drones rig filters, and no freeport fits those rigs, so they get the hull bonus only.
+Facilities have two job classes for this (`backend/industry/helpers/facility_profiles.py`; bonuses come from the reported structures and their scans, see [planner-facilities.md](planner-facilities.md)):
+- `SCIENCE`: the hull plus any laboratory rig, such as the XL Laboratory Optimization at the Sotiyo freeports.
+- `EQUIPMENT_MANUFACTURING`: modules, charges, drones, fighters, implants and deployables. These are the SDE Equipment / Charges / Drones rig filters. A structure without those rigs gives the hull bonus only.
 
 Before this change, any root product used the ship rig. A T1 or T2 module root lost 3.8% ME and 38% TE that the Sotiyo never gave it. Other roots (fuel blocks, structures) keep the ship profile they had.
 

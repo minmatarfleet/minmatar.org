@@ -559,6 +559,8 @@ class WeekPlan(Schema):
     week_index: int = 1
     week_count: int = 1
     day_index: int = 1
+    # The campaign is over: the week is its last one, read as it ended.
+    ended: bool = False
     targets: list[WeekTargetOut] = []
     progress: list[WeekSystemProgressOut] = []
     objective_rows: list[WeekObjectiveRowOut] = []
@@ -723,12 +725,18 @@ class CharacterReadiness(Schema):
     character_id: int
     character_name: str
     corporation_id: int | None = None
+    # Empty when the corporation isn't in our database yet.
+    corporation_name: str = ""
     is_primary: bool = False
     token_type: str = ""
     counts_for: str = ""
     state: str = "missing"
     included: bool = True
     action_url: str = ""
+    # Same test as the account page's "Needs refresh": scopes a new login
+    # would add, whether or not campaigns need them. Empty when up to date.
+    refresh_labels: list[str] = []
+    refresh_url: str = ""
 
 
 class ReadinessOut(Schema):

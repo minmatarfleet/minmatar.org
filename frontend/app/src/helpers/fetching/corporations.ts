@@ -111,6 +111,7 @@ export async function get_corporations_list(corporation_type:CorporationType) {
             introduction: i.introduction,
             requirements: i.requirements,
             timezones: i.timezones,
+            member_count: i.member_count,
             status: 'unauth'
         }
     } )
@@ -181,6 +182,7 @@ const add_status_to_corporation = async (
         introduction: api_corporation.introduction,
         requirements: api_corporation.requirements,
         timezones: api_corporation.timezones,
+        member_count: api_corporation.member_count,
     }
 
     try {

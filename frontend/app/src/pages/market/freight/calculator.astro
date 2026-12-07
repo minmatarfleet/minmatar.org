@@ -5,8 +5,15 @@ const { t, translatePath } = i18n(Astro.url)
 import { fetch_freight_calculator, type FreightCalculatorData } from '@helpers/fetching/freights'
 import { get_request_user } from '@helpers/request_user'
 import { query_string } from '@helpers/string'
+import { login_url } from '@helpers/http_responses'
 
 const { auth_token } = get_request_user(Astro)
+
+// Requesters track their own contracts there, so a visitor logs in first.
+const contracts_path = translatePath('/market/freight/contracts/')
+const contracts_href = auth_token
+    ? contracts_path
+    : login_url(Astro, new URL(contracts_path, Astro.url).href)
 Astro.response.headers.set('Cache-Control', 'private, no-store')
 
 // `?to=<location_id>` (the structure page's Send freight) opens on that end.
@@ -84,8 +91,8 @@ const page_title = t('freight.calculator.page_title');
                 </Flexblock>
             </FlexInline>
             <PageActions>
-                <Button href={translatePath('/market/freight/contracts/')}>
-                    {t('view_freight_contracts')}
+                <Button href={contracts_href}>
+                    {auth_token ? t('view_freight_contracts') : t('freight.calculator.login_to_track')}
                 </Button>
             </PageActions>
         </FlexInline>
@@ -104,7 +111,7 @@ const page_title = t('freight.calculator.page_title');
                     <FreightCalculatorPanels data={calculator_data} signed_in={!!auth_token} />
                 }
 
-                <ComponentBlock width='narrow'>
+                <ComponentBlock>
                     <FreightFAQs />
                 </ComponentBlock>
             </Flexblock>

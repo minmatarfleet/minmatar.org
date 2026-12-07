@@ -7,7 +7,7 @@ import type {
     TribeEventRowUI,
     TribeGroupRefUI,
 } from '@dtypes/layout_components'
-import type { AllianceHealthTimezoneRole, CorporationLeadershipMember, DepartureGroup, ExitSurveyForm, FlaggedJoin, HistoryEntry, TrialProgress, TribeMembership, TribeGroupRequirements, AffiliationImpact, AffiliationTypeDetail } from '@dtypes/api.minmatar.org'
+import type { CorporationLeadershipMember, DepartureGroup, ExitSurveyForm, FlaggedJoin, HistoryEntry, TrialProgress, TribeMembership, TribeGroupRequirements, AffiliationImpact, AffiliationTypeDetail } from '@dtypes/api.minmatar.org'
 import { EVE } from '../../stories/_controls'
 
 // Corporations -----------------------------------------------------------------------------
@@ -91,7 +91,8 @@ export const application_second: ApplicationBasic = {
     status: 'pending',
 }
 
-// A character with no id (id 0) is an application whose pilot is gone: only Deny is offered.
+// A character with no id (id 0) is an application whose pilot didn't resolve: the row names the
+// application by id, and offers View and Deny.
 export const application_orphan: ApplicationBasic = {
     id: 4414,
     applied_corporation: EVE.corporation_id,
@@ -100,6 +101,23 @@ export const application_orphan: ApplicationBasic = {
     corporation_id: 1000115,
     corporation_name: 'University of Caille',
     status: 'pending',
+}
+
+// Decided applications, as the records page lists them: outcome and date, no actions but View.
+export const application_accepted: ApplicationBasic = {
+    ...application_second,
+    id: 4380,
+    status: 'accepted',
+    created_at: '2026-11-02T18:20:00Z',
+    updated_at: '2026-11-04T09:15:00Z',
+}
+
+export const application_rejected_orphan: ApplicationBasic = {
+    ...application_orphan,
+    id: 4371,
+    status: 'rejected',
+    created_at: '2026-10-28T21:00:00Z',
+    updated_at: '2026-10-30T12:00:00Z',
 }
 
 // Tribe groups and events ------------------------------------------------------------------
@@ -189,6 +207,7 @@ export const trial_on_pace: TrialProgress = { day: 18, on_pace: true, review_day
 export const trial_behind: TrialProgress = { day: 31, on_pace: false, review_day: 28, scale_days: 45, average_days: 34, average_scope: 'corporation' }
 export const trial_alliance_average: TrialProgress = { ...trial_on_pace, day: 9, average_days: 38, average_scope: 'alliance' }
 export const trial_no_average: TrialProgress = { day: 5, on_pace: true, review_day: 28, scale_days: 45, average_days: null, average_scope: null }
+export const trial_below_review_average: TrialProgress = { ...trial_on_pace, average_days: 20 }
 export const trial_overdue: TrialProgress = { day: 62, on_pace: false, review_day: 28, scale_days: 45, average_days: 34, average_scope: 'corporation' }
 
 const tz = (...brackets: string[]) => ({ brackets, secondary: [], source: 'declared', weekend: [] })
@@ -338,16 +357,6 @@ export const alliance_move_survey_form = {
         ] },
     ],
 } as unknown as ExitSurveyForm
-
-// The bracket Discord roles on Alliance Health (#3003).
-export const timezone_roles: AllianceHealthTimezoneRole[] = [
-    { code: 'USTZ', description: 'US evening, 18:00-23:00 Eastern', discord_role: 'USTZ', holders: 212, expected: 212, missing: 0, extra: 0 },
-    { code: 'USTZ+', description: 'US late night, 23:00-03:00 Eastern', discord_role: 'USTZ+', holders: 64, expected: 66, missing: 2, extra: 0 },
-    { code: 'EUTZ', description: 'EU evening, 18:00-23:00 Central European', discord_role: 'EUTZ', holders: 301, expected: 301, missing: 1, extra: 1 },
-    { code: 'EUTZ+', description: 'EU late night, 23:00-03:00 Central European', discord_role: 'EUTZ+', holders: 41, expected: 41, missing: 0, extra: 0 },
-    { code: 'AUTZ', description: 'AU evening, 18:00-23:00 Sydney', discord_role: 'AUTZ', holders: 18, expected: 18, missing: 0, extra: 0 },
-    { code: 'AUTZ+', description: 'AU late night, 23:00-03:00 Sydney', discord_role: null, holders: 0, expected: 3, missing: 3, extra: 0 },
-]
 
 // Affiliation types page (#3004) -------------------------------------------------------------
 

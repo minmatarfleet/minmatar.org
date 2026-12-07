@@ -4,7 +4,9 @@ from datetime import datetime
 from enum import Enum
 from typing import Any, Dict, List, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
+
+from app.links import is_safe_link
 
 from timezones.schemas import TimezoneTag
 from tribes.schemas import HostGroupRef
@@ -221,6 +223,15 @@ class UpdateEveFleetRequest(BaseModel):
     voice_channel_id: Optional[str] = None
     mumble_open: Optional[bool] = None
 
+    @field_validator("aar_link")
+    @classmethod
+    def aar_link_is_http(cls, value: Optional[str]) -> Optional[str]:
+        # Shown as a link on the fleet page: a javascript: URL would run as
+        # whoever clicks it (FLT-19).
+        if value and not is_safe_link(value, site_paths=False):
+            raise ValueError("aar_link must be an http(s) link")
+        return value
+
 
 class FleetPingPreviewRequest(BaseModel):
     """The fleet form's fields that shape the start ping."""
@@ -256,7 +267,11 @@ class FleetPingPreviewResponse(BaseModel):
 
 class EveFleetMetric(BaseModel):
     fleet_id: int
+    # Member rows across every tracked instance: a character tracked twice
+    # counts twice. Kept for older readers; characters is the fleet's size.
     members: int
+    # Distinct characters tracked in the fleet, across every instance.
+    characters: int = 0
     time_region: str
     location_name: str
     status: str
@@ -985,7 +1000,9 @@ class EveFleetFightsResponse(BaseModel):
     events: List[FleetFightEvent] = []
     chart: FleetFightChart | None = None
     edits: List[FleetFightEdit] = []
-    # Pilots tracked in the fleet, and hostiles seen on its killmails.
+    # Distinct characters tracked in the fleet (not one per account), and
+    # hostile characters seen on its killmails. Capital and cyno pilots are
+    # left out for viewers who are not Strategic FCs.
     our_pilots: int | None = None
     hostile_pilots: int | None = None
 

@@ -64,6 +64,7 @@
 }
 
 .guide-md-section :is(ul, ol) {
+    font-size: var(--step-0);
     margin: 0 0 var(--space-m);
     padding-left: 1.25rem;
     display: flex;

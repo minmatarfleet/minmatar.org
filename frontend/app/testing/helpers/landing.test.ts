@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 
 import type { LandingEvent } from '@dtypes/api.minmatar.org'
-import { amount_grade, bar_heights, dedupe_posts, eve_clock, eve_day, event_who, format_number, pick_premium_posts, subject_icon, week_last_column } from '@helpers/landing'
+import { amount_grade, bar_heights, dedupe_posts, drop_shown_posts, eve_clock, eve_day, event_who, format_number, pick_premium_posts, subject_icon, week_last_column } from '@helpers/landing'
 
 const event = (others: number): LandingEvent => ({
     occurred_at: '2026-11-21T17:58:00Z',
@@ -104,5 +104,28 @@ describe('pick_premium_posts', () => {
 
     test('a series with no post is left out', () => {
         expect(pick_premium_posts([post('The Scope reveals all', '2026-11-01T00:00:00Z'), post('Reviewing doctrines', '2026-11-01T00:00:00Z')])).toEqual({})
+    })
+})
+
+// The homepage showed one story three times: in Featured, the reel and the news cards (#3417).
+describe('drop_shown_posts', () => {
+    const shown = [{ post_id: 1, title: 'CVA blinks first', image: '/cva.png' }]
+
+    test('a post already shown is left out by id, title or cover', () => {
+        const posts = [
+            { post_id: 1, title: 'CVA blinks first', image: '/cva.png' },
+            { post_id: 2, title: 'CVA blinks first (Reddit)' },
+            { post_id: 3, title: 'Another title', image: '/cva.png' },
+            { post_id: 4, title: 'Frontlines issue 9', image: '/frontlines.png' },
+        ]
+        expect(drop_shown_posts(posts, shown).map((post) => post.post_id)).toEqual([4])
+    })
+
+    test('posts without a cover never match on the missing image, and order is kept', () => {
+        const posts = [
+            { post_id: 6, title: 'Second story' },
+            { post_id: 5, title: 'First story' },
+        ]
+        expect(drop_shown_posts(posts, [{ post_id: 9, title: 'Elsewhere' }]).map((post) => post.post_id)).toEqual([6, 5])
     })
 })

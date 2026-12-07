@@ -19,6 +19,7 @@ const {
 import Grid from '@components/compositions/Grid.astro';
 
 import StructureTimerListItem from '@components/blocks/StructureTimerListItem.astro';
+import EmptyState from '@components/blocks/EmptyState.astro';
 ---
 
 <Grid
@@ -27,18 +28,13 @@ import StructureTimerListItem from '@components/blocks/StructureTimerListItem.as
     column_gap="var(--space-3xs)"
     min_item_width="350px"
     x-data={`{
+        timer: null,
         init() {
-            const timer = setInterval(() => {
-                $dispatch('tick')
-            }, 5000)
-
-            function clearTimer(event) {
-                clearInterval(timer)
-                event.currentTarget.removeEventListener('astro:after-swap', clearTimer)
-            }
-
-            document.addEventListener('astro:after-swap', clearTimer)
-        }
+            this.timer = setInterval(() => $dispatch('tick'), 5000)
+        },
+        destroy() {
+            clearInterval(this.timer)
+        },
     }`}
 >
     {structure_timers.map((structure_timer) =>
@@ -52,5 +48,5 @@ import StructureTimerListItem from '@components/blocks/StructureTimerListItem.as
 </Grid>
 
 {structure_timers.length == 0 &&
-    <p class="[ text-center ]">{t('no_structure_timers')}</p>
+    <EmptyState title={t('no_structure_timers')} hint={t('no_structure_timers_hint')} />
 }

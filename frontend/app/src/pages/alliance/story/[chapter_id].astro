@@ -1,5 +1,7 @@
 ---
 import * as page from '@markdown/story.md'
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
 
 import { marked } from 'marked'
 import { renderer } from '@helpers/marked'
@@ -79,7 +81,7 @@ const progress = pageProgressFromSections({
                 <Flexblock gap='var(--space-xl)'>
                     <PageTitle is_landing={true}>{page_title}</PageTitle>
                     <p class="[ excerpt ]" set:html={marked.parseInline(page_description as string, { renderer })} />
-                    <PageProgress {...progress} />
+                    <PageProgress {...progress} progress_label={t('page_progress.story_read')} />
                 </Flexblock>
             </Wrapper>
 

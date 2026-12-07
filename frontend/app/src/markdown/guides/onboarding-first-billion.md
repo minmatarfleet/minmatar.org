@@ -10,16 +10,16 @@ The alliance would rather you can pay for your own ships than depend on a free-s
 
 ## What plexes pay
 
-Loyalty points (LP) are what faction warfare pays out. The alliance loyalty desk buys Tribal Liberation Force LP. When this guide was written the rate was **700 ISK per LP**. Check the [Loyalty Points](/industry/loyalty/) page for today's rate.
+Loyalty points (LP) are what faction warfare pays out. The alliance loyalty desk buys Tribal Liberation Force LP. The rate changes, so check the [Loyalty Points](/industry/loyalty/) page for today's rate.
 
-| Activity | LP (frontline) | ISK at 700/LP |
-| --- | --- | --- |
-| Small NVY-1 | 22,500 | about 15.8 million |
-| Medium NVY-1 | 30,000 | about 21 million |
-| Large NVY-1 | 37,500 | about 26 million |
-| Battlefield | up to ~150,000 per pilot | about 105 million |
+| Activity | LP (frontline) |
+| --- | --- |
+| Small NVY-1 | 22,500 |
+| Medium NVY-1 | 30,000 |
+| Large NVY-1 | 37,500 |
+| Battlefield | up to ~150,000 per pilot |
 
-About **60 to 65 solo Small NVY-1 frontline plexes** add up to one billion ISK. LP values change with CCP balance passes. The current table is in [Faction Warfare Complexes](/learning/guides/faction-warfare-plexing/#site-rewards).
+Multiply by today's rate to get ISK. To see how many plexes make a billion, divide one billion by the rate, then by the LP for the plex. For solo Small NVY-1 frontlines it comes to a few dozen, not hundreds. LP values change with CCP balance passes. The current table is in [Faction Warfare Complexes](/learning/guides/faction-warfare-plexing/#site-rewards).
 
 ## The path
 
@@ -29,7 +29,7 @@ Fly a cheap Tech I or Navy destroyer or cruiser, find a frontline system, and ru
 
 ### 2. First ~250 million: sell LP to the alliance
 
-Sell your LP on the [Loyalty Points](/industry/loyalty/) desk. At 700 ISK per LP, 250 million ISK is about 360,000 LP.
+Sell your LP on the [Loyalty Points](/industry/loyalty/) desk at the rate shown there.
 
 The desk fills **smaller and newer orders first**. That is deliberate: new players are meant to get paid. You do not need a big stack before you sell.
 

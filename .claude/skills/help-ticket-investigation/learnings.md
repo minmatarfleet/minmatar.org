@@ -25,6 +25,26 @@ After appending, **fold any new durable rule into [SKILL.md](SKILL.md)**
 (Known failure classes or the workflow). If the rule already lives there,
 do not duplicate it — one clarifying clause at most.
 
+## 2026-12-07 — Morning triage: leave from the Trials list, issuer names on freight
+
+**Category:** pulse.technology (two tickets worked; two auto-closed; the maintainer's note-to-self skipped)
+**Verdict:** auto-closed ×2 / clarify ×1 (plus a product question, issue) / feature request (issue) ×1
+**Discord:** two tickets closed 24 hours after the agent's reply with no further message; one clarify reply plus a follow-up with the issue; one reply with the issue link; all with the auto-close line
+**PR:** skill only
+**Symptom vs cause:** (1) A CEO asked for Put on leave on the Trials list. That list was the Alliance Health page, removed the same day (#3435); the corp Members tab already offers Put on leave on a trial member's row to the CEO. Taking them off leave sets them active, not back on trial, filed as #3512. (2) After the freight fix, a hauler asked for real issuer names in place of "Unknown pilot"; ESI `/universe/names/` can resolve them, filed as #3511. One closed ticket was still unarchived after a later agent reply and was closed again. Production data was not reachable this run (no read-only credentials, no pipenv); none was needed.
+**Durable rule:** when a ticket's screenshot shows copy you cannot grep on main, search merged pull requests for a removed page before treating it as a bug; then point at where the feature lives now.
+**Skill update:** widened the community status row (Trials list removed, restore sets active, CEO lookup); noted #3511 on the freight row.
+
+## 2026-12-06 — Morning triage: freight list empty under a count of 3, stale skills off-alliance
+
+**Category:** pulse.technology (two new tickets; one auto-closed; two still inside their 24 hours; the maintainer's note-to-self skipped)
+**Verdict:** auto-closed ×1 / bug ×1 / clarify ×1
+**Discord:** one ticket closed 24 hours after the agent's reply with no further message; one fix reply with the PR URL; one clarify reply; both with the auto-close line
+**PR:** freight fix plus skill updates
+**Symptom vs cause:** (1) The freight contracts page showed Active contracts 3 and an empty list. The count and the list use the same `visible_to().active()` query, but the website drops rows whose `issuer_id` is not above 0, and the API sent `issuer_id` only when the issuer had an `EveCharacter` row. Contracts from customers not on the site were counted but never listed. The API now falls back to the ESI issuer id, and the row reads "Unknown pilot". (2) A pilot outside any FL33T/BUILD corp saw site skills days behind in-game. Character sync covers only accounts with a character in a tracked alliance; clarified. Production data was not reachable this run (no read-only credentials in the environment); the freight cause follows from the code because the two endpoints share one query.
+**Durable rule:** when a page's count and its list disagree, diff the two endpoints' querysets first, then any filter the website applies to the list (`helpers/fetching/*`).
+**Skill update:** added the freight count-vs-list row; the skills row already covered the off-alliance sync.
+
 ## 2026-12-05 — Afternoon triage: corp bot setup, a quiet Mumble channel
 
 **Category:** pulse.technology (two tickets; one still inside its 24 hours, the maintainer's note-to-self skipped)

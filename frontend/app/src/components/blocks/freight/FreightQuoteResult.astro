@@ -13,6 +13,8 @@
  *   button stay docked at the bottom of the screen.
  * - `error`: the field to fix, linked (the field shows the error too).
  * - `needs_volume`: a per-m³ lane with no volume yet asks for it.
+ * - `needs_collateral`: no collateral (or 0) asks for it; no price, no
+ *   contract instructions, so no contract goes out with the cargo uncovered.
  * - neither: what to fill in first.
  */
 import type { FreightQuote, FreightQuoteError } from '@dtypes/api.minmatar.org'
@@ -22,6 +24,8 @@ interface Props {
     error?:         FreightQuoteError | null;
     /** The lane prices per m³ and the pilot hasn't typed a volume yet. */
     needs_volume?:  boolean;
+    /** The collateral is empty or 0: the haul isn't priced until it's typed. */
+    needs_collateral?: boolean;
     /** The volume is locked to a full load (a freeform lane). */
     full_load?:     boolean;
 }
@@ -30,6 +34,7 @@ const {
     quote = null,
     error = null,
     needs_volume = false,
+    needs_collateral = false,
     full_load = false,
 } = Astro.props
 
@@ -210,7 +215,7 @@ const error_target = error ? ERROR_FIELD_TARGETS[freight_error_field(error.code)
                 </Button>
             </div>
         )
-        : !quote || needs_volume
+        : !quote || needs_volume || needs_collateral
         ? (
             <Fragment>
                 {quote &&
@@ -218,7 +223,7 @@ const error_target = error ? ERROR_FIELD_TARGETS[freight_error_field(error.code)
                         <span>{quote.origin.solar_system_name} <span aria-hidden="true">→</span><span class="[ visually-hidden ]">{t('freight.calculator.to')}</span> {quote.destination.solar_system_name}</span>
                     </p>
                 }
-                <EmptyState title={needs_volume ? t('freight.quote.needs_volume') : t('freight.quote.prompt')} />
+                <EmptyState title={needs_volume ? t('freight.quote.needs_volume') : needs_collateral ? t('freight.quote.needs_collateral') : t('freight.quote.prompt')} />
                 <Button size="lg" color="fleet-red" disabled class="[ freight-summary__cta ]">
                     {t('freight.quote.get_instructions')}
                 </Button>

@@ -3,9 +3,9 @@
 // into the page, and pass its play function against the rendered DOM with
 // Alpine running. Stories tagged `browser` skip the play step here (they need
 // htmx, layout or a real browser); `!test` skips the story entirely.
-import { afterAll, describe, expect, test } from 'vitest'
+import { afterEach, describe, expect, test } from 'vitest'
 import { apply_decorators, render_story } from './render_story'
-import { clear_story_timers, mount_story } from './story_dom'
+import { mount_story, unmount_story } from './story_dom'
 
 type StoryModule = Record<string, any>
 
@@ -20,15 +20,25 @@ for (const [path, load] of Object.entries(loaders)) {
         modules[path] = await load()
 }
 
-// A timer a story started must not fire after the window is gone.
-afterAll(() => clear_story_timers())
-
 const LEAKS = [/\bundefined\b/, /\[object Object\]/, /\bNaN\b/]
 
 function visible_text(root: HTMLElement) {
     const clone = root.cloneNode(true) as HTMLElement
     clone.querySelectorAll('script, style, template').forEach((node) => node.remove())
     return clone.textContent ?? ''
+}
+
+// Each story ends by unmounting, so its Alpine destroy() runs as it does when
+// the site swaps the component out. An interval still running after that would
+// keep firing after the test, and after the environment is torn down. This
+// afterEach only cleans up after a story that failed before its own check.
+afterEach(() => {
+    unmount_story()
+})
+
+function expect_no_leaked_intervals() {
+    const leaked = unmount_story()
+    expect(leaked, `the story left ${leaked.length} interval(s) running after its component was destroyed; clear them in the Alpine destroy():\n${leaked.join('\n---\n')}`).toEqual([])
 }
 
 test('Rust has stories', () => {
@@ -82,6 +92,8 @@ for (const [path, mod] of Object.entries(modules)) {
                         context: {},
                     })
                 }
+
+                expect_no_leaked_intervals()
             })
         }
     })

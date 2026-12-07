@@ -22,6 +22,7 @@ const DIGITAL_BLINK_ID = 2121171605
 
 import { marked } from 'marked';
 import { renderer } from '@helpers/marked';
+import { sanitize_html } from '@helpers/safe_html'
 
 import Flexblock from '@components/compositions/Flexblock.astro';
 
@@ -58,7 +59,7 @@ import StylessButton from '@components/blocks/StylessButton.astro';
     <img slot="ships" class="[ hurricane_2 ]" src="/images/corporations/darktribe/hurricane.webp" />
     <img slot="ships" class="[ vindicator ]" src="/images/corporations/darktribe/vindicator.webp" />
 
-    <Flexblock set:html={marked.parse(corporation.introduction ? corporation.introduction : t('darktribe_description_fallback'), { renderer })} />
+    <Flexblock set:html={sanitize_html(marked.parse(corporation.introduction ? corporation.introduction : t('darktribe_description_fallback'), { renderer }) as string)} />
 </CorporationSlide>
 
 <style lang="scss">

@@ -20,7 +20,7 @@ The site's sell desk only trades Tribal Liberation Force LP (`tlf_currency` in `
 
 Each currency (`IndustryLoyaltyPoint`, edited in Django admin) has two published prices:
 
-- **Standard** (`default_isk_per_lp`): the order fills as volume and the market allow. A buy order may name its own ISK/LP; otherwise the standard price is used. The same value prices navy BPCs in the industry planner.
+- **Standard** (`default_isk_per_lp`): the order fills as volume and the market allow. A buy order (Conversion Team only) may name its own ISK/LP; otherwise the standard price is used. A sell order always uses the published price: any ISK/LP the seller sends is ignored. The same value prices navy BPCs in the industry planner.
 - **Express** (`express_isk_per_lp`): the alliance settles within 24 hours of posting (`EXPRESS_SLA`). Express orders always use the published express price. Leave the field empty to turn express off for that currency.
 
 Every price change is recorded in `IndustryLoyaltyPointPriceHistory` with its tier and the admin who made it.

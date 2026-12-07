@@ -11,7 +11,7 @@ import { get_tribe, get_tribe_about, get_archived_tribe_groups } from '@helpers/
 import { get_gates, can } from '@helpers/gates'
 import { tribe_page_path } from '@helpers/tribe_structure'
 import { TRIBES_COVER_FALLBACK } from '@helpers/tribe_covers'
-import { PULSE_ORDER, type TribeAboutVital } from '@helpers/tribe_about'
+import { PULSE_ORDER, format_updated, type TribeAboutVital } from '@helpers/tribe_about'
 import { format_isk, number_thousand_separator } from '@helpers/numbers'
 import { fill_template } from '@helpers/tribe_activity'
 import type { Tribe, TribeAbout } from '@dtypes/api.minmatar.org'
@@ -78,15 +78,7 @@ const tribes_url = translatePath('/alliance/tribes/')
 const groups_url = translatePath(`/alliance/tribes/?tribe=${encodeURIComponent(tribe.slug)}`)
 const cover = tribe.banner_url || TRIBES_COVER_FALLBACK
 const meta_description = await strip_markdown(tribe.description || '')
-const updated = about?.generated_at
-    ? new Date(about.generated_at).toLocaleString(lang, {
-        day: 'numeric',
-        month: 'short',
-        hour: '2-digit',
-        minute: '2-digit',
-        timeZone: 'UTC',
-    })
-    : ''
+const updated = format_updated(about?.generated_at, lang)
 
 const breadcrumbs = [
     { page_title: t('alliance.page_title'), accumulated_path: translatePath('/alliance/') },
@@ -174,7 +166,9 @@ import TribeAboutGrowth from '@components/blocks/tribe_about/TribeAboutGrowth.as
                             }
                         </>
                     }
-                    <Button href={groups_url} size="sm">{t('tribes.about.browse_groups')}</Button>
+                    {tribe.is_active &&
+                        <Button href={groups_url} size="sm">{t('tribes.about.browse_groups')}</Button>
+                    }
                 </FlexInline>
             </FlexInline>
 
@@ -189,7 +183,7 @@ import TribeAboutGrowth from '@components/blocks/tribe_about/TribeAboutGrowth.as
                 </Flexblock>
             }
 
-            {tribe.chief_is_interim &&
+            {tribe.is_active && tribe.chief_is_interim &&
                 <Flexblock gap="var(--space-l)" class="[ w-full ]">
                     <TribeChiefHelpWanted
                         {...help_wanted_props(tribe)}
@@ -256,9 +250,10 @@ import TribeAboutGrowth from '@components/blocks/tribe_about/TribeAboutGrowth.as
 
 <style lang="scss">
     // Same title row as the group pages.
+    // Wraps so a long name never clips the Archived tag on a phone.
     .tribe-title-row {
         align-items: center;
-        flex-wrap: nowrap;
+        flex-wrap: wrap;
 
         :global(.page-title h1.is-landing) {
             line-height: 1;

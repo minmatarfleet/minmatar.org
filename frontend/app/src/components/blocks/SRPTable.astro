@@ -1,6 +1,7 @@
 ---
 import { i18n } from '@helpers/i18n'
-const { t, translatePath } = i18n(Astro.url)
+const { lang, t, translatePath } = i18n(Astro.url)
+import { format_date_short } from '@helpers/date'
 
 import type { SRPUI } from '@dtypes/layout_components'
 
@@ -24,6 +25,10 @@ const {
     ...attributes
 } = Astro.props
 
+// A fleet group reads "Fleet #2459 · Dec 5", not only its ID.
+const fleet_start_time = fleet_srps.find(srp => srp.fleet_start_time)?.fleet_start_time
+const fleet_heading = `${t('fleet')} #${fleet_id}${fleet_start_time ? ` · ${format_date_short(lang, fleet_start_time)}` : ''}`
+
 import Flexblock from '@components/compositions/Flexblock.astro';
 import FlexInline from '@components/compositions/FlexInline.astro';
 import Grid from '@components/compositions/Grid.astro';
@@ -46,7 +51,7 @@ import KillReportEVEIcon from '@components/icons/KillReportEVEIcon.astro';
             }
             <Flexblock gap='var(--space-3xs)'>
                 {fleet_title && fleet_id > 0 ?
-                    <h2><a href={translatePath(`/fleets/history/${fleet_id}`)}>{`${t('fleet')} ${fleet_id}`}</a></h2> :
+                    <h2><a href={translatePath(`/fleets/history/${fleet_id}`)}>{fleet_heading}</a></h2> :
                 fleet_title ?
                     <h2>{t('fleetless')}</h2> :
                     <h2>{t('ship_replacement_program')}</h2>

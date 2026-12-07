@@ -229,6 +229,9 @@ class EveFleet(models.Model):
 
     created_at = models.DateTimeField(auto_now_add=True, null=True)
     updated_at = models.DateTimeField(auto_now=True, null=True)
+    # When the fleet was cancelled; the fleet board shows a cancelled fleet
+    # for a day after this, then drops it. Set and cleared by save().
+    cancelled_at = models.DateTimeField(null=True, blank=True)
 
     DEFAULT_VOICE_LINK = "https://discord.gg/minmatar"
     DEFAULT_VOICE_NAME = "Minmatar Fleet Discord"
@@ -297,6 +300,21 @@ class EveFleet(models.Model):
     def __str__(self):
         return f"{self.created_by} - {self.type} - {self.start_time}"
 
+    def save(self, *args, **kwargs):
+        """Stamp ``cancelled_at`` when the fleet becomes cancelled.
+
+        A queryset ``update(status=...)`` skips this, and a cancelled fleet
+        without ``cancelled_at`` drops off the board at once: cancel with
+        ``save()``.
+        """
+        cancelled = self.status == "cancelled"
+        if cancelled != (self.cancelled_at is not None):
+            self.cancelled_at = timezone.now() if cancelled else None
+            update_fields = kwargs.get("update_fields")
+            if update_fields is not None:
+                kwargs["update_fields"] = {*update_fields, "cancelled_at"}
+        super().save(*args, **kwargs)
+
     def generate_esi_fleet(
         self, character_id: int | None = None
     ) -> "EveFleetInstance":
@@ -345,6 +363,7 @@ class EveFleet(models.Model):
             fc_character=self.fleet_commander,
             fc_alt=self.fleet_commander_alt,
             description=self.description,
+            objective=self.objective,
             doctrine=None if self.type == "strategic" else self.doctrine,
             voice=ping_voice(self),
         )

@@ -23,7 +23,7 @@ export default {
             description: {
                 component: [
                     'The picture card for one campaign on the campaigns list (`/campaigns/`). It shows the kind (Faction Warfare or Strategic), an Enlisted tag when the pilot has joined, the run dates, the name and tagline. An upcoming card also lists the sides; a live one leaves them to the campaign page.',
-                    'Scenarios: an active Faction Warfare campaign, one the pilot is enlisted in, a strategic campaign against Snuffed Out, an upcoming card (no link, a countdown instead of dates), a completed one, and edge cases with very long text and no tagline or sides.',
+                    'Scenarios: an active Faction Warfare campaign, one the pilot is enlisted in, a strategic campaign against Snuffed Out, an upcoming card (no link, a countdown instead of dates), a completed one (the past-campaign card: ISK destroyed and View report, like the campaign reports beside it), one past its end before it is marked completed, and edge cases with very long text and no tagline or sides.',
                 ].join('\n\n'),
             },
         },
@@ -47,6 +47,7 @@ export const Active = {
         const links = canvas.getAllByRole('link')
         for (const link of links) await expect(link).toHaveAttribute('href', '/campaigns/amamake-defense/')
         await expect(canvas.getByRole('link', { name: 'View campaign' })).toBeVisible()
+        await expect(canvas.queryByText('Destroyed')).toBeNull()
     },
 }
 
@@ -105,7 +106,21 @@ export const Completed = {
         const canvas = within(canvasElement)
         await expect(canvas.getByRole('heading', { name: 'Amamake Defense (October)' })).toBeVisible()
         await expect(canvas.getByText('Enlisted')).toBeVisible()
-        await expect(canvas.getByRole('link', { name: 'View campaign' })).toHaveAttribute('href', '/campaigns/amamake-defense-october/')
+        // Finished: the past-campaign card, with what it destroyed and a report link.
+        await expect(canvas.getByText('Destroyed')).toBeVisible()
+        await expect(canvas.getByText(/^512,000,000,000\sISK$/)).toBeVisible()
+        await expect(canvas.queryByRole('link', { name: 'View campaign' })).toBeNull()
+        await expect(canvas.getByRole('link', { name: 'View report' })).toHaveAttribute('href', '/campaigns/amamake-defense-october/')
+    },
+}
+
+export const PastItsEnd = {
+    args: { campaign: { ...active_faction_warfare, end_at: new Date(Date.now() - 86_400_000).toISOString() } },
+    play: async ({ canvasElement }: Ctx) => {
+        const canvas = within(canvasElement)
+        // Still marked active, but its end has passed: it already reads as finished.
+        await expect(canvas.getByText('Destroyed')).toBeVisible()
+        await expect(canvas.getByRole('link', { name: 'View report' })).toBeVisible()
     },
 }
 

@@ -66,8 +66,10 @@ Unless noted, features deny community statuses `on_leave` and `alumni` on the sc
 | `industry.loyalty.manage` | `tribe_membership` | — | LP buyback tribe group (`supply.loyalty-points`): post buy orders, claim and settle |
 | `industry.loyalty.settings` | `tribe_membership` | `industry.change_industryloyaltypoint` | LP buyback tribe group (`supply.loyalty-points`): LP corps, pricing, accounts, contacts |
 | `market.manage` | `tribe_membership` | `eveonline.change_evelocation` | Market tribe group (`supply.market`): hubs and stocking expectations |
+| `market.fitting_buy_orders.create` | `affiliation` | — | Alliance, Associate (create a fitting buy order; everyone else gets 403 and no Create order button) |
 | `buyback.manage` | `tribe_membership` | `buyback.change_evebuybacksettings` | Mining tribe group (`supply.mining`): buyback rates, location, accepted items |
 | `freight.manage` | `tribe_chief` | `freight.change_evefreightroute` | Freighters tribe group (`supply.freighters`). Every timezone chief of the group and that tribe's chief manage freight standard routes, freeform pricing, add-ons (Express, the alliance logistics list), collateral and the PushX / Black Frog comparison prices, the supported systems, kickout station models, and visibility. Only Fleet Commanders (`pulse.fleet-commanders`) can mark a haul Urgent; alliance logistics is for the CEOs of listed corporations. See `docs/freight/pricing.md`. |
+| `freight.contracts.view_all` | `tribe_membership` | — | Freighters tribe group (`supply.freighters`): see every open contract on `/market/freight/contracts/` and the note on taking them from the top. Everyone else sees only the contracts their own characters issued; visitors see none. `freight.manage` holders and superusers also see every contract. |
 
 In Freight Routes, managers can enable **Shadow contracts** for one direction. The calculator and contract listings show those routes and contracts to signed-in Alliance members and site superusers. A shadow toggle applies to every route and existing contract with the same origin and destination. Retire a shadow route to stop new quotes and keep its contract history private. The public homepage excludes shadow contracts from its freight count and volume.
 
@@ -103,7 +105,7 @@ In Freight Routes, managers can enable **Shadow contracts** for one direction. T
 |------|-------|-------------------|----------------|
 | `applications.view` | `staff` | `applications.view_evecorporationapplication` | staff permission |
 | `recruitment.scout` | `staff` | `recruitment.add_scoutoutreach` | staff permission (register scout replies, read click stats) |
-| `applications.manage` | `staff` | `applications.change_evecorporationapplication` | staff permission |
+| `applications.manage` | `staff` | `applications.change_evecorporationapplication` | staff permission (the all-corporations queue; a single application's page follows the API, which also admits the corp's CEO, directors and recruiters) |
 | `characters.view_staff` | `staff` | `eveonline.view_evecharacter` | staff permission |
 | `characters.delete_staff` | `staff` | `eveonline.delete_evecharacter` | staff permission |
 | `fittings.doctrine.approve` | `tribe_chief` | — | Readiness tribe group (`pulse.readiness`) chiefs; the tier approve permissions still grant it in the API |
@@ -113,7 +115,7 @@ In Freight Routes, managers can enable **Shadow contracts** for one direction. T
 | `alliance.health.executor` | `auth_group` | — | People Team auth group (every corporation on the health board, change any member's community status) |
 | `tribes.structure.manage` | `auth_group` | `tribes.change_tribe` | People Team auth group (create, rename and archive tribes and groups, change any chief; see [tribes/tribe-structure.md](../tribes/tribe-structure.md)) |
 | `corporations.affiliation.manage` | `auth_group` | `groups.change_affiliationtype` | People Team auth group (put a corporation on an affiliation type or take it off, with history; see [authorization.md](authorization.md#setting-a-corporations-affiliation)) |
-| `surveys.manage` | `staff` | `surveys.change_surveycampaign` | staff permission (no `on_leave` deny); response content stays superuser-only |
+| `surveys.manage` | `staff` | `surveys.change_surveycampaign` | staff permission (no `on_leave` deny); survey managers also read the responses (`surveys.results.view`) |
 | `tasks.manage` | `staff` | `taskboard.change_taskrulesetting` | staff permission (no `on_leave` deny); automatic task settings and the weekly DM |
 
 ## Site gates
@@ -135,7 +137,7 @@ Added to move frontend gating off Django permission strings ([frontend-feature-g
 | `skillsets.manage` | `tribe_membership` | `eveonline.change_eveskillset` | Thinkspeak (`pulse.thinkspeak`) |
 | `creators.moderate` | `tribe_membership` | `creators.change_creatoraccount` | Thinkspeak (`pulse.thinkspeak`) |
 | `content.manage` | `tribe_membership` | — | Thinkspeak (`pulse.thinkspeak`), no `on_leave` deny |
-| `surveys.results.view` | `auth_group` | — | — (superusers only; no `on_leave` deny) |
+| `surveys.results.view` | `staff` | `surveys.change_surveycampaign` | staff permission, the same one as `surveys.manage`: survey managers read the results (owner decision 2026-12-07; no `on_leave` deny) |
 | `campaigns.coordination` | `auth_group` | — | — (superusers only; no `on_leave` deny; campaign Settings › Coordination Discord) |
 | `esi_health.manage` | `auth_group` | — | — (superusers only; no `on_leave` deny; Manage › ESI health) |
 | `site.debug_pages` | `auth_group` | — | — (superusers only; no `on_leave` deny) |

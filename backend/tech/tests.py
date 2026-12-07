@@ -163,6 +163,21 @@ class TechRoutesTestCase(TestCase):
 
         self.assertEqual(response.status_code, 200)
 
+    def test_tech_routes_refuse_non_admins_with_403(self):
+        # OPS-3 (#3458): a bare string body failed response validation (500).
+        for method, path in (
+            ("get", "/checkvar?var_name=DEBUG"),
+            ("get", "/dbviews"),
+            ("get", "/notifications/123"),
+            ("post", "/discordping?notification_id=1&channel_id=2"),
+        ):
+            response = getattr(self.client, method)(
+                f"{BASE_URL}{path}",
+                HTTP_AUTHORIZATION=f"Bearer {self.token}",
+            )
+            self.assertEqual(response.status_code, 403, path)
+            self.assertEqual(response.json()["detail"], "Not authorised")
+
     @patch("tech.router.esi_for")
     def test_get_notifications(self, esi_mock):
         self.make_superuser()

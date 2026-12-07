@@ -61,6 +61,7 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
     :
     <CorporationMembersList
         corporations={corporations_members}
+        show_unregistered_tag={status !== 'unregistered'}
         x-data={`{
             init() {
                 main_count = ${main_count}

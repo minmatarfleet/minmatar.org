@@ -74,5 +74,8 @@ def get_affiliation_review(request):
     )
     return ReviewResponse(
         suggestions=[affiliation_out(row) for row in rows],
+        total=IntelAffiliation.objects.filter(
+            status=IntelAffiliation.Status.SUGGESTED, ended=False
+        ).count(),
         queue=queue_stats(),
     )

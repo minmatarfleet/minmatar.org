@@ -13,6 +13,7 @@ from django.contrib.auth.models import User
 from django.db import transaction
 from django.utils import timezone
 
+from eveonline.helpers.characters.identity import primary_refs_for_users
 from groups.models import UserCommunityStatus
 from taskboard.models import (
     Project,
@@ -170,6 +171,12 @@ def bring_back(user, task: Task) -> Task:
     return task
 
 
+def _character_name(user) -> str:
+    """The user's main character, never their site username (#3458)."""
+    _, name = primary_refs_for_users({user.pk}).get(user.pk, (None, ""))
+    return name or "The pilot"
+
+
 def hand_back(user, task: Task) -> Task:
     """Give an assigned or taken task back to whoever it came from."""
     _own(user, task)
@@ -183,7 +190,7 @@ def hand_back(user, task: Task) -> Task:
         raise TaskError("This one closes by itself once it's fixed.")
     if task.created_by_id and task.created_by_id != user.pk:
         task.user_id = task.created_by_id
-        task.detail = f"{user.username} handed it back"
+        task.detail = f"{_character_name(user)} handed it back"
         _touch(task, now, "user", "detail")
         return task
     task.status = Task.STATUS_CANCELLED
@@ -286,8 +293,12 @@ def create_task(
         raise TaskError("Say what needs doing.")
     if not assignee and not screen:
         raise TaskError("Pick who does it.")
+    if assignee and not Membership(user).can_assign_to(assignee):
+        raise TaskError("That pilot isn't in a team you lead.", 403)
     if when == Task.WHEN_DATE and not due_date:
         raise TaskError("Pick the date.")
+    if when == Task.WHEN_DATE and due_date < timezone.localdate():
+        raise TaskError("Pick a date that hasn't passed.")
     if when != Task.WHEN_DATE:
         due_date = None
     if project and not can_edit_project(user, project):
@@ -310,7 +321,9 @@ def create_task(
         opened_at=now,
         last_activity_at=now,
         created_by=user,
-        detail=f"{user.username} asked" if assignee != user else "",
+        # Empty: the row names the author's character (tasks.asked_by),
+        # never their site username (#3458).
+        detail="",
     )
 
 

@@ -287,6 +287,21 @@ def poll_npsi_events():
     return stats
 
 
+@app.task(expires=6 * 60 * 60)
+def notify_cancelled_fleet_pilots(fleet_id: int):
+    """DM each pilot who picked a ship that the fleet was cancelled.
+
+    Safe to run twice: the notification's idempotency key sends each pilot
+    one DM per fleet, and deliveries are paced by the notifications app.
+    """
+    # pylint: disable=import-outside-toplevel
+    from fleets.helpers.cancel_notice import notify_ship_pickers
+
+    fleet = EveFleet.objects.filter(id=fleet_id).first()
+    if fleet:
+        notify_ship_pickers(fleet)
+
+
 @app.task()
 def nudge_missing_signups(fleet_id: int):
     """DM signed-up pilots who are not in the live fleet yet."""

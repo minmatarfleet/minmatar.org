@@ -13,34 +13,40 @@ if (!user) return login_redirect(Astro)
 import { get_gates, can } from '@helpers/gates'
 const gates = await get_gates(Astro)
 
-const can_view_page = can(gates, 'applications.manage')
+// The all-corps queue is staff only. This page follows the API instead, which
+// also lets in the corp's CEO, directors and recruiters (#3453).
+const can_view_queue = can(gates, 'applications.manage')
 
 const corporation_id = parseInt(Astro.params?.corporation_id ?? '0')
 const application_id = parseInt(Astro.params?.application_id ?? '0')
 
 const valid_request = (corporation_id > 0 && application_id > 0)
 
-if (!can_view_page)
-    return HTTP_403_Forbidden()
-
 if (!valid_request)
     return HTTP_404_Not_Found()
 
 import type { ApplicationDetail, CorporationBasic } from '@dtypes/layout_components'
 import { get_application_by_id } from '@helpers/fetching/applications'
-import { get_corporation_by_id } from '@helpers/api.eveonline/corporations'
-import type { CorporationEvE } from '@dtypes/api.eveonline'
+import { get_corporation_by_id } from '@helpers/api.minmatar.org/corporations'
 
 let application:ApplicationDetail | null = null
 let get_corporation_application_error: Error | false = false
-let corporation_eve:CorporationEvE | null = null
 
 try {
     application = await get_application_by_id(auth_token as string, corporation_id, application_id)
-    corporation_eve = await get_corporation_by_id(corporation_id)
 } catch (error) {
+    if (error?.cause === 403)
+        return HTTP_403_Forbidden()
+    if (error?.cause === 404)
+        return HTTP_404_Not_Found()
+
     get_corporation_application_error = error
 }
+
+// The name only labels the page: a failure here must not hide the application.
+const corporation_name = application
+    ? (await get_corporation_by_id(auth_token as string, corporation_id).catch(() => null))?.corporation_name ?? ''
+    : ''
 
 // Recruiters of the corporation see the applicant's alliance history (#3198).
 import { get_application_history } from '@helpers/api.minmatar.org/exits'
@@ -51,7 +57,7 @@ const history = application
 import { query_string } from '@helpers/string';
 const corporation:CorporationBasic = {
     id: corporation_id,
-    name: corporation_eve?.name ?? '',
+    name: corporation_name,
 }
 
 const APPLICATION_REQUIREMENTS_PARTIAL_URL = `${translatePath('/partials/corporation_application_requirements_component/')}?${query_string({
@@ -94,6 +100,7 @@ const page_title = `${application?.character_name ?? ''} ${t('application').toLo
     }}
 >
     <PageDefault
+        breadcrumb_page_title={application?.character_name || undefined}
         cover={{
             image: "/images/alliance-cover.jpg",
             image_990: "/images/alliance-cover.jpg",
@@ -104,14 +111,17 @@ const page_title = `${application?.character_name ?? ''} ${t('application').toLo
     >
         <FlexInline slot="header" justification='space-between' class="[ w-full ]">
             <PageTitle>
-                {page_title}
+                {/* Character names are case-sensitive: keep theirs out of the title's capitals. */}
+                <span class="[ normal-case ]">{application?.character_name ?? ''}</span> {t('application').toLowerCase()}
             </PageTitle>
-            <PageActions>
-                <Button href={translatePath('/alliance/corporations/applications/')}>
-                    <MagnifierIcon slot="icon" />
-                    {t('view_applications')}
-                </Button>
-            </PageActions>
+            {can_view_queue &&
+                <PageActions>
+                    <Button href={translatePath('/alliance/corporations/applications/')}>
+                        <MagnifierIcon slot="icon" />
+                        {t('view_applications')}
+                    </Button>
+                </PageActions>
+            }
         </FlexInline>
 
         <Flexblock gap="var(--space-xl)">
@@ -134,7 +144,7 @@ const page_title = `${application?.character_name ?? ''} ${t('application').toLo
                     <CorporationApplication
                         application={application as ApplicationDetail }
                         corporation_id={corporation_id}
-                        corporation_name={corporation_eve?.name as string}
+                        corporation_name={corporation_name}
                         history={history}
                     />
                 </ComponentBlock>

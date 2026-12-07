@@ -39,11 +39,15 @@ const initial_text = show_expired_text ? expired_text : text
     {...attributes}
     x-data={`{
         countdown_text: ${JSON.stringify(initial_text)},
+        interval: null,
         pad(num) {
             if (num < 10)
                 return \`0\${num}\`;
             
             return num;
+        },
+        destroy() {
+            clearInterval(this.interval)
         },
         init() {
             const date = ${JSON.stringify(date_iso)}
@@ -51,13 +55,13 @@ const initial_text = show_expired_text ? expired_text : text
             const count_down_date = new Date(date).getTime()
             const el = $el
             
-            const interval = setInterval(() => {
+            this.interval = setInterval(() => {
                 const now = new Date().getTime()
                 
                 const distance = count_down_date - now
 
                 if (!document.getElementById(${JSON.stringify(element_id)})) {
-                    clearInterval(interval)
+                    clearInterval(this.interval)
                     return
                 }
 
@@ -65,7 +69,7 @@ const initial_text = show_expired_text ? expired_text : text
                     this.update_countdown_text(expired_text)
                     el.classList.add('expired-text')
                     ${expired_class ? "el.classList.add('expired')" : ''}
-                    clearInterval(interval)
+                    clearInterval(this.interval)
                     return
                 }
 

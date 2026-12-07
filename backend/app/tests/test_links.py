@@ -125,3 +125,31 @@ class LinksTest(SimpleTestCase):
                     continue
                 offenders.append(f"{rel}:{token.start[0]}")
         self.assertEqual(offenders, [], "use app.links instead")
+
+
+class IsSafeLinkTest(SimpleTestCase):
+    def test_http_links_and_site_paths_pass(self):
+        for url in (
+            "https://discord.com/channels/1/2",
+            "http://example.com/x",
+            "/fleets/1",
+            " /account/ ",
+        ):
+            self.assertTrue(links.is_safe_link(url), url)
+
+    def test_script_and_other_schemes_fail(self):
+        for url in (
+            "javascript:alert(1)",
+            " JavaScript:alert(1)",
+            "data:text/html,<script>alert(1)</script>",
+            "vbscript:x",
+            "//evil.example/x",
+            "/\\evil.example",
+            "https://",
+            "discord.com/channels/1/2",
+            "",
+        ):
+            self.assertFalse(links.is_safe_link(url), url)
+
+    def test_site_paths_can_be_refused(self):
+        self.assertFalse(links.is_safe_link("/fleets/1", site_paths=False))

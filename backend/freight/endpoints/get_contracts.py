@@ -5,6 +5,7 @@ from typing import List
 from ninja import Router
 
 from authentication import AuthLenient
+from eveonline.models import EveCharacter
 from freight.endpoints.schemas import FreightContractResponse
 from freight.helpers.contract_display import (
     FREIGHT_CORP_FALLBACK_NAME,
@@ -15,10 +16,17 @@ from freight.helpers.contract_display import (
     resolve_location_names,
 )
 from freight.helpers.contract_kind import (
+    EXPRESS,
+    URGENT,
     KindContext,
     contract_kind,
     kind_context,
 )
+from freight.helpers.permissions import (
+    can_view_all_contracts,
+    can_view_reward_check,
+)
+from freight.helpers.reward_check import checks_for, verdict
 from freight.models import FREIGHT_CORPORATION_ID, FreightContract
 
 router = Router(tags=["Freight"])
@@ -32,7 +40,12 @@ _freight_corp_display_name = freight_corp_display_name
 
 
 def _build_contract_response(
-    c, location_names, char_lookup, freight_corp_name=None, context=None
+    c,
+    location_names,
+    char_lookup,
+    freight_corp_name=None,
+    context=None,
+    checks=None,
 ):
     start_name = (
         location_names.get(int(c.start_location_id), "Unknown")
@@ -46,6 +59,11 @@ def _build_contract_response(
     )
 
     issuer_display = display_character(char_lookup.get(c.issuer_id))
+    # An issuer with no EveCharacter row (a customer not on the site) keeps
+    # the ESI id, like the acceptor below; the website hides rows without one.
+    issuer_id = (
+        issuer_display.character_id if issuer_display else c.issuer_id or None
+    )
 
     completed_by_id = None
     completed_by_character_name = None
@@ -64,6 +82,14 @@ def _build_contract_response(
             # Acceptor known from ESI but not in EveCharacter yet.
             completed_by_id = c.acceptor_id
 
+    # None: the viewer may not see the check; {}: no contract checked yet.
+    reward_check = expected_reward = None
+    if checks is not None:
+        check = checks.get(c.contract_id)
+        reward_check = verdict(c.reward, check)
+        if check is not None:
+            expected_reward = check.expected_reward
+
     return FreightContractResponse(
         kind=contract_kind(c, context or KindContext()),
         contract_id=c.contract_id,
@@ -77,18 +103,24 @@ def _build_contract_response(
         date_completed=(
             c.date_completed.isoformat() if c.date_completed else None
         ),
-        issuer_id=issuer_display.character_id if issuer_display else None,
+        date_expired=c.date_expired.isoformat() if c.date_expired else None,
+        issuer_id=issuer_id,
         issuer_character_name=(
             issuer_display.character_name if issuer_display else None
         ),
         completed_by_id=completed_by_id,
         completed_by_character_name=completed_by_character_name,
         updated_at=c.updated_at.isoformat() if c.updated_at else None,
+        reward_check=reward_check,
+        expected_reward=expected_reward,
     )
 
 
-def prepare_contract_responses(contracts):
-    """Bulk-resolve related data and build FreightContractResponse list."""
+def prepare_contract_responses(contracts, user=None):
+    """Bulk-resolve related data and build FreightContractResponse list.
+
+    The reward checks are loaded only when ``user`` may see them.
+    """
     location_ids = set()
     character_ids = set()
     has_freight_corp_acceptor = False
@@ -110,25 +142,64 @@ def prepare_contract_responses(contracts):
         freight_corp_display_name() if has_freight_corp_acceptor else None
     )
     context = kind_context(contracts)
+    checks = (
+        checks_for(c.contract_id for c in contracts)
+        if can_view_reward_check(user)
+        else None
+    )
 
     return [
         _build_contract_response(
-            c, location_names, char_lookup, freight_corp_name, context
+            c, location_names, char_lookup, freight_corp_name, context, checks
         )
         for c in contracts
     ]
 
 
+def own_contracts(contracts, user):
+    """Only the contracts this pilot's characters issued."""
+    if not getattr(user, "is_authenticated", False):
+        return contracts.none()
+    return contracts.filter(
+        issuer_id__in=EveCharacter.objects.filter(user=user).values(
+            "character_id"
+        )
+    )
+
+
+def queue_order(responses):
+    """The order haulers take contracts in, from the top.
+
+    Contracts still waiting for a hauler come before those in progress.
+    Among them, Express and Urgent go first, then everything else; each
+    group oldest first (first in, first out).
+    """
+
+    def key(response):
+        return (
+            response.status != "outstanding",
+            response.kind not in (EXPRESS, URGENT),
+            response.date_issued,
+            response.contract_id,
+        )
+
+    return sorted(responses, key=key)
+
+
 @router.get(
     "/contracts",
     auth=AuthLenient(),
-    description="Fetch outstanding and in-progress freight contracts.",
+    description=(
+        "Fetch outstanding and in-progress freight contracts, in queue "
+        "order. Haulers see every contract; anyone else sees only their "
+        "own."
+    ),
     response=List[FreightContractResponse],
 )
 def get_contracts(request):
-    contracts = list(
-        FreightContract.objects.visible_to(request.auth)
-        .active()
-        .order_by("-date_issued")
+    contracts = FreightContract.objects.visible_to(request.auth).active()
+    if not can_view_all_contracts(request.auth):
+        contracts = own_contracts(contracts, request.auth)
+    return queue_order(
+        prepare_contract_responses(list(contracts), request.auth)
     )
-    return prepare_contract_responses(contracts)

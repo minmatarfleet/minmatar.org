@@ -1,4 +1,4 @@
-from datetime import timedelta, timezone as dt_timezone
+from datetime import datetime, timedelta, timezone as dt_timezone
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -46,7 +46,7 @@ from srp.models import (
     ShipReimbursementProgramAmount,
 )
 from srp.endpoints.requests.helpers import duplicate_kill
-from srp.helpers import get_latest_program_amount
+from srp.helpers import KILLMAIL_UNAVAILABLE, get_latest_program_amount
 from users.helpers import add_user_permission
 
 BASE_URL = "/api/srp"
@@ -382,6 +382,53 @@ class SrpRouterTestCase(TestCase):
         reimbursements = response.json()
         self.assertEqual(1, len(reimbursements))
         self.assertEqual("abc", reimbursements[0]["external_killmail_link"])
+
+    def test_list_carries_fleet_start_time(self):
+        self.make_superuser()
+        fc_char = EveCharacter.objects.create(
+            character_id=634915986,
+            character_name="Mr FC start",
+            user=self.user,
+        )
+        set_primary_character(self.user, fc_char)
+        common = {
+            "user": self.user,
+            "status": "pending",
+            "character_id": fc_char.character_id,
+            "character_name": fc_char.character_name,
+            "primary_character_id": fc_char.character_id,
+            "primary_character_name": fc_char.character_name,
+            "amount": 100,
+            "ship_name": "Rifter",
+            "ship_type_id": 1234567,
+        }
+        EveFleetShipReimbursement.objects.create(
+            fleet=self.fleet,
+            killmail_id=22340,
+            external_killmail_link="fleet",
+            **common,
+        )
+        EveFleetShipReimbursement.objects.create(
+            killmail_id=22341,
+            external_killmail_link="fleetless",
+            **common,
+        )
+
+        response = self.client.get(
+            f"{BASE_URL}?status=pending",
+            HTTP_AUTHORIZATION=f"Bearer {self.token}",
+        )
+        self.assertEqual(200, response.status_code)
+        by_link = {
+            item["external_killmail_link"]: item for item in response.json()
+        }
+        served = datetime.fromisoformat(
+            by_link["fleet"]["fleet_start_time"].replace("Z", "+00:00")
+        )
+        self.assertLess(
+            abs(served - self.fleet.start_time), timedelta(milliseconds=1)
+        )
+        self.assertIsNone(by_link["fleetless"]["fleet_start_time"])
 
     def test_v2_requests_list_pagination_and_detail(self):
         self.make_superuser()
@@ -1143,7 +1190,7 @@ class SrpEsiFailureTestCase(SrpWithdrawTestCase):
         self.assertTrue(all(r.exc_info is None for r in logs.records))
 
     @patch("srp.helpers.EsiClient")
-    def test_failed_killmail_fetch_is_a_client_error(self, esi_mock):
+    def test_failed_killmail_fetch_says_esi_did_not_answer(self, esi_mock):
         self.make_superuser()
         esi_mock.return_value.get_character_killmail.return_value = (
             EsiResponse(906)
@@ -1154,7 +1201,66 @@ class SrpEsiFailureTestCase(SrpWithdrawTestCase):
             content_type="application/json",
             HTTP_AUTHORIZATION=f"Bearer {self.token}",
         )
-        self.assertEqual(400, response.status_code, response.content)
-        self.assertEqual(
-            "Unexpected error processing killmail", response.json()["detail"]
+        # 906: the client couldn't reach ESI, so try again (#3450, FLT-8).
+        self.assertEqual(503, response.status_code, response.content)
+        self.assertEqual(KILLMAIL_UNAVAILABLE, response.json()["detail"])
+
+
+class SrpRejectionReasonTestCase(SrpWithdrawTestCase):
+    """Owner decision 2026-12-07 (#3470, FLT-9 follow-up): a rejection
+    needs a reason, and the pilot's mail says it."""
+
+    def _patch(self, url, reimbursement, payload):
+        return self.client.patch(
+            f"{url}/{reimbursement.id}",
+            payload,
+            content_type="application/json",
+            HTTP_AUTHORIZATION=f"Bearer {self.token}",
         )
+
+    @patch("srp.helpers.EsiClient")
+    def test_rejection_without_a_reason_is_refused(self, esi_mock):
+        self.make_superuser()
+        reimbursement = self._reimbursement("pending")
+
+        response = self._patch(
+            BASE_URL, reimbursement, {"status": "rejected", "reason": "  "}
+        )
+
+        self.assertEqual(400, response.status_code, response.content)
+        reimbursement.refresh_from_db()
+        self.assertEqual("pending", reimbursement.status)
+        esi_mock.return_value.send_evemail.assert_not_called()
+
+    @patch("srp.helpers.EsiClient")
+    def test_v2_rejection_without_a_reason_is_refused(self, esi_mock):
+        self.make_superuser()
+        reimbursement = self._reimbursement("pending")
+
+        response = self._patch(
+            BASE_URL_V2_REQUESTS, reimbursement, {"status": "rejected"}
+        )
+
+        self.assertEqual(400, response.status_code, response.content)
+        esi_mock.return_value.send_evemail.assert_not_called()
+
+    @patch("srp.helpers.EsiClient")
+    def test_rejection_mail_includes_the_reason(self, esi_mock):
+        self.make_superuser()
+        esi_mock.return_value.send_evemail.return_value = EsiResponse(
+            201, data=1
+        )
+        reimbursement = self._reimbursement("pending")
+
+        response = self._patch(
+            BASE_URL,
+            reimbursement,
+            {"status": "rejected", "reason": "Not a doctrine fit"},
+        )
+
+        self.assertEqual(200, response.status_code, response.content)
+        self.assertEqual("Success", response.json()["evemail_status"])
+        reimbursement.refresh_from_db()
+        self.assertEqual("rejected", reimbursement.status)
+        mail = esi_mock.return_value.send_evemail.call_args.args[0]
+        self.assertIn("Reason: Not a doctrine fit", mail["body"])

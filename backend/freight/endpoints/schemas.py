@@ -17,11 +17,18 @@ class FreightContractResponse(BaseModel):
     reward: int
     date_issued: str
     date_completed: Optional[str] = None
+    # When an outstanding contract can no longer be accepted.
+    date_expired: Optional[str] = None
     issuer_id: Optional[int] = None
     issuer_character_name: Optional[str] = None
     completed_by_id: Optional[int] = None
     completed_by_character_name: Optional[str] = None
     updated_at: Optional[str] = None
+    # Reward vs the calculator's quote when first seen: correct |
+    # underpaid | above | unchecked. Null for viewers who may not see it.
+    reward_check: Optional[str] = None
+    # The quote it was checked against (null: no quote, or hidden).
+    expected_reward: Optional[int] = None
 
 
 class FreightCharacterStatResponse(BaseModel):
@@ -73,6 +80,16 @@ class FreightDestinationsResponse(BaseModel):
 class FreightQuotePlace(BaseModel):
     location_id: int
     name: str
+    solar_system_id: int
+    solar_system_name: str
+
+
+class FreightPresetResponse(BaseModel):
+    """A station offered as a one-click From or To on the calculator."""
+
+    location_id: int
+    name: str
+    short_name: str
     solar_system_id: int
     solar_system_name: str
 

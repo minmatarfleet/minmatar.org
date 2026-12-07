@@ -9,7 +9,7 @@ from eveonline.models import EveCharacter
 
 from buyback.helpers.ore_names import compressed_buyback_ore_base
 from buyback.models import EveBuybackSettings
-from industry.helpers.facility_api import FACILITY_SYSTEM_NAMES
+from industry.helpers.facility_api import facility_system_name
 from industry.helpers.facility_profiles import get_facility_refine_rate
 from industry.helpers.reprocessing_skills import (
     DEFAULT_SKILL_LEVEL,
@@ -123,7 +123,7 @@ def build_purchase_refine(
     )
     return PurchaseRefine(
         facility_key=key,
-        facility_name=FACILITY_SYSTEM_NAMES.get(key, key),
+        facility_name=facility_system_name(key),
         refine_rate=rate,
         refine_rate_source=source,
         skills=skills,

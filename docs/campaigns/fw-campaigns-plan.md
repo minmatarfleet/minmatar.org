@@ -570,7 +570,7 @@ twenty by persona; tune until site runners and gang hunters appear in it. Part o
 | GET | `/campaigns/{slug}/now` · `/orders` · `/week` | view · enlisted · view | strip data (cached 60 s); today's orders with progress; this week's plan |
 | POST/DELETE | `/campaigns/{slug}/enlist` | enlist | prefs; `source`; response lists untracked characters and the token-chain URL |
 | PUT/DELETE | `/campaigns/{slug}/characters/{character_id}` | enlisted | include or exclude one of my characters |
-| GET | `/campaigns/readiness` | enlisted | every character with token type, counts-for, state; chain state |
+| GET | `/campaigns/readiness` | enlisted | every character with token type, corporation id and name (empty when the corporation is not in our database), counts-for, state; chain state; `refresh_labels`/`refresh_url`, the account page's "Needs refresh" test, so a character can be tracked for campaigns and still need a refresh |
 | POST | `/campaigns/{slug}/standing-fleet/join` · `/take` | enlisted | ESI invite via the boss's token; take the fleet when nobody is boss |
 | POST | `/campaigns/{slug}/gangs` | form_gang | one-tap gang |
 | POST | `/campaigns/{slug}/systems/{id}/advantage` · `/advantage/sweep` | enlisted | readings |

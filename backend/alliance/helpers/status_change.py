@@ -1,7 +1,7 @@
 """Promote, put on leave, make alumni, or restore: one path for every screen.
 
-The alliance health lists and the corp Members tab both change a member's
-community status through here, so they share the same permission checks
+The corp Members tab changes a member's community status through here, so
+every change gets the same permission checks
 (``can_put_on_leave`` for leave and alumni, ``can_mutate_status``
 otherwise), the same allowed transitions and the same snapshot patch.
 Nobody but a superuser promotes their own account off trial.
@@ -40,9 +40,9 @@ ACTIONS = {
 }
 
 DEFAULT_REASONS = {
-    "promote": "Promoted from trial via alliance health",
-    "leave": "Put on leave via alliance health",
-    "restore": "Restored to active via alliance health",
+    "promote": "Promoted from trial",
+    "leave": "Put on leave",
+    "restore": "Restored to active",
 }
 
 # The CEO's write-up is the point of alumni status: no default.

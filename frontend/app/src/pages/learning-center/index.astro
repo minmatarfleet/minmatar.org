@@ -22,14 +22,16 @@ import { get_gates, can } from '@helpers/gates'
 import { PERSONA_COOKIE } from '@helpers/learning'
 import { getPublishedGuides } from '@/data/guides'
 import { GUIDES_INDEX_COVER } from '@/data/guides/covers'
-import { buildLandingCollectionJsonLd, getLearningCenterSeo } from '@/data/guides/seo'
-import { LEARNING_CENTER_PATH } from '@/data/guides/urls'
+import { buildLandingCollectionJsonLd, getLearningCenterSeo, getLearningHubSeo } from '@/data/guides/seo'
+import { LEARNING_CENTER_PATH, LEARNING_HUB_PATH } from '@/data/guides/urls'
 import { get_site_origin } from '@helpers/seo'
 import type { CharacterBasic, Skillset } from '@dtypes/layout_components'
 
 import Viewport from '@layouts/Viewport.astro'
 import PageLanding from '@components/page/PageLanding.astro'
 import PageTitle from '@components/page/PageTitle.astro'
+import PageBreadcrumbs from '@components/page/PageBreadcrumbs.astro'
+import Button from '@components/blocks/Button.astro'
 import TextBox from '@components/layout/TextBox.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
 import LearningCenterHub from '@components/blocks/LearningCenterHub.astro'
@@ -138,14 +140,29 @@ const structured_data = buildLandingCollectionJsonLd({
     translatePath,
 })
 
+// /learning/ (in the navbar) is the hub. This page shows the same hub UI, with
+// guides and skill plans on one page, so search engines are pointed at /learning/
+// (#3416). It stays up for the "Learning Center" links already out there.
+const hub_seo = getLearningHubSeo({
+    siteName: t('index.page_title'),
+    siteOrigin: site_origin,
+    translatePath,
+    t,
+    coverImage: GUIDES_INDEX_COVER.image,
+})
+
 const page_title = t('learning_center.page_title')
+const breadcrumbs = [
+    { page_title: t('learning.page_title'), accumulated_path: translatePath(LEARNING_HUB_PATH) },
+    { page_title: page_title, accumulated_path: translatePath(LEARNING_CENTER_PATH) },
+]
 ---
 
 <Viewport
     title={seo.metaTitle}
     meta_description={seo.metaDescription}
     meta_image={seo.metaImage}
-    canonical_url={seo.canonicalUrl}
+    canonical_url={hub_seo.canonicalUrl}
     components={{
         alert_dialog: true,
         modal: true,
@@ -185,12 +202,16 @@ const page_title = t('learning_center.page_title')
                 skillsets_admin_href={skillsets_admin_href}
             >
                 <Flexblock slot="intro" gap="var(--space-l)">
+                    <PageBreadcrumbs is_landing_page={true} links_only={true} breadcrumbs={breadcrumbs} />
                     <TextBox>
                         <PageTitle is_landing={true}>{page_title}</PageTitle>
                     </TextBox>
                     <TextBox>
                         <p class="[ excerpt ]">{t('learning_center.leading_text')}</p>
                     </TextBox>
+                    <div>
+                        <Button outline={true} href={translatePath(LEARNING_HUB_PATH)}>{t('learning.open_hub')}</Button>
+                    </div>
                 </Flexblock>
             </LearningCenterHub>
         </Flexblock>

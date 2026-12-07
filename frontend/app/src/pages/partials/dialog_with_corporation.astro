@@ -23,9 +23,10 @@ const corporation:CorporationObject = {
 }
 
 import { marked } from 'marked';
+import { sanitize_html } from '@helpers/safe_html'
 ---
 
 <Flexblock>
-    <Flexblock set:html={marked.parse(message)} />
+    <Flexblock set:html={sanitize_html(marked.parse(message ?? '') as string)} />
     <CorporationItem corporation={corporation} />
 </Flexblock>

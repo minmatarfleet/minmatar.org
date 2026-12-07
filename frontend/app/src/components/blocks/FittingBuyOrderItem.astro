@@ -122,9 +122,12 @@ import MarketEvEIcon from '@components/icons/MarketEvEIcon.astro'
         min-width: 0;
     }
 
+    /* One fixed, end-aligned column, so badges of different widths leave the dates lined up. */
     .fitting-buy-order-item__status {
-        flex: 0 1 auto;
+        flex: 0 0 8rem;
         min-width: 0;
+        align-items: flex-end;
+        text-align: end;
     }
 
     .fitting-buy-market-icon {

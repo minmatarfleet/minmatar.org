@@ -34,6 +34,7 @@ import { get_post, create_post, update_post, get_posts_tags, delete_post } from 
 import { get_tribes, get_tribe_groups } from '@helpers/api.minmatar.org/tribes'
 import type { Post, PostParams, PostTag, Tribe, TribeGroup } from '@dtypes/api.minmatar.org'
 import type { Alert } from '@dtypes/layout_components'
+import { post_page_path } from '@helpers/content_viewer'
 
 const param = Astro.params.post_id
 const post_id = param === 'new' ? 0 : parseInt(param ?? '')
@@ -189,9 +190,9 @@ const page_title = post?.title ?? t('new_post')
     <form
         method="POST"
         x-data={`{
-            title: \`${title}\`,
-            excerpt: \`${seo_description}\`,
-            state: '${state}',
+            title: ${JSON.stringify(title)},
+            excerpt: ${JSON.stringify(seo_description)},
+            state: ${JSON.stringify(state)},
             disabled_draft: true,
             disabled_publish: true,
             update_disable() {
@@ -238,6 +239,15 @@ const page_title = post?.title ?? t('new_post')
                 </TextBox>
                 
                 <PageActions>
+                    {/* /posts/<id>/ is the editor: a published post links to how readers see it (#3417). */}
+                    {post?.state === 'published' &&
+                        <Button
+                            href={translatePath(post_page_path(post))}
+                            outline={true}
+                        >
+                            {t('view')}
+                        </Button>
+                    }
                     <Button
                         type="button"
                         color='transparent'
@@ -298,39 +308,43 @@ const page_title = post?.title ?? t('new_post')
 
                         {error_fetching_post_tags !== false ?
                             <span set:html={error_fetching_post_tags}></span> :
-                            <FlexInline>
-                                <label>{t('post_tags')}:</label>
-                                {post_tags.map(tag =>
-                                    <RadioCheckInput bare
-                                        type='checkbox'
-                                        label={tag.tag}
-                                        value={tag.tag_id}
-                                        name="tag_ids"
-                                        checked={tag_ids.find(tag_id => tag_id === tag.tag_id) !== undefined ? 'checked' : undefined}
-                                    />
-                                )}
-                            </FlexInline>
+                            <fieldset class="[ post-editor-field ]">
+                                <legend>{t('post_tags')}</legend>
+                                <FlexInline>
+                                    {post_tags.map(tag =>
+                                        <RadioCheckInput bare
+                                            type='checkbox'
+                                            label={tag.tag}
+                                            value={tag.tag_id}
+                                            name="tag_ids"
+                                            checked={tag_ids.find(tag_id => tag_id === tag.tag_id) !== undefined ? 'checked' : undefined}
+                                        />
+                                    )}
+                                </FlexInline>
+                            </fieldset>
                         }
 
                         {tribe_groups_by_tribe.length > 0 &&
-                            <Flexblock gap='var(--space-2xs)'>
-                                <label>{t('tribes.groups')}:</label>
-                                {tribe_groups_by_tribe.map(({ tribe, groups }) =>
-                                    groups.length > 0 &&
-                                        <FlexInline>
-                                            <small class="[ text-highlight ]">{tribe.name}</small>
-                                            {groups.map(group =>
-                                                <RadioCheckInput bare
-                                                    type='checkbox'
-                                                    label={group.name}
-                                                    value={group.id}
-                                                    name="tribe_group_ids"
-                                                    checked={selected_tribe_group_ids.has(group.id) ? 'checked' : undefined}
-                                                />
-                                            )}
-                                        </FlexInline>
-                                )}
-                            </Flexblock>
+                            <fieldset class="[ post-editor-field ]">
+                                <legend>{t('post_editor.tribe_groups')}</legend>
+                                <Flexblock gap='var(--space-2xs)'>
+                                    {tribe_groups_by_tribe.map(({ tribe, groups }) =>
+                                        groups.length > 0 &&
+                                            <FlexInline>
+                                                <small class="[ text-highlight ]">{tribe.name}</small>
+                                                {groups.map(group =>
+                                                    <RadioCheckInput bare
+                                                        type='checkbox'
+                                                        label={group.name}
+                                                        value={group.id}
+                                                        name="tribe_group_ids"
+                                                        checked={selected_tribe_group_ids.has(group.id) ? 'checked' : undefined}
+                                                    />
+                                                )}
+                                            </FlexInline>
+                                    )}
+                                </Flexblock>
+                            </fieldset>
                         }
                     </Flexblock>
                 </TextBox>
@@ -347,6 +361,23 @@ const page_title = post?.title ?? t('new_post')
 </Viewport>
 
 <style lang="scss">
+    // The tag and group pickers are labelled like the site's other form
+    // fields, not as bare "groups:" text (#3417).
+    .post-editor-field {
+        border: none;
+        margin: 0;
+        padding: 0;
+
+        legend {
+            margin-block-end: var(--space-2xs);
+            padding: 0;
+            font-family: var(--heading-font);
+            font-size: var(--step--1);
+            text-transform: uppercase;
+            color: var(--highlight);
+        }
+    }
+
     .excerpt,
     :global(.excerpt p) {
         font-size: var(--step-1);

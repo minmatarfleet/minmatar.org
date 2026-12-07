@@ -761,6 +761,38 @@ class EveLocationAdmin(SafeDeleteAdmin):
             model = EveLocation
             fields = "__all__"
 
+        def clean(self):
+            """Refuse a second deployment, as the site does (the site's
+            PATCH also holds a row lock against concurrent requests)."""
+            cleaned = super().clean()
+            was_active = bool(
+                self.instance.pk
+                and EveLocation.objects.filter(
+                    pk=self.instance.pk, deployment_active=True
+                ).exists()
+            )
+            if cleaned.get("deployment_active") and not was_active:
+                active = (
+                    EveLocation.objects.filter(
+                        deployment_active=True, staging_active=False
+                    )
+                    .exclude(pk=self.instance.pk)
+                    .order_by("location_name")
+                    .first()
+                )
+                if active is not None:
+                    name = active.short_name or active.location_name
+                    raise forms.ValidationError(
+                        {
+                            "deployment_active": (
+                                f"{name} is already the deployment, and only "
+                                "one runs at a time. Turn off Deployment on "
+                                f"{name} first."
+                            )
+                        }
+                    )
+            return cleaned
+
     form = EveLocationAdminForm
 
     list_display = (
@@ -833,6 +865,14 @@ class EveLocationAdmin(SafeDeleteAdmin):
                     "industry_delivery",
                     "dock_access",
                 )
+            },
+        ),
+        (
+            "Industry planner",
+            {
+                "description": "Taxes a ship scan can't show. The planner "
+                "costs jobs in this structure with them.",
+                "fields": ("industry_facility_tax", "reprocessing_tax"),
             },
         ),
     )

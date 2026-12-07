@@ -3,8 +3,9 @@
  * The freight checkout's steps, as one form:
  *
  * 1. Route: From and To (a system, then a station or structure in it), the
- *    "View supported systems" dialog, and the standard routes near them
- *    (filled in by the quote partial).
+ *    alliance's usual stations as chips under each, the "View supported
+ *    systems" dialog, and the standard routes near them (filled in by the
+ *    quote partial).
  * 2. Cargo: the volume (locked to a full load on a freeform lane) and the
  *    collateral ("3.5b"), with hints from the quote.
  * 3. Add-ons: Express (a fee, short windows), Urgent (fleet commanders: pings
@@ -19,7 +20,7 @@
  * (`/partials/freight_quote_component` into `#freight-quote`), which also
  * refills the field hints, errors and standard routes out of band.
  */
-import type { FreightQuoteOptions, FreightSystem } from '@dtypes/api.minmatar.org'
+import type { FreightPreset, FreightQuoteOptions, FreightSystem } from '@dtypes/api.minmatar.org'
 import type { FreightCalculatorEnd } from '@helpers/fetching/freights'
 
 interface Props {
@@ -28,6 +29,8 @@ interface Props {
     to:         FreightCalculatorEnd;
     options:    FreightQuoteOptions;
     signed_in:  boolean;
+    /** The alliance's usual stations, as chips under From and To. */
+    presets?:   FreightPreset[];
 }
 
 const {
@@ -36,6 +39,7 @@ const {
     to,
     options,
     signed_in,
+    presets = [],
 } = Astro.props
 
 import { i18n } from '@helpers/i18n'
@@ -91,7 +95,7 @@ const one_corporation = several_corporations
             </h2>
             <FreightSupportedSystems systems={systems} />
         </div>
-        <FreightRouteEnds from={from} to={to} />
+        <FreightRouteEnds from={from} to={to} presets={presets} />
         <FreightFieldError id="freight-error-route" />
         <FreightStandardRoutes routes={[]} />
     </section>

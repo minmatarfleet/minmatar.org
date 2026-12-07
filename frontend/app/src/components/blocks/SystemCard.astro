@@ -23,6 +23,9 @@ import FlexInline from '@components/compositions/FlexInline.astro';
 import ComponentBlock from '@components/blocks/ComponentBlock.astro';
 import ItemPicture from "@components/blocks/ItemPicture.astro";
 import Progress from '@components/blocks/Progress.astro';
+
+// The bar under the card is scan progress; the line above it says the same in numbers.
+const scanned_moons = Math.round(((system.progress ?? 0) / 100) * (system.moons_count ?? 0))
 ---
 
 <ComponentBlock class="[ system-card card-animated ]" padding_block='0' padding_inline='0' {...attributes}>
@@ -44,13 +47,14 @@ import Progress from '@components/blocks/Progress.astro';
                             {system.system_name} <span class:list={[ sec_status_class(system.security.toFixed(1)) ]}>{system.security.toFixed(1)}</span>
                         </h3>
                     </FlexInline>
-                    <span>{system.moons_count} moons</span>
+                    <span>{scanned_moons} {t('out_of')} {system.moons_count ?? 0} {t('moons_scanned')}</span>
                 </Flexblock>
             </Wrapper>
             <Progress
                 max="100"
                 value={system?.progress !== undefined && system.progress}
-                data-tippy-content={`${system?.progress !== undefined && system.progress.toFixed(0)}%`}
+                aria-label={t('moons_scanned')}
+                data-tippy-content={`${(system.progress ?? 0).toFixed(0)}% ${t('moons_scanned')}`}
             >
                 {`${system?.progress !== undefined && system?.progress?.toFixed(2)}%`}
             </Progress>

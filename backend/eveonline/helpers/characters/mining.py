@@ -6,7 +6,7 @@ from datetime import date, timedelta
 from django.dispatch import Signal
 from django.utils import timezone
 
-from eveuniverse.models import EveType, EveTypeMaterial
+from eveuniverse.models import EveSolarSystem, EveType, EveTypeMaterial
 
 from eveonline.client import EsiClient
 from eveonline.models import EveCharacter
@@ -35,6 +35,24 @@ def _ensure_type_materials(eve_type: EveType) -> None:
                 eve_type.id,
                 exc_info=True,
             )
+
+
+def _ensure_solar_system(solar_system_id: int) -> None:
+    """Load the system (with its constellation and region) into eveuniverse.
+
+    Mining deltas keep a plain system id, and the landing feed and the fleet
+    mining rosters place a system (region, high sec or not) from the
+    eveuniverse tables. A system nobody had loaded read as "can't place", so
+    high-sec mining was shown undisclosed. A failed load leaves it unplaced,
+    which stays undisclosed."""
+    if EveSolarSystem.objects.filter(id=solar_system_id).exists():
+        return
+    try:
+        EveSolarSystem.objects.get_or_create_esi(id=solar_system_id)
+    except Exception:  # pylint: disable=broad-exception-caught
+        logger.warning(
+            "Could not load solar system %s", solar_system_id, exc_info=True
+        )
 
 
 def _record_delta(
@@ -128,6 +146,7 @@ def mining_totals_since(
 def _store_ledger_entries(character: EveCharacter, entries) -> int:
     eve_character_id = character.character_id
     seen_type_ids: set[int] = set()
+    seen_system_ids: set[int] = set()
 
     for entry in entries:
         type_id = entry["type_id"]
@@ -136,6 +155,10 @@ def _store_ledger_entries(character: EveCharacter, entries) -> int:
         solar_system_id = entry["solar_system_id"]
 
         eve_type, _ = EveType.objects.get_or_create_esi(id=type_id)
+
+        if solar_system_id not in seen_system_ids:
+            seen_system_ids.add(solar_system_id)
+            _ensure_solar_system(solar_system_id)
 
         if type_id not in seen_type_ids:
             seen_type_ids.add(type_id)

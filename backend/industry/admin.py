@@ -57,6 +57,7 @@ from industry.models import (
     IndustryOrderMineralCoordinator,
     IndustryOrderPiCoordinator,
     IndustryProduct,
+    IndustrySystemCostBonus,
 )
 from tribes.models import TribeGroup
 
@@ -772,6 +773,20 @@ class IndustryOrderPiCoordinatorInline(admin.TabularInline):
     autocomplete_fields = ("character",)
     raw_id_fields = ("eve_types",)
     readonly_fields = ("created_at",)
+
+
+@admin.register(IndustrySystemCostBonus)
+class IndustrySystemCostBonusAdmin(admin.ModelAdmin):
+    """Faction warfare facility pricing the planner costs with."""
+
+    list_display = (
+        "solar_system_name",
+        "solar_system_id",
+        "system_cost_bonus",
+        "updated_at",
+    )
+    search_fields = ("solar_system_name",)
+    ordering = ("solar_system_name",)
 
 
 @admin.register(IndustryOrder)

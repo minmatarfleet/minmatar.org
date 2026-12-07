@@ -11,11 +11,7 @@ from fleets.models import EveFleet
 from srp.endpoints.requests.helpers import duplicate_kill
 from srp.endpoints.requests.schemas import CreateSrpRequest, SrpRequestResponse
 from srp.helpers import (
-    CharacterDoesNotExist,
-    InvalidKillmailLink,
-    PrimaryCharacterDoesNotExist,
-    UserCharacterMismatch,
-    get_killmail_details,
+    killmail_details_or_error,
     get_latest_program_amount,
     UNTRACKED_IN_FLEET,
     is_valid_for_reimbursement,
@@ -31,6 +27,7 @@ ROUTE_SPEC = {
         400: ErrorResponse,
         403: ErrorResponse,
         404: ErrorResponse,
+        503: ErrorResponse,
     },
     "description": "Create an SRP request (fleet or non-fleet killmail).",
 }
@@ -59,26 +56,11 @@ def create_srp_request(request, payload: CreateSrpRequest):
     if denied:
         return denied
 
-    try:
-        details = get_killmail_details(
-            payload.external_killmail_link, request.user
-        )
-    except PrimaryCharacterDoesNotExist:
-        return 404, {"detail": "Primary character does not exist"}
-    except CharacterDoesNotExist as e:
-        return 404, {"detail": str(e)}
-    except UserCharacterMismatch:
-        return 403, {"detail": "Character does not belong to user"}
-    except InvalidKillmailLink:
-        return 400, ErrorResponse.warn(
-            "Killmail link not valid",
-            f"Bad killmail link: '{payload.external_killmail_link}'",
-        )
-    except Exception as e:
-        return 400, ErrorResponse.warn(
-            "Unexpected error processing killmail",
-            f"Error parsing killmail: user={request.user} killmail={payload.external_killmail_link} error={e}",
-        )
+    details = killmail_details_or_error(
+        payload.external_killmail_link, request.user
+    )
+    if isinstance(details, tuple):
+        return details
 
     if duplicate_kill(details):
         return 400, {"detail": "SRP already exists for this killmail"}

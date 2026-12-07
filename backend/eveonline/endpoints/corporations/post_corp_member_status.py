@@ -1,10 +1,11 @@
 """POST /corporations/{corporation_id}/members/{character_id}/status
 
 Puts a member on leave, makes them alumni, or restores them to active from
-the corp Members tab. Same rules as the alliance health lists: the corp's CEO
-(or a superuser) puts people on leave and makes them alumni, with a write-up
-that is sent to the pilot; the CEO, directors and the People team take them
-off leave; only the CEO or a superuser takes someone off alumni.
+the corp Members tab, by the rules in ``alliance/helpers/status_change.py``:
+the corp's CEO (or a superuser) puts people on leave and makes them alumni,
+with a write-up that is sent to the pilot; the CEO, directors and the People
+team take them off leave; only the CEO or a superuser takes someone off
+alumni.
 """
 
 from typing import Literal
