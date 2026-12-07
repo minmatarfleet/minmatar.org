@@ -22,3 +22,5 @@ pipenv run python manage.py refresh_alliance_health
 Celery beat refreshes the snapshot hourly (`alliance.tasks.refresh_alliance_health_snapshot` at minute 25).
 
 Community status changes (promote, leave, restore) go through the corporation Members tab (`alliance/helpers/status_change.py`); `alliance.health.executor` lets the People Team act alliance-wide. Restore (single or bulk) returns a pilot on leave to the status they had before it, from the status history: a pilot put on leave from trial comes back on trial, everyone else (and anyone without that history, and alumni) comes back active. Promoting stays its own action.
+
+Leave pauses the trial clock (`helpers/trial_pause.py`): a trial pilot's day (`alliance_days` in the snapshot's trial rows, so the Trial tab, the Members-row trial bar and the too-early review gate) and the per-corp average trial length leave out the days they spent on leave taken from trial during the current trial. Each period runs from a trial → on leave move to the next move off leave, or to now while they are still on leave; leave from active doesn't count. The periods for every trial pilot come from one history query per snapshot.

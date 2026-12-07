@@ -122,6 +122,10 @@ days**. Approve only when current alliance tenure is **≥ 60 days**.
 Tenure = current alliance stint across linked characters (corp history;
 contiguous MFA corp transfers count as one stint). Fall back to accepted
 application date, then community-status trial start, if history is missing.
+Days on leave taken from trial during this trial don't count: the clock
+pauses from each trial → on leave move until they come off leave (still on
+leave: until now). Leave from active doesn't change it
+(`alliance/helpers/trial_pause.py`, #3512).
 
 **Too early — hold** even if path + recency would approve:
 
