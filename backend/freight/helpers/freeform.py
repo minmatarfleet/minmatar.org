@@ -23,6 +23,12 @@ from app.cache import CachedRollup, cache_add
 from eveonline.models import EveCorporation, EveLocation
 from structures.models import EveStructure
 from freight.helpers.contract_kind import fleet_commander_users
+from freight.helpers.discounts import (
+    QuoteDiscount,
+    check_code,
+    discount_isk,
+    normalize,
+)
 from freight.helpers.permissions import can_view_shadow_contracts
 from freight.helpers.pricing import (
     millions_to_isk,
@@ -635,6 +641,10 @@ class QuoteOptions:
     corporation: Optional[FreightServiceCorporation] = None
     express: bool = False
     urgent: bool = False
+    discount_code: str = ""
+    # When the code is judged; None is now. The reward check passes the
+    # time the contract was issued.
+    discount_at: Optional[datetime] = None
 
     @property
     def service(self) -> str:
@@ -666,6 +676,8 @@ class FreightQuote:
     express: bool = False
     urgent: bool = False
     corporation: Optional[FreightServiceCorporation] = None
+    # Set when a code was typed, applied or not.
+    discount: Optional[QuoteDiscount] = None
 
     @property
     def return_ly(self) -> float:
@@ -689,6 +701,8 @@ class FreightQuote:
             tags.append(URGENT_TAG)
         if self.express:
             tags.append(EXPRESS_TAG)
+        if self.discount is not None and not self.discount.error:
+            tags.append(self.discount.code)
         return " ".join(tags)
 
 
@@ -795,6 +809,7 @@ def resolve_options(
     corporation_id: Optional[int] = None,
     express: bool = False,
     urgent: bool = False,
+    discount_code: str = "",
 ) -> QuoteOptions:
     """Check the pilot may use what they picked."""
     corporation = None
@@ -812,7 +827,10 @@ def resolve_options(
     if urgent and not can_mark_urgent(user):
         raise FreightQuoteError("urgent_not_allowed")
     return QuoteOptions(
-        corporation=corporation, express=bool(express), urgent=bool(urgent)
+        corporation=corporation,
+        express=bool(express),
+        urgent=bool(urgent),
+        discount_code=discount_code,
     )
 
 
@@ -853,7 +871,27 @@ def _apply_options(result: FreightQuote, options: QuoteOptions, settings):
             )
         result.expiration_days = settings.express_expiration_days
         result.days_to_complete = settings.express_days_to_complete
+    _apply_discount(result, options)
     return result
+
+
+def _apply_discount(result: FreightQuote, options: QuoteOptions) -> None:
+    """Take the code's percentage off the final reward, after everything.
+
+    A code that can't be used leaves the price alone and says why.
+    """
+    if not normalize(options.discount_code):
+        return
+    discount = check_code(
+        options.discount_code,
+        result.origin.location_id,
+        result.destination.location_id,
+        alliance=result.corporation is not None,
+        at=options.discount_at,
+    )
+    discount.amount = discount_isk(result.reward, discount.percent)
+    result.reward -= discount.amount
+    result.discount = discount
 
 
 def quote(

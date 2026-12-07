@@ -6,6 +6,7 @@ import {
     core_freight_quote,
     core_freight_quote_minimum,
     corporation_freight_quote,
+    discounted_freight_quote,
     freeform_freight_quote,
     no_savings_freight_quote,
     urgent_express_freight_quote,
@@ -197,5 +198,20 @@ export const NothingPicked = {
         const canvas = within(canvasElement)
         await expect(canvas.getByText('Pick both ends and the volume to see a price.')).toBeVisible()
         await expect(canvas.getByRole('button', { name: 'Get contract instructions' })).toBeDisabled()
+    },
+}
+
+/** A discount code: its own line, the full price struck through, and the quote logged when the instructions open. */
+export const DiscountCode = {
+    args: { quote: discounted_freight_quote },
+    play: async ({ canvasElement }: Ctx) => {
+        const canvas = within(canvasElement)
+        await expect(canvas.getByRole('button', { name: 'WINTER20 (20% off)' })).toBeVisible()
+        await expect(canvas.getByText('−4,800,000')).toBeVisible()
+        await expect(canvas.getByText('19,200,000')).toBeVisible()
+        await expect(canvas.getByText('Full price').closest('s')).toHaveTextContent('24,000,000')
+        const instructions = canvas.getByRole('button', { name: 'Get contract instructions' })
+        await expect(instructions).toHaveAttribute('hx-post', expect.stringContaining('freight_discount_use_component'))
+        await expect(instructions).toHaveAttribute('hx-vals', expect.stringContaining('"discount_code":"WINTER20"'))
     },
 }

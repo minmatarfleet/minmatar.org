@@ -34,6 +34,7 @@ def get_freight_quote(
     corporation_id: Optional[int] = None,
     express: bool = False,
     urgent: bool = False,
+    discount_code: str = "",
 ):
     try:
         options = resolve_options(
@@ -41,6 +42,7 @@ def get_freight_quote(
             corporation_id=corporation_id,
             express=express,
             urgent=urgent,
+            discount_code=discount_code,
         )
         result = quote(
             origin_location_id,

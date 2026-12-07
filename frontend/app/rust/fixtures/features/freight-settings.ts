@@ -149,6 +149,7 @@ export const freight_savings_quote: FreightQuote = {
     express: false,
     urgent: false,
     contract_title: '',
+    discount: null,
     route_id: null,
     origin: { location_id: jita.location_id, name: jita.name, solar_system_id: 30000142, solar_system_name: 'Jita' },
     destination: { location_id: huola.location_id, name: huola.name, solar_system_id: 30003067, solar_system_name: 'Huola' },

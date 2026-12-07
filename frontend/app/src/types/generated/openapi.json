@@ -16409,6 +16409,486 @@
         "title": "DiscordUserSchema",
         "type": "object"
       },
+      "DiscountCode": {
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "all_routes": {
+            "title": "All Routes",
+            "type": "boolean"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "code_id": {
+            "title": "Code Id",
+            "type": "integer"
+          },
+          "contracts": {
+            "title": "Contracts",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
+          },
+          "last_day": {
+            "format": "date",
+            "title": "Last Day",
+            "type": "string"
+          },
+          "percent": {
+            "title": "Percent",
+            "type": "integer"
+          },
+          "quotes": {
+            "title": "Quotes",
+            "type": "integer"
+          },
+          "routes": {
+            "items": {
+              "$ref": "#/components/schemas/DiscountCodeRoute"
+            },
+            "title": "Routes",
+            "type": "array"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code_id",
+          "code",
+          "percent",
+          "last_day",
+          "all_routes",
+          "routes",
+          "active",
+          "status",
+          "created_at",
+          "quotes",
+          "contracts"
+        ],
+        "title": "DiscountCode",
+        "type": "object"
+      },
+      "DiscountCodeCreate": {
+        "properties": {
+          "all_routes": {
+            "default": true,
+            "title": "All Routes",
+            "type": "boolean"
+          },
+          "code": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Code",
+            "type": "string"
+          },
+          "last_day": {
+            "format": "date",
+            "title": "Last Day",
+            "type": "string"
+          },
+          "percent": {
+            "maximum": 100,
+            "minimum": 1,
+            "title": "Percent",
+            "type": "integer"
+          },
+          "route_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 500,
+            "title": "Route Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "code",
+          "percent",
+          "last_day"
+        ],
+        "title": "DiscountCodeCreate",
+        "type": "object"
+      },
+      "DiscountCodeDetail": {
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/DiscountCode"
+          },
+          "contracts": {
+            "items": {
+              "$ref": "#/components/schemas/DiscountContract"
+            },
+            "title": "Contracts",
+            "type": "array"
+          },
+          "delivered_discount": {
+            "title": "Delivered Discount",
+            "type": "integer"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/DiscountCodeEvent"
+            },
+            "title": "History",
+            "type": "array"
+          }
+        },
+        "required": [
+          "code",
+          "history",
+          "contracts",
+          "delivered_discount"
+        ],
+        "title": "DiscountCodeDetail",
+        "type": "object"
+      },
+      "DiscountCodeEvent": {
+        "properties": {
+          "action": {
+            "title": "Action",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "new_last_day": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "New Last Day"
+          },
+          "old_last_day": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Old Last Day"
+          },
+          "user": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User"
+          }
+        },
+        "required": [
+          "action",
+          "created_at"
+        ],
+        "title": "DiscountCodeEvent",
+        "type": "object"
+      },
+      "DiscountCodePatch": {
+        "description": "Only these two change; the code, percentage and routes are fixed.",
+        "properties": {
+          "active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active"
+          },
+          "last_day": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Day"
+          }
+        },
+        "title": "DiscountCodePatch",
+        "type": "object"
+      },
+      "DiscountCodeRoute": {
+        "properties": {
+          "destination": {
+            "title": "Destination",
+            "type": "string"
+          },
+          "origin": {
+            "title": "Origin",
+            "type": "string"
+          },
+          "route_id": {
+            "title": "Route Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "route_id",
+          "origin",
+          "destination"
+        ],
+        "title": "DiscountCodeRoute",
+        "type": "object"
+      },
+      "DiscountContract": {
+        "properties": {
+          "collateral": {
+            "title": "Collateral",
+            "type": "integer"
+          },
+          "completed_by_character_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed By Character Name"
+          },
+          "completed_by_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed By Id"
+          },
+          "contract_id": {
+            "title": "Contract Id",
+            "type": "integer"
+          },
+          "date_completed": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Completed"
+          },
+          "date_expired": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Expired"
+          },
+          "date_issued": {
+            "title": "Date Issued",
+            "type": "string"
+          },
+          "discount": {
+            "default": 0,
+            "title": "Discount",
+            "type": "integer"
+          },
+          "end_location_name": {
+            "title": "End Location Name",
+            "type": "string"
+          },
+          "expected_reward": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Reward"
+          },
+          "issuer_character_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issuer Character Name"
+          },
+          "issuer_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issuer Id"
+          },
+          "kind": {
+            "default": "standard",
+            "title": "Kind",
+            "type": "string"
+          },
+          "reward": {
+            "title": "Reward",
+            "type": "integer"
+          },
+          "reward_check": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reward Check"
+          },
+          "start_location_name": {
+            "title": "Start Location Name",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          },
+          "volume": {
+            "title": "Volume",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "contract_id",
+          "status",
+          "start_location_name",
+          "end_location_name",
+          "volume",
+          "collateral",
+          "reward",
+          "date_issued"
+        ],
+        "title": "DiscountContract",
+        "type": "object"
+      },
+      "DiscountQuoteRequest": {
+        "properties": {
+          "collateral": {
+            "default": 0,
+            "maximum": 1000000000000000,
+            "minimum": 0,
+            "title": "Collateral",
+            "type": "integer"
+          },
+          "corporation_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corporation Id"
+          },
+          "destination_location_id": {
+            "maximum": 4611686018427387904,
+            "minimum": 0,
+            "title": "Destination Location Id",
+            "type": "integer"
+          },
+          "discount_code": {
+            "maxLength": 64,
+            "title": "Discount Code",
+            "type": "string"
+          },
+          "express": {
+            "default": false,
+            "title": "Express",
+            "type": "boolean"
+          },
+          "m3": {
+            "maximum": 1000000000,
+            "minimum": 0,
+            "title": "M3",
+            "type": "integer"
+          },
+          "origin_location_id": {
+            "maximum": 4611686018427387904,
+            "minimum": 0,
+            "title": "Origin Location Id",
+            "type": "integer"
+          },
+          "urgent": {
+            "default": false,
+            "title": "Urgent",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "origin_location_id",
+          "destination_location_id",
+          "m3",
+          "discount_code"
+        ],
+        "title": "DiscountQuoteRequest",
+        "type": "object"
+      },
       "DockAccessEntry": {
         "properties": {
           "id": {
@@ -27879,6 +28359,47 @@
         "title": "FreightQuoteCorporation",
         "type": "object"
       },
+      "FreightQuoteDiscount": {
+        "description": "What the typed discount code does to this haul.",
+        "properties": {
+          "amount": {
+            "default": 0,
+            "title": "Amount",
+            "type": "integer"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "error": {
+            "default": "",
+            "title": "Error",
+            "type": "string"
+          },
+          "last_day": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Day"
+          },
+          "percent": {
+            "default": 0,
+            "title": "Percent",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "title": "FreightQuoteDiscount",
+        "type": "object"
+      },
       "FreightQuoteErrorResponse": {
         "properties": {
           "code": {
@@ -28052,6 +28573,16 @@
           },
           "destination": {
             "$ref": "#/components/schemas/FreightQuotePlace"
+          },
+          "discount": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FreightQuoteDiscount"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "expiration_days": {
             "title": "Expiration Days",
@@ -81187,6 +81718,37 @@
         ]
       }
     },
+    "/api/freight/discount-quotes": {
+      "post": {
+        "operationId": "freight_endpoints_post_freight_discount_quote_post_freight_discount_quote",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DiscountQuoteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "AuthLenient": []
+          }
+        ],
+        "summary": "Log a quote taken with a discount code",
+        "tags": [
+          "Freight",
+          "Freight"
+        ]
+      }
+    },
     "/api/freight/manage/blocked-station-types": {
       "get": {
         "operationId": "freight_endpoints_manage_get_manage_blocked_station_types_get_manage_blocked_station_types",
@@ -81337,6 +81899,238 @@
           }
         ],
         "summary": "Unblock an NPC station model",
+        "tags": [
+          "Freight",
+          "Freight"
+        ]
+      }
+    },
+    "/api/freight/manage/discount-codes": {
+      "get": {
+        "operationId": "freight_endpoints_manage_get_manage_discount_codes_get_manage_discount_codes",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DiscountCode"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Freight discount codes",
+        "tags": [
+          "Freight",
+          "Freight"
+        ]
+      },
+      "post": {
+        "operationId": "freight_endpoints_manage_post_manage_discount_code_post_manage_discount_code",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DiscountCodeCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscountCode"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Make a freight discount code",
+        "tags": [
+          "Freight",
+          "Freight"
+        ]
+      }
+    },
+    "/api/freight/manage/discount-codes/{code_id}": {
+      "get": {
+        "operationId": "freight_endpoints_manage_get_manage_discount_code_get_manage_discount_code",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code_id",
+            "required": true,
+            "schema": {
+              "title": "Code Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscountCodeDetail"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "A discount code's contracts, totals and history",
+        "tags": [
+          "Freight",
+          "Freight"
+        ]
+      },
+      "patch": {
+        "operationId": "freight_endpoints_manage_patch_manage_discount_code_patch_manage_discount_code",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code_id",
+            "required": true,
+            "schema": {
+              "title": "Code Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DiscountCodePatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscountCode"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Switch a discount code on or off, or move its last day",
         "tags": [
           "Freight",
           "Freight"
@@ -82163,6 +82957,16 @@
               "default": false,
               "title": "Urgent",
               "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "discount_code",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Discount Code",
+              "type": "string"
             }
           }
         ],

@@ -3,7 +3,8 @@
 When the contract sync first sees a contract, ``check_new_contracts``
 prices it with the calculator (``freeform.quote``) from what the contract
 holds: its route, volume and collateral, the ``EXPRESS`` tag in its
-description, and alliance logistics when it was issued for a listed
+description, a discount code there (judged as it stood when the contract
+was issued), and alliance logistics when it was issued for a listed
 corporation. The expected reward is stored (``FreightContractCheck``)
 and ``verdict`` compares it with the reward on read, so a later change to
 the isotope price or the settings never re-judges an old contract.
@@ -21,6 +22,7 @@ from freight.helpers.contract_kind import (
     contract_tags,
     is_corporation_service,
 )
+from freight.helpers.discounts import contract_discount
 from freight.helpers.freeform import (
     ALL_ROUTES,
     FreightQuoteError,
@@ -76,6 +78,16 @@ def check_contract(contract, corporations) -> FreightContractCheck:
     if not contract.start_location_id or not contract.end_location_id:
         check.error_code = "unknown_location"
         return check
+    options = quote_options(contract, corporations)
+    # Alliance logistics is at cost: a code in its description means nothing.
+    discount = (
+        contract_discount(contract) if options.corporation is None else None
+    )
+    if discount is not None:
+        check.discount_code = discount.row
+        check.discount_percent = discount.percent
+        options.discount_code = discount.code
+        options.discount_at = contract.date_issued
     try:
         result = quote(
             int(contract.start_location_id),
@@ -83,11 +95,13 @@ def check_contract(contract, corporations) -> FreightContractCheck:
             int(contract.volume or 0),
             int(contract.collateral or 0),
             ALL_ROUTES,
-            quote_options(contract, corporations),
+            options,
         )
     except FreightQuoteError as error:
         check.error_code = error.code
         return check
+    if result.discount is not None:
+        check.discount = result.discount.amount
     check.expected_reward = result.reward
     check.kind = result.kind
     return check

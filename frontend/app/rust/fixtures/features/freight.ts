@@ -30,6 +30,7 @@ export const freeform_freight_quote: FreightQuote = {
     express: false,
     urgent: false,
     contract_title: '',
+    discount: null,
     route_id: null,
     origin: jita,
     destination: huola,
@@ -238,3 +239,11 @@ export const freight_systems: FreightSystem[] = [
     system(30003068, 'Kourmonen', 'The Bleak Lands', 0.4),
     system(30000075, 'Assah', 'Derelik', 0.3),
 ]
+
+/** WINTER20 on the standard route: 20% off the whole reward. */
+export const discounted_freight_quote: FreightQuote = {
+    ...core_freight_quote,
+    reward: 19_200_000,
+    contract_title: 'WINTER20',
+    discount: { code: 'WINTER20', error: '', percent: 20, amount: 4_800_000, last_day: '2026-12-31' },
+}

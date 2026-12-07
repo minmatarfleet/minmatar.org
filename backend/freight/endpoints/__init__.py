@@ -29,6 +29,9 @@ from freight.endpoints.get_freight_systems import (
     router as get_freight_systems_router,
 )
 from freight.endpoints.manage import router as manage_router
+from freight.endpoints.post_freight_discount_quote import (
+    router as post_freight_discount_quote_router,
+)
 from freight.endpoints.get_character_statistics import (
     router as get_character_statistics_router,
 )
@@ -46,5 +49,6 @@ router.add_router("", get_freight_quote_router)
 router.add_router("", get_freight_quote_options_router)
 router.add_router("", get_freight_standard_routes_router)
 router.add_router("", get_freight_presets_router)
+router.add_router("", post_freight_discount_quote_router)
 
 __all__ = ["router"]

@@ -9,6 +9,7 @@ import type {
     FreightStandardRoute,
     FreightSystem,
     SpaceTruckerStatistics,
+    FreightDiscountQuoteRequest,
 } from '@dtypes/api.minmatar.org'
 import { api_request, api_response, type ApiToken } from '@helpers/api.minmatar.org/client'
 
@@ -94,6 +95,7 @@ export type FreightQuoteChoices = {
     corporation_id?:    number | null;
     express?:           boolean;
     urgent?:            boolean;
+    discount_code?:     string;
 }
 
 /** The alliance logistics corporations this pilot runs, Urgent access (fleet commanders) and the Express terms. */
@@ -129,6 +131,8 @@ export async function get_freight_quote(
         params.set('express', 'true')
     if (choices.urgent)
         params.set('urgent', 'true')
+    if (choices.discount_code)
+        params.set('discount_code', choices.discount_code)
     const response = await api_response(`${API_ENDPOINT}/quote?${params}`, {
         token,
         allow: [400],
@@ -137,4 +141,14 @@ export async function get_freight_quote(
     if (response.status === 400)
         return { error: await response.json() as FreightQuoteError }
     return { quote: await response.json() as FreightQuote }
+}
+
+/** Log a quote taken with a discount code (the pilot opened the contract instructions). */
+export async function record_freight_discount_quote(payload: FreightDiscountQuoteRequest, token?: ApiToken) {
+    await api_response(`${API_ENDPOINT}/discount-quotes`, {
+        method: 'POST',
+        token,
+        body: payload,
+        error: 'Error logging the discounted quote',
+    })
 }

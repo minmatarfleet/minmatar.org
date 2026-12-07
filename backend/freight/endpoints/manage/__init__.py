@@ -100,6 +100,30 @@ from freight.endpoints.manage.delete_manage_service_corporation import (
     ROUTE_SPEC as delete_manage_service_corporation_spec,
     delete_manage_service_corporation,
 )
+from freight.endpoints.manage.get_manage_discount_codes import (
+    METHOD as get_manage_discount_codes_method,
+    PATH as get_manage_discount_codes_path,
+    ROUTE_SPEC as get_manage_discount_codes_spec,
+    get_manage_discount_codes,
+)
+from freight.endpoints.manage.post_manage_discount_code import (
+    METHOD as post_manage_discount_code_method,
+    PATH as post_manage_discount_code_path,
+    ROUTE_SPEC as post_manage_discount_code_spec,
+    post_manage_discount_code,
+)
+from freight.endpoints.manage.get_manage_discount_code import (
+    METHOD as get_manage_discount_code_method,
+    PATH as get_manage_discount_code_path,
+    ROUTE_SPEC as get_manage_discount_code_spec,
+    get_manage_discount_code,
+)
+from freight.endpoints.manage.patch_manage_discount_code import (
+    METHOD as patch_manage_discount_code_method,
+    PATH as patch_manage_discount_code_path,
+    ROUTE_SPEC as patch_manage_discount_code_spec,
+    patch_manage_discount_code,
+)
 
 router = Router(tags=["Freight"])
 
@@ -199,6 +223,30 @@ _ROUTES = (
         delete_manage_service_corporation_path,
         delete_manage_service_corporation_spec,
         delete_manage_service_corporation,
+    ),
+    (
+        get_manage_discount_codes_method,
+        get_manage_discount_codes_path,
+        get_manage_discount_codes_spec,
+        get_manage_discount_codes,
+    ),
+    (
+        post_manage_discount_code_method,
+        post_manage_discount_code_path,
+        post_manage_discount_code_spec,
+        post_manage_discount_code,
+    ),
+    (
+        get_manage_discount_code_method,
+        get_manage_discount_code_path,
+        get_manage_discount_code_spec,
+        get_manage_discount_code,
+    ),
+    (
+        patch_manage_discount_code_method,
+        patch_manage_discount_code_path,
+        patch_manage_discount_code_spec,
+        patch_manage_discount_code,
     ),
 )
 for method, path, spec, view in _ROUTES:

@@ -1,3 +1,4 @@
+from datetime import date
 from typing import Optional
 
 from pydantic import BaseModel
@@ -132,6 +133,19 @@ class FreightQuoteOptionsResponse(BaseModel):
     express_days_to_complete: int
 
 
+class FreightQuoteDiscount(BaseModel):
+    """What the typed discount code does to this haul."""
+
+    code: str
+    # unknown | alliance | disabled | expired | wrong_route; "" applied.
+    error: str = ""
+    percent: int = 0
+    # ISK taken off the reward.
+    amount: int = 0
+    # When it applies, or when it expired.
+    last_day: Optional[date] = None
+
+
 class FreightQuoteResponse(BaseModel):
     """A priced haul: the cheaper of the lane's standard route and
     freeform, for standard service or alliance logistics (corporation)."""
@@ -142,6 +156,8 @@ class FreightQuoteResponse(BaseModel):
     express: bool = False
     urgent: bool = False
     contract_title: str = ""
+    # Null when no code was typed. ``reward`` is already after it.
+    discount: Optional[FreightQuoteDiscount] = None
     route_id: Optional[int] = None
     origin: FreightQuotePlace
     destination: FreightQuotePlace

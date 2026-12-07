@@ -17,15 +17,22 @@
  *                       names, action=remove&id= removes one
  * part=blocked          Kickout stations (GET); POST action=block adds or
  *                       re-blocks a model by name, action=unblock&id= unblocks one
+ * part=discounts        Discount codes (GET; ?code=<id> for one code's usage
+ *                       and history); POST action=create, action=switch
+ *                       (id, active) or action=last_day (id, last_day)
  *
  * part=corporations (the old Corporation service section) answers as addons.
  */
-import { i18n } from '@helpers/i18n'
+import { i18n, t_key } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
+const code_id = parseInt(Astro.url.searchParams.get('code') ?? '') || 0
 
 import type {
     FreightAddSystemsResult,
     FreightBlockedStationType,
+    FreightDiscountCode,
+    FreightDiscountCodeDetail as DiscountCodeDetail,
+    FreightManageRoute,
     FreightManageSystem,
     FreightPricingPreview as PricingPreviewData,
     FreightPricingSettings,
@@ -34,6 +41,10 @@ import type {
 } from '@dtypes/api.minmatar.org'
 import type { FreightPreviewLane, FreightPricingSection } from '@helpers/market_settings'
 import {
+    add_freight_discount_code,
+    get_freight_discount_code,
+    get_freight_discount_codes,
+    patch_freight_discount_code,
     add_freight_service_corporation,
     add_freight_systems,
     block_freight_station_type,
@@ -53,6 +64,8 @@ import { get_corporation_logo, get_type_render } from '@helpers/eve_image'
 import { get_gates, can } from '@helpers/gates'
 import { HTTP_403_Forbidden } from '@helpers/http_responses'
 import { error_text, form_int, form_text } from '@helpers/manage_forms'
+import { read_freight_discount_code } from '@helpers/freight_discounts'
+import { eve_today } from '@helpers/tasks'
 import {
     freight_preview_lane,
     freight_preview_lanes,
@@ -69,7 +82,7 @@ const { auth_token } = get_request_user(Astro)
 if (!auth_token) return HTTP_403_Forbidden()
 if (!can(await get_gates(Astro), 'freight.manage')) return HTTP_403_Forbidden()
 
-const PARTS = ['routes', 'pricing', 'pricing_preview', 'addons', 'collateral', 'savings_preview', 'systems', 'blocked']
+const PARTS = ['routes', 'pricing', 'pricing_preview', 'addons', 'collateral', 'savings_preview', 'systems', 'blocked', 'discounts']
 const ALIASES: Record<string, string> = { corporations: 'addons' }
 const params = Astro.url.searchParams
 const requested = params.get('part') ?? 'routes'
@@ -88,6 +101,14 @@ let error: string | undefined
 let saved = false
 let add_result: FreightAddSystemsResult | null = null
 let corporation_not_found: string | null = null
+let created_code: string | null = null
+const new_code_values = {
+    code: form_text(form, 'code'),
+    percent: form_text(form, 'percent'),
+    last_day: form_text(form, 'last_day'),
+    scope: form_text(form, 'scope') || 'all',
+    route_ids: form.getAll('route_ids').map(Number),
+}
 
 // Box names, for "~FIELD is not an amount".
 const pricing_labels: Record<string, string> = {
@@ -152,6 +173,16 @@ if (is_post) {
             await block_freight_station_type(auth_token, form_text(form, 'name'), form_text(form, 'note'))
         } else if (part === 'blocked' && action === 'unblock' && target_id) {
             await unblock_freight_station_type(auth_token, target_id)
+        } else if (part === 'discounts' && action === 'create') {
+            const read = read_freight_discount_code(form)
+            if ('invalid' in read)
+                error = t(t_key('manage.freight.discount_invalid_', read.invalid))
+            else
+                created_code = (await add_freight_discount_code(auth_token, read.payload))?.code ?? null
+        } else if (part === 'discounts' && action === 'switch' && target_id) {
+            await patch_freight_discount_code(auth_token, target_id, { active: form_text(form, 'active') === 'true' })
+        } else if (part === 'discounts' && action === 'last_day' && target_id) {
+            await patch_freight_discount_code(auth_token, target_id, { last_day: form_text(form, 'last_day') })
         }
     } catch (caught) {
         error = error_text(caught, failed)
@@ -167,6 +198,9 @@ let preview: PricingPreviewData | null = null
 let savings_quote: FreightQuote | null = null
 let preview_error: string | undefined
 let fetching_error: Error | false = false
+let discount_codes: FreightDiscountCode[] = []
+let discount_detail: DiscountCodeDetail | null = null
+let discount_routes: FreightManageRoute[] = []
 const lane_value = params.get('lane')
 
 try {
@@ -180,6 +214,12 @@ try {
         systems = (await get_freight_manage_systems(auth_token)) ?? []
     if (part === 'blocked')
         blocked = (await get_freight_blocked_station_types(auth_token)) ?? []
+    if (part === 'discounts' && code_id)
+        discount_detail = await get_freight_discount_code(auth_token, code_id)
+    else if (part === 'discounts') {
+        discount_codes = (await get_freight_discount_codes(auth_token)) ?? []
+        discount_routes = ((await get_freight_manage_routes(auth_token))?.routes ?? []).filter((route) => route.active)
+    }
 } catch (caught) {
     fetching_error = caught as Error
 }
@@ -263,6 +303,8 @@ import ManageField from '@components/blocks/manage/ManageField.astro'
 import ManageTable from '@components/blocks/manage/ManageTable.astro'
 import FreightPricingPreview from '@components/blocks/freight/FreightPricingPreview.astro'
 import FreightSavingsPreview from '@components/blocks/freight/FreightSavingsPreview.astro'
+import FreightDiscountCodes from '@components/blocks/freight/FreightDiscountCodes.astro'
+import FreightDiscountCodeDetail from '@components/blocks/freight/FreightDiscountCodeDetail.astro'
 ---
 
 {fetching_error !== false
@@ -293,6 +335,13 @@ import FreightSavingsPreview from '@components/blocks/freight/FreightSavingsPrev
     ? <FreightPricingPreview preview={preview} cyno_fee={(pricing?.cyno_fee_millions ?? 0) * 1e6} lanes={lanes} selected={lane?.value} url={self_url({}, 'pricing_preview')} error={preview_error} />
     : part === 'savings_preview'
     ? <FreightSavingsPreview quote={savings_quote} lanes={lanes} selected={lane?.value} url={self_url({}, 'savings_preview')} error={preview_error} />
+    : part === 'discounts' && code_id
+    ? (discount_detail
+        ? <FreightDiscountCodeDetail detail={discount_detail} url={self_url()} error={error} today={eve_today()} />
+        : <EmptyState title={t('manage.freight.discount_missing')} />
+    )
+    : part === 'discounts'
+    ? <FreightDiscountCodes codes={discount_codes} routes={discount_routes} url={self_url()} values={created_code ? undefined : is_post && action === 'create' ? new_code_values : undefined} error={error} created={created_code} today={eve_today()} />
     : (part === 'pricing' || part === 'addons' || part === 'collateral') && pricing === null
     ? <EmptyState title={t('manage.freight.not_found')} />
     : part === 'pricing'
