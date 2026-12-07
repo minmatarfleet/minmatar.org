@@ -12590,7 +12590,7 @@ export interface paths {
          * What deleting your account removes
          * @description For the delete confirmation: the counts that go with the account and the name to type (the main character's, or DELETE without a main).
          */
-        get: operations["users_router_get_account_deletion_summary"];
+        get: operations["users_endpoints_get_account_deletion_summary_get_account_deletion_summary"];
         put?: never;
         post?: never;
         delete?: never;
@@ -13138,7 +13138,7 @@ export interface components {
         };
         /**
          * AccountDeletionSummarySchema
-         * @description What deleting the account removes, and what the pilot types (#3225).
+         * @description What deleting the account removes, and what the pilot types.
          */
         AccountDeletionSummarySchema: {
             /** Characters */
@@ -69458,7 +69458,7 @@ export interface operations {
             };
         };
     };
-    users_router_get_account_deletion_summary: {
+    users_endpoints_get_account_deletion_summary_get_account_deletion_summary: {
         parameters: {
             query?: never;
             header?: never;

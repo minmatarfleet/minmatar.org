@@ -40,7 +40,8 @@ in the browser (`npm run dev`, or the Features story) at 390px and at desktop wi
 3. **Hierarchy:** one primary action, and it doesn't move, rotate or depend on hover. Squint: is the boldest thing
    what the pilot needs most? Destructive actions never share the primary's colour.
 4. **Consequences:** anything that moves ISK, roles, access or data names the target and amount, and is undoable or
-   asks first in the site `ConfirmDialog` (never `hx-confirm` or a bare Yes/No).
+   asks first: `DestructiveConfirm` for destructive actions, a labelled `ConfirmDialog` otherwise (never `hx-confirm`
+   or a bare Yes/No).
 5. **Forms:** is any field answerable from ESI, Discord or the account? Pre-fill it or remove it. Validate when the
    pilot leaves a field, with the message next to it.
 6. **Orientation:** opened cold from a Discord link, does the page say what it is, which pilot you act as, and what

@@ -54,7 +54,6 @@ from .helpers import (
 from .models import UserDesktopSettings
 from .schemas import (
     AccountDeleteSchema,
-    AccountDeletionSummarySchema,
     DesktopSettingsPatchSchema,
     DesktopSettingsSchema,
     DiscordNicknameOptionSchema,
@@ -422,20 +421,6 @@ def query_multiple_users(
         return get_user_profiles(user_ids)
 
     return []
-
-
-@router.get(
-    "/me/deletion",
-    summary="What deleting your account removes",
-    description=(
-        "For the delete confirmation: the counts that go with the account and "
-        "the name to type (the main character's, or DELETE without a main)."
-    ),
-    auth=AuthBearer(),
-    response={200: AccountDeletionSummarySchema},
-)
-def get_account_deletion_summary(request):
-    return deletion.summary(request.user)
 
 
 @router.delete(

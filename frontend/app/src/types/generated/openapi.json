@@ -488,7 +488,7 @@
         "type": "object"
       },
       "AccountDeletionSummarySchema": {
-        "description": "What deleting the account removes, and what the pilot types (#3225).",
+        "description": "What deleting the account removes, and what the pilot types.",
         "properties": {
           "characters": {
             "title": "Characters",
@@ -110006,7 +110006,7 @@
     "/api/users/me/deletion": {
       "get": {
         "description": "For the delete confirmation: the counts that go with the account and the name to type (the main character's, or DELETE without a main).",
-        "operationId": "users_router_get_account_deletion_summary",
+        "operationId": "users_endpoints_get_account_deletion_summary_get_account_deletion_summary",
         "parameters": [],
         "responses": {
           "200": {
@@ -110027,6 +110027,7 @@
         ],
         "summary": "What deleting your account removes",
         "tags": [
+          "Authentication",
           "Authentication"
         ]
       }

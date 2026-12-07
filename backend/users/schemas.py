@@ -72,17 +72,6 @@ class DiscordNicknamePatchSchema(BaseModel):
     character_id: Optional[int] = None
 
 
-class AccountDeletionSummarySchema(BaseModel):
-    """What deleting the account removes, and what the pilot types (#3225)."""
-
-    characters: int
-    srp_requests: int
-    discord_tag: Optional[str] = None
-    discord_roles: int
-    # The main character's name, or DELETE without a main.
-    confirm_name: str
-
-
 class AccountDeleteSchema(BaseModel):
     # The main character's name as typed; checked again on the server.
     confirm_name: str
