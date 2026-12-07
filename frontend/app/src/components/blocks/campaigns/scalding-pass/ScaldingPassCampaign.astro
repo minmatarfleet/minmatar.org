@@ -1,5 +1,5 @@
 ---
-import { fleetsLabel } from '@/data/campaigns/format'
+import { fleets_label } from '@/data/campaigns/format'
 import { i18n } from '@helpers/i18n'
 const { lang } = i18n(Astro.url)
 
@@ -192,7 +192,7 @@ import { number_name } from '@helpers/numbers'
                     >
                         <Flexblock gap='var(--space-3xs)'>
                             <h3>{fc.name}</h3>
-                            <small>{fleetsLabel(fc.fleetCount)}</small>
+                            <small>{fleets_label(fc.fleetCount)}</small>
                         </Flexblock>
                     </CharacterCard>
                 ))
@@ -222,7 +222,7 @@ import { number_name } from '@helpers/numbers'
                     >
                         <Flexblock gap='var(--space-3xs)'>
                             <h3>{pilot.name}</h3>
-                            <small>{fleetsLabel(pilot.fleetCount)}</small>
+                            <small>{fleets_label(pilot.fleetCount)}</small>
                         </Flexblock>
                     </CharacterCard>
                 ))

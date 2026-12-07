@@ -6,6 +6,6 @@ export function formatIsk(isk: number): string {
 }
 
 /** "1 fleet", "1,204 fleets". */
-export function fleetsLabel(count: number): string {
+export function fleets_label(count: number): string {
     return `${count.toLocaleString()} ${count === 1 ? 'fleet' : 'fleets'}`
 }
