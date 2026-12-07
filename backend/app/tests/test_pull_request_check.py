@@ -154,6 +154,23 @@ def _reviews_body(
     return text
 
 
+def _rust_bug_fix(text, bug=""):
+    """Tick the Rust bug-fix box on a description with no Rust box ticked."""
+    text = text.replace(
+        "- [x] No shared component or token changed",
+        "- [ ] No shared component or token changed",
+        1,
+    )
+    text = _tick(
+        text,
+        "This pull request only fixes a bug in a shared component or token",
+    )
+    text = _fill(
+        text, "Rust component library", "Components / tokens", "Picture"
+    )
+    return _fill(text, "Rust component library", "Bug", bug)
+
+
 def _no_behaviour_change(text):
     """Answer the Test plan: a refactor the existing tests cover."""
     text = text.replace(
@@ -190,6 +207,7 @@ class PullRequestCheckTest(unittest.TestCase):
             "Ran the backend review on the final diff",
             "No shared component or token changed",
             "This pull request adds or changes a shared component or token",
+            "This pull request only fixes a bug in a shared component or token",
             "Updated the docs this change affects",
             "No documented behaviour changed",
             "Changes behaviour or fixes a bug",
@@ -316,6 +334,41 @@ class PullRequestCheckTest(unittest.TestCase):
             changed,
         )
         self.assertEqual(errors, [])
+
+    def test_shared_rust_bug_fix_needs_the_bug_not_a_justification(self):
+        changed = ["frontend/app/src/components/blocks/Button.astro"]
+
+        errors, _ = self.run_check(
+            _rust_bug_fix(body(frontend="ran")), changed
+        )
+        self.assertEqual(len(errors), 1)
+        self.assertIn('"Bug:"', errors[0])
+
+        bug = "Closes #3413: a missing portrait shows a broken image"
+        errors, _ = self.run_check(
+            _rust_bug_fix(body(frontend="ran"), bug), changed
+        )
+        self.assertEqual(errors, [])
+
+        errors, _ = self.run_check(
+            _rust_bug_fix(body(frontend="ran"), bug),
+            changed + ["frontend/app/rust/library.ts"],
+        )
+        self.assertTrue(any("doesn't change" in e for e in errors))
+
+    def test_shared_rust_change_and_bug_fix_are_exclusive(self):
+        changed = ["frontend/app/src/components/blocks/Button.astro"]
+        text = body(
+            frontend="ran",
+            rust="changed",
+            justification="Fleet sign-up needs a compact button; every size wraps.",
+            justified_by="@bearthatcares",
+        ).replace(
+            "- [ ] This pull request only fixes a bug",
+            "- [x] This pull request only fixes a bug",
+        )
+        errors, _ = self.run_check(text, changed)
+        self.assertTrue(any("not both" in e for e in errors))
 
     def test_what_counts_as_a_shared_rust_change(self):
         changed = [
