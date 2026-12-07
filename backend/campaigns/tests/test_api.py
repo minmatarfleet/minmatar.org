@@ -141,6 +141,30 @@ class CampaignApiTests(TestCase):
         # No token at all, so it counts for nothing and needs one action.
         self.assertEqual(row["state"], "lapsed")
 
+    def test_readiness_names_each_character_corporation(self):
+        """#3418: the corporation column showed a bare logo with no name."""
+        EveCorporation.objects.create(corporation_id=98000001, name="Rattini")
+        self.character.corporation_id = 98000001
+        self.character.save()
+
+        response = self.client.get(
+            f"{BASE}/readiness", **auth_headers(self.user)
+        )
+        row = response.json()["characters"][0]
+        self.assertEqual(row["corporation_id"], 98000001)
+        self.assertEqual(row["corporation_name"], "Rattini")
+
+    def test_readiness_unknown_corporation_has_no_name(self):
+        self.character.corporation_id = 98000002
+        self.character.save()
+
+        response = self.client.get(
+            f"{BASE}/readiness", **auth_headers(self.user)
+        )
+        self.assertEqual(
+            response.json()["characters"][0]["corporation_name"], ""
+        )
+
     def test_notification_scope_is_enough_to_count(self):
         """Structure search is a Basic scope. Campaigns do not use it."""
         token = Token.objects.create(

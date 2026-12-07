@@ -24,7 +24,7 @@ from campaigns.services import advantage, disclosure, stats
 from esi_health.models import ScopeRollout
 from esi_health.services import token_scopes
 from eveonline.endpoints.characters._helpers import outdated_scope_labels
-from eveonline.models import EveCharacter, EvePlayer
+from eveonline.models import EveCharacter, EveCorporation, EvePlayer
 from eveonline.scopes import CAMPAIGN_SCOPES
 from groups.helpers.feature_access import require_feature
 
@@ -167,6 +167,15 @@ def get_readiness(request, redirect_url: str = DEFAULT_REDIRECT):
         character.token_id for character in characters
     )
     rollouts = list(ScopeRollout.objects.all())
+    corporation_names = dict(
+        EveCorporation.objects.filter(
+            corporation_id__in={
+                character.corporation_id
+                for character in characters
+                if character.corporation_id
+            }
+        ).values_list("corporation_id", "name")
+    )
 
     rows = []
     tracked = 0
@@ -181,6 +190,9 @@ def get_readiness(request, redirect_url: str = DEFAULT_REDIRECT):
                 "character_id": character.character_id,
                 "character_name": character.character_name,
                 "corporation_id": character.corporation_id,
+                "corporation_name": corporation_names.get(
+                    character.corporation_id, ""
+                ),
                 "is_primary": character.character_id == primary_id,
                 "token_type": character.esi_token_level or "",
                 "counts_for": counts_for,

@@ -8750,6 +8750,11 @@
             ],
             "title": "Corporation Id"
           },
+          "corporation_name": {
+            "default": "",
+            "title": "Corporation Name",
+            "type": "string"
+          },
           "counts_for": {
             "default": "",
             "title": "Counts For",
