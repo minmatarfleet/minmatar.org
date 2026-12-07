@@ -14132,6 +14132,18 @@
             "title": "Contract To",
             "type": "string"
           },
+          "idempotency_key": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Idempotency Key"
+          },
           "items": {
             "items": {
               "$ref": "#/components/schemas/OrderItemInput"
@@ -20363,6 +20375,30 @@
         ],
         "title": "EveStructureState",
         "type": "string"
+      },
+      "EveStructureTimerAlreadyReportedResponse": {
+        "description": "409 from POST /timers: the timer is already on the board. `timer` is\nnull when the caller may not see it (a campaign-only pilot whose\ncampaign doesn't hold it).",
+        "properties": {
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "timer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EveStructureTimerResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "detail"
+        ],
+        "title": "EveStructureTimerAlreadyReportedResponse",
+        "type": "object"
       },
       "EveStructureTimerPatch": {
         "description": "Fix a wrong timer: only the fields sent change.",
@@ -84638,6 +84674,7 @@
         ]
       },
       "post": {
+        "description": "Send `idempotency_key` to make the create safe to repeat: a second create with the same key from the same user makes no new order and answers 200 with the first one. Without a key every create makes an order (201).",
         "operationId": "industry_endpoints_orders_post_order_post_order",
         "parameters": [],
         "requestBody": {
@@ -84651,6 +84688,16 @@
           "required": true
         },
         "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateOrderResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
           "201": {
             "content": {
               "application/json": {
@@ -97917,7 +97964,7 @@
         ]
       },
       "post": {
-        "description": "If structure_name is not provided, selected_item_window will be parsed for values.",
+        "description": "If structure_name is not provided, selected_item_window will be parsed for values. A timer is already reported when a timer that hasn't passed has the same structure name and system and comes out within 15 minutes of it: the API adds nothing and answers 409 with that timer.",
         "operationId": "structures_router_create_structure_timer",
         "parameters": [],
         "requestBody": {
@@ -97960,6 +98007,16 @@
               }
             },
             "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EveStructureTimerAlreadyReportedResponse"
+                }
+              }
+            },
+            "description": "Conflict"
           }
         },
         "security": [
