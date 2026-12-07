@@ -16520,6 +16520,11 @@ export interface components {
             /** Corporation Id */
             corporation_id?: number | null;
             /**
+             * Corporation Name
+             * @default
+             */
+            corporation_name?: string;
+            /**
              * Counts For
              * @default
              */
