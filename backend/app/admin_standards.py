@@ -12,15 +12,18 @@ when a model slips through.
 
 from django.contrib import admin
 from django.db import models
+from django.urls import NoReverseMatch, reverse
+
+from app.links import site_url
 
 
 def _labels(*labels):
     return frozenset(label.lower() for label in labels)
 
 
-# Append-only logs, ledgers, Celery-rebuilt rollups, ESI mirrors and raw market
-# data.  Wrong data is fixed by re-syncing, not by a hand edit.
-READ_ONLY_MODELS = _labels(
+# Append-only logs and history.  Wrong data is fixed by re-syncing, not by a
+# hand edit.
+LOG_MODELS = _labels(
     # Audit and history
     "audit.AuditEntry",
     "fittings.EveFittingHistory",
@@ -33,7 +36,13 @@ READ_ONLY_MODELS = _labels(
     # Ledgers (the LP ledger stays editable: staff post manual credits)
     "buyback.BuybackLedgerEntry",
     "industry.IndustryLoyaltyPointPriceHistory",
-    # Rollups and snapshots
+    # Misc logs
+    "referrals.ReferralClick",
+    "notifications.NotificationDelivery",
+)
+
+# Rollups and snapshots that Celery rebuilds.
+ROLLUP_MODELS = _labels(
     "alliance.AllianceHealthSnapshot",
     "buyback.BuybackHangarSnapshot",
     "campaigns.CampaignSystemSnapshot",
@@ -51,7 +60,10 @@ READ_ONLY_MODELS = _labels(
     "capabilities.FittingRequirementSet",
     "capabilities.CharacterFittingReadiness",
     "capabilities.CharacterCapability",
-    # ESI mirrors
+)
+
+# Copies of ESI and raw market data.
+ESI_MIRROR_MODELS = _labels(
     "eveonline.EveCharacterAsset",
     "eveonline.EveCharacterSkill",
     "eveonline.EveCharacterContract",
@@ -74,12 +86,13 @@ READ_ONLY_MODELS = _labels(
     "market.EveMarketContractError",
     "market.EveMarketOrderBookSync",
     "market.FittingBuyJitaCheck",
-    # Misc logs
-    "referrals.ReferralClick",
-    "notifications.NotificationDelivery",
     # ESI ledger readings for mining fleets
     "fleets.EveFleetMiningSegment",
 )
+
+# Logs, ledgers, Celery-rebuilt rollups, ESI mirrors and raw market data are
+# view-only.
+READ_ONLY_MODELS = LOG_MODELS | ROLLUP_MODELS | ESI_MIRROR_MODELS
 
 # Tables that run to millions of rows in production: no COUNT(*) on the list.
 LARGE_TABLES = _labels(
@@ -121,6 +134,182 @@ LARGE_FK_TARGETS = _labels(
 
 # Internals hidden from staff who are not superusers.
 SUPERUSER_ONLY_APPS = frozenset({"eveuniverse", "django_celery_beat"})
+
+# Admin index sections.  The app admins already build domain sections
+# (Characters, Alliance, Supply, ...).  These sections cut across apps: the
+# lookups a support case needs go to the top, and logs, rollups, ESI
+# mirrors, integrations and platform plumbing go to the bottom, whichever
+# app the model lives in.  A model listed here wins over its app.
+SUPPORT_MODELS = _labels(
+    "auth.User",
+    "eveonline.EvePlayer",
+    "eveonline.EveCharacter",
+    "discord.DiscordUser",
+    "groups.UserCommunityStatus",
+    "tribes.TribeGroupMembership",
+    "applications.EveCorporationApplication",
+    "timezones.PilotTimezone",
+)
+INTEGRATION_MODELS = _labels(
+    "tribes.TribeExternalGuild",
+    "tribes.TribeExternalGuildSeat",
+)
+INTEGRATION_APPS = frozenset({"discord", "reddit", "agent_access", "voice"})
+PLATFORM_MODELS = _labels("groups.PilotFeature", "esi_health.ScopeRollout")
+PLATFORM_APPS = frozenset({"auth", "django_celery_beat", "eveuniverse"})
+
+SUPPORT_SECTION = "Support"
+# Named like the System section the app admins already build, because the
+# onboarding, tribes, help ticket, industry, freight and fittings admins patch
+# ``get_app_list`` in their own ``ready()``, after this layer, and look up
+# their sections by name.
+PLATFORM_SECTION = "System"
+# (name, models, apps), in index order.  Support leads; the rest follow the
+# domain sections.
+INDEX_SECTIONS = (
+    (SUPPORT_SECTION, SUPPORT_MODELS, frozenset()),
+    ("Logs and history", LOG_MODELS, frozenset()),
+    ("Rollups", ROLLUP_MODELS, frozenset()),
+    ("ESI mirrors", ESI_MIRROR_MODELS, frozenset()),
+    ("Integrations", INTEGRATION_MODELS, INTEGRATION_APPS),
+    (PLATFORM_SECTION, PLATFORM_MODELS, PLATFORM_APPS),
+)
+# What is left of these app-built sections joins the platform section.
+MERGED_INTO_PLATFORM = frozenset({"System"})
+# App-built sections that stay at the very bottom.
+TRAILING_SECTIONS = frozenset({"Experimental"})
+
+
+def _pages(path, name, *labels):
+    return {label.lower(): (path, name) for label in labels}
+
+
+# Models whose everyday page now lives on my.minmatar.org (the admin to site
+# moves, #2989 to #3013).  Their change list shows a banner that links there;
+# the admin stays as the break-glass tool.
+SITE_PAGES = {
+    **_pages(
+        "/campaigns/",
+        "Campaigns (each campaign's Settings page)",
+        "campaigns.Campaign",
+        "campaigns.CampaignSystem",
+        "campaigns.CampaignParty",
+        "campaigns.CampaignStructure",
+        "campaigns.CampaignFitting",
+        "campaigns.CampaignDailyOrder",
+    ),
+    **_pages(
+        "/campaigns/event-codes/",
+        "FW payout event codes",
+        "eveonline.FwPayoutEventCode",
+    ),
+    **_pages(
+        "/learning/manage/",
+        "Manage learning",
+        "learning.Learning",
+        "learning.Certificate",
+        "learning.UserCertificateAward",
+        "eveonline.EveSkillset",
+        "onboarding.OnboardingProgram",
+    ),
+    **_pages(
+        "/surveys/",
+        "Surveys (each survey's Edit page)",
+        "surveys.SurveyCampaign",
+    ),
+    **_pages(
+        "/industry/loyalty/settings/",
+        "LP desk settings",
+        "industry.IndustryLoyaltyPoint",
+        "industry.IndustryLoyaltyPointAccount",
+        "industry.IndustryLoyaltyPointContact",
+    ),
+    **_pages(
+        "/market/ops/hubs/",
+        "Market hubs",
+        "market.EveMarketItemExpectation",
+        "market.EveMarketFittingExpectation",
+        "market.EveMarketContractExpectation",
+    ),
+    **_pages(
+        "/industry/orders/",
+        "Industry orders (Manage on each order)",
+        "industry.IndustryOrder",
+    ),
+    **_pages("/ships/fittings/", "Fittings", "fittings.EveFitting"),
+    **_pages("/ships/doctrines/list/", "Doctrines", "fittings.EveDoctrine"),
+    **_pages(
+        "/ships/doctrines/review/",
+        "Doctrine and fitting review",
+        "fittings.EveFittingChangeRequest",
+        "fittings.EveDoctrineChangeRequest",
+    ),
+    **_pages("/alliance/propaganda/tags/", "Post tags", "posts.EveTag"),
+    **_pages(
+        "/alliance/reddit-review/",
+        "Reddit review",
+        "reddit.RedditPostTemplate",
+        "reddit.RedditPostChangeRequest",
+    ),
+    **_pages(
+        "/creators/manage/",
+        "Manage creators",
+        "creators.CreatorAccount",
+        "creators.CreatorItem",
+    ),
+    **_pages(
+        "/alliance/health/",
+        "Alliance Health",
+        "groups.UserCommunityStatus",
+        "timezones.TimezoneRole",
+    ),
+    **_pages(
+        "/alliance/tribes/",
+        "Tribes",
+        "tribes.Tribe",
+        "tribes.TribeGroup",
+        "tribes.TribeGroupRequirement",
+        "tribes.TribeGroupRank",
+        "tribes.TribeExternalGuild",
+    ),
+    **_pages(
+        "/alliance/affiliation-types/",
+        "Affiliation types",
+        "groups.AffiliationType",
+        "groups.EveCorporationGroup",
+    ),
+    **_pages(
+        "/ships/srp/programs/",
+        "SRP programs",
+        "srp.ShipReimbursementProgram",
+    ),
+    **_pages(
+        "/market/buyback/settings/",
+        "Buyback settings",
+        "buyback.EveBuybackSettings",
+        "buyback.BuybackAcceptedItem",
+    ),
+    **_pages(
+        "/market/freight/routes/",
+        "Freight routes",
+        "freight.EveFreightRoute",
+    ),
+    **_pages(
+        "/intel/timers/manage/",
+        "Structure timers and pings",
+        "structures.EveStructureTimer",
+        "structures.EveStructurePing",
+    ),
+    **_pages(
+        "/fleets/npsi-sources/", "NPSI sources", "fleets.NpsiEventSource"
+    ),
+    **_pages(
+        "/alliance/help-tickets/",
+        "Help tickets",
+        "help_tickets.HelpRequestCategory",
+        "help_tickets.HelpTicketPanel",
+    ),
+}
 
 SEARCH_NAME_FIELDS = ("name", "title", "username", "slug", "ticker", "code")
 SKIP_LIST_FIELD_TYPES = (
@@ -176,12 +365,105 @@ class SuperuserOnlyAdminMixin:
         )
 
 
+class SitePageBannerMixin:
+    """Change list banner pointing at the site page that now owns the model."""
+
+    def changelist_view(self, request, extra_context=None):
+        page = site_page(self.model)
+        if page:
+            extra_context = {**(extra_context or {}), "site_page": page}
+        return super().changelist_view(request, extra_context)
+
+
 def model_key(model):
     return model._meta.label_lower
 
 
 def _concrete_fields(model):
     return [f for f in model._meta.concrete_fields if not f.primary_key]
+
+
+def site_page(model):
+    """The site page that owns ``model`` ({"url", "name"}), or None."""
+    page = SITE_PAGES.get(model_key(model))
+    if page is None:
+        return None
+    path, name = page
+    return {"url": site_url(path), "name": name}
+
+
+def index_section(model):
+    """The cross-app index section of ``model``, or None to keep its own."""
+    if model is None:
+        return None
+    key = model_key(model)
+    for entry in INDEX_SECTIONS:
+        if key in entry[1]:
+            return entry[0]
+    for entry in INDEX_SECTIONS:
+        if model._meta.app_label in entry[2]:
+            return entry[0]
+    return None
+
+
+def _section(name, entries, index_url):
+    slug = name.lower().replace(" ", "-")
+    return {
+        "name": name,
+        "app_label": f"section-{slug}",
+        "app_url": f"{index_url}#section-{slug}",
+        "has_module_perms": True,
+        "models": sorted(entries, key=lambda entry: str(entry["name"])),
+    }
+
+
+def group_index(app_list, index_url="/admin/"):
+    """Regroup the index: Support first, the app-built domain sections, then
+    logs, rollups, ESI mirrors, integrations and System (platform)."""
+    buckets = {entry[0]: [] for entry in INDEX_SECTIONS}
+    kept, trailing = [], []
+    for app in app_list:
+        rest = []
+        for entry in app["models"]:
+            name = index_section(entry.get("model"))
+            if name:
+                buckets[name].append(entry)
+            else:
+                rest.append(entry)
+        if app["name"] in MERGED_INTO_PLATFORM:
+            buckets[PLATFORM_SECTION].extend(rest)
+        elif rest:
+            target = trailing if app["name"] in TRAILING_SECTIONS else kept
+            target.append({**app, "models": rest})
+    sections = [
+        _section(name, entries, index_url)
+        for name, entries in buckets.items()
+        if entries
+    ]
+    support = [s for s in sections if s["name"] == SUPPORT_SECTION]
+    others = [s for s in sections if s["name"] != SUPPORT_SECTION]
+    return support + kept + others + trailing
+
+
+def install_index_sections(site):
+    """Wrap ``site.get_app_list`` (after every app's own patch) so the index
+    and the sidebar show the sections.  An app index page is unchanged."""
+    if getattr(site, "_index_sections_installed", False):
+        return
+    previous = site.get_app_list
+
+    def get_app_list(request, app_label=None):
+        app_list = previous(request, app_label)
+        if app_label:
+            return app_list
+        try:
+            index_url = reverse(f"{site.name}:index")
+        except NoReverseMatch:
+            index_url = "/admin/"
+        return group_index(app_list, index_url)
+
+    site.get_app_list = get_app_list
+    site._index_sections_installed = True
 
 
 def default_list_display(model):
@@ -290,6 +572,8 @@ def _standardise(model, model_admin):
         _mix_in(model_admin, ReadOnlyAdminMixin)
     if model._meta.app_label in SUPERUSER_ONLY_APPS:
         _mix_in(model_admin, SuperuserOnlyAdminMixin)
+    if key in SITE_PAGES:
+        _mix_in(model_admin, SitePageBannerMixin)
 
     if tuple(model_admin.list_display) == ("__str__",):
         model_admin.list_display = default_list_display(model)
@@ -315,3 +599,4 @@ def apply_admin_standards(site=None):
         site._registry.items()
     ):  # pylint: disable=protected-access
         _standardise(model, model_admin)
+    install_index_sections(site)

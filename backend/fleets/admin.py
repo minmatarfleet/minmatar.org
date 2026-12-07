@@ -1,6 +1,6 @@
 from typing import List, Optional
 from datetime import datetime
-from django.contrib import admin
+from django.contrib import admin, messages
 
 from .models import (
     EveFleet,
@@ -220,6 +220,45 @@ class FleetRefitInline(admin.TabularInline):
     verbose_name_plural = "Refits (cargo to carry)"
 
 
+# Each fleet pages zKill by month, so one click queues a bounded batch.
+BACKFILL_LIMIT = 50
+
+
+@admin.action(
+    description="Re-run fleet history backfill", permissions=["change"]
+)
+def backfill_fleet_history_action(modeladmin, request, queryset):
+    """Queue the fleet history backfill (``backfill_fleet_history``) for the
+    picked fleets: the fix for a wrong kills card or fight timeline, instead
+    of editing it.  Live fleets, fleets that ended under two hours ago (the
+    tick still settles them), untracked ones and types without a history
+    are skipped."""
+    # pylint: disable=import-outside-toplevel
+    from fleets.helpers.fights.backfill import rebuildable_fleets
+    from fleets.tasks import backfill_fleet_history
+
+    picked = list(queryset.values_list("id", flat=True)[: BACKFILL_LIMIT + 1])
+    truncated = len(picked) > BACKFILL_LIMIT
+    picked = picked[:BACKFILL_LIMIT]
+    fleet_ids = [fleet.id for fleet in rebuildable_fleets(picked)]
+    for fleet_id in fleet_ids:
+        backfill_fleet_history.delay(fleet_id)
+    message = f"Queued the history backfill for {len(fleet_ids)} fleet(s)" + (
+        f" (of the first {BACKFILL_LIMIT} selected)." if truncated else "."
+    )
+    skipped = len(picked) - len(fleet_ids)
+    if skipped:
+        message += (
+            f" Skipped {skipped}: live, ended under two hours ago, not"
+            " tracked, or a type without a history."
+        )
+    modeladmin.message_user(
+        request,
+        message,
+        messages.SUCCESS if fleet_ids else messages.WARNING,
+    )
+
+
 @admin.register(EveFleet)
 class FleetAdmin(admin.ModelAdmin):
     """Custom admin model for EveFleet entities"""
@@ -234,6 +273,7 @@ class FleetAdmin(admin.ModelAdmin):
     ]
     list_filter = ["status"]
     search_fields = ["description", "objective"]
+    actions = [backfill_fleet_history_action]
     readonly_fields = (
         "id",
         "end_time",

@@ -364,6 +364,28 @@ def sweep_fight_killmails(fleet_id: int):
     return stats
 
 
+@app.task(expires=6 * 60 * 60, exclusive=60 * 60)
+def backfill_fleet_history(fleet_id: int):
+    """Re-run the fleet history backfill for one fleet (the admin action):
+    zKill's missed mails, the kills cards and a settled fight timeline."""
+    # pylint: disable=import-outside-toplevel
+    from fleets.helpers.fights.backfill import backfill, rebuildable_fleets
+
+    fleets = rebuildable_fleets([fleet_id])
+    if not fleets:
+        logger.info("Fleet history backfill: fleet %s not eligible", fleet_id)
+        return None
+    stats = backfill(fleets)
+    row = stats["fleets"].get(fleet_id)
+    logger.info(
+        "Fleet history backfill for fleet %s: zKill %s, fleet %s",
+        fleet_id,
+        stats["zkill"],
+        row,
+    )
+    return {"zkill": stats["zkill"], "fleet": row}
+
+
 @app.task(expires=15 * 60, exclusive=15 * 60)
 def settle_fight_timeline(fleet_id: int):
     """Last rebuild two hours after the fleet, plus eve-kill battle links,
