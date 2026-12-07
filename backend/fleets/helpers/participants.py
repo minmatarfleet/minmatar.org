@@ -481,6 +481,34 @@ def fleet_no_shows(
     }
 
 
+def _sensitive_pilots(
+    fleet, whole: dict[int, _Flown], roles_by_hull
+) -> set[int]:
+    """Characters who flew any sensitive hull (fleets.helpers.opsec)."""
+    sensitive = sensitive_hull_ids(fleet, roles_by_hull, roles_by_hull)
+    return sensitive_pilot_ids(
+        {
+            character_id: [type_id for type_id, _ in record.hulls]
+            for character_id, record in whole.items()
+        },
+        sensitive,
+    )
+
+
+def opsec_hidden_ids(fleet) -> set[int]:
+    """The characters ``fleet_participants(opsec=True)`` leaves out: every
+    one who flew a capital, cyno or other sensitive hull in this fleet."""
+    whole = {
+        character_id: _whole_fleet(pilot)
+        for character_id, pilot in _pilot_ships(fleet).items()
+    }
+    roles_by_hull = hull_roles(
+        fleet,
+        {type_id for record in whole.values() for type_id, _ in record.hulls},
+    )
+    return _sensitive_pilots(fleet, whole, roles_by_hull)
+
+
 def fleet_participants(
     fleet,
     visible=lambda character_id: True,
@@ -510,14 +538,7 @@ def fleet_participants(
     )
     hidden: set[int] = set()
     if opsec:
-        sensitive = sensitive_hull_ids(fleet, roles_by_hull, roles_by_hull)
-        hidden = sensitive_pilot_ids(
-            {
-                character_id: [type_id for type_id, _ in record.hulls]
-                for character_id, record in whole.items()
-            },
-            sensitive,
-        )
+        hidden = _sensitive_pilots(fleet, whole, roles_by_hull)
         pilots = {
             character_id: pilot
             for character_id, pilot in pilots.items()

@@ -6,6 +6,7 @@ from ninja import Schema
 from app.errors import ErrorResponse
 from authentication import AuthBearer
 from fittings.models import EveFitting
+from groups.helpers.feature_access import require_feature
 from market.helpers.fitting_buy_check import ensure_jita_check
 from market.helpers.fitting_buy_custom import resolve_custom_fit
 from market.helpers.fitting_buy_plan import sync_order_items
@@ -27,10 +28,15 @@ ROUTE_SPEC = {
         201: FittingBuyOrderDetailSchema,
         400: ErrorResponse,
         401: ErrorResponse,
+        403: ErrorResponse,
         404: ErrorResponse,
     },
     "auth": AuthBearer(),
     "summary": "Create a fitting buy order",
+    "description": (
+        "Alliance and associate members only "
+        "(market.fitting_buy_orders.create); anyone else gets 403."
+    ),
 }
 
 
@@ -54,6 +60,9 @@ class CreateFittingBuyOrderRequest(Schema):
 
 
 def post_fitting_buy_order(request, payload: CreateFittingBuyOrderRequest):
+    denied = require_feature(request.user, "market.fitting_buy_orders.create")
+    if denied:
+        return denied
     if not payload.lines and not payload.custom_fits:
         return 400, ErrorResponse(
             detail="Add at least one fitting before creating an order."

@@ -10,6 +10,12 @@ const is_logged_in = !!(user && auth_token)
 if (!is_logged_in)
     return Astro.redirect(translatePath('/market/fitting_orders/'))
 
+import { get_gates, can } from '@helpers/gates'
+import { HTTP_403_Forbidden } from '@helpers/http_responses'
+// Alliance and associate members only (FLT-18).
+if (!can(await get_gates(Astro), 'market.fitting_buy_orders.create'))
+    return HTTP_403_Forbidden()
+
 import { create_fitting_buy_order } from '@helpers/api.minmatar.org/fitting_buy_orders'
 import { get_fittings } from '@helpers/api.minmatar.org/ships'
 import type { Fitting } from '@dtypes/api.minmatar.org'

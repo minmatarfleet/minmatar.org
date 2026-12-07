@@ -59407,6 +59407,18 @@
       },
       "UpdateSrpRequest": {
         "properties": {
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
           "status": {
             "enum": [
               "pending",
@@ -79853,7 +79865,7 @@
     },
     "/api/fleets/{fleet_id}/public-kills": {
       "get": {
-        "description": "What a finished fleet killed and lost, for a public page; no login needed. 404 until every tracked instance has ended, and always for cancelled fleets, members-only tribe group fleets and fleets for a hidden audience. Only what the killmails already show publicly: the roster, doctrine, staging and description are never included. Killmails are newest first; totals count capsules towards ISK but not ships. our_pilots counts the distinct characters tracked in the fleet and hostile_pilots the hostile characters on its killmails; both are null until there is something to count.",
+        "description": "What a finished fleet killed and lost, for a public page; no login needed. 404 until every tracked instance has ended, and always for cancelled fleets, members-only tribe group fleets and fleets for a hidden audience. Only what the killmails already show publicly: the roster, doctrine, staging and description are never included. Killmails are newest first; totals count capsules towards ISK but not ships. our_pilots counts the distinct characters tracked in the fleet, leaving out capital and cyno pilots, and hostile_pilots the hostile characters on its killmails; both are null until there is something to count.",
         "operationId": "fleets_endpoints_fleet_get_fleet_public_kills_get_fleet_public_kills",
         "parameters": [
           {
@@ -91845,6 +91857,7 @@
         ]
       },
       "post": {
+        "description": "Alliance and associate members only (market.fitting_buy_orders.create); anyone else gets 403.",
         "operationId": "market_endpoints_fitting_buy_orders_post_order_post_fitting_buy_order",
         "parameters": [],
         "requestBody": {
@@ -91887,6 +91900,16 @@
               }
             },
             "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
           },
           "404": {
             "content": {
@@ -96840,7 +96863,7 @@
         ]
       },
       "patch": {
-        "description": "Update an SRP request. Owners may withdraw a pending request; srp.change_evefleetshipreimbursement may set any status.",
+        "description": "Update an SRP request. Owners may withdraw a pending request; srp.change_evefleetshipreimbursement may set any status. A rejection needs a reason (400 without one), which goes in the pilot's rejection mail.",
         "operationId": "srp_endpoints_requests_patch_request_patch_srp_request",
         "parameters": [
           {
@@ -96873,6 +96896,16 @@
               }
             },
             "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
           },
           "403": {
             "content": {
@@ -96943,6 +96976,16 @@
               }
             },
             "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
           },
           "403": {
             "content": {

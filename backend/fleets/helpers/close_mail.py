@@ -164,7 +164,8 @@ def report_context(fleet, timeline, start: datetime, end: datetime) -> dict:
     rows = timeline.killmails or []
     names = timeline.names or {}
     totals = payload.get("totals") or {}
-    numbers = pilot_numbers(fleet, rows)
+    # The FC's own mail: they saw every pilot in game, capitals included.
+    numbers = pilot_numbers(fleet, rows, opsec=False)
     has_mails = bool(rows)
     page = fleet_url(fleet.id, ended=True)
     report_url = f"{page}/report"

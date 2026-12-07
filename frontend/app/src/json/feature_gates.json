@@ -246,6 +246,11 @@
             "feature": "market.manage",
             "legacy": { "perms": ["eveonline.change_evelocation"], "superuser": true }
         },
+        "market.fitting_buy_orders.create": {
+            "feature": "market.fitting_buy_orders.create",
+            "legacy": { "perms": [], "superuser": true, "or_feature": true },
+            "note": "Owner decision 2026-12-07 (FLT-18): alliance and associate members create fitting buy orders. No permission expresses it, so legacy mode reads the feature too."
+        },
         "industry.loyalty.settings": {
             "feature": "industry.loyalty.settings",
             "legacy": { "perms": ["industry.change_industryloyaltypoint"], "superuser": true }

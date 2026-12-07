@@ -19,10 +19,17 @@ PATH = "/{int:request_id}"
 METHOD = "patch"
 ROUTE_SPEC = {
     "auth": AuthBearer(),
-    "response": {200: SrpPatchResult, 403: ErrorResponse, 404: ErrorResponse},
+    "response": {
+        200: SrpPatchResult,
+        400: ErrorResponse,
+        403: ErrorResponse,
+        404: ErrorResponse,
+    },
     "description": (
         "Update an SRP request. Owners may withdraw a pending request; "
-        "srp.change_evefleetshipreimbursement may set any status."
+        "srp.change_evefleetshipreimbursement may set any status. A "
+        "rejection needs a reason (400 without one), which goes in the "
+        "pilot's rejection mail."
     ),
 }
 
@@ -52,6 +59,10 @@ def patch_srp_request(request, request_id: int, payload: UpdateSrpRequest):
         if reimbursement.status != "pending":
             return 403, {"detail": "Only a pending request can be withdrawn"}
 
+    reason = (payload.reason or "").strip()
+    if payload.status == "rejected" and not reason:
+        return 400, {"detail": "Enter a reason to reject this request."}
+
     old_status = reimbursement.status
     reimbursement.status = payload.status
     if payload.status == "approved" and old_status != "approved":
@@ -60,7 +71,10 @@ def patch_srp_request(request, request_id: int, payload: UpdateSrpRequest):
 
     if reimbursement.status in ["approved", "rejected"]:
         try:
-            send_decision_notification(reimbursement)
+            send_decision_notification(
+                reimbursement,
+                reason=reason if reimbursement.status == "rejected" else "",
+            )
             mail_result = "Success"
         except DecisionMailFailed as err:
             # The decision is saved; only the mail failed, and ESI said why.

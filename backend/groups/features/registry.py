@@ -321,6 +321,16 @@ FEATURE_DEFINITIONS: dict[str, FeatureDefinition] = {
         legacy_permission="eveonline.change_evelocation",
         default_tribe_group_codes=_tribe_codes("supply.market"),
     ),
+    "market.fitting_buy_orders.create": FeatureDefinition(
+        code="market.fitting_buy_orders.create",
+        label="Create fitting buy orders",
+        scope=FeatureScope.AFFILIATION,
+        description=(
+            "Create a fitting buy order on Market > Fitting orders. Alliance "
+            "and associate members only."
+        ),
+        default_affiliation_names=_aff("Alliance", "Associate"),
+    ),
     "buyback.manage": FeatureDefinition(
         code="buyback.manage",
         label="Manage buyback settings",

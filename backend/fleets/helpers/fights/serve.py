@@ -29,7 +29,7 @@ def may_view(user, fleet, *, manager: bool, live: bool) -> bool:
     return flew_in(user, fleet)
 
 
-def pilot_numbers(fleet, rows: list[dict] | None) -> dict:
+def pilot_numbers(fleet, rows: list[dict] | None, *, opsec: bool) -> dict:
     """How many flew with us against how many we fought.
 
     Both count characters, not accounts. Ours is every character tracked in
@@ -37,19 +37,24 @@ def pilot_numbers(fleet, rows: list[dict] | None) -> dict:
     into one per account. Theirs is every hostile character seen on the
     fleet's killmails: attackers on our losses and victims of our kills.
     None when there is nothing to count yet.
+
+    ``opsec`` leaves out of ours every character who flew a capital, cyno
+    or other sensitive hull, as the Participants tab does for viewers who
+    are not Strategic FCs (fleets.helpers.opsec).
     """
     # pylint: disable=import-outside-toplevel
     from fleets.helpers.fights.rounds import OUTCOME_KILL
+    from fleets.helpers.participants import opsec_hidden_ids
     from fleets.models import EveFleetInstanceMember
 
-    ours = (
+    ours_ids = set(
         EveFleetInstanceMember.objects.filter(
             eve_fleet_instance__eve_fleet=fleet
-        )
-        .values("character_id")
-        .distinct()
-        .count()
+        ).values_list("character_id", flat=True)
     )
+    if opsec and ours_ids:
+        ours_ids -= opsec_hidden_ids(fleet)
+    ours = len(ours_ids)
     hostiles = None
     if rows is not None:
         seen = set()
@@ -63,7 +68,8 @@ def pilot_numbers(fleet, rows: list[dict] | None) -> dict:
     return {"our_pilots": ours or None, "hostile_pilots": hostiles}
 
 
-def fights_response(fleet, *, can_edit: bool, live: bool) -> dict:
+def fights_response(fleet, *, can_edit: bool, live: bool, opsec: bool) -> dict:
+    """``opsec`` is true for viewers who are not Strategic FCs."""
     # pylint: disable=import-outside-toplevel
     from fleets.models import EveFleetFightTimeline
     from fleets.tasks import rebuild_fight_timeline
@@ -90,7 +96,7 @@ def fights_response(fleet, *, can_edit: bool, live: bool) -> dict:
         "feed_behind_since": (
             fights.feed_behind_since(timezone.now()) if live else None
         ),
-        **pilot_numbers(fleet, timeline.killmails),
+        **pilot_numbers(fleet, timeline.killmails, opsec=opsec),
     }
 
 
@@ -111,7 +117,21 @@ def editable_fleet(request, fleet_id: int):
     return fleet, None
 
 
-def recut_response(fleet) -> dict:
-    """Re-cut after an edit and send the result back."""
+def opsec_for(user) -> bool:
+    """True when this viewer must not see capital and cyno pilots: anyone
+    who is not a Strategic FC, as on the Participants tab."""
+    # pylint: disable=import-outside-toplevel
+    from fleets.endpoints.helpers import is_strategic_fc
+
+    return not is_strategic_fc(user)
+
+
+def recut_response(fleet, user) -> dict:
+    """Re-cut after an edit and send the result back to ``user``."""
     fights.recut_fleet(fleet)
-    return fights_response(fleet, can_edit=True, live=fights.is_live(fleet))
+    return fights_response(
+        fleet,
+        can_edit=True,
+        live=fights.is_live(fleet),
+        opsec=opsec_for(user),
+    )
