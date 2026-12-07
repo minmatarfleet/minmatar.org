@@ -99,7 +99,8 @@ const INLINE: Partial<Record<GateKey, Inline>> = {
     'industry.order.manage': (is_superuser, user_permissions) => is_superuser || user_permissions.includes('industry.change_industryorder'),
     'surveys.manage': (is_superuser, user_permissions) => is_superuser || user_permissions.includes('surveys.change_surveycampaign'),
     'tasks.manage': (is_superuser, user_permissions) => is_superuser || user_permissions.includes('taskboard.change_taskrulesetting'),
-    'surveys.results.view': (is_superuser) => is_superuser,
+    // Survey managers read results too (owner decision, 2026-12-07).
+    'surveys.results.view': (is_superuser, user_permissions) => is_superuser || user_permissions.includes('surveys.change_surveycampaign'),
     'campaigns.coordination': (is_superuser) => is_superuser,
     'learning.manage': (is_superuser, user_permissions) => is_superuser
         || user_permissions.includes('learning.change_certificate'),

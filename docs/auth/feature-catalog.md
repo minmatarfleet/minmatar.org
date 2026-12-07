@@ -114,7 +114,7 @@ In Freight Routes, managers can enable **Shadow contracts** for one direction. T
 | `alliance.health.executor` | `auth_group` | — | People Team auth group (every corporation on the health board, change any member's community status) |
 | `tribes.structure.manage` | `auth_group` | `tribes.change_tribe` | People Team auth group (create, rename and archive tribes and groups, change any chief; see [tribes/tribe-structure.md](../tribes/tribe-structure.md)) |
 | `corporations.affiliation.manage` | `auth_group` | `groups.change_affiliationtype` | People Team auth group (put a corporation on an affiliation type or take it off, with history; see [authorization.md](authorization.md#setting-a-corporations-affiliation)) |
-| `surveys.manage` | `staff` | `surveys.change_surveycampaign` | staff permission (no `on_leave` deny); response content stays superuser-only |
+| `surveys.manage` | `staff` | `surveys.change_surveycampaign` | staff permission (no `on_leave` deny); survey managers also read the responses (`surveys.results.view`) |
 | `tasks.manage` | `staff` | `taskboard.change_taskrulesetting` | staff permission (no `on_leave` deny); automatic task settings and the weekly DM |
 
 ## Site gates
@@ -136,7 +136,7 @@ Added to move frontend gating off Django permission strings ([frontend-feature-g
 | `skillsets.manage` | `tribe_membership` | `eveonline.change_eveskillset` | Thinkspeak (`pulse.thinkspeak`) |
 | `creators.moderate` | `tribe_membership` | `creators.change_creatoraccount` | Thinkspeak (`pulse.thinkspeak`) |
 | `content.manage` | `tribe_membership` | — | Thinkspeak (`pulse.thinkspeak`), no `on_leave` deny |
-| `surveys.results.view` | `auth_group` | — | — (superusers only; no `on_leave` deny) |
+| `surveys.results.view` | `staff` | `surveys.change_surveycampaign` | staff permission, the same one as `surveys.manage`: survey managers read the results (owner decision 2026-12-07; no `on_leave` deny) |
 | `campaigns.coordination` | `auth_group` | — | — (superusers only; no `on_leave` deny; campaign Settings › Coordination Discord) |
 | `esi_health.manage` | `auth_group` | — | — (superusers only; no `on_leave` deny; Manage › ESI health) |
 | `site.debug_pages` | `auth_group` | — | — (superusers only; no `on_leave` deny) |

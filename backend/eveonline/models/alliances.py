@@ -61,7 +61,8 @@ class EveLocation(MinmatarSoftDeleteModel):
         default=False,
         db_default=False,
         help_text="A staging the alliance is deployed to, next to the home "
-        "staging. Any number of locations may have it.",
+        "staging. Only one deployment runs at a time: the site and the admin "
+        "refuse a second one.",
     )
     deployment_campaign = models.ForeignKey(
         "campaigns.Campaign",

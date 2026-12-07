@@ -17,9 +17,17 @@ const TAGS = [
 ]
 
 let requested: string[] = []
+let dispatches_posts: object[] = []
+
+const DISPATCH = {
+    post_id: 9, state: 'published', title: 'First dispatch', slug: 'first-dispatch', seo_description: '', image: null,
+    date_posted: '2026-12-07T12:00:00Z', user_id: 1, author_character_id: null, author_character_name: null,
+    tag_ids: [4], tribe_group_ids: [],
+}
 
 beforeEach(() => {
     requested = []
+    dispatches_posts = []
     vi.spyOn(console, 'log').mockImplementation(() => {})
     vi.spyOn(console, 'warn').mockImplementation(() => {})
     vi.stubGlobal('fetch', vi.fn(async (input: string) => {
@@ -29,6 +37,8 @@ beforeEach(() => {
             return new Response(JSON.stringify({ features: [], legacy: { permissions: [] }, gate_source: 'legacy', led_corporations: [] }))
         if (url.pathname === '/api/blog/tags')
             return new Response(JSON.stringify(TAGS))
+        if (url.pathname === '/api/blog/posts' && url.searchParams.get('tag_id') === '4' && url.searchParams.get('status') === 'published')
+            return new Response(JSON.stringify(dispatches_posts), { headers: { 'x-total-count': String(dispatches_posts.length) } })
         if (url.pathname === '/api/blog/posts')
             return new Response('[]', { headers: { 'x-total-count': '0' } })
         return new Response('{}', { status: 404 })
@@ -90,4 +100,30 @@ test('the retry partial shows the tag from its query string', async () => {
     expect(response.status).toBe(200)
     expect(requested).toContain('/api/blog/posts?tag_id=3')
     expect(html).toContain('The Minmatar Feet Alliance wartime bulletin.')
+})
+
+// Owner decision 2026-12-07: the Dispatches tab waits for its first published post.
+test('the Dispatches tab is hidden while the tag has no published posts', async () => {
+    const response = await render(Page, 'http://localhost:4321/alliance/content/Frontlines', { tag: 'Frontlines' })
+    const html = await response.text()
+
+    expect(response.status).toBe(200)
+    expect(requested).toContain('/api/blog/posts?tag_id=4&page_size=1&page_num=1&status=published')
+    expect(html).not.toContain('href="/alliance/content/Dispatches"')
+    expect(html).toContain('href="/alliance/content/Metropolis"')
+})
+
+test('the Dispatches tab appears once the tag has a published post', async () => {
+    dispatches_posts = [DISPATCH]
+    const response = await render(Page, 'http://localhost:4321/alliance/content/Frontlines', { tag: 'Frontlines' })
+    const html = await response.text()
+
+    expect(html).toContain('href="/alliance/content/Dispatches"')
+})
+
+test('the retry partial also hides the empty Dispatches tab', async () => {
+    const response = await render(Partial, 'http://localhost:4321/partials/content_sections_component2?state=published&tag=Frontlines')
+    const html = await response.text()
+
+    expect(html).not.toContain('href="/alliance/content/Dispatches"')
 })

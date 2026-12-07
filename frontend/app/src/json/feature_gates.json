@@ -178,7 +178,7 @@
         },
         "surveys.results.view": {
             "feature": "surveys.results.view",
-            "legacy": { "perms": [], "superuser": true }
+            "legacy": { "perms": ["surveys.change_surveycampaign"], "superuser": true }
         },
         "learning.manage": {
             "feature": "learning.manage",
