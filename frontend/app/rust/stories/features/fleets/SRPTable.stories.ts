@@ -10,7 +10,7 @@ export default {
             description: {
                 component: [
                     'The queue of pending ship reimbursement (SRP) requests: the SRP page for reviewers (`/fleets/srp`, with an Add button) and the same list under each fleet in the history view (`fleet_title`). Each card shows the pilot, hull and ISK amount; click it (reviewers) for the Process SRP dialog with Approve and Reject, or Remove it (a pilot\'s own request, `readonly`).',
-                    'The scenarios are the empty queue, one request, a typical queue with a zero-amount request and an alt, a busy queue of 16, reviewer and pilot permissions, the per-fleet and fleetless titles, and corp ship and long name edge cases.',
+                    'The scenarios are the empty queue, one request, a typical queue with a zero-amount request and an alt, a busy queue of 16, reviewer and pilot permissions, the per-fleet (with the fleet date) and fleetless titles, and corp ship and long name edge cases.',
                 ].join('\n\n'),
             },
         },
@@ -101,10 +101,16 @@ export const MyOwnRequests = {
 }
 
 export const UnderAFleet = {
-    args: { fleet_id: 9390, fleet_title: true, fleet_srps: srp_typical.slice(0, 3), can_add_srp: true },
+    args: {
+        fleet_id: 9390,
+        fleet_title: true,
+        fleet_srps: srp_typical.slice(0, 3).map(srp => ({ ...srp, fleet_start_time: '2026-12-05T19:00:00Z' })),
+        can_add_srp: true,
+    },
     play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
         const canvas = within(canvasElement)
-        await expect(canvas.getByRole('link', { name: 'Fleet 9390' })).toHaveAttribute('href', '/fleets/history/9390')
+        // The heading carries the fleet's date, not only its ID.
+        await expect(canvas.getByRole('link', { name: /^Fleet #9390 · .*5/ })).toHaveAttribute('href', '/fleets/history/9390')
         await expect(canvasElement.querySelector('#srp-table-9390')).not.toBeNull()
         // The per-fleet list has no Add button of its own.
         await expect(canvas.queryByRole('button', { name: /add/i })).toBeNull()

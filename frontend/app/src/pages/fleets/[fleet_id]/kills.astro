@@ -1,7 +1,7 @@
 ---
 import { get_type_render } from '@helpers/eve_image'
 import { i18n } from '@helpers/i18n'
-const { t, translatePath } = i18n(Astro.url)
+const { lang, t, translatePath } = i18n(Astro.url)
 
 import { HTTP_404_Not_Found } from '@helpers/http_responses'
 import { get_request_user } from '@helpers/request_user'
@@ -20,6 +20,7 @@ import { get_fleet_public_kills, type FleetPublicKills, type FleetKills } from '
 import { format_isk } from '@helpers/numbers'
 import { get_player_icon } from '@helpers/eve_image'
 import { eve_clock, ships_and_pods, pod_count } from '@helpers/fleet_fights'
+import { eve_day_short } from '@helpers/date'
 
 let report:FleetPublicKills | null = null
 try {
@@ -62,8 +63,9 @@ const biggest = report.killmails
     .filter(killmail => killmail.outcome === 'kill' && !killmail.is_capsule)
     .reduce<FleetPublicKills['killmails'][number] | null>((best, killmail) => !best || killmail.isk_value > best.isk_value ? killmail : best, null)
 
-const day = report.start ? new Date(report.start).toISOString().slice(0, 10) : ''
-const when = report.start ? `${day} ${eve_clock(report.start)} EVE` : ''
+// The day and EVE time read as on the other fleet pages ("Thu, Nov 19 · 20:43
+// EVE"), with the viewer's local time after it in the header.
+const when = report.start ? `${eve_day_short(lang, report.start, { weekday: true })} · ${eve_clock(report.start)} EVE` : ''
 const score = t('fleets.public.score')
     .replace('{kills}', report.ships_destroyed.toString())
     .replace('{destroyed}', format_isk(report.isk_destroyed))
@@ -79,6 +81,14 @@ const meta_description = [
 ].join('. ')
 const meta_image = biggest?.victim_ship_type_id ? get_type_render(biggest.victim_ship_type_id, 512) : undefined
 
+// Fleets › History › the fleet › Kills and losses: the page belongs to its fleet.
+const breadcrumbs = [
+    { page_title: t('fleets'), accumulated_path: '/fleets/upcoming/' },
+    { page_title: t('fleets.history.page_title'), accumulated_path: '/fleets/history/' },
+    { page_title: report.title, accumulated_path: `/fleets/history/${fleet_id}/` },
+    { page_title: t('fleets.public.breadcrumb'), accumulated_path: Astro.url.pathname },
+]
+
 import Viewport from '@layouts/Viewport.astro'
 import PageWide from '@components/page/PageWide.astro'
 import PageTitle from '@components/page/PageTitle.astro'
@@ -87,6 +97,7 @@ import FlexInline from '@components/compositions/FlexInline.astro'
 import FleetKillFeed from '@components/blocks/FleetKillFeed.astro'
 import FleetNumbers from '@components/blocks/FleetNumbers.astro'
 import Button from '@components/blocks/Button.astro'
+import LocalTime from '@components/blocks/LocalTime.astro'
 ---
 
 <Viewport
@@ -103,13 +114,16 @@ import Button from '@components/blocks/Button.astro'
             scrollable: true,
             overlay: true,
         }}
+        breadcrumbs={breadcrumbs}
     >
         <FlexInline slot="header" justification="space-between" class="[ w-full ]">
             <div class="[ public-kills__title ]">
                 <PageTitle>{report.title}</PageTitle>
                 <span class="[ public-kills__meta ]">
                     {report.fc_character_id && <img src={get_player_icon(report.fc_character_id, 64)} alt="" width="32" height="32" />}
-                    {[report.fc_name ? t('fleets.public.fc').replace('{name}', report.fc_name) : '', when, report.systems.join(', ')].filter(Boolean).join(' · ')}
+                    {[report.fc_name ? t('fleets.public.fc').replace('{name}', report.fc_name) : '', when].filter(Boolean).join(' · ')}
+                    {report.start && <small>(<LocalTime eve_time={new Date(report.start)} format="time" show_label={true} />)</small>}
+                    {report.systems.length > 0 && <span>· {report.systems.join(', ')}</span>}
                 </span>
             </div>
             {user &&

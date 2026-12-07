@@ -98,14 +98,14 @@ const page_description = doctrine?.description
             </Flexblock>
             <PageActions>
                 {can_edit && doctrine &&
-                    <Button href={translatePath(`/ships/doctrines/edit/${doctrine.id}/`)} color="alliance-blue">
+                    <Button href={translatePath(`/ships/doctrines/edit/${doctrine.id}/`)}>
                         {t('doctrine_changes.edit')}
                     </Button>
                 }
                 <Button
                     href={translatePath(`/ships/doctrines${active_location_id ? `?location_id=${active_location_id}` : '/'}`)}
                 >
-                    {t('keep_browsing')}
+                    {t('all_doctrines')}
                 </Button>
             </PageActions>
         </FlexInline>

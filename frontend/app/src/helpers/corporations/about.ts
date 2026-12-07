@@ -24,7 +24,8 @@ export interface PrimeSpan {
     // 1-based CSS grid columns over the 24 hour cells (hour h is column h + 1).
     column_start: number
     column_end: number
-    // A window that crosses midnight draws a second span; only the first is labelled.
+    // A window that crosses midnight draws two spans: the wider one carries the
+    // full label, the other names only the zone.
     labelled: boolean
 }
 
@@ -106,9 +107,11 @@ export function prime_spans(windows: CorporationPrimeWindow[] | undefined): Prim
             spans.push({ ...base, column_start: window.start_hour + 1, column_end: window.end_hour + 1, labelled: true })
             continue
         }
-        spans.push({ ...base, column_start: window.start_hour + 1, column_end: 25, labelled: true })
-        if (window.end_hour > 0)
-            spans.push({ ...base, column_start: 1, column_end: window.end_hour + 1, labelled: false })
+        const before_midnight = 24 - window.start_hour
+        const after_midnight = window.end_hour
+        spans.push({ ...base, column_start: window.start_hour + 1, column_end: 25, labelled: before_midnight >= after_midnight })
+        if (after_midnight > 0)
+            spans.push({ ...base, column_start: 1, column_end: window.end_hour + 1, labelled: after_midnight > before_midnight })
     }
     return spans
 }

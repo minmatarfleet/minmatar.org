@@ -187,7 +187,7 @@ Reach for these before building a variant of your own (all in `src/components/bl
 | `campaigns/etherium-reach/CampaignDataTable` | Real `<table>` rendered from row data (CSV export, search); used by the war reports. |
 | `StatCard` | Big-number stat: label, value, hint (`value`/`hint` slots for tooltips). |
 | `ActionMenu` + `ActionMenuItem` | Every action dropdown. Items can be links (`href`), submit buttons, status lines (`text_only`) or two-step confirms (`confirm_label`). |
-| `SectionTabs` + `SectionTabPanel` | Page-level tabs synced with the URL hash; `hash_aliases` maps deep-link prefixes to a tab. |
+| `SectionTabs` + `SectionTabPanel` | Page-level tabs synced with the URL hash; `hash_aliases` maps deep-link prefixes to a tab. The default row is priority+: tabs that don't fit go into a "More" menu, and the active tab always stays in the row. |
 | `HtmxPager` | Paging a partial: `total_pages` (Previous/Next) or `has_more` (Newer/Older). |
 | `FilterChip` + `ChipGroup` | Filter chips over rendered content (`aria-pressed`) or filtered-view links (`aria-current`). |
 | `CorporationBadge` / `AllianceBadge` | Entity logo + name; the default slot renders at every size. |
@@ -235,7 +235,7 @@ Every shared component is in **Rust**, the Storybook at [my.minmatar.org/rust](h
 
 - **Start from `frontend/app/rust/CATALOG.md`**: every shared component with its import, props, slots and stories, generated from the library (`testing/rust/catalog.test.ts`, `UPDATE_CATALOG=1` rewrites it). AI agents use it through the `rust-components` skill.
 - A component that two features use belongs in `rust/library.ts` with a stories file in the same pull request. `testing/rust/library.test.ts` requires at least three stories, `play()` tests and a docs description for each.
-- Adding a component to `rust/library.ts`, changing a component listed there or a composition, or changing a design token needs a person's justification in the pull request (the "Rust component library" section of `.github/pull_request_template.md`): why the existing library could not be used as is. `scripts/check_pull_request.py` fails the pull request without it, and an agent never writes it.
+- Adding a component to `rust/library.ts`, changing a component listed there or a composition, or changing a design token needs a person's justification in the pull request (the "Rust component library" section of `.github/pull_request_template.md`): why the existing library could not be used as is. `scripts/check_pull_request.py` fails the pull request without it, and an agent never writes it. A bug fix (no new component, prop, variant, token or look) needs no justification, only the bug-fix box and the bug under "Bug:".
 - Feature blocks that render from props are under **Features** with typed fixture data (`rust/fixtures/features/`), one story per scenario, so a feature can be built and reviewed without the backend.
 - Tokens as data: `/rust/tokens.json` (Design Tokens Community Group format), generated from `src/styles/` and kept current by `testing/rust/foundations.test.ts`.
 - Stories are tests: `npm run test` renders every story and runs its `play()` (`testing/rust/stories.test.ts`), and CI runs them in Chromium against the production build.

@@ -37,4 +37,4 @@ def merge_fleet_fights(
     if payload.end <= payload.start:
         return 400, ErrorResponse(detail="end must be after start")
     fights.merge(fleet, payload.start, payload.end, request.user)
-    return recut_response(fleet)
+    return recut_response(fleet, request.user)

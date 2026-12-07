@@ -36,6 +36,10 @@ const audiences_select_options = [  no_audience_option  ].concat(
 
 const default_audience = audiences_select_options.length !== 2 ? audiences_select_options[0].value : audiences_select_options[1].value
 
+// An express link starts a flash form on the voice picked in the dialog.
+const express_url = (audience_id:number) => translatePath(`/fleets/flash_form?audience=${audience_id}`)
+const express_url_x = (audience_id:number) => `'${express_url(audience_id)}' + (voice ? '&voice=' + voice : '')`
+
 import Flexblock from '@components/compositions/Flexblock.astro';
 import FlexInline from '@components/compositions/FlexInline.astro';
 import BlockList from '@components/compositions/BlockList.astro';
@@ -63,6 +67,8 @@ import TutorialIcon from '@components/icons/TutorialIcon.astro';
         flash_form_dialog_open: false,
         description: '',
         audience: '${default_audience}',
+        // Set by the voice picker partial; kept between opens.
+        voice: '',
         open_dialog() {
             this.description = ''
             this.audience = '${default_audience}'
@@ -151,6 +157,13 @@ import TutorialIcon from '@components/icons/TutorialIcon.astro';
                                     </div>
                                 </FlexInline>
                             </Flexblock>
+                            {/* Without a voice the API picks its default (Discord), so a flash form could never run on Mumble. */}
+                            <LazyPartial
+                                url={translatePath('/partials/fleet_voice_select_component/?id=flash-form-voice')}
+                                trigger="reveal"
+                                swap="outerHTML"
+                                indicator={false}
+                            />
                             <LazyPartial
                                 url={translatePath('/partials/fleet_form_up_select_component/?id=flash-form-location')}
                                 trigger="reveal"
@@ -171,6 +184,8 @@ import TutorialIcon from '@components/icons/TutorialIcon.astro';
                             <input type="hidden" name="fleet_type" value="non_strategic" />
                             <input type="hidden" name="flash_form" value="1" />
                             <input type="hidden" name="start_tracking" value="on" />
+                            {/* A flash form has no signups yet, so on Mumble it talks in the open Fleet 1. The API ignores this for Discord. */}
+                            <input type="hidden" name="mumble_open" value="open" />
                         </BlockList>
                     </Flexblock>
 
@@ -193,8 +208,8 @@ import TutorialIcon from '@components/icons/TutorialIcon.astro';
                         <Flexblock class="[ mt-5 ]">
                             {audiences.map((option) =>
                                 <FlexInline gap="var(--space-s)" class="[ w-full !items-center ]">
-                                    <p class="basis-[250px]"><a href={translatePath(`/fleets/flash_form?audience=${option.id}`)}>{option.display_name}</a></p>
-                                    <ClipboardButton id={`copy-form-express-${option.id}`} class="[ hidden md:flex relative ]">{translatePath(`/fleets/flash_form?audience=${option.id}`)}</ClipboardButton>
+                                    <p class="basis-[250px]"><a href={express_url(option.id)} x-bind:href={express_url_x(option.id)}>{option.display_name}</a></p>
+                                    <ClipboardButton id={`copy-form-express-${option.id}`} class="[ hidden md:flex relative ]" x_value={express_url_x(option.id)}>{express_url(option.id)}</ClipboardButton>
                                 </FlexInline>
                             )}
                         </Flexblock>

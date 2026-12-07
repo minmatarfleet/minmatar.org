@@ -1,10 +1,10 @@
-"""manage.py voice_status: leases, connected count, last heartbeat."""
+"""manage.py voice_status: leases, connected count, last heartbeat, joins."""
 
 import json
 
 from django.core.management.base import BaseCommand
 
-from voice import publisher, store
+from voice import join_events, publisher, store
 from voice.models import VoiceChannelLease, VoiceIdentity
 from voice.tasks import heartbeat_problem
 
@@ -45,3 +45,14 @@ class Command(BaseCommand):
             self.stdout.write(f"Heartbeat: {at} sessions={sessions}")
         state = problem or "healthy"
         self.stdout.write(f"Voice service: {state}")
+        for day, row in join_events.counts(days=2).items():
+            reasons = ", ".join(
+                f"{reason} {row[reason]}"
+                for reason in join_events.FAILURE_REASONS
+                if reason in row
+            )
+            self.stdout.write(
+                f"Joins {day}: connected {row['connected']}, "
+                f"failed {row['failed']}"
+                + (f" ({reasons})" if reasons else "")
+            )

@@ -71,12 +71,13 @@ import Flexblock from '@components/compositions/Flexblock.astro';
 
 import DeliveryContract from '@components/blocks/DeliveryContract.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
 import ShowAlert from '@components/blocks/ShowAlert.astro'
 
 const page_title = t('industry.orders.contract.page_title');
 const order_code = order?.public_short_code ?? (order_id > 0 ? String(order_id) : null)
 const breadcrumbs = [
-    { page_title: t('market.page_title'), accumulated_path: '/market/' },
+    { page_title: t('industry.page_title'), accumulated_path: '/industry/' },
     { page_title: t('industry.orders.page_title'), accumulated_path: '/industry/orders/' },
     ...(order_code
         ? [{ page_title: order_code, accumulated_path: `/industry/orders/${order_id}/` }]
@@ -124,7 +125,7 @@ const breadcrumbs = [
 
                     <DeliveryContract order={order} item={item} assignment={assignment} />
                     :
-                    <p>{t('assignment_not_exist')}</p>
+                    <EmptyState title={t('assignment_not_exist')} />
                 }</>
             }
         </BlockList>

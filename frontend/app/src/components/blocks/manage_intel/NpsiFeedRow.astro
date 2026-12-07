@@ -1,7 +1,8 @@
 ---
 /**
  * One NPSI calendar feed in the manage list: name, last import (an orange
- * "Failed 18:26 · timeout" when the last read failed), upcoming imported
+ * "Failed 18:26 · timeout" when the last read failed; muted behind "Off ·"
+ * when the feed is off, so it never reads as failing), upcoming imported
  * events, who it posts to, the fallback FC, and an On switch that saves
  * when flipped. It opens in place to NpsiFeedForm. npsi_sources_component
  * answers a save or a flip with this row inside a <table>.
@@ -31,14 +32,19 @@ const { source, list, colspan, open = false, note = null, error = null, events =
 
 const row_id = feed_row_id(source.id)
 const row_url = (part: string) => translatePath(`/partials/npsi_sources_component/?${query_string({ part, id: String(source.id) })}`)
-const failing = !!source.last_error
+const errored = !!source.last_error
+// Only a feed that is on is failing, as the Failing chip counts: an off feed's
+// last error reads muted, behind "Off".
+const failing = source.enabled && errored
 const kind = source.last_error_kind || 'other'
-const status = !source.last_polled_at ? t('manage.npsi.not_polled') :
-    failing ?
+const last_read = !source.last_polled_at ? t('manage.npsi.not_polled') :
+    errored ?
         t('manage.npsi.failed_at')
             .replace('~TIME', eve_short_day_time(source.last_polled_at, lang))
             .replace('~KIND', t(t_key('manage.npsi.kind.', kind))) :
         t('manage.npsi.imported_at').replace('~TIME', eve_short_day_time(source.last_success_at, lang))
+const status = source.enabled ? last_read : t('manage.npsi.off_status').replace('~STATUS', last_read)
+const status_class = failing ? 'manage-warn' : source.enabled && source.last_polled_at ? 'manage-good' : 'manage-muted'
 const upcoming = source.upcoming_count ?? source.event_count
 
 import ExpandRow from '@components/blocks/manage/ExpandRow.astro'
@@ -64,7 +70,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
         </StylessButton>
     </td>
     <td class="[ is-wide ]">
-        <span class:list={['[ feed-row__status ]', failing ? 'manage-warn' : source.last_polled_at ? 'manage-good' : 'manage-muted']}>
+        <span class:list={['[ feed-row__status ]', status_class]}>
             {source.last_polled_at && <span class="[ feed-row__dot ]" aria-hidden="true"></span>}
             {status}
         </span>

@@ -52,6 +52,8 @@ only then write a new component.
 - **Justify it in the pull request.** A new `library.ts` entry, a change to a listed component or a
   composition, or a token change needs a person's justification in the pull request's "Rust component library"
   section (`.claude/rules/pull-requests.md`). Ask the person for it and record their words; never write it.
+  A bug fix in a shared component or token (no new component, prop, variant, token or look) needs no
+  justification: tick the bug-fix box and name the bug under "Bug:".
 - **Regenerate generated files:** `UPDATE_CATALOG=1 npx vitest run testing/rust/catalog.test.ts` (and
   `UPDATE_TOKENS=1 npx vitest run testing/rust/foundations.test.ts` after changing tokens).
 

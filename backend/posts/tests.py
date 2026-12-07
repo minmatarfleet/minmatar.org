@@ -1,6 +1,9 @@
+from datetime import datetime, timezone as dt_timezone
+
 from django.test import Client
 from django.contrib.auth.models import Permission
 from django.db.models import signals
+from django.utils import timezone
 
 from app.test import TestCase
 from eveonline.helpers.characters import set_primary_character
@@ -373,3 +376,31 @@ class TagManagementTestCase(TestCase):
         self.assertEqual(404, missing.status_code)
         # A preview changes nothing.
         self.assertTrue(EveTag.objects.filter(id=old.id).exists())
+
+
+class PostDateTestCase(TestCase):
+    """A post's date can be corrected after it was imported (#3417)."""
+
+    def test_new_post_is_dated_now(self):
+        before = timezone.now()
+        post = EvePost.objects.create(
+            title="Fresh",
+            seo_description="x",
+            slug="fresh",
+            content="x",
+            user=self.user,
+        )
+        self.assertGreaterEqual(post.date_posted, before)
+
+    def test_an_explicit_date_is_kept(self):
+        first_ran = datetime(2024, 3, 1, 12, 0, tzinfo=dt_timezone.utc)
+        post = EvePost.objects.create(
+            title="Frontlines issue 1",
+            seo_description="x",
+            slug="frontlines-issue-1",
+            content="x",
+            user=self.user,
+            date_posted=first_ran,
+        )
+        post.refresh_from_db()
+        self.assertEqual(first_ran, post.date_posted)

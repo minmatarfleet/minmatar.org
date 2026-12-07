@@ -1,4 +1,4 @@
-"""GET "/settings" - My settings: availability and classes taught."""
+"""GET "/settings" - Mentor settings: availability and classes taught."""
 
 from authentication import AuthBearer
 from learning.mentors import views

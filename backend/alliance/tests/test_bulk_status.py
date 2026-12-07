@@ -56,7 +56,10 @@ def tearDownModule():
         signal.connect(receiver, sender=sender, dispatch_uid=uid)
 
 
-class BulkStatusTestCase(TestCase):
+class MembersTabTestCase(TestCase):
+    """A corp with a CEO and a director, and helpers to add members and
+    call the bulk endpoint. No tests of its own."""
+
     def setUp(self):
         super().setUp()
         for name in ("Trial", "On Leave"):
@@ -137,6 +140,9 @@ class BulkStatusTestCase(TestCase):
 
     def _latest(self, user):
         return UserCommunityStatusHistory.objects.filter(user=user).first()
+
+
+class BulkStatusTestCase(MembersTabTestCase):
 
     def test_directors_promote_the_picked_members(self):
         first = self._trial("first", 4001, "Vosk Arran")

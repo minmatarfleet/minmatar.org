@@ -66,6 +66,7 @@ const group_href = host_group ? translatePath(group_posts_href(host_group)) : nu
 import { render_markdown } from '@helpers/safe_html';
 import { strip_markdown } from '@helpers/string';
 import { format_date } from '@helpers/date'
+import { excerpt_repeats_title } from '@helpers/content_viewer'
 
 import Viewport from '@layouts/Viewport.astro';
 
@@ -157,7 +158,8 @@ if (user) share_url.searchParams.set('ref', user.user_id.toString())
                             <small>{format_date(lang, post.date_posted)}</small>
                         </PilotBadge>
 
-                        {post.excerpt &&
+                        {/* An excerpt that only repeats the title is left out (#3417). */}
+                        {(post.excerpt && !excerpt_repeats_title(post.title, post.excerpt)) &&
                             <Flexblock class="[ excerpt ]" gap='var(--space-m)' set:html={render_markdown(post.excerpt)}></Flexblock>
                         }
 

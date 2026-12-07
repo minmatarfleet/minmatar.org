@@ -2,6 +2,7 @@ import type {
     ApplicationRequirements,
     CorporationApplication,
     CorporationApplicationDetails,
+    CorporationApplicationListItem,
     CorporationRequirements,
     ManagedCorporationRequirements,
     MyCorporationRequirements,
@@ -15,7 +16,7 @@ import { api_request, api_response } from '@helpers/api.minmatar.org/client'
 const API_ENDPOINT =  `${import.meta.env.API_URL}/api/applications/corporations`
 
 export async function get_corporation_applications(access_token:string, corporation_id:number) {
-    return await api_request<CorporationApplication[]>(`${API_ENDPOINT}/${corporation_id}/applications`, {
+    return await api_request<CorporationApplicationListItem[]>(`${API_ENDPOINT}/${corporation_id}/applications`, {
         token: access_token,
         error: 'Error fetching corporation applications',
     })

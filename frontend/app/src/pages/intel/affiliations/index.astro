@@ -34,6 +34,8 @@ const suggestions = review?.suggestions ?? []
 const group_suggestions = suggestions.filter(row => row.entity.kind !== 'character')
 const pilot_suggestions = suggestions.filter(row => row.entity.kind === 'character')
 const queue = review?.queue ?? null
+// The API sends the strongest 200; total counts every suggestion waiting.
+const suggestions_total = Math.max(review?.total ?? 0, suggestions.length)
 
 const SEARCH_URL = translatePath('/partials/intel_affiliation_search_component')
 const MEMBERS_URL = translatePath('/partials/intel_affiliation_members_component')
@@ -42,7 +44,7 @@ const tabs = [
     {
         id: 'review',
         label: t('intel.affiliations.tab.review'),
-        meta: String(suggestions.length),
+        meta: String(suggestions_total),
         ...(suggestions.length > 0 ? { flag: 'attention' as const } : {}),
     },
     { id: 'blocs', label: t('intel.affiliations.tab.blocs'), meta: String(blocs.length) },
@@ -164,6 +166,11 @@ import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
                                 <EmptyState title={t('intel.affiliations.review.empty')} hint={t('intel.affiliations.review.empty_hint')} />
                                 :
                                 <Flexblock gap="var(--space-l)">
+                                    {suggestions_total > suggestions.length &&
+                                        <p class="[ intel-affiliations__shown ]">
+                                            {fill(t('intel.affiliations.review.showing'), { shown: suggestions.length, total: suggestions_total })}
+                                        </p>
+                                    }
                                     {[
                                         { id: 'groups', title: t('intel.affiliations.review.groups'), rows: group_suggestions },
                                         { id: 'pilots', title: t('intel.affiliations.review.pilots'), rows: pilot_suggestions },
@@ -241,6 +248,12 @@ import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
         margin: 0;
         max-width: var(--max-text-width);
         color: var(--foreground);
+    }
+
+    .intel-affiliations__shown {
+        margin: 0;
+        font-size: var(--step--1);
+        color: var(--faded);
     }
 
     .intel-affiliations__label {

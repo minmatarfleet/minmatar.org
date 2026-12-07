@@ -30,7 +30,7 @@ from surveys.helpers.aggregation import (
     compute_aggregates,
     ensure_current_aggregates,
 )
-from surveys.helpers.permissions import require_manage, require_superuser
+from surveys.helpers.permissions import require_manage, require_results_view
 from surveys.helpers.teams import resolve_dynamic_rows
 from surveys.models import (
     SurveyAnswer,
@@ -195,7 +195,7 @@ def update_campaign(request, campaign_id: int, payload: UpdateCampaignRequest):
     auth=AuthBearer(),
 )
 def get_results(request, campaign_id: int, segment: str = SEGMENT_ALL):
-    denied = require_superuser(request)
+    denied = require_results_view(request)
     if denied:
         return denied
     campaign = SurveyCampaign.objects.filter(pk=campaign_id).first()
@@ -338,7 +338,7 @@ def _collect_write_ins(campaign, write_in_keys) -> list:
     summary="Full single-survey results, grouped by section, plus write-ins.",
 )
 def get_report(request, campaign_id: int):
-    denied = require_superuser(request)
+    denied = require_results_view(request)
     if denied:
         return denied
     campaign = SurveyCampaign.objects.filter(pk=campaign_id).first()
@@ -435,7 +435,7 @@ def get_corp_progress(request, campaign_id: int):
     summary="Per-corp aggregates for the corporation-experience section.",
 )
 def get_corp_report(request, campaign_id: int):
-    denied = require_superuser(request)
+    denied = require_results_view(request)
     if denied:
         return denied
     scope, own_corp = "all", None

@@ -71,6 +71,7 @@ import AnalizeCombatLogButton from '@components/blocks/AnalizeCombatLogButton.as
 import Button from '@components/blocks/Button.astro';
 import CombatLogItem from '@components/blocks/CombatLogItem.astro';
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
+import EmptyState from '@components/blocks/EmptyState.astro';
 
 const page_title = t('intel.combatlog.page_title');
 const page_description = t('intel.combatlog.leading_text');
@@ -147,18 +148,7 @@ const page_description = t('intel.combatlog.leading_text');
                         )}
                     </Grid>
                     :
-                    <Flexblock
-                        centered={true}
-                        x-data={`{
-                            expanded: false,
-                            toggle_collapse() {
-                                this.expanded = !this.expanded
-                            }
-                        }`}
-                        gap='var(--space-3xs)'
-                    >
-                        <p class="[ text-center ]">{t('no_combatlog')}</p>
-                    </Flexblock>
+                    <EmptyState title={t('no_combatlog')} hint={t('no_combatlog_hint')} />
                 
             }
         </div>

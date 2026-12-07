@@ -69,9 +69,13 @@ def get_timers():
     return [EveStructureTimerResponse(**timer) for timer in response.json()]
 
 
+class TimerAlreadyReported(Exception):
+    """The API found the timer already on the board (409) and added none."""
+
+
 def submit_timer(timer: EveStructureTimerRequest):
     """
-    Create a timer
+    Create a timer. Raises TimerAlreadyReported when it is a duplicate.
     """
     body = {
         "state": timer.state.value,
@@ -85,5 +89,7 @@ def submit_timer(timer: EveStructureTimerRequest):
         json=body,
         timeout=5,
     )
+    if response.status_code == 409:
+        raise TimerAlreadyReported()
     response.raise_for_status()
     return response.json()

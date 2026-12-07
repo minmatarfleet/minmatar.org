@@ -57,13 +57,17 @@ const partial_href = (next: BattleScope) => `${PARTIAL_URL}?${query_string({ fle
 const window_label = (start: string, end: string) => t('fleets.report.window').replace('{start}', eve_clock(start)).replace('{end}', eve_clock(end))
 const segment = report.segments.find(entry => entry.id === report.segment_id)
 const title = report.whole ? t('fleets.report.whole_fleet') : segment ? segment.name : window_label(report.window_start, report.window_end)
-const duration = report.minutes >= 60 ?
-    t('fleets.report.hours').replace('{hours}', Math.floor(report.minutes / 60).toString()).replace('{minutes}', (report.minutes % 60).toString()) :
-    t('fleets.report.minutes').replace('{minutes}', report.minutes.toString())
+// The header names the window the report covers, the same range its scope
+// chip and the selection show (the backend pads each end by a minute past the
+// first and last killmail), so the two never disagree.
+const window_minutes = Math.round((new Date(report.window_end).getTime() - new Date(report.window_start).getTime()) / 60000)
+const duration = window_minutes >= 60 ?
+    t('fleets.report.hours').replace('{hours}', Math.floor(window_minutes / 60).toString()).replace('{minutes}', (window_minutes % 60).toString()) :
+    t('fleets.report.minutes').replace('{minutes}', window_minutes.toString())
 const meta = t('fleets.report.meta')
-    .replace('{date}', report.start.slice(0, 10))
-    .replace('{start}', eve_clock(report.start))
-    .replace('{end}', eve_clock(report.end))
+    .replace('{date}', report.window_start.slice(0, 10))
+    .replace('{start}', eve_clock(report.window_start))
+    .replace('{end}', eve_clock(report.window_end))
     .replace('{duration}', duration)
 const total_isk = report.killmails.reduce((sum, mail) => sum + mail.isk, 0)
 const pilots_total = report.teams.reduce((sum, team) => sum + team.totals.pilots, 0)
@@ -1101,7 +1105,8 @@ import SectionTabs from '@components/blocks/SectionTabs.astro'
     .br__tab-scroll {
         min-width: 0;
 
-        :global(.section-tabs-list) {
+        :global(.section-tabs-list),
+        :global(.section-tabs-bar) {
             flex-wrap: nowrap;
             box-shadow: none;
         }

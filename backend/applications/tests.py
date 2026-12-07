@@ -120,17 +120,35 @@ class EveCorporationApplicationTestCase(TestCase):
             HTTP_AUTHORIZATION=f"Bearer {self.token}",
         )
         self.assertEqual(response.status_code, 200)
+        rows = response.json()
+        self.assertEqual(len(rows), 1)
+        row = rows[0]
         self.assertEqual(
-            response.json(),
-            [
-                {
-                    "application_id": application.id,
-                    "status": application.status,
-                    "user_id": application.user.id,
-                    "corporation_id": application.corporation_id,
-                }
-            ],
+            {
+                key: row[key]
+                for key in (
+                    "application_id",
+                    "status",
+                    "user_id",
+                    "corporation_id",
+                )
+            },
+            {
+                "application_id": application.id,
+                "status": application.status,
+                "user_id": application.user.id,
+                "corporation_id": application.corporation_id,
+            },
         )
+        # The records page shows when each application was made and decided
+        # (the JSON keeps milliseconds).
+        for key in ("created_at", "updated_at"):
+            self.assertLess(
+                abs(
+                    parse_datetime(row[key]) - getattr(application, key)
+                ).total_seconds(),
+                0.001,
+            )
 
     def test_corporation_applications_query_count_does_not_grow(self):
         """The corporation page waits on this list; one query per row made it slow."""
@@ -541,6 +559,8 @@ class EveCorporationApplicationTestCase(TestCase):
             application.corporation_id, target_corporation.corporation_id
         )
         self.assertEqual(application.status, "pending")
+        # Restarts the receiving corporation's stall-nudge clock (#3446).
+        self.assertIsNotNone(application.transferred_at)
         self.assertEqual(
             response.json(),
             {

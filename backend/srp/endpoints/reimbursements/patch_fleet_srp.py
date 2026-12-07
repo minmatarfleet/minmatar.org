@@ -12,7 +12,12 @@ PATH = "/{int:reimbursement_id}"
 METHOD = "patch"
 ROUTE_SPEC = {
     "auth": AuthBearer(),
-    "response": {200: SrpPatchResult, 403: ErrorResponse, 404: ErrorResponse},
+    "response": {
+        200: SrpPatchResult,
+        400: ErrorResponse,
+        403: ErrorResponse,
+        404: ErrorResponse,
+    },
     "deprecated": True,
     "description": "Deprecated. Use PATCH /api/srp/v2/requests/{id}.",
 }

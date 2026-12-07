@@ -47,8 +47,9 @@ const is_group = is_group_kind(kind)
 const affiliations = profile ? groups_first(profile.affiliations) : []
 const has_live_affiliation = affiliations.some(row => row.status !== 'rejected' && !row.ended)
 
-// Alliance history rows carry ids only; name them from the partners and the
-// evidence (a former member's row names the alliance) when we can.
+// The API names alliance history rows (alliance_name); older backends send ids
+// only, so fall back to the partners and the evidence (a former member's row
+// names the alliance).
 const known_names = new Map<number, string>()
 for (const row of profile?.affiliations ?? []) {
     const evidence = row.evidence as { partner?: { kind?: string, id?: number }, partner_name?: string }
@@ -61,7 +62,9 @@ const alliance_history = (profile?.alliance_history ?? []).map(row => {
     const alliance_id = typeof row.alliance_id === 'number' ? row.alliance_id : null
     return {
         alliance_id,
-        name: alliance_id ? known_names.get(alliance_id) ?? `#${alliance_id}` : t('intel.affiliations.entity.no_alliance'),
+        name: alliance_id ?
+            (typeof row.alliance_name === 'string' && row.alliance_name) || known_names.get(alliance_id) || `#${alliance_id}` :
+            t('intel.affiliations.entity.no_alliance'),
         start_date: typeof row.start_date === 'string' ? row.start_date.slice(0, 10) : '',
     }
 }).sort((a, b) => b.start_date.localeCompare(a.start_date))

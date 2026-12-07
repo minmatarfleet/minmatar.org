@@ -57,6 +57,7 @@ import BrowserEVEIcon from '@components/icons/BrowserEVEIcon.astro';
             x-on:click.stop.prevent={`copyFitToClipboard('${id}')`}
             x-on:click.throttle.750ms={`click_class = 'glow'; setTimeout(() => click_class = '', ${COPIED_LABEL_TIME_MS})`}
             x-init="$el.removeAttribute('disabled')"
+            aria-label={t('referral_link')}
             disabled
         >
             <BrowserEVEIcon />

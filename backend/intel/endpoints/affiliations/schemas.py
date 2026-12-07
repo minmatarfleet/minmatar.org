@@ -50,6 +50,8 @@ class QueueStatsSchema(Schema):
 
 class ReviewResponse(Schema):
     suggestions: list[AffiliationSchema]
+    # Every suggestion waiting; ``suggestions`` holds the strongest MAX_SUGGESTIONS.
+    total: int = 0
     queue: QueueStatsSchema
 
 

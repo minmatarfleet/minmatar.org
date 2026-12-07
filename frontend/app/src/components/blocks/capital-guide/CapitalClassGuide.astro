@@ -1,4 +1,7 @@
 ---
+import { i18n } from '@helpers/i18n'
+import { LEARNING_HUB_PATH } from '@/data/guides/urls'
+import Button from '@components/blocks/Button.astro'
 import '@fontsource/orbitron/500.css'
 import '@fontsource/orbitron/600.css'
 import '@fontsource/orbitron/700.css'
@@ -88,6 +91,8 @@ const {
     merge_meta_into_guidance = false,
 } = Astro.props
 
+const { t, translatePath } = i18n(Astro.url)
+
 const show_meta = !merge_meta_into_guidance && meta_blocks.length > 0
 const show_ships = Boolean(ships_lead && tier_lists.length > 0)
 const show_crosstraining = Boolean(crosstraining_lead && crosstraining_rows.length > 0)
@@ -106,6 +111,7 @@ const reasons_list_class = guidance_reasons_ordered
 <GuideShell
     title={guide_meta.title}
     subtitle={`${guide_meta.edition} · ${guide_meta.yc}`}
+    masthead={false}
 >
     <div class="cap-guide">
         <GuideContentsLayout sections={guide_sections}>
@@ -269,6 +275,10 @@ const reasons_list_class = guidance_reasons_ordered
                     </FlexInline>
                 )}
             </section>
+
+            <Button class="[ w-fit! ]" href={translatePath(LEARNING_HUB_PATH)}>
+                {t('learning.back')}
+            </Button>
         </GuideContentsLayout>
     </div>
 </GuideShell>

@@ -38,7 +38,7 @@ export default {
 export const Default = {
     play: async ({ canvasElement }: Play) => {
         const canvas = within(canvasElement)
-        await expect(canvas.getByText('Progress:', { exact: false })).toBeVisible()
+        await expect(canvas.getByText('Read:', { exact: false })).toBeVisible()
         const root = canvasElement.querySelector('.page-progress-tracker') as HTMLElement
         const config = JSON.parse(root.getAttribute('data-config') ?? '{}')
         await expect(config.pageKey).toBe('guides/fleet-roles')
@@ -59,7 +59,7 @@ export const WithAcknowledgement = {
     play: async ({ canvasElement }: Play) => {
         const root = canvasElement.querySelector('.page-progress-tracker') as HTMLElement
         await expect(JSON.parse(root.getAttribute('data-config') ?? '{}').requireAck).toBe(true)
-        await expect(within(canvasElement).getByText('Progress:', { exact: false })).toBeVisible()
+        await expect(within(canvasElement).getByText('Read:', { exact: false })).toBeVisible()
     },
 }
 

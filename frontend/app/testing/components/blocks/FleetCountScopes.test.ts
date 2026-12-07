@@ -31,10 +31,13 @@ const fleet = {
 }
 
 describe('fleet header', () => {
-    test('counts pilots, one per account, with the characters on demand', async () => {
+    // Owner decision 2026-12-07: the header counts characters, so a pilot on
+    // two accounts counts twice, and says so.
+    test('counts characters, not pilots, even when the pilots are known', async () => {
         const html = await render(FleetFacts, { fleet, history: true, members_count: 165, characters_count: 237 })
-        expect(html).toContain('165 pilots')
-        expect(html).toContain('title="One per account, from 237 characters"')
+        expect(html).toContain('237 characters')
+        expect(html).not.toContain('165 pilots')
+        expect(html).not.toContain('One per account')
     })
 
     test('says characters when the pilots are unknown', async () => {

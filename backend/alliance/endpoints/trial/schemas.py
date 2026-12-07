@@ -82,6 +82,9 @@ class MemberInsightsResponse(Schema):
     # Live status and the leave actions the viewer may take right now.
     community_status: Optional[str] = None
     status_actions: list[str] = []
+    # Where "restore" puts them: "trial" when they went on leave from trial
+    # (#3512), else "active". None when restore isn't offered.
+    restore_status: Optional[str] = None
     trial: Optional[TrialProgressResponse] = None
     compare: Optional[list[TrialCompareResponse]] = None
     academy: bool = False

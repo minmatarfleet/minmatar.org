@@ -11,6 +11,11 @@ interface Props {
     disable_applications?:  boolean;
     // Link the name to the corporation's page (where pilots apply).
     link_to_page?:          boolean;
+    /**
+     * The alliance line under the name. Off where every card would repeat it;
+     * the member count (when known) takes its place.
+     */
+    show_alliance?:         boolean;
 }
 
 const {
@@ -19,7 +24,10 @@ const {
     is_user_corporation = false,
     disable_applications = false,
     link_to_page = false,
+    show_alliance = true,
 } = Astro.props
+
+const member_count = corporation.member_count ?? null
 
 import { corporation_path } from '@helpers/corporations/detail';
 const corporation_url = link_to_page
@@ -66,7 +74,7 @@ import Tag from '@components/blocks/Tag.astro';
                     <Tag text={t('trial')} color='fleet-yellow' narrow />
                 }
             </FlexInline>
-            {corporation.alliance_id &&
+            {show_alliance && corporation.alliance_id &&
                 <FixedFluid
                     width='24px'
                     class="[ items-center w-full ]"
@@ -81,6 +89,9 @@ import Tag from '@components/blocks/Tag.astro';
                         </small>
                     </span>                        
                 </FixedFluid>
+            }
+            {!show_alliance && member_count !== null &&
+                <small>{member_count} {member_count === 1 ? t('member').toLowerCase() : t('members').toLowerCase()}</small>
             }
         </Flexblock>
         <CorporationStatus
