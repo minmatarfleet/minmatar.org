@@ -56,6 +56,17 @@ describe('LandingLive', () => {
         expect(html).not.toContain('View more activity')
     })
 
+    test('hidden lines load their portrait and ship icon eagerly, so a line never appears with an empty square', async () => {
+        const html = await render([event('Newest Pilot', 7), event('Older Pilot', 5)])
+        const images = html.match(/<img[^>]*>/g) ?? []
+        // Two lines, each with a portrait and a ship icon.
+        expect(images).toHaveLength(4)
+        for (const image of images) {
+            expect(image).toContain('loading="eager"')
+            expect(image).not.toContain('loading="lazy"')
+        }
+    })
+
     test('renders nothing without events', async () => {
         const html = await render([])
         expect(html).not.toContain('landing-live')
