@@ -38,6 +38,7 @@ export default {
                     '**Link mode:** give any tab an `href` and the component renders a `<nav aria-label>` of links to other pages (no panels, no Alpine). The active link gets `aria-current="page"`: the tab named by `active_tab`, else the tab whose `href` is the longest path prefix of the current page (`/fleets` is current on `/fleets/94/`). `variant="compact"` is the small in-card toggle and works in both modes.',
                     '`sync_hash={false}` keeps the active tab out of the URL: for tabs in a dialog or a card, where a `#tab` in the address bar would be wrong (it neither reads nor writes the hash).',
                     'Every tab change dispatches a bubbling `section-tabs:change` event with `detail.tab`, so a panel can load on opening: `hx-trigger="section-tabs:change[detail.tab==\'preview\'] from:closest .section-tabs"`.',
+                    '**Overflow (priority+):** the default `tabs` row stays one line. The tabs that fit stay in it; the rest go into a final "More" `ActionMenu` of links, recomputed on resize (`ResizeObserver`, `section_tabs_overflow` in `@helpers/section_tabs_overflow`). The active tab always stays in the row: when it would overflow it takes the place of the last tab that fits. A flagged tab in the menu puts its dot on More. Picking a menu item selects that tab (hash mode) or follows the link (link mode). Without JS the row wraps, as `pills` and `compact` always do.',
                     'Always pass the same `id_prefix` to the tabs and each panel: the tab/panel `id`s, `aria-controls` and `aria-labelledby` are derived from it. `variant="pills"` is for sub-tabs inside a panel.',
                 ].join('\n\n'),
             },
@@ -302,5 +303,151 @@ export const LinkModeCompact = {
         const nav = within(canvasElement).getByRole('navigation', { name: 'Tribe pages' })
         await expect(nav).toHaveClass('section-tabs--compact', 'section-tabs--links')
         await expect(within(nav).getByRole('link', { name: /Fleets/ })).toHaveAttribute('aria-current', 'page')
+    },
+}
+
+// Priority+ overflow: six tabs in a narrow column, so some go into the More menu.
+const many_tabs = [
+    { id: 'overview', label: 'Overview' },
+    { id: 'fleets', label: 'Fleets', meta: '12' },
+    { id: 'members', label: 'Members' },
+    { id: 'doctrines', label: 'Doctrines' },
+    { id: 'srp', label: 'SRP', meta: '3', flag: 'attention' },
+    { id: 'history', label: 'History' },
+]
+
+const many_panels = (default_id: string) => many_tabs.map((tab) => ({
+    component: SectionTabPanel,
+    props: { id: tab.id, id_prefix: 'more', is_default: tab.id === default_id },
+    slots: { default: `<p>${tab.label} panel.</p>` },
+}))
+
+const narrow = (Story: () => string) => `<div style="max-width: 22rem">${Story()}</div>`
+
+// The More menu is teleported to <body>, outside the story canvas.
+const more_menu = () => document.body.querySelector('.dropdown-panel.section-tabs-more-menu') as HTMLElement
+const more_button = (root: HTMLElement) => within(root).getByRole('button', { name: 'More sections' })
+const in_row = (root: HTMLElement) => Array.from(root.querySelectorAll<HTMLElement>('.section-tabs-list > .section-tab'))
+    .filter((tab) => getComputedStyle(tab).display !== 'none')
+    .map((tab) => tab.dataset.tab)
+
+export const OverflowMore = {
+    name: 'Narrow: the rest go into More',
+    tags: ['browser'],
+    decorators: [narrow],
+    args: { tabs: many_tabs, id_prefix: 'more', aria_label: 'Tribe sections', slots: { default: many_panels('overview') } },
+    play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+        try {
+            const canvas = within(canvasElement)
+            const more = await waitFor(() => {
+                const button = more_button(canvasElement)
+                expect(button).toBeVisible()
+                return button
+            })
+            // One row: Overview stays, the last tabs moved into the menu.
+            const row = in_row(canvasElement)
+            await expect(row[0]).toBe('overview')
+            await expect(row).not.toContain('history')
+            await expect(more).toHaveAttribute('aria-haspopup', 'true')
+            await expect(more).toHaveAttribute('aria-expanded', 'false')
+            // The SRP tab's attention flag shows on the More button while SRP is in the menu.
+            await expect(canvasElement.querySelector('.section-tabs-more')).toHaveAttribute('data-flag', 'attention')
+
+            // Open: focus moves to the first item; the menu lists exactly the tabs not in the row.
+            await userEvent.click(more)
+            await waitFor(() => expect(more).toHaveAttribute('aria-expanded', 'true'))
+            const items = within(more_menu()).getAllByRole('link').filter((item) => getComputedStyle(item).display !== 'none')
+            await expect(items.map((item) => item.dataset.tab)).toEqual(many_tabs.map((tab) => tab.id).filter((id) => !row.includes(id)))
+            await waitFor(() => expect(items[0]).toHaveFocus())
+
+            // Escape closes it and returns focus to More.
+            await userEvent.keyboard('{Escape}')
+            await waitFor(() => expect(more).toHaveAttribute('aria-expanded', 'false'))
+            await waitFor(() => expect(more).toHaveFocus())
+
+            // Picking History from the menu opens its panel and swaps it into the row.
+            await userEvent.click(more)
+            await userEvent.click(within(more_menu()).getByRole('link', { name: 'History' }))
+            await waitFor(() => expect(active_tab(canvasElement)).toBe('history'))
+            await waitFor(() => expect(canvas.getByText('History panel.')).toBeVisible())
+            await waitFor(() => expect(in_row(canvasElement)).toContain('history'))
+            await waitFor(() => expect(canvas.getByRole('tab', { name: 'History' })).toHaveFocus())
+            await expect(more).toHaveAttribute('aria-expanded', 'false')
+        } finally {
+            reset_hash()
+        }
+    },
+}
+
+export const ActiveTabInOverflow = {
+    name: 'Narrow: the active tab stays in the row',
+    tags: ['browser'],
+    decorators: [narrow],
+    args: { tabs: many_tabs, id_prefix: 'more', aria_label: 'Tribe sections', default_tab: 'history', slots: { default: many_panels('history') } },
+    play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+        try {
+            const canvas = within(canvasElement)
+            await waitFor(() => expect(more_button(canvasElement)).toBeVisible())
+            const row = in_row(canvasElement)
+            // History is the last tab but active, so it took the place of the last tab that fit.
+            await expect(row).toContain('history')
+            await expect(row[0]).toBe('overview')
+            await expect(row.length).toBeLessThan(many_tabs.length)
+            await expect(canvas.getByRole('tab', { name: 'History' })).toHaveAttribute('aria-selected', 'true')
+            // Arrow keys still walk every tab; a tab from the menu comes into the row.
+            canvas.getByRole('tab', { name: 'History' }).focus()
+            await userEvent.keyboard('{ArrowLeft}')
+            await waitFor(() => expect(active_tab(canvasElement)).toBe('srp'))
+            await waitFor(() => expect(in_row(canvasElement)).toContain('srp'))
+            await waitFor(() => expect(canvas.getByRole('tab', { name: /SRP/ })).toHaveFocus())
+        } finally {
+            reset_hash()
+        }
+    },
+}
+
+export const NoOverflow = {
+    name: 'Wide: every tab fits, no More',
+    args: { tabs: many_tabs, id_prefix: 'more', aria_label: 'Tribe sections', slots: { default: many_panels('overview') } },
+    play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+        try {
+            const canvas = within(canvasElement)
+            await waitFor(() => expect(canvas.getByRole('tablist', { name: 'Tribe sections' })).toBeVisible())
+            await expect(canvas.getAllByRole('tab')).toHaveLength(many_tabs.length)
+            // The More button stays hidden when nothing overflows.
+            await expect(canvasElement.querySelector('.section-tabs-more')).not.toBeVisible()
+            await expect(canvas.queryByRole('button', { name: 'More sections' })).toBeNull()
+            await userEvent.click(canvas.getByRole('tab', { name: 'History' }))
+            await waitFor(() => expect(active_tab(canvasElement)).toBe('history'))
+            await waitFor(() => expect(canvas.getByText('History panel.')).toBeVisible())
+        } finally {
+            reset_hash()
+        }
+    },
+}
+
+export const LinkModeOverflow = {
+    name: 'Link mode: narrow, the rest go into More',
+    tags: ['browser'],
+    decorators: [narrow],
+    args: {
+        tabs: many_tabs.map((tab) => ({ ...tab, href: `/not-this-page/${tab.id}` })),
+        aria_label: 'Tribe pages',
+        active_tab: 'history',
+        slots: {},
+    },
+    play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+        const more = await waitFor(() => {
+            const button = more_button(canvasElement)
+            expect(button).toBeVisible()
+            return button
+        })
+        await expect(in_row(canvasElement)).toContain('history')
+        await userEvent.click(more)
+        // Menu items are real links to the other pages.
+        const link = await waitFor(() => within(more_menu()).getByRole('link', { name: 'Doctrines' }))
+        await expect(link).toHaveAttribute('href', '/not-this-page/doctrines')
+        await userEvent.keyboard('{Escape}')
+        await waitFor(() => expect(more).toHaveAttribute('aria-expanded', 'false'))
     },
 }

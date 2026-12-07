@@ -8416,6 +8416,8 @@ export const ui = {
         'actions': 'Actions',
         'page_header.more_actions': 'More',
         'page_header.fewer_actions': 'Less',
+        'section_tabs.more': 'More',
+        'section_tabs.more_label': 'More sections',
         'contact_it': 'Try reloading the page. If this error persist reach us by opening a ticket at [#help](https://discordapp.com/channels/1041384161505722368/1183401618943791186).',
         'become_a_trucker': 'Become a trucker',
         'join_market': 'Join Market',

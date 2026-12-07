@@ -1101,7 +1101,8 @@ import SectionTabs from '@components/blocks/SectionTabs.astro'
     .br__tab-scroll {
         min-width: 0;
 
-        :global(.section-tabs-list) {
+        :global(.section-tabs-list),
+        :global(.section-tabs-bar) {
             flex-wrap: nowrap;
             box-shadow: none;
         }
