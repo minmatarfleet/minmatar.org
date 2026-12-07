@@ -242,7 +242,7 @@ import Flexblock from '@components/compositions/Flexblock.astro'
                     </OptionCard>
                 )}
                 {state.can_clear_drill && (
-                    <OptionCard name="structure_id" value="clear" checked={candidates.length === 0}>
+                    <OptionCard name="structure_id" value="clear">
                         <span class="[ structure-add__glyph ]" aria-hidden="true"></span>
                         <div>
                             <b>{t('universe.report.structure_gone')}</b>
@@ -384,7 +384,7 @@ import Flexblock from '@components/compositions/Flexblock.astro'
                 <p>{t('universe.moons.clear_drill_body').replace('~NAME', state.moon_label || '')}</p>
             </div>
             <div class="[ manage-actions ]">
-                <Button type="button" size="sm" color="fleet-red" {...move('clear')} hx-disabled-elt="this">{t('confirm')}</Button>
+                <Button type="button" size="sm" color="fleet-red" {...move('clear')} hx-disabled-elt="this">{t('universe.moons.clear_drill')}</Button>
                 <Button type="button" size="sm" color="transparent" {...move('match')}>{t('universe.report.back')}</Button>
             </div>
         </div>

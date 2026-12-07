@@ -1,7 +1,7 @@
 ---
 /**
- * Report / update drill control for one moon row. Isolated so the moons
- * list map does not assign JSX to a const (Astro compile limit).
+ * Report / update drill control for one moon row, shared by the moons list
+ * and the viewer Metenox column.
  * `column` sits under the Metenox state on wide layouts; `phone` is the
  * same dialog's trigger, shown in the moon cell when that column is hidden.
  */
@@ -55,8 +55,8 @@ const actions_id = `moon-drill-actions-${moon.id}`
             system_name={moon.system}
             moon_id={moon.id}
             moon_label={moon_choice_label(moon.system, moon.planet, moon.moon)}
-            has_drill={Boolean(moon.has_drill)}
-            can_clear_drill={moon_row_can_clear_drill(Boolean(moon.has_drill), can_view_contents)}
+            has_drill={Boolean(moon.has_current_drill)}
+            can_clear_drill={moon_row_can_clear_drill(Boolean(moon.has_current_drill), can_view_contents)}
             moons_list_url={moons_list_url}
         />
     </div>

@@ -128,6 +128,7 @@ export const ui = {
         'universe.moons.report': "Report a moon",
         'universe.moons.report_drill': "Report drill",
         'universe.moons.update_drill': "Update drill",
+        'universe.moons.clear_drill': "Clear drill",
         'universe.moons.clear_drill_title': "Clear drill on this moon",
         'universe.moons.clear_drill_body': "Remove the reported Metenox on ~NAME. Kill history stays.",
         'universe.moons.drill_cleared': "The Metenox on this moon has been cleared.",

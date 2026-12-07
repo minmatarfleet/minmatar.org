@@ -581,15 +581,19 @@ def _attach_moon(structure: EveStructure, moon: EveMoon) -> EveStructure:
 def clear_moon_drill(moon: EveMoon, visible) -> bool:
     """Remove this moon's drill entry. ESI rows are unlinked, not deleted.
     `visible` is the caller's visible structures: a drill outside it is
-    left alone and reads as no drill, so its existence is not confirmed."""
-    drill = _active_metenox_on_moon(moon.id)
-    if drill is None or not visible.filter(pk=drill.pk).exists():
-        return False
-    if drill.source == EveStructure.SOURCE_ESI:
-        drill.moon = None
-        drill.save(update_fields=["moon"])
-    else:
-        drill.delete()
+    left alone and reads as no drill, so the caller cannot act on it. The
+    moon is locked like a report, so a concurrent report or move cannot
+    bring the drill back or lose it."""
+    with transaction.atomic():
+        _lock_moons(moon)
+        drill = _active_metenox_on_moon(moon.id)
+        if drill is None or not visible.filter(pk=drill.pk).exists():
+            return False
+        if drill.source == EveStructure.SOURCE_ESI:
+            drill.moon = None
+            drill.save(update_fields=["moon"])
+        else:
+            drill.delete()
     return True
 
 
@@ -853,6 +857,9 @@ def absorb_reported_structure(esi_structure: EveStructure) -> int:
                 row.affiliated_alliance_name
             )
         moon_id = row.moon_id
+        if moon_id:
+            # Same lock as a report on this moon (one drill per moon).
+            EveMoon.objects.select_for_update().filter(pk=moon_id).first()
         # Delete the reported row first: while it is active, a Metenox on
         # the same moon would break the one-drill-per-moon constraint.
         row.delete()
