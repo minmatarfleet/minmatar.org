@@ -1,0 +1,100 @@
+---
+/**
+ * Reactions tracker: reactions in profit today whose market takes less than
+ * one slot a day.
+ */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { ReactionRow } from '@dtypes/api.minmatar.org'
+import type { ui } from '@i18n/ui'
+import { format_millions } from '@helpers/isk_tracker'
+
+import ItemPicture from '@components/blocks/ItemPicture.astro'
+
+type UiKey = keyof typeof ui['en']
+
+interface Props {
+    rows: ReactionRow[];
+}
+
+const { rows } = Astro.props
+---
+
+<div class="[ tracker-thin ]">
+    <span class="[ isk-label ]">{t('isk_tracker.thin_title').replace('{n}', String(rows.length))}</span>
+    {rows.length > 0 &&
+        <ul>
+            {rows.map((row) => (
+                <li>
+                    <ItemPicture item_id={row.type_id} item_name={row.name} size={32} />
+                    <div>
+                        <b>{row.name}</b>
+                        <small>
+                            {t(`isk_tracker.group_${row.group}` as UiKey)} · {row.steady ? t('isk_tracker.thin_steady') : t('isk_tracker.thin_swings')}
+                        </small>
+                    </div>
+                    <em class="[ isk-num ]">{format_millions(row.today)}</em>
+                </li>
+            ))}
+        </ul>
+    }
+    <p class="[ isk-prose ]">{t('isk_tracker.thin_note')}</p>
+</div>
+
+<style lang="scss">
+    .tracker-thin {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+        min-width: 0;
+    }
+
+    ul {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        column-gap: var(--space-l);
+        margin: 0 0 var(--space-xs);
+        padding: 0;
+        list-style: none;
+    }
+
+    li {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        gap: var(--space-s);
+        align-items: center;
+        padding-block: var(--space-3xs);
+        border-bottom: 1px solid var(--border-color);
+
+        div {
+            min-width: 0;
+        }
+
+        b {
+            display: block;
+            overflow: hidden;
+            font-size: var(--step--1);
+            font-weight: 600;
+            color: var(--highlight);
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
+
+        small {
+            display: block;
+            font-size: var(--step--2);
+        }
+
+        em {
+            font-style: normal;
+            text-align: right;
+        }
+    }
+
+    @container (max-width: 36rem) {
+        ul {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+</style>

@@ -1,0 +1,155 @@
+---
+/**
+ * Reactions tracker: one reaction in the steady or swings list. Columns follow
+ * the table's `--tracker-cols`. Reactions in the slot plan get a yellow edge.
+ */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { ReactionRow } from '@dtypes/api.minmatar.org'
+import type { ui } from '@i18n/ui'
+import { format_millions, format_slots } from '@helpers/isk_tracker'
+
+import ItemPicture from '@components/blocks/ItemPicture.astro'
+import TrackerRange from '@components/blocks/isk-guide/tracker/TrackerRange.astro'
+
+type UiKey = keyof typeof ui['en']
+
+interface Props {
+    row: ReactionRow;
+}
+
+const { row } = Astro.props
+const swing = row.swing!
+const slots_a_day = Math.round(row.market_slots_per_day)
+const lost_days = swing.days - swing.profit_days
+---
+
+<li class:list={['[ tracker-row ]', { 'is-planned': row.plan_slots }]}>
+    <ItemPicture item_id={row.type_id} item_name={row.name} size={32} />
+    <div class="[ tracker-row__name ]">
+        <b>{row.name}</b>
+        <small>{t(`isk_tracker.group_${row.group}` as UiKey)}</small>
+    </div>
+    <div class:list={['[ tracker-row__depth ]', `is-${row.depth}`]}>
+        <span>{t(`isk_tracker.depth_${row.depth}` as UiKey)}</span>
+        <small>
+            {slots_a_day === 1
+                ? t('isk_tracker.slot_a_day')
+                : t('isk_tracker.slots_a_day').replace('{n}', String(slots_a_day))}
+        </small>
+    </div>
+    <span class="[ tracker-row__num isk-num ]">{format_millions(row.today)}</span>
+    <TrackerRange p10={swing.p10} median={swing.median} p90={swing.p90} today={row.today} />
+    <div class="[ tracker-row__num ]">
+        <span class:list={['[ tracker-row__days ]', { 'is-steady': row.steady }]}>
+            {swing.profit_days}<i>/{swing.days}</i>
+        </span>
+        {!row.steady &&
+            <small class="[ tracker-row__lost ]">
+                {t('isk_tracker.losing_days').replace('{n}', String(lost_days))}
+            </small>
+        }
+    </div>
+    <span class="[ tracker-row__num ]">{format_millions(row.input_capital_per_slot, 0)}</span>
+    <span class="[ tracker-row__slots ]">{row.plan_slots ? format_slots(row.plan_slots) : '–'}</span>
+</li>
+
+<style lang="scss">
+    .tracker-row {
+        display: grid;
+        grid-template-columns: var(--tracker-cols);
+        gap: var(--space-s);
+        align-items: center;
+        padding: var(--space-3xs) 0 var(--space-3xs) var(--space-2xs);
+        border-bottom: 1px solid var(--border-color);
+        font-size: var(--step--1);
+
+        &.is-planned {
+            box-shadow: inset 3px 0 0 var(--fleet-yellow);
+        }
+    }
+
+    small {
+        display: block;
+        font-size: var(--step--2);
+    }
+
+    .tracker-row__name {
+        min-width: 0;
+
+        b {
+            display: block;
+            overflow: hidden;
+            font-weight: 600;
+            color: var(--highlight);
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
+    }
+
+    .tracker-row__depth span {
+        display: inline-block;
+        padding: 0 var(--space-3xs);
+        border: 1px solid var(--border-color-hover);
+        font-size: var(--step--2);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--foreground);
+    }
+
+    .tracker-row__depth.is-deep span {
+        border-color: color-mix(in srgb, var(--green) var(--tint-bold), transparent);
+        background: color-mix(in srgb, var(--green) var(--tint-medium), transparent);
+        color: var(--highlight);
+    }
+
+    .tracker-row__depth.is-medium span {
+        border-color: color-mix(in srgb, var(--green) var(--tint-strong), transparent);
+        color: var(--highlight);
+    }
+
+    .tracker-row__depth.is-shallow span {
+        border-color: color-mix(in srgb, var(--fleet-yellow) var(--tint-bold), transparent);
+        color: var(--fleet-yellow);
+    }
+
+    .tracker-row__num {
+        text-align: right;
+        white-space: nowrap;
+    }
+
+    span.tracker-row__num.isk-num {
+        font-size: var(--step-0);
+    }
+
+    .tracker-row__days {
+        font-weight: 600;
+        color: var(--fleet-yellow);
+
+        &.is-steady {
+            color: var(--highlight);
+        }
+
+        i {
+            font-style: normal;
+            font-weight: 400;
+            font-size: var(--step--1);
+            color: var(--faded);
+        }
+    }
+
+    .tracker-row__lost {
+        color: var(--fleet-yellow);
+    }
+
+    .tracker-row__slots {
+        font-weight: 600;
+        text-align: right;
+        color: var(--faded);
+
+        .is-planned & {
+            color: var(--fleet-yellow);
+        }
+    }
+</style>

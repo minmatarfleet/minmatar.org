@@ -94,6 +94,7 @@ Only need a coarse average / “has any price”?
 | Planner build-vs-buy saving per sub-step (each step built from bought inputs vs bought in Jita, both with alliance freight) | `plan_step_savings.plan_step_savings` (`jita_sell_prices_by_type_id`, same freight route as `cost_build_plan`) |
 | Product insights hull value ("ISK lost"), producers "ISK delivered", tribe mining ISK | `get_history_averages_by_type_id` (Jita guide, unrounded) |
 | Moon revenue and net (Metenox) | `get_history_averages_by_type_id`, with `enqueue_history_for_types` keeping moon products, Magmatic Gas and fuel blocks fresh. Net a month (`moons.profit`) subtracts 200 Magmatic Gas and 5 of the cheapest fuel block an hour |
+| Reactions tracker (`GET /api/industry/reactions`, hourly `IndustryReactionSnapshot`) | Inputs and products at `jita_sell_unit_prices_by_type_id`; sold-at-once at `baseline_book` buy, else `get_history_averages_by_type_id`; EIV from `EveMarketPrice.adjusted_price`; 30-day volume and the 90-day swing from Forge history, with `enqueue_history_for_types` keeping every reaction type fresh (`industry.helpers.reaction_profit`) |
 
 `EveMarketPrice` is read directly only for EIV (`build_planner`), market-availability filters (`compressed_ore`) and as the fallback inside the history helpers.
 

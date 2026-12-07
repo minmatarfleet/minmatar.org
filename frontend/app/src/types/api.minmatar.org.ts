@@ -1395,6 +1395,14 @@ export type PlannerInventionInfo = ApiResponse<'PlannerInventionInfoSchema'>
 export type PlannerInvention = ApiResponse<'PlanInventionSchema'>
 export type PlannerInventionOption = ApiResponse<'PlanInventionOptionSchema'>
 
+// Reactions tracker (GET /api/industry/reactions)
+export type Reactions = ApiResponse<'ReactionsResponse'>
+export type ReactionRow = ApiResponse<'ReactionRowResponse'>
+export type ReactionRefinery = ApiResponse<'ReactionRefineryResponse'>
+export type ReactionPlan = ApiResponse<'ReactionPlanResponse'>
+export type ReactionPlanSlot = ApiResponse<'ReactionPlanSlotResponse'>
+export type ReactionMode = Reactions['mode']
+
 export interface ProductWeek {
     week_start:         string;
     built:              number;

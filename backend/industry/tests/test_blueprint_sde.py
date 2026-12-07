@@ -126,3 +126,32 @@ class BlueprintSdeTests(TestCase):
             ).count(),
             1,
         )
+
+    def test_loads_every_reaction_formula(self):
+        """The reactions tracker prices every formula, wanted or not."""
+        for type_id, name in (
+            (16670, "Crystallite Alloy"),
+            (46166, "Crystallite Alloy Reaction Formula"),
+        ):
+            EveType.objects.create(
+                id=type_id,
+                name=name,
+                eve_group=EveGroup.objects.get(id=18),
+                published=True,
+            )
+        formula = {
+            "_key": 46166,
+            "activities": {
+                "reaction": {
+                    "materials": [{"quantity": 100, "typeID": TRITANIUM}],
+                    "products": [{"quantity": 200, "typeID": 16670}],
+                    "time": 10800,
+                }
+            },
+        }
+        self.assertEqual(self._load([formula, OTHER_BLUEPRINT]), 1)
+        product = EveIndustryActivityProduct.objects.get(
+            eve_type_id=46166, activity_id=11
+        )
+        self.assertEqual(product.quantity, 200)
+        self.assertEqual(self._load([formula]), 0)

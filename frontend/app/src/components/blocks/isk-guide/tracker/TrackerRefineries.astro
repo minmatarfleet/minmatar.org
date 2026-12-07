@@ -1,0 +1,37 @@
+---
+/**
+ * Reactions tracker: one chip per alliance refinery with what its slot plan
+ * makes on a typical day. A chip re-requests the tracker for that refinery.
+ */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { ReactionRefinery } from '@dtypes/api.minmatar.org'
+import { format_millions } from '@helpers/isk_tracker'
+
+import ChipGroup from '@components/blocks/ChipGroup.astro'
+import FilterChip from '@components/blocks/FilterChip.astro'
+
+interface Props {
+    refineries: ReactionRefinery[];
+    current_id: number;
+    url_for:    (location_id: number) => string;
+    swap:       Record<string, string>;
+}
+
+const { refineries, current_id, url_for, swap } = Astro.props
+---
+
+<ChipGroup aria_label={t('isk_tracker.refineries')} wrap={true}>
+    {refineries.map((refinery) => (
+        <FilterChip
+            tone="red"
+            active={refinery.location_id === current_id}
+            count={format_millions(refinery.typical_isk_per_day, 0)}
+            hx-get={url_for(refinery.location_id)}
+            {...swap}
+        >
+            {refinery.name.split(' - ')[0]}
+        </FilterChip>
+    ))}
+</ChipGroup>

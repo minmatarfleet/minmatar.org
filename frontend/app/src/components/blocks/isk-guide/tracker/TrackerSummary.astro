@@ -1,0 +1,98 @@
+---
+/**
+ * Reactions tracker: what one character's 11 slots make at the refinery today,
+ * on a typical day, what a day of inputs costs, and the system's fee.
+ */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { ReactionMode, ReactionPlan } from '@dtypes/api.minmatar.org'
+import { format_billions, format_millions, format_percent } from '@helpers/isk_tracker'
+
+interface Props {
+    name:       string;
+    plan:       ReactionPlan;
+    cost_index: number;
+    mode:       ReactionMode;
+}
+
+const { name, plan, cost_index, mode } = Astro.props
+
+const cells = [
+    {
+        label: t('isk_tracker.your_slots').replace('{name}', name),
+        value: t('isk_tracker.a_day').replace('{isk}', format_millions(plan.isk_per_day, 0)),
+        sub: mode === 'instant' ? t('isk_tracker.on_instant') : t('isk_tracker.on_sell_orders'),
+    },
+    {
+        label: t('isk_tracker.typical_day'),
+        value: format_millions(plan.typical_isk_per_day, 0),
+        sub: t('isk_tracker.typical_day_sub'),
+    },
+    {
+        label: t('isk_tracker.to_start'),
+        value: format_billions(plan.input_capital),
+        sub: t('isk_tracker.to_start_sub'),
+    },
+    {
+        label: t('isk_tracker.fee_today'),
+        value: format_percent(cost_index),
+        sub: t('isk_tracker.fee_sub'),
+    },
+]
+---
+
+<dl class="[ tracker-summary ]">
+    {cells.map((cell) => (
+        <div class="[ tracker-summary__cell ]">
+            <dt class="[ isk-label ]">{cell.label}</dt>
+            <dd>
+                <span class="[ isk-num tracker-summary__value ]">{cell.value}</span>
+                <small>{cell.sub}</small>
+            </dd>
+        </div>
+    ))}
+</dl>
+
+<style lang="scss">
+    .tracker-summary {
+        display: grid;
+        grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 1fr));
+        gap: var(--space-l);
+        margin: 0;
+        padding-block: var(--space-m);
+        border-block: 1px solid var(--border-color-hover);
+    }
+
+    .tracker-summary__cell {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+    }
+
+    dd {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3xs);
+        margin: 0;
+    }
+
+    .tracker-summary__value {
+        font-size: var(--step-4);
+    }
+
+    small {
+        font-size: var(--step--1);
+    }
+
+    @container (max-width: 48rem) {
+        .tracker-summary {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: var(--space-m);
+        }
+
+        .tracker-summary__value {
+            font-size: var(--step-3);
+        }
+    }
+</style>

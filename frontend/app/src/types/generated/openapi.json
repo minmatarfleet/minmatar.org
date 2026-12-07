@@ -49057,6 +49057,398 @@
         "title": "RatQuoteResponse",
         "type": "object"
       },
+      "ReactionPlanResponse": {
+        "description": "One character's 11 slots at the selected refinery.",
+        "properties": {
+          "input_capital": {
+            "title": "Input Capital",
+            "type": "number"
+          },
+          "isk_per_day": {
+            "title": "Isk Per Day",
+            "type": "number"
+          },
+          "slots": {
+            "items": {
+              "$ref": "#/components/schemas/ReactionPlanSlotResponse"
+            },
+            "title": "Slots",
+            "type": "array"
+          },
+          "slots_total": {
+            "title": "Slots Total",
+            "type": "integer"
+          },
+          "slots_used": {
+            "title": "Slots Used",
+            "type": "number"
+          },
+          "typical_isk_per_day": {
+            "title": "Typical Isk Per Day",
+            "type": "number"
+          }
+        },
+        "required": [
+          "slots_total",
+          "slots_used",
+          "isk_per_day",
+          "typical_isk_per_day",
+          "input_capital",
+          "slots"
+        ],
+        "title": "ReactionPlanResponse",
+        "type": "object"
+      },
+      "ReactionPlanSlotResponse": {
+        "properties": {
+          "isk_per_day": {
+            "title": "Isk Per Day",
+            "type": "number"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "slots": {
+            "title": "Slots",
+            "type": "number"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type_id",
+          "name",
+          "slots",
+          "isk_per_day"
+        ],
+        "title": "ReactionPlanSlotResponse",
+        "type": "object"
+      },
+      "ReactionRefineryResponse": {
+        "description": "One alliance refinery and what its slot plan makes today.",
+        "properties": {
+          "cost_index": {
+            "title": "Cost Index",
+            "type": "number"
+          },
+          "facility_tax": {
+            "title": "Facility Tax",
+            "type": "number"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "isk_per_day": {
+            "title": "Isk Per Day",
+            "type": "number"
+          },
+          "location_id": {
+            "title": "Location Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "solar_system_name": {
+            "title": "Solar System Name",
+            "type": "string"
+          },
+          "structure": {
+            "title": "Structure",
+            "type": "string"
+          },
+          "system_cost_bonus": {
+            "title": "System Cost Bonus",
+            "type": "number"
+          },
+          "typical_isk_per_day": {
+            "title": "Typical Isk Per Day",
+            "type": "number"
+          }
+        },
+        "required": [
+          "location_id",
+          "name",
+          "solar_system_name",
+          "structure",
+          "cost_index",
+          "system_cost_bonus",
+          "facility_tax",
+          "isk_per_day",
+          "typical_isk_per_day",
+          "generated_at"
+        ],
+        "title": "ReactionRefineryResponse",
+        "type": "object"
+      },
+      "ReactionRowResponse": {
+        "description": "One reaction formula at the selected refinery.",
+        "properties": {
+          "depth": {
+            "enum": [
+              "deep",
+              "medium",
+              "shallow",
+              "thin"
+            ],
+            "title": "Depth",
+            "type": "string"
+          },
+          "group": {
+            "enum": [
+              "intermediate",
+              "composite",
+              "booster",
+              "polymer",
+              "neurolink",
+              "mineral",
+              "other"
+            ],
+            "title": "Group",
+            "type": "string"
+          },
+          "input_capital_per_slot": {
+            "title": "Input Capital Per Slot",
+            "type": "number"
+          },
+          "input_cost_per_run": {
+            "title": "Input Cost Per Run",
+            "type": "number"
+          },
+          "jita_buy": {
+            "title": "Jita Buy",
+            "type": "number"
+          },
+          "jita_sell": {
+            "title": "Jita Sell",
+            "type": "number"
+          },
+          "job_fee_per_run": {
+            "title": "Job Fee Per Run",
+            "type": "number"
+          },
+          "market_runs_per_day": {
+            "title": "Market Runs Per Day",
+            "type": "number"
+          },
+          "market_slots_per_day": {
+            "title": "Market Slots Per Day",
+            "type": "number"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "net_per_slot_day": {
+            "title": "Net Per Slot Day",
+            "type": "number"
+          },
+          "net_per_slot_day_instant": {
+            "title": "Net Per Slot Day Instant",
+            "type": "number"
+          },
+          "plan_slots": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Slots"
+          },
+          "runs_per_day_per_slot": {
+            "title": "Runs Per Day Per Slot",
+            "type": "number"
+          },
+          "section": {
+            "anyOf": [
+              {
+                "enum": [
+                  "steady",
+                  "swings",
+                  "thin",
+                  "losing"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section"
+          },
+          "steady": {
+            "title": "Steady",
+            "type": "boolean"
+          },
+          "swing": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReactionSwingResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "today": {
+            "title": "Today",
+            "type": "number"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type_id",
+          "name",
+          "group",
+          "section",
+          "depth",
+          "steady",
+          "market_slots_per_day",
+          "today",
+          "net_per_slot_day",
+          "net_per_slot_day_instant",
+          "input_capital_per_slot",
+          "input_cost_per_run",
+          "job_fee_per_run",
+          "runs_per_day_per_slot",
+          "market_runs_per_day",
+          "jita_sell",
+          "jita_buy",
+          "swing",
+          "plan_slots"
+        ],
+        "title": "ReactionRowResponse",
+        "type": "object"
+      },
+      "ReactionSwingResponse": {
+        "description": "Net per slot-day over the last 90 days of Jita history.",
+        "properties": {
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "median": {
+            "title": "Median",
+            "type": "number"
+          },
+          "p10": {
+            "title": "P10",
+            "type": "number"
+          },
+          "p90": {
+            "title": "P90",
+            "type": "number"
+          },
+          "profit_days": {
+            "title": "Profit Days",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "profit_days",
+          "days",
+          "p10",
+          "median",
+          "p90"
+        ],
+        "title": "ReactionSwingResponse",
+        "type": "object"
+      },
+      "ReactionsResponse": {
+        "description": "Every reaction priced at the selected refinery, plus every refinery's plan.",
+        "properties": {
+          "generated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Generated At"
+          },
+          "history_to": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "History To"
+          },
+          "mode": {
+            "enum": [
+              "sell",
+              "instant"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "plan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReactionPlanResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "refineries": {
+            "items": {
+              "$ref": "#/components/schemas/ReactionRefineryResponse"
+            },
+            "title": "Refineries",
+            "type": "array"
+          },
+          "refinery_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refinery Id"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/ReactionRowResponse"
+            },
+            "title": "Rows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "mode",
+          "generated_at",
+          "history_to",
+          "refinery_id",
+          "refineries",
+          "plan",
+          "rows"
+        ],
+        "title": "ReactionsResponse",
+        "type": "object"
+      },
       "ReadinessOut": {
         "properties": {
           "characters": {
@@ -88818,6 +89210,60 @@
         "tags": [
           "Industry",
           "Industry - Products"
+        ]
+      }
+    },
+    "/api/industry/reactions": {
+      "get": {
+        "operationId": "industry_endpoints_reactions_get_reactions_get_reactions",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "refinery",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Refinery"
+            }
+          },
+          {
+            "in": "query",
+            "name": "mode",
+            "required": false,
+            "schema": {
+              "default": "sell",
+              "enum": [
+                "sell",
+                "instant"
+              ],
+              "title": "Mode",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReactionsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Every reaction priced at an alliance refinery from the hourly snapshot, with each refinery's 11-slot plan (public)",
+        "tags": [
+          "Industry",
+          "Industry - Reactions"
         ]
       }
     },
