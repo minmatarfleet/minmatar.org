@@ -56,3 +56,14 @@ test("the list names an inactive staging and has one Requirements title", async 
   expect(html).not.toMatch(/: [^<]*1022734985679/);
   expect(html.match(/>Requirements</g) ?? []).toHaveLength(1);
 });
+
+test("the skill and ship pickers say what they search (TRB-17)", async () => {
+  const html = await render(tribe_group_requirements, {
+    id: 11,
+    draft: { skills: [{ type_id: 3348, level: 4 }], ships: [{ type_id: 19722, location_ids: [] }] },
+    names: { 3348: "Leadership", 19722: "Naglfar" },
+  });
+  expect(html).toContain('placeholder="Skill name"');
+  expect(html).toContain('placeholder="Ship name"');
+  expect(html).not.toContain("Ship, module or item name");
+});

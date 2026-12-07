@@ -873,3 +873,34 @@ def assemble_hygiene(
             "flagged": [_public_leave_row(r) for r in leave_flagged],
         },
     }
+
+
+# Older snapshots have no "current" trial bucket: their trial pilots are
+# spread over these.
+_LEGACY_TRIAL_BUCKETS = ("approve", "too_early", "fail", "nudge", "hold")
+
+
+def current_trial_rows(payload: dict[str, Any]) -> list[dict[str, Any]]:
+    """Every pilot on trial in an alliance health snapshot payload."""
+    trial = (payload.get("hygiene") or {}).get("trial") or {}
+    buckets = trial.get("buckets") or {}
+    rows = list(buckets.get("current") or [])
+    if not rows:
+        for key in _LEGACY_TRIAL_BUCKETS:
+            rows.extend(buckets.get(key) or [])
+    return rows
+
+
+def onboarding_rows(
+    payload: dict[str, Any], bucket: OnboardingNeed
+) -> list[dict[str, Any]]:
+    """Trial pilots in a snapshot who still need a fleet invite of this kind."""
+    return [
+        row
+        for row in current_trial_rows(payload)
+        if classify_onboarding_need(
+            fleets=row.get("fleets") or 0,
+            alliance_days=row.get("alliance_days"),
+        )
+        == bucket
+    ]

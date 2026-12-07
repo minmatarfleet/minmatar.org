@@ -14,13 +14,14 @@ from django.db.models import Prefetch, QuerySet
 
 from industry.helpers.discord_summary_display import order_location_short_label
 from industry.helpers.cost_breakdown import jita_sell_prices_by_type_id
-from industry.helpers.facility_api import FACILITY_SYSTEM_NAMES
-from industry.helpers.facility_profiles import FACILITY_PROFILES
+from industry.helpers.facility_api import facility_system_name
+from industry.helpers.facility_profiles import facility_exists
 from industry.helpers.product_unit_cost import (
     FACILITY_KEY,
     ProductUnitCost,
     plan_product_unit_cost,
 )
+from industry.helpers.reported_facilities import costs_internally
 from industry.models import IndustryOrder, IndustryOrderItem
 
 logger = logging.getLogger(__name__)
@@ -73,6 +74,9 @@ class OrdersProfitSummary:
     assumptions: List[str]
     facility_key: str
     compressed: bool
+    # Included orders whose profit breakdown isn't stored yet: their figures
+    # are missing from the totals, so the UI shows "Calculating…", not 0.
+    pending_count: int = 0
 
 
 def _parse_order_ids(raw: Optional[str | Sequence[int]]) -> Optional[Set[int]]:
@@ -115,6 +119,7 @@ def _line_ask_isk(item: IndustryOrderItem) -> Optional[int]:
     return int(Decimal(unit))
 
 
+@costs_internally
 def build_orders_profit_summary(  # noqa: C901
     *,
     needed_by_from: Optional[date] = None,
@@ -125,7 +130,7 @@ def build_orders_profit_summary(  # noqa: C901
     compressed: bool = True,
 ) -> OrdersProfitSummary:
     key = (facility_key or FACILITY_KEY).lower().strip()
-    if key not in FACILITY_PROFILES:
+    if not facility_exists(key):
         raise ValueError(f"Unknown facility {facility_key!r}")
 
     included_ids = _parse_order_ids(order_ids)
@@ -299,7 +304,7 @@ def build_orders_profit_summary(  # noqa: C901
             worst_profit=None,
         )
 
-    system_name = FACILITY_SYSTEM_NAMES.get(key, key.title())
+    system_name = facility_system_name(key)
     if compressed:
         shopping = f"Build costs use compressed ore shopping at {system_name}."
     else:

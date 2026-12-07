@@ -117,6 +117,21 @@ class EveLocation(MinmatarSoftDeleteModel):
         help_text="Parsed modules from fitting_text: name, type_id, slot.",
     )
     fitting_scanned_at = models.DateTimeField(null=True, blank=True)
+    # What a ship scan can't show. Empty uses the alliance freeport default
+    # (industry.helpers.reported_facilities).
+    industry_facility_tax = models.FloatField(
+        null=True,
+        blank=True,
+        help_text="Corporation tax on manufacturing, reaction and science "
+        "jobs, as a fraction (0.0075 = 0.75%). Empty uses the freeport "
+        "default.",
+    )
+    reprocessing_tax = models.FloatField(
+        null=True,
+        blank=True,
+        help_text="Corporation reprocessing tax, as a fraction "
+        "(0.025 = 2.5%). Empty uses the freeport default.",
+    )
     reinforce_hour = models.PositiveSmallIntegerField(
         null=True,
         blank=True,

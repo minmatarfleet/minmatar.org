@@ -20,7 +20,12 @@ import {
 } from '@helpers/api.minmatar.org/industry'
 import { get_characters_summary } from '@helpers/api.minmatar.org/characters'
 import { fetch_campaign_options } from '@helpers/fetching/campaigns'
-import { parse_margin, parse_price_basis } from '@helpers/order_pricing'
+import {
+    MAX_ORDER_LINE_QUANTITY,
+    clamp_order_quantity,
+    parse_margin,
+    parse_price_basis,
+} from '@helpers/order_pricing'
 import type {
     CreateOrderItemInput,
     CampaignListItem,
@@ -114,16 +119,19 @@ let submitted_items: CreateOrderItemInput[] = type_id_prefill
     ? [{ eve_type_id: type_id_prefill, quantity: 1 }]
     : []
 
-const min_needed_by_date = (() => {
+const iso_days_from_now = (days: number) => {
     const date = new Date()
-    date.setDate(date.getDate() + 14)
+    date.setDate(date.getDate() + days)
     const year = date.getFullYear()
     const month = String(date.getMonth() + 1).padStart(2, '0')
     const day = String(date.getDate()).padStart(2, '0')
     return `${year}-${month}-${day}`
-})()
+}
+// Any date from today; sooner than two weeks only warns (builds take time).
+const min_needed_by_date = iso_days_from_now(0)
+const recommended_needed_by_date = iso_days_from_now(14)
 if (!submitted_needed_by)
-    submitted_needed_by = min_needed_by_date
+    submitted_needed_by = recommended_needed_by_date
 
 if (Astro.request.method === 'POST') {
     try {
@@ -139,7 +147,7 @@ if (Astro.request.method === 'POST') {
         submitted_items = (Array.isArray(parsed) ? parsed : [])
             .map((row) => ({
                 eve_type_id: Number(row.eve_type_id),
-                quantity: Math.max(1, Number(row.quantity) || 1),
+                quantity: clamp_order_quantity(row.quantity),
             }))
             .filter((row) => row.eve_type_id > 0)
             .map((row) => {
@@ -157,7 +165,7 @@ if (Astro.request.method === 'POST') {
         if (!submitted_needed_by)
             throw new Error(t('industry.orders.create.needed_by'))
         if (submitted_needed_by < min_needed_by_date)
-            throw new Error(t('industry.orders.create.needed_by_too_soon'))
+            throw new Error(t('industry.orders.create.needed_by_past'))
         if (!submitted_location_id)
             throw new Error(t('industry.orders.create.location_required'))
         if (!submitted_contract_to)
@@ -292,7 +300,11 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                     <form
                         method="POST"
                         class="[ create-order-form ]"
+                        x-on:submit="if (submitting) $event.preventDefault(); else submitting = true"
+                        x-on:pageshow.window="submitting = false"
                         x-data={`{
+                            submitting: false,
+                            max_quantity: ${MAX_ORDER_LINE_QUANTITY},
                             products: ${products_json},
                             lines: ${items_seed_json},
                             search: '',
@@ -338,7 +350,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                             set_qty(index, value) {
                                 const line = this.lines[index]
                                 if (!line) return
-                                line.quantity = Math.max(1, parseInt(value, 10) || 1)
+                                line.quantity = Math.min(Math.max(1, parseInt(value, 10) || 1), this.max_quantity)
                             },
                             items_json() {
                                 return JSON.stringify(this.lines.map(line => ({
@@ -349,7 +361,10 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                         }`}
                     >
                         <Flexblock gap="var(--space-m)">
-                            <Flexblock gap="var(--space-2xs)">
+                            <Flexblock
+                                gap="var(--space-2xs)"
+                                x-data={`{ needed_by: ${JSON.stringify(submitted_needed_by)}, recommended: ${JSON.stringify(recommended_needed_by_date)} }`}
+                            >
                                 <label for="needed_by">{t('industry.orders.create.needed_by')}</label>
                                 <small>{t('industry.orders.create.needed_by_help')}</small>
                                 <Input
@@ -359,8 +374,18 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                                     required
                                     min={min_needed_by_date}
                                     value={submitted_needed_by}
+                                    x-model="needed_by"
+                                    aria-describedby="needed_by_soon"
                                     size="sm"
                                 />
+                                <small
+                                    id="needed_by_soon"
+                                    class="[ create-order-form__soon ]"
+                                    role="status"
+                                    data-needed-by-soon
+                                    x-show="needed_by && needed_by < recommended"
+                                    x-cloak
+                                >{t('industry.orders.create.needed_by_soon')}</small>
                             </Flexblock>
 
                             {characters.length > 0 &&
@@ -560,6 +585,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                                                     <Input
                                                         type="number"
                                                         min="1"
+                                                        max={MAX_ORDER_LINE_QUANTITY}
                                                         size="sm"
                                                         width="3.5rem"
                                                         x-bind:name="`quantity_${line.eve_type_id}`"
@@ -608,7 +634,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                                 size="sm"
                                 color="green"
                                 off_disable={true}
-                                x-bind:disabled="lines.length === 0"
+                                x-bind:disabled="lines.length === 0 || submitting"
                             >
                                 {t('industry.orders.create.submit')}
                             </Button>
@@ -621,6 +647,10 @@ import StylessButton from '@components/blocks/StylessButton.astro'
 </Viewport>
 
 <style lang="scss">
+    .create-order-form__soon {
+        color: var(--fleet-yellow);
+    }
+
     .create-order-form__items-help a {
         color: var(--fleet-red);
         text-decoration: underline;

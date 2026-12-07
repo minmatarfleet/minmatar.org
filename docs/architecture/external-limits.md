@@ -30,6 +30,8 @@ Rules:
 - **Cost a schedule before building it**: characters × calls per character × runs per 15 minutes, against the group's tokens, and expected errors (404s for deleted structures, 403s for lost roles) against the error limit. About 2,800 alliance characters have tokens (Nov 2026).
 - **Use ETags** where ESI sends them; a 304 costs half a 200.
 - **Fan out per character through character sync** (`backend/eveonline/character_sync.py`) instead of adding another all-characters loop. Its scheduler paces the whole population; [character-sync.md](character-sync.md) records what happened when each feature ran its own loop.
+- **Stop a loop at the first rate-limited call.** django-esi keeps its own count of each operation's bucket (for example `corp-contract:<character_id>`) and refuses calls locally once it is empty. `EsiClient` turns that refusal into a 429 `EsiResponse` (`rate_limited()`, `retry_after`) and holds the bucket in `esi_budget` for django-esi's wait, so further calls on that bucket return 429 without calling ESI or logging. These local 429s carry `refused_locally`, and `esi_budget.note_response` skips them: nothing reached ESI, so they spend no tokens, count no error and do not replace the bucket's hold with the default `Retry-After`. A loop over contracts, characters or structures checks `rate_limited()` and leaves the rest for its next run, as the M-EXC contract ledger (`backend/buyback/helpers/contracts_ledger.py`) and market contract items (`backend/market/helpers/contract_items.py`) do. Before this, both kept calling one contract at a time against an empty bucket (#3396). A 420 stops the loop the same way. The contract ledger writes a contract's rows only when every line's `EveType` loaded: a contract with any rows counts as recorded and is never fetched again, so a partial write would lose the other lines. Such a contract is held for an hour (`UNRECORDED_RETRY_SECONDS`) before it is fetched again, so a type that never loads costs one corp-contract call and one type lookup an hour, not six.
+- **Don't fetch what cannot change.** A contract's items are fixed once it is issued: the M-EXC ledger fetches items only for contracts it has no rows for, and updates recorded rows from the contract header.
 - **A 403 or 404 repeated every run is a cost.** Stop asking for a character or structure that keeps failing (mark it, as `esi_suspended` does), don't retry it forever.
 
 ## Discord
@@ -55,6 +57,10 @@ Rules:
 ## PostHog
 
 - **Server-side events** go through `capture` in `backend/app/posthog.py`, one HTTP request per event to the capture endpoint with a 5-second timeout, from a Celery task on the feature's queue, never from a web request. PostHog's capture endpoint isn't rate limited for normal volumes; the free tier counts 1 million events a month. Voice joins (`voice.tasks.capture_join_event`) send one per Mumble login that spends a connect token: about 60 at a big form-up, a few thousand a month. Events carry ids only: no tokens, no IP addresses (`$ip` cleared, GeoIP off). A refused event is logged and dropped, not retried.
+
+## Sentry API
+
+- **Operator-run only.** `manage.py cron_monitors` (`backend/app/management/commands/cron_monitors.py`) is the only caller: one list request per 100 monitors and one request per orphaned monitor it changes, by hand, with a 30-second timeout. Nothing calls the Sentry API from a request or a task. It needs `SENTRY_AUTH_TOKEN` ([celery-queues.md](celery-queues.md#cron-monitors)).
 
 ## Our infrastructure
 

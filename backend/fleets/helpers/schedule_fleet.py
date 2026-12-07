@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+from datetime import timedelta, timezone as dt_timezone
+
 from django.contrib.auth.models import User
+from django.utils import timezone
 
 from app.errors import ErrorResponse
 from fittings.models import EveDoctrine
@@ -15,6 +18,10 @@ from fleets.endpoints.schemas import CreateEveFleetRequest, EveFleetResponse
 from fleets.helpers.fleet_doctrine import doctrine_choice_error
 from fleets.helpers.fleet_location import resolve_scheduled_fleet_location
 from fleets.models import EveFleet, EveFleetAudience
+
+# How far in the past a new fleet may start: the flash form sends "now",
+# which is a little in the past by the time the request lands.
+PAST_START_GRACE = timedelta(minutes=15)
 
 # A tribe group fleet's type. Strategic fleets are alliance-only and
 # campaign fleets are never scheduled.
@@ -67,17 +74,40 @@ def group_fleet_track_mining(group, payload) -> bool:
     return bool(requested)
 
 
-def create_scheduled_fleet(
-    *, user: User, payload: CreateEveFleetRequest
-) -> EveFleet | tuple[int, dict]:
-    invite_only = bool(getattr(payload, "invite_only", False))
-    if invite_only:
+def past_start_error(start_time) -> tuple[int, dict] | None:
+    """A 400 for a start time more than PAST_START_GRACE ago, or None."""
+    if start_time and timezone.is_naive(start_time):
+        # An API client may send no offset; the API's times are EVE (UTC).
+        start_time = timezone.make_aware(start_time, dt_timezone.utc)
+    if start_time and start_time < timezone.now() - PAST_START_GRACE:
+        return 400, ErrorResponse.new(
+            "The fleet's start time is in the past. Pick a time from now on."
+        )
+    return None
+
+
+def scheduling_error(
+    user: User, payload: CreateEveFleetRequest
+) -> tuple[int, dict] | None:
+    """A 400/403 for a start time, private fleet or doctrine the FC can't
+    schedule, or None."""
+    error = past_start_error(payload.start_time)
+    if error:
+        return error
+    if getattr(payload, "invite_only", False):
         error = private_fleet_error(user, payload)
         if error:
             return error
-    error = doctrine_choice_error(payload.doctrine_id)
+    return doctrine_choice_error(payload.doctrine_id)
+
+
+def create_scheduled_fleet(
+    *, user: User, payload: CreateEveFleetRequest
+) -> EveFleet | tuple[int, dict]:
+    error = scheduling_error(user, payload)
     if error:
         return error
+    invite_only = bool(getattr(payload, "invite_only", False))
     if getattr(payload, "host_campaign_id", None):
         return create_campaign_fleet(user=user, payload=payload)
     if getattr(payload, "host_group_id", None):

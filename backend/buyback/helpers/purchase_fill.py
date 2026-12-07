@@ -36,6 +36,7 @@ from industry.helpers.compressed_ore import (
     ore_reprocessing_yields,
 )
 from industry.helpers.producers import ORE_BATCH_SIZE
+from industry.helpers.reported_facilities import costs_internally
 
 logger = logging.getLogger(__name__)
 
@@ -274,6 +275,9 @@ def _quantize_compressed_ore_picks(
             del picks[type_id]
 
 
+# Names no structure, so it refines in the best reported refinery, whoever
+# may see it.
+@costs_internally
 def fill_purchase(  # noqa: C901
     paste: str,
     *,

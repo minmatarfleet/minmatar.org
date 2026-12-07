@@ -12,6 +12,8 @@ import {
     move_to_side,
     killmail_engagement,
     pilot_odds,
+    pod_count,
+    ships_and_pods,
     round_window,
     scope_params,
     strip_bars,
@@ -132,6 +134,38 @@ describe('pilot odds', () => {
         expect(pilot_odds(30, 0)).toBeNull()
         expect(pilot_odds(null, 12)).toBeNull()
         expect(pilot_odds(30, undefined)).toBeNull()
+    })
+})
+
+describe('kill card counts', () => {
+    const strings: Record<string, string> = {
+        'fleets.outcome.ships': '{count} ships',
+        'fleets.outcome.ship_one': '1 ship',
+        'fleets.outcome.pods': '{count} pods',
+        'fleets.outcome.pod_one': '1 pod',
+    }
+    const t = (key: string) => strings[key] ?? key
+
+    it('adds the pods so the card matches the killmail count', () => {
+        // 26 + 1 = the Kills tab's "Kills 27".
+        expect(ships_and_pods(26, 1, t)).toBe('26 ships · 1 pod')
+        expect(ships_and_pods(99, 49, t)).toBe('99 ships · 49 pods')
+    })
+
+    it('leaves the pods out when there are none', () => {
+        expect(ships_and_pods(4, 0, t)).toBe('4 ships')
+        expect(ships_and_pods(1, 0, t)).toBe('1 ship')
+    })
+
+    it('counts pods of one outcome', () => {
+        const killmails = [
+            { outcome: 'kill', is_capsule: true },
+            { outcome: 'kill', is_capsule: false },
+            { outcome: 'loss', is_capsule: true },
+            { outcome: 'loss', is_capsule: true },
+        ]
+        expect(pod_count(killmails, 'kill')).toBe(1)
+        expect(pod_count(killmails, 'loss')).toBe(2)
     })
 })
 

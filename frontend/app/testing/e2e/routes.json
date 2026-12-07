@@ -25,6 +25,7 @@
         { "path": "/dscan/", "expect": { "anonymous": 200, "outsider": 403, "member": 200 } },
         { "path": "/account/", "expect": { "anonymous": 200, "outsider": 200, "member": 200, "admin": 200 } },
         { "path": "/alliance/", "expect": { "anonymous": 200, "outsider": 200, "member": 200, "admin": 200 } },
+        { "path": "/alliance/affiliation-types/", "expect": { "member": 403, "admin": 200 } },
         { "path": "/alliance/corporations/", "expect": { "anonymous": 200, "member": 200 } },
         { "path": "/posts/", "expect": { "anonymous": 200, "outsider": 403, "member": 200, "admin": 200 } },
         { "path": "/newsletter/", "expect": { "anonymous": 200, "member": 200 } },

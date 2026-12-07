@@ -92,4 +92,5 @@ def get_orders_profit_summary(
         assumptions=summary.assumptions,
         facility_key=summary.facility_key,
         compressed=summary.compressed,
+        pending_count=summary.pending_count,
     )

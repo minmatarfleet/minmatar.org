@@ -707,6 +707,23 @@ class FleetRouterTestCase(TestCase):
 
         self.assertEqual("Updated", updated_fleet.description)
 
+    def test_patch_fleet_refuses_a_script_aar_link(self):
+        # FLT-19: the AAR link is an href on the fleet page.
+        self.user.is_superuser = True
+        self.user.save()
+        fleet = make_test_fleet("Test fleet", self.user)
+
+        response = self.client.patch(
+            f"{BASE_URL}/{fleet.id}",
+            {"aar_link": "javascript:alert(document.domain)"},
+            "application/json",
+            HTTP_AUTHORIZATION=f"Bearer {self.token}",
+        )
+
+        self.assertEqual(422, response.status_code)
+        fleet.refresh_from_db()
+        self.assertIsNone(fleet.aar_link)
+
     @patch("fleets.endpoints.fleet.patch_fleet.try_refresh_active_fleet_motd")
     def test_patch_fleet_doctrine_refreshes_motd(self, refresh_mock):
         self.user.is_superuser = True
@@ -1298,7 +1315,8 @@ class FleetRouterTestCase(TestCase):
             HTTP_AUTHORIZATION=f"Bearer {self.token}",
         )
         self.assertEqual(400, response.status_code)
-        self.assertEqual("Error starting fleet 1", response.json()["detail"])
+        # ESI failing says so, not a bare "Error starting fleet" (#3450, FLT-6).
+        self.assertIn("ESI didn't answer for Mr FC", response.json()["detail"])
 
     def test_get_v3_requires_view_evefleet(self):
         make_test_fleet("Listed", self.user)

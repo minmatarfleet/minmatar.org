@@ -78,7 +78,7 @@ Names follow the homepage feed's mining rules (#3167), in
 | The fleet's FC, Strategic FCs | Every pilot as themselves |
 | Anyone, for their own pilots | Themselves |
 | Others, roster hidden | No name or id |
-| Others, roster shown | The owner's main; **Undisclosed Character** (no id) when any of the pilot's ore in the fleet came from outside high sec or a system we can't place |
+| Others, roster shown | The owner's main; **Undisclosed Character** (no id) when any of the pilot's ore in the fleet came from outside high sec or a system we can't place (the ledger sync loads each system it reads into eveuniverse, so only a failed load leaves one unplaced) |
 
 Undisclosed and unnamed pilots keep their ore in the totals.
 

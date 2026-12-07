@@ -48,10 +48,20 @@ const tabs = [
 ]
 
 const page_title = t('tasks.page_title')
+
+// The subtitle counts what the list below shows: tasks that need the pilot
+// first, else the other open rows (suggestions, still-needed questions and
+// team work up for grabs), so it never says "Nothing open" above open tasks.
+const other_open = board ? board.minute.length + board.up_for_grabs.length : 0
+function open_fact(): string {
+    if (needs_you === 1) return t('tasks.need_you_one')
+    if (needs_you > 1) return t('tasks.need_you').replace('~COUNT', String(needs_you))
+    if (other_open === 1) return t('tasks.open_none_need_you_one')
+    if (other_open > 1) return t('tasks.open_none_need_you').replace('~COUNT', String(other_open))
+    return t('tasks.nothing_open')
+}
 const fact = board
-    ? (board.paused
-        ? t('tasks.paused_title')
-        : needs_you === 0 ? t('tasks.nothing_open') : needs_you === 1 ? t('tasks.need_you_one') : t('tasks.need_you').replace('~COUNT', String(needs_you)))
+    ? (board.paused ? t('tasks.paused_title') : open_fact())
     : undefined
 
 const breadcrumbs = [

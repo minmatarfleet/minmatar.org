@@ -106,6 +106,7 @@ const selected = (type_id: number | null) => type_id && editing
                                     <TypeSearch
                                         name={`skill_type_${i}`}
                                         label={t('tribes.requirements_edit.skill')}
+                                        placeholder={t('tribes.requirements_edit.skill_placeholder')}
                                         category_ids={[SKILL_CATEGORY]}
                                         selected={selected(skill.type_id)}
                                     />
@@ -137,6 +138,7 @@ const selected = (type_id: number | null) => type_id && editing
                                         <TypeSearch
                                             name={`ship_type_${i}`}
                                             label={t('tribes.requirements_edit.ship')}
+                                            placeholder={t('tribes.requirements_edit.ship_placeholder')}
                                             category_ids={[SHIP_CATEGORY]}
                                             selected={selected(ship.type_id)}
                                         />

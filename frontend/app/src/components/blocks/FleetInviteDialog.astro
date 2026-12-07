@@ -323,8 +323,9 @@ import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
                                 </Fragment>
                             }
                             <FlexInline gap="var(--space-2xs)" aria-hidden="true">
-                                <span class="[ invite-dialog__fake-button ]">{invite_only ? t('fleets.private.dm_im_in') : t('fleets.invites.dm_im_in')}</span>
-                                <span class="[ invite-dialog__fake-button ]">{t('fleets.private.answer_out')}</span>
+                                {/* The DM's own button labels (backend fleets/helpers/private_fleet_discord.py). */}
+                                <span class="[ invite-dialog__fake-button ]">{t('fleets.invites.dm_available')}</span>
+                                <span class="[ invite-dialog__fake-button ]">{t('fleets.invites.dm_not_available')}</span>
                                 {!invite_only && <span class="[ invite-dialog__fake-button ]">{t('fleets.invites.dm_stop')}</span>}
                             </FlexInline>
                         </div>

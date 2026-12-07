@@ -66,10 +66,12 @@ test("entering it by hand goes on to Check", async () => {
 });
 
 test("the owner step offers only the campaign, and Send goes to it", async () => {
+  // A timer still to come: one more than an hour gone is refused (#3451).
+  const timer = new Date(Date.now() + 20 * 3_600_000).toISOString();
   vi.mocked(get_campaign).mockResolvedValue({ id: 4, slug: "war", name: "War", can_add_timer: true } as never);
   const owner = await post({
     go: "owner", campaign_slug: "war", structure_type: "mercenary_den", state: "armor",
-    system_name: "Amamake", name: "Mercenary Den", timer: "2026-12-02T00:44:05.000Z",
+    system_name: "Amamake", name: "Mercenary Den", timer,
   });
   const html = await owner.text();
   expect(html).toContain(">War</option>");
@@ -77,10 +79,21 @@ test("the owner step offers only the campaign, and Send goes to it", async () =>
 
   const sent = await post({
     go: "send", campaign_slug: "war", campaign_id: "", structure_type: "mercenary_den", state: "armor",
-    system_name: "Amamake", name: "Mercenary Den", timer: "2026-12-02T00:44:05.000Z", corporation_name: "Enemy Corp",
+    system_name: "Amamake", name: "Mercenary Den", timer, corporation_name: "Enemy Corp",
   });
   expect(sent.status).toBe(200);
   expect(vi.mocked(create_structure_timer).mock.calls[0][1]).toMatchObject({ campaign_id: 4 });
+});
+
+test("the check step refuses a timer that is already over", async () => {
+  vi.mocked(get_campaign).mockResolvedValue({ id: 4, slug: "war", name: "War", can_add_timer: true } as never);
+  const response = await post({
+    go: "owner", campaign_slug: "war", structure_type: "mercenary_den", state: "armor",
+    system_name: "Amamake", name: "Mercenary Den", timer: "2020-01-01T00:00:00.000Z",
+  });
+  const html = await response.text();
+  expect(html).toContain("That timer is in the past");
+  expect(html).not.toContain(">War</option>");
 });
 
 test("without a campaign the pilot takes part in, it is refused", async () => {

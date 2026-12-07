@@ -124,7 +124,15 @@ if (Astro.request.method === "PATCH") {
         if (!srp_status.includes(status))
             throw new Error(t('invalid_reimbursement_status'))
 
-        await update_fleet_srp(auth_token as string, status, reimbursement_id)
+        const result = await update_fleet_srp(auth_token as string, status, reimbursement_id)
+        // The decision saved but the pilot's mail didn't go: say so, or the reviewer thinks they were told.
+        const mail_status = result?.evemail_status
+        if (mail_status && mail_status !== 'Success' && mail_status !== 'N/A') {
+            alert = {
+                title: t('srp.decision_mail_failed_title'),
+                content: t('srp.decision_mail_failed').replace('{error}', mail_status),
+            }
+        }
     } catch (error) {
         const TRANSLATE_ACTION = {
             'approved': t('approving'),

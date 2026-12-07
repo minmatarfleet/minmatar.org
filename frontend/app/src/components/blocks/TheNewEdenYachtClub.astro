@@ -22,6 +22,7 @@ const URBAN_OXIDE_ID = 92601770
 
 import { marked } from 'marked';
 import { renderer } from '@helpers/marked';
+import { sanitize_html } from '@helpers/safe_html'
 
 import Flexblock from '@components/compositions/Flexblock.astro';
 
@@ -58,7 +59,7 @@ import StylessButton from '@components/blocks/StylessButton.astro';
     <img slot="ships" class="[ vargur_2 ]" src="/images/corporations/yacht/vargur.png" />
     <img slot="ships" class="[ sabre ]" src="/images/corporations/yacht/sabre.png" />
 
-    <Flexblock set:html={marked.parse(corporation.introduction ? corporation.introduction : t('yacht_description_fallback'), { renderer })} />
+    <Flexblock set:html={sanitize_html(marked.parse(corporation.introduction ? corporation.introduction : t('yacht_description_fallback'), { renderer }) as string)} />
 </CorporationSlide>
 
 <style lang="scss">

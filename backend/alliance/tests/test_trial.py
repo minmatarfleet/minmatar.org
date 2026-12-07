@@ -143,18 +143,26 @@ class TrialLengthTestCase(TestCase):
         slow = User.objects.create(username="slow")
         still = User.objects.create(username="still")
         self._change(quick, None, "trial", 100)
-        self._change(quick, "trial", "active", 40)
+        self._change(quick, "trial", "active", 20)
         self._change(slow, None, "trial", 200)
         self._change(slow, "trial", "active", 120)
         self._change(still, None, "trial", 30)
+        early = User.objects.create(username="early")
+        self._change(early, None, "trial", 100)
+        self._change(early, "trial", "active", 70)
         lengths = build_trial_lengths(
             now=timezone.now(),
-            primary_corp={quick.id: CORP_ID, slow.id: CORP_ID},
+            primary_corp={
+                quick.id: CORP_ID,
+                slow.id: CORP_ID,
+                early.id: CORP_ID,
+            },
         )
+        # "early" took 30 days, before review opens: not counted.
         self.assertEqual(
-            lengths["by_corp"][str(CORP_ID)], {"days": 70, "count": 2}
+            lengths["by_corp"][str(CORP_ID)], {"days": 80, "count": 2}
         )
-        self.assertEqual(lengths["alliance"], {"days": 70, "count": 2})
+        self.assertEqual(lengths["alliance"], {"days": 80, "count": 2})
 
 
 class TrialEndpointsTestCase(TestCase):

@@ -1,5 +1,6 @@
 """Tests for industry orders endpoints: GET /orders, GET /orders/{id} (public)."""
 
+import importlib
 import json
 import uuid
 from datetime import timedelta
@@ -9,6 +10,7 @@ from unittest.mock import patch
 import jwt
 from django.conf import settings
 from django.contrib.auth.models import User
+from django.db import DataError, connection
 from django.test import Client
 from django.utils import timezone
 
@@ -23,6 +25,10 @@ from groups.management.commands.sync_pilot_features import (
 )
 from groups.models import PilotFeature
 from industry.helpers.order_pricing import LinePricing
+from industry.helpers.order_submit import (
+    MAX_ORDER_LINE_QUANTITY,
+    MAX_ORDER_MARGIN_PERCENT,
+)
 from industry.models import (
     IndustryOrder,
     IndustryOrderItem,
@@ -41,6 +47,12 @@ from onboarding.models import (
 )
 from tribes.models import Tribe, TribeGroup, TribeGroupMembership
 from tribes.models import TribeGroupChief
+
+# The package re-exports the handler under the module's name, so patch the
+# module object itself.
+POST_ORDER_MODULE = importlib.import_module(
+    "industry.endpoints.orders.post_order"
+)
 
 
 def _acknowledge_orders_onboarding(user):
@@ -884,6 +896,92 @@ class OrderMutationApiTests(OrdersEndpointTestCase):
         c2 = r2.json()["public_short_code"]
         self.assertNotEqual(c1, c2)
 
+    def _create_body(self, **item):
+        line = {"eve_type_id": self.eve_type.id, "quantity": 1}
+        line.update(item)
+        return {
+            "needed_by": (timezone.now() + timedelta(days=14))
+            .date()
+            .isoformat(),
+            "character_id": self.character.character_id,
+            "location_id": self.location.location_id,
+            "contract_to": self.character.character_name,
+            "items": [line],
+        }
+
+    def _post_create(self, body, client=None):
+        return (client or self.client).post(
+            "/api/industry/orders",
+            data=json.dumps(body),
+            content_type="application/json",
+            HTTP_AUTHORIZATION=f"Bearer {self.token}",
+        )
+
+    @patch.object(POST_ORDER_MODULE, "_enqueue_post_create_tasks")
+    def test_post_create_failed_line_leaves_no_order(self, enqueue):
+        """#3451 IND-1: a line insert failure rolls back the order too."""
+        client = Client(raise_request_exception=False)
+        with patch.object(
+            POST_ORDER_MODULE.IndustryOrderItem.objects,
+            "create",
+            side_effect=DataError("Out of range value for column 'quantity'"),
+        ):
+            with self.captureOnCommitCallbacks(execute=True):
+                response = self._post_create(self._create_body(), client)
+        self.assertEqual(response.status_code, 500)
+        self.assertFalse(IndustryOrder.objects.exists())
+        enqueue.assert_not_called()
+
+    @patch.object(POST_ORDER_MODULE, "_enqueue_post_create_tasks")
+    def test_post_create_enqueues_tasks_after_commit(self, enqueue):
+        with self.captureOnCommitCallbacks(execute=False) as callbacks:
+            response = self._post_create(self._create_body())
+        self.assertEqual(response.status_code, 201, response.content)
+        enqueue.assert_not_called()
+        for callback in callbacks:
+            callback()
+        enqueue.assert_called_once_with(
+            response.json()["order_id"], self.user.id
+        )
+
+    def test_post_create_rejects_quantity_over_max(self):
+        """#3451 IND-2: an out-of-range quantity is a 400 naming the line."""
+        response = self._post_create(
+            self._create_body(quantity=MAX_ORDER_LINE_QUANTITY + 1)
+        )
+        self.assertEqual(response.status_code, 400, response.content)
+        self.assertIn(str(self.eve_type.id), response.json()["detail"])
+        self.assertFalse(IndustryOrder.objects.exists())
+
+    def test_post_create_allows_quantity_at_max(self):
+        response = self._post_create(
+            self._create_body(quantity=MAX_ORDER_LINE_QUANTITY)
+        )
+        self.assertEqual(response.status_code, 201, response.content)
+
+    def test_post_create_rejects_self_assign_maximum_over_max(self):
+        response = self._post_create(
+            self._create_body(self_assign_maximum=MAX_ORDER_LINE_QUANTITY + 1)
+        )
+        self.assertEqual(response.status_code, 400, response.content)
+
+    def test_post_create_rejects_margin_over_max(self):
+        response = self._post_create(
+            self._create_body(
+                price_basis="margin",
+                margin_percent=MAX_ORDER_MARGIN_PERCENT + 1,
+            )
+        )
+        self.assertEqual(response.status_code, 400, response.content)
+        self.assertIn("Margin", response.json()["detail"])
+        self.assertFalse(IndustryOrder.objects.exists())
+
+    def test_post_create_rejects_negative_margin(self):
+        response = self._post_create(
+            self._create_body(price_basis="margin", margin_percent=-5)
+        )
+        self.assertEqual(response.status_code, 400, response.content)
+
 
 class MarketOrderSubmitApiTests(OrdersEndpointTestCase):
     """Active supply.market members may create produced-only orders."""
@@ -1146,21 +1244,33 @@ class MarketOrderSubmitApiTests(OrdersEndpointTestCase):
         order = IndustryOrder.objects.get(pk=response.json()["order_id"])
         self.assertEqual(order.contract_to, "Owned Delivery Corp")
 
-    def test_create_requires_minimum_lead_time(self):
-        too_soon = (timezone.now() + timedelta(days=7)).date().isoformat()
-        response = self.client.post(
+    def _post_needed_by(self, needed_by):
+        return self.client.post(
             "/api/industry/orders",
             data=json.dumps(
                 self._create_body(
                     self.produced_type.id,
-                    needed_by=too_soon,
+                    needed_by=needed_by.isoformat(),
                 )
             ),
             content_type="application/json",
             HTTP_AUTHORIZATION=f"Bearer {self.token}",
         )
+
+    def test_create_allows_needed_by_under_two_weeks(self):
+        for days in (0, 7):
+            needed_by = timezone.localdate() + timedelta(days=days)
+            response = self._post_needed_by(needed_by)
+            self.assertEqual(response.status_code, 201, response.content)
+            order = IndustryOrder.objects.get(pk=response.json()["order_id"])
+            self.assertEqual(order.needed_by, needed_by)
+
+    def test_create_rejects_needed_by_in_the_past(self):
+        response = self._post_needed_by(
+            timezone.localdate() - timedelta(days=1)
+        )
         self.assertEqual(response.status_code, 400, response.content)
-        self.assertIn("14 days", response.json()["detail"])
+        self.assertIn("past", response.json()["detail"])
 
     def _line_pricing(self, floor=137_500_000):
         return LinePricing(
@@ -1256,3 +1366,24 @@ class MarketOrderSubmitApiTests(OrdersEndpointTestCase):
             order_id=response.json()["order_id"]
         )
         self.assertIsNone(item.target_unit_price)
+
+
+class ProvisionalSchemaRemovedTests(AppTestCase):
+    """The provisional order columns and table are dropped (migration 0059)."""
+
+    def test_order_table_has_no_provisional_columns(self):
+        with connection.cursor() as cursor:
+            columns = {
+                column.name
+                for column in connection.introspection.get_table_description(
+                    cursor, IndustryOrder._meta.db_table
+                )
+            }
+        for name in ("starts_at", "started_at", "selection_notified_at"):
+            self.assertNotIn(name, columns)
+
+    def test_unfulfilled_items_table_is_gone(self):
+        self.assertNotIn(
+            "industry_industryorderunfulfilleditem",
+            connection.introspection.table_names(),
+        )

@@ -2,12 +2,14 @@ import json
 import logging
 
 from typing import List, Optional
+import requests
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.db import transaction
 from django.shortcuts import redirect
 from ninja import Router
 from pydantic import BaseModel
+from ratelimit import RateLimitException
 
 from app.dev_switches import fake_login_user_id
 from app.errors import ErrorResponse, create_error_id
@@ -445,6 +447,7 @@ def delete_account(request):
         403: ErrorResponse,
         404: ErrorResponse,
         410: ErrorResponse,
+        502: ErrorResponse,
     },
 )
 def sync_user(request, user_id: int):
@@ -469,6 +472,8 @@ def sync_user(request, user_id: int):
         )
     except User.DoesNotExist:
         return 404, ErrorResponse(detail="User not found.")
+    except DISCORD_UNAVAILABLE as e:
+        return _discord_unavailable(user_id, e)
     # sync_discord_user may offboard the account when Discord returns Unknown Member
     if not User.objects.filter(id=user_id).exists():
         return 410, ErrorResponse(
@@ -477,8 +482,23 @@ def sync_user(request, user_id: int):
                 "was not found on the server."
             )
         )
-    sync_discord_nickname(request.user, True)
+    try:
+        sync_discord_nickname(request.user, True)
+    except DISCORD_UNAVAILABLE as e:
+        return _discord_unavailable(user_id, e)
     return "User synced successfully"
+
+
+# A Discord 5xx, a 429 that outlasted the retries, or a timeout: the pilot
+# can try again shortly, so it isn't a server error (#3453).
+DISCORD_UNAVAILABLE = (requests.RequestException, RateLimitException)
+
+
+def _discord_unavailable(user_id: int, error: Exception):
+    logger.warning("Discord sync for user %s failed: %s", user_id, error)
+    return 502, ErrorResponse(
+        detail="Discord didn't answer, try again in a minute."
+    )
 
 
 def fake_login(request, redirect_url):

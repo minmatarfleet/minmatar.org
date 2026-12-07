@@ -13,7 +13,9 @@ if (!user)
 import type { MentorsHome } from '@dtypes/api.minmatar.org'
 import { get_mentors_home } from '@helpers/api.minmatar.org/mentors'
 import { get_player_icon } from '@helpers/eve_image'
-import { MENTORS_HOME_PARTIAL, MENTOR_CLASS_PARTIAL, MENTOR_REQUEST_MODAL, mentors_url } from '@helpers/mentors'
+import { MENTORS_PATH, MENTOR_REQUEST_MODAL, mentors_url } from '@helpers/mentors'
+import { run_mentor_action } from '@helpers/mentors_actions'
+import type { MentorActionResult } from '@helpers/mentors_actions'
 
 const params = Astro.url.searchParams
 const mentor_id = parseInt(params.get('mentor_id') ?? '0') || 0
@@ -23,26 +25,39 @@ const delay = parseInt(params.get('delay') ?? '0')
 if (!mentor_id)
     return HTTP_404_Not_Found()
 
+// The form posts here, so the modal stays open with the pilot's note when
+// the request is refused; the error shows in the modal (#3458). On success
+// the form is replaced by the confirmation and the page behind refreshes.
+const modal_url = translatePath(mentors_url(MENTOR_REQUEST_MODAL, { mentor_id, class_id }))
+let sent: MentorActionResult | null = null
+let refused: MentorActionResult | null = null
+if (Astro.request.method === 'POST') {
+    const result = await run_mentor_action(auth_token as string, 'request', await Astro.request.formData(), params)
+    if (result.ok) {
+        sent = result
+        Astro.response.headers.set('HX-Retarget', '#mentor-request-form')
+        Astro.response.headers.set('HX-Reswap', 'outerHTML')
+        Astro.response.headers.set('HX-Trigger', 'mentors-changed')
+    } else {
+        refused = result
+    }
+}
+
 let home: MentorsHome | null = null
 let fetch_error: Error | false = false
 
-try {
-    home = await get_mentors_home(auth_token as string)
-} catch (error) {
-    fetch_error = error as Error
+if (!sent && !refused) {
+    try {
+        home = await get_mentors_home(auth_token as string)
+    } catch (error) {
+        fetch_error = error as Error
+    }
 }
 
 const card = home?.mentors.find(row => row.mentor_id === mentor_id) ?? null
 const picked = card?.classes.find(row => row.id === class_id) ?? card?.classes[0] ?? null
-const slug = card?.classes.find(row => row.id === class_id)?.slug
 
-// From a class page the request re-renders that page; anywhere else, Find a mentor.
-const post_url = slug
-    ? translatePath(mentors_url(MENTOR_CLASS_PARTIAL, { slug, mode: 'request', mentor_id }))
-    : translatePath(mentors_url(MENTORS_HOME_PARTIAL, { mode: 'request', mentor_id }))
-const target = slug ? '#mentor-class' : '#mentors-home'
-
-const name = card?.person.name ?? ''
+const name = card?.person.name ?? sent?.mentor_name ?? ''
 const steps = [
     t('mentors.request.next_1'),
     t('mentors.request.next_2'),
@@ -57,11 +72,30 @@ import OptionCard from '@components/blocks/OptionCard.astro'
 import Textarea from '@components/blocks/Textarea.astro'
 import MentorChips from '@components/blocks/mentors/MentorChips.astro'
 import MentorModalStyles from '@components/blocks/mentors/MentorModalStyles.astro'
+import MentorsNotice from '@components/blocks/mentors/MentorsNotice.astro'
 ---
 
 <MentorModalStyles />
 
-{fetch_error ?
+{refused ?
+    <MentorsNotice result={refused} />
+    : sent ?
+    <div id="mentor-request-form" class="[ mentor-modal ]">
+        <p role="status" class="[ mentor-request-sent ]">
+            {t('mentors.request.sent').replace('{name}', name)}
+            <a href={translatePath(MENTORS_PATH)}>{t('mentors.your_classes')}</a>
+        </p>
+        <div class="[ mentor-modal__next ]">
+            <strong>{t('mentors.request.next')}</strong>
+            <ol>
+                {steps.map(step => <li>{step}</li>)}
+            </ol>
+        </div>
+        <div class="[ mentor-modal__actions ]">
+            <Button type="button" size="sm" modal-action="cancel">{t('close')}</Button>
+        </div>
+    </div>
+    : fetch_error ?
     <ErrorRefetch
         args={{
             partial: translatePath(mentors_url(MENTOR_REQUEST_MODAL, { mentor_id, class_id })),
@@ -78,7 +112,7 @@ import MentorModalStyles from '@components/blocks/mentors/MentorModalStyles.astr
         </div>
     </div>
     :
-    <form class="[ mentor-modal ]" hx-post={post_url} hx-target={target} hx-swap="outerHTML">
+    <form id="mentor-request-form" class="[ mentor-modal ]" hx-post={modal_url} hx-target="#mentor-request-result" hx-swap="innerHTML">
         <header class="[ mentor-modal__head ]">
             <img src={get_player_icon(card.person.character_id ?? 1, 64)} alt="" width="48" height="48" />
             <div>
@@ -131,9 +165,22 @@ import MentorModalStyles from '@components/blocks/mentors/MentorModalStyles.astr
             </ol>
         </div>
 
+        <div id="mentor-request-result" aria-live="polite"></div>
+
         <div class="[ mentor-modal__actions ]">
             <Button type="button" size="sm" color="transparent" modal-action="cancel">{t('cancel')}</Button>
-            <Button type="submit" size="sm" modal-action="accept">{t('mentors.request.send')}</Button>
+            <Button type="submit" size="sm" hx-disabled-elt="this">{t('mentors.request.send')}</Button>
         </div>
     </form>
 }
+
+<style lang="scss">
+    .mentor-request-sent {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-xs);
+        padding: var(--space-xs) var(--space-s);
+        border: solid 1px var(--green);
+        font-size: var(--step--1);
+    }
+</style>

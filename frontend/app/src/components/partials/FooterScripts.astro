@@ -175,7 +175,7 @@ const DISABLED_CCPWGL = is_disabled_ccpwgl()
             // Destroy then initTree so factories bind after scripts run.
             if (typeof Alpine !== 'undefined') {
                 document.querySelectorAll(
-                    '[x-data*="learningCenterHub"], [x-data*="learningCertificateDetail"], [x-data*="allianceHealthList"]'
+                    '[x-data*="learningCenterHub"], [x-data*="learningCertificateDetail"]'
                 ).forEach((el) => Alpine.destroyTree(el))
                 Alpine.initTree(document.body)
             }

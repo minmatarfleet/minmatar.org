@@ -34,8 +34,10 @@ export const NotEnlisted = {
         await expect(canvas.getByText('You are not enlisted')).toBeVisible()
         await expect(canvas.getByText('412 pilots are. Enlist and your kills count.')).toBeVisible()
         const enlist = canvas.getByRole('button', { name: 'Enlist' })
-        await expect(enlist).toHaveAttribute('hx-post', '/partials/campaign_actions_component?slug=amamake-defense&action=enlist')
-        await expect(enlist).toHaveAttribute('hx-target', '#campaign-actions-amamake-defense')
+        await expect(enlist).toHaveAttribute('hx-post', '/partials/campaign_actions_component?slug=amamake-defense&action=enlist&source=bar')
+        // The partial swaps the bar (and the hero's actions, when shown) out of band: before the start there is no hero to target.
+        await expect(enlist).toHaveAttribute('hx-swap', 'none')
+        await expect(enlist).not.toHaveAttribute('hx-target')
         // Ten pilots roll in the marquee.
         await expect(canvas.getAllByText("Kel'dar Atram").length).toBeGreaterThan(0)
     },

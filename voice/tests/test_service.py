@@ -151,6 +151,20 @@ class AuthenticatorTest(unittest.TestCase):
     def test_unknown_token_refused(self):
         self.assertEqual(self.auth(pw="bad").result, -1)
 
+    def test_refusals_without_a_record_say_why(self):
+        # Murmur can't pass a reason to the client; the log tells a saved
+        # server entry (unknown certificate) from a reused Connect link.
+        cases = {
+            "unknown_certificate": dict(cert="unbound-cert"),
+            "link_used": dict(pw="spent-token", cert="unbound-cert"),
+            "no_certificate": dict(),
+        }
+        for reason, attempt in cases.items():
+            with self.subTest(reason=reason):
+                decision = self.auth(**attempt)
+                self.assertEqual(decision.result, authenticator.REFUSE)
+                self.assertEqual(decision.reason, reason)
+
     def test_refused_certificate_lets_a_fresh_token_move_it(self):
         # The certificate's character is no longer the account's main; the
         # new main's token may take it over (Django checks the account).
@@ -190,7 +204,7 @@ class LayoutTest(unittest.TestCase):
         again = L.Layout(murmur).ensure()
         self.assertEqual(len(murmur.chans), count)
         self.assertEqual(ids, again)
-        self.assertEqual(count, 1 + 1 + 2 + 3 * (1 + 5))
+        self.assertEqual(count, 1 + 1 + 2 + 3 * (1 + 6))
         self.assertEqual(murmur.chans[0][0], L.ROOT)
         for rules, _, _ in murmur.acls.values():
             for rule in rules:
@@ -221,12 +235,114 @@ class LayoutTest(unittest.TestCase):
 
         open_command = ids.branches[L.OPEN_BRANCH]
         self.assertEqual(community_allowed(open_command), {L.TRAVERSE})
-        for cid in ids.subchannels[L.OPEN_BRANCH].values():
-            self.assertEqual(community_allowed(cid), {L.ENTER | L.SPEAK})
+        for name, cid in ids.subchannels[L.OPEN_BRANCH].items():
+            want = L.ENTER if name == L.QUIET else L.ENTER | L.SPEAK
+            self.assertEqual(community_allowed(cid), {want})
         for branch in (2, 3):
             self.assertEqual(community_allowed(ids.branches[branch]), set())
             for cid in ids.subchannels[branch].values():
                 self.assertEqual(community_allowed(cid), set())
+
+
+def effective(murmur, channel_id, groups):
+    """Murmur's effective permissions for a user in ``groups`` (ChanACL).
+
+    Rules apply from the root down: a parent's rules count when they apply
+    to subchannels, the channel's own when they apply here; later rules win.
+    A channel that doesn't inherit starts over. No Traverse on the way
+    down means no permissions at all.
+    """
+    chain = []
+    cid = channel_id
+    while cid != -1:
+        chain.append(cid)
+        cid = murmur.chans[cid][1]
+    chain.reverse()
+    groups = {L.GROUP_ALL, *groups}
+    granted = 0
+    for cid in chain:
+        rules, _, inherit = murmur.acls.get(cid, ((), (), True))
+        if not inherit:
+            granted = 0
+        here = cid == channel_id
+        for rule in rules:
+            if rule.group in groups and (rule.here if here else rule.subs):
+                granted = (granted | rule.allow) & ~rule.deny
+        if not granted & L.TRAVERSE:
+            return 0
+    return granted
+
+
+class QuietChannelTest(unittest.TestCase):
+    """Issue #3389: a listen-only channel that hears only Command."""
+
+    def setUp(self):
+        self.murmur = FakeMurmur()
+        self.ids = L.Layout(self.murmur).ensure()
+
+    def perms(self, branch, name, *groups):
+        if name == L.COMMAND:
+            cid = self.ids.branches[branch]
+        else:
+            cid = self.ids.subchannels[branch][name]
+        return effective(self.murmur, cid, groups)
+
+    def test_every_branch_has_a_quiet_channel_below_command(self):
+        for branch, command in self.ids.branches.items():
+            quiet = self.ids.subchannels[branch][L.QUIET]
+            self.assertEqual(self.murmur.chans[quiet], (L.QUIET, command))
+            self.assertEqual(self.ids.branch_of(quiet), branch)
+            self.assertEqual(self.ids.name_of(branch, quiet), L.QUIET)
+
+    def test_the_fleet_may_enter_but_nobody_speaks(self):
+        fleet = (L.GROUP_FLEET,)
+        commander = (L.GROUP_FLEET, L.GROUP_COMMANDERS, L.GROUP_CAPITALS)
+        for branch in self.ids.branches:
+            self.assertTrue(self.perms(branch, L.QUIET, *fleet) & L.ENTER)
+            self.assertFalse(self.perms(branch, L.QUIET, *fleet) & L.SPEAK)
+            self.assertFalse(self.perms(branch, L.QUIET, *commander) & L.SPEAK)
+            # The other subchannels are unchanged.
+            self.assertTrue(self.perms(branch, L.MAINLINE, *fleet) & L.SPEAK)
+            self.assertTrue(self.perms(branch, L.MAINLINE, *commander) & L.SPEAK)
+
+    def test_broadcast_reaches_quiet_like_every_other_subchannel(self):
+        # Broadcast is Whisper/Shout to the current channel and subchannels:
+        # Murmur sends it to each channel the sender may whisper into.
+        commander = (L.GROUP_FLEET, L.GROUP_COMMANDERS)
+        for branch in self.ids.branches:
+            for name in L.BRANCH_CHILDREN:
+                self.assertTrue(
+                    self.perms(branch, name, *commander) & L.WHISPER, name
+                )
+            # A pilot in Quiet can still report up to Command, nowhere else.
+            self.assertTrue(self.perms(branch, L.COMMAND, L.GROUP_FLEET) & L.WHISPER)
+            self.assertFalse(self.perms(branch, L.QUIET, L.GROUP_FLEET) & L.WHISPER)
+
+    def test_community_listens_on_the_open_branch_only(self):
+        community = (L.GROUP_COMMUNITY,)
+        open_quiet = self.perms(L.OPEN_BRANCH, L.QUIET, *community)
+        self.assertTrue(open_quiet & L.ENTER)
+        self.assertFalse(open_quiet & L.SPEAK)
+        self.assertTrue(self.perms(L.OPEN_BRANCH, L.MAINLINE, *community) & L.SPEAK)
+        for branch in (2, 3):
+            self.assertFalse(self.perms(branch, L.QUIET, *community) & L.ENTER)
+        self.assertFalse(
+            self.perms(L.OPEN_BRANCH, L.COMMAND, *community) & L.ENTER
+        )
+
+    def test_quiet_is_never_a_placement_or_wing_target(self):
+        self.assertNotIn(L.QUIET, L.BRANCH_SUBCHANNELS)
+        names = contract("channels.json")
+        self.assertNotIn(L.QUIET, names["branch_subchannels"])
+
+    def test_a_lease_reset_keeps_quiet_listen_only(self):
+        layout = L.Layout(self.murmur)
+        for branch in self.ids.branches:
+            layout.reset_branch(
+                self.ids.branches[branch], self.ids.subchannels[branch], branch=branch
+            )
+            self.assertFalse(self.perms(branch, L.QUIET, L.GROUP_FLEET) & L.SPEAK)
+            self.assertTrue(self.perms(branch, L.QUIET, L.GROUP_FLEET) & L.ENTER)
 
 
 class ReconcileTest(unittest.TestCase):
@@ -281,6 +397,26 @@ class ReconcileTest(unittest.TestCase):
         self.murmur.connect(12, 2, self.ids.lobby)
         self.reconciler.tick()
         self.assertEqual(self.murmur.users()[12].channel, mainline)
+
+    def test_quiet_is_never_placed_into_but_kept_and_restored(self):
+        self.murmur.connect(11, 2, self.ids.lobby)
+        self.reconciler.tick()
+        self.assertNotEqual(
+            self.murmur.users()[11].channel, self.ids.subchannels[1][L.QUIET]
+        )
+        quiet = self.ids.subchannels[1][L.QUIET]
+        self.murmur.move(11, quiet)
+        self.reconciler.tick()
+        self.assertEqual(self.murmur.users()[11].channel, quiet)
+        self.murmur.user_map.pop(11)
+        self.reconciler.tick()
+        self.murmur.connect(12, 2, self.ids.lobby)
+        self.reconciler.tick()
+        self.assertEqual(self.murmur.users()[12].channel, quiet)
+        # The lease ends: Quiet is part of the branch and is emptied too.
+        self.redis.put_json(LEASES_KEY, {})
+        self.reconciler.tick()
+        self.assertIn(12, [s for s, _ in self.murmur.kicked])
 
     def test_never_pulled_out_of_an_open_channel(self):
         open_1 = self.ids.open["Open 1"]

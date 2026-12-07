@@ -29,6 +29,13 @@ describe('parse_isk', () => {
         expect(parse_isk('.5m')).toBe(500_000)
     })
 
+    it('reads a decimal comma as a decimal point (#3451)', () => {
+        expect(parse_isk('1,5b')).toBe(1_500_000_000)
+        expect(parse_isk('2,25m')).toBe(2_250_000)
+        expect(parse_isk('1,234,567')).toBe(1_234_567)
+        expect(parse_isk('1,5,0')).toBeNaN()
+    })
+
     it('is null when empty and NaN when not an amount', () => {
         expect(parse_isk('')).toBeNull()
         expect(parse_isk('  ')).toBeNull()

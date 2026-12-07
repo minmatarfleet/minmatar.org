@@ -5,16 +5,17 @@
  * standard route and freeform. Out of band it also refills what depends on
  * the quote: the volume field (re-rendered only when its full-load lock
  * changes, so typing is never interrupted; otherwise just its hint), the
- * collateral hint, the error at each field, and the standard routes near the
- * picked systems.
+ * collateral hint, the error at each field, the standard routes near the
+ * picked systems, and the preset stations under From and To (less the ones
+ * in the other end's system).
  *
  * Query (the checkout form): from_location, to_location, m3 (empty on a
  * locked full load: priced as one), collateral, volume_locked (the field's
  * current lock), from_system, to_system, and optional corporation_id,
  * express, urgent. Amounts take "100k", "3b" or "3,000,000,000".
  */
-import type { FreightQuoteError, FreightStandardRoute } from '@dtypes/api.minmatar.org'
-import { get_freight_quote, get_freight_standard_routes, type FreightQuoteResult as QuoteResult } from '@helpers/api.minmatar.org/freights'
+import type { FreightPreset, FreightQuoteError, FreightStandardRoute } from '@dtypes/api.minmatar.org'
+import { get_freight_presets, get_freight_quote, get_freight_standard_routes, type FreightQuoteResult as QuoteResult } from '@helpers/api.minmatar.org/freights'
 import { parse_isk } from '@helpers/market_settings'
 import {
     FREIGHT_QUOTE_ERROR_CODES,
@@ -51,14 +52,16 @@ const ready = origin > 0 && destination > 0 && m3_valid && collateral_valid
 
 let result: QuoteResult | null = null
 let routes: FreightStandardRoute[] = []
+let presets: FreightPreset[] = []
 let fetch_error: Error | false = false
-const [quote_outcome, routes_outcome] = await Promise.allSettled([
+const [quote_outcome, routes_outcome, presets_outcome] = await Promise.allSettled([
     ready
         ? get_freight_quote(origin, destination, m3 ?? 0, collateral, auth_token, freight_quote_choices((name) => params.get(name)))
         : Promise.resolve(null),
     from_system || to_system
         ? get_freight_standard_routes(from_system, to_system, auth_token)
         : Promise.resolve([]),
+    get_freight_presets(auth_token),
 ])
 if (quote_outcome.status === 'fulfilled')
     result = quote_outcome.value
@@ -69,6 +72,11 @@ if (routes_outcome.status === 'fulfilled')
     routes = routes_outcome.value
 else
     console.log(routes_outcome.reason)
+// So are the presets.
+if (presets_outcome.status === 'fulfilled')
+    presets = presets_outcome.value
+else
+    console.log(presets_outcome.reason)
 
 // More than one load: quote the lane's maximum instead, and the field
 // rewrites itself to it (#freight-m3-cap).
@@ -86,6 +94,8 @@ const error: FreightQuoteError | null = result?.error ?? null
 const locked = freight_volume_locked(quote, routes)
 const per_m3 = !!quote && !locked && (quote.kind === 'core' || freight_lane_has_standard_route(routes, quote.origin.location_id, quote.destination.location_id))
 const needs_volume = !!quote && !locked && !m3
+// A contract with no collateral leaves the cargo uncovered: no price until it's typed.
+const needs_collateral = !!quote && !needs_volume && !(collateral > 0)
 const volume_hint = locked
     ? t('freight.calculator.full_loads_only')
     : capped_m3 !== null
@@ -106,6 +116,9 @@ if (!m3_valid)
     field_errors.m3 = { title: t('freight.calculator.invalid_volume'), hint: null }
 if (!collateral_valid)
     field_errors.collateral = { title: t('freight.calculator.invalid_collateral'), hint: null }
+// Empty is a prompt in the summary; a typed 0 is an error at the field.
+else if (collateral === 0 && (params.get('collateral') ?? '').trim() !== '')
+    field_errors.collateral = { title: t('freight.calculator.collateral_required'), hint: null }
 if (error)
     field_errors[freight_error_field(error.code)] = {
         title: (FREIGHT_QUOTE_ERROR_CODES as readonly string[]).includes(error.code) ? t(t_key('freight.quote.error_', error.code)) : error.detail,
@@ -129,13 +142,14 @@ import FreightVolumeField from '@components/blocks/freight/FreightVolumeField.as
 import FreightFieldHint from '@components/blocks/freight/FreightFieldHint.astro'
 import FreightFieldError from '@components/blocks/freight/FreightFieldError.astro'
 import FreightStandardRoutes from '@components/blocks/freight/FreightStandardRoutes.astro'
+import FreightPresets from '@components/blocks/freight/FreightPresets.astro'
 ---
 
 {fetch_error
     ? <ErrorRefetch args={{ partial: SELF_URL, error: fetch_error, delay: 0, target: '#freight-quote' }} />
     : (
         <Fragment>
-            <FreightQuoteResult quote={quote} error={summary_error} needs_volume={needs_volume} full_load={locked} />
+            <FreightQuoteResult quote={quote} error={summary_error} needs_volume={needs_volume} needs_collateral={needs_collateral} full_load={locked} />
             {locked !== was_locked
                 ? <FreightVolumeField oob={true} locked={locked} max_m3={quote?.max_m3 ?? null} hint={volume_hint} error={field_errors.m3?.title ?? null} />
                 : (
@@ -152,6 +166,8 @@ import FreightStandardRoutes from '@components/blocks/freight/FreightStandardRou
             <FreightFieldError id="freight-error-to" oob={true} title={field_errors.to?.title ?? null} />
             <FreightFieldError id="freight-error-addons" oob={true} title={field_errors.addons?.title ?? null} />
             <FreightStandardRoutes oob={true} routes={suggest_routes} />
+            <FreightPresets oob={true} side="from" presets={presets} other_system_id={to_system} selected={origin || null} />
+            <FreightPresets oob={true} side="to" presets={presets} other_system_id={from_system} selected={destination || null} />
         </Fragment>
     )
 }

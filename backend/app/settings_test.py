@@ -28,6 +28,11 @@ POSTHOG_PROJECT_KEY = ""
 
 TESTING = True
 
+# Planner facilities are cached per process for a minute. A test's rows roll
+# back without the save signal that clears it, so tests build facilities
+# fresh; the cache tests turn it on with override_settings.
+PLANNER_FACILITY_CACHE_SECONDS = 0
+
 # Hashing a password with the production PBKDF2 hasher costs ~0.16s, and
 # fixtures create thousands of users. Tests never need a strong hash.
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]

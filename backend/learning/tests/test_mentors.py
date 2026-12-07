@@ -392,6 +392,24 @@ class RequestFlowTestCase(TestCase):
             ).exists()
         )
 
+    def test_pilot_cannot_change_the_rating_after_the_class_closed(self, dm):
+        # OPS-8 (#3458): the API took a new rating after "done".
+        req = self._ask()
+        service.accept(req, self.orion, timezone.now() + timedelta(hours=5))
+        MentorRequest.objects.filter(pk=req.pk).update(
+            starts_at=timezone.now() - timedelta(hours=1)
+        )
+        req.refresh_from_db()
+        service.feedback(req, self.pilot, "bit")
+        with self.assertRaisesMessage(service.MentorError, "already answered"):
+            service.feedback(req, self.pilot, "really")
+        service.feedback(req, self.orion, "done")
+        req.refresh_from_db()
+        with self.assertRaisesMessage(service.MentorError, "already closed"):
+            service.feedback(req, self.pilot, "really")
+        req.refresh_from_db()
+        self.assertEqual("bit", req.pilot_rating)
+
     def test_moved_returns_the_request_to_the_mentor(self, dm):
         req = self._ask()
         service.accept(req, self.orion, timezone.now() + timedelta(hours=5))

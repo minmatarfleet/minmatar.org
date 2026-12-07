@@ -9,15 +9,22 @@ import { query_string } from '@helpers/string';
 interface Props {
     nickname:       string;
     prime_time:     null | PrimeTime;
+    /** In an Account settings row, which has its own title and description. */
+    in_row?:        boolean;
+    /** The choice was just saved. */
+    saved?:         boolean;
 }
 
 const {
     nickname,
     prime_time,
+    in_row = false,
+    saved = false,
 } = Astro.props
 
-const PRIME_TIMEZONE_PARTIAL_URL = translatePath(`/partials/primte_timezone_component?${query_string({
+const PRIME_TIMEZONE_PARTIAL_URL = translatePath(`/partials/prime_timezone_component?${query_string({
     nickname: nickname,
+    ...(in_row && { row: '1' }),
 })}`)
 
 import Flexblock from "@components/compositions/Flexblock.astro";
@@ -26,12 +33,14 @@ import FlexInline from "@components/compositions/FlexInline.astro";
 import Select from '@components/blocks/Select.astro';
 ---
 
-<Flexblock id="prime-timezone">
-    <p>{t('set_prime_time_description')}</p>
+<Flexblock id="prime-timezone" gap={in_row ? 'var(--space-3xs)' : undefined}>
+    {!in_row && <p>{t('set_prime_time_description')}</p>}
 
-    <FlexInline justification='space-between'>
+    <FlexInline justification={in_row ? 'flex-end' : 'space-between'}>
         <Select
             name="prime-time"
+            size={in_row ? 'sm' : undefined}
+            aria-label={t('select_timezone')}
             hx-patch={PRIME_TIMEZONE_PARTIAL_URL}
             hx-target="#prime-timezone"
             hx-indicator=".loader"
@@ -42,5 +51,6 @@ import Select from '@components/blocks/Select.astro';
                 <option value={timezone} selected={timezone === prime_time ? 'selected' : undefined}>{t(dynamic_key(timezone)) ?? timezone}</option>
             )}
         </Select>
+        {saved && <small role="status">{t('account.saved')}</small>}
     </FlexInline>
 </Flexblock>
