@@ -97,10 +97,12 @@ in `EveCorporationContract.issuer_name`: from our character table when we
 have it, otherwise from ESI `POST /universe/names/` (public, one call per
 1,000 distinct issuers). It names every freight contract still without
 one, so the first run filled the contracts synced before names were stored;
-after that a run with nothing new makes no ESI call. It skips ESI while the
-error budget is low and stops at the first error other than a 404. One id
-ESI doesn't know fails a whole call with a 404, so that batch is split in
-half until the id is alone; it is stored as `""` and never asked again.
+after that a run with nothing new makes no ESI call. It checks the error
+budget before every call and stops at the first error other than a 404.
+One id ESI doesn't know fails a whole call with a 404, so that batch is
+split in half, depth first, until the id is alone; it is stored as `""` and
+never asked again. A run spends at most 25 404s (`MAX_NOT_FOUND_PER_RUN`),
+enough to isolate at least one id, and the next sync goes on.
 
 `GET /api/freight/contracts` returns it as `issuer_name` and never calls
 ESI. The website keeps the pilot badge for issuers on the site

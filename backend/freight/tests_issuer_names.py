@@ -154,6 +154,42 @@ class IssuerNamesTestCase(TestCase):
         self.assertEqual(fill_issuer_names(), 0)
         self.esi.resolve_universe_names.assert_not_called()
 
+    def test_404s_per_run_are_capped(self):
+        """Many unknown ids never spend more than MAX_NOT_FOUND_PER_RUN
+        errors in one run; the rest stay unnamed for the next sync."""
+        ids = list(range(60_001, 60_065))
+        for issuer_id in ids:
+            self._contract(issuer_id, issuer_id)
+        self.esi.resolve_universe_names.side_effect = resolver({})
+
+        fill_issuer_names()
+
+        self.assertEqual(
+            self.esi.resolve_universe_names.call_count,
+            issuer_names.MAX_NOT_FOUND_PER_RUN,
+        )
+        self.assertTrue(
+            EveCorporationContract.objects.filter(
+                issuer_name__isnull=True
+            ).exists()
+        )
+        # Depth first: each run still isolates (and stops asking about) some.
+        self.assertTrue(
+            EveCorporationContract.objects.filter(issuer_name="").exists()
+        )
+
+    def test_an_id_esi_omits_is_stored_blank(self):
+        """ESI answers but names no character for the id (another
+        category): stored as "" so it is not asked again."""
+        self._contract(1, 77777)
+        self.esi.resolve_universe_names.return_value = names_response(
+            [{"id": 77777, "name": "A Corp", "category": "corporation"}]
+        )
+
+        fill_issuer_names()
+
+        self.assertEqual(self._name(1), "")
+
     def test_esi_errors_leave_names_for_the_next_sync(self):
         self._contract(1, 77777)
         self.esi.resolve_universe_names.return_value = EsiResponse(

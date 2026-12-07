@@ -26,6 +26,12 @@ UNIVERSE_NAMES_CHUNK = 1000
 # "Ensure all IDs are valid before resolving": one unknown id fails the
 # whole call with a 404.
 NOT_FOUND = 404
+# 404s spent per run while isolating unknown ids. Splitting goes depth
+# first, so isolating one id in a full batch takes at most 11 (1000 -> 1),
+# and every run stores at least one; the rest wait for the next sync. A
+# backlog of deleted ids never spends a large share of the 100-a-minute
+# error limit at once.
+MAX_NOT_FOUND_PER_RUN = 25
 
 
 def _esi_available() -> bool:
@@ -47,17 +53,19 @@ def _local_names(issuer_ids: set[int]) -> dict[int, str]:
 def _esi_names(issuer_ids: list[int]) -> dict[int, str]:
     """Names ESI knows, and "" for ids it has no character name for.
 
-    Stops at the first failure other than a 404 (the next sync retries).
-    A 404 batch is split in half until the unknown id is alone, so one bad
-    id never blanks the others and is not asked about again.
+    Stops at the first failure other than a 404, when the error budget runs
+    low, or after MAX_NOT_FOUND_PER_RUN 404s; the next sync goes on. A 404
+    batch is split in half until the unknown id is alone, so one bad id
+    never blanks the others and is not asked about again.
     """
     client = EsiClient(None)
     found: dict[int, str] = {}
+    not_found = 0
     pending = [
         issuer_ids[start : start + UNIVERSE_NAMES_CHUNK]
         for start in range(0, len(issuer_ids), UNIVERSE_NAMES_CHUNK)
     ]
-    while pending:
+    while pending and not_found < MAX_NOT_FOUND_PER_RUN and _esi_available():
         chunk = pending.pop()
         response = client.resolve_universe_names(chunk)
         if response.success():
@@ -72,6 +80,7 @@ def _esi_names(issuer_ids: list[int]) -> dict[int, str]:
                 "Freight issuer names stopped: %s", response.error_text()
             )
             break
+        not_found += 1
         if len(chunk) == 1:
             found[chunk[0]] = ""
             continue
@@ -95,7 +104,7 @@ def fill_issuer_names() -> int:
         return 0
     names = _local_names(issuer_ids)
     missing = sorted(issuer_ids - names.keys())
-    if missing and _esi_available():
+    if missing:
         names.update(_esi_names(missing))
     updated = 0
     for issuer_id, name in names.items():

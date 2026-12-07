@@ -92,6 +92,8 @@ import PilotBadge from "@components/blocks/PilotBadge.astro";
 import CharacterPicture from "@components/blocks/CharacterPicture.astro";
 import Tag from '@components/blocks/Tag.astro';
 import ExternalLink from '@components/blocks/ExternalLink.astro';
+import FixedFluid from '@components/compositions/FixedFluid.astro';
+import VerticalCenter from '@components/blocks/VerticalCenter.astro';
 ---
 
 <div class="[ data-grid-row freight-contract-item ]" data-kind={kind ?? undefined} data-expiry={expiry ?? undefined} data-reward-check={show_reward_check ? reward_check : undefined} role="row">
@@ -106,7 +108,7 @@ import ExternalLink from '@components/blocks/ExternalLink.astro';
 
     <div class="[ freight-contract-item__creator ]" role="cell">
         {evewho_href ?
-            <FlexInline gap="var(--space-2xs)" class="[ items-center flex-nowrap min-w-0 ]">
+            <FixedFluid width="32px" gap="var(--space-2xs)" breakpoint="30%">
                 <CharacterPicture
                     character_id={contract.issuer_id!}
                     character_name={contract.issuer_name!}
@@ -114,12 +116,14 @@ import ExternalLink from '@components/blocks/ExternalLink.astro';
                     icon_quality={64}
                     inert={true}
                 />
-                <ExternalLink
-                    href={evewho_href}
-                    class="[ text-highlight truncate ]"
-                    data-tippy-content={t('freight.contracts.issuer_evewho')}
-                >{contract.issuer_name}</ExternalLink>
-            </FlexInline> :
+                <VerticalCenter>
+                    <ExternalLink
+                        href={evewho_href}
+                        class="[ text-highlight ]"
+                        data-tippy-content={t('freight.contracts.issuer_evewho')}
+                    >{contract.issuer_name}</ExternalLink>
+                </VerticalCenter>
+            </FixedFluid> :
             <PilotBadge
                 character_id={contract.issuer_id ?? 0}
                 character_name={contract.issuer_character_name ?? t('unknown_pilot')}
