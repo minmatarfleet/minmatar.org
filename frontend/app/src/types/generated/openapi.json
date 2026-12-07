@@ -37491,6 +37491,17 @@
             "title": "On Trial",
             "type": "boolean"
           },
+          "restore_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Restore Status"
+          },
           "ships": {
             "$ref": "#/components/schemas/TrialShipsResponse"
           },

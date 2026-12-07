@@ -27807,6 +27807,8 @@ export interface components {
              * @default false
              */
             on_trial?: boolean;
+            /** Restore Status */
+            restore_status?: string | null;
             ships: components["schemas"]["TrialShipsResponse"];
             /**
              * Status Actions
