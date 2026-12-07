@@ -55,7 +55,10 @@ import CampaignCoverageChart from '@components/blocks/CampaignCoverageChart.astr
     {by_timezone.length > 0 &&
         <ComponentBlock padding_inline='var(--space-m)' padding_block='var(--space-m)'>
             <Flexblock gap='var(--space-s)'>
-                <h2>{t('campaigns.roster.by_timezone')}</h2>
+                <FlexInline gap='var(--space-s)' justification='space-between' class="[ items-center ]">
+                    <h2>{t('campaigns.roster.by_timezone')}</h2>
+                    <small>{t('campaigns.roster.by_timezone_hint')}</small>
+                </FlexInline>
                 <FlexInline gap='var(--space-2xs)'>
                     {by_timezone.map(({ bracket, pilots }) =>
                         <Tag

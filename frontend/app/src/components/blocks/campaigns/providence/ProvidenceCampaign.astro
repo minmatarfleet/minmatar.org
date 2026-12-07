@@ -1,4 +1,5 @@
 ---
+import { fleetsLabel } from '@/data/campaigns/format'
 import { i18n } from '@helpers/i18n'
 const { lang } = i18n(Astro.url)
 
@@ -154,7 +155,7 @@ import { number_name } from '@helpers/numbers'
                                 min_item_width="64px"
                             >
                                 {OTHER_FLEET_COMMANDERS.commanders.map(commander =>
-                                    <div data-tippy-content={`${commander.name} · ${commander.fleetCount} fleets`}>
+                                    <div data-tippy-content={`${commander.name} · ${fleetsLabel(commander.fleetCount)}`}>
                                         <CharacterPicture
                                             character_id={commander.characterId}
                                             character_name={commander.name}
@@ -167,7 +168,7 @@ import { number_name } from '@helpers/numbers'
 
                             <Flexblock gap='var(--space-3xs)'>
                                 <h3>{fc.name}</h3>
-                                <small>{fc.fleetCount.toLocaleString()} fleets</small>
+                                <small>{fleetsLabel(fc.fleetCount)}</small>
                             </Flexblock>
                         </Flexblock>
                     ) : (
@@ -179,7 +180,7 @@ import { number_name } from '@helpers/numbers'
                         >
                             <Flexblock gap='var(--space-3xs)'>
                                 <h3>{fc.name}</h3>
-                                <small>{fc.fleetCount.toLocaleString()} fleets</small>
+                                <small>{fleetsLabel(fc.fleetCount)}</small>
                             </Flexblock>
                         </CharacterCard>
                     )}</>
@@ -212,7 +213,7 @@ import { number_name } from '@helpers/numbers'
                     >
                         <Flexblock gap='var(--space-3xs)'>
                             <h3>{pilot.name}</h3>
-                            <small>{pilot.fleetCount.toLocaleString()} fleets</small>
+                            <small>{fleetsLabel(pilot.fleetCount)}</small>
                         </Flexblock>
                     </CharacterCard>
                 ))
@@ -229,7 +230,7 @@ import { number_name } from '@helpers/numbers'
 
     <div class="er-headline-cards">
         {
-            HEADLINES.map((headline) => (
+            [...HEADLINES].sort((a, b) => a.date.localeCompare(b.date)).map((headline) => (
                 <a
                     class:list={[
                         'er-headline-card',
@@ -250,15 +251,19 @@ import { number_name } from '@helpers/numbers'
                             </span>
                         </div>
                         <h4 class="er-headline-card__title">{headline.title}</h4>
-                        <p class="er-headline-card__reddit">
-                            <span class="er-headline-card__reddit-upvotes" aria-label={`${headline.upvotes} upvotes`}>
-                                ▲ {headline.upvotes.toLocaleString()}
-                            </span>
-                            <span aria-hidden="true">·</span>
-                            <span>{headline.comments.toLocaleString()} comments</span>
-                            <span aria-hidden="true">·</span>
-                            <span>{formatHeadlineViews(headline.views)}</span>
-                        </p>
+                        {(headline.upvotes > 0 || headline.comments > 0) &&
+                            <p class="er-headline-card__reddit">
+                                <span class="er-headline-card__reddit-upvotes" aria-label={`${headline.upvotes} upvotes`}>
+                                    ▲ {headline.upvotes.toLocaleString()}
+                                </span>
+                                <span aria-hidden="true">·</span>
+                                <span>{headline.comments.toLocaleString()} comments</span>
+                                {headline.views !== '—' && <>
+                                    <span aria-hidden="true">·</span>
+                                    <span>{formatHeadlineViews(headline.views)}</span>
+                                </>}
+                            </p>
+                        }
                     </div>
                     <span class="er-headline-card__arrow" aria-hidden="true">→</span>
                 </a>
@@ -269,7 +274,7 @@ import { number_name } from '@helpers/numbers'
 
 <FlexInline justification='space-between'>
     <span>Providence Campaign Report</span>
-    <span>July 2026</span>
+    <span>Published July 2026</span>
 </FlexInline>
 
 <style lang="scss">

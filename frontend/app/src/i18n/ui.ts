@@ -1301,7 +1301,7 @@ export const ui = {
 
         'campaigns.hek.name': 'Hek',
         'campaigns.hek.page_title': 'Hek Campaign Report',
-        'campaigns.hek.campaign_period': 'November 2023',
+        'campaigns.hek.campaign_period': 'Nov 2023',
         'campaigns.hek.leading_text':
             'Freeing Metropolis from the Hek Mining Association cartel for crimes against industrialists around the Hek trading hub.',
         'campaigns.hek.meta_title': 'Hek Campaign Report | {site}',
@@ -10038,7 +10038,8 @@ export const ui = {
         'campaigns.timeline.none': 'Nothing on the timeline yet.',
         'campaigns.timeline.active': 'Active',
 
-        'campaigns.roster.page_title': 'Campaign corporations',
+        'campaigns.roster.page_title': 'Campaign roster',
+        'campaigns.roster.title': 'Roster',
         'campaigns.roster.meta_description': 'Every corporation in the campaign, its pilots and what they have done, and when the alliance flies.',
         'campaigns.roster.corporation': 'Corporation',
         'campaigns.roster.last_active': 'Last active',
@@ -10046,6 +10047,7 @@ export const ui = {
         'campaigns.roster.none': 'Nobody enlisted yet.',
         'campaigns.roster.back_to_campaign': 'Back to the campaign',
         'campaigns.roster.by_timezone': 'Pilots by timezone',
+        'campaigns.roster.by_timezone_hint': 'A pilot who plays in more than one timezone counts in each.',
         'campaigns.corporations.title': 'Corporations',
         'campaigns.corporations.summary': '{pilots} pilots across {corporations} corporations',
         'campaigns.corporations.view_full': 'All corporations',
@@ -10054,6 +10056,7 @@ export const ui = {
         'campaigns.corporations.active_hint': 'Pilots active in the last 7 days',
         'campaigns.corporations.fleets': 'Fleets',
         'campaigns.corporations.unknown': 'No primary character',
+        'campaigns.corporations.unnamed': 'Unknown corporation',
         'campaigns.corporations.board_none': 'No corporation on the board yet.',
         'campaigns.corporations.board_pilots_hint': 'Pilots who scored in this window',
 
