@@ -32,6 +32,10 @@ Every pull request description follows `.github/pull_request_template.md`, inclu
   justification in the "Rust component library" section. **Never write it yourself.** Ask the person why the
   existing library could not be used as is (or why the shared component must change), and record their words and
   GitHub handle. Without one, the pull request isn't ready: say so instead of filling the section.
+  A **bug fix** needs no justification: the component or token does what it already claimed to, with no new
+  component, prop, variant, token or look. Tick "This pull request only fixes a bug in a shared component or token"
+  and link the issue or say what was broken under "Bug:". If the fix changes how the component looks or behaves for
+  callers that weren't broken, it is a change, not a bug fix.
 - **Test plan**: list each behaviour and edge case the change has, with the test that shows it, before writing the
   code (the `verify-feature` skill). CI runs every named test on the branch and on the base branch, where at least
   one of the new tests must fail (`docs/testing/verification.md`). "No behaviour changed" needs a reason.

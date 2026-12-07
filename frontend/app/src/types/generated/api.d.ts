@@ -11324,7 +11324,7 @@ export interface paths {
         };
         /**
          * Discord channels for the group channel and event pickers.
-         * @description Text channels, or voice channels (stage channels included). For anyone who can manage a group or create events for one. Cached for 10 minutes.
+         * @description Text channels, or voice channels (stage channels included). For anyone who can manage a group or create events for one. Cached for 10 minutes. 503 when Discord can't be reached, so the picker can say the list didn't load instead of showing it empty.
          */
         get: operations["tribes_endpoints_publishing_get_discord_channels_get_discord_channels"];
         put?: never;
@@ -11703,7 +11703,10 @@ export interface paths {
         /** Pending chief volunteers for an open seat (executor only). */
         get: operations["tribes_endpoints_chief_volunteers_seat_volunteers_get_chief_volunteers"];
         put?: never;
-        /** Volunteer to lead a tribe or group that has no chief. */
+        /**
+         * Volunteer to lead a tribe or group that has no chief.
+         * @description Needs the same right as applying to the group (tribes.apply).
+         */
         post: operations["tribes_endpoints_chief_volunteers_seat_volunteers_post_chief_volunteer"];
         delete?: never;
         options?: never;
@@ -26996,10 +26999,18 @@ export interface components {
         ManageAwardRequest: {
             /** Certificate Slug */
             certificate_slug: string;
+            /**
+             * Character Name
+             * @default
+             */
+            character_name?: string;
             /** Reason */
             reason: string;
-            /** Username */
-            username: string;
+            /**
+             * Username
+             * @default
+             */
+            username?: string;
         };
         /** ManageAwardResponse */
         ManageAwardResponse: {
@@ -64881,6 +64892,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     tribes_endpoints_events_patch_event_patch_event: {
@@ -66106,6 +66126,17 @@ export interface operations {
                     };
                 };
             };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
             /** @description Not Found */
             404: {
                 headers: {
@@ -67162,6 +67193,17 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
                 headers: {
                     [name: string]: unknown;
                 };

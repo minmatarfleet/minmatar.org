@@ -1,0 +1,52 @@
+---
+// no-error-refetch: optional; without it the fleet uses the default voice option.
+/**
+ * The flash form's voice picker (Discord or Mumble), loaded when the dialog
+ * opens so the fleets page doesn't wait for the voice options. Sets the
+ * dialog's Alpine `voice`, which the express links read too. Renders nothing
+ * without options, so the API picks its default.
+ */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import { HTTP_403_Forbidden } from '@helpers/http_responses'
+import { get_request_user } from '@helpers/request_user'
+
+const { auth_token, user } = get_request_user(Astro)
+
+if (!user)
+    return HTTP_403_Forbidden()
+
+import { get_gates, can } from '@helpers/gates'
+const gates = await get_gates(Astro)
+
+if (!can(gates, 'fleets.create'))
+    return HTTP_403_Forbidden()
+
+import { fetch_voice_options } from '@helpers/fetching/voice_options'
+
+const select_id = (Astro.url.searchParams.get('id') ?? 'voice-option').replace(/[^a-z0-9_-]/gi, '')
+
+const voice_options = await fetch_voice_options(auth_token as string)
+// Same default as the fleet form.
+const default_id = voice_options.find((option) => option.is_default)?.id ?? voice_options[0]?.id ?? null
+
+import Flexblock from '@components/compositions/Flexblock.astro'
+import Select from '@components/blocks/Select.astro'
+---
+
+{voice_options.length > 1 &&
+    <Flexblock class="[ w-full ]" gap="var(--space-3xs)" x-init={`voice = '${default_id}'`}>
+        <label for={select_id}>{t('fleets.voice.label')}</label>
+        <Select id={select_id} name="voice_option_id" x-model="voice">
+            {voice_options.map((option) =>
+                <option value={option.id} selected={option.id === default_id}>
+                    {option.name}
+                </option>
+            )}
+        </Select>
+    </Flexblock>
+}
+{voice_options.length === 1 &&
+    <input type="hidden" name="voice_option_id" value={default_id} x-init={`voice = '${default_id}'`} />
+}

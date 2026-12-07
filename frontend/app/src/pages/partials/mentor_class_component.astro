@@ -16,7 +16,7 @@ const login_href = is_guest ? login_url(Astro, login_return_url(Astro.request)) 
 
 import type { MentorClassDetail } from '@dtypes/api.minmatar.org'
 import { get_mentor_class } from '@helpers/api.minmatar.org/mentors'
-import { MENTOR_CLASS_PARTIAL, MENTORS_PATH, mentor_class_edit_path, mentors_url } from '@helpers/mentors'
+import { MENTOR_CLASS_PARTIAL, mentor_class_edit_path, mentors_url } from '@helpers/mentors'
 import { handle_mentor_post } from '@helpers/mentors_actions'
 
 const slug = Astro.url.searchParams.get('slug') ?? ''
@@ -57,18 +57,12 @@ import MentorsNotice from '@components/blocks/mentors/MentorsNotice.astro'
 import MentorsSection from '@components/blocks/mentors/MentorsSection.astro'
 ---
 
-<div id="mentor-class" class="[ mentor-class ]">
+<div id="mentor-class" class="[ mentor-class ]" hx-get={self_url} hx-trigger="mentors-changed from:body" hx-swap="outerHTML">
     {fetch_error || !detail ?
         <ErrorRefetch args={{ partial: self_url, error: fetch_error || new Error(''), delay, target: '#mentor-class' }} />
         :
         <>
             <MentorsNotice result={result} />
-            {result?.mentor_name &&
-                <p role="status" class="[ mentor-class__sent ]">
-                    {t('mentors.request.sent').replace('{name}', result.mentor_name)}
-                    <a href={translatePath(MENTORS_PATH)}>{t('mentors.your_classes')}</a>
-                </p>
-            }
 
             <header class="[ mentor-class__head ]">
                 <div>
@@ -148,15 +142,6 @@ import MentorsSection from '@components/blocks/mentors/MentorsSection.astro'
         display: flex;
         flex-direction: column;
         gap: var(--space-l);
-    }
-
-    .mentor-class__sent {
-        display: flex;
-        flex-wrap: wrap;
-        gap: var(--space-xs);
-        padding: var(--space-xs) var(--space-s);
-        border: solid 1px var(--green);
-        font-size: var(--step--1);
     }
 
     .mentor-class__head {

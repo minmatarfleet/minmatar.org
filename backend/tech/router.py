@@ -71,7 +71,7 @@ def auth_ping(request):
 )
 def check_var(request, var_name: str) -> str:
     if not permitted(request.user):
-        return 403, "Not authorised"
+        return 403, ErrorResponse(detail="Not authorised")
     if hasattr(settings, var_name):
         return "Set"
     else:
@@ -164,7 +164,7 @@ def make_test_fleet(request, data: TestFleetCreationRequest):
 )
 def create_db_views(request):
     if not permitted(request.user):
-        return 403, "Not authorised"
+        return 403, ErrorResponse(detail="Not authorised")
 
     create_all_views()
 
@@ -192,7 +192,7 @@ class StructureNotificationResponse(BaseModel):
 )
 def get_notifications(request, character_id: int):
     if not permitted(request.user):
-        return 403, "Not authorised"
+        return 403, ErrorResponse(detail="Not authorised")
 
     response = esi_for(character_id).get_character_notifications()
 
@@ -233,7 +233,7 @@ def get_notifications(request, character_id: int):
 )
 def discord_ping(request, notification_id: int, channel_id: int):
     if not permitted(request.user):
-        return 403, "Not authorised"
+        return 403, ErrorResponse(detail="Not authorised")
 
     event = EveStructurePing.objects.filter(
         notification_id=notification_id,

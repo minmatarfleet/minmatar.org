@@ -7,7 +7,7 @@ The design aims to be useful without being overbearing. The rules below come fro
 ## Two kinds of task
 
 - **Automatic** tasks are opened and closed by the site (`taskboard/rules.py`). Each rule collects the things that should have an open task right now. `taskboard.sync.sync_rule` opens a task for each new thing, refreshes the ones still there, and closes the ones that are gone. A task closes by itself once the pilot fixes what it is about. A pilot's own rules also refresh when they open their list, so a fixed token clears at once.
-- **Assigned** tasks are written by a leader. Leaders are anyone who leads a corporation, a tribe or group, or reaches a manage screen (`taskboard.teams.can_assign`).
+- **Assigned** tasks are written by a leader. Leaders are anyone who leads a corporation, a tribe or group, or reaches a manage screen (`taskboard.teams.can_assign`). A leader gives tasks only to the people they lead (`Membership.assignable_users`): themselves, pilots with a character in a corporation they lead, active members of the tribe groups they manage, and, for manage-screen staff, pilots in the member alliances. Admins can give anyone a task, and the assignee search lists only those people. A due date can't be in the past; once it passes, the row reads "Overdue since". The row names the author by their main character, never their site username.
 
 | Rule | Who | Weight |
 |---|---|---|
@@ -30,7 +30,7 @@ To add a rule, write a `collect_*` function that returns `Item`s and add a `Rule
 
 - **Needs you or suggestion.** Only needs-you tasks count: in the Neocom badge, the masthead, and leaders' views. Suggestions sit under "When you have a minute", have "Not now", and stop asking after 30 days (`sweep`). A pilot can bring one back from "Stopped asking".
 - **The pilot is in control.** Snooze a week, hand an assigned or taken task back, hide suggestions, and pause everything (Account › Notifications). The On Leave and Alumni community statuses also pause tasks. Paused, On Leave and alumni pilots are left out of every leader count.
-- **Shared work is up for grabs.** A team task belongs to nobody until someone takes it, so it never lands on everyone. A taken task with no activity for 14 days goes back to the team (`claim_expires_days`, set per rule).
+- **Shared work is up for grabs.** A team task belongs to nobody until someone takes it, so it never lands on everyone. A taken task with no activity for 14 days goes back to the team (`claim_expires_days`, set per rule). Emptying a rule's day box in Settings clears it back to its default.
 - **Dates only when they are real.** New tasks default to "This week" or "No rush"; a date is opt-in. A task that waits on another shows "Waiting on …" instead of a date.
 - **Repeating tasks never stack.** A weekly task opens its next copy only when the current one closes (`services._open_next_copy`), so a missed week stays one task.
 - **Stale work closes itself.** An assigned task untouched for 30 days asks its author "Still needed?". With no answer, it stops two weeks later.
