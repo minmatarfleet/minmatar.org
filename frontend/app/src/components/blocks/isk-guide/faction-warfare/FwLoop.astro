@@ -168,6 +168,11 @@ import IskSection from '@components/blocks/isk-guide/IskSection.astro'
         font-size: var(--step-2);
         text-transform: uppercase;
         white-space: normal;
+
+        // Four narrow cards on a laptop: a step smaller so "Frontline" stays inside its card.
+        @container (min-width: 60rem) and (max-width: 69.99rem) {
+            font-size: var(--step-1);
+        }
     }
 
     .fw-loop__total {

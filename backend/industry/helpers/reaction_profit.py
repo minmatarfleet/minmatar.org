@@ -36,7 +36,6 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import Dict, Iterable, List, Optional, Tuple
 
-from django.db import transaction
 from django.utils import timezone
 from eveuniverse.models import (
     EveIndustryActivityDuration,
@@ -47,6 +46,7 @@ from eveuniverse.models import (
     EveType,
 )
 
+from eveonline.helpers.db_sync import replace_with_bulk_create
 from eveonline.models import EveLocation
 from industry.helpers.cost_breakdown import jita_sell_unit_prices_by_type_id
 from industry.helpers.facility_profiles import ATHANOR_TYPE_ID, TATARA_TYPE_ID
@@ -477,12 +477,16 @@ def rebuild_reaction_snapshots() -> int:
     """Replace every refinery's snapshot. Returns how many were written."""
     formulas = load_formulas()
     refineries = load_refineries()
-    if not formulas or not refineries:
-        logger.info(
-            "Reaction snapshot skipped: %s formulas, %s refineries",
-            len(formulas),
-            len(refineries),
+    if not refineries:
+        # No public refinery has a reactor rig any more: drop the old ones.
+        replace_with_bulk_create(
+            delete_queryset=IndustryReactionSnapshot.objects.all(),
+            instances=[],
         )
+        logger.info("Reaction snapshot cleared: no refineries")
+        return 0
+    if not formulas:
+        logger.info("Reaction snapshot skipped: no reaction formulas")
         return 0
     market = load_market(
         {f.product_id for f in formulas}
@@ -512,9 +516,10 @@ def rebuild_reaction_snapshots() -> int:
                 generated_at=now,
             )
         )
-    with transaction.atomic():
-        IndustryReactionSnapshot.objects.all().delete()
-        IndustryReactionSnapshot.objects.bulk_create(snapshots)
+    replace_with_bulk_create(
+        delete_queryset=IndustryReactionSnapshot.objects.all(),
+        instances=snapshots,
+    )
     logger.info(
         "Rebuilt reaction snapshots: %s refineries, %s formulas",
         len(snapshots),

@@ -94,8 +94,14 @@ const { nodes, total } = industry_loop
         }
     }
 
+    // Four across, a step smaller so a word like "Amamake" stays inside its card.
     .industry-loop__value {
         font-size: var(--step-3);
+        white-space: normal;
+
+        @container (min-width: 64rem) {
+            font-size: var(--step-2);
+        }
     }
 
     .industry-loop__total {

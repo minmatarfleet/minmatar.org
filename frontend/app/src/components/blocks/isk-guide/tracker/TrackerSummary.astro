@@ -77,8 +77,13 @@ const cells = [
         margin: 0;
     }
 
+    // Full size only where "231M a day" fits its column.
     .tracker-summary__value {
-        font-size: var(--step-4);
+        font-size: var(--step-3);
+
+        @container (min-width: 70rem) {
+            font-size: var(--step-4);
+        }
     }
 
     small {
@@ -89,10 +94,6 @@ const cells = [
         .tracker-summary {
             grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: var(--space-m);
-        }
-
-        .tracker-summary__value {
-            font-size: var(--step-3);
         }
     }
 </style>

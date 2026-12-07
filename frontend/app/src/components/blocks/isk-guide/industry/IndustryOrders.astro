@@ -75,7 +75,8 @@ import IndustrySteps from './IndustrySteps.astro'
 
         dl {
             display: grid;
-            grid-template-columns: repeat(3, minmax(0, 1fr));
+            // The last figure is a word ("Contract"): its column fits it.
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
             margin: 0;
 
             div {

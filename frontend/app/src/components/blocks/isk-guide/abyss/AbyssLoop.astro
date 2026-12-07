@@ -153,8 +153,14 @@ const { steps, total } = abyss_loop
         }
     }
 
+    // Four across, a step smaller so a word like "filament" stays inside its card.
     .abyss-loop__big {
         font-size: var(--step-3);
+        white-space: normal;
+
+        @container (min-width: 64rem) {
+            font-size: var(--step-2);
+        }
     }
 
     .abyss-loop__total {

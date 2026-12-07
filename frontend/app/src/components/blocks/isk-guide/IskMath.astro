@@ -140,6 +140,11 @@ const rev_sorted = [...rev_rows].sort((a, b) => Number(!!b.on) - Number(!!a.on))
             display: block;
             margin-top: var(--space-2xs);
             font-size: var(--step-4);
+
+            // Four narrow cards on a laptop: a step smaller so "~780M" stays inside its card.
+            @container (min-width: 52rem) and (max-width: 69.99rem) {
+                font-size: var(--step-3);
+            }
         }
 
         small {

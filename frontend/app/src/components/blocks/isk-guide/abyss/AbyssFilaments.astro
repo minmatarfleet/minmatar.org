@@ -316,6 +316,11 @@ const f = abyss_filaments
             line-height: 1;
             text-transform: uppercase;
             color: var(--highlight);
+
+            // Five narrow cards on a laptop: a step smaller so "Electrical" stays inside its card.
+            @container (min-width: 40rem) and (max-width: 69.99rem) {
+                font-size: var(--step-1);
+            }
         }
     }
 

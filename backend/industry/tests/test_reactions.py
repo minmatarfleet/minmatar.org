@@ -312,6 +312,8 @@ class ReactionSnapshotTestCase(ReactionFixtures):
         self.assertEqual(rows[BAD]["section"], "losing")
 
     def test_rebuild_without_refineries_keeps_nothing(self):
+        self._rebuild()
+        self.assertTrue(IndustryReactionSnapshot.objects.exists())
         EveLocation.objects.exclude(price_baseline=True).delete()
         self.assertEqual(self._rebuild_no_enqueue(), 0)
         self.assertFalse(IndustryReactionSnapshot.objects.exists())
