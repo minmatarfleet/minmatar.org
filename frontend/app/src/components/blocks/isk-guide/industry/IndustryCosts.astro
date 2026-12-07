@@ -1,0 +1,183 @@
+---
+/**
+ * What a Hurricane costs: its minerals at an NPC station against our Sotiyo
+ * with a researched blueprint, where the order's 57M goes, and every fee.
+ */
+import { i18n } from '@helpers/i18n'
+const { translatePath } = i18n(Astro.url)
+
+import { HURRICANE, industry_math as math, type_icon } from '@/data/isk-guides/industry'
+import Button from '@components/blocks/Button.astro'
+import DataGrid from '@components/blocks/DataGrid.astro'
+import IndustryNext from './IndustryNext.astro'
+
+const count = (value: number) => value.toLocaleString('en-US')
+---
+
+<div class="[ industry-costs ]">
+    <div>
+        <h3 class="[ industry-costs__h ]">{math.bom_title}</h3>
+        <DataGrid
+            class="[ industry-costs__bom ]"
+            columns={[math.col_mineral, math.col_npc, math.col_ours]}
+            template="minmax(9rem, 1.3fr) minmax(0, 1fr) minmax(0, 1fr)"
+            numeric={[1, 2]}
+            min_width="22rem"
+            variant="ledger"
+        >
+            {math.minerals.map((mineral) => (
+                <div class="[ data-grid-row ]" role="row">
+                    <span class="[ data-grid-media ]" role="cell"><img src={type_icon(mineral.type_id)} alt="" width="24" height="24" loading="lazy" /><span>{mineral.name}</span></span>
+                    <span class="[ data-grid-numeric data-grid-muted ]" role="cell">{count(mineral.base)}</span>
+                    <span class="[ data-grid-numeric industry-costs__ours ]" role="cell">{count(mineral.ours)}</span>
+                </div>
+            ))}
+            <div class="[ data-grid-row industry-costs__total ]" role="row">
+                <span role="cell">{math.volume_label}</span>
+                <span class="[ data-grid-numeric data-grid-muted ]" role="cell">{math.volume_npc}</span>
+                <span class="[ data-grid-numeric industry-costs__ours ]" role="cell">{math.volume_ours}</span>
+            </div>
+        </DataGrid>
+        <p class="[ isk-prose isk-muted ]">{math.bom_note}</p>
+    </div>
+    <div>
+        <h3 class="[ industry-costs__h ]">{math.fall_title}</h3>
+        <ul class="[ industry-costs__fall ]">
+            {math.fall.map((row) => (
+                <li class={`is-${row.kind}`}>
+                    <b>{row.label}</b>
+                    <span class="[ industry-costs__bar ]" aria-hidden="true"><i style={`left:${row.from}%;width:${row.width}%`} /></span>
+                    <span class="[ isk-num ]">{row.value}</span>
+                </li>
+            ))}
+        </ul>
+        <dl class="[ industry-costs__fees ]">
+            {math.fees.map((fee) => (
+                <div><dt>{fee.label}</dt><dd>{fee.value}</dd></div>
+            ))}
+        </dl>
+    </div>
+</div>
+<IndustryNext text={math.next}>
+    <Button href={`${translatePath('/industry/orders/planner/')}?type_id=${HURRICANE}`} size="sm" color="transparent" outline={true}>{math.next_button}</Button>
+</IndustryNext>
+
+<style lang="scss">
+    .industry-costs {
+        display: grid;
+        gap: var(--space-xl);
+        align-items: start;
+
+        @container (min-width: 60rem) {
+            grid-template-columns: 1.1fr 1fr;
+        }
+
+        > div {
+            min-width: 0;
+        }
+
+        .isk-prose {
+            margin-top: var(--space-s);
+        }
+    }
+
+    .industry-costs__h {
+        margin: 0 0 var(--space-s);
+        font-family: var(--heading-font);
+        font-weight: 400;
+        font-size: var(--step-2);
+        line-height: 1;
+        text-transform: uppercase;
+        color: var(--highlight);
+    }
+
+    .industry-costs__bom :global(.data-grid-head span) {
+        white-space: normal;
+    }
+
+    .industry-costs__ours {
+        font-weight: 600;
+        color: var(--highlight);
+    }
+
+    .industry-costs__total {
+        font-weight: 600;
+        color: var(--highlight);
+    }
+
+    .industry-costs__fall {
+        display: grid;
+        gap: var(--space-s);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        li {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 6rem;
+            gap: var(--space-3xs) var(--space-s);
+            align-items: center;
+        }
+
+        b {
+            grid-column: 1 / -1;
+            font-size: var(--step--1);
+            font-weight: 600;
+            color: var(--highlight);
+        }
+
+        .isk-num {
+            font-size: var(--step-2);
+            text-align: right;
+        }
+
+        .is-keep .isk-num {
+            color: var(--isk-accent);
+        }
+    }
+
+    .industry-costs__bar {
+        position: relative;
+        height: var(--space-m);
+        background: var(--border-color);
+
+        i {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+        }
+
+        .is-pays & i {
+            background: var(--fleet-yellow);
+        }
+
+        .is-cost & i {
+            background: color-mix(in srgb, var(--highlight) var(--tint-medium), transparent);
+        }
+
+        .is-keep & i {
+            background: var(--isk-accent);
+        }
+    }
+
+    .industry-costs__fees {
+        margin: var(--space-m) 0 0;
+        border-top: 1px solid var(--border-color-hover);
+
+        div {
+            display: flex;
+            justify-content: space-between;
+            gap: var(--space-s);
+            padding: var(--space-2xs) 0;
+            font-size: var(--step--1);
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        dd {
+            margin: 0;
+            font-weight: 600;
+            white-space: nowrap;
+            color: var(--highlight);
+        }
+    }
+</style>

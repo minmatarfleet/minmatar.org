@@ -7,6 +7,7 @@ from industry.endpoints.planetary import router as planetary_router
 from industry.endpoints.planner import router as planner_router
 from industry.endpoints.loyalty import router as loyalty_router
 from industry.endpoints.products import router as products_router
+from industry.endpoints.reactions import router as reactions_router
 
 router = Router(tags=["Industry"])
 router.add_router("blueprints", blueprints_router)
@@ -16,5 +17,6 @@ router.add_router("loyalty", loyalty_router)
 router.add_router("orders", orders_router)
 router.add_router("orders", breakdown_router)
 router.add_router("products", products_router)
+router.add_router("reactions", reactions_router)
 
 __all__ = ["router"]

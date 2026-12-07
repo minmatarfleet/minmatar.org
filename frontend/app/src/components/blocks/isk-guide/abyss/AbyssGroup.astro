@@ -1,0 +1,177 @@
+---
+/**
+ * "Bring friends from T4": ISK an hour for each pilot, alone below T4 and
+ * in threes from T4, and how many pilots each site size takes.
+ */
+import { abyss_group, abyss_heads, type AbyssGroupRow } from '@/data/isk-guides/abyss'
+import IskSection from '@components/blocks/isk-guide/IskSection.astro'
+
+const head = abyss_heads.group
+const g = abyss_group
+const panels = [g.alone, g.together]
+const width = (row: AbyssGroupRow) => `${((row.value / g.max) * 100).toFixed(0)}%`
+const pips = (n: number) => Array.from({ length: n })
+---
+
+<IskSection id="group" kicker={head.kicker} title={head.title} sub={head.sub}>
+    <div class="[ abyss-group ]">
+        {panels.map((panel, index) => (
+            <div class:list={['[ isk-panel abyss-group__panel ]', { 'is-on': index === 1 }]}>
+                <span class="[ isk-label ]">{panel.label}</span>
+                <h3>{panel.title}</h3>
+                <ul class="[ abyss-cmp ]">
+                    {panel.rows.map((row) => (
+                        <li class:list={{ 'is-best': row.best }}>
+                            <span>
+                                <b>{row.name}</b>
+                                <small><span class="[ abyss-pips ]" aria-hidden="true">{pips(row.pilots).map(() => <i />)}</span>{row.sub}</small>
+                            </span>
+                            <span class="[ abyss-cmp__bar ]" aria-hidden="true"><i style={`width:${width(row)}`} /></span>
+                            <span class="[ isk-num ]">{row.value}M</span>
+                        </li>
+                    ))}
+                </ul>
+                <p class="[ isk-prose ]">{panel.note}</p>
+                {index === 1 && (
+                    <>
+                        <span class="[ isk-label abyss-group__sizes-label ]">{g.sizes_label}</span>
+                        <ul class="[ abyss-sizes ]">
+                            {g.sizes.map((size) => (
+                                <li>
+                                    <b>{size.name}</b>
+                                    <span><span class="[ abyss-pips ]" aria-hidden="true">{pips(size.pilots).map(() => <i />)}</span>{size.pilots}</span>
+                                </li>
+                            ))}
+                        </ul>
+                    </>
+                )}
+            </div>
+        ))}
+    </div>
+</IskSection>
+
+<style lang="scss">
+    .abyss-group {
+        display: grid;
+        gap: var(--space-3xs);
+
+        @container (min-width: 56rem) {
+            grid-template-columns: 1fr 1fr;
+        }
+
+        h3 {
+            margin: var(--space-2xs) 0 var(--space-m);
+            font-family: var(--heading-font);
+            font-weight: 400;
+            font-size: var(--step-3);
+            line-height: 1;
+            text-transform: uppercase;
+            color: var(--highlight);
+        }
+
+        .isk-prose {
+            margin-top: var(--space-m);
+            font-size: var(--step--1);
+        }
+    }
+
+    .abyss-cmp {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        li {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            align-items: center;
+            gap: var(--space-2xs) var(--space-s);
+            padding: var(--space-xs) 0;
+            font-size: var(--step--1);
+            border-top: 1px solid var(--border-color);
+
+            @container (min-width: 30rem) {
+                grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 5.5rem;
+            }
+        }
+
+        b {
+            display: block;
+            font-weight: 600;
+            color: var(--highlight);
+        }
+
+        small {
+            font-size: var(--step--2);
+            color: var(--foreground);
+        }
+
+        .isk-num {
+            font-size: var(--step-2);
+            text-align: right;
+        }
+
+        li:not(.is-best) .isk-num {
+            color: var(--foreground);
+        }
+    }
+
+    .abyss-cmp__bar {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        height: var(--space-2xs);
+
+        i {
+            display: block;
+            height: 100%;
+            background: var(--isk-accent);
+
+            li:not(.is-best) & {
+                background: color-mix(in srgb, var(--isk-accent) var(--tint-strong), transparent);
+            }
+        }
+
+        @container (min-width: 30rem) {
+            grid-column: auto;
+            grid-row: auto;
+        }
+    }
+
+    .abyss-pips {
+        display: inline-flex;
+        gap: 3px;
+        margin-right: var(--space-2xs);
+        vertical-align: -1px;
+
+        i {
+            width: 0.55rem;
+            height: 0.85rem;
+            border-radius: 0.3rem 0.3rem 0.1rem 0.1rem;
+            background: var(--fleet-yellow);
+        }
+    }
+
+    .abyss-group__sizes-label {
+        margin-top: var(--space-l);
+    }
+
+    .abyss-sizes {
+        margin: var(--space-2xs) 0 0;
+        padding: 0;
+        list-style: none;
+
+        li {
+            display: grid;
+            grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+            align-items: center;
+            gap: var(--space-s);
+            padding: var(--space-xs) 0;
+            font-size: var(--step--1);
+            border-top: 1px solid var(--border-color);
+        }
+
+        b {
+            font-weight: 600;
+            color: var(--highlight);
+        }
+    }
+</style>

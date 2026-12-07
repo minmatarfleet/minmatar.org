@@ -19,6 +19,8 @@ ALLOWED = {
     "market/helpers/pricing.py",
     # Estimated item value (EIV) for job cost uses CCP adjusted prices.
     "industry/helpers/build_planner.py",
+    # Reaction job fee (EIV) for the reactions tracker uses CCP adjusted prices.
+    "industry/helpers/reaction_profit.py",
     # "Has any market" filter for compressed ore candidates.
     "industry/helpers/compressed_ore.py",
     # Writer: refreshes the prices from ESI every two hours.

@@ -7316,6 +7316,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/industry/reactions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every reaction priced at an alliance refinery from the hourly snapshot, with each refinery's 11-slot plan (public) */
+        get: operations["industry_endpoints_reactions_get_reactions_get_reactions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/intel/affiliations": {
         parameters: {
             query?: never;
@@ -32503,6 +32520,151 @@ export interface components {
             /** Quote */
             quote: string;
         };
+        /**
+         * ReactionPlanResponse
+         * @description One character's 11 slots at the selected refinery.
+         */
+        ReactionPlanResponse: {
+            /** Input Capital */
+            input_capital: number;
+            /** Isk Per Day */
+            isk_per_day: number;
+            /** Slots */
+            slots: components["schemas"]["ReactionPlanSlotResponse"][];
+            /** Slots Total */
+            slots_total: number;
+            /** Slots Used */
+            slots_used: number;
+            /** Typical Isk Per Day */
+            typical_isk_per_day: number;
+        };
+        /** ReactionPlanSlotResponse */
+        ReactionPlanSlotResponse: {
+            /** Isk Per Day */
+            isk_per_day: number;
+            /** Name */
+            name: string;
+            /** Slots */
+            slots: number;
+            /** Type Id */
+            type_id: number;
+        };
+        /**
+         * ReactionRefineryResponse
+         * @description One alliance refinery and what its slot plan makes today.
+         */
+        ReactionRefineryResponse: {
+            /** Cost Index */
+            cost_index: number;
+            /** Facility Tax */
+            facility_tax: number;
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Isk Per Day */
+            isk_per_day: number;
+            /** Location Id */
+            location_id: number;
+            /** Name */
+            name: string;
+            /** Solar System Name */
+            solar_system_name: string;
+            /** Structure */
+            structure: string;
+            /** System Cost Bonus */
+            system_cost_bonus: number;
+            /** Typical Isk Per Day */
+            typical_isk_per_day: number;
+        };
+        /**
+         * ReactionRowResponse
+         * @description One reaction formula at the selected refinery.
+         */
+        ReactionRowResponse: {
+            /**
+             * Depth
+             * @enum {string}
+             */
+            depth: "deep" | "medium" | "shallow" | "thin";
+            /**
+             * Group
+             * @enum {string}
+             */
+            group: "intermediate" | "composite" | "booster" | "polymer" | "neurolink" | "mineral" | "other";
+            /** Input Capital Per Slot */
+            input_capital_per_slot: number;
+            /** Input Cost Per Run */
+            input_cost_per_run: number;
+            /** Jita Buy */
+            jita_buy: number;
+            /** Jita Sell */
+            jita_sell: number;
+            /** Job Fee Per Run */
+            job_fee_per_run: number;
+            /** Market Runs Per Day */
+            market_runs_per_day: number;
+            /** Market Slots Per Day */
+            market_slots_per_day: number;
+            /** Name */
+            name: string;
+            /** Net Per Slot Day */
+            net_per_slot_day: number;
+            /** Net Per Slot Day Instant */
+            net_per_slot_day_instant: number;
+            /** Plan Slots */
+            plan_slots: number | null;
+            /** Runs Per Day Per Slot */
+            runs_per_day_per_slot: number;
+            /** Section */
+            section: ("steady" | "swings" | "thin" | "losing") | null;
+            /** Steady */
+            steady: boolean;
+            swing: components["schemas"]["ReactionSwingResponse"] | null;
+            /** Today */
+            today: number;
+            /** Type Id */
+            type_id: number;
+        };
+        /**
+         * ReactionSwingResponse
+         * @description Net per slot-day over the last 90 days of Jita history.
+         */
+        ReactionSwingResponse: {
+            /** Days */
+            days: number;
+            /** Median */
+            median: number;
+            /** P10 */
+            p10: number;
+            /** P90 */
+            p90: number;
+            /** Profit Days */
+            profit_days: number;
+        };
+        /**
+         * ReactionsResponse
+         * @description Every reaction priced at the selected refinery, plus every refinery's plan.
+         */
+        ReactionsResponse: {
+            /** Generated At */
+            generated_at: string | null;
+            /** History To */
+            history_to: string | null;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "sell" | "instant";
+            plan: components["schemas"]["ReactionPlanResponse"] | null;
+            /** Refineries */
+            refineries: components["schemas"]["ReactionRefineryResponse"][];
+            /** Refinery Id */
+            refinery_id: number | null;
+            /** Rows */
+            rows: components["schemas"]["ReactionRowResponse"][];
+        };
         /** ReadinessOut */
         ReadinessOut: {
             /**
@@ -55374,6 +55536,29 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    industry_endpoints_reactions_get_reactions_get_reactions: {
+        parameters: {
+            query?: {
+                refinery?: number | null;
+                mode?: "sell" | "instant";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReactionsResponse"];
                 };
             };
         };

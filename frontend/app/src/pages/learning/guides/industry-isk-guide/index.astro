@@ -1,0 +1,91 @@
+---
+/**
+ * The Industry ISK guide: build what the warzone loses in our structures, sell
+ * it in Amamake or to the alliance, fill reaction slots from the live tracker.
+ */
+import { i18n } from '@helpers/i18n'
+const { translatePath } = i18n(Astro.url)
+
+import { guidePath } from '@/data/guides/urls'
+import {
+    industry_alts as alts,
+    industry_deeper as deeper,
+    industry_hero as hero,
+    industry_sections as sections,
+    industry_tracker as tracker,
+} from '@/data/isk-guides/industry'
+import IskGuideRoute from '@components/blocks/isk-guide/IskGuideRoute.astro'
+import IskHero from '@components/blocks/isk-guide/IskHero.astro'
+import IskSection from '@components/blocks/isk-guide/IskSection.astro'
+import IskAlts from '@components/blocks/isk-guide/IskAlts.astro'
+import IskDeeper from '@components/blocks/isk-guide/IskDeeper.astro'
+import LazyPartial from '@components/blocks/LazyPartial.astro'
+import IndustryLoop from '@components/blocks/isk-guide/industry/IndustryLoop.astro'
+import IndustryPick from '@components/blocks/isk-guide/industry/IndustryPick.astro'
+import IndustryPath from '@components/blocks/isk-guide/industry/IndustryPath.astro'
+import IndustrySkills from '@components/blocks/isk-guide/industry/IndustrySkills.astro'
+import IndustryBlueprints from '@components/blocks/isk-guide/industry/IndustryBlueprints.astro'
+import IndustryCosts from '@components/blocks/isk-guide/industry/IndustryCosts.astro'
+import IndustryWhere from '@components/blocks/isk-guide/industry/IndustryWhere.astro'
+import IndustryLp from '@components/blocks/isk-guide/industry/IndustryLp.astro'
+import IndustryReactions from '@components/blocks/isk-guide/industry/IndustryReactions.astro'
+import IndustryOrders from '@components/blocks/isk-guide/industry/IndustryOrders.astro'
+
+const reads = deeper.reads.map(({ guide_slug, href, ...read }) => ({ ...read, href: guide_slug ? guidePath(guide_slug) : href! }))
+---
+
+<IskGuideRoute slug="industry" sections={sections}>
+    <IskHero lede={hero.lede} stats={hero.stats} sections={sections} />
+
+    <IskSection id="loop" kicker="The loop" title="How the money works" sub="Buy cheap in Jita, build in Amamake, sell where the ships die.">
+        <IndustryLoop />
+    </IskSection>
+
+    <IskSection id="pick" kicker="What to build" title="Build what dies" sub="The best product keeps getting blown up. Pick a hull the warzone loses faster than Amamake restocks it.">
+        <IndustryPick />
+    </IskSection>
+
+    <IskSection id="path" kicker="Solo" title="Four hulls to climb" sub="Each one sells in Amamake every month. Prices are October averages.">
+        <IndustryPath />
+    </IskSection>
+
+    <IskSection id="skills" kicker="Skill plans" title="Skills to build" sub="Basic gets your first jobs running. Advanced fills all 11 slots.">
+        <IndustrySkills />
+    </IskSection>
+
+    <IskSection id="blueprints" kicker="Blueprints" title="Research materials first" sub="A blueprint is the recipe. The better researched it is, the less each build costs.">
+        <IndustryBlueprints />
+    </IskSection>
+
+    <IskSection id="math" kicker="Costs" title="What a Hurricane costs" sub="Every fee comes out of the margin. Count them before you build, not after.">
+        <IndustryCosts />
+    </IskSection>
+
+    <IskSection id="where" kicker="Where" title="Build in Amamake, buy in Jita" sub="Minerals are cheapest in Jita. Our structures make building cheapest in Amamake.">
+        <IndustryWhere />
+    </IskSection>
+
+    <IskSection id="lp" kicker="LP builds" title="Build with your LP" sub="Plexing LP buys navy blueprint copies. Built and sold, they pay more than the desk.">
+        <IndustryLp />
+    </IskSection>
+
+    <IskSection id="reactions" kicker="Reactions" title="11 more slots per character" sub="Reactions turn moon materials into the parts T2 ships are built from. Run them in one of our refineries while you fleet.">
+        <IndustryReactions />
+    </IskSection>
+
+    <IskSection id="tracker" kicker={tracker.kicker} title={tracker.title} sub={tracker.sub}>
+        <LazyPartial url={translatePath(tracker.partial)} trigger="reveal" />
+    </IskSection>
+
+    <IskSection id="orders" kicker="With friends" title="Build for the alliance" sub="The alliance posts what its fleets need, at a price set before you start. No market risk.">
+        <IndustryOrders />
+    </IskSection>
+
+    <IskSection id="alts" kicker="Scale with alts" title="One player, three builders" sub="Every character on an account runs its own jobs at the same time, logged in or not.">
+        <IskAlts heading={alts.heading} rows={alts.rows} max={alts.max} cost={alts.cost} rules={alts.rules} />
+    </IskSection>
+
+    <IskSection id="deeper" kicker="Reference" title="Go deeper" sub="The full reference pages, when you want every number.">
+        <IskDeeper videos={[]} reads={reads} next={['faction-warfare', 'abyss']} />
+    </IskSection>
+</IskGuideRoute>

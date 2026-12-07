@@ -1,0 +1,164 @@
+---
+/**
+ * The top of an ISK Generation guide: what kind of guide this is, the lede,
+ * three headline figures and numbered chips that jump to each section.
+ */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { IskSectionRef } from '@/data/isk-guides'
+
+export interface IskHeroStat {
+    /** Site icon path, e.g. /images/icons/48px-Fleet.png */
+    icon: string
+    label: string
+    value: string
+    note: string
+}
+
+interface Props {
+    lede: string
+    stats: IskHeroStat[]
+    /** The sections the chips link to, in page order (the hero itself left out). */
+    sections: IskSectionRef[]
+}
+
+const { lede, stats, sections } = Astro.props
+---
+
+<header class="[ isk-hero ]">
+    <p class="[ isk-hero__kind ]">{t('isk_guides.kind')}</p>
+    <p class="[ isk-hero__lede ]">{lede}</p>
+    <ul class="[ isk-hero__stats ]">
+        {stats.map((stat) => (
+            <li class="[ isk-hero__stat ]">
+                <span class="[ isk-hero__icon ]"><img src={stat.icon} alt="" width="34" height="34" loading="lazy" /></span>
+                <span>
+                    <span class="[ isk-label ]">{stat.label}</span>
+                    <span class="[ isk-num isk-hero__value ]">{stat.value}</span>
+                    <small>{stat.note}</small>
+                </span>
+            </li>
+        ))}
+    </ul>
+    <nav class="[ isk-hero__sections ]" aria-label={t('isk_guides.on_this_page')}>
+        <ol>
+            {sections.map((section, index) => (
+                <li>
+                    <a href={`#${section.id}`}>
+                        <span aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
+                        {section.title}
+                    </a>
+                </li>
+            ))}
+        </ol>
+    </nav>
+</header>
+
+<style lang="scss">
+    .isk-hero__kind {
+        margin: 0;
+        font-family: var(--heading-font);
+        font-size: var(--step-2);
+        text-transform: uppercase;
+        color: var(--fleet-yellow);
+    }
+
+    .isk-hero__lede {
+        max-width: 44ch;
+        margin: var(--space-s) 0 0;
+        font-size: var(--step-1);
+        line-height: 1.4;
+        color: var(--highlight);
+    }
+
+    // Three across once the figures fit; on a laptop the icons make room for them.
+    .isk-hero__stats {
+        display: grid;
+        gap: var(--space-3xs);
+        margin: var(--space-xl) 0 0;
+        padding: 0;
+        list-style: none;
+
+        @container (min-width: 48rem) {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+    }
+
+    .isk-hero__stat {
+        display: flex;
+        align-items: center;
+        gap: var(--space-s);
+        padding: var(--space-m);
+        background: var(--surface-sunken);
+        border: 1px solid var(--border-color);
+
+        small {
+            display: block;
+            margin-top: var(--space-3xs);
+            font-size: var(--step--2);
+            color: var(--foreground);
+        }
+    }
+
+    .isk-hero__icon {
+        display: grid;
+        flex: none;
+        place-items: center;
+        width: var(--space-xl);
+        height: var(--space-xl);
+        border: 1px solid var(--border-color-hover);
+        border-radius: 50%;
+
+        @container (min-width: 48rem) and (max-width: 65.99rem) {
+            display: none;
+        }
+
+        img {
+            width: 70%;
+            height: auto;
+        }
+    }
+
+    .isk-hero__value {
+        display: block;
+        margin-top: var(--space-3xs);
+        font-size: var(--step-3);
+    }
+
+    .isk-hero__sections ol {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--space-s);
+
+        @container (min-width: 40rem) {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+        margin: var(--space-l) 0 0;
+        padding: 0;
+        list-style: none;
+        border-top: 1px solid var(--border-color-hover);
+    }
+
+    .isk-hero__sections a {
+        display: block;
+        padding-top: var(--space-s);
+        font-size: var(--step--1);
+        line-height: 1.35;
+        color: var(--highlight);
+        text-decoration: none;
+
+        span {
+            display: block;
+            margin-bottom: var(--space-3xs);
+            font-family: var(--heading-font);
+            font-size: var(--step-0);
+            color: var(--isk-accent);
+        }
+
+        &:hover,
+        &:focus-visible {
+            color: var(--fleet-yellow);
+        }
+    }
+</style>

@@ -1,0 +1,174 @@
+---
+/**
+ * Faction Warfare "Sell your LP to the alliance": what an amount of LP pays at
+ * the loyalty desk's standard and express rates, then how a sale goes.
+ * The rates are read from the loyalty desk when the page renders (Tribal
+ * Liberation Force); the calculator is local Alpine state over them. The
+ * express tile is left out while the desk has express turned off.
+ */
+import { i18n } from '@helpers/i18n'
+const { translatePath } = i18n(Astro.url)
+
+import { LP_DESK_RATE } from '@/data/isk-guides'
+import { fw_sell as sell } from '@/data/isk-guides/faction-warfare'
+import { get_loyalty_currencies } from '@helpers/api.minmatar.org/loyalty'
+import { guidePath } from '@/data/guides/urls'
+import IskSection from '@components/blocks/isk-guide/IskSection.astro'
+import Button from '@components/blocks/Button.astro'
+import Input from '@components/blocks/Input.astro'
+
+const isk = (lp: number, rate: number) => `${(lp * rate / 1e6).toFixed(1)}M`
+/** Tribal Liberation Force, the corporation whose LP Minmatar militia earns. */
+const TLF_CORPORATION_ID = 1000182
+let standard_rate = LP_DESK_RATE
+let express_rate: number | null = null
+try {
+    const tlf = (await get_loyalty_currencies()).find((currency) => currency.corporation_id === TLF_CORPORATION_ID)
+    if (tlf) {
+        standard_rate = tlf.default_isk_per_lp
+        express_rate = tlf.express_isk_per_lp ?? null
+    }
+} catch (error) {
+    // The desk is unreachable: show the standard rate the guide is written around, and no express tile.
+}
+const state = JSON.stringify({ lp: sell.lp_start, standard: standard_rate, express: express_rate ?? 0 })
+---
+
+<IskSection id="sell" kicker={sell.kicker} title={sell.title} sub={sell.sub}>
+    <div
+        class="[ fw-calc ]"
+        x-data={state}
+    >
+        <div class="[ fw-calc__cell ]">
+            <label class="[ isk-label ]" for="fw-sell-lp">{sell.how_much}</label>
+            <span class="[ isk-num ]" x-text="Number(lp).toLocaleString('en-US')">{sell.lp_start.toLocaleString('en-US')}</span>
+            <small>{sell.lp_note}</small>
+            <Input
+                id="fw-sell-lp"
+                class="[ fw-calc__slider ]"
+                type="range"
+                min={sell.lp_min}
+                max={sell.lp_max}
+                step={sell.lp_step}
+                value={sell.lp_start}
+                x-model.number="lp"
+            />
+            <span class="[ fw-calc__ticks ]" aria-hidden="true">{sell.ticks.map((tick) => <span>{tick}</span>)}</span>
+        </div>
+        <div class="[ fw-calc__cell is-on ]">
+            <span class="[ isk-label ]">{sell.standard.label} · {standard_rate} {sell.isk_each} <span class="[ isk-start ]">{sell.standard.badge}</span></span>
+            <span class="[ isk-num ]" x-text="(lp * standard / 1e6).toFixed(1) + 'M'" aria-live="polite">{isk(sell.lp_start, standard_rate)}</span>
+            <small>{sell.standard.note}</small>
+        </div>
+        {express_rate !== null && (
+            <div class="[ fw-calc__cell ]">
+                <span class="[ isk-label ]">{sell.express.label} · {express_rate} {sell.isk_each}</span>
+                <span class="[ isk-num ]" x-text="(lp * express / 1e6).toFixed(1) + 'M'" aria-live="polite">{isk(sell.lp_start, express_rate)}</span>
+                <small>{sell.express.note}</small>
+            </div>
+        )}
+    </div>
+
+    <ol class="[ fw-flow ]">
+        {sell.flow.map((step) => (
+            <li><b>{step.title}</b>{step.text}</li>
+        ))}
+    </ol>
+
+    <div class="[ fw-sell__next ]">
+        <p class="[ isk-prose ]">{sell.next_text}</p>
+        <Button href={translatePath(guidePath(sell.next_slug))} color="transparent" outline={true} size="sm">{sell.next_button}</Button>
+    </div>
+</IskSection>
+
+<style lang="scss">
+    .fw-calc {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+        gap: var(--space-3xs);
+    }
+
+    .fw-calc__cell {
+        display: flex;
+        flex-direction: column;
+        padding: var(--space-l) var(--space-xl);
+        background: var(--surface-sunken);
+
+        &.is-on {
+            background: var(--isk-row-on);
+        }
+
+        .isk-num {
+            margin-top: var(--space-s);
+            font-size: var(--step-5);
+        }
+
+        small {
+            margin-top: var(--space-xs);
+            font-size: var(--step--1);
+        }
+
+        .isk-start {
+            margin-left: var(--space-3xs);
+            letter-spacing: 0.04em;
+        }
+    }
+
+    // The library field shell (border, padding, fill) is for text; a range keeps only its track.
+    .fw-calc__cell :global(.input-group) {
+        margin-top: var(--space-l);
+    }
+
+    .fw-calc__cell :global(input[type='range']) {
+        block-size: var(--space-m);
+        padding: 0;
+        border: 0;
+        background: none;
+        backdrop-filter: none;
+        accent-color: var(--fleet-red);
+        cursor: pointer;
+    }
+
+    .fw-calc__ticks {
+        display: flex;
+        justify-content: space-between;
+        margin-top: var(--space-3xs);
+        font-size: var(--step--2);
+    }
+
+    .fw-flow {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+        gap: var(--space-l);
+        margin: var(--space-xl) 0 0;
+        padding: 0;
+        list-style: none;
+
+        li {
+            padding-top: var(--space-m);
+            font-size: var(--step--1);
+            border-top: 2px solid var(--isk-accent);
+        }
+
+        b {
+            display: block;
+            margin-bottom: var(--space-3xs);
+            font-size: var(--step-1);
+            font-weight: 600;
+            color: var(--highlight);
+        }
+    }
+
+    .fw-sell__next {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-m);
+        margin-top: var(--space-xl);
+
+        .isk-prose {
+            font-size: var(--step--1);
+        }
+    }
+</style>

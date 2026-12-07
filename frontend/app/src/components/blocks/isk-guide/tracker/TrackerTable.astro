@@ -1,0 +1,184 @@
+---
+/**
+ * Reactions tracker: the steady and swings lists on one shared grid, with the
+ * 90-day range scale in the header. Wide, so it scrolls sideways on phones.
+ */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { ReactionRow } from '@dtypes/api.minmatar.org'
+import {
+    format_millions,
+    range_position,
+    RANGE_TICKS,
+    STEADY_MIN_TYPICAL,
+    SWINGS_SHOWN,
+} from '@helpers/isk_tracker'
+
+import XFadeScroll from '@components/compositions/XFadeScroll.astro'
+import TrackerRow from '@components/blocks/isk-guide/tracker/TrackerRow.astro'
+
+interface Props {
+    rows: ReactionRow[];
+}
+
+const { rows } = Astro.props
+
+const steady = rows.filter((row) => row.section === 'steady')
+const steady_shown = steady.filter((row) => (row.swing?.median ?? 0) >= STEADY_MIN_TYPICAL || row.plan_slots)
+const swings = rows.filter((row) => row.section === 'swings')
+const swings_shown = swings.slice(0, SWINGS_SHOWN)
+
+const bands = [
+    {
+        title: t('isk_tracker.steady'),
+        sub: t('isk_tracker.steady_sub'),
+        count: steady.length,
+        rows: steady_shown,
+        more: steady.length - steady_shown.length,
+        more_text: t('isk_tracker.more_steady'),
+    },
+    {
+        title: t('isk_tracker.swings'),
+        sub: t('isk_tracker.swings_sub'),
+        count: swings.length,
+        rows: swings_shown,
+        more: swings.length - swings_shown.length,
+        more_text: t('isk_tracker.more_swings'),
+    },
+]
+---
+
+<div class="[ tracker-table isk-panel ]">
+    <XFadeScroll>
+        <div class="[ tracker-table__grid ]">
+            <div class="[ tracker-table__head ]">
+                <span></span>
+                <span>{t('isk_tracker.col_reaction')}</span>
+                <span>{t('isk_tracker.col_jita_buys')}</span>
+                <span class="[ is-num ]">{t('isk_tracker.col_today')}</span>
+                <span class="[ tracker-table__scale ]">
+                    <b>{t('isk_tracker.col_range')}</b>
+                    {RANGE_TICKS.map((tick) => (
+                        <i style={`left: ${range_position(tick).toFixed(1)}%`}>{format_millions(tick, 0)}</i>
+                    ))}
+                </span>
+                <span class="[ is-num ]">{t('isk_tracker.col_in_profit')}</span>
+                <span class="[ is-num ]">{t('isk_tracker.col_inputs')}</span>
+                <span class="[ is-num ]">{t('isk_tracker.col_slots')}</span>
+            </div>
+            {bands.map((band) => (
+                <section>
+                    <h3 class="[ tracker-table__band ]">
+                        <b>{band.title}</b>
+                        <span>{band.count}</span>
+                        <small>{band.sub}</small>
+                    </h3>
+                    <ul class="[ tracker-table__rows ]">
+                        {band.rows.map((row) => <TrackerRow row={row} />)}
+                    </ul>
+                    {band.more > 0 &&
+                        <p class="[ tracker-table__more ]">{band.more_text.replace('{n}', String(band.more))}</p>
+                    }
+                </section>
+            ))}
+        </div>
+    </XFadeScroll>
+    <p class="[ isk-prose tracker-table__note ]">{t('isk_tracker.jita_buys_note')}</p>
+</div>
+
+<style lang="scss">
+    .tracker-table {
+        padding-top: var(--space-s);
+    }
+
+    .tracker-table__grid {
+        --tracker-cols: 2rem minmax(0, 1.7fr) 7.5rem 4.75rem minmax(0, 2fr) 7.5rem 4rem 3.5rem;
+
+        min-width: 58rem;
+        padding-right: var(--space-s);
+    }
+
+    .tracker-table__head {
+        display: grid;
+        grid-template-columns: var(--tracker-cols);
+        gap: var(--space-s);
+        align-items: end;
+        padding: 0 0 var(--space-2xs) var(--space-2xs);
+        border-bottom: 1px solid var(--border-color-hover);
+        font-size: var(--step--2);
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--foreground);
+
+        .is-num {
+            text-align: right;
+        }
+    }
+
+    .tracker-table__scale {
+        position: relative;
+        display: block;
+        height: 2.6em;
+
+        b {
+            display: block;
+            margin-bottom: 0.4em;
+            font-weight: 400;
+            white-space: nowrap;
+        }
+
+        i {
+            position: absolute;
+            top: 1.6em;
+            font-style: normal;
+            white-space: nowrap;
+            transform: translateX(-50%);
+        }
+    }
+
+    .tracker-table__band {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: var(--space-xs);
+        margin: 0;
+        padding: var(--space-m) 0 var(--space-2xs);
+        border-bottom: 1px solid var(--border-color-hover);
+        font-weight: 400;
+
+        b {
+            font-family: var(--heading-font);
+            font-size: var(--step-1);
+            font-weight: 400;
+            text-transform: uppercase;
+            color: var(--highlight);
+        }
+
+        span {
+            font-family: var(--heading-font);
+            color: var(--faded);
+        }
+
+        small {
+            font-size: var(--step--1);
+        }
+    }
+
+    .tracker-table__rows {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .tracker-table__more {
+        margin: 0;
+        padding: var(--space-xs) 0 0 calc(2rem + var(--space-s) + var(--space-2xs));
+        font-size: var(--step--1);
+        color: var(--faded);
+    }
+
+    .tracker-table__note {
+        margin-top: var(--space-m);
+    }
+</style>

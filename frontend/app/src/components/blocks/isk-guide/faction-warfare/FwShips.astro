@@ -1,0 +1,185 @@
+---
+/**
+ * Faction Warfare "Ships to fly": the three hulls to climb through, what each
+ * costs and earns and which plex it runs, with its fit and skill plan.
+ */
+import { i18n } from '@helpers/i18n'
+const { translatePath } = i18n(Astro.url)
+
+import { fw_ships as ships } from '@/data/isk-guides/faction-warfare'
+import { guidePath } from '@/data/guides/urls'
+import IskSection from '@components/blocks/isk-guide/IskSection.astro'
+import RoleShipFitActions from '@components/blocks/role-guide/RoleShipFitActions.astro'
+import Tag from '@components/blocks/Tag.astro'
+import Button from '@components/blocks/Button.astro'
+import { get_item_icon, get_type_render } from '@helpers/eve_image'
+
+---
+
+<IskSection id="ships" kicker={ships.kicker} title={ships.title} sub={ships.sub}>
+    <ol class="[ fw-ships ]">
+        {ships.ships.map((ship) => (
+            <li class="[ fw-ship ]">
+                <img class="[ fw-ship__render ]" src={get_type_render(ship.type_id, 512)} alt="" width="512" height="512" loading="lazy" />
+                <div class="[ fw-ship__body ]">
+                    <span class="[ fw-ship__level ]">{ship.level}</span>
+                    <h3>{ship.name}</h3>
+                    <span class="[ fw-ship__class ]">{ship.class_name}</span>
+                    <span class="[ fw-ship__tag ]">
+                        {ship.alpha
+                            ? <Tag text={ships.labels.alpha} color="alliance-blue" narrow={true} />
+                            : <Tag text={ships.labels.omega} color="fleet-yellow" variant="outline" narrow={true} />}
+                    </span>
+                    <dl>
+                        <div><dt class="[ isk-label ]">{ships.labels.cost}</dt><dd class="[ isk-num ]">{ship.cost}</dd></div>
+                        <div><dt class="[ isk-label ]">{ships.labels.isk}</dt><dd class="[ isk-num ]">{ship.isk}</dd></div>
+                    </dl>
+                    <p>
+                        <span class="[ isk-label ]">{ships.labels.runs}</span>
+                        {ship.runs.map(([text, bold]) => (bold ? <b>{text}</b> : text))}
+                    </p>
+                    <RoleShipFitActions fit={ship.fit} subtitle={ship.name} />
+                </div>
+            </li>
+        ))}
+    </ol>
+
+    <div class="[ fw-ships__next ]">
+        <p class="[ isk-prose ]">
+            {ships.note} <a href={ships.note_link.href} target="_blank" rel="noopener noreferrer">{ships.note_link.label}</a>
+        </p>
+        <div class="[ fw-ships__guides ]">
+            {ships.guides.map((guide) => (
+                <Button href={translatePath(guidePath(guide.slug))} color="transparent" outline={true} size="sm">
+                    <img slot="icon" src={get_item_icon(guide.type_id)} alt="" width="24" height="24" loading="lazy" />
+                    {guide.label}
+                </Button>
+            ))}
+        </div>
+    </div>
+</IskSection>
+
+<style lang="scss">
+    .fw-ships {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+        gap: var(--space-l);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .fw-ship {
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        background: var(--surface-sunken);
+        border: 1px solid var(--border-color);
+    }
+
+    .fw-ship__render {
+        width: 100%;
+        height: auto;
+        aspect-ratio: 16 / 9;
+        object-fit: cover;
+        mask-image: linear-gradient(to bottom, var(--background) 75%, transparent);
+    }
+
+    .fw-ship__body {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        padding: var(--space-m) var(--space-l) var(--space-l);
+
+        h3 {
+            margin: 0;
+            font-family: var(--heading-font);
+            font-weight: 400;
+            font-size: var(--step-2);
+            line-height: 1.1;
+            text-transform: uppercase;
+            color: var(--highlight);
+        }
+
+        dl {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            margin: var(--space-m) 0 0;
+            border-block: 1px solid var(--border-color);
+
+            div {
+                padding: var(--space-s) 0;
+
+                & + div {
+                    padding-left: var(--space-m);
+                    border-left: 1px solid var(--border-color);
+                }
+            }
+        }
+
+        dd {
+            margin: var(--space-2xs) 0 0;
+            font-size: var(--step-2);
+        }
+
+        p {
+            margin: var(--space-m) 0 var(--space-m);
+            font-size: var(--step--1);
+
+            .isk-label {
+                margin-bottom: var(--space-3xs);
+            }
+        }
+
+        b {
+            font-weight: 600;
+            color: var(--highlight);
+        }
+    }
+
+    .fw-ship__level {
+        font-family: var(--heading-font);
+        font-size: var(--step-1);
+        text-transform: uppercase;
+        color: var(--isk-accent);
+    }
+
+    .fw-ship__class {
+        font-size: var(--step--1);
+    }
+
+    .fw-ship__tag {
+        display: flex;
+        margin-top: var(--space-2xs);
+    }
+
+    .fw-ships__next {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-l);
+        margin-top: var(--space-xl);
+        padding-top: var(--space-l);
+        border-top: 1px solid var(--border-color);
+
+        .isk-prose {
+            max-width: 56ch;
+            font-size: var(--step--1);
+        }
+
+        a {
+            color: var(--highlight);
+        }
+    }
+
+    .fw-ships__guides {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-2xs);
+
+        img {
+            border-radius: 50%;
+        }
+    }
+</style>

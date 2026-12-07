@@ -1,0 +1,31 @@
+---
+/**
+ * A "don't": a red cross, the rule in bold, then why.
+ */
+interface Props {
+    title: string
+    text: string
+}
+
+const { title, text } = Astro.props
+---
+
+<div class="[ isk-dont industry-dont ]">
+    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="2" fill="none" /></svg>
+    <p><b>{title}</b> {text}</p>
+</div>
+
+<style lang="scss">
+    .industry-dont {
+        svg {
+            flex: none;
+            margin-top: 0.2em;
+            color: var(--fleet-red);
+        }
+
+        p {
+            margin: 0;
+            font-size: inherit;
+        }
+    }
+</style>

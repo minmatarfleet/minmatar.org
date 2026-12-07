@@ -1,0 +1,52 @@
+---
+/**
+ * The Abyssal Deadspace ISK guide: how a run works, which filament and ship,
+ * the rooms, grouping and alts, and getting the loot home.
+ */
+import { abyss_alts, abyss_deeper, abyss_heads, abyss_hero, abyss_math, abyss_sections, ABYSS_SLUG } from '@/data/isk-guides/abyss'
+import IskGuideRoute from '@components/blocks/isk-guide/IskGuideRoute.astro'
+import IskHero from '@components/blocks/isk-guide/IskHero.astro'
+import IskSection from '@components/blocks/isk-guide/IskSection.astro'
+import IskAlts from '@components/blocks/isk-guide/IskAlts.astro'
+import IskMath from '@components/blocks/isk-guide/IskMath.astro'
+import IskDeeper from '@components/blocks/isk-guide/IskDeeper.astro'
+import AbyssLoop from '@components/blocks/isk-guide/abyss/AbyssLoop.astro'
+import AbyssFilaments from '@components/blocks/isk-guide/abyss/AbyssFilaments.astro'
+import AbyssShips from '@components/blocks/isk-guide/abyss/AbyssShips.astro'
+import AbyssRooms from '@components/blocks/isk-guide/abyss/AbyssRooms.astro'
+import AbyssGroup from '@components/blocks/isk-guide/abyss/AbyssGroup.astro'
+import AbyssSafety from '@components/blocks/isk-guide/abyss/AbyssSafety.astro'
+
+const { alts, math, deeper } = abyss_heads
+---
+
+<IskGuideRoute slug={ABYSS_SLUG} sections={abyss_sections}>
+    <IskHero lede={abyss_hero.lede} stats={abyss_hero.stats} sections={abyss_sections} />
+    <AbyssLoop />
+    <AbyssFilaments />
+    <AbyssShips />
+    <AbyssRooms />
+    <AbyssGroup />
+    <IskSection id="alts" kicker={alts.kicker} title={alts.title} sub={alts.sub}>
+        <IskAlts rows={abyss_alts.rows} max={abyss_alts.max} cost={abyss_alts.cost} rules={abyss_alts.rules} />
+    </IskSection>
+    <IskSection id="math" kicker={math.kicker} title={math.title} sub={math.sub}>
+        <IskMath
+            rest_label={abyss_math.rest_label}
+            rest_note={abyss_math.rest_note}
+            pay_rows={abyss_math.pay_rows}
+            pay_max={abyss_math.pay_max}
+            rev_rows={abyss_math.rev_rows}
+            rev_max={abyss_math.rev_max}
+            rev_label={abyss_math.rev_label}
+            rev_title={abyss_math.rev_title}
+            call_head={abyss_math.call_head}
+            call_text={abyss_math.call_text}
+        />
+    </IskSection>
+    <AbyssSafety />
+    <IskSection id="deeper" kicker={deeper.kicker} title={deeper.title} sub={deeper.sub}>
+        <IskDeeper videos={abyss_deeper.videos} reads={abyss_deeper.reads} next={['industry', 'faction-warfare']} columns={4} />
+    </IskSection>
+</IskGuideRoute>
+

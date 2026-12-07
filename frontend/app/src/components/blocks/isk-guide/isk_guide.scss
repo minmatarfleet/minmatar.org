@@ -1,0 +1,112 @@
+// Shared primitives for the ISK Generation guides (hub, guide pages, tracker).
+// Section components use these class names so the figures, bars and labels
+// look the same on every page. Everything else is scoped to its component.
+
+.isk-guide,
+.isk-hub,
+.isk-tracker {
+    --isk-accent: color-mix(in srgb, var(--fleet-red) 78%, var(--highlight) 22%);
+    --isk-accent-soft: color-mix(in srgb, var(--isk-accent) var(--tint-strong), transparent);
+    --isk-row-on: color-mix(in srgb, var(--fleet-red) var(--tint-subtle), transparent);
+
+    container-type: inline-size;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3xl);
+    padding-block: var(--space-l);
+    color: var(--fleet-yellow);
+}
+
+.isk-label {
+    display: block;
+    font-size: var(--step--2);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--foreground);
+}
+
+.isk-num {
+    font-family: var(--heading-font);
+    font-weight: 400;
+    line-height: 1;
+    color: var(--highlight);
+    white-space: nowrap;
+}
+
+.isk-panel {
+    padding: var(--space-l);
+    background: var(--surface-sunken);
+    border: 1px solid var(--border-color);
+}
+
+// Nested under the page roots so it outranks the page shell's paragraph styles.
+:is(.isk-guide, .isk-hub, .isk-tracker) .isk-prose {
+    max-width: 62ch;
+    margin: 0;
+    font-size: var(--step--1);
+    line-height: 1.65;
+
+    & + .isk-prose {
+        margin-top: var(--space-s);
+    }
+}
+
+.isk-muted {
+    color: var(--foreground);
+}
+
+// A range bar: .lo is the solid part, .hi the lighter stretch above it.
+.isk-hbar {
+    display: flex;
+    height: var(--space-xs);
+    background: var(--border-color);
+
+    .lo {
+        background: var(--isk-accent);
+    }
+
+    .hi {
+        background: var(--isk-accent-soft);
+    }
+}
+
+.isk-start {
+    display: inline-block;
+    margin-left: var(--space-2xs);
+    padding: 0.15em 0.55em;
+    font-size: var(--step--2);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    vertical-align: 0.15em;
+    color: var(--highlight);
+    background: var(--fleet-red);
+}
+
+
+:is(.isk-guide, .isk-hub, .isk-tracker) .isk-dont {
+    display: flex;
+    gap: var(--space-xs);
+    padding: var(--space-s);
+    font-size: var(--step--1);
+    border-left: 3px solid var(--fleet-red);
+    background: color-mix(in srgb, var(--fleet-red) var(--tint-subtle), transparent);
+
+    b {
+        font-weight: 600;
+        color: var(--highlight);
+    }
+}
+
+// Rows of a table-like list that stack on narrow screens.
+.isk-rows {
+    display: flex;
+    flex-direction: column;
+
+    > * {
+        border-bottom: 1px solid var(--border-color);
+    }
+
+    > .is-on {
+        background: var(--isk-row-on);
+    }
+}

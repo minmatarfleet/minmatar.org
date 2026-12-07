@@ -1,0 +1,53 @@
+---
+/**
+ * The foot of an Industry guide section: one line on the left, its buttons on
+ * the right (stacked under it on a phone).
+ */
+interface Props {
+    text?: string
+    /** No rule above it, when it sits inside a column. */
+    bare?: boolean
+    [propName: string]: any
+}
+
+const { text, bare = false, ...attributes } = Astro.props
+delete attributes.class
+---
+
+<div class:list={['[ industry-next ]', { 'is-bare': bare }, Astro.props.class]} {...attributes}>
+    <p>{text}<slot name="text" /></p>
+    <div class="[ industry-next__actions ]"><slot /></div>
+</div>
+
+<style lang="scss">
+    .industry-next {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-s) var(--space-l);
+        margin-top: var(--space-l);
+        padding-top: var(--space-m);
+        font-size: var(--step--1);
+        border-top: 1px solid var(--border-color);
+
+        &.is-bare {
+            margin-top: 0;
+            border-top: 0;
+        }
+
+        p {
+            display: flex;
+            align-items: center;
+            gap: var(--space-2xs);
+            margin: 0;
+            font-size: var(--step--1);
+        }
+    }
+
+    .industry-next__actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-2xs);
+    }
+</style>

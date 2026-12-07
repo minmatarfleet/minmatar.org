@@ -1,0 +1,296 @@
+---
+/**
+ * Faction Warfare "How the money works": the four steps of the loop, what one
+ * hour of it pays, and the enlist note with the video to watch first.
+ */
+import { fw_loop as loop } from '@/data/isk-guides/faction-warfare'
+import IskSection from '@components/blocks/isk-guide/IskSection.astro'
+---
+
+<IskSection id="loop" kicker={loop.kicker} title={loop.title} sub={loop.sub}>
+    <div class="[ isk-panel fw-loop ]">
+        <ol class="[ fw-loop__steps ]">
+            {loop.steps.map((step, index) => (
+                <li class="[ fw-loop__step ]">
+                    {index < loop.steps.length - 1 && (
+                        <svg class="[ fw-loop__arrow ]" viewBox="0 0 44 20" aria-hidden="true"><path d="M0 10h38M30 3l8 7-8 7" /></svg>
+                    )}
+                    <span class="[ fw-loop__name ]">{step.step}</span>
+                    <span class="[ fw-loop__visual ]" aria-hidden="true">
+                        {step.visual === 'icon' && <img src={step.icon} alt="" width="56" height="56" loading="lazy" />}
+                        {step.visual === 'timer' && (
+                            <svg viewBox="0 0 72 72" class="[ fw-loop__timer ]">
+                                <circle cx="36" cy="36" r="30" />
+                                <circle cx="36" cy="36" r="30" class="is-done" transform="rotate(-90 36 36)" />
+                                <text x="36" y="42" text-anchor="middle" font-size="17">10:00</text>
+                            </svg>
+                        )}
+                        {step.visual === 'lp' && <span class="[ fw-loop__lp ]">LP</span>}
+                    </span>
+                    <span class="[ isk-num fw-loop__value ]">{step.value}</span>
+                    <p>{step.text}</p>
+                </li>
+            ))}
+        </ol>
+        <div class="[ fw-loop__total ]">
+            {loop.total.map((part, index) => (
+                <>
+                    {index > 0 && <span class="[ fw-loop__op ]" aria-hidden="true">{index === 1 ? '×' : '='}</span>}
+                    <div class:list={{ 'is-result': index === loop.total.length - 1 }}>
+                        <span class="[ isk-label ]">{part.label}</span>
+                        <span class="[ isk-num ]">{part.value}</span>
+                    </div>
+                </>
+            ))}
+            <p>{loop.total_note}</p>
+        </div>
+    </div>
+
+    <div class="[ fw-loop__next ]">
+        <p class="[ isk-prose ]">
+            <b>{loop.enlist_head}</b> {loop.enlist_text} <a href={loop.enlist_link.href} target="_blank" rel="noopener noreferrer">{loop.enlist_link.label}</a>
+        </p>
+        <a class="[ fw-loop__video ]" href={`https://www.youtube.com/watch?v=${loop.video.youtube_id}`} target="_blank" rel="noopener noreferrer">
+            <span class="[ fw-loop__thumb ]">
+                <img src={`https://i.ytimg.com/vi/${loop.video.youtube_id}/mqdefault.jpg`} alt="" width="320" height="180" loading="lazy" />
+                <span>{loop.video.length}</span>
+            </span>
+            <span>
+                <small>{loop.video.lead}</small>
+                <b>{loop.video.title}</b>
+                <small>{loop.video.channel} · {loop.video.age}</small>
+            </span>
+        </a>
+    </div>
+</IskSection>
+
+<style lang="scss">
+    .fw-loop__steps {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+        gap: var(--space-l);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .fw-loop__step {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+        padding: var(--space-m);
+        border: 1px solid var(--border-color);
+        background: var(--background);
+
+        p {
+            margin: 0;
+            font-size: var(--step--1);
+        }
+    }
+
+    .fw-loop__arrow {
+        display: none;
+    }
+
+    // The arrow between steps, only when they sit in one row.
+    @container (min-width: 60rem) {
+        .fw-loop__steps {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: var(--space-xl);
+        }
+
+        .fw-loop__arrow {
+            position: absolute;
+            top: 50%;
+            right: calc(var(--space-xl) * -0.85);
+            display: block;
+            width: calc(var(--space-xl) * 0.7);
+            fill: none;
+            stroke: var(--isk-accent);
+            stroke-width: 2;
+        }
+    }
+
+    .fw-loop__name {
+        font-family: var(--heading-font);
+        font-size: var(--step-0);
+        text-transform: uppercase;
+        color: var(--isk-accent);
+    }
+
+    .fw-loop__visual {
+        display: flex;
+        align-items: center;
+        height: var(--space-2xl);
+
+        img {
+            width: auto;
+            height: 100%;
+        }
+    }
+
+    .fw-loop__timer {
+        width: auto;
+        height: 100%;
+
+        circle {
+            fill: none;
+            stroke: var(--border-color-hover);
+            stroke-width: 6;
+        }
+
+        .is-done {
+            stroke: var(--isk-accent);
+            stroke-dasharray: 188.5;
+            stroke-dashoffset: 47;
+        }
+
+        text {
+            font-family: var(--heading-font);
+            fill: var(--highlight);
+        }
+    }
+
+    .fw-loop__lp {
+        display: grid;
+        place-items: center;
+        width: var(--space-2xl);
+        height: var(--space-2xl);
+        font-family: var(--heading-font);
+        font-size: var(--step-1);
+        color: var(--fleet-yellow);
+        border: 3px solid var(--fleet-yellow);
+        border-radius: 50%;
+    }
+
+    .fw-loop__value {
+        font-size: var(--step-2);
+        text-transform: uppercase;
+        white-space: normal;
+
+        // Four narrow cards on a laptop: a step smaller so "Frontline" stays inside its card.
+        @container (min-width: 60rem) and (max-width: 69.99rem) {
+            font-size: var(--step-1);
+        }
+    }
+
+    .fw-loop__total {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        gap: var(--space-s) var(--space-l);
+        margin-top: var(--space-l);
+        padding-top: var(--space-l);
+        border-top: 1px solid var(--border-color);
+
+        .isk-num {
+            display: block;
+            margin-top: var(--space-2xs);
+            font-size: var(--step-4);
+        }
+
+        @container (min-width: 40rem) {
+            .isk-num {
+                font-size: var(--step-5);
+            }
+
+            .fw-loop__op {
+                display: block;
+            }
+        }
+
+        .is-result .isk-num {
+            color: var(--isk-accent);
+        }
+
+        p {
+            flex: 1 1 16rem;
+            max-width: 34ch;
+            margin: 0 0 0 auto;
+            font-size: var(--step--1);
+        }
+    }
+
+    .fw-loop__op {
+        display: none;
+        font-family: var(--heading-font);
+        font-size: var(--step-4);
+        line-height: 1.2;
+        color: var(--fleet-yellow);
+    }
+
+    .fw-loop__next {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-l);
+        margin-top: var(--space-xl);
+        padding-top: var(--space-l);
+        border-top: 1px solid var(--border-color);
+
+        .isk-prose {
+            max-width: 52ch;
+            font-size: var(--step--1);
+        }
+
+        b {
+            font-weight: 600;
+            color: var(--highlight);
+        }
+
+        a {
+            color: var(--highlight);
+        }
+    }
+
+    .fw-loop__video {
+        display: flex;
+        align-items: center;
+        gap: var(--space-s);
+        text-decoration: none;
+
+        small {
+            display: block;
+            font-size: var(--step--2);
+            color: var(--foreground);
+        }
+
+        b {
+            display: block;
+            font-weight: 600;
+            color: var(--highlight);
+        }
+
+        &:hover b,
+        &:focus-visible b {
+            color: var(--fleet-yellow);
+        }
+    }
+
+    .fw-loop__thumb {
+        position: relative;
+        flex: none;
+        width: 10rem;
+        aspect-ratio: 16 / 9;
+        overflow: hidden;
+        border: 1px solid var(--border-color);
+
+        img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        span {
+            position: absolute;
+            right: var(--space-3xs);
+            bottom: var(--space-3xs);
+            padding: 0 var(--space-3xs);
+            font-size: var(--step--2);
+            color: var(--highlight);
+            background: color-mix(in srgb, var(--background) var(--tint-dense), transparent);
+        }
+    }
+</style>

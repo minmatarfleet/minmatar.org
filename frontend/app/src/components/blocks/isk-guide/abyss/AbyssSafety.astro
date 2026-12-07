@@ -1,0 +1,215 @@
+---
+/**
+ * "Keep the loot": five steps that get a pilot and the loot home, and where
+ * each filament tier opens by security status.
+ */
+import { abyss_heads, abyss_safety } from '@/data/isk-guides/abyss'
+import IskSection from '@components/blocks/isk-guide/IskSection.astro'
+
+const head = abyss_heads.safety
+const s = abyss_safety
+---
+
+<IskSection id="safety" kicker={head.kicker} title={head.title} sub={head.sub}>
+    <div class="[ abyss-safe ]">
+        <div>
+            <ol class="[ abyss-steps ]">
+                {s.steps.map((step) => (
+                    <li>
+                        <b>{step.title}</b>
+                        <span>
+                            {step.text}
+                            {step.link && (
+                                <> <a href={step.link.href} target="_blank" rel="noopener noreferrer">{step.link.text}</a>{step.after}</>
+                            )}
+                        </span>
+                    </li>
+                ))}
+            </ol>
+            <div class="[ isk-dont ]">
+                <svg class="[ abyss-x ]" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" /></svg>
+                <span><b>{s.dont.bold}</b> {s.dont.rest}</span>
+            </div>
+        </div>
+
+        <div class="[ isk-panel ]">
+            <span class="[ isk-label ]">{s.grid_label}</span>
+            <div class="[ abyss-sec ]">
+                <span />
+                {s.tiers.map((tier) => <span class="[ abyss-sec__tier ]">{tier}</span>)}
+                {s.grid.map((row) => (
+                    <>
+                        <span class="[ abyss-sec__sec ]">{row.sec}</span>
+                        {row.cells.map((cell, index) => {
+                            const text = s.key.find((key) => key.cell === cell)?.text
+                            return <i class:list={[`is-${cell}`]} title={`${row.sec} · ${s.tiers[index]}: ${text}`} aria-label={`${row.sec} ${s.tiers[index]}: ${text}`} role="img" />
+                        })}
+                    </>
+                ))}
+            </div>
+            <ul class="[ abyss-key ]">
+                {s.key.map((key) => <li><i class:list={[`is-${key.cell}`]} />{key.text}</li>)}
+            </ul>
+            <p class="[ isk-prose ]">
+                {s.note} <a href={s.note_link.href} target="_blank" rel="noopener noreferrer">{s.note_link.text}</a>
+            </p>
+        </div>
+    </div>
+</IskSection>
+
+<style lang="scss">
+    .abyss-safe {
+        display: grid;
+        gap: var(--space-2xl);
+        align-items: start;
+
+        @container (min-width: 60rem) {
+            grid-template-columns: 1fr 1fr;
+        }
+
+        a {
+            color: var(--highlight);
+            text-decoration-color: var(--border-color-hover);
+            text-underline-offset: 3px;
+        }
+
+        .isk-dont {
+            margin-top: var(--space-s);
+        }
+    }
+
+    .abyss-steps {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        counter-reset: step;
+
+        li {
+            position: relative;
+            padding: 0 0 var(--space-m) var(--space-2xl);
+            line-height: 1.4;
+            counter-increment: step;
+
+            &::before {
+                position: absolute;
+                top: calc(-1 * var(--space-3xs));
+                left: 0;
+                display: grid;
+                place-items: center;
+                width: var(--space-xl);
+                height: var(--space-xl);
+                content: counter(step);
+                font-family: var(--heading-font);
+                font-size: var(--step-1);
+                color: var(--highlight);
+                border: 1px solid var(--border-color-hover);
+                border-radius: 50%;
+            }
+
+            &::after {
+                position: absolute;
+                top: calc(var(--space-xl) + var(--space-3xs));
+                bottom: var(--space-2xs);
+                left: calc(var(--space-xl) / 2);
+                width: 1px;
+                content: '';
+                background: var(--border-color);
+            }
+
+            &:last-child::after {
+                display: none;
+            }
+        }
+
+        b {
+            display: block;
+            font-weight: 600;
+            color: var(--highlight);
+        }
+
+        span {
+            display: block;
+            font-size: var(--step--1);
+            line-height: 1.5;
+        }
+    }
+
+    .abyss-x {
+        flex: none;
+        margin-top: var(--space-3xs);
+
+        path {
+            fill: none;
+            stroke: var(--fleet-red);
+            stroke-width: 2;
+        }
+    }
+
+    .abyss-sec {
+        display: grid;
+        grid-template-columns: 3.5rem repeat(7, minmax(0, 1fr));
+        gap: var(--space-3xs);
+        margin-top: var(--space-s);
+
+        i {
+            display: block;
+            height: var(--space-l);
+        }
+    }
+
+    .abyss-sec__tier {
+        padding-bottom: var(--space-3xs);
+        font-size: var(--step--2);
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        text-align: center;
+        color: var(--foreground);
+    }
+
+    .abyss-sec__sec {
+        display: flex;
+        align-items: center;
+        font-family: var(--heading-font);
+        font-size: var(--step-1);
+        color: var(--highlight);
+    }
+
+    .is-ok {
+        background: color-mix(in srgb, var(--green) var(--tint-bold), transparent);
+    }
+
+    .is-sus {
+        background: color-mix(in srgb, var(--fleet-red), var(--fleet-yellow));
+    }
+
+    .is-no {
+        background: color-mix(in srgb, var(--highlight) var(--tint-subtle), transparent);
+    }
+
+    .abyss-key {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-2xs) var(--space-m);
+        margin: var(--space-s) 0 0;
+        padding: 0;
+        list-style: none;
+        font-size: var(--step--1);
+
+        li {
+            display: inline-flex;
+            align-items: center;
+            gap: var(--space-2xs);
+        }
+
+        i {
+            display: inline-block;
+            width: var(--space-s);
+            height: var(--space-s);
+        }
+    }
+
+    .isk-prose {
+        margin-top: var(--space-m);
+        font-size: var(--step--1);
+    }
+</style>

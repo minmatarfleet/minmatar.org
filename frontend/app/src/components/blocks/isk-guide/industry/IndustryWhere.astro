@@ -1,0 +1,241 @@
+---
+/**
+ * Where to build: minerals from Jita on alliance freight to Amamake and our
+ * other structures, and what our structures take off each build.
+ */
+import { industry_where as where } from '@/data/isk-guides/industry'
+import IndustryDont from './IndustryDont.astro'
+---
+
+<div class="[ isk-panel industry-where__route ]">
+    <div class="[ industry-where__hub ]">
+        <span class="[ industry-where__dot ]" aria-hidden="true" />
+        <b>{where.jita.name}</b>
+        <small>{where.jita.note}</small>
+    </div>
+    <div class="[ industry-where__freight ]">
+        <span>{where.freight}</span>
+        <i aria-hidden="true" />
+    </div>
+    <div class="[ industry-where__hub is-ours ]">
+        <span class="[ industry-where__dot ]" aria-hidden="true" />
+        <b>{where.amamake.name}</b>
+        <small>{where.amamake.note}</small>
+    </div>
+    <ul class="[ industry-where__others ]">
+        {where.others.map((other) => (
+            <li class:list={{ 'is-ours': other.ours }}>
+                <span class="[ industry-where__ring ]" aria-hidden="true" />
+                <span><b>{other.name}</b><small>{other.note}</small></span>
+            </li>
+        ))}
+    </ul>
+</div>
+
+<ul class="[ industry-where__gives ]">
+    {where.gives.map((give) => (
+        <li>
+            <span class="[ isk-label ]">{give.label}</span>
+            <span class="[ isk-num ]">{give.value}</span>
+            <small>{give.note}</small>
+        </li>
+    ))}
+</ul>
+
+<div class="[ industry-where__pair ]">
+    <p class="[ isk-prose ]">{where.note}</p>
+    <IndustryDont title={where.dont.title} text={where.dont.text} />
+</div>
+
+<style lang="scss">
+    .industry-where__route {
+        display: grid;
+        gap: var(--space-m);
+        justify-items: center;
+        text-align: center;
+
+        @container (min-width: 56rem) {
+            grid-template-columns: 9rem minmax(0, 1fr) 11rem auto;
+            align-items: center;
+            text-align: left;
+        }
+    }
+
+    .industry-where__hub {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: var(--space-3xs);
+        text-align: center;
+
+        b {
+            margin-top: var(--space-2xs);
+            font-family: var(--heading-font);
+            font-weight: 400;
+            font-size: var(--step-2);
+            line-height: 1;
+            text-transform: uppercase;
+            color: var(--highlight);
+        }
+
+        small {
+            font-size: var(--step--1);
+            color: var(--faded);
+        }
+    }
+
+    .industry-where__dot {
+        position: relative;
+        width: var(--space-3xl);
+        height: var(--space-3xl);
+        border: 2px solid var(--border-color-hover);
+        border-radius: 50%;
+
+        &::after {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: var(--space-xs);
+            height: var(--space-xs);
+            content: '';
+            background: var(--highlight);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        .is-ours & {
+            background: var(--isk-row-on);
+            border-color: var(--isk-accent);
+
+            &::after {
+                background: var(--isk-accent);
+            }
+        }
+    }
+
+    .industry-where__freight {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: var(--space-2xs);
+        width: 100%;
+
+        span {
+            font-size: var(--step--1);
+            font-weight: 600;
+            color: var(--fleet-yellow);
+        }
+
+        i {
+            position: relative;
+            width: 3px;
+            height: var(--space-xl);
+            background: repeating-linear-gradient(to bottom, var(--isk-accent) 0 10px, transparent 10px 18px);
+
+            &::after {
+                position: absolute;
+                bottom: calc(var(--space-2xs) * -1);
+                left: 50%;
+                content: '';
+                border: var(--space-2xs) solid transparent;
+                border-top-color: var(--isk-accent);
+                transform: translateX(-50%);
+            }
+        }
+
+        @container (min-width: 56rem) {
+            margin-bottom: var(--space-xl);
+
+            i {
+                width: calc(100% - var(--space-s));
+                height: 3px;
+                background: repeating-linear-gradient(to right, var(--isk-accent) 0 10px, transparent 10px 18px);
+
+                &::after {
+                    top: 50%;
+                    right: calc(var(--space-s) * -1);
+                    bottom: auto;
+                    left: auto;
+                    border-top-color: transparent;
+                    border-left-color: var(--isk-accent);
+                    transform: translateY(-50%);
+                }
+            }
+        }
+    }
+
+    .industry-where__others {
+        display: grid;
+        gap: var(--space-l);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        li {
+            display: flex;
+            align-items: center;
+            gap: var(--space-s);
+            text-align: left;
+        }
+
+        b {
+            display: block;
+            font-weight: 600;
+            color: var(--highlight);
+        }
+
+        small {
+            display: block;
+            font-size: var(--step--1);
+            color: var(--faded);
+        }
+    }
+
+    .industry-where__ring {
+        flex: none;
+        width: var(--space-xl);
+        height: var(--space-xl);
+        border: 2px solid var(--border-color-hover);
+        border-radius: 50%;
+
+        .is-ours & {
+            border-color: var(--isk-accent);
+        }
+    }
+
+    .industry-where__gives {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+        gap: var(--space-3xs);
+        margin: var(--space-l) 0 0;
+        padding: 0;
+        list-style: none;
+
+        li {
+            padding: var(--space-m);
+            background: var(--surface-sunken);
+            border: 1px solid var(--border-color);
+        }
+
+        .isk-num {
+            display: block;
+            margin: var(--space-2xs) 0 var(--space-3xs);
+            font-size: var(--step-3);
+        }
+
+        small {
+            font-size: var(--step--1);
+        }
+    }
+
+    .industry-where__pair {
+        display: grid;
+        gap: var(--space-l);
+        align-items: center;
+        margin-top: var(--space-l);
+
+        @container (min-width: 56rem) {
+            grid-template-columns: 1fr 1fr;
+        }
+    }
+</style>

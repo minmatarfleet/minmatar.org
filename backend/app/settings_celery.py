@@ -343,6 +343,14 @@ CELERYBEAT_INDUSTRY = [
         },
     ),
     (
+        "[Industry] Rebuild Reaction Snapshots",
+        {
+            # After the :20 cost-index sync.
+            "task": "industry.tasks.rebuild_reaction_snapshots_task",
+            "schedule": crontab(minute=30),
+        },
+    ),
+    (
         "[Industry] Refresh Product Insights",
         {
             "task": "industry.tasks.refresh_product_insights_task",

@@ -1,0 +1,260 @@
+---
+/**
+ * "Three rooms, one clock": the four things to do in every room against the
+ * 20-minute clock, the kill order, and what to shoot first in each room type.
+ */
+import { abyss_heads, abyss_rooms } from '@/data/isk-guides/abyss'
+import IskSection from '@components/blocks/isk-guide/IskSection.astro'
+
+const head = abyss_heads.rooms
+const r = abyss_rooms
+---
+
+<IskSection id="rooms" kicker={head.kicker} title={head.title} sub={head.sub}>
+    <p class="[ abyss-pay ]"><span class="[ isk-num ]">{r.pay.value}</span><span>{r.pay.text}</span></p>
+
+    <ol class="[ abyss-rooms ]">
+        {r.steps.map((step, index) => (
+            <li>
+                <span class="[ abyss-rooms__n ]">{index + 1}</span>
+                <b>{step.title}</b>
+                <p>{step.text}</p>
+            </li>
+        ))}
+    </ol>
+    <div class="[ abyss-clock ]">
+        <span class="[ isk-num ]">{r.clock.start}</span>
+        {r.clock.rooms.map((room) => <span class="[ abyss-clock__room ]">{room}</span>)}
+        <span class="[ abyss-clock__end ]"><small>{r.clock.lost}</small> <span class="[ isk-num ]">{r.clock.end}</span></span>
+    </div>
+
+    <span class="[ isk-label abyss-rooms__label ]">{r.order_label}</span>
+    <ol class="[ abyss-order ]">
+        {r.order.map((item, index) => (
+            <li>
+                <span class="[ abyss-rooms__n ]">{index + 1}</span>
+                <b>{item.title}</b>
+                <span>{item.text}</span>
+            </li>
+        ))}
+    </ol>
+
+    <span class="[ isk-label abyss-rooms__label ]">{r.sheet_label}</span>
+    <dl class="[ abyss-sheet ]">
+        {r.sheet.map((row) => (
+            <div>
+                <dt>{row.room}</dt>
+                <dd>{row.kill}<small>{row.tip}</small></dd>
+            </div>
+        ))}
+    </dl>
+
+    <div class="[ abyss-rooms__donts ]">
+        {r.donts.map((dont) => (
+            <div class="[ isk-dont ]"><svg class="[ abyss-x ]" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" /></svg><span><b>{dont.bold}</b> {dont.rest}</span></div>
+        ))}
+    </div>
+</IskSection>
+
+<style lang="scss">
+    .abyss-pay {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: var(--space-xs);
+        margin: 0;
+
+        .isk-num {
+            font-size: var(--step-4);
+            color: var(--isk-accent);
+        }
+
+        span:last-child {
+            font-size: var(--step--1);
+        }
+    }
+
+    .abyss-rooms {
+        display: grid;
+        gap: var(--space-l);
+        margin: var(--space-l) 0 0;
+        padding: var(--space-l) var(--space-m);
+        list-style: none;
+        background: var(--surface-sunken);
+        border: 1px solid var(--border-color);
+
+        @container (min-width: 40rem) {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        @container (min-width: 64rem) {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+
+        b {
+            display: block;
+            margin-top: var(--space-3xs);
+            font-size: var(--step-1);
+            font-weight: 600;
+            color: var(--highlight);
+        }
+
+        p {
+            margin: var(--space-3xs) 0 0;
+            font-size: var(--step--1);
+        }
+    }
+
+    .abyss-rooms__n {
+        font-family: var(--heading-font);
+        font-size: var(--step-0);
+        color: var(--isk-accent);
+    }
+
+    .abyss-clock {
+        display: flex;
+        align-items: center;
+        gap: var(--space-s);
+        margin-top: var(--space-s);
+        padding: var(--space-xs) var(--space-s);
+        font-family: var(--heading-font);
+        color: var(--highlight);
+        background: linear-gradient(90deg, color-mix(in srgb, var(--isk-accent) var(--tint-bold), transparent), color-mix(in srgb, var(--fleet-red) var(--tint-dense), transparent));
+
+        .isk-num {
+            font-size: var(--step-1);
+        }
+    }
+
+    .abyss-clock__room {
+        flex: 1;
+        font-size: var(--step-0);
+        text-align: center;
+        border-left: 1px dashed color-mix(in srgb, var(--highlight) var(--tint-medium), transparent);
+
+        @container (max-width: 40rem) {
+            font-size: var(--step--1);
+        }
+    }
+
+    .abyss-clock__end {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2xs);
+
+        small {
+            font-family: var(--default-font);
+            font-size: var(--step--1);
+
+            @container (max-width: 40rem) {
+                display: none;
+            }
+        }
+    }
+
+    .abyss-rooms__label {
+        margin-top: var(--space-xl);
+    }
+
+    .abyss-order {
+        display: grid;
+        gap: var(--space-3xs);
+        margin: var(--space-s) 0 0;
+        padding: 0;
+        list-style: none;
+
+        @container (min-width: 48rem) {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 0;
+        }
+
+        li {
+            padding: var(--space-s) var(--space-m);
+            background: color-mix(in srgb, var(--highlight) var(--tint-subtle), transparent);
+            border: 1px solid var(--border-color);
+
+            // Chevrons, one into the next, when they sit in a row.
+            @container (min-width: 48rem) {
+                margin-right: -1px;
+                padding-left: var(--space-l);
+                clip-path: polygon(0 0, calc(100% - var(--space-s)) 0, 100% 50%, calc(100% - var(--space-s)) 100%, 0 100%, var(--space-s) 50%);
+
+                &:first-child {
+                    padding-left: var(--space-m);
+                    clip-path: polygon(0 0, calc(100% - var(--space-s)) 0, 100% 50%, calc(100% - var(--space-s)) 100%, 0 100%);
+                }
+            }
+        }
+
+        b {
+            display: block;
+            font-size: var(--step-1);
+            font-weight: 600;
+            color: var(--highlight);
+        }
+
+        span:last-child {
+            font-size: var(--step--1);
+        }
+    }
+
+    .abyss-sheet {
+        display: grid;
+        gap: 0 var(--space-xl);
+        margin: var(--space-s) 0 0;
+
+        @container (min-width: 56rem) {
+            grid-template-columns: 1fr 1fr;
+        }
+
+        div {
+            display: grid;
+            grid-template-columns: 7.5rem minmax(0, 1fr);
+            gap: var(--space-s);
+            padding: var(--space-xs) 0;
+            font-size: var(--step--1);
+            border-top: 1px solid var(--border-color);
+        }
+
+        dt {
+            font-weight: 600;
+            color: var(--highlight);
+        }
+
+        dd {
+            margin: 0;
+        }
+
+        small {
+            display: block;
+            margin-top: var(--space-3xs);
+            font-size: var(--step--2);
+            color: var(--foreground);
+        }
+    }
+
+    .abyss-rooms__donts {
+        display: grid;
+        gap: var(--space-s);
+        margin-top: var(--space-l);
+
+        @container (min-width: 48rem) {
+            grid-template-columns: 1fr 1fr;
+        }
+
+        .isk-dont {
+            margin: 0;
+        }
+    }
+
+    .abyss-x {
+        flex: none;
+        margin-top: var(--space-3xs);
+
+        path {
+            fill: none;
+            stroke: var(--fleet-red);
+            stroke-width: 2;
+        }
+    }
+</style>

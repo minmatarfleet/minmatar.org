@@ -1,0 +1,41 @@
+---
+import { fw_alts, fw_deeper, fw_hero, fw_math, fw_sections } from '@/data/isk-guides/faction-warfare'
+import IskGuideRoute from '@components/blocks/isk-guide/IskGuideRoute.astro'
+import IskHero from '@components/blocks/isk-guide/IskHero.astro'
+import IskSection from '@components/blocks/isk-guide/IskSection.astro'
+import IskAlts from '@components/blocks/isk-guide/IskAlts.astro'
+import IskMath from '@components/blocks/isk-guide/IskMath.astro'
+import IskDeeper from '@components/blocks/isk-guide/IskDeeper.astro'
+import FwLoop from '@components/blocks/isk-guide/faction-warfare/FwLoop.astro'
+import FwSites from '@components/blocks/isk-guide/faction-warfare/FwSites.astro'
+import FwShips from '@components/blocks/isk-guide/faction-warfare/FwShips.astro'
+import FwFriends from '@components/blocks/isk-guide/faction-warfare/FwFriends.astro'
+import FwSell from '@components/blocks/isk-guide/faction-warfare/FwSell.astro'
+---
+
+<IskGuideRoute slug="faction-warfare" sections={fw_sections}>
+    <IskHero lede={fw_hero.lede} stats={fw_hero.stats} sections={fw_sections} />
+    <FwLoop />
+    <FwSites />
+    <FwShips />
+    <FwFriends />
+    <IskSection id="alts" kicker={fw_alts.kicker} title={fw_alts.title} sub={fw_alts.sub}>
+        <IskAlts rows={fw_alts.rows} max={fw_alts.max} />
+    </IskSection>
+    <IskSection id="math" kicker={fw_math.kicker} title={fw_math.title} sub={fw_math.sub}>
+        <IskMath
+            rest_label={fw_math.rest_label}
+            rest_note={fw_math.rest_note}
+            rev_rows={fw_math.rev_rows}
+            rev_max={fw_math.rev_max}
+            rev_label={fw_math.rev_label}
+            rev_title={fw_math.rev_title}
+            call_head={fw_math.call_head}
+            call_text={fw_math.call_text}
+        />
+    </IskSection>
+    <FwSell />
+    <IskSection id="deeper" kicker={fw_deeper.kicker} title={fw_deeper.title} sub={fw_deeper.sub}>
+        <IskDeeper videos={fw_deeper.videos} reads={fw_deeper.reads} next={['abyss', 'industry']} />
+    </IskSection>
+</IskGuideRoute>

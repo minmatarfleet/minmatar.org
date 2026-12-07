@@ -1,0 +1,144 @@
+---
+/**
+ * The loop: pick a hull, buy in Jita, build in Amamake, sell or deliver, and
+ * what one Hurricane leaves you.
+ */
+import { industry_loop } from '@/data/isk-guides/industry'
+
+const { nodes, total } = industry_loop
+---
+
+<div class="[ isk-panel industry-loop ]">
+    <ol class="[ industry-loop__nodes ]">
+        {nodes.map((node) => (
+            <li>
+                <span class="[ industry-loop__step ]">{node.step}</span>
+                <span class="[ industry-loop__icon ]"><img src={node.icon} alt="" width="52" height="52" loading="lazy" /></span>
+                <span class="[ isk-num industry-loop__value ]">{node.value}</span>
+                <p>{node.text}</p>
+            </li>
+        ))}
+    </ol>
+    <div class="[ industry-loop__total ]">
+        {total.map((item, index) => (
+            <>
+                {index > 0 && <span class="[ industry-loop__eq ]" aria-hidden="true">{index === 1 ? '−' : '='}</span>}
+                <div class:list={{ 'is-keep': index === total.length - 1 }}>
+                    <span class="[ isk-label ]">{item.label}</span>
+                    <span class="[ isk-num ]">{item.value}</span>
+                </div>
+            </>
+        ))}
+    </div>
+</div>
+
+<style lang="scss">
+    .industry-loop__nodes {
+        display: grid;
+        gap: var(--space-l);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        @container (min-width: 40rem) {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        @container (min-width: 64rem) {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: var(--space-xl);
+        }
+
+        li {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-2xs);
+            padding: var(--space-m);
+            background: var(--background);
+            border: 1px solid var(--border-color);
+
+            @container (min-width: 64rem) {
+                &:not(:last-child)::after {
+                    position: absolute;
+                    top: 50%;
+                    right: calc(var(--space-xl) * -0.85);
+                    font-size: var(--step-2);
+                    line-height: 0;
+                    color: var(--isk-accent);
+                    content: '→';
+                }
+            }
+        }
+
+        p {
+            margin: 0;
+            font-size: var(--step--1);
+        }
+    }
+
+    .industry-loop__step {
+        font-family: var(--heading-font);
+        font-size: var(--step-0);
+        color: var(--isk-accent);
+    }
+
+    .industry-loop__icon {
+        display: flex;
+        align-items: center;
+        height: var(--space-2xl);
+
+        img {
+            width: var(--space-xl);
+            height: auto;
+        }
+    }
+
+    // Four across, a step smaller so a word like "Amamake" stays inside its card.
+    .industry-loop__value {
+        font-size: var(--step-3);
+        white-space: normal;
+
+        @container (min-width: 64rem) {
+            font-size: var(--step-2);
+        }
+    }
+
+    .industry-loop__total {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        align-items: end;
+        gap: var(--space-s) var(--space-m);
+
+        > div:first-child {
+            grid-column: 2;
+        }
+
+        @container (min-width: 48rem) {
+            display: flex;
+            flex-wrap: wrap;
+            gap: var(--space-s) var(--space-xl);
+        }
+
+        margin-top: var(--space-l);
+        padding-top: var(--space-m);
+        border-top: 1px solid var(--border-color);
+
+        .isk-num {
+            display: block;
+            margin-top: var(--space-2xs);
+            font-size: var(--step-5);
+        }
+
+        .is-keep .isk-num {
+            color: var(--isk-accent);
+        }
+    }
+
+    .industry-loop__eq {
+        font-family: var(--heading-font);
+        font-size: var(--step-4);
+        line-height: 1.2;
+        color: var(--foreground);
+    }
+</style>
