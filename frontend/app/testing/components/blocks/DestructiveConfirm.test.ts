@@ -23,6 +23,10 @@ const render = async (props: Record<string, unknown>) => {
 const decode = (html: string) => html.replaceAll('&#34;', '"').replaceAll('&quot;', '"').replaceAll('&#39;', "'").replaceAll('&amp;', '&')
 
 describe('DestructiveConfirm', () => {
+    test('a destructive button without its consequence does not render', async () => {
+        await expect(render({ action_label: 'Delete order', target: 'Order #1234', 'hx-post': '/x' })).rejects.toThrow(/consequence/)
+    })
+
     for (const name of DESTRUCTIVE_REQUIRED) {
         test(`refuses to render without ${name}`, async () => {
             const props: Record<string, unknown> = { ...ORDER, 'hx-post': '/x' }
