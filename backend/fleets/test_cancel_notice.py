@@ -121,14 +121,14 @@ class FleetCancelNoticeTestCase(TestCase):
             {
                 "fleet_id": 7,
                 "title": "Roam Amamake",
-                "fc_name": "The FC",
                 "start": "Mon 07 Dec, 19:00 EVE",
                 "url": "https://my.minmatar.org/fleets/upcoming/7",
             }
         )
 
         self.assertIn(
-            "The FC cancelled **Roam Amamake**", payload["discord_message"]
+            "**Roam Amamake** (Mon 07 Dec, 19:00 EVE) is cancelled.",
+            payload["discord_message"],
         )
         self.assertEqual(
             "https://my.minmatar.org/fleets/upcoming/7",

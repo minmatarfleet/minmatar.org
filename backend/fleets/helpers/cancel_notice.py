@@ -18,13 +18,6 @@ from notifications.service import notify_users
 from notifications.types.fleets import FLEET_CANCELLED
 
 
-def _fc_name(fleet) -> str:
-    # pylint: disable=import-outside-toplevel
-    from fleets.helpers.private_fleet_discord import _fc_name as fc_name
-
-    return fc_name(fleet)
-
-
 def ship_picker_users(fleet) -> list[User]:
     """Accounts with a character that picked a ship for this fleet, not the
     FC's own."""
@@ -52,7 +45,6 @@ def notify_ship_pickers(fleet) -> int:
     context = {
         "fleet_id": fleet.id,
         "title": fleet.objective or f"Fleet {fleet.id}",
-        "fc_name": _fc_name(fleet),
         "start": fleet.start_time.strftime("%a %d %b, %H:%M EVE"),
         "url": fleet_url(fleet.id),
     }

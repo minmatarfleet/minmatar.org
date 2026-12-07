@@ -44,17 +44,20 @@ def pilot_numbers(fleet, rows: list[dict] | None, *, opsec: bool) -> dict:
     """
     # pylint: disable=import-outside-toplevel
     from fleets.helpers.fights.rounds import OUTCOME_KILL
-    from fleets.helpers.participants import opsec_hidden_ids
+    from fleets.helpers.participants import opsec_visible_ids
     from fleets.models import EveFleetInstanceMember
 
-    ours_ids = set(
-        EveFleetInstanceMember.objects.filter(
-            eve_fleet_instance__eve_fleet=fleet
-        ).values_list("character_id", flat=True)
-    )
-    if opsec and ours_ids:
-        ours_ids -= opsec_hidden_ids(fleet)
-    ours = len(ours_ids)
+    if opsec:
+        ours = len(opsec_visible_ids(fleet))
+    else:
+        ours = (
+            EveFleetInstanceMember.objects.filter(
+                eve_fleet_instance__eve_fleet=fleet
+            )
+            .values("character_id")
+            .distinct()
+            .count()
+        )
     hostiles = None
     if rows is not None:
         seen = set()

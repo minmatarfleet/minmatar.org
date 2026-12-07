@@ -495,9 +495,10 @@ def _sensitive_pilots(
     )
 
 
-def opsec_hidden_ids(fleet) -> set[int]:
-    """The characters ``fleet_participants(opsec=True)`` leaves out: every
-    one who flew a capital, cyno or other sensitive hull in this fleet."""
+def opsec_visible_ids(fleet) -> set[int]:
+    """The characters tracked in the fleet that ``fleet_participants(
+    opsec=True)`` keeps: everyone but those who flew a capital, cyno or
+    other sensitive hull."""
     whole = {
         character_id: _whole_fleet(pilot)
         for character_id, pilot in _pilot_ships(fleet).items()
@@ -506,7 +507,7 @@ def opsec_hidden_ids(fleet) -> set[int]:
         fleet,
         {type_id for record in whole.values() for type_id, _ in record.hulls},
     )
-    return _sensitive_pilots(fleet, whole, roles_by_hull)
+    return set(whole) - _sensitive_pilots(fleet, whole, roles_by_hull)
 
 
 def fleet_participants(

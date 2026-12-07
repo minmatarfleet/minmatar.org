@@ -294,10 +294,11 @@ FLEET_INVITE_FEEDBACK = register(
 
 def render_fleet_cancelled(ctx: dict) -> dict:
     title = (ctx.get("title") or "").strip() or f"Fleet {ctx['fleet_id']}"
-    fc_name = (ctx.get("fc_name") or "").strip() or "The FC"
+    # No "the FC cancelled": a fleet whose FC can no longer host it is
+    # cancelled automatically (fleets.helpers.ally_fleets).
     message = (
-        f"{fc_name} cancelled **{title}** ({ctx.get('start') or ''}). "
-        "You picked a ship for it on the site, so you don't need to form up."
+        f"**{title}** ({ctx.get('start') or ''}) is cancelled. "
+        "You picked a ship for it, so you don't need to form up."
     )
     url = (ctx.get("url") or "").strip()
     payload = {
