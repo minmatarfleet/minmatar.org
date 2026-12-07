@@ -37,6 +37,7 @@ test('billions, percent, slots', () => {
 test('eve_time is UTC HH:MM', () => {
     expect(eve_time('2026-12-07T03:05:00Z')).toBe('03:05')
     expect(eve_time(null)).toBe('')
+    expect(eve_time('not a date')).toBe('')
 })
 
 describe('range scale', () => {
