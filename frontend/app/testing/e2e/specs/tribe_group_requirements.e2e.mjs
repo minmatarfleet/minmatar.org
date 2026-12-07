@@ -10,7 +10,8 @@ for (const width of ['desktop', 'phone']) {
     test(`the requirements editor warns before removing the last requirement @${width}`, async ({ visit }) => {
         const { page } = await visit('admin', PATH, { width, expect_status: 200 })
         const panel = page.locator('#tribe-group-panel-chiefs')
-        const remove = panel.getByRole('button', { name: 'Remove', exact: true }).first()
+        // Scoped: other Chiefs-tab sections have their own Remove buttons.
+        const remove = panel.locator('#tribe-group-requirements').getByRole('button', { name: 'Remove', exact: true }).first()
         // The section loads when it scrolls into view.
         for (let tries = 0; tries < 20 && !(await remove.isVisible()); tries++) {
             await page.mouse.wheel(0, 800)
