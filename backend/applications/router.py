@@ -55,6 +55,12 @@ class CorporationApplicationResponse(BaseModel):
     corporation_id: int
 
 
+class CorporationApplicationListResponse(CorporationApplicationResponse):
+    # The records page shows when each application was made and decided.
+    created_at: datetime
+    updated_at: datetime
+
+
 class CorporationApplicationCharacterResponse(BaseModel):
     character_id: int
     character_name: str
@@ -128,7 +134,10 @@ def _locked_application(corporation_id: int, application_id: int):
     "/corporations/{corporation_id}/applications",
     summary="Get corporation applications",
     auth=AuthBearer(),
-    response={200: List[CorporationApplicationResponse], 403: ErrorResponse},
+    response={
+        200: List[CorporationApplicationListResponse],
+        403: ErrorResponse,
+    },
 )
 def get_corporation_applications(request, corporation_id: int):
     # One query: reading application.user.id per row cost a query per
@@ -141,7 +150,7 @@ def get_corporation_applications(request, corporation_id: int):
     if not _may_review(request.user, corporation_id):
         applications = applications.filter(user_id=request.user.id)
     applications = applications.values_list(
-        "id", "status", "user_id", "corporation_id"
+        "id", "status", "user_id", "corporation_id", "created_at", "updated_at"
     )
     return [
         {
@@ -149,8 +158,17 @@ def get_corporation_applications(request, corporation_id: int):
             "user_id": user_id,
             "corporation_id": corp_id,
             "application_id": application_id,
+            "created_at": created_at,
+            "updated_at": updated_at,
         }
-        for application_id, status, user_id, corp_id in applications
+        for (
+            application_id,
+            status,
+            user_id,
+            corp_id,
+            created_at,
+            updated_at,
+        ) in applications
     ]
 
 

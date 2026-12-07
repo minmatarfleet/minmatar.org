@@ -64,7 +64,7 @@ const page_title = t('corporations.list.page_title');
             corporation_name: '',
         }`}
     >
-        <h1 class="sr-only">{page_title}</h1>
+        <h1 class="[ corporations-title ]">{page_title}</h1>
 
         <VerticalCenter class="[ min-h-screen relative ]" gap="var(--space-xl)">
             {data_fetching_error ?
@@ -88,5 +88,12 @@ const page_title = t('corporations.list.page_title');
 <style lang="scss">
     h3 {
         margin-block-start: var(--space-l);
+    }
+
+    .corporations-title {
+        margin: 0;
+        padding-block-start: var(--space-3xl);
+        font-size: var(--step-3);
+        text-align: center;
     }
 </style>
