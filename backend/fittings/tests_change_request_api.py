@@ -2,6 +2,7 @@
 
 from django.contrib.auth.models import User
 from django.test import Client
+from eveuniverse.models import EveCategory, EveGroup, EveType
 
 from app.test import TestCase
 from app.testing import make_token
@@ -24,10 +25,31 @@ EFT = "[Rifter, Rifter Fit]\nDamage Control II"
 NEW_EFT = "[Rifter, Rifter Fit]\nDamage Control II\nSmall Armor Repairer II"
 
 
+def seed_module_types(*names):
+    """EveTypes for the modules the test EFTs fit (proposals must resolve)."""
+    category, _ = EveCategory.objects.get_or_create(
+        id=7, defaults={"name": "Module", "published": True}
+    )
+    group, _ = EveGroup.objects.get_or_create(
+        id=60,
+        defaults={
+            "name": "Module",
+            "published": True,
+            "eve_category": category,
+        },
+    )
+    for offset, name in enumerate(names):
+        EveType.objects.get_or_create(
+            id=900000 + offset,
+            defaults={"name": name, "published": True, "eve_group": group},
+        )
+
+
 class ChangeRequestApiTestCase(TestCase):
     def setUp(self):
         super().setUp()
         self.client = Client()
+        seed_module_types("Damage Control II", "Small Armor Repairer II")
         self.fitting = EveFitting.objects.create(
             name="Rifter Fit", eft_format=EFT, ship_id=587, description="old"
         )
@@ -161,6 +183,18 @@ class ChangeRequestApiTestCase(TestCase):
             "fittings/99999/change-requests", self._fitting_body()
         )
         self.assertEqual(404, missing.status_code)
+
+    def test_fitting_with_made_up_modules_is_refused(self):
+        self._grant("change_doctrine_fitting_strategic")
+        response = self._post(
+            f"fittings/{self.fitting.id}/change-requests",
+            self._fitting_body(eft_format=NEW_EFT + "\nFake Module 9000"),
+        )
+        self.assertEqual(400, response.status_code)
+        self.assertEqual(
+            "Unknown items: Fake Module 9000", response.json()["detail"]
+        )
+        self.assertFalse(EveFittingChangeRequest.objects.exists())
 
     def test_proposer_cannot_approve_but_approver_can_with_history(self):
         self._grant("change_doctrine_fitting_strategic")

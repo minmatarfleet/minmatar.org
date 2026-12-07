@@ -15,7 +15,7 @@ from ninja import Router
 from app.errors import ErrorResponse
 from audit.helpers import record_audit
 from authentication import AuthBearer
-from eveonline.models import EveSkillset
+from eveonline.models import EveCharacter, EveSkillset
 from groups.helpers.feature_access import require_feature
 from learning.manage_schemas import (
     ManageAwardRequest,
@@ -229,6 +229,9 @@ def _validate_certificate(payload: ManageCertificateRequest) -> str | None:
         return f"Unknown guide: {missing[0]}."
     if len(set(payload.learning_slugs)) != len(payload.learning_slugs):
         return "A guide is listed twice."
+    if payload.published and not payload.learning_slugs:
+        # Pilots would see a certificate they can never finish (#3458).
+        return "Add at least one guide before publishing."
     return None
 
 
@@ -349,17 +352,33 @@ def update_certificate(request, slug: str, payload: ManageCertificateRequest):
     return _certificate_schema(cert)
 
 
+def _award_user(payload: ManageAwardRequest):
+    """The pilot by character name; the username only for older callers."""
+    name = payload.character_name.strip()
+    if name:
+        character = (
+            EveCharacter.objects.filter(
+                character_name__iexact=name, user__isnull=False
+            )
+            .select_related("user")
+            .first()
+        )
+        return character.user if character else None
+    username = payload.username.strip()
+    if not username:
+        return None
+    return User.objects.filter(username__iexact=username).first()
+
+
 def _change_award(request, payload: ManageAwardRequest, *, award: bool):
     if denied := require_feature(request.user, FEATURE_LEARNING):
         return denied
     reason = payload.reason.strip()
     if not reason:
         return _error("A reason is required.")
-    user = User.objects.filter(
-        username__iexact=payload.username.strip()
-    ).first()
+    user = _award_user(payload)
     if user is None:
-        return _error("No such user.", 404)
+        return _error("No pilot has a character by that name.", 404)
     cert = Certificate.objects.filter(slug=payload.certificate_slug).first()
     if cert is None:
         return _error("Certificate not found.", 404)
@@ -367,9 +386,11 @@ def _change_award(request, payload: ManageAwardRequest, *, award: bool):
         UserCertificateAward.objects.get_or_create(user=user, certificate=cert)
         verb = "Awarded"
     else:
-        UserCertificateAward.objects.filter(
+        deleted, _ = UserCertificateAward.objects.filter(
             user=user, certificate=cert
         ).delete()
+        if not deleted:
+            return _error("They don't have this certificate.")
         verb = "Revoked"
     record_audit(
         request.user,

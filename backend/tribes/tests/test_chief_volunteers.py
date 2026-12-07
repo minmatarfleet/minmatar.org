@@ -8,7 +8,7 @@ executor appoints from the DM or the site.
 import importlib
 from unittest.mock import patch
 
-from django.contrib.auth.models import Group, User
+from django.contrib.auth.models import Group, Permission, User
 from django.db.models import signals as django_signals
 from django.test import Client, TestCase, override_settings
 
@@ -55,6 +55,13 @@ def setUpModule():
 
 def _pilot(username, character_id, name, discord_id=None):
     user = User.objects.create_user(username=username)
+    # Volunteering takes the same right as applying (tribes.apply).
+    user.user_permissions.add(
+        Permission.objects.get(
+            codename="add_tribegroupmembership",
+            content_type__app_label="tribes",
+        )
+    )
     character = EveCharacter.objects.create(
         character_id=character_id, character_name=name, user=user
     )
@@ -210,6 +217,18 @@ class ChiefVolunteerTestCase(TestCase):
 
         again = self._volunteer(self.pilot, self.pulse, self.fishermen)
         self.assertEqual(again.status_code, 400)
+
+    def test_account_without_apply_right_cannot_volunteer(self):
+        """TRB-16: no tribes.apply, no offer and no DM to the executor."""
+        nobody = User.objects.create_user(username="nobody")
+        response = self._volunteer(nobody, self.pulse, self.fishermen)
+        self.assertEqual(response.status_code, 403, response.content)
+        self.assertFalse(TribeChiefVolunteer.objects.exists())
+        self.assertFalse(
+            NotificationDelivery.objects.filter(
+                notification_type=TRIBE_CHIEF_VOLUNTEERED_KEY
+            ).exists()
+        )
 
     def test_cannot_volunteer_for_a_filled_seat(self):
         response = self._volunteer(self.pilot, self.pulse)

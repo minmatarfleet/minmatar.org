@@ -8,18 +8,15 @@ const fleet_id = parseInt(Astro.url.searchParams.get('fleet_id') ?? '')
 const external_killmail_link = Astro.url.searchParams.get('external_killmail_link')
 const program = Astro.url.searchParams.get('program')
 
-console.log(fleet_id)
-console.log(external_killmail_link)
-console.log(program)
-
-const regex = /^https:\/\/esi\.evetech\.net(?:\/v[0-9]+)?\/killmails\/([0-9]+)\/([a-zA-Z0-9]+)$/
+// The same link SRPInitialForm accepts, trailing slash included.
+const regex = /^https:\/\/esi\.evetech\.net(?:\/v[0-9]+)?\/killmails\/([0-9]+)\/([a-zA-Z0-9]+)\/?$/
 
 let error = ''
 if (isNaN(fleet_id))
     error = t('invalid_fleet_id')
 else if (!regex.test(external_killmail_link?.trim() ?? ''))
     error = t('invalid_killmail_link')
-if (!program && !srp_frontend_programs.includes(program as any))
+if (!program || !srp_frontend_programs.includes(program as any))
     error = t('invalid_srp_program')
 
 const SRP_RESULT_PARTIAL_URL = translatePath(`/partials/srp_result_component/`)

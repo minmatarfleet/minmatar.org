@@ -109,6 +109,17 @@ class TribeEventTests(TestCase):
         self.assertIsNone(body["discord_event_url"])
         queued.assert_called_once_with(args=(body["id"],))
 
+    def test_double_submit_creates_one_event(self, channels):
+        """TRB-14: the same create sent twice makes one event, one sync."""
+        first, first_queued = self.create(self.chief)
+        second, second_queued = self.create(self.chief)
+        self.assertEqual(first.status_code, 200, first.content)
+        self.assertEqual(second.status_code, 200, second.content)
+        self.assertEqual(second.json()["id"], first.json()["id"])
+        self.assertEqual(TribeEvent.objects.count(), 1)
+        first_queued.assert_called_once()
+        second_queued.assert_not_called()
+
     def test_switched_off_group_blocks_even_the_chief(self, channels):
         self.group.events_enabled = False
         self.group.save()

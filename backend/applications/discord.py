@@ -27,19 +27,25 @@ def recruiter_corporation_group(corporation):
     ).first()
 
 
-def _recruiter_role_mention(corporation) -> str:
+def recruiter_role_id(corporation) -> int | None:
+    """The Discord role id of the corporation's recruiters, if linked."""
     if not corporation:
-        return ""
+        return None
     group = recruiter_corporation_group(corporation)
     if not group:
-        return ""
+        return None
     try:
         discord_group = group.group.discord_group
     except Exception:  # expected: group has no linked Discord role
-        return ""
+        return None
     if not discord_group or not discord_group.role_id:
-        return ""
-    return f"<@&{discord_group.role_id}>"
+        return None
+    return discord_group.role_id
+
+
+def _recruiter_role_mention(corporation) -> str:
+    role_id = recruiter_role_id(corporation)
+    return f"<@&{role_id}>" if role_id else ""
 
 
 def application_url(application) -> str:

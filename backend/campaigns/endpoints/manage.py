@@ -138,7 +138,7 @@ def create_campaign(request, payload: schemas.CampaignCreateRequest):
         return denied
 
     if payload.end_at <= payload.start_at:
-        return 400, {"detail": "end_at must be after start_at"}
+        return 400, {"detail": "The end must be after the start."}
 
     kind = payload.kind or CampaignKind.FACTION_WARFARE
     if kind == CampaignKind.FACTION_WARFARE and not payload.system_ids:

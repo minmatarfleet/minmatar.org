@@ -33,9 +33,11 @@ GET_ROUTE_SPEC = {
 
 POST_ROUTE_SPEC = {
     "summary": "Volunteer to lead a tribe or group that has no chief.",
+    "description": "Needs the same right as applying to the group (tribes.apply).",
     "response": {
         201: ChiefVolunteerSchema,
         400: dict,
+        403: dict,
         404: dict,
         503: dict,
     },

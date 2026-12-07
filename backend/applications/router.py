@@ -4,6 +4,7 @@ from typing import List, Optional
 
 from django.contrib.auth.models import User
 from django.db import transaction
+from django.utils import timezone
 from ninja import Router
 from pydantic import BaseModel
 
@@ -428,6 +429,8 @@ def transfer_corporation_application(
 
     previous_corporation_id = application.corporation_id
     application.corporation_id = target_corporation_id
+    # Restarts the recruiter clock for stall nudges (applications.nudges).
+    application.transferred_at = timezone.now()
     application.save()
     # A transfer is a new application for the receiving corporation's
     # recruiters: they get their own alliance history alert (#3198).

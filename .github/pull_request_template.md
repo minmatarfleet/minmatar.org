@@ -53,12 +53,17 @@ Required when the pull request adds a component to frontend/app/rust/library.ts,
 or changes a design token (frontend/app/src/styles/properties/). Feature blocks don't count.
 The justification is written by a person, not an agent: why the existing library could not be used as is, or why the shared component
 or token has to change. An agent asks for it and records the person's words.
+A bug fix (the component or token does what it already claimed to, with no new component, prop, variant, token or look) needs no
+justification: tick the bug-fix box and, on the Bug line, link the issue or say what was broken.
 -->
 
 - [ ] No shared component or token changed
 - [ ] This pull request adds or changes a shared component or token
+- [ ] This pull request only fixes a bug in a shared component or token
 
 Components / tokens:
+
+Bug:
 
 Human justification:
 

@@ -30,14 +30,16 @@ def get_assignees(request, q: str = ""):
     user = request.user
     if not can_assign(user):
         return 403, ErrorResponse(detail="Only leaders give out tasks.")
+    membership = Membership(user)
     found = []
     q = q.strip()
     if len(q) >= 2:
+        # Only the people this leader's teams cover (#3458).
         ids = list(
             EvePlayer.objects.filter(
                 Q(primary_character__character_name__icontains=q)
                 | Q(user__username__icontains=q),
-                user__isnull=False,
+                user__in=membership.assignable_users(),
             ).values_list("user_id", flat=True)[:10]
         )
         who = people(ids)
@@ -52,6 +54,6 @@ def get_assignees(request, q: str = ""):
             person["open_tasks"] = open_counts.get(person["user_id"], 0)
     teams = [
         {"screen": key, "label": SCREEN_LABELS.get(key, key)}
-        for key in sorted(Membership(user).staff_screens)
+        for key in sorted(membership.staff_screens)
     ]
     return 200, {"people": found, "teams": teams}

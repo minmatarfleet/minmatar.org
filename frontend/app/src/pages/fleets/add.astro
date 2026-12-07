@@ -54,17 +54,25 @@ import { staging_location } from '@helpers/fleet_form_up'
 import { posted_voice_option, posted_voice_fields } from '@helpers/fetching/voice_options'
 import type { DoctrineType, CharacterBasic, Alert } from '@dtypes/layout_components'
 import { send_active_fleet_notification } from '@helpers/notifications'
+import { FLEET_SAVED_COOKIE, fleet_form_error, fleet_save_error_message, posted_fleet_values, type PostedFleetValues } from '@helpers/fleet_form_values'
 
 let create_fleet_error
 let alert:Alert | false = false
 // The host picked on a failed submit, so the re-rendered form keeps it.
 let posted_host:string | null = null
+// Everything else the FC typed, so a failed save doesn't wipe the form.
+let posted:PostedFleetValues | null = null
 
 if (Astro.request.method === "POST") {
     const data = await Astro.request.formData()
     const is_flash_form = data.get('flash_form')
-    
+    posted = is_flash_form ? null : posted_fleet_values(data)
+
     try {
+        const form_error = posted ? fleet_form_error(posted, t('objective'), t('fleets.form.objective_too_long')) : null
+        if (form_error)
+            throw new Error(form_error)
+
         const doctrine = data.get('doctrine_id') as string
         const doctrine_id = doctrine !== '-1' ? parseInt(doctrine) : null
         console.log('1 - doctrine_id')
@@ -130,6 +138,7 @@ if (Astro.request.method === "POST") {
                 Astro.cookies.set('fleet_tracking_error', start_fleet_error, { path: '/' })
             }
 
+            Astro.cookies.set(FLEET_SAVED_COOKIE, '1', { path: '/' })
             return Astro.redirect(translatePath(`/fleets/upcoming/${new_fleet?.id}`))
         }
     } catch (error) {
@@ -138,7 +147,7 @@ if (Astro.request.method === "POST") {
             return Astro.redirect(translatePath('/fleets/upcoming'))
         }
 
-        create_fleet_error = error.message
+        create_fleet_error = fleet_save_error_message(error.message, t('objective'))
     }
 
     alert = {
@@ -264,8 +273,8 @@ const eve_datetime = timer ? new Date(timer) : new Date()
 eve_datetime.setMinutes(eve_datetime.getMinutes() + 15)
 
 // The form labels these as EVE time, so both parts must come from UTC
-const eve_date = eve_day(eve_datetime)
-const eve_time = eve_clock(eve_datetime)
+const eve_date = posted?.eve_date || eve_day(eve_datetime)
+const eve_time = posted?.eve_time || eve_clock(eve_datetime)
 ---
 
 <Viewport
@@ -328,8 +337,10 @@ const eve_time = eve_clock(eve_datetime)
                     fleet_commander={fleet_commander as CharacterBasic}
                     eve_date={eve_date}
                     eve_time={eve_time}
-                    disable_motd={false}
-                    hide_volunteers={true}
+                    disable_motd={posted ? posted.disable_motd : false}
+                    hide_volunteers={posted ? posted.hide_volunteers : true}
+                    track_mining={posted ? posted.track_mining : undefined}
+                    posted={posted}
                     lang={lang}
                     host_groups={host_groups}
                     host_campaigns={host_campaigns}

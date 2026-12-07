@@ -186,10 +186,11 @@ const page_title = 'Community Survey'
                             </Flexblock>
                             {can_manage && (
                                 <div class="[ card-actions ]">
-                                    <ActionMenu>
+                                    <ActionMenu trigger_label={`Actions for ${c.title}`}>
                                         {can_view_results && (
                                             <ActionMenuItem href={translatePath(`/surveys/${c.id}/results`)}>View results</ActionMenuItem>
                                         )}
+                                        <ActionMenuItem href={translatePath(`/surveys/${c.id}/edit`)}>Edit survey</ActionMenuItem>
                                         <ActionMenuItem class="copy-link" data-fill={translatePath(`/surveys/${c.id}/fill`)}>Copy share link</ActionMenuItem>
                                         {c.status !== 'open' ? (
                                             <form method="POST">
@@ -207,12 +208,6 @@ const page_title = 'Community Survey'
                                             </form>
                                         )}
                                     </ActionMenu>
-                                    <a
-                                        class="[ icon-btn ]"
-                                        href={translatePath(`/surveys/${c.id}/edit`)}
-                                        title="Edit survey"
-                                        aria-label="Edit survey"
-                                    >⚙</a>
                                 </div>
                             )}
                         </div>
@@ -335,25 +330,7 @@ const page_title = 'Community Survey'
     .status--draft { color: var(--fleet-yellow); }
     .status--closed { color: var(--foreground); opacity: 0.6; }
 
-    .card-actions { position: relative; display: flex; align-items: center; gap: var(--space-3xs); }
-    .icon-btn {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 1.9rem;
-        height: 1.9rem;
-        font-size: 1.15rem;
-        line-height: 1;
-        text-decoration: none;
-        color: var(--foreground);
-        background: transparent;
-        border: 1px solid var(--border-color);
-        border-radius: 4px;
-        opacity: 0.75;
-        cursor: pointer;
-        transition: var(--fast-transition);
-    }
-    .icon-btn:hover { opacity: 1; border-color: var(--highlight); color: var(--highlight); }
+    .card-actions { position: relative; }
 
     .action-bar { display: flex; flex-direction: column; gap: var(--space-3xs); }
     .action-bar + .action-bar { border-top: 1px solid color-mix(in srgb, var(--highlight) var(--tint-subtle), transparent); padding-top: var(--space-m); }
