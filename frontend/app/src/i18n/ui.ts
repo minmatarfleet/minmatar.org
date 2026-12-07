@@ -700,7 +700,7 @@ export const ui = {
         'landing_new.error': 'The alliance pulse could not be loaded',
 
         'index.title': 'Welcome to Minmatar Fleet',
-        'index.leading_text': 'A content-driven alliance rooted in Minmatar Faction Warfare, with offensive campaigns abroad into nullsec and beyond. We provide military support and economic might for the freedom fighters of the Minmatar militia.',
+        'index.leading_text': 'A content-driven alliance rooted in Minmatar Faction Warfare, supporting the Minmatar militia.',
         'index.incoming_text': 'Next Minmatar fleet in',
         'index.cover_alt': 'View of an space structure.',
         'index.description': 'Outer view of your favorite Minmatar Fleet staging.',
@@ -721,7 +721,7 @@ export const ui = {
         '500.cover_alt': 'An aerial view of the undocking section of a green Fortizar station.',
 
         'alliance.page_title': 'Alliance',
-        'alliance.leading_text': 'Several corporations fighting over two combined braincells for the Minmatar Republic. Actively policing the Metropolis, Heimatar, Sinq Laison, Bleak Lands, Devoid regions.',
+        'alliance.leading_text': 'Corporations policing Metropolis, Heimatar, Sinq Laison, Bleak Lands and Devoid for the Republic.',
         'alliance.meta_description': 'Learn more about Minmatar Fleet Alliance by browsing information on our corporations, teams, internal groups and recent events.',
         'alliance.cover_alt': 'FLEET propaganda collage with a gas giant planet and Auga star in the background',
         'alliance.cover_credits': 'All posters in the background art are courtesy of ',
@@ -1180,9 +1180,9 @@ export const ui = {
         'brand.components_link': 'Open Rust',
 
         'warzone.reports.section_title': 'Warzone Reports',
-        'warzone.reports.section_leading_text': 'Monthly Frontline and Amamake Economic reports on the Amarr–Minmatar warzone — who won the month, where people fought, and what sold at the Amamake freeport.',
+        'warzone.reports.section_leading_text': 'Monthly Amarr–Minmatar warzone reports: who won, where we fought, what sold.',
         'campaigns.section_title': 'Our campaigns',
-        'campaigns.section_leading_text': 'After-action reports from our wars and system sieges — combat stats, headlines, and the pilots who flew them.',
+        'campaigns.section_leading_text': 'After-action reports from our wars: combat stats, headlines and the pilots.',
         'campaigns.isk_destroyed': 'ISK destroyed',
         'campaigns.view_report': 'View report',
 
@@ -1328,7 +1328,7 @@ export const ui = {
         'propaganda.trash.leading_text': 'All your propaganda posts sent to trash.',
 
         'ships.page_title': 'Ships',
-        'ships.leading_text': 'Ships are ammo, and in Minmatar Fleet that statement holds true. Below, you can find a list of our latest and greatest ammo, when to use it, and how.',
+        'ships.leading_text': 'Our latest ships: what each is for and how to fly it.',
         'ships.cover_alt': 'A close up of a black Scimitar with the FLEET logo, docked on a platform at a station',
         'ships.description': 'Discover our doctrines and fittings. You may export them to use in EVE.',
 
@@ -1401,7 +1401,7 @@ export const ui = {
         'page_finder.onboarding.description': 'Onboarding: how our SRP works and what pilots should expect.',
 
         'fitting.page_title': 'Fitting',
-        'fitting.leading_text': 'Fittings are the atom of fleet warfare, and typically will be combined to make up doctrines. However, you will find much more than doctrine fittings here- take a look at our solo and small gang fittings.',
+        'fitting.leading_text': 'Doctrine fittings, plus solo and small gang fits.',
         'fitting.meta_description': 'Browse hundreds of fittings optimized for faction warfare',
         'fitting.cover_alt': 'A close up of a black Scimitar with the FLEET logo, docked on a platform at a station',
 
@@ -1442,7 +1442,7 @@ export const ui = {
         'doctrines.tab.empty': 'No doctrines are staged here yet.',
 
         'doctrines.alliance.page_title': 'Alliance Doctrines',
-        'doctrines.alliance.page_leading_text': 'Doctrines that are flown in Minmatar Fleet Alliance fleets and are available via [market](/market/ops/) staging supply.',
+        'doctrines.alliance.page_leading_text': 'Doctrines flown in alliance fleets, available from [market](/market/ops/) staging supply.',
         'doctrines.alliance.meta_description': 'Prepare yourself for the next fleet by browsing the doctrines of Minmatar Fleet Alliance.',
         'doctrines.militia.page_title': 'Militia Doctrines',
         'doctrines.militia.page_leading_text': 'Doctrines that are flown in militia by Minmatar Fleet Alliance fleet commanders and are available on contracts.',
@@ -1722,7 +1722,7 @@ export const ui = {
         'dscan.forbidden_error': 'Your account does not have access to intel.',
         'intel.affiliations.page_title': 'Affiliations',
         'page_finder.intel.affiliations.description': 'Blocs, pets, alt alliances and the pilots who fly with them, from kill history.',
-        'intel.affiliations.leading_text': 'Who really flies with whom. Groups we keep seeing are investigated from their zKillboard history, and the evidence suggests pets, alt alliances, allies and associates. Confirm or reject each suggestion; a rejection sticks.',
+        'intel.affiliations.leading_text': 'Groups we keep seeing, from zKillboard history. Confirm or reject each suggestion.',
         'intel.affiliations.tile_description': 'Blocs, pets, alt alliances and the pilots who fly with them, from kill history. Review what the database suggests.',
         'intel.affiliations.sensitive': 'Sensitive intel: keep it inside the intel team.',
         'intel.affiliations.tabs_label': 'Affiliation views',
@@ -1860,14 +1860,14 @@ export const ui = {
         'intel.description': 'Structure timers, moon scans, combat log analyzer, and fitting orders.',
 
         'intel.tutrial.page_title': 'How to scan structures?',
-        'intel.tutrial.leading_text': 'In this course, you will learn how to obtain structures information and provide it to a fleet commander. Through this activity, you might just be the small spark that creates a war!',
+        'intel.tutrial.leading_text': 'Learn to gather structure intel and pass it to a fleet commander.',
 
         'intel.structures.page_title': 'Structure list',
         'intel.structures.leading_text': 'Structures owned and operated by Minmatar Fleet. These are made available to all alliance and militia members.',
         'intel.structures.empty_message': 'There are no structures available. Be the one adding the first one.',
 
         'intel.timers.page_title': 'Active structure timers',
-        'intel.timers.leading_text': 'Offensive and defensive timers reported by our pilots. These typically turn into fleets, and we encourage all pilots to report intel.',
+        'intel.timers.leading_text': 'Offensive and defensive timers our pilots report. They usually become fleets.',
 
         'intel.timers.add.page_title': 'Add structure timer',
 
@@ -1879,7 +1879,7 @@ export const ui = {
         'intel.moon_tracking.page_title': 'Moon tracking',
         'intel.moon_tracking.leading_text': 'Information on moons within our sphere of influence. Critical for passive income sources.',
 
-        'intel.moon_tracking.system.leading_text': 'Assess the level of completion for scanning on moons in the system and collaborate scanning the missing ones.',
+        'intel.moon_tracking.system.leading_text': 'See which moons in the system are scanned and scan the missing ones.',
 
         'intel.combatlog.page_title': 'Combatlog analyzer',
         'intel.combatlog.leading_text': 'See how the fight went and why your ship became debris.',
@@ -2266,15 +2266,15 @@ export const ui = {
         'friend.welcome.leading_text_sub': 'Requires joining [Minmatar Fleet Discord](https://discord.com/invite/3hZfahmkFx)',
 
         'friend.page_title': 'FL33T friend dashboard',
-        'friend.leading_text': "Link your main character first. Then check your Discord roles, and refresh them if they're wrong.",
+        'friend.leading_text': 'Link your main first. Then check your Discord roles and refresh them.',
         'market.page_title': 'Market',
-        'market.leading_text': 'Freight, buyback, loyalty points, staging market ops, and fitting orders — services that keep the warzone supplied.',
+        'market.leading_text': 'Freight, buyback, loyalty points, staging ops and fitting orders for the warzone.',
         'market.meta_description': 'Minmatar Fleet Alliance staging supply: doctrine contract readiness, market operations, freight from Jita, and fitting orders.',
         'market.cover_alt': 'Closeup picture of Jita station entrance',
         'market.description': 'Freight, buyback, loyalty points, market ops, and fitting orders.',
 
         'staging_supply.ops.page_title': 'Market ops',
-        'staging_supply.ops.leading_text': 'We don\'t hide our trillion-ISK market behind leadership teams. View the contracts and sell orders necessary to keep our alliance afloat so you can participate.',
+        'staging_supply.ops.leading_text': 'The contracts and sell orders that keep our alliance supplied. Take part.',
         'staging_supply.ops.meta_description': 'Market tribe operations monitor for Minmatar Fleet staging supply health.',
         'staging_supply.ops.tile_title': 'Staging market',
         'staging_supply.ops.tile_description': 'We don\'t hide our trillion-ISK market behind leadership teams. View the contracts and sell orders necessary to keep our alliance afloat so you can participate.',
@@ -2520,7 +2520,7 @@ export const ui = {
         'services.leading_text': 'Services that our alliance offers to our alliance members and the warzone.',
 
         'freight.page_title': 'Freight Service',
-        'freight.leading_text': 'Minmatar Fleet Logistics offers the best prices for logistics across the warzone, ensuring our pilots can destroy trillions in enemy vessels.',
+        'freight.leading_text': 'The best logistics prices across the warzone, so pilots can destroy enemy vessels.',
         'freight.meta_description': 'Minmatar Fleet freight: jump freighter hauling from Jita and wormhole routes. Courier contracts, calculator, and 30-day summary for EVE Online pilots.',
         'freight.cover_alt': 'An Amarr hauler initiating warp drive.',
 
@@ -2920,7 +2920,7 @@ export const ui = {
         'freight.summary.current_title': 'Current Summary',
 
         'industry.page_title': 'Industry',
-        'industry.leading_text': 'Transparency drives our supply chain. Every order, every product, and every producer is visible so anyone can get involved. See what we need, what we build, and where the bottlenecks are.',
+        'industry.leading_text': 'See every order, product and producer: what we need, what we build, the bottlenecks.',
         'industry.meta_description': 'Minmatar Fleet industry supply chain with open orders, products, material breakdowns, and producer tracking.',
         'industry.description': 'Browse open manufacturing orders, products, and material breakdowns to find where you can contribute.',
         'page_finder.industry.description': 'Manufacturing orders and supply chain.',
@@ -2931,7 +2931,7 @@ export const ui = {
         'industry.orders.breadcrumb.history': 'History',
         'industry.orders.breadcrumb.contract': 'Contract',
         'industry.orders.breadcrumb.invoice': 'Invoice',
-        'industry.orders.leading_text': 'Orders are the outputs, the ships and items our fleet commanders and contract seeders need built.',
+        'industry.orders.leading_text': 'What our fleet commanders and contract seeders need built.',
         'industry.orders.learn_more_title': 'How orders work',
         'industry.orders.onboarding.title': 'Orders onboarding',
         'industry.orders.onboarding.required_message': '⚠️ Before you claim or coordinate on manufacturing orders, read how this board works and confirm you understand it.',
@@ -3023,7 +3023,7 @@ export const ui = {
         'page_finder.orders.history.description': 'Manufacturing orders history.',
 
         'industry.orders.contract.page_title': 'Delivery Contract',
-        'industry.orders.contract.leading_text': 'Start creating a contract by selecting your items from your Inventory or Personal Assets, at the station specified below, right click and create contract.',
+        'industry.orders.contract.leading_text': 'Pick your items at the station below, right click and create the contract.',
         'industry.orders.contract.meta_description': 'Delivery contract for industry orders.',
 
         'industry.orders.summary.page_title': 'Order summary',
@@ -3547,7 +3547,7 @@ export const ui = {
         'industry.orders.planner.page_title': 'Build planner',
         'industry.orders.planner.beta_title': 'Beta',
         'industry.orders.planner.beta_warning': 'This build planner is in beta — shopping lists, costs, and refine amounts may be off. Report problems in Discord [#help](https://discordapp.com/channels/1041384161505722368/1183401618943791186).',
-        'industry.orders.planner.leading_text': 'Plan a build from start to finish for any type ID — whether or not it is on an industry order. Select a location, configure your settings, and receive a shopping list and full price breakdown of the job.',
+        'industry.orders.planner.leading_text': 'Plan a build for any type ID: get a shopping list and price breakdown.',
         'industry.orders.planner.meta_description': 'Plan what to buy and manufacture by type ID or from alliance industry orders, with location taxes, structure bonuses, and compressed ore shopping lists. Open with ?type_id= (optional &quantity=) or ?order_id=&item_id=.',
         'industry.orders.planner.quantity': 'How many to build',
         'industry.orders.planner.blueprint_me': 'ME',
@@ -3680,7 +3680,7 @@ export const ui = {
         'industry.orders.invoice.leading_text': 'Check the in-game contract values are correct.',
 
         'industry.products.page_title': 'Supply Chain',
-        'industry.products.leading_text': 'Our supply chain is what keeps our war machine running. Learn about our various products and their downstream inputs.',
+        'industry.products.leading_text': 'Our products and their downstream inputs.',
         'industry.products.meta_description': 'Industry products, materials, components, and goods categorized by production strategy with live producer tracking.',
         'industry.product.meta_description': '{name} in the Minmatar Fleet supply chain: who builds it, demand, stock in hangars and recent losses.',
         'industry.product.has_blueprint': 'Blueprint',
@@ -3821,7 +3821,7 @@ export const ui = {
         'industry.product.isk_delivered': '{isk} delivered',
 
         'industry.industrialists.page_title': 'Industrialists',
-        'industry.industrialists.leading_text': 'Industry tokens allow the site to access the data needed to track your characters’ industrial activity. Please assign a valid token to each character you want included. Without one, industry tracking features will not work.',
+        'industry.industrialists.leading_text': 'Assign a valid industry token to each character you want tracked.',
         'industry.industrialists.meta_description': 'Industry tokens allow the site to access the data needed to track your characters’ industrial activity.',
         'page_finder.industrialists.description': 'Set your industrialist characters.',
 
@@ -4244,7 +4244,7 @@ export const ui = {
         'external_guild.failed.content': "We couldn't add you to the server. Try the link again, or ask in #help.",
         'external_guild.error_id': 'Reference',
         'tribes.page_title': 'Our tribes',
-        'tribes.leading_text': 'Tribes are focused communities within Minmatar Fleet built around a shared purpose. They span multiple corporations, and are often where the vast majority of alliance efforts occur.',
+        'tribes.leading_text': 'Communities across our corporations, built around a shared purpose.',
         'tribes.meta_description': 'Discover the tribes of Minmatar Fleet Alliance: specialized communities with clear leadership, trackable output, and a place for every pilot.',
         'page_finder.tribes.description': 'Directory of all tribe groups, filterable by parent tribe.',
         'tribes.catalog.member_badge': 'Member',
@@ -4974,7 +4974,7 @@ export const ui = {
         'corporations.leading_text': 'Strong corporations build strong alliances. Learn more about the corporations, CEOs, and membership that make up the Minmatar Fleet Alliance. Perhaps you can submit an application of your own!',
         'corporations.cover_alt': 'Outspace starry sky',
         
-        'dna.leading_text': 'Minmatar Fleet breaks from the traditional alliance mold-embracing a bit of chaos, acting first, and sorting out the questions later. Learn what makes us tick.',
+        'dna.leading_text': 'We act first and sort out the questions later. Learn what makes us tick.',
         'community.leading_text': 'Get to know our community: corporations, specialized interest groups, teams, and tribes.',
 
         'corporations.list.page_title': 'Our corporations',
@@ -6071,7 +6071,7 @@ export const ui = {
         'page_finder.corporations.detail.description': 'Corporation profile',
 
         'corporations.associates.page_title': 'Minmatar Fleet Associates Corporations',
-        'corporations.associates.leading_text': 'Minmatar Fleet Associates is a collection of small, medium, and large corporations focused on supplying the relentless war machine of the Minmatar Fleet. These organizations typically specialize in industry, resource collection, and logistics.',
+        'corporations.associates.leading_text': 'Corporations supplying the Minmatar Fleet war machine with industry, resources and logistics.',
 
         'corporations.applications.page_title': 'Corporation applications',
         'corporations.applications.leading_text': 'Here is a list of all the applications to join alliance corporations.',
