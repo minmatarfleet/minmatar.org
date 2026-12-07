@@ -7668,7 +7668,10 @@ export const ui = {
         'last_page': 'Last page',
         'ship_preview_not_available_for_ship': 'Ship preview not available for this ship model.',
         'ship_preview_not_available': 'Ship preview is not currently available.',
-        'not_valid_character': 'Character is not valid',
+        // No main character on the account: what is missing and where to fix it.
+        'no_main_character.title': 'Your account has no main character.',
+        'no_main_character.hint': 'Link a character and set it as your main.',
+        'no_main_character.action': 'Set a main character',
         'share_post': 'Share post',
         'post_url_copied': 'Post URL copied!',
         'damage_per_second': 'Damage per second',
