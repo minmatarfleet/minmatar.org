@@ -4,16 +4,23 @@ const { t, translatePath } = i18n(Astro.url)
 
 import { external_link_attributes } from '@helpers/external_link'
 import FlexInline from '@components/compositions/FlexInline.astro';
-import type { ButtonColors, ButtonSizes } from '@dtypes/layout_components';
+import type { ButtonColors, ButtonSizes, ButtonVariants } from '@dtypes/layout_components';
 
 interface Props {
+    /**
+     * Emphasis. `primary`: the one main action of a page or partial. `secondary` (default): every other action.
+     * `tertiary`: text-like, for low-weight actions such as Cancel or Show more. `danger`: destructive (delete,
+     * remove, cancel a fleet); it never shares the primary's fill. When set, it wins over `color` and `outline`.
+     */
+    variant?:           ButtonVariants;
+    /** Legacy fill colour, kept for existing callers: `transparent` reads as `tertiary`, any other colour keeps its solid fill. Prefer `variant`. */
     color?:             ButtonColors;
     new_tab?:           boolean;
     external?:          boolean;
     href?:              string;
     size?:              ButtonSizes;
     narrow?:            boolean;
-    /** The secondary button: no fill, a hairline border in --highlight text. */
+    /** Legacy alias for the `secondary` variant. */
     outline?:           boolean;
     centered?:          boolean;
     off_disable?:       boolean;
@@ -22,7 +29,8 @@ interface Props {
 }
 
 const {
-    color = 'fleet-red',
+    variant,
+    color,
     new_tab = false,
     external = false,
     href,
@@ -56,8 +64,18 @@ delete attributes['x-on:click.prevent']
 const alpine_managed_disabled = 'x-bind:disabled' in attributes || ':disabled' in attributes
 const static_disabled = disabled && !alpine_managed_disabled
 
-const button_background_color = `var(--${color})`;
-const button_color = (color !== 'transparent' ? 'var(--button-color)' : 'var(--highlight)');
+// `variant` wins. Without one, the legacy props map onto it: `outline` is the
+// secondary button, `transparent` the text-like tertiary one, and any other
+// explicit `color` keeps its solid fill so existing callers look the same.
+// A Button with none of these is `secondary` (#3226).
+const legacy_color = color ?? null
+const legacy_fill = !variant && !outline && legacy_color !== null && legacy_color !== 'transparent'
+const resolved_variant: ButtonVariants | undefined = legacy_fill
+    ? undefined
+    : (variant ?? (!outline && legacy_color === 'transparent' ? 'tertiary' : 'secondary'))
+const fill_style = legacy_fill
+    ? `--button_background_color: var(--${legacy_color}); --inner_button_color: var(--button-color)`
+    : undefined
 
 const Element = href ? 'a' : 'button';
 
@@ -74,10 +92,11 @@ const nested_x_data = external_link ? external_link.x_data : (wants_alpine_scope
 
 <Element
     href={ href }
-    class:list={['[ button ]', { narrow: narrow, outline: outline, 'is-disabled': static_disabled }, Astro.props.class]}
+    class:list={['[ button ]', { narrow: narrow, 'is-disabled': static_disabled }, Astro.props.class]}
     {...attributes}
     data-size={size}
-    style={`--button_background_color: ${button_background_color}; --inner_button_color: ${button_color}`}
+    data-variant={resolved_variant}
+    style={fill_style}
     disabled={Element === 'button' && (disabled || !off_disable) ? 'disabled' : undefined}
     aria-disabled={static_disabled ? 'true' : undefined}
     x-init={Element === 'button' && !off_disable && !static_disabled && !alpine_managed_disabled ? '$el.removeAttribute("disabled")' : undefined}
@@ -116,16 +135,54 @@ const nested_x_data = external_link ? external_link.x_data : (wants_alpine_scope
             padding-inline: var(--space-s);
         }
 
-        &.outline {
+        /* The one main action of a page or partial. */
+        &[data-variant="primary"] {
+            --background-color: var(--fleet-red);
+            --inner-button-color: var(--button-color);
+        }
+
+        /* Every other action: a faint fill and a visible edge, so it still reads as a button on a phone. */
+        &[data-variant="secondary"] {
+            --background-color: color-mix(in srgb, var(--highlight) var(--tint-subtle), transparent);
+            --inner-button-color: var(--highlight);
+
+            border-color: var(--neutral-700);
+
+            @media (hover: hover) {
+                &:hover:not([disabled]) {
+                    border-color: var(--highlight);
+                }
+            }
+
+            &:focus-visible {
+                border-color: var(--highlight);
+            }
+        }
+
+        /* Text-like: no fill, no edge until hovered. */
+        &[data-variant="tertiary"] {
             --background-color: transparent;
             --inner-button-color: var(--highlight);
 
-            border-color: var(--border-color-hover);
+            border-color: transparent;
 
             @media (hover: hover) {
-                &:hover:not([disabled]),
-                &:focus-visible {
-                    border-color: var(--highlight);
+                &:hover:not([disabled]) {
+                    background-color: color-mix(in srgb, var(--highlight) var(--tint-subtle), transparent);
+                }
+            }
+        }
+
+        /* Destructive: a red edge and red text on a dark red tint, never the primary's solid fill. */
+        &[data-variant="danger"] {
+            --background-color: color-mix(in srgb, var(--fleet-red) var(--tint-soft), transparent);
+            --inner-button-color: var(--fleet-red-200);
+
+            border-color: var(--fleet-red);
+
+            @media (hover: hover) {
+                &:hover:not([disabled]) {
+                    background-color: color-mix(in srgb, var(--fleet-red) var(--tint-medium), transparent);
                 }
             }
         }

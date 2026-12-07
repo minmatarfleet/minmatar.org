@@ -289,6 +289,17 @@ describe('convention rule matchers', () => {
         expect(count('raw_styled_button', astro(`<button class="x">Go</button>`, 'src/components/blocks/Button.astro'))).toBe(0)
     })
 
+    it('multiple_primary_buttons: a second primary Button in one file, not other variants or components', () => {
+        const page = (body: string) => astro(`---\nconst x = 1\n---\n${body}`)
+        expect(count('multiple_primary_buttons', page(`<Button variant="primary">Save</Button>`))).toBe(0)
+        expect(count('multiple_primary_buttons', page(`<Button variant="primary">Save</Button><Button variant='primary'>Join</Button>`))).toBe(1)
+        expect(count('multiple_primary_buttons', page(`<Button variant="primary" x-on:click={() => a > b}>A</Button>\n<DialogButton variant={'primary'}>B</DialogButton>`))).toBe(1)
+        expect(count('multiple_primary_buttons', page(`<Button variant="primary">A</Button><Button variant="danger">B</Button><Button>C</Button><Button variant="tertiary">D</Button>`))).toBe(0)
+        // ActionMenuItem has its own `variant`, and a dynamic variant is not counted.
+        expect(count('multiple_primary_buttons', page(`<Button variant="primary">A</Button><ActionMenuItem variant="primary">B</ActionMenuItem><Button variant={x ? 'primary' : 'secondary'}>C</Button>`))).toBe(0)
+        expect(count('multiple_primary_buttons', astro(`<Button variant="primary">A</Button><Button variant="primary">B</Button>`, 'src/lib/x.ts'))).toBe(0)
+    })
+
     it('raw_chip: class tokens ending in chip/pill/chips, not names that only contain them', () => {
         expect(count('raw_chip', astro(`<span class="[ fleet-type-chip ]">Ship</span>`))).toBe(1)
         expect(count('raw_chip', astro(`<span class:list={['[ mk-sold-chip ]', active && 'is-on']}></span>`))).toBe(1)

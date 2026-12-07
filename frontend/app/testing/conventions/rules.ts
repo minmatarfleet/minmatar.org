@@ -87,6 +87,39 @@ function ungated_hover_motion(file: SourceFile, region: Region): Hit[] {
     return hits
 }
 
+/** An opening tag of `Button` or a component that wraps it (`DialogButton`, `ButtonConfirm`, ...). */
+const BUTTON_TAG_START = /<([A-Z]\w*Button\w*|Button\w*)(?=[\s/>])/g
+const PRIMARY_VARIANT = /(?:^|\s)variant\s*=\s*(?:\{\s*)?["'`]primary["'`]/
+
+/** The attribute text of the tag opened at `start`: up to its closing `>`, skipping `>` inside `{...}` and quotes. */
+function tag_attributes(text: string, start: number): string {
+    let depth = 0
+    let quote = ''
+    for (let i = start; i < text.length; i++) {
+        const c = text[i]
+        if (quote) { if (c === quote) quote = ''; continue }
+        if (c === '"' || c === "'" || c === '`') quote = c
+        else if (c === '{') depth++
+        else if (c === '}') depth--
+        else if (c === '>' && depth <= 0) return text.slice(start, i)
+    }
+    return text.slice(start)
+}
+
+/** Every `variant="primary"` Button after the first in a file's template. */
+function extra_primary_buttons(file: SourceFile): Hit[] {
+    const region = astro_template(file.text)
+    const hits: Hit[] = []
+    let seen = 0
+    for (const m of region.text.matchAll(BUTTON_TAG_START)) {
+        const attributes = tag_attributes(region.text, m.index! + m[0].length)
+        if (!PRIMARY_VARIANT.test(attributes)) continue
+        seen++
+        if (seen > 1) hits.push({ line: line_at(file.text, region.offset + m.index!), snippet: `<${m[1]} variant="primary"> (primary #${seen})` })
+    }
+    return hits
+}
+
 /** A class selector for a hand-styled empty state: `.activity-empty`, `.cm-empty`, `.x__empty-title`. Not `--empty` modifiers or `.is-empty` states. */
 const BESPOKE_EMPTY_SELECTOR = /\.(?!is-empty\b)[a-z][\w-]*?(?:__empty|[a-z0-9]-empty)(?:-[a-z]+)?(?![\w-])(?=[^{};]*\{)/g
 
@@ -598,6 +631,12 @@ const RULE_DEFINITIONS: ConventionRule[] = [
         kind: 'ratchet',
         why: 'docs/frontend-design.md, Usability: a ui.ts key nothing references is dead copy. Delete it; a key built from data goes through t_key() or a template literal with a fixed prefix, which counts as a reference.',
         find: unused_i18n_keys,
+    },
+    {
+        id: 'multiple_primary_buttons',
+        kind: 'absolute',
+        why: 'docs/frontend-design.md, Usability: one primary action per view. A page or partial has at most one `variant="primary"` Button; give the others `secondary` (the default), `tertiary` or `danger`.',
+        find: (file) => (is_astro(file) ? extra_primary_buttons(file) : []),
     },
     {
         id: 'native_confirm',
