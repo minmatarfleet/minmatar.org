@@ -11,31 +11,45 @@ interface Props {
 
 const { title, rows, columns = logoAssetColumns } = Astro.props
 
-const table_columns = [...columns, { key: 'description', label: 'Description' }]
+// One preview per asset and a link for each size it comes in, so no cell says N/A.
+const table_columns = [
+    { key: 'preview', label: 'Preview' },
+    { key: 'name', label: 'Name' },
+    { key: 'downloads', label: 'Download' },
+]
+
+const files_of = (row: BrandAssetRow) => columns
+    .filter(({ key }) => row[key])
+    .map(({ key, label }) => ({ label, url: row[key] as string }))
 ---
 
 <section class="[ brand-section ]">
     <h2>{title}</h2>
     <slot name="note" />
-    <p class="[ brand-hint ]">Right-click an image and choose “Save image as…” to download it.</p>
 
     <DataTable columns={table_columns}>
-        {rows.map((row) => (
-            <tr>
-                {columns.map(({ key }) => (
+        {rows.map((row) => {
+            const files = files_of(row)
+            return (
+                <tr>
                     <td>
-                        {row[key] ? (
-                            <a href={row[key] as string} download>
-                                <img src={row[key] as string} alt={row.name} width="64" loading="lazy" />
-                            </a>
-                        ) : (
-                            <span class="[ na ]">N/A</span>
-                        )}
+                        {files[0] &&
+                            <img src={files[0].url} alt={row.name} width="64" loading="lazy" />
+                        }
                     </td>
-                ))}
-                <td>{row.description}</td>
-            </tr>
-        ))}
+                    <td>
+                        <strong>{row.name}</strong>
+                        <br />
+                        <small class="[ text-muted ]">{row.description}</small>
+                    </td>
+                    <td>
+                        <span class="[ downloads ]">
+                            {files.map((file) => <a href={file.url} download>{file.label}</a>)}
+                        </span>
+                    </td>
+                </tr>
+            )
+        })}
     </DataTable>
 </section>
 
@@ -46,25 +60,15 @@ const table_columns = [...columns, { key: 'description', label: 'Description' }]
         gap: var(--space-m);
     }
 
-    .brand-hint {
-        color: inherit;
-        margin: 0;
-    }
-
     img {
         display: block;
-        margin-inline: auto;
         max-width: 64px;
         height: auto;
     }
 
-    a {
+    .downloads {
         display: inline-flex;
-        justify-content: center;
-        align-items: center;
-    }
-
-    .na {
-        color: inherit;
+        flex-wrap: wrap;
+        gap: var(--space-2xs) var(--space-s);
     }
 </style>

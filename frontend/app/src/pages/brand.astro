@@ -3,7 +3,7 @@ import { i18n } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
 
 import {
-    animatedLogoUrl,
+    animatedLogo,
     brandColors,
     brandFont,
     logoAssets,
@@ -71,6 +71,7 @@ const page_description = t('brand.leading_text')
 
                     <section class="[ brand-section ]">
                         <h2>Font</h2>
+                        <p class="[ font-sample ]" aria-hidden="true">Minmatar Fleet 0123456789</p>
                         <p>
                             <a href={brandFont.url} target="_blank" rel="noopener noreferrer">{brandFont.name}</a>
                         </p>
@@ -107,9 +108,10 @@ const page_description = t('brand.leading_text')
 
                     <section class="[ brand-section ]">
                         <h2>GIFs</h2>
-                        <p>
-                            <a href={animatedLogoUrl} target="_blank" rel="noopener noreferrer">Animated Logo</a>
-                        </p>
+                        <a href={animatedLogo.url} download class="[ brand-gif ]">
+                            <img src={animatedLogo.url} alt={animatedLogo.name} width="180" height="180" loading="lazy" />
+                            <span>{animatedLogo.name}</span>
+                        </a>
                     </section>
                 </Flexblock>
             </TextBox>
@@ -132,6 +134,26 @@ const page_description = t('brand.leading_text')
         display: flex;
         flex-direction: column;
         gap: var(--space-m);
+    }
+
+    // The brand font is the site's heading font.
+    .font-sample {
+        margin: 0;
+        font-family: var(--heading-font);
+        font-size: var(--step-3);
+        line-height: 1.1;
+        color: var(--highlight);
+    }
+
+    .brand-gif {
+        display: inline-flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+        inline-size: fit-content;
+
+        img {
+            display: block;
+        }
     }
 
     .color-list {
