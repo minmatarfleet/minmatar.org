@@ -40,14 +40,15 @@ const blurb =
                     labels={chartLabels}
                     datasets={[{ label: 'Order profit (M ISK)', data: chartValuesM, tone: 'alliance-blue', suffix: 'M ISK' }]}
                     options={{
-                        layout: { padding: { bottom: 8 } },
+                        // Horizontal bars: full product names read level
+                        // instead of tilted 55-90 degrees under the axis.
+                        indexAxis: 'y',
                         scales: {
-                            // Full ship names: tilt rather than abbreviate.
-                            x: { ticks: { maxRotation: 90, minRotation: 55, autoSkip: false, font: { size: 11 } } },
-                            y: { title: { display: true, text: 'M ISK' } },
+                            x: { title: { display: true, text: 'M ISK' } },
+                            y: { ticks: { autoSkip: false } },
                         },
                     }}
-                    height='max(calc(var(--space-3xl) * 4), min(calc(var(--space-3xl) * 5), 75vh))'
+                    height={`calc(var(--space-l) * ${chartLabels.length} + var(--space-3xl))`}
                     aria_label='Order profit by product in millions of ISK'
                 />
             </ComponentBlock>
