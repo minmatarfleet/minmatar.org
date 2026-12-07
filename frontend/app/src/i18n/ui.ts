@@ -4259,7 +4259,7 @@ export const ui = {
         'tribes.member_rank.done': 'Done',
         'tribes.member_rank.label': 'Rank of ~NAME',
         'tribes.member_rank.none': 'No rank',
-        'tribes.member_rank.role_held': 'Has a Discord role. You can take it off; only the People Team gives it back.',
+        'tribes.member_rank.role_held': 'Has a Discord role. Only the People Team can give it back.',
         'tribes.member_rank.saved': 'Rank changed.',
         'tribes.requirements_edit.title': 'Requirements',
         'tribes.requirements_edit.lead': 'A pilot qualifies by meeting any one requirement. Listed ships also feed capital reports.',

@@ -51,7 +51,7 @@ export const Chief = {
         const holder = canvas.getByRole('combobox', { name: 'Rank of Strategic Pilot' })
         await expect(holder).toBeEnabled()
         await expect(holder).toHaveValue('21')
-        await expect(holder).toHaveAccessibleDescription('Has a Discord role. You can take it off; only the People Team gives it back.')
+        await expect(holder).toHaveAccessibleDescription('Has a Discord role. Only the People Team can give it back.')
         await expect(within(holder).getByRole('option', { name: 'No rank' })).toBeEnabled()
         await expect(within(holder).getByRole('option', { name: 'Skirmish FC' })).toBeEnabled()
         const picker = canvas.getByRole('combobox', { name: 'Rank of New Pilot' })
