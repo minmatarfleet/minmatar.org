@@ -20,11 +20,12 @@ if (Astro.request.method === 'POST' && !is_htmx_request(Astro.request)) return H
 const PARTIAL_URL = translatePath('/partials/account_deletion_component/')
 const ROOT_ID = 'account-deletion'
 
-let wrong_name = false
-let failed = false
+let attempted = false
+let typed = ''
 
 if (Astro.request.method === 'POST') {
-    const typed = String((await Astro.request.formData()).get('confirm_text') ?? '').trim()
+    attempted = true
+    typed = String((await Astro.request.formData()).get('confirm_text') ?? '').trim()
     let deleted = false
     try {
         deleted = await delete_account(auth_token, typed)
@@ -37,9 +38,6 @@ if (Astro.request.method === 'POST') {
         Astro.cookies.delete('primary_pilot', { path: '/' })
         return partial_redirect(Astro.request, translatePath('/'))
     }
-    // The backend refuses a name that isn't the main's; anything else failed.
-    wrong_name = typed !== ''
-    failed = !wrong_name
 }
 
 let summary: AccountDeletionSummary | null = null
@@ -48,6 +46,10 @@ try {
 } catch (error) {
     console.log(error)
 }
+
+// The backend refuses a name that isn't the main's (case and outer spaces ignored); anything else failed.
+const wrong_name = attempted && summary !== null && typed.toLowerCase() !== summary.confirm_name.trim().toLowerCase()
+const failed = attempted && !wrong_name
 
 const losses = summary ? [
     t('account_deletion.goes_characters').replace('~COUNT', String(summary.characters)),
