@@ -6,6 +6,12 @@ every change gets the same permission checks
 otherwise), the same allowed transitions and the same snapshot patch.
 Nobody but a superuser promotes their own account off trial.
 
+Taking someone off leave returns them to the status they had before the
+leave (#3512): a pilot put on leave from trial comes back on trial, so
+pausing a failing trial doesn't promote them. That comes from the status
+history; with no history, or any other earlier status, they come back
+active. Promoting stays its own action.
+
 Alumni are pilots who aren't coming back. The CEO writes why (an
 achievement, what they did for the alliance); that write-up is required,
 is kept in the status history, and is sent to the pilot on Discord.
@@ -28,7 +34,7 @@ from groups.helpers import (
     is_self_promotion,
     process_bulk_community_status_row,
 )
-from groups.models import UserCommunityStatus
+from groups.models import UserCommunityStatus, UserCommunityStatusHistory
 
 logger = logging.getLogger(__name__)
 
@@ -44,6 +50,7 @@ DEFAULT_REASONS = {
     "leave": "Put on leave",
     "restore": "Restored to active",
 }
+RESTORE_TO_TRIAL_REASON = "Taken off leave, back on trial"
 
 # The CEO's write-up is the point of alumni status: no default.
 ALUMNI_REASON_MAX = 1000
@@ -88,6 +95,31 @@ def current_status(user: User) -> str | None:
         .values_list("status", flat=True)
         .first()
     )
+
+
+def status_before_leave(user: User) -> str | None:
+    """The status the pilot had when their current leave started: the
+    ``from_status`` of their latest move onto leave, or None without one."""
+    return (
+        UserCommunityStatusHistory.objects.filter(
+            user=user, to_status=UserCommunityStatus.STATUS_ON_LEAVE
+        )
+        .exclude(from_status=UserCommunityStatus.STATUS_ON_LEAVE)
+        .order_by("-changed_at", "-pk")
+        .values_list("from_status", flat=True)
+        .first()
+    )
+
+
+def restore_status(user: User, status: str | None) -> str:
+    """Where "Take off leave" puts the pilot (#3512): back on trial when the
+    leave started from trial, otherwise active. Alumni come back active."""
+    if (
+        status == UserCommunityStatus.STATUS_ON_LEAVE
+        and status_before_leave(user) == UserCommunityStatus.STATUS_TRIAL
+    ):
+        return UserCommunityStatus.STATUS_TRIAL
+    return UserCommunityStatus.STATUS_ACTIVE
 
 
 def can_change_status(
@@ -182,6 +214,8 @@ def change_community_status(
     if error:
         return StatusChangeResult(400, error=error)
     new_status = ACTIONS[action]
+    if action == "restore":
+        new_status = restore_status(target, current)
     reason = (reason or "").strip()
     if action == "alumni":
         if not reason:
@@ -193,6 +227,8 @@ def change_community_status(
                 400,
                 error=f"Keep the write-up under {ALUMNI_REASON_MAX} characters",
             )
+    if not reason and new_status == UserCommunityStatus.STATUS_TRIAL:
+        reason = RESTORE_TO_TRIAL_REASON
     reason = reason or DEFAULT_REASONS[action]
     applied, _, error = process_bulk_community_status_row(
         {
@@ -208,7 +244,9 @@ def change_community_status(
         return StatusChangeResult(400, error=error)
     if not applied:
         return StatusChangeResult(400, error="Status was not applied")
-    apply_status_change_to_latest_snapshot(target.id, action, current)
+    apply_status_change_to_latest_snapshot(
+        target.id, action, current, new_status
+    )
     if action == "alumni":
         notify_alumni(actor, target, reason)
     return StatusChangeResult(200, status=new_status)

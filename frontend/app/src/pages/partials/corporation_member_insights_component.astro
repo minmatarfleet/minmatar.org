@@ -75,12 +75,14 @@ const promote_confirm = character_name
     ? t('trial.promote_confirm').replace('{name}', character_name)
     : t('trial.promote_confirm_unnamed')
 const is_alumni = insights?.community_status === 'alumni'
+// Off leave puts them back where they were: on trial if they left from it (#3512).
+const back_to_trial = !is_alumni && insights?.restore_status === 'trial'
+const restore_key = is_alumni ? 'trial.status_alumni_restore' : back_to_trial ? 'trial.status_restore_trial' : 'trial.status_restore'
+const restore_confirm_key = is_alumni ? 'trial.status_alumni_restore_confirm' : back_to_trial ? 'trial.status_restore_trial_confirm' : 'trial.status_restore_confirm'
 const status_confirm = (action:'leave' | 'restore') => character_name
-    ? t(action === 'leave' ? 'trial.status_leave_confirm' : is_alumni ? 'trial.status_alumni_restore_confirm' : 'trial.status_restore_confirm').replace('{name}', character_name)
+    ? t(action === 'leave' ? 'trial.status_leave_confirm' : restore_confirm_key).replace('{name}', character_name)
     : t('trial.status_confirm_unnamed')
-const status_label = (action:'leave' | 'restore') => t(
-    action === 'leave' ? 'trial.status_leave' : is_alumni ? 'trial.status_alumni_restore' : 'trial.status_restore',
-)
+const status_label = (action:'leave' | 'restore') => t(action === 'leave' ? 'trial.status_leave' : restore_key)
 const status_actions = (insights?.status_actions ?? []).filter(
     (action):action is 'leave' | 'restore' => action === 'leave' || action === 'restore',
 )

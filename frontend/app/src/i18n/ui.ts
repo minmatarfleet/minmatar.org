@@ -5436,6 +5436,8 @@ export const ui = {
         'trial.status_restore': 'Take off leave',
         'trial.status_leave_confirm': 'Put {name} on leave?',
         'trial.status_restore_confirm': 'Take {name} off leave and set them active?',
+        'trial.status_restore_trial': 'Back to trial',
+        'trial.status_restore_trial_confirm': 'Take {name} off leave and back on trial? Promote them separately.',
         'trial.status_confirm_unnamed': 'Change this pilot\'s community status?',
         'trial.status_failed': 'Couldn\'t change this pilot\'s status',
         'trial.status_alumni': 'Make alumni',
