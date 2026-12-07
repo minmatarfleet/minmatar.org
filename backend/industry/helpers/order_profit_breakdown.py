@@ -13,7 +13,7 @@ from typing import Any, Dict, List, Optional, Sequence
 from django.utils import timezone
 
 from industry.helpers.discord_summary_display import order_location_short_label
-from industry.helpers.facility_api import FACILITY_SYSTEM_NAMES
+from industry.helpers.facility_api import facility_system_name
 from industry.helpers.orders_profit_summary import (
     OrdersProfitSummary,
     ProfitSummaryOrder,
@@ -346,9 +346,7 @@ def compose_orders_profit_summary_from_snapshots(
     totals = _totals_from_rows(rows)
 
     if not assumptions:
-        system_name = FACILITY_SYSTEM_NAMES.get(
-            facility_key, facility_key.title()
-        )
+        system_name = facility_system_name(facility_key)
         shopping = (
             f"Build costs use compressed ore shopping at {system_name}."
             if compressed
@@ -409,4 +407,5 @@ def compose_orders_profit_summary_from_snapshots(
         assumptions=assumptions,
         facility_key=facility_key,
         compressed=compressed,
+        pending_count=missing,
     )

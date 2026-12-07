@@ -192,8 +192,8 @@ const page_title = post?.title ?? t('new_post')
     <form
         method="POST"
         x-data={`{
-            title: \`${title}\`,
-            excerpt: \`${seo_description}\`,
+            title: ${JSON.stringify(title)},
+            excerpt: ${JSON.stringify(seo_description)},
             disabled_actions: true,
             writing_mode: false,
             post_header_display: '',

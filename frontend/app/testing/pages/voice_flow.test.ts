@@ -70,7 +70,7 @@ describe('the voice flow partial', () => {
         expect(order.every((at, i) => at > 0 && (i === 0 || at > order[i - 1]))).toBe(true)
         expect(html).toContain('Open Mumble.')
         expect(html).not.toContain("Don't open Mumble yet")
-        expect(html).toContain('There&#39;s no password.')
+        expect(html).toContain("There's no password.")
         // Every step shares the panel; the hidden ones can't be tabbed into before Alpine runs.
         expect(html.match(/voice-wizard-step \] voice-wizard-step--hidden/g)?.length).toBe(3)
         expect(html.match(/ inert /g)?.length).toBe(3)
@@ -79,7 +79,10 @@ describe('the voice flow partial', () => {
     test('the trouble list opens on the password prompt', async () => {
         status.certificate_count = 1
         const html = await (await render(StatusPartial, `${STATUS_URL}?view=trouble`)).text()
-        expect(html.indexOf('Mumble asked for a password')).toBeLessThan(html.indexOf('Nothing happened at all'))
+        // Worded after the dialog Mumble shows when it refuses the certificate.
+        expect(html.indexOf('Wrong certificate or password')).toBeGreaterThan(-1)
+        expect(html.indexOf('Wrong certificate or password')).toBeLessThan(html.indexOf('Nothing happened at all'))
+        expect(html).toContain('server list only works on a computer that has used Connect once')
         expect(html).toContain('Certificate Wizard')
     })
 

@@ -3,7 +3,7 @@ import { i18n } from '@helpers/i18n'
 const { lang, t, translatePath } = i18n(Astro.url)
 
 import type { CampaignDetail, CampaignWeek } from '@dtypes/api.minmatar.org'
-import { clamp_percent, destruction_totals_stats } from '@helpers/fetching/campaigns'
+import { campaign_has_ended, clamp_percent, destruction_totals_stats } from '@helpers/fetching/campaigns'
 import { format_isk } from '@helpers/numbers'
 import { format_date_short } from '@helpers/date'
 
@@ -28,9 +28,19 @@ const week_range = week?.week_end
     : ''
 const week_percent = week ? clamp_percent((week.week_index / Math.max(1, week.week_count)) * 100) : 0
 
-/** Weekly progress off: the hero tallies what the campaign destroyed instead. */
-const show_week = campaign.features?.weekly_progress ?? true
+/** Over: the final result replaces the week, which would only read as empty. */
+const is_ended = week?.ended ?? campaign_has_ended(campaign)
+/** Weekly progress off, or the campaign is over: the hero tallies what the campaign destroyed instead. */
+const show_week = (campaign.features?.weekly_progress ?? true) && !is_ended
 const totals_since = t('campaigns.totals.since').replace('~DATE', format_date_short(lang, new Date(campaign.start_at)))
+const week_count = week?.week_count ?? 0
+const final_weeks = week_count === 1
+    ? t('campaigns.final.weeks_one')
+    : t('campaigns.final.weeks').replace('{count}', String(week_count))
+const final_period = [
+    `${format_date_short(lang, new Date(campaign.start_at))} – ${format_date_short(lang, new Date(campaign.end_at))}`,
+    week_count > 0 ? final_weeks : '',
+].filter(Boolean).join(' · ')
 const destruction_stats = destruction_totals_stats(campaign.totals, t, format_isk)
 
 import Flexblock from '@components/compositions/Flexblock.astro'
@@ -84,16 +94,16 @@ import CampaignStatBar from '@components/blocks/CampaignStatBar.astro'
             <Fragment>
                 <div class="[ campaign-hero-head ]">
                     <Flexblock gap='var(--space-3xs)' class="[ campaign-hero-title ]">
-                        <h2>{t('campaigns.totals.heading')}</h2>
+                        <h2>{is_ended ? t('campaigns.final.heading') : t('campaigns.totals.heading')}</h2>
                     </Flexblock>
-                    <small class="[ campaign-hero-label ]">{totals_since}</small>
+                    <small class="[ campaign-hero-label ]">{is_ended ? final_period : totals_since}</small>
                 </div>
 
                 <CampaignStatBar id="campaign-hero-totals" stats={destruction_stats} />
             </Fragment>
         }
 
-        {campaign.kind !== 'strategic' && <CampaignActions slug={campaign.slug} is_enlisted={campaign.is_enlisted} />}
+        {campaign.kind !== 'strategic' && !is_ended && <CampaignActions slug={campaign.slug} is_enlisted={campaign.is_enlisted} />}
     </Flexblock>
 </ComponentBlock>
 

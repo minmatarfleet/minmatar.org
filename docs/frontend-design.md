@@ -42,6 +42,8 @@ Use Alpine for transient **UI-only** state that requires no server data:
 - Dialog / modal open-close, focus trapping (`x-trap`), `aria-hidden` toggling
 - Small view-layer state like `expanded`, `modal_open`, `tab`/`active`
 
+A component that starts a timer keeps its id (`this.timer = setInterval(...)`) and clears it in `destroy()`, which Alpine runs when htmx or a page swap removes the element. The Rust stories test fails a story that leaves an interval running.
+
 ### Forbidden
 
 - ❌ Alpine calling endpoints: no `fetch()` / axios / `$nextTick(fetch...)` inside `x-data` for server data.
@@ -53,7 +55,7 @@ If data must change the DOM, use an **htmx partial + OOB swap** instead.
 
 ### Where `x-data` factories live
 
-A factory that `x-data` calls (`x-data="landing_rotator(4, 7000)"`) is defined on `window` in a `<head>` partial loaded before `AlpineCdn`: `LandingAlpine`, `LearningAlpine` and `AllianceHealthPilotAlpine` in `HeadScripts` (and `GuestsHeadScripts` for a page a guest page links to). Never define it in an `is:inline` script in the page body: on a ClientRouter soft navigation Alpine inits the swapped-in `x-data` before those scripts run, so every expression in it fails and the markup renders empty (MINMATAR-FRONTEND-KS). The `alpine_factory_in_body` conventions rule fails on it.
+A factory that `x-data` calls (`x-data="landing_rotator(4, 7000)"`) is defined on `window` in a `<head>` partial loaded before `AlpineCdn`: `LandingAlpine` and `LearningAlpine` in `HeadScripts` (and `GuestsHeadScripts` for a page a guest page links to). Never define it in an `is:inline` script in the page body: on a ClientRouter soft navigation Alpine inits the swapped-in `x-data` before those scripts run, so every expression in it fails and the markup renders empty (MINMATAR-FRONTEND-KS). The `alpine_factory_in_body` conventions rule fails on it.
 
 ### Migration
 
@@ -182,7 +184,7 @@ Reach for these before building a variant of your own (all in `src/components/bl
 | --- | --- |
 | `DataGrid` | Grid "tables" of rows you render (`data-grid-row`, one child per column). Owns the header, the column template, sideways scroll and, with `stack`, the phone card captions (`data-label`). `variant`: `compact` (boards) or `ledger` (contract lists). |
 | `RowList` | Older list-style rows (BlockList); not a column grid. |
-| `campaigns/etherium-reach/CampaignDataTable` | Real `<table>` rendered from row data (CSV export, search); used by the war reports and Alliance Health. |
+| `campaigns/etherium-reach/CampaignDataTable` | Real `<table>` rendered from row data (CSV export, search); used by the war reports. |
 | `StatCard` | Big-number stat: label, value, hint (`value`/`hint` slots for tooltips). |
 | `ActionMenu` + `ActionMenuItem` | Every action dropdown. Items can be links (`href`), submit buttons, status lines (`text_only`) or two-step confirms (`confirm_label`). |
 | `SectionTabs` + `SectionTabPanel` | Page-level tabs synced with the URL hash; `hash_aliases` maps deep-link prefixes to a tab. |
@@ -233,7 +235,7 @@ Every shared component is in **Rust**, the Storybook at [my.minmatar.org/rust](h
 
 - **Start from `frontend/app/rust/CATALOG.md`**: every shared component with its import, props, slots and stories, generated from the library (`testing/rust/catalog.test.ts`, `UPDATE_CATALOG=1` rewrites it). AI agents use it through the `rust-components` skill.
 - A component that two features use belongs in `rust/library.ts` with a stories file in the same pull request. `testing/rust/library.test.ts` requires at least three stories, `play()` tests and a docs description for each.
-- Adding a component to `rust/library.ts`, changing a component listed there or a composition, or changing a design token needs a person's justification in the pull request (the "Rust component library" section of `.github/pull_request_template.md`): why the existing library could not be used as is. `scripts/check_pull_request.py` fails the pull request without it, and an agent never writes it.
+- Adding a component to `rust/library.ts`, changing a component listed there or a composition, or changing a design token needs a person's justification in the pull request (the "Rust component library" section of `.github/pull_request_template.md`): why the existing library could not be used as is. `scripts/check_pull_request.py` fails the pull request without it, and an agent never writes it. A bug fix (no new component, prop, variant, token or look) needs no justification, only the bug-fix box and the bug under "Bug:".
 - Feature blocks that render from props are under **Features** with typed fixture data (`rust/fixtures/features/`), one story per scenario, so a feature can be built and reviewed without the backend.
 - Tokens as data: `/rust/tokens.json` (Design Tokens Community Group format), generated from `src/styles/` and kept current by `testing/rust/foundations.test.ts`.
 - Stories are tests: `npm run test` renders every story and runs its `play()` (`testing/rust/stories.test.ts`), and CI runs them in Chromium against the production build.

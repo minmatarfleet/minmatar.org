@@ -12,7 +12,7 @@ from app.errors import ErrorResponse
 from authentication import AuthBearer, AuthOptional
 from campaigns.endpoints.base import router
 from campaigns.endpoints import overlay, schemas, serializers
-from campaigns.helpers import campaign_day, campaign_week_start, week_bounds
+from campaigns.helpers import campaign_day, campaign_week, week_bounds
 from campaigns.models import (
     ADVANTAGE_SITE_KINDS,
     Campaign,
@@ -458,7 +458,8 @@ def get_week(request, slug: str):
     denied = _may_read(request, campaign)
     if denied:
         return denied
-    week_start = campaign_week_start()
+    # A finished campaign reports its last week, not the calendar's.
+    week_start = campaign_week(campaign)
     user = (
         request.user
         if getattr(request.user, "is_authenticated", False)

@@ -20,6 +20,12 @@ ROUTE_SPEC = {
     "auth": AuthBearer(),
     "response": {200: List[EveFleetMetric]},
     "summary": "Get fleet metrics",
+    "description": (
+        "Alliance fleets of the last year, or just fleet_id. characters "
+        "counts the distinct characters tracked in the fleet across every "
+        "instance; members counts member rows, so a character tracked in "
+        "two instances counts twice there."
+    ),
 }
 
 
@@ -38,6 +44,12 @@ def get_fleet_metrics(request, fleet_id: Optional[int] = None):
         fleets.exclude(type__in=CAMPAIGN_FLEET_TYPES)
         .annotate(instances=Count("evefleetinstance"))
         .annotate(members=Count("evefleetinstance__evefleetinstancemember"))
+        .annotate(
+            characters=Count(
+                "evefleetinstance__evefleetinstancemember__character_id",
+                distinct=True,
+            )
+        )
         .annotate(
             location_name=F("location__location_name"),
         )
@@ -65,6 +77,7 @@ def get_fleet_metrics(request, fleet_id: Optional[int] = None):
         metric = EveFleetMetric(
             fleet_id=fleet.id,
             members=fleet.members,
+            characters=fleet.characters,
             time_region=time_region(fleet.start_time),
             location_name=fleet.location_name if fleet.location_name else "",
             status=fleet.status,

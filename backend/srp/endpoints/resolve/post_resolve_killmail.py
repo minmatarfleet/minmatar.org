@@ -14,11 +14,7 @@ from srp.fleet_candidates import (
     serialize_candidate_fleets,
 )
 from srp.helpers import (
-    CharacterDoesNotExist,
-    InvalidKillmailLink,
-    PrimaryCharacterDoesNotExist,
-    UserCharacterMismatch,
-    get_killmail_details,
+    killmail_details_or_error,
 )
 
 PATH = "resolve-killmail"
@@ -30,6 +26,7 @@ ROUTE_SPEC = {
         400: ErrorResponse,
         403: ErrorResponse,
         404: ErrorResponse,
+        503: ErrorResponse,
     },
 }
 
@@ -43,26 +40,11 @@ def resolve_killmail_for_srp(request, payload: ResolveKillmailRequest):
     if denied:
         return denied
 
-    try:
-        details = get_killmail_details(
-            payload.external_killmail_link, request.user
-        )
-    except PrimaryCharacterDoesNotExist:
-        return 404, {"detail": "Primary character does not exist"}
-    except CharacterDoesNotExist as e:
-        return 404, {"detail": str(e)}
-    except UserCharacterMismatch:
-        return 403, {"detail": "Character does not belong to user"}
-    except InvalidKillmailLink:
-        return 400, ErrorResponse.warn(
-            "Killmail link not valid",
-            f"Bad killmail link: '{payload.external_killmail_link}'",
-        )
-    except Exception as e:
-        return 400, ErrorResponse.warn(
-            "Unexpected error processing killmail",
-            f"Error parsing killmail: user={request.user} killmail={payload.external_killmail_link} error={e}",
-        )
+    details = killmail_details_or_error(
+        payload.external_killmail_link, request.user
+    )
+    if isinstance(details, tuple):
+        return details
 
     fleets_qs = get_candidate_fleets_queryset(details.timestamp)
     candidate_fleets = [

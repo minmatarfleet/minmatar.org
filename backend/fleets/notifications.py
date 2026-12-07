@@ -16,6 +16,7 @@ def get_fleet_discord_notification(
     is_pre_ping=False,
     content="@everyone",
     fleet_commander_in_game_name=None,
+    fleet_objective=None,
 ):
     description = ""
     description += f"**TYPE**: {fleet_type.upper()}\n"
@@ -33,7 +34,11 @@ def get_fleet_discord_notification(
             description += f"**VOICE CHANNEL**: {fleet_voice_channel}\n"
     description += f"**LOCATION**: {fleet_location.upper()}\n"
     description += f"**AUDIENCE**: {fleet_audience.upper()}\n"
-    description += f"\n**OBJECTIVE**: {fleet_description}\n"
+    objective = (fleet_objective or "").strip()
+    if objective:
+        description += f"\n**OBJECTIVE**: {objective}\n"
+    if fleet_description:
+        description += f"\n**BRIEFING**: {fleet_description}\n"
 
     if is_pre_ping:
         title = "FLEET PRE-PING"

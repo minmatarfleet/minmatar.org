@@ -3,7 +3,7 @@
 Each screen opens with the site gate its page uses (frontend/app/src/json/
 feature_gates.json), decided here the way src/helpers/gates.ts decides it
 for the current FRONTEND_GATE_SOURCE, or with the backend check the page
-asks the API for (LP desk, alliance health).
+asks the API for (LP desk).
 
 The backend image ships without the frontend, so the gates the hub needs
 are copied below. tests.py fails when they drift from feature_gates.json or
@@ -15,7 +15,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 from functools import cached_property
 
-from alliance.helpers.access import can_view_health
 from groups.helpers.feature_access import get_user_feature_codes
 from industry.endpoints.loyalty.auth_helpers import can_manage_buyback
 from users.endpoints.get_me_gates import frontend_gate_source
@@ -119,7 +118,6 @@ SCREENS: tuple[Screen, ...] = (
     Screen("skillsets", "learning", gate="skillsets.manage"),
     Screen("doctrines", "ships", gate="fittings.doctrine.edit"),
     Screen("srp_amounts", "ships", gate="srp.programs.manage"),
-    Screen("alliance_health", "people", check="alliance_health"),
     Screen("surveys", "people", gate="surveys.manage"),
     Screen("esi_health", "people", gate="esi_health.manage"),
 )
@@ -127,7 +125,6 @@ SCREENS: tuple[Screen, ...] = (
 # Pages that ask the API instead of a site gate, by the check they ask.
 CHECKS = {
     "lp_desk": can_manage_buyback,
-    "alliance_health": can_view_health,
 }
 
 

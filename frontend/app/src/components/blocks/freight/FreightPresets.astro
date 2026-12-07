@@ -1,0 +1,84 @@
+---
+/**
+ * The alliance's usual stations under one end of the checkout (From or
+ * To), as a row of chips. Picking one re-renders that end's row with the
+ * station picked (`/partials/freight_route_component?side=…`), which then
+ * re-quotes. The list is the standard routes' ends (`/api/freight/presets`),
+ * so it is kept by whoever keeps the routes.
+ *
+ * Stations in the other end's system are left out: the calculator can't
+ * quote a haul inside one system. The quote partial re-renders both rows out
+ * of band after every change, so the row follows the other end. Renders an
+ * empty slot when there is nothing to offer.
+ */
+import type { FreightPreset } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    side:               'from' | 'to';
+    presets:            FreightPreset[];
+    /** The other end's system: its stations aren't offered. */
+    other_system_id:    number | null;
+    /** This end's picked station, shown as the selected chip. */
+    selected:           number | null;
+    /** Render as an htmx out-of-band swap (from the quote partial). */
+    oob?:               boolean;
+}
+
+const {
+    side,
+    presets,
+    other_system_id,
+    selected,
+    oob = false,
+} = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { query_string } from '@helpers/string'
+
+import ChipGroup from '@components/blocks/ChipGroup.astro'
+import FilterChip from '@components/blocks/FilterChip.astro'
+
+const offered = presets.filter((preset) => preset.solar_system_id !== other_system_id)
+const preset_url = (preset: FreightPreset) => translatePath(`/partials/freight_route_component?${query_string({
+    side,
+    [`${side}_system`]: String(preset.solar_system_id),
+    [`${side}_system_name`]: preset.solar_system_name,
+    [`${side}_location`]: String(preset.location_id),
+})}`)
+---
+
+<div id={`freight-presets-${side}`} class="[ freight-presets ]" hx-swap-oob={oob ? 'true' : undefined}>
+    {offered.length > 0 &&
+        <ChipGroup aria_label={t(side === 'from' ? 'freight.calculator.from_presets' : 'freight.calculator.to_presets')}>
+            {offered.map((preset) =>
+                <FilterChip
+                    active={preset.location_id === selected}
+                    title={preset.name}
+                    hx-get={preset_url(preset)}
+                    hx-target={`#freight-${side}-end`}
+                    hx-swap="outerHTML"
+                >{preset.short_name}</FilterChip>
+            )}
+        </ChipGroup>
+    }
+</div>
+
+<style lang="scss">
+    .freight-presets:not(:has(*)) {
+        display: none;
+    }
+
+    // Under the system and station fields, past the From / To legend.
+    .freight-presets {
+        min-width: 0;
+        padding-inline-start: calc(var(--space-2xl) + var(--space-xs));
+    }
+
+    @media (max-width: 48rem) {
+        .freight-presets {
+            padding-inline-start: 0;
+        }
+    }
+</style>

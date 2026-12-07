@@ -82,6 +82,8 @@ import UpdateAlpineVariables from '@components/blocks/UpdateAlpineVariables.astr
 import RankingReel from '@components/blocks/RankingReel.astro'
 import { space_truckers_reel } from '@helpers/ranking_reels'
 import Button from '@components/blocks/Button.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import { login_return_url, login_url } from '@helpers/http_responses'
 
 import Flexblock from '@components/compositions/Flexblock.astro'
 import FlexInline from '@components/compositions/FlexInline.astro'
@@ -107,7 +109,14 @@ import FlexInline from '@components/compositions/FlexInline.astro'
             />
             :
             <Flexblock gap='var(--space-l)' class="[ pb-[64px] ]">
-                <p>{t('no_freighter_contracts')}</p>
+                {!history && !auth_token ?
+                    <EmptyState title={t('freight_contracts.login_hint')}>
+                        <Button slot="action" href={login_url(Astro, login_return_url(Astro.request))} size='sm'>
+                            {t('freight.calculator.login_to_track')}
+                        </Button>
+                    </EmptyState> :
+                    <p>{t('no_freighter_contracts')}</p>
+                }
                 {!history &&
                     <FlexInline justification='center' class="[ w-full ]">
                         <Button

@@ -14,15 +14,18 @@ if (!user || !auth_token) {
 
 import {
     create_order,
-    get_order_by_id,
     get_order_capabilities,
     get_order_delivery_locations,
     get_products,
 } from '@helpers/api.minmatar.org/industry'
-import { can, get_gates } from '@helpers/gates'
 import { get_characters_summary } from '@helpers/api.minmatar.org/characters'
 import { fetch_campaign_options } from '@helpers/fetching/campaigns'
-import { parse_margin, parse_price_basis } from '@helpers/order_pricing'
+import {
+    MAX_ORDER_LINE_QUANTITY,
+    clamp_order_quantity,
+    parse_margin,
+    parse_price_basis,
+} from '@helpers/order_pricing'
 import type {
     CreateOrderItemInput,
     CampaignListItem,
@@ -43,8 +46,6 @@ try {
 
 if (!can_submit)
     return HTTP_403_Forbidden()
-
-const can_manage = can(await get_gates(Astro), 'industry.order.manage')
 
 let products: Product[] = []
 let locations: OrderDeliveryLocation[] = []
@@ -117,44 +118,20 @@ let submitted_campaign_id = campaign_prefill ? String(campaign_prefill) : ''
 let submitted_items: CreateOrderItemInput[] = type_id_prefill
     ? [{ eve_type_id: type_id_prefill, quantity: 1 }]
     : []
-let submitted_provisional = false
-let submitted_starts_at = ''
-let import_order_id: number | null = null
-let import_order_code = ''
 
-const import_query_id = Number(Astro.url.searchParams.get('import_unfulfilled') || 0) || 0
-if (Astro.request.method !== 'POST' && can_manage && import_query_id && submitted_items.length === 0) {
-    try {
-        const source = await get_order_by_id(import_query_id)
-        const remainders = source.unfulfilled_items.filter(
-            (row) => row.imported_order_id == null && row.quantity > 0,
-        )
-        if (remainders.length > 0) {
-            submitted_items = remainders.map((row) => ({
-                eve_type_id: row.eve_type_id,
-                quantity: row.quantity,
-            }))
-            const source_location = source.location?.location_id
-            if (source_location && locations.some((location) => location.location_id === source_location))
-                submitted_location_id = String(source_location)
-            import_order_id = source.id
-            import_order_code = source.public_short_code
-        }
-    } catch {
-        import_order_id = null
-    }
-}
-
-const min_needed_by_date = (() => {
+const iso_days_from_now = (days: number) => {
     const date = new Date()
-    date.setDate(date.getDate() + 14)
+    date.setDate(date.getDate() + days)
     const year = date.getFullYear()
     const month = String(date.getMonth() + 1).padStart(2, '0')
     const day = String(date.getDate()).padStart(2, '0')
     return `${year}-${month}-${day}`
-})()
+}
+// Any date from today; sooner than two weeks only warns (builds take time).
+const min_needed_by_date = iso_days_from_now(0)
+const recommended_needed_by_date = iso_days_from_now(14)
 if (!submitted_needed_by)
-    submitted_needed_by = min_needed_by_date
+    submitted_needed_by = recommended_needed_by_date
 
 if (Astro.request.method === 'POST') {
     try {
@@ -164,17 +141,13 @@ if (Astro.request.method === 'POST') {
         submitted_location_id = String(form.get('location_id') ?? '')
         submitted_character_id = String(form.get('character_id') ?? '')
         submitted_campaign_id = String(form.get('campaign_id') ?? '')
-        submitted_provisional = form.get('provisional') === 'on'
-        submitted_starts_at = String(form.get('starts_at') ?? '').trim()
-        const import_field = String(form.get('import_unfulfilled_from_order_id') ?? '').trim()
-        import_order_id = can_manage && import_field ? Number(import_field) || null : null
 
         const raw_items = String(form.get('items_json') ?? '[]')
         const parsed = JSON.parse(raw_items) as CreateOrderItemInput[]
         submitted_items = (Array.isArray(parsed) ? parsed : [])
             .map((row) => ({
                 eve_type_id: Number(row.eve_type_id),
-                quantity: Math.max(1, Number(row.quantity) || 1),
+                quantity: clamp_order_quantity(row.quantity),
             }))
             .filter((row) => row.eve_type_id > 0)
             .map((row) => {
@@ -192,27 +165,13 @@ if (Astro.request.method === 'POST') {
         if (!submitted_needed_by)
             throw new Error(t('industry.orders.create.needed_by'))
         if (submitted_needed_by < min_needed_by_date)
-            throw new Error(t('industry.orders.create.needed_by_too_soon'))
+            throw new Error(t('industry.orders.create.needed_by_past'))
         if (!submitted_location_id)
             throw new Error(t('industry.orders.create.location_required'))
         if (!submitted_contract_to)
             throw new Error(t('industry.orders.create.contract_to_required'))
         if (submitted_items.length === 0)
             throw new Error(t('industry.orders.create.empty_items'))
-
-        let starts_at: string | null = null
-        if (submitted_provisional) {
-            const start = new Date(submitted_starts_at)
-            if (!submitted_starts_at || Number.isNaN(start.getTime()))
-                throw new Error(t('industry.orders.create.start_required'))
-            if (start.getTime() <= Date.now())
-                throw new Error(t('industry.orders.create.start_past'))
-            const needed_end = new Date(`${submitted_needed_by}T23:59:59.999Z`)
-            if (start.getTime() > needed_end.getTime())
-                throw new Error(t('industry.orders.create.start_after_needed_by'))
-            starts_at = start.toISOString()
-            submitted_starts_at = starts_at
-        }
 
         const location_id = Number(submitted_location_id)
         const character_id = submitted_character_id
@@ -229,8 +188,6 @@ if (Astro.request.method === 'POST') {
             contract_to: submitted_contract_to,
             items: submitted_items,
             campaign_id: campaign_id || null,
-            starts_at,
-            import_unfulfilled_from_order_id: import_order_id,
         })
 
         return Astro.redirect(
@@ -240,8 +197,6 @@ if (Astro.request.method === 'POST') {
         form_error = (error as Error).message || t('industry.orders.create.error')
     }
 }
-
-const import_label = import_order_code || (import_order_id ? String(import_order_id) : '')
 
 const products_json = JSON.stringify(
     products.map((product) => ({
@@ -279,7 +234,6 @@ import TextBox from '@components/layout/TextBox.astro'
 import ComponentBlock from '@components/blocks/ComponentBlock.astro'
 import Button from '@components/blocks/Button.astro'
 import Input from '@components/blocks/Input.astro'
-import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
 import Select from '@components/blocks/Select.astro'
 import ShowAlert from '@components/blocks/ShowAlert.astro'
 import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro'
@@ -328,9 +282,6 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                 {produced_only &&
                     <p>{t('industry.orders.create.produced_only_note')}</p>
                 }
-                {import_label &&
-                    <p>{t('industry.orders.create.import_note').replace('{code}', import_label)}</p>
-                }
             </TextBox>
 
             {form_error &&
@@ -349,16 +300,13 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                     <form
                         method="POST"
                         class="[ create-order-form ]"
-                        x-init="sync_start(); setInterval(() => sync_start(), 60000)"
+                        x-on:submit="if (submitting) $event.preventDefault(); else submitting = true"
+                        x-on:pageshow.window="submitting = false"
                         x-data={`{
+                            submitting: false,
+                            max_quantity: ${MAX_ORDER_LINE_QUANTITY},
                             products: ${products_json},
                             lines: ${items_seed_json},
-                            provisional: ${submitted_provisional ? 'true' : 'false'},
-                            starts_iso: ${JSON.stringify(submitted_starts_at)},
-                            starts_local: '',
-                            hours_text: '',
-                            hours_template: ${JSON.stringify(t('industry.orders.create.provisional_hours'))},
-                            under_hour_text: ${JSON.stringify(t('industry.orders.create.provisional_under_hour'))},
                             search: '',
                             product_label: ${JSON.stringify(product_label)},
                             quantity_label: ${JSON.stringify(quantity_label)},
@@ -402,37 +350,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                             set_qty(index, value) {
                                 const line = this.lines[index]
                                 if (!line) return
-                                line.quantity = Math.max(1, parseInt(value, 10) || 1)
-                            },
-                            pad(value) {
-                                return String(value).padStart(2, '0')
-                            },
-                            local_start_value(iso) {
-                                const start = new Date(iso)
-                                if (Number.isNaN(start.getTime())) return ''
-                                return start.getFullYear() + '-' + this.pad(start.getMonth() + 1) + '-' + this.pad(start.getDate()) + 'T' + this.pad(start.getHours()) + ':' + this.pad(start.getMinutes())
-                            },
-                            sync_start() {
-                                if (!this.provisional) {
-                                    this.hours_text = ''
-                                    return
-                                }
-                                if (!this.starts_local && this.starts_iso)
-                                    this.starts_local = this.local_start_value(this.starts_iso)
-                                const start = new Date(this.starts_local)
-                                if (!this.starts_local || Number.isNaN(start.getTime())) {
-                                    this.starts_iso = ''
-                                    this.hours_text = ''
-                                    return
-                                }
-                                this.starts_iso = start.toISOString()
-                                const hours = (start.getTime() - Date.now()) / 3600000
-                                if (hours <= 0)
-                                    this.hours_text = this.under_hour_text
-                                else if (hours < 10)
-                                    this.hours_text = this.hours_template.replace('{hours}', (Math.round(hours * 10) / 10).toString())
-                                else
-                                    this.hours_text = this.hours_template.replace('{hours}', String(Math.round(hours)))
+                                line.quantity = Math.min(Math.max(1, parseInt(value, 10) || 1), this.max_quantity)
                             },
                             items_json() {
                                 return JSON.stringify(this.lines.map(line => ({
@@ -443,7 +361,10 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                         }`}
                     >
                         <Flexblock gap="var(--space-m)">
-                            <Flexblock gap="var(--space-2xs)">
+                            <Flexblock
+                                gap="var(--space-2xs)"
+                                x-data={`{ needed_by: ${JSON.stringify(submitted_needed_by)}, recommended: ${JSON.stringify(recommended_needed_by_date)} }`}
+                            >
                                 <label for="needed_by">{t('industry.orders.create.needed_by')}</label>
                                 <small>{t('industry.orders.create.needed_by_help')}</small>
                                 <Input
@@ -453,8 +374,18 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                                     required
                                     min={min_needed_by_date}
                                     value={submitted_needed_by}
+                                    x-model="needed_by"
+                                    aria-describedby="needed_by_soon"
                                     size="sm"
                                 />
+                                <small
+                                    id="needed_by_soon"
+                                    class="[ create-order-form__soon ]"
+                                    role="status"
+                                    data-needed-by-soon
+                                    x-show="needed_by && needed_by < recommended"
+                                    x-cloak
+                                >{t('industry.orders.create.needed_by_soon')}</small>
                             </Flexblock>
 
                             {characters.length > 0 &&
@@ -480,7 +411,6 @@ import StylessButton from '@components/blocks/StylessButton.astro'
 
                             <Flexblock gap="var(--space-2xs)" x-data={`{ delivery: ${JSON.stringify(submitted_location_id)} }`}>
                                 <label for="location_id">{t('industry.orders.create.location')}</label>
-                                <small x-show="provisional" x-cloak>{t('industry.orders.create.location_provisional_hint')}</small>
                                 <Select
                                     id="location_id"
                                     name="location_id"
@@ -509,29 +439,6 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                                         {' · '}<a href={translatePath(`/structures/${location.location_id}/`)}>{t('industry.orders.view_location')}</a>
                                     </small>
                                 )}
-                            </Flexblock>
-
-                            <Flexblock gap="var(--space-2xs)">
-                                <RadioCheckInput
-                                    type="checkbox"
-                                    name="provisional"
-                                    x-model="provisional"
-                                    x-on:change="$nextTick(() => sync_start())"
-                                    label={t('industry.orders.create.provisional')}
-                                />
-                                <small>{t('industry.orders.create.provisional_help')}</small>
-                                <Flexblock gap="var(--space-2xs)" x-show="provisional" x-cloak>
-                                    <label for="starts_local">{t('industry.orders.create.starts_at')}</label>
-                                    <Input
-                                        id="starts_local"
-                                        type="datetime-local"
-                                        size="sm"
-                                        x-model="starts_local"
-                                        x-on:input="$nextTick(() => sync_start())"
-                                        x-bind:required="provisional"
-                                    />
-                                    <small x-show="hours_text" x-text="hours_text"></small>
-                                </Flexblock>
                             </Flexblock>
 
                             {campaigns.length > 0 &&
@@ -678,6 +585,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                                                     <Input
                                                         type="number"
                                                         min="1"
+                                                        max={MAX_ORDER_LINE_QUANTITY}
                                                         size="sm"
                                                         width="3.5rem"
                                                         x-bind:name="`quantity_${line.eve_type_id}`"
@@ -710,10 +618,6 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                             </Flexblock>
 
                             <input type="hidden" name="items_json" x-bind:value="items_json()" />
-                            <input type="hidden" name="starts_at" x-bind:value="provisional ? starts_iso : ''" />
-                            {import_order_id &&
-                                <input type="hidden" name="import_unfulfilled_from_order_id" value={import_order_id} />
-                            }
 
                             <div
                                 class="[ create-order-form__totals ]"
@@ -730,7 +634,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                                 size="sm"
                                 color="green"
                                 off_disable={true}
-                                x-bind:disabled="lines.length === 0"
+                                x-bind:disabled="lines.length === 0 || submitting"
                             >
                                 {t('industry.orders.create.submit')}
                             </Button>
@@ -743,6 +647,10 @@ import StylessButton from '@components/blocks/StylessButton.astro'
 </Viewport>
 
 <style lang="scss">
+    .create-order-form__soon {
+        color: var(--fleet-yellow);
+    }
+
     .create-order-form__items-help a {
         color: var(--fleet-red);
         text-decoration: underline;

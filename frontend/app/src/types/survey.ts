@@ -49,6 +49,8 @@ export interface SurveyQuestions {
     campaign_id: number
     definition_key: string
     title: string
+    /** draft, open or closed; only an open survey takes answers. Older backends send none. */
+    status?: string
     member_blocks: SurveyBlock[]
 }
 

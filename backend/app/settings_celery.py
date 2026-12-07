@@ -114,7 +114,9 @@ CELERYBEAT_CHARACTERS = [
         },
     ),
     (
-        # Scheduled and shadow modes; returns early in fanout mode.
+        # Scheduled and shadow modes; returns early in fanout mode. Its cron
+        # monitor follows the mode too: after a mode switch, retire the
+        # other mode's monitor with `manage.py cron_monitors --disable`.
         "[Characters] Queue due character syncs",
         {
             "task": "eveonline.tasks.character_sync.queue_due_character_syncs",
@@ -149,6 +151,15 @@ CELERYBEAT_CHARACTERS = [
         {
             "task": "applications.tasks.accept_applications_of_members_task",
             "schedule": crontab(minute="15,45", hour="*"),
+        },
+    ),
+    (
+        "[Applications] Nudge stalled applications in their threads",
+        {
+            "task": "applications.tasks.nudge_stalled_applications_task",
+            # After the :15 join check, so pilots who joined are accepted
+            # (and skipped) first.
+            "schedule": crontab(minute=25, hour="*"),
         },
     ),
     (
@@ -289,14 +300,6 @@ CELERYBEAT_BUYBACK = [
 
 # Industry (order assignees' jobs from ESI + cost-index cache)
 CELERYBEAT_INDUSTRY = [
-    (
-        "[Industry] Start provisional orders",
-        {
-            "task": "industry.tasks.start_provisional_orders_task",
-            "schedule": crontab(minute="*"),
-            "options": {"expire_seconds": 50},
-        },
-    ),
     (
         "[Industry] Sync Jobs for Order Assignees",
         {

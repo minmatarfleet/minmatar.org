@@ -107,6 +107,11 @@ if it cannot render outside Storybook at all, and say why in a comment.
 
 Every story is also checked for `undefined`, `NaN` and `[object Object]` leaking into the text.
 
+After each story the test destroys the component the way the site does (Alpine's `destroy()` runs) and fails
+if an interval it started is still running. Keep the id on the component (`this.timer = setInterval(...)`) and
+clear it in `destroy() { clearInterval(this.timer) }`: an interval left behind keeps firing after the page
+swaps it out, and in vitest it fires after happy-dom is torn down and fails the whole run.
+
 ## htmx
 
 Stories never reach the site's server. Answer the requests a story makes with `parameters.htmx`:

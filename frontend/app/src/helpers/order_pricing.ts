@@ -3,6 +3,10 @@ import type { OrderLinePricing, OrderPriceBasis } from '@dtypes/api.minmatar.org
 export const ORDER_PRICE_BASES: OrderPriceBasis[] = ['jita_buy', 'jita_split', 'jita_sell', 'margin']
 export const DEFAULT_PRICE_BASIS: OrderPriceBasis = 'jita_split'
 export const DEFAULT_MARGIN_PERCENT = 5
+// Mirrors MAX_ORDER_LINE_QUANTITY / MAX_ORDER_MARGIN_PERCENT in the
+// backend's industry/helpers/order_submit.py: the API refuses larger values.
+export const MAX_ORDER_LINE_QUANTITY = 10_000_000
+export const MAX_ORDER_MARGIN_PERCENT = 1_000
 
 export interface OrderLinePrice {
     basis:      OrderPriceBasis;
@@ -20,7 +24,15 @@ export function parse_price_basis(value: string | null | undefined): OrderPriceB
 
 export function parse_margin(value: string | null | undefined): number {
     const margin = parseFloat(value ?? '')
-    return Number.isFinite(margin) ? margin : DEFAULT_MARGIN_PERCENT
+    if (!Number.isFinite(margin))
+        return DEFAULT_MARGIN_PERCENT
+    return Math.min(Math.max(margin, 0), MAX_ORDER_MARGIN_PERCENT)
+}
+
+/** A typed line quantity, kept between 1 and the API's maximum. */
+export function clamp_order_quantity(value: unknown): number {
+    const quantity = Math.floor(Number(value)) || 1
+    return Math.min(Math.max(quantity, 1), MAX_ORDER_LINE_QUANTITY)
 }
 
 export function preset_price(pricing: OrderLinePricing, basis: OrderPriceBasis): number | null {

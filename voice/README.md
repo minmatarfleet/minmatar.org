@@ -10,10 +10,10 @@ Operating and debugging it in production: the mumble-voice skill (`.claude/skill
 |---|---|
 | `MumbleServer.ice` | The Ice interface, pinned to the Murmur image (`mumblevoip/mumble-server:v1.5.939`). Update both together. |
 | `voice_auth/main.py` | Ice setup, authenticator registration, reconnect loop. The only Ice-specific code. |
-| `voice_auth/authenticator.py` | The login decision: bound certificate, else one-time token (also tried when the certificate's record is refused, so a new main can take over its certificate); `-1` refuse, `-3` try later. `SuperUser` always refused; an empty certificate hash never matches. |
+| `voice_auth/authenticator.py` | The login decision: bound certificate, else one-time token (also tried when the certificate's record is refused, so a new main can take over its certificate); `-1` refuse, `-3` try later. `SuperUser` always refused; an empty certificate hash never matches. Murmur can't show the client a reason, so refusals are only logged with theirs (`unknown_certificate`, `link_used`, `no_certificate`, or the record's). |
 | `voice_auth/records.py` | Reads records from Redis; on a miss asks Django's `/api/voice/internal/` through the edge's `internal` entrypoint. |
 | `voice_auth/reconcile.py` | Every 5 s and on `voice:changed`: lease ends, website kicks, branch groups, one-time placement, priority speakers. |
-| `voice_auth/layout.py` | The channels and ACLs, applied idempotently at start. |
+| `voice_auth/layout.py` | The channels and ACLs, applied idempotently at start: missing channels are created, every ACL rewritten. Each branch has a listen-only Quiet channel that hears only the commanders' Broadcast. |
 | `voice_auth/certs.py` | Loads the Let's Encrypt certificate with `updateCertificate`, again whenever certbot renews it. |
 | `voice_auth/health.py` | `/health` for the Docker healthcheck, the `voice:heartbeat` key Django's `voice.tasks.heartbeat_check` watches, and the watchdog that exits a stalled process. |
 

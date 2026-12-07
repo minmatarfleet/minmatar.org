@@ -10,7 +10,10 @@ from tribes.endpoints.publishing.schemas import (
     DiscordChannelKind,
     DiscordChannelSchema,
 )
-from tribes.helpers.discord_channels import channels_of_kind
+from tribes.helpers.discord_channels import (
+    DiscordChannelsUnavailable,
+    channels_of_kind,
+)
 from tribes.helpers.publishing import KIND_EVENT, publishable_groups
 
 PATH = "/discord-channels"
@@ -20,9 +23,14 @@ ROUTE_SPEC = {
     "description": (
         "Text channels, or voice channels (stage channels included). For "
         "anyone who can manage a group or create events for one. Cached "
-        "for 10 minutes."
+        "for 10 minutes. 503 when Discord can't be reached, so the picker "
+        "can say the list didn't load instead of showing it empty."
     ),
-    "response": {200: List[DiscordChannelSchema], 403: ErrorResponse},
+    "response": {
+        200: List[DiscordChannelSchema],
+        403: ErrorResponse,
+        503: ErrorResponse,
+    },
     "auth": AuthBearer(),
 }
 
@@ -38,9 +46,16 @@ def get_discord_channels(
             "detail": "Only group managers and event publishers can list "
             "channels."
         }
+    try:
+        channels = channels_of_kind(kind.value, strict=True)
+    except DiscordChannelsUnavailable:
+        return 503, {
+            "detail": "Discord didn't answer, so the channel list didn't "
+            "load. Try again later."
+        }
     return 200, [
         DiscordChannelSchema(id=str(c["id"]), name=c["name"], type=c["type"])
-        for c in channels_of_kind(kind.value)
+        for c in channels
     ]
 
 

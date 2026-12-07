@@ -345,6 +345,7 @@ class EveFleet(models.Model):
             fc_character=self.fleet_commander,
             fc_alt=self.fleet_commander_alt,
             description=self.description,
+            objective=self.objective,
             doctrine=None if self.type == "strategic" else self.doctrine,
             voice=ping_voice(self),
         )

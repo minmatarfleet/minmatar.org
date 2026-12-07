@@ -11,8 +11,12 @@ from django.utils import timezone
 from eveuniverse.models import EveType
 
 from app.test import TestCase
-from eveonline.client import EsiResponse
-from eveonline.models import EveLocation
+from eveonline.client import RATE_LIMITED, EsiResponse
+from eveonline.models import (
+    EveCorporation,
+    EveCorporationContract,
+    EveLocation,
+)
 from fittings.models import (
     DOCTRINE_TYPE_NON_STRATEGIC,
     EveDoctrine,
@@ -1616,3 +1620,40 @@ class ContractItemsFetchTestCase(TestCase):
             [(587, 2)],
             list(contract.items.values_list("type_id", "quantity")),
         )
+
+    def test_rate_limited_corp_fetch_waits_for_the_next_run(self):
+        corp = EveCorporation.objects.create(
+            corporation_id=98000123, name="Seller Corp", ticker="SELL"
+        )
+        contract = EveMarketContract.objects.create(
+            id=88003,
+            location=self.location,
+            title="Corp contract",
+            price=1,
+            status="outstanding",
+            issuer_external_id=1,
+            is_public=False,
+        )
+        EveCorporationContract.objects.create(
+            contract_id=88003,
+            corporation=corp,
+            type="item_exchange",
+            status="outstanding",
+            issuer_id=1,
+            price=1,
+            volume=1,
+        )
+        with patch(
+            "market.helpers.contract_items.get_director_with_scope",
+            return_value=SimpleNamespace(character_id=2118840902),
+        ), patch("market.helpers.contract_items.EsiClient") as client_mock:
+            client_mock.return_value.get_corporation_contract_items.return_value = EsiResponse(
+                RATE_LIMITED, retry_after=840
+            )
+            with self.assertNoLogs(
+                "market.helpers.contract_items", level="WARNING"
+            ):
+                self.assertFalse(fetch_and_match_contract_items(contract.pk))
+
+        contract.refresh_from_db()
+        self.assertFalse(contract.items_fetched)

@@ -5,6 +5,7 @@ from django.contrib.auth.models import Permission, User
 from app.test import TestCase
 from app.testing import auth_headers
 from audit.models import AuditEntry
+from eveonline.models import EveCharacter
 from groups.helpers.feature_access import clear_feature_cache
 from groups.management.commands.sync_pilot_features import (
     Command as SyncPilotFeaturesCommand,
@@ -173,6 +174,59 @@ class LearningManageTestCase(TestCase):
         )
         self.assertEqual(len(summaries), 2)
         self.assertIn("Completed in person", summaries[0])
+
+    def test_award_finds_the_pilot_by_character_name(self):
+        # OPS-11 (#3458): leaders know the character, not the username.
+        self._join()
+        Certificate.objects.create(slug="basics", title="Basics")
+        EveCharacter.objects.create(
+            character_id=9301, character_name="Teysha Alt", user=self.outsider
+        )
+        body = {
+            "character_name": "teysha alt",
+            "certificate_slug": "basics",
+            "reason": "Completed in person",
+        }
+        self.assertEqual(self._post("awards", body).status_code, 200)
+        self.assertTrue(
+            UserCertificateAward.objects.filter(user=self.outsider).exists()
+        )
+        body["character_name"] = "Nobody Here"
+        self.assertEqual(self._post("awards", body).status_code, 404)
+
+    def test_revoking_a_certificate_they_lack_is_refused(self):
+        # OPS-11 (#3458): it said "Certificate revoked." and audited nothing.
+        self._join()
+        Certificate.objects.create(slug="basics", title="Basics")
+        body = {
+            "username": "outsider",
+            "certificate_slug": "basics",
+            "reason": "Mistake",
+        }
+        response = self._post("awards/revoke", body)
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(
+            response.json()["detail"], "They don't have this certificate."
+        )
+        self.assertFalse(AuditEntry.objects.exists())
+
+    def test_a_certificate_with_no_guides_cannot_be_published(self):
+        # OPS-12 (#3458): pilots would see "Progress: 0%" forever.
+        self._join()
+        body = {
+            "slug": "empty",
+            "title": "Empty",
+            "learning_slugs": [],
+            "published": True,
+        }
+        self.assertEqual(self._post("certificates", body).status_code, 400)
+        body["published"] = False
+        self.assertEqual(self._post("certificates", body).status_code, 200)
+        body["published"] = True
+        self.assertEqual(
+            self._put("certificates/empty", body).status_code, 400
+        )
+        self.assertFalse(Certificate.objects.get(slug="empty").published)
 
     def test_bump_changes_the_version(self):
         self._join()

@@ -23,6 +23,16 @@ export function needs_chief(group: TribeGroup | null, tribe: Tribe | null = null
     return group !== null && open_chief_seats(group).length > 0
 }
 
+/**
+ * Whether a signed-in viewer is asked to lead the group: only pilots who may
+ * join it (the backend refuses everyone else), plus the executor who appoints
+ * and managers who stand in. Signed-out viewers see the log-in button.
+ */
+export function asks_to_volunteer(group: TribeGroup, is_auth: boolean, can_manage: boolean): boolean {
+    if (!is_auth) return true
+    return group.can_apply || group.has_volunteered || group.can_appoint_chief || can_manage
+}
+
 /** Who stands in for an open seat, for TribeChiefHelpWanted (docs/tribes/interim-chiefs.md). */
 export function help_wanted_props(tribe: Tribe, group: TribeGroup | null = null) {
     const seat = group ?? tribe
@@ -36,6 +46,8 @@ export function help_wanted_props(tribe: Tribe, group: TribeGroup | null = null)
         interim_is_executor: !tribe.chief,
         has_volunteered: seat.has_volunteered,
         can_appoint: seat.can_appoint_chief,
+        // The tribe seat sends no apply flag; the backend still checks it.
+        can_volunteer: group ? group.can_apply === true : true,
         open_seats: open_chief_seats(group),
         partly_filled: group !== null && !group.chief_is_interim,
     }

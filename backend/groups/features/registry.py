@@ -268,8 +268,7 @@ FEATURE_DEFINITIONS: dict[str, FeatureDefinition] = {
         scope=FeatureScope.TRIBE_CHIEF,
         description=(
             "Edit any industry order's deadline, location, contract "
-            "recipient, campaign and fulfilled state, and import unclaimed "
-            "provisional lines into a new order."
+            "recipient, campaign and fulfilled state on the order page."
         ),
         legacy_permission="industry.change_industryorder",
         default_tribe_group_codes=_tribe_codes(*_INDUSTRY_TRIBE_CODES),
@@ -341,6 +340,17 @@ FEATURE_DEFINITIONS: dict[str, FeatureDefinition] = {
             "Held by the Freighters chief and that tribe's chief."
         ),
         legacy_permission="freight.change_evefreightroute",
+        default_tribe_group_codes=_tribe_codes("supply.freighters"),
+    ),
+    "freight.contracts.view_all": FeatureDefinition(
+        code="freight.contracts.view_all",
+        label="See every freight contract",
+        scope=FeatureScope.TRIBE_MEMBERSHIP,
+        description=(
+            "See every open freight contract, not only your own, so you "
+            "can take them from the top of the queue. Held by the "
+            "Freighters tribe group."
+        ),
         default_tribe_group_codes=_tribe_codes("supply.freighters"),
     ),
     "applications.manage": FeatureDefinition(

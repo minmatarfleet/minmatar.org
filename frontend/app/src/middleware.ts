@@ -13,6 +13,7 @@ import {
     new_api_timing_store,
     run_with_api_timing,
 } from '@helpers/api_timing'
+import { SENTRY_TUNNEL_PATH } from '@helpers/sentry_tunnel'
 
 const ONE_DAY_IN_MS = 24*60*60*1000
 
@@ -103,6 +104,10 @@ export const onRequest = async (context, next) => {
         console.log(`Refused cross-site ${context.request.method} ${url.pathname} from ${context.request.headers.get('origin') ?? context.request.headers.get('sec-fetch-site')}`)
         return new Response('Cross-site request refused', { status: 403, statusText: 'Forbidden' })
     }
+
+    // The Sentry tunnel only forwards envelopes: no pilot lookup, no status-page rewrite.
+    if (new URL(context.request.url).pathname === SENTRY_TUNNEL_PATH)
+        return next()
 
     if (!api_timing_enabled())
         return handle_request(context, next)

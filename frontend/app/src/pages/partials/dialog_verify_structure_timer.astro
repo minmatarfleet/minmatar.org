@@ -1,4 +1,5 @@
 ---
+import { sanitize_html } from '@helpers/safe_html'
 import type { StructureType } from '@dtypes/api.minmatar.org'
 
 const location = Astro.url.searchParams.get('location') as string
@@ -17,7 +18,7 @@ import Badge from '@components/blocks/Badge.astro';
 ---
 
 <Flexblock>
-    <p set:html={message} />
+    <p set:html={sanitize_html(message)} />
 
     <Badge
         title={location}

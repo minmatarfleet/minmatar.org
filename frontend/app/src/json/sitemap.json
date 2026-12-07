@@ -429,18 +429,16 @@
         }
     },
     {
-        "slug": "alliance.health",
-        "path": "/alliance/health/",
-        "description": "page_finder.alliance.health.description",
+        "slug": "alliance.affiliation_types",
+        "path": "/alliance/affiliation-types/",
+        "description": "page_finder.alliance.affiliation_types.description",
         "publish": true,
         "keywords": [
-            "alliance",
-            "health",
-            "map",
-            "retention"
+            "corporations",
+            "affiliation"
         ],
         "permissions": {
-            "auth": true
+            "gate": "corporations.affiliation.manage"
         }
     },
     {

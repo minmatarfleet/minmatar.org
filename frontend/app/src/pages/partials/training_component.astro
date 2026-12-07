@@ -33,7 +33,8 @@ const token = auth_token as string
 let save_error:string | false = false
 
 if (Astro.request.method === 'POST' && mode && character_id) {
-    const form = await Astro.request.formData()
+    // A POST with no form body still re-renders the panel, not a 500.
+    const form = await Astro.request.formData().catch(() => new FormData())
     try {
         if (mode === 'add_goal')
             await add_training_goal(token, character_id, fitting_id)

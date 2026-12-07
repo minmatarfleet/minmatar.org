@@ -6,6 +6,7 @@ import type { FleetItem } from '@dtypes/layout_components'
 import type { FleetScheduleDoctrine } from '@helpers/fetching/fleet_schedule'
 import { eve_clock } from '@helpers/fetching/fleet_schedule'
 import { marked } from 'marked'
+import { sanitize_html } from '@helpers/safe_html'
 
 /**
  * The live fleet, or the next one, at the top of the fleets page: FC
@@ -35,7 +36,7 @@ const counted_from = live && fleet.tracking?.start_time ? fleet.tracking.start_t
 import { fleet_commander_label } from '@helpers/fleet_commander'
 const fc_name = fleet_commander_label(fleet, t('fleet_in_game_as'))
 const [ system ] = fleet.location?.split(' - ') ?? []
-const objective = fleet.objective ? marked.parseInline(fleet.objective) as string : t('fleet')
+const objective = fleet.objective ? sanitize_html(marked.parseInline(fleet.objective) as string) : t('fleet')
 const meta = [ fc_name, doctrine?.name, system ].filter(Boolean).join(' · ')
 const href = translatePath(`/fleets/upcoming/${fleet.id}`)
 

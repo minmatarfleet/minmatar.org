@@ -333,8 +333,6 @@ const order_ui = (over: Partial<IndustryOrderUI> & Pick<IndustryOrderUI, 'id' | 
     character_name: kel.name,
     location: AMAMAKE_STATION,
     assigned_to: [],
-    provisional: false,
-    starts_at: null,
     ...over,
 })
 
@@ -385,16 +383,6 @@ export const order_fulfilled: IndustryOrderUI = order_ui({
     created_at: iso_from_now(-14 * DAY),
     needed_by: day_from_now(-2),
     fulfilled_at: iso_from_now(-3 * DAY),
-})
-
-/** Provisional order inside its claiming window: the status reads "Claiming" with the hours left. */
-export const order_claiming: IndustryOrderUI = order_ui({
-    id: 8420,
-    items: [{ eve_type_id: 16231, eve_type_name: 'Cyclone', quantity: 25, target_unit_price: '19500000', estimated_profit_per_unit: 1_100_000 }],
-    provisional: true,
-    starts_at: iso_from_now(5 * HOUR + 30 * 60_000),
-    created_at: iso_from_now(-2 * HOUR),
-    needed_by: day_from_now(8),
 })
 
 /** An unusually long item list and a very long pilot name, to check wrapping. */
@@ -539,11 +527,14 @@ const freight = (id: number, over: Partial<FreightContract>): FreightContract =>
     reward: 38_000_000,
     date_issued: iso_from_now(-5 * HOUR),
     date_completed: null,
+    date_expired: null,
     issuer_id: kel.id,
     issuer_character_name: kel.name,
     completed_by_id: null,
     completed_by_character_name: null,
     updated_at: iso_from_now(-HOUR),
+    reward_check: null,
+    expected_reward: null,
     ...over,
 })
 
@@ -588,6 +579,21 @@ export const freight_urgent: FreightContract = freight(4, {
     volume: 290_000,
     reward: 41_000_000,
 })
+
+/** Waiting for a hauler: one expires within 6 hours, one within a day, one later. */
+export const freight_expiring: FreightContract[] = [
+    freight(5, { date_issued: iso_from_now(-68 * HOUR), date_expired: iso_from_now(4 * HOUR) }),
+    freight(6, { date_issued: iso_from_now(-56 * HOUR), date_expired: iso_from_now(16 * HOUR) }),
+    freight(7, { date_issued: iso_from_now(-2 * HOUR), date_expired: iso_from_now(70 * HOUR) }),
+]
+
+/** As a hauler sees the list: each reward against the calculator's quote. */
+export const freight_reward_checks: FreightContract[] = [
+    freight(8, { reward_check: 'correct', expected_reward: 38_000_000 }),
+    freight(9, { reward_check: 'underpaid', reward: 25_000_000, expected_reward: 38_000_000 }),
+    freight(10, { reward_check: 'above', reward: 45_000_000, expected_reward: 38_000_000 }),
+    freight(11, { reward_check: 'unchecked' }),
+]
 
 export const freight_history: FreightContract[] = Array.from({ length: 12 }, (_, index) => freight(100 + index, {
     status: 'finished',

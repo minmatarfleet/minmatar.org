@@ -118,10 +118,16 @@ def pause(group: str | None, character_id: int | None, seconds: int) -> None:
 
 
 def pause_remaining(
-    group: str | None = None, character_id: int | None = None
+    group: str | None = None,
+    character_id: int | None = None,
+    *,
+    include_global: bool = True,
 ) -> int:
-    """Seconds left on a pause, including an app-wide 420 hold."""
-    keys = [_pause_key(None, None)]
+    """Seconds left on a pause, including an app-wide 420 hold.
+
+    ``include_global=False`` reads only this group and character's hold.
+    """
+    keys = [_pause_key(None, None)] if include_global else []
     if group is not None:
         keys.append(_pause_key(group, character_id))
     now = time.time()
@@ -224,7 +230,14 @@ def observe_response(status: int, headers: dict | None = None) -> None:
 
 
 def note_response(group: str, character_id: int | None, response) -> None:
-    """Account for an ``EsiResponse``. Local token errors are not ESI calls."""
+    """Account for an ``EsiResponse``. Local token errors are not ESI calls.
+
+    Neither is a 429 django-esi refused for an empty bucket
+    (``refused_locally``): it costs nothing, counts no error, and the
+    client already holds that bucket for the real wait.
+    """
+    if getattr(response, "refused_locally", False):
+        return
     status = getattr(response, "response_code", None)
     http = getattr(response, "response", None)
     headers = getattr(http, "headers", None) if http is not None else None

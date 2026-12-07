@@ -3,7 +3,10 @@
 # continues to work when models are split across files in this package.
 
 from industry.models.contract_association import IndustryContractAssociation
-from industry.models.cost_index import IndustrySystemCostIndex
+from industry.models.cost_index import (
+    IndustrySystemCostBonus,
+    IndustrySystemCostIndex,
+)
 from industry.models.invention import InventionDecryptor, InventionOutcome
 from industry.models.lp_store import (
     IndustryLoyaltyPoint,
@@ -24,7 +27,6 @@ from industry.models.order import (
     IndustryOrderItemAssignment,
     IndustryOrderMineralCoordinator,
     IndustryOrderPiCoordinator,
-    IndustryOrderUnfulfilledItem,
 )
 from industry.models.product import (
     IndustryProduct,
@@ -49,8 +51,8 @@ __all__ = [
     "IndustryOrderItemAssignment",
     "IndustryOrderMineralCoordinator",
     "IndustryOrderPiCoordinator",
-    "IndustryOrderUnfulfilledItem",
     "IndustryProduct",
+    "IndustrySystemCostBonus",
     "IndustrySystemCostIndex",
     "InventionDecryptor",
     "InventionOutcome",

@@ -24,4 +24,4 @@ def get_contracts_history(request):
         .finished()
         .order_by("-date_completed")
     )
-    return prepare_contract_responses(contracts)
+    return prepare_contract_responses(contracts, request.auth)
