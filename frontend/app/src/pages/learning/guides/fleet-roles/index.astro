@@ -69,7 +69,7 @@ const damage = get_fleet_role('damage')!
             <h2 id="role-hub-start" class="[ role-hub__headline ]">{t('fleet_roles.hub_headline')}</h2>
             <p class="[ role-hub__lede ]">{t('fleet_roles.hub_lede')}</p>
             <div class="[ role-hub__actions ]">
-                <Button href={translatePath(guidePath(damage.guide_slug))}>{t('fleet_roles.hub_start_damage')}</Button>
+                <Button variant="primary" href={translatePath(guidePath(damage.guide_slug))}>{t('fleet_roles.hub_start_damage')}</Button>
                 <Button color="transparent" href={translatePath('/account/#training')}>{t('fleet_roles.open_training')}</Button>
             </div>
             <p class="[ role-hub__muted ]">{t('fleet_roles.hub_start_note')}</p>

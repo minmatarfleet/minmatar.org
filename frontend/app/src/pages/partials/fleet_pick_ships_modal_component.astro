@@ -598,7 +598,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                 </span>
                 <Button size='sm' type="button" color='transparent' onclick="document.querySelector('.modal-backdrop')?.click()">{t('cancel')}</Button>
                 {composition.length > 0 &&
-                    <Button size='sm' type="submit">{t('save')}</Button>
+                    <Button variant="primary" size='sm' type="submit">{t('save')}</Button>
                 }
             </div>
         </Flexblock>

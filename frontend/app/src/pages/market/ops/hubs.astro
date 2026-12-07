@@ -112,7 +112,7 @@ import ConfirmAction from '@components/blocks/manage/ConfirmAction.astro'
                     required={true}
                 />
                 <div class="[ manage-actions ]">
-                    <Button type="submit" size="sm">{t('market.hubs.add_button')}</Button>
+                    <Button variant="primary" type="submit" size="sm">{t('market.hubs.add_button')}</Button>
                     <Button type="button" size="sm" color="transparent" x-on:click="adding = false">{t('cancel')}</Button>
                     <span class="[ hub-add__result ]" role="status"></span>
                 </div>

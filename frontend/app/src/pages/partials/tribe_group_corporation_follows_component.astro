@@ -120,7 +120,7 @@ const STATUS_COLOR: Record<string, string> = {
                                             <Button type="submit" name="decision" value="approve" size="sm">{t('tribes.settings.follows.approve')}</Button>
                                         }
                                         {follow.status !== 'revoked' &&
-                                            <Button type="submit" name="decision" value="revoke" size="sm" color="transparent">{t('tribes.settings.follows.revoke')}</Button>
+                                            <Button variant="danger" type="submit" name="decision" value="revoke" size="sm">{t('tribes.settings.follows.revoke')}</Button>
                                         }
                                     </FlexInline>
                                 </form>

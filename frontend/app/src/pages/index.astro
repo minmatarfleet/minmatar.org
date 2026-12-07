@@ -189,7 +189,7 @@ import LandingReel from '@components/blocks/landing/LandingReel.astro'
                     <h1>{t('landing_new.title_1')}<br />{t('landing_new.title_2')}</h1>
                     <p class="landing-hero__lead">{t('landing_new.lead')}</p>
                     <FlexInline gap="var(--space-l)" class="[ landing-actions ]">
-                        <Button href={HERO_PRIMARY.href} color="fleet-red" class="[ landing-cta__button ]">
+                        <Button variant="primary" href={HERO_PRIMARY.href} class="[ landing-cta__button ]">
                             {HERO_PRIMARY.label}
                         </Button>
                         <a class="landing-text-action" href="https://discord.gg/minmatar" target="_blank" rel="noopener noreferrer">{t('landing_new.join_discord')}</a>
@@ -299,7 +299,7 @@ import LandingReel from '@components/blocks/landing/LandingReel.astro'
                     <h2 id="landing-join" class="landing-title landing-title--big">{t('landing_new.join_title')}</h2>
                     <p class="landing-join__lead">{t('landing_new.join_lead')}</p>
                     <FlexInline gap="var(--space-s)" class="[ landing-actions ]">
-                        <Button href="https://discord.gg/minmatar" color="fleet-red" new_tab={true} class="[ landing-cta__button ]">{t('landing_new.join_discord')}</Button>
+                        <Button href="https://discord.gg/minmatar" new_tab={true} class="[ landing-cta__button ]">{t('landing_new.join_discord')}</Button>
                     </FlexInline>
                 </div>
                 {pulse &&

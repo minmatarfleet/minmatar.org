@@ -44,7 +44,7 @@ import Button from '@components/blocks/Button.astro'
         <section class="[ fleet-aar__writeup ]" aria-labelledby="fleet-aar-title">
             <h2 id="fleet-aar-title" class="visually-hidden">{t('fleets.tabs.fights')}</h2>
             {can_edit && !fleet.aar_link && fleet.aar_forum_url &&
-                <Button href={fleet.aar_forum_url} target="_blank" rel="noopener noreferrer" color="green" size="sm">
+                <Button href={fleet.aar_forum_url} target="_blank" rel="noopener noreferrer" size="sm">
                     {t('fleets.aar.write')} ↗
                 </Button>
             }

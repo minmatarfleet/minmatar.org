@@ -155,7 +155,7 @@ import Textarea from '@components/blocks/Textarea.astro'
                 <Button type="button" size="sm" color="transparent" x-on:click="close_dialog()">
                     {t('cancel')}
                 </Button>
-                <Button type="submit" size="sm" color={mode === 'archive' ? 'fleet-red' : 'green'}>
+                <Button type="submit" size="sm" variant={mode === 'archive' ? 'danger' : 'primary'}>
                     {labels.submit}
                 </Button>
             </FlexInline>

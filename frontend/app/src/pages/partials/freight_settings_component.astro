@@ -317,7 +317,7 @@ import FreightDiscountCodeDetail from '@components/blocks/freight/FreightDiscoun
                     <h2>{t('manage.freight.section_routes')}</h2>
                     <p class="[ manage-muted ]">{t('manage.freight.routes_lead')}</p>
                 </div>
-                <DialogButton color="fleet-red" size="sm" max_width="44rem">
+                <DialogButton variant="secondary" size="sm" max_width="44rem">
                     {t('freight.routes.add_button')}
                     <div slot="dialog">
                         <LazyPartial url={routes_url({ part: 'add_form' })} trigger="reveal" indicator={false}>
@@ -768,7 +768,7 @@ import FreightDiscountCodeDetail from '@components/blocks/freight/FreightDiscoun
                                 </Fragment>
                             }
                         </div>
-                        <Button type="submit" size="sm">{t('manage.freight.add_systems')}</Button>
+                        <Button variant="primary" type="submit" size="sm">{t('manage.freight.add_systems')}</Button>
                     </div>
                     <p id="freight-add-names-hint" class="[ manage-field__hint ]">{t('manage.freight.add_systems_hint')}</p>
                     {error && <p class="[ manage-field__error ]" role="alert">{error}</p>}

@@ -953,7 +953,7 @@ import TimerIcon from '@components/icons/buttons/TimerIcon.astro';
                             x-on:change="track_mining = $event.target.checked"
                         />
                         
-                        <Button x-bind:disabled="submitted" type="submit" color={'green'} class="[ w-full ]">{t('push_button')}</Button>
+                        <Button variant="primary" x-bind:disabled="submitted" type="submit" class="[ w-full ]">{t('push_button')}</Button>
                         {cancel_href &&
                             <Button href={cancel_href} color="transparent" class="[ w-full ]">{t('fleets.host.cancel')}</Button>
                         }

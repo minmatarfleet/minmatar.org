@@ -101,7 +101,6 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
                             {candidate.blocker === 'applied' && candidate.membership_id &&
                                 <Button
                                     size='sm'
-                                    color='green'
                                     type="button"
                                     hx-post={`${MEMBERSHIPS_PARTIAL_URL}&${query_string({ membership_id: candidate.membership_id, status: 'approve' })}`}
                                     hx-target="#members"

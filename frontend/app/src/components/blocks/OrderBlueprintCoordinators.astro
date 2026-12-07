@@ -177,10 +177,10 @@ const empty_hint =
                                                 coordinator.character_id ===
                                                     primary_character_id && (
                                                     <Button
+                                                        variant="danger"
                                                         size="sm"
                                                         type="button"
                                                         narrow={true}
-                                                        color="fleet-red"
                                                         hx-delete={`${PARTIAL_URL}&${query_string(
                                                             {
                                                                 coordinator_id:
@@ -260,9 +260,9 @@ const empty_hint =
                                 x-cloak
                             >
                                 <Button
+                                    variant="primary"
                                     type="submit"
                                     form={volunteer_form_id}
-                                    color="green"
                                     size="sm"
                                 >
                                     {t(
@@ -321,10 +321,10 @@ const empty_hint =
                                     coordinator.character_id ===
                                         primary_character_id && (
                                         <Button
+                                            variant="danger"
                                             size="sm"
                                             type="button"
                                             narrow={true}
-                                            color="fleet-red"
                                             hx-delete={`${PARTIAL_URL}&${query_string(
                                                 {
                                                     coordinator_id:

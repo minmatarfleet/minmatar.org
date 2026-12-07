@@ -59,7 +59,6 @@ import CargoIcon from '@components/icons/CargoIcon.astro'
             {show_volunteer && (
                 <Button
                     type="button"
-                    color="green"
                     size="sm"
                     x-on:click="volunteering = true"
                 >
@@ -86,7 +85,6 @@ import CargoIcon from '@components/icons/CargoIcon.astro'
             {show_find_blueprints && (
                 <Button
                     size="sm"
-                    color="fleet-red"
                     href={translatePath('/industry/blueprints/')}
                 >
                     <CargoIcon slot="icon" size={24} />
@@ -95,7 +93,7 @@ import CargoIcon from '@components/icons/CargoIcon.astro'
             )}
             {show_volunteer && (
                 <DialogButton
-                    color="green"
+                    variant="secondary"
                     size="sm"
                     narrow={false}
                     max_width="520px"
@@ -135,9 +133,9 @@ import CargoIcon from '@components/icons/CargoIcon.astro'
                         gap="var(--space-xs)"
                     >
                         <Button
+                            variant="primary"
                             type="submit"
                             form={volunteer_form_id}
-                            color="green"
                             size="sm"
                         >
                             {t(

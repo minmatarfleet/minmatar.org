@@ -76,7 +76,7 @@ import AddIcon from '@components/icons/buttons/AddIcon.astro'
             </Flexblock>
             <PageActions>
                 {can_add_fleets &&
-                    <Button color={'green'} href={translatePath('/fleets/add/')}>
+                    <Button variant="primary" href={translatePath('/fleets/add/')}>
                         <AddIcon slot="icon" />
                         {t('schedule_fleet')}
                     </Button>

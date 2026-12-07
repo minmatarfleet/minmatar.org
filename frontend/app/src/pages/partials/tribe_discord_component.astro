@@ -135,13 +135,13 @@ const role_rows = [
             {settings.connected &&
                 <FlexInline gap="var(--space-xs)">
                     <span class="tribe-discord__name">{settings.guild_name}</span>
-                    <Button type="submit" name="action" value="disconnect" formnovalidate color="transparent" size="sm" narrow={true} off_disable={true}>
+                    <Button variant="danger" type="submit" name="action" value="disconnect" formnovalidate size="sm" narrow={true} off_disable={true}>
                         {t('tribes.discord.disconnect')}
                     </Button>
                 </FlexInline>
             }
             {!settings.connected && settings.available &&
-                <Button href={CONNECT_URL} color="fleet-red" size="sm">{t('tribes.discord.add')}</Button>
+                <Button variant="primary" href={CONNECT_URL} size="sm">{t('tribes.discord.add')}</Button>
             }
             {waiting &&
                 <p class="[ text-muted ]" role="status">
@@ -177,7 +177,7 @@ const role_rows = [
                         empty_title={t('tribes.discord.roles_empty')}
                     />
                     <FlexInline gap="var(--space-xs)">
-                        <Button type="submit" name="action" value="save_roles" formnovalidate color="fleet-red" size="sm" off_disable={true}>
+                        <Button type="submit" name="action" value="save_roles" formnovalidate size="sm" off_disable={true}>
                             {t('tribes.discord.roles_save')}
                         </Button>
                         <Button type="submit" name="action" value="refresh_roles" formnovalidate color="transparent" size="sm" off_disable={true}>

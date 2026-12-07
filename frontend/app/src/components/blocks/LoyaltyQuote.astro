@@ -187,13 +187,13 @@ const within_day_note = week_stats && week_stats.completed > 0
                     <p class="[ loyalty-quote__paused ]">{t('industry.loyalty.quote.paused')}</p>
                 ) : is_logged_in ? (
                     <Button
-                        color="fleet-red"
+                        variant="primary"
                         x-on:click="$dispatch('loyalty-open-sell', { quantity: amount, tier: tier })"
                     >
                         {t('industry.loyalty.quote.submit')}
                     </Button>
                 ) : (
-                    <Button color="fleet-red" href={login_url}>
+                    <Button href={login_url}>
                         {t('industry.loyalty.quote.login')}
                     </Button>
                 )}

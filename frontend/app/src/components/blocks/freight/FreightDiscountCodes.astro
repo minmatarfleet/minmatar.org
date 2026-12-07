@@ -98,7 +98,7 @@ const switch_label = (code: FreightDiscountCode) => code.active ? t('manage.frei
             {created && <p class="[ manage-saved ]" role="status">{t('manage.freight.discount_created').replace('~CODE', created)}</p>}
             {error && <p class="[ manage-field__error ]" role="alert">{error}</p>}
             <div>
-                <Button type="submit" size="sm">{t('manage.freight.discount_create')}</Button>
+                <Button variant="primary" type="submit" size="sm">{t('manage.freight.discount_create')}</Button>
             </div>
         </form>
     </ComponentBlock>

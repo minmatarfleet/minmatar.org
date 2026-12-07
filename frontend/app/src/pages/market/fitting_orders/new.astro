@@ -311,6 +311,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                         <form method="post" id={FORM_ID} class="[ fitting-buy-submit ]">
                             <input type="hidden" name="lines_json" :value="lines_json()" />
                             <Button
+                                variant="primary"
                                 type="submit"
                                 size="sm"
                                 off_disable={true}

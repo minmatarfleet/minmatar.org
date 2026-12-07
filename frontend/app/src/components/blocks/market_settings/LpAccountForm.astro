@@ -103,7 +103,7 @@ const contacts = account?.contacts ?? []
     </fieldset>
 
     <div class="[ manage-actions ]">
-        <Button type="submit" size="sm">{t('manage.kit.save')}</Button>
+        <Button variant="primary" type="submit" size="sm">{t('manage.kit.save')}</Button>
         <Button type="button" size="sm" color="transparent" x-on:click="$root.remove()">{t('cancel')}</Button>
         {error && <span class="[ manage-field__error ]" role="alert">{error}</span>}
     </div>
