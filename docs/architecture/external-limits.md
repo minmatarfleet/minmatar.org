@@ -40,6 +40,7 @@ Rules:
 - **`DiscordClient` allows 5 calls a second per process.** With several worker processes the total is higher; Discord's own global limit applies to the bot as a whole.
 - **DMs are paced cluster-wide**: a Redis token bucket at `NOTIFICATIONS_DISCORD_DM_RATE_PER_SECOND` (2 tokens a second by default), and a DM costs 2 (open the channel, then send), so about one DM a second. A fan-out spaces its sends with `paced_spacing` in `backend/notifications/rate_limit.py`. 500 DMs take about 12 minutes; say so in the design.
 - **Post once; don't edit in a loop.** Editing a message on every poll spends a per-channel limit and gets the bot throttled. Intel and capital pings post once and are never edited.
+- **Application stall nudges** (`backend/applications/nudges.py`, [stall-nudges.md](../applications/stall-nudges.md)) read two endpoints per pending application thread each hour (about 15 threads, 30 reads) and post at most one message per thread per run, each step once per quiet stretch.
 - **Role changes are per member.** Syncing a role across 1,000 members is 1,000 calls; run it as a paced task, never in a request.
 
 ## zKillboard
@@ -53,10 +54,6 @@ Rules:
 ## br.evetools
 
 - **No published API.** A battle report's systems and start time come from its page preview (`og:title`), read once per added report from a task with a 15-second timeout and the feed's User-Agent. It answers 404 to some server clients; the report then waits for its zKillboard related link instead of retrying.
-
-## PostHog
-
-- **Server-side events** go through `capture` in `backend/app/posthog.py`, one HTTP request per event to the capture endpoint with a 5-second timeout, from a Celery task on the feature's queue, never from a web request. PostHog's capture endpoint isn't rate limited for normal volumes; the free tier counts 1 million events a month. Voice joins (`voice.tasks.capture_join_event`) send one per Mumble login that spends a connect token: about 60 at a big form-up, a few thousand a month. Events carry ids only: no tokens, no IP addresses (`$ip` cleared, GeoIP off). A refused event is logged and dropped, not retried.
 
 ## Sentry API
 

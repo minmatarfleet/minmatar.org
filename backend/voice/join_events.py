@@ -3,14 +3,14 @@
 Connect on /voice hands off to Mumble, so a pilot who got in never comes back
 to the page to say so. The server does see it: the voice service redeems the
 token (``POST /api/voice/internal/redeem``) on the first login. Each redeem
-is recorded three ways:
+is recorded two ways:
 
 - a ``VoiceAuditEvent`` (``connected`` / ``connect_failed``), kept forever;
 - a per-day counter in the cache (``counts()``, shown by
-  ``manage.py voice_status``), for watching a form-up;
-- a PostHog event (``voice_connected`` / ``voice_connect_failed``), sent from
-  the ``voice`` queue, with the same distinct id the website uses (the site
-  user id), so joins line up with Connect presses on /voice.
+  ``manage.py voice_status``), for watching a form-up.
+
+The audit row's character maps to the site user, so joins can be matched
+against Connect presses on /voice.
 
 Each carries the character, the fleet and, for a failure, the reason. Never
 the token, the certificate hash or an IP address. Recording never fails a
@@ -23,7 +23,6 @@ import logging
 from datetime import date, timedelta
 
 from django.core.cache import cache
-from django.db import transaction
 from django.utils import timezone
 
 from app.cache import cache_add, cache_get
@@ -31,9 +30,6 @@ from voice.connect import RedeemResult
 from voice.models import VoiceAuditEvent
 
 logger = logging.getLogger(__name__)
-
-EVENT_CONNECTED = "voice_connected"
-EVENT_CONNECT_FAILED = "voice_connect_failed"
 
 OUTCOME_CONNECTED = "connected"
 OUTCOME_FAILED = "failed"
@@ -49,11 +45,6 @@ FAILURE_REASONS = (
     "expired_token",
     "certificate_taken",
 )
-
-# Guests (no site account) and failures with no known character get these
-# distinct ids, recorded without a PostHog person.
-GUEST_DISTINCT_ID = "voice-character:{character_id}"
-UNKNOWN_DISTINCT_ID = "voice-unknown-token"
 
 
 def fleet_properties(published: dict | None) -> dict:
@@ -119,11 +110,6 @@ def _record(result: RedeemResult, published: dict | None) -> None:
             if key not in ("character_id", "fleet_id")
         },
     )
-    event = EVENT_CONNECTED if result.ok else EVENT_CONNECT_FAILED
-    # pylint: disable=import-outside-toplevel
-    from voice.tasks import capture_join_event
-
-    transaction.on_commit(lambda: capture_join_event.delay(event, props))
     _count(result)
 
 
@@ -164,19 +150,3 @@ def counts(days: int = 1, today: date | None = None) -> dict[str, dict]:
                 row[reason] = value
         result[day] = row
     return result
-
-
-def distinct_id(character_id: int | None) -> tuple[str, bool]:
-    """(PostHog distinct id, whether it is a site account's person).
-
-    A pilot with a site account is their site user id, as on the website.
-    """
-    if character_id is None:
-        return UNKNOWN_DISTINCT_ID, False
-    # pylint: disable=import-outside-toplevel
-    from voice.access import owner_user_id
-
-    user_id = owner_user_id(character_id)
-    if user_id is None:
-        return GUEST_DISTINCT_ID.format(character_id=character_id), False
-    return str(user_id), True

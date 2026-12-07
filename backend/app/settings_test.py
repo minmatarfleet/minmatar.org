@@ -23,8 +23,6 @@ SECRET_KEY = os.environ.get("SECRET_KEY", "testing")
 SHARED_SECRET = os.environ.get("SHARED_SECRET", "nothing")
 VOICE_REDIS_URL = "memory://"
 VOICE_INTERNAL_SECRET = "voice-test-secret"
-# Never send PostHog events from tests (tests that need one set a key).
-POSTHOG_PROJECT_KEY = ""
 
 TESTING = True
 

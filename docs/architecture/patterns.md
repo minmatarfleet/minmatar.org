@@ -31,7 +31,6 @@ Limits imposed by ESI, Discord, zKillboard and the infrastructure are in [extern
 | Discord outbox | Channel posts and DMs that aren't notifications; never Discord in a web request | [../notifications/README.md](../notifications/README.md) | `backend/discord/outbox.py` | `backend/discord/test_request_path_guard.py` |
 | Paced fan-out | Sending many DMs or mails: spacing from the token bucket | [../notifications/README.md](../notifications/README.md) | `paced_spacing` in `backend/notifications/rate_limit.py` | review |
 | Page preview read | A third-party site with no API whose page preview (`og:title`) carries what we need: read once from a task, short timeout, never retried; a link we can parse is the fallback | [external-limits.md](external-limits.md#brevetools) | `read_brtools_preview` in `backend/campaigns/services/battle_reports.py` | review |
-| Server-side PostHog events | An event only the server sees (a Mumble login spending a token): sent from a Celery task, ids only, no IP | [external-limits.md](external-limits.md#posthog) | `capture` in `backend/app/posthog.py` | review |
 | Tests never reach the network | Seed or fake ESI, zKill and Discord | `.claude/rules/testing.md` | `backend/app/test_network_guard.py` | the guard itself |
 
 ## Backend: data and API
