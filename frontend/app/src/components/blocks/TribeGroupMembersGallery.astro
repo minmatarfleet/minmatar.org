@@ -2,7 +2,8 @@
 import { i18n } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
 
-import type { TribeGroupRosterEntry } from '@dtypes/api.minmatar.org'
+import type { TribeGroupRankEdit, TribeGroupRosterEntry } from '@dtypes/api.minmatar.org'
+import { member_rank_control } from '@helpers/tribe_member_ranks'
 import {
     corporation_filter_id,
     group_roster_by_rank,
@@ -10,12 +11,25 @@ import {
 } from '@helpers/tribe_roster'
 import { get_corporation_logo } from '@helpers/eve_image'
 
+/** Chiefs and the People Team change members' ranks (#3317). */
+export interface MemberRankEditor {
+    ranks: TribeGroupRankEdit[]
+    /** The viewer may give a rank with a Discord role (anyone here may take one off). */
+    can_link_roles: boolean
+    /** tribe_group_members_component, with tribe_id and group_id. */
+    partial_url: string
+    /** Open the rank controls (after a change). */
+    editing?: boolean
+    status?: { kind: 'success' | 'error', message: string } | null
+}
+
 interface Props {
     roster: TribeGroupRosterEntry[] | null
     member_count: number
     is_alliance_member: boolean
     is_auth: boolean
     roster_redacted?: boolean
+    rank_editor?: MemberRankEditor | null
 }
 
 const {
@@ -24,7 +38,16 @@ const {
     is_alliance_member,
     is_auth,
     roster_redacted = false,
+    rank_editor = null,
 } = Astro.props
+
+const ROOT_ID = 'tribe-group-members'
+const can_edit_ranks = Boolean(rank_editor && rank_editor.ranks.length > 0)
+const rank_url = (membership_id: number) => {
+    const target = new URL(rank_editor?.partial_url ?? '', 'http://x')
+    target.searchParams.set('membership', String(membership_id))
+    return `${target.pathname}${target.search}`
+}
 
 const sections = !roster_redacted && roster && roster.length > 0
     ? group_roster_by_rank(roster, t('tribes.roster.unranked'))
@@ -41,17 +64,22 @@ const corp_filters = !roster_redacted && roster && roster.length > 0
 const corp_filters_json = JSON.stringify(corp_filters)
 
 import Flexblock from '@components/compositions/Flexblock.astro'
+import FlexInline from '@components/compositions/FlexInline.astro'
 import Grid from '@components/compositions/Grid.astro'
 
 import ChipGroup from '@components/blocks/ChipGroup.astro'
 import FilterChip from '@components/blocks/FilterChip.astro'
 import PilotBadge from '@components/blocks/PilotBadge.astro'
+import Button from '@components/blocks/Button.astro'
+import Select from '@components/blocks/Select.astro'
 ---
 
 <section
+    id={ROOT_ID}
     class="[ tribe-group-members ]"
     aria-label={t('group_members')}
     x-data={corp_filters.length > 0 ? `{
+        editing_ranks: ${Boolean(rank_editor?.editing)},
         corp: 'all',
         filters: ${corp_filters_json},
         set_corp(id) {
@@ -75,22 +103,44 @@ import PilotBadge from '@components/blocks/PilotBadge.astro'
             const active = this.filters.find((f) => f.id === this.corp)
             return active ? active.count : ${member_count}
         },
-    }` : undefined}
+    }` : can_edit_ranks ? `{ editing_ranks: ${Boolean(rank_editor?.editing)} }` : undefined}
 >
     <Flexblock gap="var(--space-m)">
-        <Flexblock gap="var(--space-3xs)">
-            <h2>{t('group_members')}</h2>
-            <small>
-                {corp_filters.length > 0 ?
-                    <>
-                        <span x-text="visible_count()">{member_count}</span>
-                        {' '}{t('tribes.detail.member_count')}
-                    </>
-                    :
-                    <>{member_count} {t('tribes.detail.member_count')}</>
-                }
-            </small>
-        </Flexblock>
+        <FlexInline justification="space-between" gap="var(--space-s)">
+            <Flexblock gap="var(--space-3xs)">
+                <h2>{t('group_members')}</h2>
+                <small>
+                    {corp_filters.length > 0 ?
+                        <>
+                            <span x-text="visible_count()">{member_count}</span>
+                            {' '}{t('tribes.detail.member_count')}
+                        </>
+                        :
+                        <>{member_count} {t('tribes.detail.member_count')}</>
+                    }
+                </small>
+            </Flexblock>
+            {can_edit_ranks &&
+                <Button
+                    size="sm"
+                    type="button"
+                    x-on:click="editing_ranks = !editing_ranks"
+                    x-bind:aria-pressed="editing_ranks"
+                >
+                    <span x-show="!editing_ranks" style={rank_editor?.editing ? 'display: none' : undefined}>{t('tribes.member_rank.edit')}</span>
+                    <span x-show="editing_ranks" style={rank_editor?.editing ? undefined : 'display: none'}>{t('tribes.member_rank.done')}</span>
+                </Button>
+            }
+        </FlexInline>
+
+        {rank_editor?.status &&
+            <p
+                class:list={['[ tribe-group-members__status ]', { 'is-error': rank_editor.status.kind === 'error' }]}
+                role={rank_editor.status.kind === 'error' ? 'alert' : 'status'}
+            >
+                {rank_editor.status.message}
+            </p>
+        }
 
         {corp_filters.length > 0 &&
             <ChipGroup wrap={true} aria_label={t('corporation')}>
@@ -192,6 +242,48 @@ import PilotBadge from '@components/blocks/PilotBadge.astro'
                                                     <small>{entry.rank_name}</small>
                                                 }
                                             </PilotBadge>
+                                            {can_edit_ranks && rank_editor && entry.membership_id != null && (() => {
+                                                const control = member_rank_control(
+                                                    rank_editor.ranks,
+                                                    entry.rank_id,
+                                                    rank_editor.can_link_roles,
+                                                    t('tribes.member_rank.none'),
+                                                )
+                                                const select_id = `member-rank-${entry.membership_id}`
+                                                return (
+                                                    <form
+                                                        class="[ tribe-group-members__rank ]"
+                                                        x-show="editing_ranks"
+                                                        style={rank_editor.editing ? undefined : 'display: none'}
+                                                        hx-post={rank_url(entry.membership_id)}
+                                                        hx-trigger="change"
+                                                        hx-target={`#${ROOT_ID}`}
+                                                        hx-swap="outerHTML"
+                                                        hx-disabled-elt="find select"
+                                                    >
+                                                        <label class="[ visually-hidden ]" for={select_id}>
+                                                            {t('tribes.member_rank.label').replace('~NAME', entry.primary_character_name)}
+                                                        </label>
+                                                        <Select
+                                                            id={select_id}
+                                                            name="rank_id"
+                                                            size="sm"
+                                                            aria-describedby={control.holds_role_rank ? `${select_id}-hint` : undefined}
+                                                        >
+                                                            {control.options.map((option) =>
+                                                                <option
+                                                                    value={option.value}
+                                                                    selected={option.selected}
+                                                                    disabled={option.disabled}
+                                                                >
+                                                                    {option.label}
+                                                                </option>
+                                                            )}
+                                                        </Select>
+                                                        {control.holds_role_rank && <small id={`${select_id}-hint`}>{t('tribes.member_rank.role_held')}</small>}
+                                                    </form>
+                                                )
+                                            })()}
                                         </div>
                                         :
                                         <span>{entry.primary_character_name || t('unknown')}</span>
@@ -261,6 +353,26 @@ import PilotBadge from '@components/blocks/PilotBadge.astro'
                 width: 45%;
                 opacity: 0.7;
             }
+        }
+    }
+
+    .tribe-group-members__status {
+        margin: 0;
+        color: var(--green);
+
+        &.is-error {
+            color: var(--fleet-red);
+        }
+    }
+
+    .tribe-group-members__rank {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3xs);
+        margin-block-start: var(--space-2xs);
+
+        small {
+            color: var(--faded);
         }
     }
 

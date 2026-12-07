@@ -27,6 +27,7 @@ import type {
     SummaryCharacter,
     TribeAvailableCharacter,
     TribeGroupRosterEntry,
+    TribeGroupRanks,
     TribeGroupShowcase,
     TribeEvent,
     TribeGroupPublishing,
@@ -47,6 +48,7 @@ import {
     get_group_publishing,
     get_discord_channels,
     get_my_invitations,
+    get_group_ranks,
 } from '@helpers/api.minmatar.org/tribes'
 import { open_invitation_for_group } from '@helpers/tribe_invitations'
 import { get_characters_summary_sorted } from '@helpers/fetching/characters'
@@ -177,13 +179,25 @@ const can_see_roster = roster_hidden
     ? Boolean(can_manage || membership?.status === 'active')
     : is_alliance_member
 
+// Chiefs and the People Team change members' ranks on the Members tab (#3317).
+const can_rank_members = Boolean(tribe_group?.can_manage || can_manage_structure)
+let member_ranks: TribeGroupRanks | null = null
 if (!fetch_group_error && auth_token && tribe_group && can_see_roster) {
-    roster = await get_tribe_group_roster(
-        auth_token as string,
-        tribe_id,
-        group_id,
-    ).catch(() => [])
+    ;[roster, member_ranks] = await Promise.all([
+        get_tribe_group_roster(
+            auth_token as string,
+            tribe_id,
+            group_id,
+        ).catch(() => []),
+        can_rank_members
+            ? get_group_ranks(auth_token as string, group_id).catch(() => null)
+            : Promise.resolve(null),
+    ])
 }
+const MEMBERS_PARTIAL_URL = translatePath(`/partials/tribe_group_members_component/?${new URLSearchParams({
+    tribe_id: String(tribe_id),
+    group_id: String(group_id),
+})}`)
 
 const activity = tribe_group?.code
     ? TRIBE_ACTIVITY_BY_CODE[tribe_group.code]
@@ -604,6 +618,14 @@ import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
                                     is_alliance_member={can_see_roster}
                                     is_auth={is_auth}
                                     roster_redacted={roster_hidden && !can_see_roster}
+                                    rank_editor={member_ranks
+                                        ? {
+                                            ranks: member_ranks.ranks,
+                                            can_link_roles: member_ranks.can_link_roles,
+                                            partial_url: MEMBERS_PARTIAL_URL,
+                                        }
+                                        : null
+                                    }
                                 />
                             </SectionTabPanel>
 

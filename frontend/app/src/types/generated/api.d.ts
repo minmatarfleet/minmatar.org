@@ -11587,6 +11587,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/tribes/groups/{group_id}/memberships/{membership_id}/rank": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Give a member one of the group's ranks, or clear it (chiefs; giving a rank with a Discord role: People Team) */
+        patch: operations["tribes_endpoints_ranks_patch_membership_rank_patch_membership_rank"];
+        trace?: never;
+    };
     "/api/tribes/groups/{group_id}/publishing": {
         parameters: {
             query?: never;
@@ -28300,6 +28317,20 @@ export interface components {
             /** To Status */
             to_status: string;
         };
+        /** MembershipRankIn */
+        MembershipRankIn: {
+            /** Rank Id */
+            rank_id?: number | null;
+        };
+        /** MembershipRankOut */
+        MembershipRankOut: {
+            /** Membership Id */
+            membership_id: number;
+            /** Rank Id */
+            rank_id?: number | null;
+            /** Rank Name */
+            rank_name?: string | null;
+        };
         /** MembershipSchema */
         MembershipSchema: {
             /** Approved At */
@@ -36485,6 +36516,8 @@ export interface components {
             corporation_id?: number | null;
             /** Corporation Name */
             corporation_name?: string | null;
+            /** Membership Id */
+            membership_id?: number | null;
             /** Primary Character Id */
             primary_character_id?: number | null;
             /**
@@ -66305,6 +66338,69 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GuildOptionsResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    tribes_endpoints_ranks_patch_membership_rank_patch_membership_rank: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: number;
+                membership_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MembershipRankIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembershipRankOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Forbidden */

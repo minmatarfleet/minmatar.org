@@ -4,6 +4,7 @@ import type {
     TribeGroupExternalGuildOptions,
     GroupCorporationFollow,
     GroupCorporationFollowDecision,
+    TribeGroupMemberRank,
     TribeGroupRankIn,
     TribeGroupRankPatch,
     TribeGroupRanks,
@@ -107,6 +108,27 @@ export async function save_group_rank(
     })
     if (response.ok)
         return { data: await response.json() as TribeGroupRanks, error: null }
+    return { data: null, error: await response_error_message(response) }
+}
+
+/**
+ * Give a member one of the group's ranks, or none (rank_id null, #3317).
+ * Returns the member's rank, or the API's reason.
+ */
+export async function set_member_rank(
+    access_token:string,
+    group_id:number,
+    membership_id:number,
+    rank_id:number | null,
+): Promise<{ data: TribeGroupMemberRank | null, error: string | null }> {
+    const response = await api_response(`${API_ENDPOINT}/groups/${group_id}/memberships/${membership_id}/rank`, {
+        method: 'PATCH',
+        token: access_token,
+        body: { rank_id },
+        allow: [400, 403, 404, 502],
+    })
+    if (response.ok)
+        return { data: await response.json() as TribeGroupMemberRank, error: null }
     return { data: null, error: await response_error_message(response) }
 }
 
