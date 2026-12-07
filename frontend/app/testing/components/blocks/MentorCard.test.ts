@@ -62,3 +62,8 @@ test('a full mentor says so, logged in or not', async () => {
 
     expect(html).not.toContain('Log in to request')
 })
+
+test('one pilot mentored reads in the singular (#3416)', async () => {
+    expect(await render({ card: card({ pilots_mentored: 1 }) })).toContain('1 pilot mentored')
+    expect(await render({ card: card({ pilots_mentored: 2 }) })).toContain('2 pilots mentored')
+})

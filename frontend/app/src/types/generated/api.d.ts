@@ -5230,7 +5230,7 @@ export interface paths {
         };
         /**
          * Get Fleet Public Kills
-         * @description What a finished fleet killed and lost, for a public page; no login needed. 404 until every tracked instance has ended, and always for cancelled fleets, members-only tribe group fleets and fleets for a hidden audience. Only what the killmails already show publicly: the roster, doctrine, staging and description are never included. Killmails are newest first; totals count capsules towards ISK but not ships. our_pilots counts the distinct characters tracked in the fleet and hostile_pilots the hostile characters on its killmails; both are null until there is something to count.
+         * @description What a finished fleet killed and lost, for a public page; no login needed. 404 until every tracked instance has ended, and always for cancelled fleets, members-only tribe group fleets and fleets for a hidden audience. Only what the killmails already show publicly: the roster, doctrine, staging and description are never included. Killmails are newest first; totals count capsules towards ISK but not ships. our_pilots counts the distinct characters tracked in the fleet, leaving out capital and cyno pilots, and hostile_pilots the hostile characters on its killmails; both are null until there is something to count.
          */
         get: operations["fleets_endpoints_fleet_get_fleet_public_kills_get_fleet_public_kills"];
         put?: never;
@@ -6580,7 +6580,10 @@ export interface paths {
         /** List all industry orders with location, items and assignees */
         get: operations["industry_endpoints_orders_get_orders_get_orders"];
         put?: never;
-        /** Create a new industry order for the authenticated user's character */
+        /**
+         * Create a new industry order for the authenticated user's character
+         * @description Send `idempotency_key` to make the create safe to repeat: a second create with the same key from the same user makes no new order and answers 200 with the first one. Without a key every create makes an order (201).
+         */
         post: operations["industry_endpoints_orders_post_order_post_order"];
         delete?: never;
         options?: never;
@@ -8477,7 +8480,10 @@ export interface paths {
         /** List fitting buy orders (global) */
         get: operations["market_endpoints_fitting_buy_orders_get_orders_get_fitting_buy_orders"];
         put?: never;
-        /** Create a fitting buy order */
+        /**
+         * Create a fitting buy order
+         * @description Alliance and associate members only (market.fitting_buy_orders.create); anyone else gets 403.
+         */
         post: operations["market_endpoints_fitting_buy_orders_post_order_post_fitting_buy_order"];
         delete?: never;
         options?: never;
@@ -9725,7 +9731,7 @@ export interface paths {
         head?: never;
         /**
          * Patch Srp Request
-         * @description Update an SRP request. Owners may withdraw a pending request; srp.change_evefleetshipreimbursement may set any status.
+         * @description Update an SRP request. Owners may withdraw a pending request; srp.change_evefleetshipreimbursement may set any status. A rejection needs a reason (400 without one), which goes in the pilot's rejection mail.
          */
         patch: operations["srp_endpoints_requests_patch_request_patch_srp_request"];
         trace?: never;
@@ -10049,7 +10055,7 @@ export interface paths {
         put?: never;
         /**
          * Create Structure Timer
-         * @description If structure_name is not provided, selected_item_window will be parsed for values.
+         * @description If structure_name is not provided, selected_item_window will be parsed for values. A timer is already reported when a timer that hasn't passed has the same structure name and system and comes out within 15 minutes of it: the API adds nothing and answers 409 with that timer.
          */
         post: operations["structures_router_create_structure_timer"];
         delete?: never;
@@ -11493,6 +11499,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/tribes/groups/{group_id}/external-guild": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The group's secondary Discord server (chiefs see it; the People Team changes it) */
+        get: operations["tribes_endpoints_group_external_guild_get_group_external_guild_get_group_external_guild"];
+        /** Bind the group to a secondary Discord server, or change it (People Team) */
+        put: operations["tribes_endpoints_group_external_guild_put_group_external_guild_put_group_external_guild"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tribes/groups/{group_id}/external-guild/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A server's roles and text channels, to bind the group (People Team) */
+        get: operations["tribes_endpoints_group_external_guild_get_group_external_guild_options_get_group_external_guild_options"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/tribes/groups/{group_id}/publishing": {
         parameters: {
             query?: never;
@@ -11515,6 +11556,42 @@ export interface paths {
          * @description Managers of the group only. Every field is optional. Chosen publishers are given as character ids of active members.
          */
         patch: operations["tribes_endpoints_publishing_patch_group_publishing_patch_group_publishing"];
+        trace?: never;
+    };
+    "/api/tribes/groups/{group_id}/ranks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The group's ranks, their Discord roles and holders (chiefs) */
+        get: operations["tribes_endpoints_ranks_get_group_ranks_get_group_ranks"];
+        put?: never;
+        /** Add a rank (chiefs; a Discord role needs the People Team) */
+        post: operations["tribes_endpoints_ranks_post_group_rank_post_group_rank"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tribes/groups/{group_id}/ranks/{rank_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a rank: holders keep their membership without it (chiefs; one with a Discord role needs the People Team) */
+        delete: operations["tribes_endpoints_ranks_delete_group_rank_delete_group_rank"];
+        options?: never;
+        head?: never;
+        /** Rename or reorder a rank (chiefs), or change its Discord role (People Team) */
+        patch: operations["tribes_endpoints_ranks_patch_group_rank_patch_group_rank"];
         trace?: never;
     };
     "/api/tribes/groups/{group_id}/requirements": {
@@ -12138,11 +12215,34 @@ export interface paths {
          * List Moons
          * @description One page of the moons we know about, searched by system, planet,
          *     moon number and (for those who see contents) ore. Contents (ores,
-         *     scans, ISK a month, Metenox kills) are null unless the caller may see
-         *     them, so the shape never changes; only they can filter by rarity and
-         *     hide moons whose fuel costs more than they earn.
+         *     scans, ISK a month, Metenox kills, the reported drill) are null unless
+         *     the caller may see them, so the shape never changes; only they can
+         *     filter by rarity and hide moons whose fuel costs more than they earn.
          */
         get: operations["universe_router_list_moons"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/universe/moons/choices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Moon Choices
+         * @description Moons we have scanned in one system, for the Metenox report picker.
+         *
+         *     Only pilots who can see moons get the list. An unknown system, or one
+         *     with no scans, is an empty list so the report can still be saved.
+         */
+        get: operations["universe_router_moon_choices"];
         put?: never;
         post?: never;
         delete?: never;
@@ -12166,6 +12266,30 @@ export interface paths {
          *     report them; each moon's scan is kept.
          */
         post: operations["universe_router_report_moons"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/universe/moons/{moon_id}/clear-drill": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Clear Moon Drill Endpoint
+         * @description Clear a reported drill or unlink an ESI row when nothing is on
+         *     the moon. Only callers who may see moon contents (Strategic FCs,
+         *     the alliance's structure managers, and superusers) can remove a
+         *     drill; reporting and updating stay open to anyone who can report
+         *     structures. A drill the caller cannot see counts as no drill.
+         */
+        post: operations["universe_router_clear_moon_drill_endpoint"];
         delete?: never;
         options?: never;
         head?: never;
@@ -16520,6 +16644,11 @@ export interface components {
             /** Corporation Id */
             corporation_id?: number | null;
             /**
+             * Corporation Name
+             * @default
+             */
+            corporation_name?: string;
+            /**
              * Counts For
              * @default
              */
@@ -17060,6 +17189,27 @@ export interface components {
             description: string;
             /** Discord Thread */
             discord_thread: number | null;
+            /** Status */
+            status: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** User Id */
+            user_id: number;
+        };
+        /** CorporationApplicationListResponse */
+        CorporationApplicationListResponse: {
+            /** Application Id */
+            application_id: number;
+            /** Corporation Id */
+            corporation_id: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
             /** Status */
             status: string;
             /**
@@ -18610,6 +18760,8 @@ export interface components {
              * @default
              */
             contract_to?: string;
+            /** Idempotency Key */
+            idempotency_key?: string | null;
             /** Items */
             items: components["schemas"]["OrderItemInput"][];
             /** Location Id */
@@ -21097,6 +21249,17 @@ export interface components {
          */
         EveStructureState: "anchoring" | "armor" | "hull" | "unanchoring";
         /**
+         * EveStructureTimerAlreadyReportedResponse
+         * @description 409 from POST /timers: the timer is already on the board. `timer` is
+         *     null when the caller may not see it (a campaign-only pilot whose
+         *     campaign doesn't hold it).
+         */
+        EveStructureTimerAlreadyReportedResponse: {
+            /** Detail */
+            detail: string;
+            timer?: components["schemas"]["EveStructureTimerResponse"] | null;
+        };
+        /**
          * EveStructureTimerPatch
          * @description Fix a wrong timer: only the fields sent change.
          */
@@ -21305,6 +21468,44 @@ export interface components {
         ExitSurveySubmitResponse: {
             /** Ok */
             ok: boolean;
+        };
+        /** ExternalGuildBindingIn */
+        ExternalGuildBindingIn: {
+            /** Alert Channel Id */
+            alert_channel_id?: string | null;
+            /** Guild Id */
+            guild_id: string;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active?: boolean;
+            /** Member Role Id */
+            member_role_id: string;
+        };
+        /** ExternalGuildBindingOut */
+        ExternalGuildBindingOut: {
+            /** Alert Channel Id */
+            alert_channel_id?: string | null;
+            /** Alert Channel Name */
+            alert_channel_name?: string | null;
+            /** Guild Id */
+            guild_id: string;
+            /** Guild Name */
+            guild_name: string;
+            /** Is Active */
+            is_active: boolean;
+            /** Live Seats */
+            live_seats: number;
+            /** Member Role Id */
+            member_role_id: string;
+            /** Member Role Name */
+            member_role_name?: string | null;
+            /**
+             * Stuck Seats
+             * @default 0
+             */
+            stuck_seats?: number;
         };
         /**
          * ExternalGuildJoinErrorSchema
@@ -23927,6 +24128,8 @@ export interface components {
             issuer_character_name?: string | null;
             /** Issuer Id */
             issuer_id?: number | null;
+            /** Issuer Name */
+            issuer_name?: string | null;
             /**
              * Kind
              * @default standard
@@ -24364,6 +24567,14 @@ export interface components {
             /** Status */
             status: string;
         };
+        /** GroupExternalGuildResponse */
+        GroupExternalGuildResponse: {
+            binding?: components["schemas"]["ExternalGuildBindingOut"] | null;
+            /** Can Edit */
+            can_edit: boolean;
+            /** Guilds */
+            guilds: components["schemas"]["NamedDiscordId"][];
+        };
         /** GroupStat */
         GroupStat: {
             /** Approved */
@@ -24376,6 +24587,13 @@ export interface components {
             rejected: number;
             /** Total */
             total: number;
+        };
+        /** GuildOptionsResponse */
+        GuildOptionsResponse: {
+            /** Channels */
+            channels: components["schemas"]["NamedDiscordId"][];
+            /** Roles */
+            roles: components["schemas"]["NamedDiscordId"][];
         };
         /**
          * HarvestDrillDownItem
@@ -27762,6 +27980,8 @@ export interface components {
              * @default false
              */
             on_trial?: boolean;
+            /** Restore Status */
+            restore_status?: string | null;
             ships: components["schemas"]["TrialShipsResponse"];
             /**
              * Status Actions
@@ -28507,12 +28727,59 @@ export interface components {
             /** Status */
             status: string;
         };
+        /**
+         * MoonChoice
+         * @description One known moon a Metenox report can be tied to.
+         */
+        MoonChoice: {
+            /** Id */
+            id: number;
+            /** Moon */
+            moon: number;
+            /** Planet */
+            planet: string;
+            /** System */
+            system: string;
+        };
+        /** MoonChoiceList */
+        MoonChoiceList: {
+            /** Moons */
+            moons: components["schemas"]["MoonChoice"][];
+        };
         /** MoonDetailResponse */
         MoonDetailResponse: {
             /** Monthly Revenue */
             monthly_revenue: number | null;
             /** Reported By */
             reported_by: string;
+        };
+        /**
+         * MoonDrill
+         * @description A Metenox Moon Drill a pilot reported on this moon.
+         */
+        MoonDrill: {
+            /**
+             * Alliance Name
+             * @default
+             */
+            alliance_name?: string;
+            /**
+             * Corporation Name
+             * @default
+             */
+            corporation_name?: string;
+            /** Last Confirmed At */
+            last_confirmed_at?: string | null;
+            /** Reported At */
+            reported_at?: string | null;
+        };
+        /** MoonDrillClearResponse */
+        MoonDrillClearResponse: {
+            /**
+             * Status
+             * @constant
+             */
+            status: "cleared";
         };
         /** MoonMetenoxKill */
         MoonMetenoxKill: {
@@ -28895,6 +29162,13 @@ export interface components {
             this_week: components["schemas"]["TaskResponse"][];
             /** Up For Grabs */
             up_for_grabs: components["schemas"]["TaskResponse"][];
+        };
+        /** NamedDiscordId */
+        NamedDiscordId: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
         };
         /**
          * NestedBreakdownNode
@@ -31881,6 +32155,65 @@ export interface components {
             /** Queued */
             queued: number;
         };
+        /** RankIn */
+        RankIn: {
+            /**
+             * Code
+             * @default
+             */
+            code?: string;
+            /**
+             * Discord Role
+             * @default false
+             */
+            discord_role?: boolean;
+            /** Name */
+            name: string;
+            /**
+             * Role Name
+             * @default
+             */
+            role_name?: string;
+            /** Sort Order */
+            sort_order?: number | null;
+        };
+        /**
+         * RankOut
+         * @description The group page's rank (id, code, name, sort_order) and what the
+         *     Chiefs tab shows with it.
+         */
+        RankOut: {
+            /** Code */
+            code: string;
+            /** Discord Role */
+            discord_role?: string | null;
+            /** Holders */
+            holders: number;
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Previous Role */
+            previous_role?: string | null;
+            /**
+             * Sort Order
+             * @default 0
+             */
+            sort_order?: number;
+            /** Suggested Role */
+            suggested_role: string;
+        };
+        /** RankPatch */
+        RankPatch: {
+            /** Discord Role */
+            discord_role?: boolean | null;
+            /** Name */
+            name?: string | null;
+            /** Role Name */
+            role_name?: string | null;
+            /** Sort Order */
+            sort_order?: number | null;
+        };
         /** RatQuoteResponse */
         RatQuoteResponse: {
             /** Quote */
@@ -32661,6 +32994,11 @@ export interface components {
             queue: components["schemas"]["QueueStatsSchema"];
             /** Suggestions */
             suggestions: components["schemas"]["AffiliationSchema"][];
+            /**
+             * Total
+             * @default 0
+             */
+            total?: number;
         };
         /** RigBonus */
         RigBonus: {
@@ -34048,6 +34386,8 @@ export interface components {
             external_killmail_link: string;
             /** Fleet Id */
             fleet_id?: number | null;
+            /** Fleet Start Time */
+            fleet_start_time?: string | null;
             /** Id */
             id: number;
             /** Is Corp Ship */
@@ -34217,6 +34557,8 @@ export interface components {
         };
         /** StructureMatchRequest */
         StructureMatchRequest: {
+            /** Moon Id */
+            moon_id?: number | null;
             /**
              * Name
              * @default
@@ -34317,6 +34659,17 @@ export interface components {
              * @default
              */
             fitting?: string;
+            /** Moon Id */
+            moon_id?: number | null;
+            /** Moon Number */
+            moon_number?: number | null;
+            /** Moon Planet */
+            moon_planet?: string | null;
+            /**
+             * Move Confirmed
+             * @default false
+             */
+            move_confirmed?: boolean;
             /**
              * Name
              * @default
@@ -35798,6 +36151,13 @@ export interface components {
              */
             sort_order?: number;
         };
+        /** TribeGroupRanksResponse */
+        TribeGroupRanksResponse: {
+            /** Can Link Roles */
+            can_link_roles: boolean;
+            /** Ranks */
+            ranks: components["schemas"]["RankOut"][];
+        };
         /**
          * TribeGroupReportSchema
          * @description Town hall / member report for one tribe group.
@@ -36246,6 +36606,17 @@ export interface components {
         };
         /** UniverseMoon */
         UniverseMoon: {
+            drill?: components["schemas"]["MoonDrill"] | null;
+            /**
+             * Has Current Drill
+             * @default false
+             */
+            has_current_drill?: boolean;
+            /**
+             * Has Drill
+             * @default false
+             */
+            has_drill?: boolean;
             /** Id */
             id: number;
             /** Last Scanned At */
@@ -36338,6 +36709,10 @@ export interface components {
             /** Last Confirmed At */
             last_confirmed_at?: string | null;
             last_confirmed_by?: components["schemas"]["PilotRef"] | null;
+            /** Moon Id */
+            moon_id?: number | null;
+            /** Moon Label */
+            moon_label?: string | null;
             /** Name */
             name: string;
             /** Reinforce Hour */
@@ -36554,6 +36929,8 @@ export interface components {
         };
         /** UpdateSrpRequest */
         UpdateSrpRequest: {
+            /** Reason */
+            reason?: string | null;
             /**
              * Status
              * @enum {string}
@@ -37284,7 +37661,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CorporationApplicationResponse"][];
+                    "application/json": components["schemas"]["CorporationApplicationListResponse"][];
                 };
             };
             /** @description Forbidden */
@@ -52854,6 +53231,15 @@ export interface operations {
             };
         };
         responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreateOrderResponse"];
+                };
+            };
             /** @description Created */
             201: {
                 headers: {
@@ -57815,6 +58201,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Not Found */
             404: {
                 headers: {
@@ -61024,6 +61419,15 @@ export interface operations {
                     "application/json": components["schemas"]["SrpPatchResult"];
                 };
             };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Forbidden */
             403: {
                 headers: {
@@ -61066,6 +61470,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SrpPatchResult"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Forbidden */
@@ -61472,6 +61885,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     structures_location_router_post_fitting: {
@@ -61751,6 +62173,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EveStructureTimerAlreadyReportedResponse"];
                 };
             };
         };
@@ -65303,6 +65734,159 @@ export interface operations {
             };
         };
     };
+    tribes_endpoints_group_external_guild_get_group_external_guild_get_group_external_guild: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupExternalGuildResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    tribes_endpoints_group_external_guild_put_group_external_guild_put_group_external_guild: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExternalGuildBindingIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupExternalGuildResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    tribes_endpoints_group_external_guild_get_group_external_guild_options_get_group_external_guild_options: {
+        parameters: {
+            query: {
+                guild_id: string;
+            };
+            header?: never;
+            path: {
+                group_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuildOptionsResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     tribes_endpoints_publishing_get_group_publishing_get_group_publishing: {
         parameters: {
             query?: never;
@@ -65365,6 +65949,212 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TribeGroupPublishingSchema"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    tribes_endpoints_ranks_get_group_ranks_get_group_ranks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TribeGroupRanksResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    tribes_endpoints_ranks_post_group_rank_post_group_rank: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RankIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TribeGroupRanksResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    tribes_endpoints_ranks_delete_group_rank_delete_group_rank: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: number;
+                rank_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TribeGroupRanksResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    tribes_endpoints_ranks_patch_group_rank_patch_group_rank: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: number;
+                rank_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RankPatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TribeGroupRanksResponse"];
                 };
             };
             /** @description Bad Request */
@@ -67684,6 +68474,37 @@ export interface operations {
             };
         };
     };
+    universe_router_moon_choices: {
+        parameters: {
+            query?: {
+                system_name?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoonChoiceList"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     universe_router_report_moons: {
         parameters: {
             query?: never;
@@ -67708,6 +68529,55 @@ export interface operations {
             };
             /** @description Forbidden */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    universe_router_clear_moon_drill_endpoint: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                moon_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoonDrillClearResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

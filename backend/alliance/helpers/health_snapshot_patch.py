@@ -93,7 +93,10 @@ def _recount_hygiene_lists(payload: dict[str, Any]) -> None:
 
 
 def apply_status_change_to_latest_snapshot(
-    user_id: int, action: str, from_status: str | None
+    user_id: int,
+    action: str,
+    from_status: str | None,
+    to_status: str | None = None,
 ) -> None:
     latest = latest_snapshot()
     if latest is None:
@@ -103,10 +106,16 @@ def apply_status_change_to_latest_snapshot(
     with transaction.atomic():
         snap = type(latest).objects.select_for_update().get(pk=latest.pk)
         if snap.payload:
-            _patch(snap, user_id, action, from_status)
+            _patch(snap, user_id, action, from_status, to_status)
 
 
-def _patch(snap, user_id: int, action: str, from_status: str | None) -> None:
+def _patch(
+    snap,
+    user_id: int,
+    action: str,
+    from_status: str | None,
+    to_status: str | None = None,
+) -> None:
     payload = copy.deepcopy(snap.payload)
 
     attention = payload.setdefault("attention", {})
@@ -149,7 +158,8 @@ def _patch(snap, user_id: int, action: str, from_status: str | None) -> None:
                 if from_status == UserCommunityStatus.STATUS_ALUMNI
                 else UserCommunityStatus.STATUS_ON_LEAVE
             ),
-            UserCommunityStatus.STATUS_ACTIVE,
+            # Off leave can mean back on trial (#3512).
+            to_status or UserCommunityStatus.STATUS_ACTIVE,
         )
 
     _recount_quiet(payload)

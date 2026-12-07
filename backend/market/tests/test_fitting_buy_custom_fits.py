@@ -14,6 +14,7 @@ from market.helpers.fitting_buy_custom import resolve_custom_fit
 from market.helpers.fitting_buy_plan import build_shopping_plan
 from market.models.fitting_buy_order import FittingBuyOrder
 from market.tests.test_fitting_buy_orders import _auth_headers, _type
+from market.tests.fitting_buy_access import grant_fitting_buy_orders
 
 
 def _module(type_id: int, name: str) -> EveType:
@@ -97,6 +98,7 @@ class CustomFitOrderEndpointTestCase(TestCase):
         cache.clear()
         self.client = TestClient(router)
         self.owner = User.objects.create_user("owner", password="x")
+        grant_fitting_buy_orders(self.owner)
         self.hull = _type(1619, "Probe")
         self.dc = _module(2048, "Damage Control II")
         self.ab = _module(583, "1MN Afterburner II")

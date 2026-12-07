@@ -467,8 +467,10 @@ import StylessButton from '@components/blocks/StylessButton.astro'
     }
 
     /* One capabilities row: modules on the left, rigs on the right. */
+    /* A full fit (many services plus three tiered rigs) wraps instead of running past the card edge. */
     .structure-card__caps {
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
         gap: var(--space-xs);
         min-block-size: 2rem;
@@ -478,6 +480,8 @@ import StylessButton from '@components/blocks/StylessButton.astro'
     .structure-card__svcs,
     .structure-card__rigs {
         display: flex;
+        flex-wrap: wrap;
+        min-width: 0;
         gap: var(--space-3xs);
         margin: 0;
         padding: 0;

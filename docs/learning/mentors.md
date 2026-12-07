@@ -9,8 +9,8 @@ The Learning Center is split into tabs, each its own URL: Certificates (`/learni
 | Page | Path | Who |
 | --- | --- | --- |
 | Find a mentor | `/learning/mentors/` | Pilots with the `learning.mentors` feature (Alliance) |
-| My mentees | `/learning/mentors/mentees/` | Mentors |
-| My settings | `/learning/mentors/settings/` | Mentors, and pilots who asked to mentor |
+| Class requests | `/learning/mentors/mentees/` | Mentors |
+| Mentor settings | `/learning/mentors/settings/` | Mentors, and pilots who asked to mentor |
 | Settings | `/learning/mentors/admin/` | `learning.manage` |
 | Metrics | `/learning/mentors/metrics/` | `learning.manage` |
 | A class | `/learning/mentors/classes/<slug>/` | Everyone who can request |
@@ -22,7 +22,7 @@ There is no general intake: a pilot always asks one mentor.
 
 Mentors and pilots each have weekday brackets, weekend brackets and evening days (`backend/learning/mentors/availability.py`). The brackets are the timezone ones (`USTZ`, `USTZ+`, `EUTZ`, ...) from `backend/timezones/brackets.py`, on each region's own clock. An evening counts for the day it started, so a US evening that runs past midnight EVE is still that weekday.
 
-A pilot's times start from their `PilotTimezone` (both weekday and weekend get the same brackets, because the record has no weekday/weekend split). They can change them on the request. A mentor sees their own card too, marked You, with a link to My settings instead of Request a class. Mentor cards are sorted by how well the times fit (`evenings`, `weekdays`, `weekends`, `none`), then by whether the mentor is full this week, then by classes taught.
+A pilot's times start from their `PilotTimezone` (both weekday and weekend get the same brackets, because the record has no weekday/weekend split). They can change them on the request. A mentor sees their own card too, marked You, with a link to Mentor settings instead of Request a class. Mentor cards are sorted by how well the times fit (`evenings`, `weekdays`, `weekends`, `none`), then by whether the mentor is full this week, then by classes taught.
 
 Each card shows the mentor's weekday and weekend brackets as `TimezoneTags` (hover for the bracket's EVE hours today), a Monday–Sunday strip of the evenings they teach, how fast they answer ("Within a day" until they have answered someone), and their classes as cover tiles. A History row counts distinct pilots who finished a class with them (`pilots_mentored`). Past four classes the fourth tile becomes "+N more" and opens the rest. The Request button fills the card's footer. The card does not show how many requests a mentor has waiting. Cards sit at most three to a row.
 
@@ -30,9 +30,9 @@ Each card shows the mentor's weekday and weekend brackets as `TimezoneTags` (hov
 
 `MentorRequest.status` in `backend/learning/models.py`:
 
-1. **asked**: the mentor gets a DM with Accept (a link to My mentees) and Pass (a bot button).
+1. **asked**: the mentor gets a DM with Accept (a link to Class requests) and Pass (a bot button).
 2. **passed** / **expired**: if the mentor passes, or doesn't answer in 2 days, the request moves to the next mentor who teaches the class and shares the most hours with the pilot. The new request keeps `passed_from`. When nobody fits, it expires and the pilot gets a DM.
-3. **booked**: the mentor picks a suggested slot (the first hour of each shared evening in the next two weeks) or types a time. A typed time can be as soon as 5 minutes from now, for classes agreed at short notice on Discord, and at most 30 days out. Both get a DM with the time, the other's `@handle`, a Message link and **Add to calendar** links (below). The mentor's DM links to My mentees, where **Change time** picks a new slot or a typed date and time. Both get a DM with the new time. A different time clears the 24-hour reminder, the "I'll be there" answers and any pilot rating, so they apply to the new time. Saving the same time and the same bring does nothing.
+3. **booked**: the mentor picks a suggested slot (the first hour of each shared evening in the next two weeks) or types a time. A typed time can be as soon as 5 minutes from now, for classes agreed at short notice on Discord, and at most 30 days out. Both get a DM with the time, the other's `@handle`, a Message link and **Add to calendar** links (below). The mentor's DM links to Class requests, where **Change time** picks a new slot or a typed date and time. Both get a DM with the new time. A different time clears the 24-hour reminder, the "I'll be there" answers and any pilot rating, so they apply to the new time. Saving the same time and the same bring does nothing.
 4. **24 hours before**: both get a reminder with "I'll be there" and "Cancel the class".
 5. **48 hours after**: the pilot is asked how it went (Really helped / Helped a bit / Didn't help / It didn't happen) and the mentor is asked whether it happened (Yes, done / Yes, needs another class / No-show / We moved it). Both answers go to learning managers under Class reports. Neither form starts with an answer picked, and each side answers once, while the class is still booked. "We moved it" puts the request back to asked.
 6. **done** / **no_show** / **unconfirmed**: a mentor's done marks the class's Learning complete for the pilot. With no mentor answer 7 days after the follow-up, the class closes as unconfirmed.
@@ -43,7 +43,7 @@ The schedule runs every 15 minutes in `learning.tasks.run_mentor_schedule` on th
 
 ## Classes
 
-Learning managers set up classes in Settings (`Create a class`): title, description, outline, length, where (voice, screen share, in space), requirements and a background. A new class is a draft; the editor's Published switch publishes or hides it. Pilots only see published classes. The manager invites mentors to teach it (`MentorClassTeacher`); an invited mentor can accept before the class is published, and any mentor can join a published class from My settings. Mentors don't write or edit classes. Classes left waiting for review from before this change show under Settings and publish like a draft.
+Learning managers set up classes in Settings (`Create a class`): title, description, outline, length, where (voice, screen share, in space), requirements and a background. A new class is a draft; the editor's Published switch publishes or hides it. Pilots only see published classes. The manager invites mentors to teach it (`MentorClassTeacher`); an invited mentor can accept before the class is published, and any mentor can join a published class from Mentor settings. Mentors don't write or edit classes. Classes left waiting for review from before this change show under Settings and publish like a draft.
 
 The background (`MentorClass.cover_image_url`) is picked from the site cover gallery that campaigns use (`backend/app/covers.py`), as thumbnails in the editor and in the Django admin. It is the class page's background; empty uses the Learning Center cover. `GET /admin/class-options` gives the editor the gallery and the requirement kinds.
 
@@ -53,7 +53,7 @@ Publishing creates a Learning row (`content_kind = mentor_class`, slug `mentor-<
 
 ## Add to calendar
 
-A booked class has three links, in the booked DM, in the DM for a new time, and as **Add to calendar** on Your classes and My mentees: Google Calendar and Outlook "add event" pages, and an `.ics` file for every other calendar (Apple, Yahoo, Outlook desktop). Nobody is asked for an email address, so the site stores none (#3191).
+A booked class has three links, in the booked DM, in the DM for a new time, and as **Add to calendar** on Your classes and Class requests: Google Calendar and Outlook "add event" pages, and an `.ics` file for every other calendar (Apple, Yahoo, Outlook desktop). Nobody is asked for an email address, so the site stores none (#3191).
 
 The `.ics` link is `/api/mentors/calendar.ics?request=<id>&key=<signature>` on the website, which passes `GET /api/learning/mentors/requests/{id}/calendar?key=` through. The key is a `django.core.signing` signature of the request id (`backend/learning/mentors/calendar.py`), so the link works from a DM without a login and nobody can read another class by changing the id. Every download carries a newer `SEQUENCE`, so importing it again after **Change time** moves the event; a cancelled class downloads as `STATUS:CANCELLED`.
 

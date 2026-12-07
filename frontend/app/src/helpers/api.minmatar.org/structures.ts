@@ -1,5 +1,5 @@
-import type { StructurePing, StructureTimer, StructureTimerPatch, StructureTimerRequest, VerifyStructureTimerRequest } from '@dtypes/api.minmatar.org'
-import { api_request, api_status_is } from '@helpers/api.minmatar.org/client'
+import type { StructurePing, StructureTimer, StructureTimerAlreadyReported, StructureTimerPatch, StructureTimerRequest, VerifyStructureTimerRequest } from '@dtypes/api.minmatar.org'
+import { api_request, api_response, api_status_is, read_json } from '@helpers/api.minmatar.org/client'
 
 const API_ENDPOINT = `${import.meta.env.API_URL}/api/structures/`
 
@@ -10,13 +10,32 @@ export async function get_structure_timers(access_token:string, active:boolean =
     })
 }
 
+/**
+ * Thrown by `create_structure_timer` when the timer is already on the board (409): `timer` is that timer,
+ * or null when the pilot may not see it (a campaign-only pilot whose campaign doesn't hold it).
+ */
+export class TimerAlreadyReportedError extends Error {
+    timer: StructureTimer | null
+
+    constructor(timer:StructureTimer | null) {
+        super('Already reported')
+        this.timer = timer
+    }
+}
+
 export async function create_structure_timer(access_token:string, timer:StructureTimerRequest) {
-    return await api_request<StructureTimer>(`${API_ENDPOINT}timers`, {
+    const response = await api_response(`${API_ENDPOINT}timers`, {
         method: 'POST',
         token: access_token,
         body: timer,
         error: 'Error creating structure timer',
+        allow: [409],
     })
+    if (response.status === 409) {
+        const reported = await read_json<StructureTimerAlreadyReported>(response)
+        throw new TimerAlreadyReportedError(reported.timer)
+    }
+    return await read_json<StructureTimer>(response)
 }
 
 export async function verify_structure_timer(access_token:string, timer_id:number, request:VerifyStructureTimerRequest) {

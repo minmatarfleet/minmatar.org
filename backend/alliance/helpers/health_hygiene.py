@@ -26,6 +26,24 @@ from groups.models import (
 )
 
 
+def trial_starts_from_history(user_ids: set[int]) -> dict[int, datetime]:
+    """When each pilot's trial started, from their latest move onto trial.
+    Coming back from leave onto trial (#3512) doesn't restart it."""
+    started: dict[int, datetime] = {}
+    for uid, changed_at in (
+        UserCommunityStatusHistory.objects.filter(
+            user_id__in=user_ids,
+            to_status=UserCommunityStatus.STATUS_TRIAL,
+        )
+        .exclude(from_status=UserCommunityStatus.STATUS_ON_LEAVE)
+        .order_by("user_id", "-changed_at")
+        .values_list("user_id", "changed_at")
+    ):
+        if uid not in started and changed_at is not None:
+            started[uid] = changed_at
+    return started
+
+
 def compute_hygiene_payload(  # noqa: C901
     *,
     now: datetime,
@@ -211,17 +229,7 @@ def compute_hygiene_payload(  # noqa: C901
         if uid not in alliance_days:
             alliance_days[uid] = (now - updated_at).days
 
-    trial_started: dict[int, datetime] = {}
-    for uid, changed_at in (
-        UserCommunityStatusHistory.objects.filter(
-            user_id__in=trial_user_ids,
-            to_status=UserCommunityStatus.STATUS_TRIAL,
-        )
-        .order_by("user_id", "-changed_at")
-        .values_list("user_id", "changed_at")
-    ):
-        if uid not in trial_started and changed_at is not None:
-            trial_started[uid] = changed_at
+    trial_started = trial_starts_from_history(trial_user_ids)
     for uid, changed_at in trial_started.items():
         if uid not in alliance_days:
             alliance_days[uid] = (now - changed_at).days

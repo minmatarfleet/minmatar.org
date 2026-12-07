@@ -50,7 +50,8 @@ describe('sitemap_xml', () => {
         expect(paths).toContain('/learning/')
         expect(paths).toContain('/legal/privacy/')
         expect(paths).toContain('/legal/terms/')
-        expect(paths).toContain('/learning-center/')
+        // /learning-center/ points its canonical URL at /learning/ (#3416).
+        expect(paths).not.toContain('/learning-center/')
         expect(paths).toContain('/learning/guides/faction-warfare-basics/')
         expect(paths).toContain('/learning/guides/faction-warfare-advantage/')
         expect(paths).toContain('/learning/guides/navy-destroyer-metagame/')

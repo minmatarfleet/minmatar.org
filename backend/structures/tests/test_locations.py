@@ -453,6 +453,104 @@ class LocationApiTestCase(TestCase):
         )
         self.assertEqual(response.status_code, 400)
 
+    def _forward(self, **fields):
+        return EveLocation.objects.create(
+            location_id=1049588174021,
+            location_name="Huola - Forward Operating Base",
+            solar_system_id=30003067,
+            solar_system_name="Huola",
+            short_name="Huola FOB",
+            is_structure=True,
+            audience=EveLocation.AUDIENCE_ALLIANCE,
+            **fields,
+        )
+
+    def test_patch_refuses_a_second_deployment(self):
+        """One deployment at a time (owner decision 2026-12-07)."""
+        self._forward(deployment_active=True)
+        self._grant("change_evelocation", "eveonline")
+        response = self.client.patch(
+            f"/api/structures/locations/{self.public.location_id}",
+            data=json.dumps({"deployment_active": True, "description": "x"}),
+            content_type="application/json",
+            **self._auth(),
+        )
+        self.assertEqual(response.status_code, 409)
+        self.assertIn("Huola FOB", response.json()["detail"])
+        self.public.refresh_from_db()
+        self.assertFalse(self.public.deployment_active)
+        self.assertEqual(self.public.description, "")
+        self.assertFalse(
+            LocationChange.objects.filter(location=self.public).exists()
+        )
+
+    def test_patch_turns_deployment_on_under_a_row_lock(self):
+        """Two requests at once can't both win: the check locks the rows."""
+        # pylint: disable=import-outside-toplevel
+        from django.db.models.query import QuerySet
+
+        self._grant("change_evelocation", "eveonline")
+        real = QuerySet.select_for_update
+        with patch.object(
+            QuerySet, "select_for_update", autospec=True, side_effect=real
+        ) as locked:
+            response = self.client.patch(
+                f"/api/structures/locations/{self.public.location_id}",
+                data=json.dumps({"deployment_active": True}),
+                content_type="application/json",
+                **self._auth(),
+            )
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(
+            any(
+                call.args[0].model is EveLocation for call in locked.mock_calls
+            )
+        )
+
+    def test_patch_tolerates_existing_extra_deployments(self):
+        """Old data with two deployments still edits; only new ones are refused."""
+        forward = self._forward(deployment_active=True)
+        self.public.deployment_active = True
+        self.public.save()
+        self._grant("change_evelocation", "eveonline")
+        url = f"/api/structures/locations/{self.public.location_id}"
+        response = self.client.patch(
+            url,
+            data=json.dumps({"deployment_active": True, "description": "y"}),
+            content_type="application/json",
+            **self._auth(),
+        )
+        self.assertEqual(response.status_code, 200)
+        response = self.client.patch(
+            f"/api/structures/locations/{forward.location_id}",
+            data=json.dumps({"deployment_active": False}),
+            content_type="application/json",
+            **self._auth(),
+        )
+        self.assertEqual(response.status_code, 200)
+        forward.refresh_from_db()
+        self.assertFalse(forward.deployment_active)
+        stagings = self.client.get(
+            "/api/structures/locations/stagings", **self._auth()
+        )
+        self.assertEqual(stagings.status_code, 200)
+
+    def test_admin_form_refuses_a_second_deployment(self):
+        # pylint: disable=import-outside-toplevel
+        from django.forms.models import model_to_dict
+
+        from eveonline.admin import EveLocationAdmin
+
+        self._forward(deployment_active=True)
+        data = model_to_dict(self.public)
+        data["deployment_active"] = True
+        data = {k: v for k, v in data.items() if v is not None}
+        form = EveLocationAdmin.EveLocationAdminForm(
+            data=data, instance=self.public
+        )
+        self.assertFalse(form.is_valid())
+        self.assertIn("Huola FOB", str(form.errors["deployment_active"]))
+
     def test_patch_needs_manage(self):
         self._grant("view_evestructure", "structures")
         response = self.client.patch(

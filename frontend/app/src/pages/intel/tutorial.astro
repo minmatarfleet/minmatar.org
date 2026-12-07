@@ -14,6 +14,7 @@ if (is_prod_mode() && !can(gates, 'site.debug_pages'))
 import Viewport from '@layouts/Viewport.astro';
 
 import PageYTVideo from '@components/page/PageYTVideo.astro';
+import PageBreadcrumbs from '@components/page/PageBreadcrumbs.astro';
 
 import Flexblock from '@components/compositions/Flexblock.astro';
 
@@ -44,6 +45,7 @@ const page_title = t('intel.tutrial.page_title');
         }}
     >
         <Flexblock gap="var(--space-l)" class="[ slide-in ]">
+            <PageBreadcrumbs is_landing_page={true} breadcrumb_page_title={page_title} />
             <h1>{t('intel.tutrial.page_title')}</h1>
             <p>{t('intel.tutrial.leading_text')}</p>
         </Flexblock>

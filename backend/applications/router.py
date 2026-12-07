@@ -4,6 +4,7 @@ from typing import List, Optional
 
 from django.contrib.auth.models import User
 from django.db import transaction
+from django.utils import timezone
 from ninja import Router
 from pydantic import BaseModel
 
@@ -53,6 +54,12 @@ class CorporationApplicationResponse(BaseModel):
     application_id: int
     user_id: int
     corporation_id: int
+
+
+class CorporationApplicationListResponse(CorporationApplicationResponse):
+    # The records page shows when each application was made and decided.
+    created_at: datetime
+    updated_at: datetime
 
 
 class CorporationApplicationCharacterResponse(BaseModel):
@@ -128,7 +135,10 @@ def _locked_application(corporation_id: int, application_id: int):
     "/corporations/{corporation_id}/applications",
     summary="Get corporation applications",
     auth=AuthBearer(),
-    response={200: List[CorporationApplicationResponse], 403: ErrorResponse},
+    response={
+        200: List[CorporationApplicationListResponse],
+        403: ErrorResponse,
+    },
 )
 def get_corporation_applications(request, corporation_id: int):
     # One query: reading application.user.id per row cost a query per
@@ -141,7 +151,7 @@ def get_corporation_applications(request, corporation_id: int):
     if not _may_review(request.user, corporation_id):
         applications = applications.filter(user_id=request.user.id)
     applications = applications.values_list(
-        "id", "status", "user_id", "corporation_id"
+        "id", "status", "user_id", "corporation_id", "created_at", "updated_at"
     )
     return [
         {
@@ -149,8 +159,17 @@ def get_corporation_applications(request, corporation_id: int):
             "user_id": user_id,
             "corporation_id": corp_id,
             "application_id": application_id,
+            "created_at": created_at,
+            "updated_at": updated_at,
         }
-        for application_id, status, user_id, corp_id in applications
+        for (
+            application_id,
+            status,
+            user_id,
+            corp_id,
+            created_at,
+            updated_at,
+        ) in applications
     ]
 
 
@@ -428,6 +447,8 @@ def transfer_corporation_application(
 
     previous_corporation_id = application.corporation_id
     application.corporation_id = target_corporation_id
+    # Restarts the recruiter clock for stall nudges (applications.nudges).
+    application.transferred_at = timezone.now()
     application.save()
     # A transfer is a new application for the receiving corporation's
     # recruiters: they get their own alliance history alert (#3198).

@@ -260,6 +260,15 @@ def sync_freight_contracts() -> int:
     if get_esi_downtime_countdown() > 0:
         return 0
     synced = refresh_corporation_contracts(FREIGHT_CORPORATION_ID) or 0
+    # Store the issuers' names here, so the contracts page never calls ESI
+    # (#3511). Contracts synced earlier without one are named too.
+    # pylint: disable-next=import-outside-toplevel
+    from freight.helpers.issuer_names import fill_issuer_names
+
+    try:
+        fill_issuer_names()
+    except Exception:  # pylint: disable=broad-exception-caught
+        logger.exception("Naming freight contract issuers failed")
     if synced:
         # pylint: disable-next=import-outside-toplevel
         from freight.tasks import announce_new_freight_contracts

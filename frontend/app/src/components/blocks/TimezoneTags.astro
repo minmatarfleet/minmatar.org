@@ -72,8 +72,10 @@ function tag_tooltip(code:string) {
 <style lang="scss">
     /* .tz-tags in front so the tooltip's dotted underline
        (span[data-tippy-content]) doesn't replace a tag's bottom border. */
+    /* Wraps: a pilot in five or six brackets must not run out of a narrow card. */
     .tz-tags {
         display: inline-flex;
+        flex-wrap: wrap;
         gap: var(--space-3xs);
         vertical-align: middle;
     }

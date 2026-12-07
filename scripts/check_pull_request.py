@@ -22,8 +22,10 @@ fails when a control that applies is missing:
   justification and who gave it, and its row in `patterns.md`.
 - Rust component library: adding to `frontend/app/rust/library.ts`, changing
   a component listed there or a composition, or changing a design token
-  (`frontend/app/src/styles/properties/`) needs the box ticked, the
-  components named, a human justification and who gave it.
+  (`frontend/app/src/styles/properties/`) needs a box ticked and the
+  components named. A new or changed component or token needs a human
+  justification and who gave it; a bug fix (no new component, prop,
+  variant, token or look) names the bug under "Bug:" instead.
 - Test plan: "Changes behaviour or fixes a bug" lists each behaviour and
   edge case with the test that shows it (scripts/test_plan.py says how a
   test is named). Every named test must exist, and at least one must be in
@@ -156,6 +158,7 @@ LABELS = {
     "backend review": ["Result"],
     "rust component library": [
         "Components / tokens",
+        "Bug",
         "Human justification",
         "Justified by",
     ],
@@ -540,10 +543,16 @@ def _review(errors, section, *, area, touched, none_box, ran_box, skill):
         )
 
 
+RUST_CHANGE_BOX = "This pull request adds or changes a shared component or token"
+RUST_BUG_FIX_BOX = "This pull request only fixes a bug in a shared component or token"
+MIN_BUG = 15
+
+
 def _rust(errors, section, changed, library_ts):
     touched = rust_changes(changed, library_ts)
-    declared = ticked(section, "This pull request adds or changes a shared")
-    if not touched and not declared:
+    declared = ticked(section, RUST_CHANGE_BOX)
+    bug_fix = ticked(section, RUST_BUG_FIX_BOX)
+    if not touched and not declared and not bug_fix:
         return
     labels = LABELS["rust component library"]
     if touched:
@@ -553,15 +562,31 @@ def _rust(errors, section, changed, library_ts):
                 'Rust: "No shared component or token changed" is ticked, '
                 f"but the pull request changes {sample}."
             )
-        if not declared:
+        if not declared and not bug_fix:
             errors.append(
-                'Rust: tick "This pull request adds or changes a shared '
-                f'component or token" (the pull request changes {sample}).'
+                f'Rust: tick "{RUST_CHANGE_BOX}", or "{RUST_BUG_FIX_BOX}" '
+                f"for a bug fix (the pull request changes {sample})."
             )
+    if declared and bug_fix:
+        errors.append(
+            f'Rust: tick either "{RUST_CHANGE_BOX}" or "{RUST_BUG_FIX_BOX}", '
+            "not both."
+        )
     if not field(section, "Components / tokens", labels):
         errors.append(
             'Rust: name the components or tokens under "Components / tokens:".'
         )
+    if bug_fix and not declared:
+        if RUST_LIBRARY in touched:
+            errors.append(
+                f"Rust: a bug fix doesn't change {RUST_LIBRARY}. Adding a "
+                f'component is a change: tick "{RUST_CHANGE_BOX}".'
+            )
+        if len(field(section, "Bug", labels)) < MIN_BUG:
+            errors.append(
+                'Rust: link the issue or say what was broken under "Bug:".'
+            )
+        return
     _justified(
         errors,
         section,

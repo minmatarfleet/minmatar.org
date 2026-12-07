@@ -552,6 +552,7 @@ class AffiliationApiTests(TestCase):
     def test_review_confirm_and_profile(self):
         review = self.get("/affiliations/review").json()
         self.assertEqual(review["suggestions"][0]["entity"]["id"], PET)
+        self.assertEqual(review["total"], len(review["suggestions"]))
         self.assertEqual(review["queue"]["investigated"], 2)
 
         response = self.send(
@@ -573,6 +574,27 @@ class AffiliationApiTests(TestCase):
 
         blocs = self.get("/blocs").json()["blocs"]
         self.assertEqual(blocs[0]["groups"], 1)
+
+    def test_profile_names_the_alliance_history(self):
+        corporation = group(
+            98000050,
+            kind=Kind.CORPORATION,
+            alliance_history=[
+                {"alliance_id": MAIN, "start_date": "2025-01-01"},
+                {"alliance_id": None, "start_date": "2024-01-01"},
+            ],
+        )
+        evidence(
+            corporation,
+            10,
+            score.window()[:2],
+            {(Kind.ALLIANCE, MAIN): (5, 0, 0)},
+        )
+        profile = self.get(f"/entities/corporation/{corporation.eve_id}")
+        self.assertEqual(profile.status_code, 200, profile.content)
+        history = profile.json()["alliance_history"]
+        self.assertEqual(history[0]["alliance_name"], f"Group {MAIN}")
+        self.assertIsNone(history[1]["alliance_name"])
 
     def test_manual_affiliation_rename_and_merge(self):
         response = self.send(

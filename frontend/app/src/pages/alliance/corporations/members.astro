@@ -48,7 +48,6 @@ import Viewport from '@layouts/Viewport.astro';
 import PageDefault from '@components/page/PageDefault.astro';
 import PageActions from '@components/page/PageActions.astro';
 import PageTitle from '@components/page/PageTitle.astro';
-import PageSubheader from '@components/page/PageSubheader.astro';
 
 import FlexInline from '@components/compositions/FlexInline.astro';
 import Flexblock from '@components/compositions/Flexblock.astro';
@@ -56,8 +55,7 @@ import Flexblock from '@components/compositions/Flexblock.astro';
 import CorporationMembersList from '@components/blocks/CorporationMembersList.astro';
 import Input from '@components/blocks/Input.astro';
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
-import Button from '@components/blocks/Button.astro';
-import NotificationBadge from '@components/blocks/NotificationBadge.astro';
+import AllianceMembersTabs from '@components/blocks/AllianceMembersTabs.astro';
 import SelectFinder from '@components/blocks/SelectFinder.astro';
 
 import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro';
@@ -150,43 +148,13 @@ const page_title = t('corporations.members.page_title')
             </PageActions>
         </FlexInline>
 
-        <PageSubheader slot="subheader">
-            <Button
-                color='transparent'
-                href={translatePath('/alliance/corporations/members/')}
-                size='sm'
-            >
-                {t('members')}
-                <NotificationBadge
-                    x-text="alliance_members_count"
-                    number={total_members ?? 0}
-                />
-            </Button>
 
-            <Button
-                href={translatePath('/alliance/corporations/members/unregistered/')}
-                size='sm'
-            >
-                {t('unregistered')}
-                <NotificationBadge
-                    color='fleet-yellow'
-                    x-text="unregistered_count"
-                    number={unregistered_count ?? 0}
-                />
-            </Button>
-            
-            <Button
-                href={translatePath('/alliance/corporations/members/mains/')}
-                size='sm'
-            >
-                {t('mains')}
-                <NotificationBadge
-                    color='fleet-yellow'
-                    x-text="main_count"
-                    number={main_count ?? 0}
-                />
-            </Button>
-        </PageSubheader>
+        <AllianceMembersTabs
+            active="members"
+            members_count={alliance_members_count}
+            unregistered_count={unregistered_count}
+            mains_count={main_count}
+        />
 
         <Flexblock gap="var(--space-xl)">
             {data_fetching_error ?

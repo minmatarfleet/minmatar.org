@@ -191,7 +191,7 @@ export const YC128_11: WarzoneIssue = {
             'One story that would not fit a normal issue: six hours in Amamake on the fifth, when nullsec brought its capitals and 3.9 trillion ISK died.',
         cta_label: 'The battle on zKillboard',
         dek: [
-            'Thursday the fifth. From 18:00 to midnight UTC, Amamake lost 2,442 ships. 5,321 pilots were on the mails, and 266 of them were militia. Goonswarm Federation, Brave Collective, The Initiative., and Escalate. were on the most mails.',
+            'Thursday the fifth. From 18:00 to midnight UTC, Amamake lost 2,442 ships. 5,321 pilots were on the mails, and 266 of them were militia. The most mails had Goonswarm Federation, Brave Collective, The Initiative. and Escalate. on them.',
             'Most of the ISK died between 18:00 and 21:00. 281 Zirnitras went down, and 155 Revelations and Revelation Navy Issues. The biggest single loss was a Salvation at 18:27, 15.3 billion, flown for Goonswarm Federation. Minmatar Fleet was on 141 of the kills and lost 35 ships.',
         ],
         ships: 2_442,

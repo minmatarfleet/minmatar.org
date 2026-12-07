@@ -52,6 +52,8 @@ export type AffiliationCorporationMatch = ApiResponse<'AffiliationCorporationMat
 export type AffiliationImpact = ApiResponse<'AffiliationImpact'>
 
 export type CorporationMemberAccess = ApiResponse<'CorporationMemberAccess'>
+export type CorporationMemberStatusBulk = ApiResponse<'CorporationMemberStatusBulkResponse'>
+export type CorporationMemberStatusBulkAction = ApiRequest<'CorporationMemberStatusBulkRequest'>['action']
 export type CorporationActivityFocus = ApiResponse<'CorporationActivityFocus'>
 export type CorporationActivityFocusUpdate = ApiRequest<'CorporationActivityFocusUpdate'>
 export type DiscordNicknamePatch = ApiRequest<'DiscordNicknamePatchSchema'>
@@ -60,6 +62,13 @@ export type CampaignStructureOwnerCheckRequest = ApiRequest<'StructureOwnerCheck
 
 export type TimezoneTag = ApiResponse<'TimezoneTag'>
 export type TribeQualifyingAssetType = ApiResponse<'QualifyingAssetTypeSchema'>
+export type TribeGroupExternalGuild = ApiResponse<'GroupExternalGuildResponse'>
+export type TribeGroupExternalGuildOptions = ApiResponse<'GuildOptionsResponse'>
+export type TribeGroupExternalGuildIn = ApiRequest<'ExternalGuildBindingIn'>
+export type TribeGroupRanks = ApiResponse<'TribeGroupRanksResponse'>
+export type TribeGroupRankEdit = ApiResponse<'RankOut'>
+export type TribeGroupRankIn = ApiRequest<'RankIn'>
+export type TribeGroupRankPatch = ApiRequest<'RankPatch'>
 export type TribeGroupRequirement = ApiResponse<'RequirementSchema'>
 export type TribeGroupRequirements = ApiResponse<'TribeGroupRequirementsResponse'>
 export type TribeGroupRequirementIn = ApiRequest<'RequirementIn'>
@@ -691,6 +700,9 @@ export interface CorporationApplication {
     corporation_id: number;
 }
 
+// One row of a corporation's applications, with when it was made and last changed.
+export type CorporationApplicationListItem = ApiResponse<'CorporationApplicationListResponse'>
+
 export interface OpenCorporationApplication {
     application_id:     number;
     corporation_id:     number;
@@ -964,6 +976,7 @@ export interface FleetUsers {
 }
 
 export type StructureTimer = ApiResponse<'EveStructureTimerResponse'>
+export type StructureTimerAlreadyReported = ApiResponse<'EveStructureTimerAlreadyReportedResponse'>
 export type StructureTimerPatch = ApiRequest<'EveStructureTimerPatch'>
 export type StructurePing = ApiResponse<'EveStructurePingResponse'>
 
@@ -3098,6 +3111,8 @@ export type UniverseStructureReport = ApiRequest<'StructureReportRequest'>
 export type UniverseTimer = ApiResponse<'UniverseTimer'>
 export type UniverseTimerList = ApiResponse<'UniverseTimerList'>
 export type UniverseMoon = ApiResponse<'UniverseMoon'>
+export type UniverseMoonChoice = ApiResponse<'MoonChoice'>
+export type UniverseMoonChoiceList = ApiResponse<'MoonChoiceList'>
 export type MoonProfit = ApiResponse<'MoonProfit'>
 export type MoonMetenoxKill = ApiResponse<'MoonMetenoxKill'>
 export type UniverseMoonList = ApiResponse<'UniverseMoonList'>

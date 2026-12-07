@@ -1,8 +1,9 @@
 ---
 import { i18n } from '@helpers/i18n'
-const { t, translatePath } = i18n(Astro.url)
+const { lang, t, translatePath } = i18n(Astro.url)
 
 import { query_string } from '@helpers/string';
+import { short_date } from '@helpers/corporations/about';
 import type { ApplicationBasic, CharacterBasic, CorporationBasic } from '@dtypes/layout_components'
 
 interface Props {
@@ -19,6 +20,14 @@ const {
 
 const corporation_id = corporation.id
 
+// A decided application (the records page) shows its outcome and date instead of actions.
+const processed = application.status === 'accepted' || application.status === 'rejected'
+const decided_on = processed ? short_date(application.updated_at, lang) : ''
+// The applicant's character didn't resolve: the application id still tells the reviewer which one it is.
+const character_unknown = application.character_id === 0
+
+const APPLICATION_URL = `${translatePath('/alliance/corporations/application/')}${corporation_id}/${application.id}`
+
 const CORPORATION_APPLICATION_ITEM_PARTIAL_URL = `${translatePath('/partials/corporation_application_item_component')}?${query_string({
     corporation_id: corporation_id,
     application_id: application.id,
@@ -28,6 +37,7 @@ import FlexInline from '@components/compositions/FlexInline.astro';
 
 import PilotBadge from '@components/blocks/PilotBadge.astro';
 import Button from '@components/blocks/Button.astro';
+import Tag from '@components/blocks/Tag.astro';
 ---
 
 <FlexInline
@@ -40,24 +50,45 @@ import Button from '@components/blocks/Button.astro';
         class="[ basis-[300px] grow ]"
         character_id={application.character_id}
         character_name={application.character_name}
-        corporation={{
+        corporation={character_unknown ? false : {
             id: application.corporation_id,
             name: application.corporation_name,
         }}
-    />
-    <FlexInline>
-        {application.character_id > 0 &&
-            <Button
-                size='sm'
-                type="button"
-                href={`${translatePath('/alliance/corporations/application/')}${corporation_id}/${application.id}`}
-            >
-                {t('view_application')}
-            </Button>
+    >
+        {character_unknown &&
+            <small class="[ application-number ]">{t('corporations.applications.application_number').replace('~ID', String(application.id))}</small>
         }
+    </PilotBadge>
+    {processed ?
+    <FlexInline class="[ application-outcome ]">
+        <Tag
+            color={application.status === 'accepted' ? 'green' : 'fleet-red'}
+            text={t(application.status === 'accepted' ? 'accepted' : 'rejected')}
+        />
+        {decided_on &&
+            <small>{t('corporations.applications.decided_on').replace('~DATE', decided_on)}</small>
+        }
+        <Button
+            size='sm'
+            type="button"
+            href={APPLICATION_URL}
+        >
+            {t('view_application')}
+        </Button>
+    </FlexInline>
+    :
+    <FlexInline>
+        <Button
+            size='sm'
+            type="button"
+            href={APPLICATION_URL}
+        >
+            {t('view_application')}
+        </Button>
         {application.character_id === 0 &&
             <Button
                 size='sm'
+                outline={true}
                 x-data={`{
                     show_deny_application_dialog() {
                         show_confirm_dialog({
@@ -97,4 +128,5 @@ import Button from '@components/blocks/Button.astro';
             </Button>
         }
     </FlexInline>
+    }
 </FlexInline>

@@ -8,7 +8,7 @@ the row opens, so the roster itself stays one cached read.
 from ninja import Router
 
 from alliance.endpoints.trial.schemas import MemberInsightsResponse
-from alliance.helpers.status_change import available_actions
+from alliance.helpers.status_change import available_actions, restore_status
 from alliance.helpers.trial_report import member_insights
 from app.errors import ErrorResponse
 from authentication import AuthBearer
@@ -60,6 +60,11 @@ def get_corp_member_insights(request, corporation_id: int, character_id: int):
     on_trial = status == UserCommunityStatus.STATUS_TRIAL
     if not on_trial:
         insights["trial"] = None
+    status_actions = (
+        available_actions(request.user, character.user, status)
+        if character.user_id
+        else []
+    )
     return MemberInsightsResponse(
         corporation_ticker=corporation.ticker,
         on_trial=on_trial,
@@ -67,10 +72,11 @@ def get_corp_member_insights(request, corporation_id: int, character_id: int):
         and not is_self_promotion(request.user, character.user)
         and can_promote_corporation_trials(request.user, corporation),
         community_status=status,
-        status_actions=(
-            available_actions(request.user, character.user, status)
-            if character.user_id
-            else []
+        status_actions=status_actions,
+        restore_status=(
+            restore_status(character.user, status)
+            if "restore" in status_actions
+            else None
         ),
         **insights,
     )

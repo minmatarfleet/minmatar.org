@@ -1001,7 +1001,8 @@ class EveFleetFightsResponse(BaseModel):
     chart: FleetFightChart | None = None
     edits: List[FleetFightEdit] = []
     # Distinct characters tracked in the fleet (not one per account), and
-    # hostile characters seen on its killmails.
+    # hostile characters seen on its killmails. Capital and cyno pilots are
+    # left out for viewers who are not Strategic FCs.
     our_pilots: int | None = None
     hostile_pilots: int | None = None
 

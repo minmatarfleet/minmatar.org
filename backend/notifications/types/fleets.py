@@ -292,6 +292,47 @@ FLEET_INVITE_FEEDBACK = register(
 )
 
 
+def render_fleet_cancelled(ctx: dict) -> dict:
+    title = (ctx.get("title") or "").strip() or f"Fleet {ctx['fleet_id']}"
+    # No "the FC cancelled": a fleet whose FC can no longer host it is
+    # cancelled automatically (fleets.helpers.ally_fleets).
+    message = (
+        f"**{title}** ({ctx.get('start') or ''}) is cancelled. "
+        "You picked a ship for it, so you don't need to form up."
+    )
+    url = (ctx.get("url") or "").strip()
+    payload = {
+        "title": f"Cancelled: {title}",
+        "body": message,
+        "url": url,
+        "discord_message": message,
+    }
+    if url:
+        payload["discord_components"] = link_button_components(
+            "Fleet page", url
+        )
+    return payload
+
+
+# One DM per cancelled fleet to each pilot who picked a ship for it
+# (fleets.helpers.cancel_notice). Never sent before a fleet.
+FLEET_CANCELLED = register(
+    NotificationType(
+        key="fleets.cancelled",
+        feature="fleets",
+        label="When a fleet I picked a ship for is cancelled",
+        description=(
+            "A Discord DM when the FC cancels a fleet you picked a ship for "
+            "on the site."
+        ),
+        channels=(NotificationChannel.DISCORD,),
+        defaults={NotificationChannel.DISCORD: True},
+        render=render_fleet_cancelled,
+        supports_topic_subscription=False,
+    )
+)
+
+
 # Not delivered through notify_user: the invite DM carries its own buttons
 # (fleets.helpers.private_fleet_discord). The preference is the pilot's
 # "Stop fleet invites"; private fleet invites ignore it.

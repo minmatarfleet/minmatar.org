@@ -4,7 +4,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import List, Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class OrderLocationResponse(BaseModel):
@@ -176,6 +176,10 @@ class CreateOrderRequest(BaseModel):
     contract_to: str = ""
     campaign_id: int | None = None
     items: List[OrderItemInput]
+    # Optional. The order form sends a hash of the order and the minute it
+    # was submitted: a second create with the same key from the same user
+    # returns the first order (200) instead of making another.
+    idempotency_key: str | None = Field(default=None, max_length=64)
 
 
 class OrderLinePricingResponse(BaseModel):

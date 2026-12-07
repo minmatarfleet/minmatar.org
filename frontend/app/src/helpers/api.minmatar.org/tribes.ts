@@ -1,6 +1,12 @@
 import type {
+    TribeGroupExternalGuild,
+    TribeGroupExternalGuildIn,
+    TribeGroupExternalGuildOptions,
     GroupCorporationFollow,
     GroupCorporationFollowDecision,
+    TribeGroupRankIn,
+    TribeGroupRankPatch,
+    TribeGroupRanks,
     TribeGroupRequirementIn,
     TribeGroupRequirements,
     TribeAbout,
@@ -37,6 +43,72 @@ import type {
 } from '@dtypes/api.minmatar.org'
 import { query_string } from '@helpers/string'
 import { api_request, api_response, read_json, response_error_message } from '@helpers/api.minmatar.org/client'
+
+/** A group's secondary Discord server binding (#3001); null when refused. */
+export async function get_group_external_guild(access_token:string, group_id:number) {
+    return await api_request<TribeGroupExternalGuild>(`${API_ENDPOINT}/groups/${group_id}/external-guild`, {
+        token: access_token,
+        allow: [403, 404],
+    })
+}
+
+/** A server's roles and text channels, to bind the group (People Team); null on failure. */
+export async function get_group_external_guild_options(access_token:string, group_id:number, guild_id:string) {
+    const body = await api_request<TribeGroupExternalGuildOptions>(
+        `${API_ENDPOINT}/groups/${group_id}/external-guild/options?guild_id=${encodeURIComponent(guild_id)}`,
+        { token: access_token, allow: [403, 404, 502] },
+    )
+    // A refusal's body is {detail}: the pickers show their "couldn't read" line.
+    return body && Array.isArray(body.roles) ? body : null
+}
+
+/** Bind the group to a server, or change the binding. Returns it, or the API's reason. */
+export async function save_group_external_guild(
+    access_token:string,
+    group_id:number,
+    body:TribeGroupExternalGuildIn,
+): Promise<{ data: TribeGroupExternalGuild | null, error: string | null }> {
+    const response = await api_response(`${API_ENDPOINT}/groups/${group_id}/external-guild`, {
+        method: 'PUT',
+        token: access_token,
+        body,
+        allow: [400, 403, 404, 502],
+    })
+    if (response.ok)
+        return { data: await response.json() as TribeGroupExternalGuild, error: null }
+    return { data: null, error: await response_error_message(response) }
+}
+
+/** A group's ranks, their Discord roles and holders (chiefs, #3001); null when refused. */
+export async function get_group_ranks(access_token:string, group_id:number) {
+    return await api_request<TribeGroupRanks>(`${API_ENDPOINT}/groups/${group_id}/ranks`, {
+        token: access_token,
+        allow: [403, 404],
+    })
+}
+
+/**
+ * Add a rank (rank_id null, body RankIn), change one (body RankPatch), or
+ * remove one (body null). Returns the group's ranks, or the API's reason.
+ */
+export async function save_group_rank(
+    access_token:string,
+    group_id:number,
+    rank_id:number | null,
+    body:TribeGroupRankIn | TribeGroupRankPatch | null,
+): Promise<{ data: TribeGroupRanks | null, error: string | null }> {
+    const url = `${API_ENDPOINT}/groups/${group_id}/ranks${rank_id ? `/${rank_id}` : ''}`
+    const method = body === null ? 'DELETE' : rank_id ? 'PATCH' : 'POST'
+    const response = await api_response(url, {
+        method,
+        token: access_token,
+        ...(body === null ? {} : { body }),
+        allow: [400, 403, 404, 502],
+    })
+    if (response.ok)
+        return { data: await response.json() as TribeGroupRanks, error: null }
+    return { data: null, error: await response_error_message(response) }
+}
 
 const API_ENDPOINT = `${import.meta.env.API_URL}/api/tribes`
 

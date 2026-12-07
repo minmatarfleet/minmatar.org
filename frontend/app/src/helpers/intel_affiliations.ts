@@ -80,11 +80,20 @@ const number_of = (value: unknown): number | null =>
 
 /**
  * Why the database links a subject to its bloc, as short clauses to join
- * with " · ", e.g. "Snuffed Out on 20% of its kills · together 12 of its 12
+ * with " · ", e.g. "20% of its kills with Snuffed Out · together 12 of its 12
  * active months · it's 1.9% of Snuffed Out's kills · 429 kills together".
- * Hand-made rows have no evidence and say so.
+ * Hand-made rows have no evidence and say so. The first clause starts with a
+ * capital, and no clause starts with a group name (names such as
+ * "The Initiative." end in a full stop).
  */
 export function affiliation_why(affiliation: Pick<IntelAffiliation, 'evidence' | 'entity' | 'bloc' | 'source'>, t: Translate): string[] {
+    const parts = affiliation_why_parts(affiliation, t)
+    if (parts.length > 0)
+        parts[0] = parts[0].charAt(0).toUpperCase() + parts[0].slice(1)
+    return parts
+}
+
+function affiliation_why_parts(affiliation: Pick<IntelAffiliation, 'evidence' | 'entity' | 'bloc' | 'source'>, t: Translate): string[] {
     const evidence = (affiliation.evidence ?? {}) as Record<string, unknown>
     const parts: string[] = []
 

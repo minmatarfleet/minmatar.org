@@ -321,6 +321,16 @@ FEATURE_DEFINITIONS: dict[str, FeatureDefinition] = {
         legacy_permission="eveonline.change_evelocation",
         default_tribe_group_codes=_tribe_codes("supply.market"),
     ),
+    "market.fitting_buy_orders.create": FeatureDefinition(
+        code="market.fitting_buy_orders.create",
+        label="Create fitting buy orders",
+        scope=FeatureScope.AFFILIATION,
+        description=(
+            "Create a fitting buy order on Market > Fitting orders. Alliance "
+            "and associate members only."
+        ),
+        default_affiliation_names=_aff("Alliance", "Associate"),
+    ),
     "buyback.manage": FeatureDefinition(
         code="buyback.manage",
         label="Manage buyback settings",
@@ -456,7 +466,7 @@ FEATURE_DEFINITIONS: dict[str, FeatureDefinition] = {
         scope=FeatureScope.STAFF,
         description=(
             "Create, open, and close community survey campaigns and view "
-            "corporation fill-out progress. (Response content is superuser-only.)"
+            "corporation fill-out progress, and read the responses."
         ),
         staff_permission="surveys.change_surveycampaign",
         legacy_permission="surveys.change_surveycampaign",
@@ -690,8 +700,13 @@ FEATURE_DEFINITIONS: dict[str, FeatureDefinition] = {
     "surveys.results.view": FeatureDefinition(
         code="surveys.results.view",
         label="View survey results",
-        scope=FeatureScope.AUTH_GROUP,
-        description="Read survey responses. Unwired, so only superusers pass.",
+        scope=FeatureScope.STAFF,
+        description=(
+            "Read survey responses. Survey managers pass (same staff "
+            "permission as surveys.manage), as do superusers."
+        ),
+        staff_permission="surveys.change_surveycampaign",
+        legacy_permission="surveys.change_surveycampaign",
         deny_community_statuses=(),
     ),
     "esi_health.manage": FeatureDefinition(

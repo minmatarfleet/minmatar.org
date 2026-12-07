@@ -20,16 +20,34 @@ export interface ContentHubTab {
     /** A literal label (tag names), or null to translate `label_key`. */
     label:      string | null;
     label_key:  TranslationKey | null;
+    /** Leave the tab out until its tag has a published post. */
+    hide_when_empty?: boolean;
 }
 
 export const CONTENT_HUB_TABS: ContentHubTab[] = [
     { id: 'Metropolis', tag: 'Metropolis', path: '/alliance/content/Metropolis', label: 'Metropolis', label_key: null },
     { id: 'Frontlines', tag: 'Frontlines', path: '/alliance/content/Frontlines', label: 'Frontlines', label_key: null },
     { id: 'Campaigns', tag: null, path: '/campaigns/', label: null, label_key: 'campaigns' },
-    { id: 'Dispatches', tag: 'Dispatches', path: '/alliance/content/Dispatches', label: null, label_key: 'dispatches' },
+    { id: 'Dispatches', tag: 'Dispatches', path: '/alliance/content/Dispatches', label: null, label_key: 'dispatches', hide_when_empty: true },
     { id: 'Warzone Reports', tag: null, path: '/warzone/', label: null, label_key: 'warzone_reports' },
     { id: 'Our guides', tag: null, path: '/guides/', label: null, label_key: 'our_guides' },
 ]
+
+/** Post tags whose tab only shows once the tag has a published post. */
+export const HIDE_WHEN_EMPTY_TAGS: string[] = CONTENT_HUB_TABS
+    .filter(tab => tab.hide_when_empty && tab.tag !== null)
+    .map(tab => tab.tag as string)
+
+/**
+ * The tabs to render. A `hide_when_empty` tab (Dispatches) is left out until
+ * its tag has a published post, and shows as soon as one exists
+ * (owner decision, 2026-12-07).
+ */
+export function visible_content_hub_tabs(published_tags: ReadonlySet<string>): ContentHubTab[] {
+    return CONTENT_HUB_TABS.filter(tab =>
+        !tab.hide_when_empty || (tab.tag !== null && published_tags.has(tab.tag))
+    )
+}
 
 /**
  * Where an `/alliance/content/<slug>/` request for a tab that isn't a post tag

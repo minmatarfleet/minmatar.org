@@ -23,7 +23,11 @@ import { create_fleet, start_fleet } from '@helpers/api.minmatar.org/fleets'
 import type { FleetRequest } from '@dtypes/api.minmatar.org'
 import { send_active_fleet_notification } from '@helpers/notifications'
 
-const audience_id = parseInt(Astro.url.searchParams.get('audience_id') ?? '0')
+// The express links send ?audience=; audience_id is the older name.
+const params = Astro.url.searchParams
+const audience_id = parseInt(params.get('audience') ?? params.get('audience_id') ?? '0')
+// Optional: the voice option (a Mumble one talks in the open Fleet 1). Without it the API uses its default.
+const voice_option_id = parseInt(params.get('voice') ?? '') || null
 
 const fleet_data = {
     doctrine_id: null,
@@ -31,6 +35,8 @@ const fleet_data = {
     start_time: new Date(),
     type: 'non_strategic',
     audience_id: audience_id,
+    voice_option_id: voice_option_id,
+    mumble_open: true,
     disable_motd: false,
 } as FleetRequest
 

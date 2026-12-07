@@ -3,6 +3,7 @@ import { i18n } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
 
 import type { PostListUI } from '@dtypes/layout_components'
+import { dedupe_posts, drop_shown_posts } from '@helpers/landing'
 
 interface Props {
     posts:              Record<string, PostListUI[]>;
@@ -18,15 +19,20 @@ const {
     show_section_header = false,
 } = Astro.props
 
-const metropolis_posts:PostListUI[] = posts['Metropolis'] ?? []
-const frontlines_posts:PostListUI[] = posts['Frontlines'] ?? []
-const propaganda_posts:PostListUI[] = posts['Propaganda'] ?? []
-const mdn_posts_posts:PostListUI[] = posts['Metro Daily News'] ?? []
-const the_cope_posts:PostListUI[] = posts['The Cope'] ?? []
-const videos_posts:PostListUI[] = posts['Videos'] ?? []
-const rust_and_blood_posts:PostListUI[] = posts['Rust and Blood'] ?? []
-const waifu_wars_posts:PostListUI[] = posts['Waifu Wars'] ?? []
-const dispatches_posts:PostListUI[] = posts['Dispatches'] ?? []
+// The public hub shows each story once (#3417): a "(Reddit)" copy folds into
+// its post, and the Videos feed leaves out the episodes The Cope and Metro
+// Daily News already show. Editors still see every post they can act on.
+const feed = (tag: string): PostListUI[] => is_editing ? (posts[tag] ?? []) : dedupe_posts(posts[tag] ?? [])
+
+const metropolis_posts:PostListUI[] = feed('Metropolis')
+const frontlines_posts:PostListUI[] = feed('Frontlines')
+const propaganda_posts:PostListUI[] = feed('Propaganda')
+const mdn_posts_posts:PostListUI[] = feed('Metro Daily News')
+const the_cope_posts:PostListUI[] = feed('The Cope')
+const videos_posts:PostListUI[] = is_editing ? feed('Videos') : drop_shown_posts(feed('Videos'), [...the_cope_posts, ...mdn_posts_posts])
+const rust_and_blood_posts:PostListUI[] = feed('Rust and Blood')
+const waifu_wars_posts:PostListUI[] = feed('Waifu Wars')
+const dispatches_posts:PostListUI[] = feed('Dispatches')
 
 let empty = true
 for (var i in posts) {

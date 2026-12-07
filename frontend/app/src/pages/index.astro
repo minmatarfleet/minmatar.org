@@ -7,7 +7,7 @@ import type { LandingPulse, LandingMoment, LandingWeek } from '@dtypes/api.minma
 import type { Alert, PostListUI, ContentFeatureItem } from '@dtypes/layout_components'
 import { get_landing_pulse, get_landing_week } from '@helpers/api.minmatar.org/landing'
 import { fetch_latest_published_posts, fetch_published_posts_tagged } from '@helpers/fetching/posts'
-import { dedupe_posts, format_number, pick_premium_posts, week_last_column, WEEK_GRID, WEEK_LAST_LABELS } from '@helpers/landing'
+import { dedupe_posts, drop_shown_posts, format_number, pick_premium_posts, week_last_column, WEEK_GRID, WEEK_LAST_LABELS } from '@helpers/landing'
 import { get_latest_issue as get_latest_market_issue } from '@/data/amamake-market'
 import { get_latest_issue as get_latest_warzone_issue } from '@/data/warzone'
 import { t_key } from '@helpers/i18n'
@@ -92,8 +92,9 @@ const premium: ContentFeatureItem[] = [
     },
 ]
 
-const premium_ids = new Set(premium.map((item) => item.post_id).filter((id) => id !== undefined))
-const more_news = posts.filter((post) => !premium_ids.has(post.post_id)).slice(0, 3)
+// Each story shows once (#3417): the reel leaves out what Featured shows, and
+// the news cards leave out what Featured and the reel show.
+const featured_posts = [premium_posts.review, premium_posts.cope].filter((post) => post !== undefined)
 
 // The hero's quiet numbers: what the alliance did in the last 7 days. The
 // labels say what is counted: the combat tab holds kill and loss lines, and
@@ -121,7 +122,7 @@ const reel_items = [
         value: format_number(moment.value),
         unit: moment.unit,
     })),
-    ...posts
+    ...drop_shown_posts(posts, featured_posts)
         .filter((post) => new Date(post.date_posted).getTime() >= month_ago)
         .slice(0, 4)
         .map((post) => ({
@@ -134,6 +135,10 @@ const reel_items = [
         })),
 ].sort((a, b) => new Date(b.occurred_at).getTime() - new Date(a.occurred_at).getTime())
  .slice(0, 5)
+
+const reel_post_ids = new Set(reel_items.map((item) => 'post_id' in item ? item.post_id : undefined))
+const reel_posts = posts.filter((post) => reel_post_ids.has(post.post_id))
+const more_news = drop_shown_posts(posts, [...featured_posts, ...reel_posts]).slice(0, 3)
 
 const PUBLICATIONS = [
     { name: 'Metropolis', image: '/images/icons/Metropolis.webp' },
@@ -639,8 +644,9 @@ import LandingReel from '@components/blocks/landing/LandingReel.astro'
     .landing-publications {
         margin-block-start: var(--space-2xl);
 
+        // The same room under the label as under the section titles.
         h3 {
-            margin: 0 0 var(--space-m);
+            margin: 0 0 var(--space-l);
             font-family: var(--heading-font);
             font-weight: normal;
             font-size: var(--step-2);

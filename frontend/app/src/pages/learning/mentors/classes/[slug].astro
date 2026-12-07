@@ -8,7 +8,8 @@ import { get_request_user } from '@helpers/request_user'
 const { auth_token } = get_request_user(Astro)
 
 import { get_mentor_class } from '@helpers/api.minmatar.org/mentors'
-import { MENTOR_CLASS_PARTIAL, mentor_class_cover, mentors_url } from '@helpers/mentors'
+import { MENTOR_CLASS_PARTIAL, MENTORS_PATH, mentor_class_cover, mentors_url } from '@helpers/mentors'
+import { LEARNING_HUB_PATH } from '@/data/guides/urls'
 
 const slug = Astro.params.slug ?? ''
 const partial_url = translatePath(mentors_url(MENTOR_CLASS_PARTIAL, { slug }))
@@ -26,11 +27,18 @@ try {
 }
 const cover = mentor_class_cover(cover_image_url)
 const page_title = `${class_title || t('mentors.page_title')} · ${t('learning.center_title')}`
+// The way back to the mentor list from a class opened from a link.
+const breadcrumbs = [
+    { page_title: t('learning.page_title'), accumulated_path: translatePath(LEARNING_HUB_PATH) },
+    { page_title: t('mentors.page_title'), accumulated_path: translatePath(MENTORS_PATH) },
+    ...(class_title ? [{ page_title: class_title, accumulated_path: Astro.url.pathname }] : []),
+]
 
 import Viewport from '@layouts/Viewport.astro'
 import PageLanding from '@components/page/PageLanding.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
 import LearningHeader from '@components/blocks/LearningHeader.astro'
+import PageBreadcrumbs from '@components/page/PageBreadcrumbs.astro'
 import LazyPartial from '@components/blocks/LazyPartial.astro'
 ---
 
@@ -49,7 +57,10 @@ import LazyPartial from '@components/blocks/LazyPartial.astro'
         wide={true}
     >
         <Flexblock gap="var(--space-xl)">
-            <LearningHeader active="mentors" />
+            <Flexblock gap="var(--space-s)">
+                <PageBreadcrumbs is_landing_page={true} links_only={true} breadcrumbs={breadcrumbs} />
+                <LearningHeader active="mentors" />
+            </Flexblock>
             <LazyPartial url={partial_url} swap="outerHTML">
                 <p class="[ mentors-loading ]">{t('loading')}</p>
             </LazyPartial>

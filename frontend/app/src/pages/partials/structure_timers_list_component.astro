@@ -64,6 +64,7 @@ import Button from '@components/blocks/Button.astro';
 import NotificationBadge from '@components/blocks/NotificationBadge.astro';
 import ClipboardButton from '@components/blocks/ClipboardButton.astro';
 import StructureTimerList from '@components/blocks/StructureTimerList.astro';
+import StructureTimerHistoryGrid from '@components/blocks/structures/StructureTimerHistoryGrid.astro';
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
 ---
 
@@ -115,10 +116,13 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
         class="[ structure-timers-list-container ]"
         x-init={`structure_timers_count = ${structure_timers.length}`}
     >
-        <StructureTimerList
-            structure_timers={structure_timers}
-            can_verify_timer={can_verify_timer}
-            create_fleet={active ? true : false}
-        />
+        {active ?
+            <StructureTimerList
+                structure_timers={structure_timers}
+                can_verify_timer={can_verify_timer}
+                create_fleet={true}
+            /> :
+            <StructureTimerHistoryGrid structure_timers={structure_timers} />
+        }
     </div>
 }

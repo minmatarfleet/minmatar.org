@@ -307,7 +307,7 @@ export const guides: GuideMeta[] = [
     {
         slug: "fleet-roles",
         title: "Fleet Roles",
-        excerpt: "Five jobs that decide fights: Damage, Remote Repair, Capacitor Warfare, Electronic Warfare and Positioning. Guides, simulators and certificates.",
+        excerpt: "Six jobs that decide fights: Damage, Remote Repair, Capacitor Warfare, Electronic Warfare, Fleet Support and Fleet Disruption. Guides, simulators and certificates.",
         category: "Fleet Roles",
         author: "Minmatar Fleet",
         authors: [{

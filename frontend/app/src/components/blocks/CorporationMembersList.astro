@@ -7,12 +7,15 @@ import type { Alert, CorporationMembers } from '@dtypes/layout_components'
 interface Props {
     corporations:   CorporationMembers[];
     alert?:         Alert | false;
+    /** Off on the Unregistered list, where every row would carry the same tag. */
+    show_unregistered_tag?: boolean;
     [propName: string]: any;
 }
 
 const {
     corporations,
     alert = false,
+    show_unregistered_tag = true,
     ...attributes
 } = Astro.props
 
@@ -31,7 +34,7 @@ import Flexblock from '@components/compositions/Flexblock.astro';
             <p x-show="total_members_filtered == 0" style="display: none;">{t('no_members')}</p>
 
             {corporations.map( (corporation) => 
-                <CorporationMembersBlock corporation={corporation} />
+                <CorporationMembersBlock corporation={corporation} show_unregistered_tag={show_unregistered_tag} />
             )}
         </Flexblock>
     }

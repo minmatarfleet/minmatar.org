@@ -32,7 +32,13 @@ const report = {
     write_ins: [{ key: 'ops.teams_why', label: 'Why?', responses: [] }],
 }
 
+const RESULTS_FEATURE = {
+    features: ['surveys.results.view'], legacy: { permissions: [] }, gate_source: 'features', led_corporations: [],
+}
+let gates_response: object = RESULTS_FEATURE
+
 beforeEach(() => {
+    gates_response = RESULTS_FEATURE
     get_report.mockReset()
     get_report.mockResolvedValue(report)
     vi.spyOn(console, 'log').mockImplementation(() => {})
@@ -42,9 +48,7 @@ beforeEach(() => {
         const path = new URL(String(input).replace(/^"?DUMMY-VALUE"?/, 'http://api')).pathname
 
         if (path === '/api/users/me/gates')
-            return new Response(JSON.stringify({
-                features: ['surveys.results.view'], legacy: { permissions: [] }, gate_source: 'features', led_corporations: [],
-            }))
+            return new Response(JSON.stringify(gates_response))
         return new Response('{}', { status: 404 })
     }))
 })
@@ -84,4 +88,21 @@ test('internal question keys are not shown', async () => {
 
     expect(html).toContain('How are our tribes doing?')
     expect(html).not.toMatch(/>\s*ops\.teams(_why)?\s*</)
+})
+
+// Owner decision 2026-12-07: whoever manages surveys can read their results.
+test('a survey manager opens the results page while the site runs on legacy gates', async () => {
+    gates_response = {
+        features: [], legacy: { permissions: ['surveys.change_surveycampaign'] }, gate_source: 'legacy', led_corporations: [],
+    }
+
+    expect(await render()).toContain('How are our tribes doing?')
+})
+
+test('a pilot without survey management still gets no results page', async () => {
+    gates_response = {
+        features: [], legacy: { permissions: [] }, gate_source: 'legacy', led_corporations: [],
+    }
+
+    expect(await render()).not.toContain('How are our tribes doing?')
 })
