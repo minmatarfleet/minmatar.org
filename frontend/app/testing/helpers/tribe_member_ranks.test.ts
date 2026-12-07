@@ -24,7 +24,7 @@ const RANKS = [
 test('a chief can give ranks without a Discord role only', () => {
     const control = member_rank_control(RANKS, null, false, 'No rank')
 
-    expect(control.locked).toBe(false)
+    expect(control.holds_role_rank).toBe(false)
     expect(control.options.map((o) => [o.value, o.selected, o.disabled])).toEqual([
         ['', true, false],
         ['1', false, true],
@@ -33,17 +33,23 @@ test('a chief can give ranks without a Discord role only', () => {
     expect(control.options[1].label).toBe('Strategic FC (Strategic FC)')
 })
 
-test('a chief cannot move a member off a rank with a Discord role', () => {
-    const control = member_rank_control(RANKS, 1, false, 'No rank')
+test('a chief can take a member off a rank with a Discord role, not give another one', () => {
+    const ranks = [...RANKS, { id: 3, name: 'Doctrine FC', discord_role: 'Doctrine FC' }]
+    const control = member_rank_control(ranks, 1, false, 'No rank')
 
-    expect(control.locked).toBe(true)
-    expect(control.options.find((o) => o.selected)?.value).toBe('1')
+    expect(control.holds_role_rank).toBe(true)
+    expect(control.options.map((o) => [o.value, o.selected, o.disabled])).toEqual([
+        ['', false, false],
+        ['1', true, false],
+        ['2', false, false],
+        ['3', false, true],
+    ])
 })
 
 test('the People Team can give any rank', () => {
     const control = member_rank_control(RANKS, 1, true, 'No rank')
 
-    expect(control.locked).toBe(false)
+    expect(control.holds_role_rank).toBe(false)
     expect(control.options.every((o) => !o.disabled)).toBe(true)
 })
 
@@ -69,11 +75,11 @@ test('a change sends the chosen rank, and none for the empty option', async () =
 })
 
 test('the API reason shows as an error', async () => {
-    api.set_member_rank.mockResolvedValue({ data: null, error: 'Only the People Team can give or take a rank with a Discord role.' })
+    api.set_member_rank.mockResolvedValue({ data: null, error: 'Only the People Team can give a rank with a Discord role.' })
 
     const result = await post('membership=9', { rank_id: '1' })
 
-    expect(result.status).toEqual({ kind: 'error', message: 'Only the People Team can give or take a rank with a Discord role.' })
+    expect(result.status).toEqual({ kind: 'error', message: 'Only the People Team can give a rank with a Discord role.' })
     expect(result.ranks).not.toBeNull()
 })
 

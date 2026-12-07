@@ -157,13 +157,59 @@ class MemberRankTestCase(TestCase):
             self.pilot.groups.filter(pk=self.strategic_role.pk).exists()
         )
 
-    def test_a_chief_cannot_take_a_rank_with_a_discord_role(self):
+    def _hold_strategic(self):
         self.membership.rank = self.strategic
         self.membership.save()
-        for rank_id in (None, self.trainee.pk):
-            response = self._patch(self.chief, rank_id)
-            self.assertEqual(response.status_code, 403)
-            self.assertEqual(self._rank(), self.strategic.pk)
+        self.assertTrue(
+            self.pilot.groups.filter(pk=self.strategic_role.pk).exists()
+        )
+
+    def test_a_chief_clears_a_rank_with_a_discord_role(self):
+        # Product decision on #3462: chiefs may take a role rank off.
+        self._hold_strategic()
+        response = self._patch(self.chief, None)
+        self.assertEqual(response.status_code, 200)
+        self.assertIsNone(self._rank())
+        self.assertFalse(
+            self.pilot.groups.filter(pk=self.strategic_role.pk).exists()
+        )
+        self.assertEqual(
+            list(
+                AuditEntry.objects.filter(user=self.chief).values_list(
+                    "summary", flat=True
+                )
+            ),
+            ["Cleared rank Strategic FC of Plain Pilot in Pulse / FCs"],
+        )
+
+    def test_a_chief_moves_a_member_off_a_rank_with_a_discord_role(self):
+        self._hold_strategic()
+        response = self._patch(self.chief, self.trainee.pk)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(self._rank(), self.trainee.pk)
+        self.assertFalse(
+            self.pilot.groups.filter(pk=self.strategic_role.pk).exists()
+        )
+
+    def test_a_chief_cannot_move_a_member_onto_another_role_rank(self):
+        doctrine_role = Group.objects.create(name="Doctrine FC")
+        doctrine = TribeGroupRank.objects.create(
+            tribe_group=self.group,
+            name="Doctrine FC",
+            code="doctrine",
+            group=doctrine_role,
+        )
+        self._hold_strategic()
+        response = self._patch(self.chief, doctrine.pk)
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(
+            response.json()["detail"],
+            "Only the People Team can give a rank with a Discord role.",
+        )
+        self.assertEqual(self._rank(), self.strategic.pk)
+        self.assertFalse(
+            self.pilot.groups.filter(pk=doctrine_role.pk).exists()
+        )
 
     def test_people_team_gives_and_takes_a_rank_with_a_role(self):
         # The People Team pilot doesn't lead the group or the tribe.

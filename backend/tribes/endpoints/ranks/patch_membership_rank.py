@@ -18,7 +18,7 @@ logger = logging.getLogger(__name__)
 PATH = "/groups/{group_id}/memberships/{membership_id}/rank"
 METHOD = "patch"
 ROUTE_SPEC = {
-    "summary": "Give a member one of the group's ranks, or clear it (chiefs; ranks with a Discord role: People Team)",
+    "summary": "Give a member one of the group's ranks, or clear it (chiefs; giving a rank with a Discord role: People Team)",
     "response": {
         200: MembershipRankOut,
         400: ErrorResponse,
@@ -43,7 +43,7 @@ def patch_membership_rank(
         group_id,
         "Only the group's chiefs can change its members' ranks.",
         # The People Team gives ranks with a Discord role without leading
-        # the group.
+        # the group. Chiefs may take one off, not give it.
         allow_structure=True,
     )
     if refused:

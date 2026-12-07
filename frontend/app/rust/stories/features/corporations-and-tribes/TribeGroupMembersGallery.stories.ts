@@ -10,7 +10,7 @@ export default {
     parameters: {
         docs: {
             description: {
-                component: 'A tribe group\'s Members tab: active members grouped by rank, with corporation filter chips. For chiefs and the People Team (`rank_editor`, #3317), **Change ranks** shows a rank picker under each member; picking one posts to `tribe_group_members_component?membership=<id>`, which renders the tab again. A chief can\'t give or take a rank with a Discord role (`can_link_roles` false): those options are disabled, and a member holding one has no picker.',
+                component: 'A tribe group\'s Members tab: active members grouped by rank, with corporation filter chips. For chiefs and the People Team (`rank_editor`, #3317), **Change ranks** shows a rank picker under each member; picking one posts to `tribe_group_members_component?membership=<id>`, which renders the tab again. A chief can\'t give a rank with a Discord role (`can_link_roles` false): those options are disabled, except the one a member already holds. A chief can take a member off it (to No rank or a rank without a role), and a hint says only the People Team gives it back.',
             },
         },
     },
@@ -47,9 +47,13 @@ export const Chief = {
     play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
         const canvas = within(canvasElement)
         await expect(canvas.getByRole('button', { name: 'Done' })).toBeVisible()
-        // A member holding a rank with a Discord role keeps it: the People Team changes it.
-        await expect(canvas.getByRole('combobox', { name: 'Rank of Strategic Pilot' })).toBeDisabled()
-        await expect(canvas.getByText('Has a Discord role: the People Team changes it.')).toBeVisible()
+        // A chief can take a member off a rank with a Discord role, but not give it back.
+        const holder = canvas.getByRole('combobox', { name: 'Rank of Strategic Pilot' })
+        await expect(holder).toBeEnabled()
+        await expect(holder).toHaveValue('21')
+        await expect(holder).toHaveAccessibleDescription('Has a Discord role. You can take it off; only the People Team gives it back.')
+        await expect(within(holder).getByRole('option', { name: 'No rank' })).toBeEnabled()
+        await expect(within(holder).getByRole('option', { name: 'Skirmish FC' })).toBeEnabled()
         const picker = canvas.getByRole('combobox', { name: 'Rank of New Pilot' })
         await expect(picker).toBeEnabled()
         await expect(picker).toHaveValue('')
@@ -79,11 +83,11 @@ export const ChangeRefused = {
             can_link_roles: false,
             partial_url: PARTIAL,
             editing: true,
-            status: { kind: 'error', message: 'Only the People Team can give or take a rank with a Discord role.' },
+            status: { kind: 'error', message: 'Only the People Team can give a rank with a Discord role.' },
         },
     },
     play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
         const canvas = within(canvasElement)
-        await expect(canvas.getByRole('alert')).toHaveTextContent('Only the People Team can give or take a rank with a Discord role.')
+        await expect(canvas.getByRole('alert')).toHaveTextContent('Only the People Team can give a rank with a Discord role.')
     },
 }

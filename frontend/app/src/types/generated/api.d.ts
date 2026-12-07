@@ -11642,7 +11642,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Give a member one of the group's ranks, or clear it (chiefs; ranks with a Discord role: People Team) */
+        /** Give a member one of the group's ranks, or clear it (chiefs; giving a rank with a Discord role: People Team) */
         patch: operations["tribes_endpoints_ranks_patch_membership_rank_patch_membership_rank"];
         trace?: never;
     };

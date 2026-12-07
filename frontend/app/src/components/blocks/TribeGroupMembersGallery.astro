@@ -14,7 +14,7 @@ import { get_corporation_logo } from '@helpers/eve_image'
 /** Chiefs and the People Team change members' ranks (#3317). */
 export interface MemberRankEditor {
     ranks: TribeGroupRankEdit[]
-    /** The viewer may give or take a rank with a Discord role. */
+    /** The viewer may give a rank with a Discord role (anyone here may take one off). */
     can_link_roles: boolean
     /** tribe_group_members_component, with tribe_id and group_id. */
     partial_url: string
@@ -268,8 +268,7 @@ import Select from '@components/blocks/Select.astro'
                                                             id={select_id}
                                                             name="rank_id"
                                                             size="sm"
-                                                            disabled={control.locked}
-                                                            title={control.locked ? t('tribes.member_rank.locked') : undefined}
+                                                            aria-describedby={control.holds_role_rank ? `${select_id}-hint` : undefined}
                                                         >
                                                             {control.options.map((option) =>
                                                                 <option
@@ -281,7 +280,7 @@ import Select from '@components/blocks/Select.astro'
                                                                 </option>
                                                             )}
                                                         </Select>
-                                                        {control.locked && <small>{t('tribes.member_rank.locked')}</small>}
+                                                        {control.holds_role_rank && <small id={`${select_id}-hint`}>{t('tribes.member_rank.role_held')}</small>}
                                                     </form>
                                                 )
                                             })()}
