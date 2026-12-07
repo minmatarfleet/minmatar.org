@@ -35,6 +35,7 @@ const is_external = (href: string) => href.startsWith('http')
 <GuideShell
     title={guide.meta.title}
     subtitle={`${guide.meta.edition} · ${guide.meta.yc}`}
+    masthead={false}
 >
     <div class="ship-guide">
     <GuideContentsLayout sections={guide.sections}>

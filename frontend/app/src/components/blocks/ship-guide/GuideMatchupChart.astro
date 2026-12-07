@@ -134,17 +134,12 @@ function ratingClassName(rating: MatchupRating): string {
         border: 1px solid color-mix(in srgb, var(--border-color) var(--tint-bold), transparent);
     }
 
-    @media (max-width: 40rem) {
-        .guide-chart__table {
-            min-width: 28rem;
-            table-layout: auto;
-        }
-    }
-
+    /* Sized to its labels: a ship name never breaks mid-word ("Carac al"). A
+       chart wider than the column scrolls inside XFadeScroll instead. */
     .guide-chart__table {
         width: 100%;
         border-collapse: collapse;
-        table-layout: fixed;
+        table-layout: auto;
         font-size: var(--step--1);
     }
 
@@ -162,14 +157,13 @@ function ratingClassName(rating: MatchupRating): string {
 
     .guide-chart__col-header span {
         display: block;
+        /* Breaks between words only: the auto layout keeps each column as wide as its longest word. */
         line-height: 1.2;
-        hyphens: auto;
-        overflow-wrap: anywhere;
+        text-align: center;
     }
 
     .guide-chart__row-header {
-        width: 8.5rem;
-        white-space: normal;
+        white-space: nowrap;
         line-height: 1.2;
     }
 

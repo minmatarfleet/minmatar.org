@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from datetime import timedelta
 
 from django.db.models import Count
@@ -323,6 +324,22 @@ def past_classes(user) -> list[dict]:
     return request_rows(rows, user)
 
 
+_BULLET = re.compile(r"^[-*•]\s+")
+
+
+def outline_lines(outline: str) -> list[str]:
+    """The class outline as list items. Managers often type it as a Markdown
+    list, and the page draws its own bullets, so a leading "- ", "* " or "• "
+    is dropped."""
+
+    lines = []
+    for line in outline.splitlines():
+        line = _BULLET.sub("", line.strip())
+        if line:
+            lines.append(line)
+    return lines
+
+
 def class_detail(user, mentor_class: MentorClass) -> dict:
     guest = is_guest(user)
     checks = (
@@ -358,11 +375,7 @@ def class_detail(user, mentor_class: MentorClass) -> dict:
         "slug": mentor_class.slug,
         "title": mentor_class.title,
         "summary": mentor_class.summary,
-        "outline": [
-            line.strip()
-            for line in mentor_class.outline.splitlines()
-            if line.strip()
-        ],
+        "outline": outline_lines(mentor_class.outline),
         "minutes": mentor_class.minutes,
         "where": mentor_class.where,
         "cover_image_url": mentor_class.cover_image_url,

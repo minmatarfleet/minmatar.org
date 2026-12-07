@@ -281,7 +281,7 @@ const featured_guides = issue.get_involved.featured_guides
                 </span>
                 <div>
                     <span class="[ wz-hero-stat__label ]">Focus story</span>
-                    <b class="[ wz-hero-stat__value ]">{issue.focus_name}</b>
+                    <b class="[ wz-hero-stat__value wz-hero-stat__value--text ]">{issue.focus_name}</b>
                 </div>
             </div>
             )}
@@ -1171,6 +1171,12 @@ const featured_guides = issue.get_involved.featured_guides
         font-weight: 600;
         line-height: 1.1;
         color: var(--highlight);
+    }
+
+    /* A story name, not a number: smaller and wrapped, so it stays inside its tile. */
+    .wz-hero-stat__value--text {
+        font-size: var(--step-0);
+        overflow-wrap: anywhere;
     }
 
 

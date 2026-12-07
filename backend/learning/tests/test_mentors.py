@@ -7,7 +7,7 @@ from unittest import mock
 
 from django.apps import apps
 from django.contrib.auth.models import Permission, User
-from django.test import Client, TestCase
+from django.test import Client, SimpleTestCase, TestCase
 from django.utils import timezone
 
 from app.testing import auth_headers
@@ -16,6 +16,7 @@ from eveonline.models import EveCharacter, EvePlayer
 from learning.mentors import availability as avail
 from learning.mentors import requirements as reqs
 from learning.mentors import service
+from learning.mentors import views
 from learning.models import (
     ContentKind,
     MentorClass,
@@ -803,3 +804,19 @@ class GuideEditorTestCase(TestCase):
             **auth_headers(self.manager),
         )
         self.assertEqual(400, response.status_code)
+
+
+class OutlineLinesTestCase(SimpleTestCase):
+    def test_markdown_bullets_are_dropped(self):
+        self.assertEqual(
+            views.outline_lines(
+                "- In-game mechanics\n* Fitting\n\n• Comms\n  Plain line  \n*Bold* stays"
+            ),
+            [
+                "In-game mechanics",
+                "Fitting",
+                "Comms",
+                "Plain line",
+                "*Bold* stays",
+            ],
+        )

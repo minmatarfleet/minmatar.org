@@ -76,7 +76,7 @@ import MentorsSection from '@components/blocks/mentors/MentorsSection.astro'
                     <EmptyState title={t('mentors.not_mentor')} hint={t('mentors.not_mentor_hint')} />)
                 :
                 <>
-                    <Grid class="[ w-full grid-fill ]" row_gap="var(--space-xs)" column_gap="var(--space-xs)" min_item_width="180px">
+                    <Grid class="[ w-full ]" row_gap="var(--space-xs)" column_gap="var(--space-xs)" min_item_width="180px">
                         {stats.map(stat => <StatCard label={stat.label} value={stat.value} />)}
                     </Grid>
 
