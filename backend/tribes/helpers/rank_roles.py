@@ -10,13 +10,14 @@ from tribes.models import TribeGroupMembership
 logger = logging.getLogger(__name__)
 
 
-def sync_rank_role_for_users(group_id: int, user_ids: list[int]) -> None:
+def sync_rank_role_for_users(group_id: int, user_ids: list[int]) -> list[int]:
     """Match each user's ``group_id`` to the ranks they hold now, so running
     late or twice does no harm. A user Discord refuses is logged and
-    skipped."""
+    skipped; their ids are returned for the task to retry."""
     group = Group.objects.filter(pk=group_id).first()
     if group is None:
-        return
+        return []
+    failed = []
     for user in User.objects.filter(pk__in=user_ids):
         # Read per user: the rank may change while this runs.
         wanted = TribeGroupMembership.objects.filter(
@@ -40,3 +41,5 @@ def sync_rank_role_for_users(group_id: int, user_ids: list[int]) -> None:
                 user.pk,
                 exc_info=True,
             )
+            failed.append(user.pk)
+    return failed

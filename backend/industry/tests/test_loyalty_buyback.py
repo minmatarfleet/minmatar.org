@@ -322,6 +322,48 @@ class LoyaltyBuybackApiTestCase(AppTestCase):
         self.assertEqual(body["status"], "open")
 
     @patch("industry.tasks.notify_lp_buyback_order_created_task.delay")
+    def test_post_sell_ignores_seller_isk_per_lp(self, unused_notify):
+        """A seller can't name their own price (#3451, IND-5)."""
+        response = self.client.post(
+            "/api/industry/loyalty/orders",
+            data=json.dumps(
+                {
+                    "loyalty_point_id": self.currency.pk,
+                    "side": "sell",
+                    "quantity": 500_000,
+                    "isk_per_lp": 5_000,
+                }
+            ),
+            content_type="application/json",
+            HTTP_AUTHORIZATION=f"Bearer {self.token}",
+        )
+        self.assertEqual(response.status_code, 201, response.content)
+        self.assertEqual(response.json()["isk_per_lp"], 800)
+        order = IndustryLoyaltyPointMarketOrder.objects.get(
+            pk=response.json()["id"]
+        )
+        self.assertEqual(order.isk_per_lp, 800)
+
+    @patch("industry.tasks.notify_lp_buyback_order_created_task.delay")
+    def test_post_buy_may_name_isk_per_lp(self, unused_notify):
+        response = self.client.post(
+            "/api/industry/loyalty/orders",
+            data=json.dumps(
+                {
+                    "loyalty_point_id": self.currency.pk,
+                    "side": "buy",
+                    "quantity": 500_000,
+                    "isk_per_lp": 750,
+                    "destination_character_name": "LP Buyer",
+                }
+            ),
+            content_type="application/json",
+            HTTP_AUTHORIZATION=f"Bearer {self.manager_token}",
+        )
+        self.assertEqual(response.status_code, 201, response.content)
+        self.assertEqual(response.json()["isk_per_lp"], 750)
+
+    @patch("industry.tasks.notify_lp_buyback_order_created_task.delay")
     def test_post_sell_at_max_lp_allowed(self, unused_notify):
         response = self.client.post(
             "/api/industry/loyalty/orders",

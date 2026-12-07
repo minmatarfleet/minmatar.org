@@ -14,6 +14,7 @@ from fittings.helpers.change_request_api import (
     eft_ship_matches,
     fitting_diffs,
     serialize_request,
+    unknown_eft_items,
 )
 from fittings.helpers.fitting_changes import (
     build_fitting_payload_from_instance,
@@ -36,6 +37,18 @@ ROUTE_SPEC = {
 }
 
 
+def eft_error(fitting: EveFitting, eft: str) -> str | None:
+    """Why the proposed EFT can't replace the fit's, or None."""
+    if not parse_eft_header(eft)[1]:
+        return "EFT header must include a fitting name: [Ship, Name]."
+    if not eft_ship_matches(fitting, eft):
+        return "The EFT must be for the same ship hull."
+    unknown = unknown_eft_items(eft)
+    if unknown:
+        return "Unknown items: " + ", ".join(unknown)
+    return None
+
+
 def post_fitting_change_request(
     request, fitting_id: int, payload: FittingChangeRequest
 ):
@@ -46,12 +59,9 @@ def post_fitting_change_request(
         return 404, {"detail": "Fitting not found"}
 
     eft = payload.eft_format.strip()
-    if not parse_eft_header(eft)[1]:
-        return 400, {
-            "detail": "EFT header must include a fitting name: [Ship, Name]."
-        }
-    if not eft_ship_matches(fitting, eft):
-        return 400, {"detail": "The EFT must be for the same ship hull."}
+    error = eft_error(fitting, eft)
+    if error:
+        return 400, {"detail": error}
     try:
         tags = EveFitting.coerce_tags(payload.tags)
     except ValidationError as exc:

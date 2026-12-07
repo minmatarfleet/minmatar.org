@@ -257,7 +257,9 @@ weekday as `starts_at` (e.g. 2nd Saturday).
   `allow_alliance_posts`, `allow_open_fleets`.
 - `GET /api/tribes/discord-channels?kind=text|voice` (anyone who can
   manage a group or publish events for one): `[{id, name, type}]`, voice
-  includes stage channels, cached 10 minutes. (`DiscordChannelSchema`; checked
+  includes stage channels, cached 10 minutes; 503 when Discord can't be
+  reached, so the event form shows its "channels did not load" warning
+  instead of an empty list. (`DiscordChannelSchema`; checked
   as "can publish events for some active group", which managers always
   can).
 
@@ -268,7 +270,10 @@ weekday as `starts_at` (e.g. 2nd Saturday).
 - `POST /api/tribes/groups/{group_id}/events` (`can_publish event`):
   `TribeEventCreate` = title, description, starts_at, ends_at,
   recurrence, where_kind, voice_channel_id, location, members_only,
-  announce.
+  announce. The same group, title and start sent again within a minute
+  (a double click) returns the event already made instead of a second one,
+  so Discord gets one event and one announcement; the form also disables
+  its submit button while it posts.
 - `PATCH /api/tribes/events/{event_id}` and
   `POST /api/tribes/events/{event_id}/cancel`: creator or group manager.
 - `TribeEventSchema`: all fields above plus `tribe_group: HostGroupRef`,

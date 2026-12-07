@@ -1,6 +1,9 @@
 """POST "/groups/{group_id}/events" (registered in __init__ with GET)."""
 
+from datetime import timedelta
+
 from django.db import transaction
+from django.utils import timezone
 
 from app.errors import ErrorResponse
 from authentication import AuthBearer
@@ -43,6 +46,25 @@ def load_publishable_group(user, group_id: int):
     return group
 
 
+# A second identical create this soon after the first is a double submit.
+DUPLICATE_WINDOW = timedelta(minutes=1)
+
+
+def recent_duplicate(event: TribeEvent):
+    """The same event this group just created, if the pilot sent it twice."""
+    return (
+        TribeEvent.objects.filter(
+            tribe_group=event.tribe_group,
+            title=event.title,
+            starts_at=event.starts_at,
+            status=TribeEvent.STATUS_SCHEDULED,
+            created_at__gte=timezone.now() - DUPLICATE_WINDOW,
+        )
+        .order_by("pk")
+        .first()
+    )
+
+
 def post_group_event(request, group_id: int, payload: TribeEventCreate):
     # Imported here: tribes.tasks imports the routers' helpers.
     from tribes.tasks import (  # pylint: disable=import-outside-toplevel
@@ -57,6 +79,14 @@ def post_group_event(request, group_id: int, payload: TribeEventCreate):
     if error:
         return 400, {"detail": error}
     with transaction.atomic():
-        event.save()
-        queue_event_sync(create_tribe_discord_event, event.pk)
+        # Lock the group so two clicks in flight can't both pass the check.
+        TribeGroup.objects.select_for_update().filter(pk=group.pk).first()
+        duplicate = recent_duplicate(event)
+        if duplicate is None:
+            event.save()
+            queue_event_sync(create_tribe_discord_event, event.pk)
+    if duplicate is not None:
+        # Answer the double submit with the event already made, so the
+        # pilot lands on it and Discord gets one event and one announcement.
+        return 200, serialize_event(duplicate, request.user)
     return 200, serialize_event(event, request.user)

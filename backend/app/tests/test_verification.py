@@ -573,3 +573,59 @@ class CiLocalVerificationTest(unittest.TestCase):
             "os.environ", {"CI_LOCAL_NO_PR_BODY": ""}
         ):
             self.assertIsNone(self.ci.pr_body_file(None))
+
+
+@unittest.skipUnless(HAS_REPO, "needs the full repository checkout")
+class CiLocalWorkerCapTest(unittest.TestCase):
+    """Each test runner is capped so side-by-side checks fit in memory."""
+
+    def setUp(self):
+        self.ci = _load("ci_local")
+
+    def test_default_is_a_quarter_of_the_cores_at_most_four(self):
+        with mock.patch.dict("os.environ", {"CI_LOCAL_WORKERS": ""}):
+            for cores, expected in (
+                (24, "4"),
+                (8, "2"),
+                (2, "1"),
+                (None, "1"),
+            ):
+                with mock.patch.object(
+                    self.ci.os, "cpu_count", return_value=cores
+                ):
+                    self.assertEqual(self.ci.test_workers(), expected)
+
+    def test_ci_local_workers_overrides_the_default(self):
+        with mock.patch.dict("os.environ", {"CI_LOCAL_WORKERS": "2"}):
+            self.assertEqual(self.ci.test_workers(), "2")
+        with mock.patch.dict("os.environ", {"CI_LOCAL_WORKERS": "lots"}):
+            with mock.patch.object(self.ci.os, "cpu_count", return_value=24):
+                self.assertEqual(self.ci.test_workers(), "4")
+
+    def test_runners_get_the_cap_unless_the_caller_set_one(self):
+        check = self.ci.Check("x", ".", [["true"]], "why")
+        seen = {}
+
+        def fake_run(step, **kwargs):
+            seen.update(kwargs["env"])
+            return mock.Mock(returncode=0, stdout="")
+
+        with tempfile.TemporaryDirectory() as logs, mock.patch.object(
+            self.ci.subprocess, "run", side_effect=fake_run
+        ), mock.patch.object(
+            self.ci, "test_workers", return_value="3"
+        ), mock.patch.object(
+            self.ci, "node_path", return_value="/usr/bin"
+        ):
+            env = dict(self.ci.os.environ)
+            env.pop("DJANGO_TEST_PROCESSES", None)
+            env.pop("VITEST_MAX_WORKERS", None)
+            with mock.patch.dict("os.environ", env, clear=True):
+                self.ci.run_check(check, Path(logs))
+            self.assertEqual(seen["DJANGO_TEST_PROCESSES"], "3")
+            self.assertEqual(seen["VITEST_MAX_WORKERS"], "3")
+            with mock.patch.dict(
+                "os.environ", {**env, "VITEST_MAX_WORKERS": "1"}, clear=True
+            ):
+                self.ci.run_check(check, Path(logs))
+            self.assertEqual(seen["VITEST_MAX_WORKERS"], "1")

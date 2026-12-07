@@ -46,7 +46,7 @@ from srp.models import (
     ShipReimbursementProgramAmount,
 )
 from srp.endpoints.requests.helpers import duplicate_kill
-from srp.helpers import get_latest_program_amount
+from srp.helpers import KILLMAIL_UNAVAILABLE, get_latest_program_amount
 from users.helpers import add_user_permission
 
 BASE_URL = "/api/srp"
@@ -1143,7 +1143,7 @@ class SrpEsiFailureTestCase(SrpWithdrawTestCase):
         self.assertTrue(all(r.exc_info is None for r in logs.records))
 
     @patch("srp.helpers.EsiClient")
-    def test_failed_killmail_fetch_is_a_client_error(self, esi_mock):
+    def test_failed_killmail_fetch_says_esi_did_not_answer(self, esi_mock):
         self.make_superuser()
         esi_mock.return_value.get_character_killmail.return_value = (
             EsiResponse(906)
@@ -1154,7 +1154,6 @@ class SrpEsiFailureTestCase(SrpWithdrawTestCase):
             content_type="application/json",
             HTTP_AUTHORIZATION=f"Bearer {self.token}",
         )
-        self.assertEqual(400, response.status_code, response.content)
-        self.assertEqual(
-            "Unexpected error processing killmail", response.json()["detail"]
-        )
+        # 906: the client couldn't reach ESI, so try again (#3450, FLT-8).
+        self.assertEqual(503, response.status_code, response.content)
+        self.assertEqual(KILLMAIL_UNAVAILABLE, response.json()["detail"])

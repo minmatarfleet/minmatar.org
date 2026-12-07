@@ -78,5 +78,8 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
             )}
         </Select>
     }
+    {!get_error && nickname && nickname.options.length === 0 &&
+        <small>{t('account.add_character_first')}</small>
+    }
     {save_failed && <small role="alert">{t('account.discord_nickname_error')}</small>}
 </div>

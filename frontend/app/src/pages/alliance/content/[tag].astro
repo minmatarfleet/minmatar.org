@@ -1,5 +1,5 @@
 ---
-import { i18n, dynamic_key } from '@helpers/i18n'
+import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
 import type { User } from '@dtypes/jwt'
@@ -19,6 +19,8 @@ import type { Alert, PostListUI } from '@dtypes/layout_components'
 import { fetch_posts_by_tags, fetch_posts } from '@helpers/fetching/posts'
 import { get_posts_tags } from '@helpers/api.minmatar.org/posts'
 import type { PostTag } from '@dtypes/api.minmatar.org'
+import { CONTENT_HUB_TABS, content_hub_redirect, find_content_tag, propaganda_meta } from '@helpers/content_hub'
+import { HTTP_404_Not_Found } from '@helpers/http_responses'
 
 let posts:PostListUI[] = []
 let news_reel_posts: PostListUI[] = []
@@ -29,21 +31,24 @@ const tag = Astro.params.tag
 let current_tag:PostTag | undefined = undefined
 let posts_tags:PostTag[] = []
 
+const tab_redirect = content_hub_redirect(tag)
+if (tab_redirect) return Astro.redirect(translatePath(tab_redirect), 301)
+
 try {
     posts_tags = await get_posts_tags()
-    console.log(posts_tags)
-    
-    current_tag = posts_tags.find(post_tag => post_tag.tag === tag)
-    current_tag = current_tag ? current_tag : posts_tags[0]
+    current_tag = find_content_tag(posts_tags, tag)
 
-    console.log(current_tag)
-
-    posts = await fetch_posts_by_tags(current_tag.tag_id)
+    if (current_tag)
+        posts = await fetch_posts_by_tags(current_tag.tag_id)
 } catch (error) {
     post_fetching_error = error as Error
 }
 
-const CONTENT_SECTIONS_PARTIAL_URL = `${translatePath('/partials/content_sections_component2')}?state=published${current_tag ? `&tag=${current_tag.tag}` : ''}`
+if (!post_fetching_error && !current_tag) return HTTP_404_Not_Found()
+
+const current_meta = current_tag ? propaganda_meta(current_tag.tag) : null
+
+const CONTENT_SECTIONS_PARTIAL_URL = `${translatePath('/partials/content_sections_component2')}?state=published${tag ? `&tag=${encodeURIComponent(tag)}` : ''}`
 
 let connect_alert: Alert | false = false
 const connect_error = Astro.url.searchParams.get('error')
@@ -58,54 +63,6 @@ if (connect_error === 'FEATURE_DENIED') {
         title: t('content.page_title'),
         content: t('content.connect.success'),
     }
-}
-
-const propaganda_meta = {
-    'Metropolis': {
-        title: 'Propaganda Poster',
-        description: t('odd_bunch_description'),
-        hash: 'Propaganda_Poster',
-    },
-    'Frontlines': {
-        title: 'Metropolis Daily News',
-        description: t('metropolis_description'),
-        hash: 'Metropolis',
-    },
-    'Propaganda': {
-        title: 'Frontlines',
-        description: t('frontlines_description'),
-        hash: 'Frontlines',
-    },
-    'Metro': {
-        title: 'Dispatches',
-        description: t('dispatches_description'),
-        hash: 'Dispatches',
-    },
-    'The Cope': {
-        title: 'Metro Daily News',
-        description: t('metro_dn_description'),
-        hash: 'Metro_Daily_News',
-    },
-    'Videos': {
-        title: 'The COPE',
-        description: t('the_cope_description'),
-        hash: 'The_Cope',
-    },
-    'Rust and Blood': {
-        title: 'Videos',
-        description: t('videos_description'),
-        hash: 'Videos',
-    },
-    'Waifu Wars': {
-        title: 'Rust and Blood',
-        description: t('rust_description'),
-        hash: 'Rust_and_Blood',
-    },
-    'Dispatches': {
-        title: 'The Waifu Wars',
-        description: t('waifus_description'),
-        hash: 'Waifu_Wars',
-    },
 }
 
 import Viewport from '@layouts/Viewport.astro'
@@ -180,72 +137,17 @@ const page_title = current_tag?.tag ?? t('content.page_title')
                     <Flexblock gap='var(--space-2xl)'>
                         <XFadeScroll>
                             <FlexInline class="[ flex-nowrap! ]">
-                                {/* posts_tags.map(tag =>
+                                {CONTENT_HUB_TABS.map(tab =>
                                     <StylessButton
-                                        href={translatePath(`/alliance/content?tag=${tag.tag}`)}
-                                        size='sm'
+                                        href={translatePath(tab.path)}
                                         class:list={[
-                                            tag.tag_id === current_tag?.tag_id ? 'eve-active-border' : undefined,
-                                            'pb-(--space-2xs)! text-nowrap!'
+                                            tab.tag !== null && tab.tag === current_tag?.tag ? 'eve-active-border' : undefined,
+                                            'hover-zoom pb-(--space-2xs)! text-nowrap! basis-[115px] text-center! self-center'
                                         ]}
                                     >
-                                        {t(dynamic_key(tag.tag)) ?? tag.tag}
+                                        <b class="[ text-highlight ]">{tab.label ?? (tab.label_key ? t(tab.label_key) : tab.id)}</b>
                                     </StylessButton>
-                                )*/}
-                                <StylessButton
-                                    href={translatePath(`/alliance/content/Metropolis`)}
-                                    class:list={[
-                                        'Metropolis' === current_tag?.tag ? 'eve-active-border' : undefined,
-                                        'hover-zoom pb-(--space-2xs)! text-nowrap! basis-[115px] text-center! self-center'
-                                    ]}
-                                >
-                                    <b class="[ text-highlight ]">Metropolis</b>
-                                </StylessButton>
-                                <StylessButton
-                                    href={translatePath(`/alliance/content/Frontlines`)}
-                                    class:list={[
-                                        'Frontlines' === current_tag?.tag ? 'eve-active-border' : undefined,
-                                        'hover-zoom pb-(--space-2xs)! text-nowrap! basis-[115px] text-center! self-center'
-                                    ]}
-                                >
-                                    <b class="[ text-highlight ]">Frontlines</b>
-                                </StylessButton>
-                                <StylessButton
-                                    href={translatePath(`/alliance/content/Campaigns`)}
-                                    class:list={[
-                                        'Campaigns' === current_tag?.tag ? 'eve-active-border' : undefined,
-                                        'hover-zoom pb-(--space-2xs)! text-nowrap! basis-[115px] text-center! self-center'
-                                    ]}
-                                >
-                                    <b class="[ text-highlight ]">{t('campaigns')}</b>
-                                </StylessButton>
-                                <StylessButton
-                                    href={translatePath(`/alliance/content/Dispatches`)}
-                                    class:list={[
-                                        'Dispatches' === current_tag?.tag ? 'eve-active-border' : undefined,
-                                        'hover-zoom pb-(--space-2xs)! text-nowrap! basis-[115px] text-center! self-center'
-                                    ]}
-                                >
-                                    <b class="[ text-highlight ]">{t('dispatches')}</b>
-                                </StylessButton>
-                                <StylessButton
-                                    href={translatePath(`/alliance/content/Warzone Reports`)}
-                                    class:list={[
-                                        'Warzone Reports' === current_tag?.tag ? 'eve-active-border' : undefined,
-                                        'hover-zoom pb-(--space-2xs)! text-nowrap! basis-[115px] text-center! self-center'
-                                    ]}
-                                >
-                                    <b class="[ text-highlight ]">{t('warzone_reports')}</b>
-                                </StylessButton>
-                                <StylessButton
-                                    href={translatePath(`/alliance/content/Our guides`)}
-                                    class:list={[
-                                        'Our guides' === current_tag?.tag ? 'eve-active-border' : undefined,
-                                        'hover-zoom pb-(--space-2xs)! text-nowrap! basis-[115px] text-center! self-center'
-                                    ]}
-                                >
-                                    <b class="[ text-highlight ]">{t('our_guides')}</b>
-                                </StylessButton>
+                                )}
                             </FlexInline>
                         </XFadeScroll>
 
@@ -253,9 +155,9 @@ const page_title = current_tag?.tag ?? t('content.page_title')
                         }
 
                         <PropagandaGrid
-                            title={propaganda_meta[current_tag?.tag ?? 'Metropolis'].title}
-                            description={propaganda_meta[current_tag?.tag ?? 'Metropolis'].description}
-                            hash={propaganda_meta[current_tag?.tag ?? 'Metropolis'].hash}
+                            title={current_meta?.title ?? ''}
+                            description={current_meta?.description_key ? t(current_meta.description_key) : ''}
+                            hash={current_meta?.hash ?? ''}
                             as_subsection={false}
                             posts={posts}
                             editor_id={post_editor ? post_editor : undefined}

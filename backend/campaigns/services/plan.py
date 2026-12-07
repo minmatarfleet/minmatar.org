@@ -23,7 +23,12 @@ from campaigns.constants import (
     MOMENTUM_FACTOR,
 )
 from campaigns.helpers import (
+    campaign_clock,
     campaign_day,
+    campaign_first_week,
+    campaign_has_ended,
+    campaign_last_week,
+    campaign_week,
     campaign_week_start,
     week_bounds,
     week_start_for,
@@ -175,20 +180,23 @@ def week_position(campaign: Campaign, week_start: date | None = None) -> dict:
 
     Weeks are campaign weeks (Thursday to Wednesday), so the first one
     is the week the campaign opened in, however far into it that was.
+    Once the campaign is over it stays on its last week, complete.
     """
-    week_start = week_start or campaign_week_start()
-    first_week = week_start_for(campaign_day(campaign.start_at))
-    last_week = week_start_for(campaign_day(campaign.end_at))
-    week_count = max(1, (last_week - first_week).days // 7 + 1)
+    week_start = week_start or campaign_week(campaign)
+    first_week = campaign_first_week(campaign)
+    last_week = max(first_week, campaign_last_week(campaign))
+    week_count = (last_week - first_week).days // 7 + 1
     week_index = (week_start - first_week).days // 7 + 1
     week_index = min(week_count, max(1, week_index))
-    day_index = min(7, max(1, (campaign_day() - week_start).days + 1))
+    today = campaign_day(campaign_clock(campaign))
+    day_index = min(7, max(1, (today - week_start).days + 1))
     return {
         "week_start": week_start,
         "week_end": week_start + timedelta(days=6),
         "week_index": week_index,
         "week_count": week_count,
         "day_index": day_index,
+        "ended": campaign_has_ended(campaign),
     }
 
 
@@ -219,10 +227,12 @@ def week_system_progress(
     Start is the last contested/VP snapshot before the week opened (Thursday
     11:00 UTC). With no reading from before the week, start is the first
     snapshot inside it — the same fallback victory-point progress uses. Now
-    is the latest snapshot. ``flipped`` says whether it changed hands since.
+    is the latest snapshot (the last one before the end, once the campaign
+    is over). ``flipped`` says whether it changed hands since.
     """
-    week_start = week_start or campaign_week_start()
+    week_start = week_start or campaign_week(campaign)
     window_start = week_bounds(week_start)[0]
+    clock = campaign_clock(campaign)
     systems = list(
         campaign.systems.filter(
             retired_at__isnull=True, is_fw_objective=True
@@ -235,7 +245,7 @@ def week_system_progress(
         system.id: [] for system in systems
     }
     for snapshot in CampaignSystemSnapshot.objects.filter(
-        campaign_system__in=systems
+        campaign_system__in=systems, captured_at__lte=clock
     ).order_by("campaign_system_id", "-captured_at"):
         by_system[snapshot.campaign_system_id].append(snapshot)
 
@@ -245,6 +255,7 @@ def week_system_progress(
     for reading in CampaignAdvantageReading.objects.filter(
         campaign_system__in=systems,
         status="accepted",
+        reported_at__lte=clock,
     ).order_by("campaign_system_id", "-reported_at"):
         advantage_by_system[reading.campaign_system_id].append(reading)
 

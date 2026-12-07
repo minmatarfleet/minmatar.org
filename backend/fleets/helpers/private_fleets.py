@@ -164,12 +164,12 @@ def stop_fleet_invites(user) -> None:
 
 
 def onboarding_user_ids(buckets=ONBOARDING_BUCKETS) -> dict[int, str]:
-    """New pilots by alliance health onboarding bucket (the health page's
-    "Needs first week fleet invite" and "Needs more fleet invites"), from
-    the latest snapshot. user_id -> bucket."""
+    """New pilots by onboarding bucket ("Needs first week fleet invite" and
+    "Needs more fleet invites"), from the latest alliance health snapshot.
+    user_id -> bucket."""
     # pylint: disable=import-outside-toplevel
-    from alliance.endpoints.health.schemas import onboarding_from_payload
     from alliance.helpers.health import latest_snapshot
+    from alliance.helpers.hygiene import onboarding_rows
 
     wanted = [b for b in buckets if b in ONBOARDING_BUCKETS]
     if not wanted:
@@ -179,8 +179,8 @@ def onboarding_user_ids(buckets=ONBOARDING_BUCKETS) -> dict[int, str]:
         return {}
     out: dict[int, str] = {}
     for bucket in wanted:
-        for pilot in onboarding_from_payload(snap.payload, bucket).pilots:
-            out.setdefault(pilot.user_id, bucket)
+        for row in onboarding_rows(snap.payload, bucket):
+            out.setdefault(row["user_id"], bucket)
     return out
 
 

@@ -20,18 +20,20 @@ const {
     ...attributes
 } = Astro.props
 
-import { marked } from 'marked';
 import { getRenderer } from '@helpers/marked';
+import { render_markdown } from '@helpers/safe_html';
 
 const InlineElement = inline_element
 const Element = element
 const content = markdown ?? ''
 const renderer = getRenderer(open_in_new_tab)
+// Pilots write this text: it is sanitized, so raw HTML can't run script.
+const html = render_markdown(content, inline ? { inline, renderer, breaks: true } : { renderer })
 
 import Flexblock from '@components/compositions/Flexblock.astro'
 ---
 
 {inline ?
-    <InlineElement {...attributes} set:html={content ? marked.parseInline(content, { renderer: renderer, breaks: true }) : ''} /> :
-    <Element {...attributes} set:html={content ? marked.parse(content, { renderer: renderer }) : ''} />
+    <InlineElement {...attributes} set:html={html} /> :
+    <Element {...attributes} set:html={html} />
 }

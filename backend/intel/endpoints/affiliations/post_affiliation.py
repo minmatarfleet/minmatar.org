@@ -8,6 +8,7 @@ from django.utils import timezone
 from app.errors import ErrorResponse
 from authentication import AuthBearer
 from eveonline.client import EsiClient
+from eveonline.models import EveAlliance, EveCharacter, EveCorporation
 from intel.affiliations import resolve
 from intel.affiliations.names import names_for
 from intel.endpoints.affiliations.common import (
@@ -29,12 +30,44 @@ ESI_ID_KEYS = {
 }
 
 
+class EsiUnavailable(Exception):
+    """ESI didn't answer the name lookup."""
+
+
+def _local_id(kind: str, name: str) -> int | None:
+    """Names we already hold: our own tables, then intel's (#3458)."""
+    if kind == "alliance":
+        found = EveAlliance.objects.filter(name__iexact=name).values_list(
+            "alliance_id", flat=True
+        )
+    elif kind == "corporation":
+        found = EveCorporation.objects.filter(name__iexact=name).values_list(
+            "corporation_id", flat=True
+        )
+    else:
+        found = EveCharacter.objects.filter(
+            character_name__iexact=name
+        ).values_list("character_id", flat=True)
+    eve_id = found.first()
+    if eve_id:
+        return int(eve_id)
+    eve_id = (
+        IntelEntity.objects.filter(kind=kind, name__iexact=name)
+        .values_list("eve_id", flat=True)
+        .first()
+    )
+    return int(eve_id) if eve_id else None
+
+
 def _resolve_id(kind: str, name: str) -> int | None:
-    response = EsiClient(None).resolve_universe_ids([name.strip()])
+    name = name.strip()
+    if eve_id := _local_id(kind, name):
+        return eve_id
+    response = EsiClient(None).resolve_universe_ids([name])
     if not response.success():
-        return None
+        raise EsiUnavailable()
     for row in (response.results() or {}).get(ESI_ID_KEYS[kind]) or []:
-        if row.get("name", "").lower() == name.strip().lower():
+        if row.get("name", "").lower() == name.lower():
             return int(row["id"])
     return None
 
@@ -55,12 +88,36 @@ def post_affiliation(request, payload: ManualAffiliationRequest):
         return 403, ErrorResponse(detail=FORBIDDEN)
     eve_id = payload.eve_id
     if not eve_id and payload.name:
-        eve_id = _resolve_id(payload.kind, payload.name)
+        try:
+            eve_id = _resolve_id(payload.kind, payload.name)
+        except EsiUnavailable:
+            return 400, ErrorResponse(
+                detail="ESI didn't respond. Try again, or use the EVE id."
+            )
     if not eve_id:
         return 400, ErrorResponse(detail=f"No {payload.kind} by that name.")
     new_name = " ".join((payload.new_bloc_name or "").split())[:128]
     if not payload.bloc_id and not new_name:
         return 400, ErrorResponse(detail="Pick a bloc or name a new one.")
+    # Everything that can refuse runs before anything is written (#3458).
+    bloc = None
+    if payload.bloc_id:
+        bloc = IntelBloc.objects.filter(pk=payload.bloc_id).first()
+        if bloc is None:
+            return 400, ErrorResponse(detail="No such bloc.")
+        existing = IntelEntity.objects.filter(
+            kind=payload.kind, eve_id=eve_id
+        ).first()
+        if existing is not None and bloc.anchor_id == existing.pk:
+            return 400, ErrorResponse(
+                detail=(
+                    f"{existing.name} is the group {bloc.name} is named after."
+                )
+            )
+    elif IntelBloc.objects.filter(name__iexact=new_name).exists():
+        return 400, ErrorResponse(
+            detail=f"There's already a bloc called {new_name}. Pick it instead."
+        )
     with transaction.atomic():
         entity, _ = IntelEntity.objects.get_or_create(
             kind=payload.kind, eve_id=eve_id
@@ -68,16 +125,8 @@ def post_affiliation(request, payload: ManualAffiliationRequest):
         if not entity.name:
             entity.name = names_for([eve_id]).get(eve_id, "")
             entity.save(update_fields=["name", "updated_at"])
-        if payload.bloc_id:
-            bloc = IntelBloc.objects.filter(pk=payload.bloc_id).first()
-            if bloc is None:
-                return 400, ErrorResponse(detail="No such bloc.")
-        else:
+        if bloc is None:
             bloc = IntelBloc.objects.create(name=new_name, manual=True)
-        if bloc.anchor_id == entity.pk:
-            return 400, ErrorResponse(
-                detail=f"{entity.name} is the group {bloc.name} is named after."
-            )
         row, _ = IntelAffiliation.objects.update_or_create(
             entity=entity,
             bloc=bloc,

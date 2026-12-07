@@ -1,11 +1,23 @@
 import json
+from datetime import timedelta
+
 from django.test import Client
 from django.contrib.auth.models import Permission
 from django.utils import timezone
 
 from app.test import TestCase
 from audit.models import AuditEntry
+from feed.models import FeedMonitoredSystem
 from structures.models import EveStructurePing, EveStructureTimer
+
+
+def _future(days=1):
+    return timezone.now() + timedelta(days=days)
+
+
+def _eve_time(days=1):
+    """A timer in the pasted EVE format ("2026.12.07 23:20:58")."""
+    return _future(days).strftime("%Y.%m.%d %H:%M:%S")
 
 
 class StructureTimertests(TestCase):
@@ -16,13 +28,18 @@ class StructureTimertests(TestCase):
         self.client = Client()
 
         super().setUp()
+        for system_id, name in ((30003070, "Sosala"), (30004700, "I-MGAB")):
+            FeedMonitoredSystem.objects.update_or_create(
+                solar_system_id=system_id,
+                defaults={"name": name, "is_active": True},
+            )
 
     def test_create_structure_timer_original(self):
         permission = Permission.objects.get(codename="add_evestructuretimer")
         self.user.user_permissions.add(permission)
 
         payload = {
-            "selected_item_window": "Sosala - WATERMELLON 0 m Reinforced until 2024.06.23 23:20:58",
+            "selected_item_window": f"Sosala - WATERMELLON 0 m Reinforced until {_eve_time()}",
             "corporation_name": "Test",
             "state": "anchoring",
             "type": "fortizar",
@@ -42,7 +59,7 @@ class StructureTimertests(TestCase):
         self.user.user_permissions.add(permission)
 
         payload = {
-            "selected_item_window": "Orbital Skyhook (I-MGAB VI) [RED Infrastructure inc] 100 km Reinforced until 2024.12.20 21:27:27",
+            "selected_item_window": f"Orbital Skyhook (I-MGAB VI) [RED Infrastructure inc] 100 km Reinforced until {_eve_time()}",
             "corporation_name": "Test",
             "state": "anchoring",
             "type": "fortizar",
@@ -64,7 +81,7 @@ class StructureTimertests(TestCase):
         payload = {
             "structure_name": "Testing",
             "location": "Sosala",
-            "timer": "2024-12-20T21:27:27",
+            "timer": _future().isoformat(),
             "corporation_name": "Test",
             "state": "anchoring",
             "type": "fortizar",
@@ -80,9 +97,76 @@ class StructureTimertests(TestCase):
 
         self.assertEqual(response.status_code, 200)
 
+    def _post_structured(self, **overrides):
+        permission = Permission.objects.get(codename="add_evestructuretimer")
+        self.user.user_permissions.add(permission)
+        payload = {
+            "structure_name": "Testing",
+            "location": "Sosala",
+            "timer": _future().isoformat(),
+            "corporation_name": "Test",
+            "state": "anchoring",
+            "type": "fortizar",
+            "selected_item_window": "",
+        }
+        payload.update(overrides)
+        return self.client.post(
+            "/api/structures/timers",
+            HTTP_AUTHORIZATION=f"Bearer {self.token}",
+            content_type="application/json",
+            data=json.dumps(payload),
+        )
+
+    def test_create_structure_timer_in_the_past_is_400(self):
+        """#3451 IND-10: a past timer would never show on the board."""
+        response = self._post_structured(timer="2020-01-01T00:00:00")
+        self.assertEqual(response.status_code, 400, response.content)
+        self.assertIn("2020-01-01", response.json()["detail"])
+        self.assertFalse(EveStructureTimer.objects.exists())
+
+    def test_create_structure_timer_pasted_in_the_past_is_400(self):
+        permission = Permission.objects.get(codename="add_evestructuretimer")
+        self.user.user_permissions.add(permission)
+        response = self.client.post(
+            "/api/structures/timers",
+            HTTP_AUTHORIZATION=f"Bearer {self.token}",
+            content_type="application/json",
+            data=json.dumps(
+                {
+                    "selected_item_window": (
+                        "Sosala - WATERMELLON 0 m Reinforced until "
+                        "2024.06.23 23:20:58"
+                    ),
+                    "corporation_name": "Test",
+                    "state": "anchoring",
+                    "type": "fortizar",
+                }
+            ),
+        )
+        self.assertEqual(response.status_code, 400, response.content)
+        self.assertFalse(EveStructureTimer.objects.exists())
+
+    def test_create_structure_timer_just_out_is_allowed(self):
+        response = self._post_structured(
+            timer=(timezone.now() - timedelta(minutes=30)).isoformat()
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+
+    def test_create_structure_timer_unknown_system_is_400(self):
+        """#3451 IND-11: the system must be a real solar system."""
+        response = self._post_structured(location="Nowhereville")
+        self.assertEqual(response.status_code, 400, response.content)
+        self.assertIn("Nowhereville", response.json()["detail"])
+        self.assertFalse(EveStructureTimer.objects.exists())
+
+    def test_create_structure_timer_blank_owner_is_400(self):
+        response = self._post_structured(corporation_name="  ")
+        self.assertEqual(response.status_code, 400, response.content)
+        self.assertFalse(EveStructureTimer.objects.exists())
+
     def test_create_structure_timer_without_permission_is_403(self):
         payload = {
-            "selected_item_window": "Sosala - WATERMELLON 0 m Reinforced until 2024.06.23 23:20:58",
+            "selected_item_window": f"Sosala - WATERMELLON 0 m Reinforced until {_eve_time()}",
             "corporation_name": "Test",
             "state": "anchoring",
             "type": "fortizar",

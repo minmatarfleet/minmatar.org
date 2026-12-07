@@ -32,8 +32,10 @@ def may_view(user, fleet, *, manager: bool, live: bool) -> bool:
 def pilot_numbers(fleet, rows: list[dict] | None) -> dict:
     """How many flew with us against how many we fought.
 
-    Ours is everyone tracked in the fleet. Theirs is every hostile seen on
-    the fleet's killmails: attackers on our losses and victims of our kills.
+    Both count characters, not accounts. Ours is every character tracked in
+    the fleet, across its instances; the Participants tab's pilots fold those
+    into one per account. Theirs is every hostile character seen on the
+    fleet's killmails: attackers on our losses and victims of our kills.
     None when there is nothing to count yet.
     """
     # pylint: disable=import-outside-toplevel

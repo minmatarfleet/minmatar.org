@@ -246,3 +246,14 @@ class PublishingEndpointTests(TestCase):
         )
         # Cached: Discord was asked once.
         self.assertEqual(client.return_value.get_guild_channels.call_count, 1)
+
+    @patch("tribes.helpers.discord_channels.DiscordClient")
+    def test_discord_channels_unreachable_is_503(self, client):
+        """TRB-15: Discord down is a 503 the form can warn on, not 200 []."""
+        cache.clear()
+        client.return_value.get_guild_channels.side_effect = RuntimeError(
+            "Discord down"
+        )
+        response = self.call("get", "/discord-channels?kind=voice", self.chief)
+        self.assertEqual(response.status_code, 503)
+        self.assertIn("didn't load", response.json()["detail"])

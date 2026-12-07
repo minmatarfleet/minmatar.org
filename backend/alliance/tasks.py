@@ -1,6 +1,8 @@
 import logging
 
 from django.conf import settings
+from django.contrib.auth.models import User
+from django.db import transaction
 
 from app.celery import app
 from alliance.helpers.health import save_snapshot
@@ -9,6 +11,16 @@ from alliance.helpers.landing_week import WEEK, build_week
 from alliance.helpers.snapshot_retention import (
     prune_alliance_health_snapshots,
 )
+from alliance.helpers.status_change import (
+    change_community_status,
+    members_tab_reason,
+)
+from discord.exceptions import DiscordRoleAssignmentError
+from eveonline.helpers.corporations.permissions import (
+    can_promote_corporation_trials,
+)
+from eveonline.models import EveCorporation
+from groups.helpers import is_self_promotion, promote_from_trial
 
 logger = logging.getLogger(__name__)
 
@@ -50,3 +62,51 @@ def warm_landing_pages():
     (the week values every kill of seven days: seconds of work)."""
     WEEK.store(build_week())
     FAST.store(build_fast())
+
+
+@app.task(
+    name="alliance.tasks.apply_status_change",
+    exclusive=5 * 60,
+    autoretry_for=(DiscordRoleAssignmentError,),
+    retry_backoff=60,
+    max_retries=3,
+)
+def apply_status_change(
+    actor_id: int, user_id: int, action: str, corporation_id: int
+):
+    """One member of a bulk status change (#3000), the way the single button
+    does it, with the actor's right checked again now. Safe to run twice."""
+    users = User.objects.in_bulk([actor_id, user_id])
+    actor, target = users.get(actor_id), users.get(user_id)
+    corporation = EveCorporation.objects.filter(
+        corporation_id=corporation_id
+    ).first()
+    if (
+        actor is None
+        or target is None
+        or corporation is None
+        or not actor.is_active
+    ):
+        return "gone"
+    reason = members_tab_reason(action, corporation.ticker)
+    # Discord role sync fails closed: roll the whole member back with it.
+    with transaction.atomic():
+        if action == "promote":
+            if (
+                not can_promote_corporation_trials(actor, corporation)
+                or is_self_promotion(actor, target)
+                or not promote_from_trial(target, actor, reason)
+            ):
+                logger.info("Bulk promote skipped for user %s", user_id)
+                return "skipped"
+            return "updated"
+        result = change_community_status(actor, target, action, reason)
+    if result.error:
+        logger.info(
+            "Bulk status %s skipped for user %s: %s",
+            action,
+            user_id,
+            result.error,
+        )
+        return result.error
+    return "updated"

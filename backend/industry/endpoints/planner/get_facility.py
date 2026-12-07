@@ -3,7 +3,7 @@
 from app.errors import ErrorResponse
 from industry.endpoints.planner.schemas import FacilityDetailSchema
 from industry.helpers.facility_api import facility_detail
-from industry.helpers.facility_profiles import FACILITY_PROFILES
+from industry.helpers.facility_profiles import facility_exists
 
 PATH = "facilities/{facility_key}"
 METHOD = "get"
@@ -22,7 +22,7 @@ ROUTE_SPEC = {
 
 def get_facility(request, facility_key: str):
     key = facility_key.lower().strip()
-    if key not in FACILITY_PROFILES:
+    if not facility_exists(key):
         return 404, ErrorResponse(detail=f"Unknown facility {facility_key!r}")
     try:
         return facility_detail(key)

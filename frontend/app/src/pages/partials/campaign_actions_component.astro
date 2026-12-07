@@ -32,6 +32,8 @@ import { campaign_action_error_key } from '@helpers/fetching/campaigns'
 const slug = Astro.url.searchParams.get('slug') as string
 const action = Astro.url.searchParams.get('action') ?? ''
 const delay = parseInt(Astro.url.searchParams.get('delay') ?? '0')
+/** The bottom bar swaps nothing in place: the hero it would target isn't there before the start. */
+const from_bar = Astro.url.searchParams.get('source') === 'bar'
 
 let flash:string | false = false
 let acted = false
@@ -98,7 +100,7 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
     />
     :
     <>
-        <CampaignActions slug={slug} is_enlisted={campaign.is_enlisted} flash={flash} />
+        <CampaignActions slug={slug} is_enlisted={campaign.is_enlisted} flash={flash} hx-swap-oob={from_bar ? 'true' : undefined} />
         {acted &&
             <>
                 {week &&
@@ -107,8 +109,8 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
                     </div>
                 }
                 <CampaignYouPanel campaign={campaign} readiness={readiness} hx-swap-oob="true" />
-                {leaderboard &&
-                    <CampaignEnlistBar campaign={campaign} leaderboard={leaderboard} user_id={user.user_id} hx-swap-oob="true" />
+                {(leaderboard || from_bar) &&
+                    <CampaignEnlistBar campaign={campaign} leaderboard={leaderboard ?? []} user_id={user.user_id} flash={from_bar && flash} hx-swap-oob="true" />
                 }
             </>
         }

@@ -47,7 +47,7 @@ class FleetPublicKillsResponse(BaseModel):
     isk_destroyed: int
     isk_lost: int
     efficiency: Optional[int] = None
-    # How many flew against how many they fought; never who.
+    # How many characters flew against how many they fought; never who.
     our_pilots: Optional[int] = None
     hostile_pilots: Optional[int] = None
     killmails: List[FleetPublicKillmail]
@@ -63,8 +63,9 @@ ROUTE_SPEC = {
         "hidden audience. Only what the killmails already show publicly: "
         "the roster, doctrine, staging and description are never included. "
         "Killmails are newest first; totals count capsules towards ISK but "
-        "not ships. our_pilots counts the pilots tracked in the fleet and "
-        "hostile_pilots the hostiles on its killmails; both are null until "
+        "not ships. our_pilots counts the distinct characters tracked in the "
+        "fleet and hostile_pilots the hostile characters on its killmails; "
+        "both are null until "
         "there is something to count."
     ),
 }

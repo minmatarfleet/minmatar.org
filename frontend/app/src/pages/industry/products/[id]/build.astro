@@ -52,6 +52,9 @@ if (product && auth_token) {
 }
 
 import { query_string } from '@helpers/string'
+import { fetch_can_submit_order } from '@helpers/fetching/industry'
+
+const can_order = product ? await fetch_can_submit_order(auth_token) : false
 import { format_isk } from '@helpers/numbers'
 
 const QUEUE_PARTIAL_URL = `${translatePath('/partials/product_insights_component')}?${query_string({
@@ -134,7 +137,7 @@ import ProductHeader from '@components/blocks/ProductHeader.astro'
         breadcrumbs={breadcrumbs}
     >
         {product ?
-            <ProductHeader slot="header" product={product} view="build" />
+            <ProductHeader slot="header" product={product} view="build" can_order={can_order} />
             :
             <PageTitle slot="header">{page_title}</PageTitle>
         }

@@ -56,7 +56,7 @@ const state: TimerAddState = {
 const URL = translatePath('/partials/structure_timer_add_component/')
 const STEPS = ['paste', 'check', 'owner', 'sent'] as const
 const current = STEPS.indexOf(step)
-const when = state.timer ? eve_date_time(lang, state.timer) : ''
+const when = state.timer ? eve_date_time(lang, state.timer, true) : ''
 const summary = [
     state.name,
     [state.state ? t(dynamic_key(state.state)) : '', when].filter(Boolean).join(' · '),

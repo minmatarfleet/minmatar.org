@@ -145,6 +145,10 @@ class EsiResponse:
     # True when the client already reported this response to esi_budget,
     # so esi_budget.note_response must not count it again.
     budget_observed: bool = False
+    # True for a 429 django-esi or esi_budget refused before calling ESI.
+    # Nothing reached ESI, so esi_budget.note_response skips it: no token
+    # cost, no error, and the bucket is already held for the real wait.
+    refused_locally: bool = False
     # Seconds until a rate-limited call may be tried again.
     retry_after: int | None = None
 
@@ -225,6 +229,13 @@ def _observed(response: EsiResponse, headers: dict) -> EsiResponse:
     return response
 
 
+def _refused_locally(response: EsiResponse) -> EsiResponse:
+    """Mark a 429 answered without calling ESI (see ``refused_locally``)."""
+    response.refused_locally = True
+    response.budget_observed = True
+    return response
+
+
 def _bucket_group_and_character(bucket) -> tuple[str, int | None]:
     """Split a django-esi bucket slug, ``<group>`` or ``<group>:<char>``."""
     group, _, character = str(getattr(bucket, "slug", "")).partition(":")
@@ -254,7 +265,9 @@ def _bucket_hold(operation) -> EsiResponse | None:
     )
     if remaining <= 0:
         return None
-    return EsiResponse(response_code=RATE_LIMITED, retry_after=remaining)
+    return _refused_locally(
+        EsiResponse(response_code=RATE_LIMITED, retry_after=remaining)
+    )
 
 
 def _bucket_limited(operation, error: ESIBucketLimitException) -> EsiResponse:
@@ -269,8 +282,10 @@ def _bucket_limited(operation, error: ESIBucketLimitException) -> EsiResponse:
         getattr(getattr(operation, "operation", None), "operationId", None),
         seconds,
     )
-    return EsiResponse(
-        response_code=RATE_LIMITED, response=error, retry_after=seconds
+    return _refused_locally(
+        EsiResponse(
+            response_code=RATE_LIMITED, response=error, retry_after=seconds
+        )
     )
 
 

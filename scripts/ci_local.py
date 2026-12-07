@@ -33,7 +33,8 @@ trigger, the same commands CI runs:
 
 It prints one line per check and, for a failure, the end of its output; the
 full log is in the git directory, under ci_local/logs/. A tree that passed is remembered,
-so running it again on the same files is free.
+so running it again on the same files is free. Each test runner starts at
+most CI_LOCAL_WORKERS processes (default: a quarter of the cores, at most 4).
 
     python3 scripts/ci_local.py             # the checks this diff needs
     python3 scripts/ci_local.py --list      # what would run, and why
@@ -800,11 +801,28 @@ class Result:
     command: str = ""
 
 
+def test_workers() -> str:
+    """How many processes each test runner may start.
+
+    Django's `--parallel auto` and vitest otherwise start one worker per core
+    each, and with the checks running side by side that is enough to run a
+    WSL machine out of memory. CI_LOCAL_WORKERS overrides the default of a
+    quarter of the cores, at most 4.
+    """
+    chosen = os.environ.get("CI_LOCAL_WORKERS", "").strip()
+    if chosen.isdigit() and int(chosen) > 0:
+        return chosen
+    return str(min(4, max(1, (os.cpu_count() or 1) // 4)))
+
+
 def run_check(check: Check, log_dir: Path) -> Result:
     started = time.monotonic()
     if callable(check.before):
         check.before()
+    workers = test_workers()
     env = {
+        "DJANGO_TEST_PROCESSES": workers,
+        "VITEST_MAX_WORKERS": workers,
         **os.environ,
         "PIPENV_VERBOSITY": "-1",
         "PATH": node_path(),

@@ -68,6 +68,7 @@ Unless noted, features deny community statuses `on_leave` and `alumni` on the sc
 | `market.manage` | `tribe_membership` | `eveonline.change_evelocation` | Market tribe group (`supply.market`): hubs and stocking expectations |
 | `buyback.manage` | `tribe_membership` | `buyback.change_evebuybacksettings` | Mining tribe group (`supply.mining`): buyback rates, location, accepted items |
 | `freight.manage` | `tribe_chief` | `freight.change_evefreightroute` | Freighters tribe group (`supply.freighters`). Every timezone chief of the group and that tribe's chief manage freight standard routes, freeform pricing, add-ons (Express, the alliance logistics list), collateral and the PushX / Black Frog comparison prices, the supported systems, kickout station models, and visibility. Only Fleet Commanders (`pulse.fleet-commanders`) can mark a haul Urgent; alliance logistics is for the CEOs of listed corporations. See `docs/freight/pricing.md`. |
+| `freight.contracts.view_all` | `tribe_membership` | — | Freighters tribe group (`supply.freighters`): see every open contract on `/market/freight/contracts/` and the note on taking them from the top. Everyone else sees only the contracts their own characters issued; visitors see none. `freight.manage` holders and superusers also see every contract. |
 
 In Freight Routes, managers can enable **Shadow contracts** for one direction. The calculator and contract listings show those routes and contracts to signed-in Alliance members and site superusers. A shadow toggle applies to every route and existing contract with the same origin and destination. Retire a shadow route to stop new quotes and keep its contract history private. The public homepage excludes shadow contracts from its freight count and volume.
 
@@ -103,7 +104,7 @@ In Freight Routes, managers can enable **Shadow contracts** for one direction. T
 |------|-------|-------------------|----------------|
 | `applications.view` | `staff` | `applications.view_evecorporationapplication` | staff permission |
 | `recruitment.scout` | `staff` | `recruitment.add_scoutoutreach` | staff permission (register scout replies, read click stats) |
-| `applications.manage` | `staff` | `applications.change_evecorporationapplication` | staff permission |
+| `applications.manage` | `staff` | `applications.change_evecorporationapplication` | staff permission (the all-corporations queue; a single application's page follows the API, which also admits the corp's CEO, directors and recruiters) |
 | `characters.view_staff` | `staff` | `eveonline.view_evecharacter` | staff permission |
 | `characters.delete_staff` | `staff` | `eveonline.delete_evecharacter` | staff permission |
 | `fittings.doctrine.approve` | `tribe_chief` | — | Readiness tribe group (`pulse.readiness`) chiefs; the tier approve permissions still grant it in the API |

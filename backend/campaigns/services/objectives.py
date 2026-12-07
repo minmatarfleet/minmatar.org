@@ -21,9 +21,8 @@ from datetime import timedelta
 
 from django.db.models import OuterRef, Subquery
 from django.db.models.functions import Coalesce
-from django.utils import timezone
 
-from campaigns.helpers import campaign_week_start, week_bounds
+from campaigns.helpers import campaign_clock, campaign_week, week_bounds
 from campaigns.models import (
     Campaign,
     CampaignAdvantageReading,
@@ -70,7 +69,7 @@ def weekly_rows(campaign: Campaign) -> list[dict]:
     targets = list(
         CampaignWeekTarget.objects.filter(
             campaign_system_id__in=systems.keys(),
-            week_start=campaign_week_start(),
+            week_start=campaign_week(campaign),
             metric__in=METRIC_OBJECTIVES.keys(),
         )
     )
@@ -129,12 +128,14 @@ def _systems_with_readings(campaign: Campaign):
     snapshot and its 24h-old advantage reading, in one query.
 
     The week opens on the last snapshot before it began; with none, on the
-    first inside it.
+    first inside it. A campaign that is over reads as it stood when it
+    ended: its last week, and nothing captured after the end.
     """
-    day_ago = timezone.now() - timedelta(hours=24)
-    week_open = week_bounds(campaign_week_start())[0]
+    clock = campaign_clock(campaign)
+    day_ago = clock - timedelta(hours=24)
+    week_open = week_bounds(campaign_week(campaign))[0]
     snapshots = CampaignSystemSnapshot.objects.filter(
-        campaign_system=OuterRef("pk")
+        campaign_system=OuterRef("pk"), captured_at__lte=clock
     ).order_by("-captured_at")
     readings = CampaignAdvantageReading.objects.filter(
         campaign_system=OuterRef("pk"),

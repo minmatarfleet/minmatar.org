@@ -9,7 +9,7 @@ from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
-from eveonline.models import EveCharacter
+from eveonline.models import EveCharacter, EveCorporation
 from feed.models import FeedKillmail
 from intel.affiliations import investigate as investigate_module
 from intel.affiliations import resolve, score, sightings
@@ -601,6 +601,162 @@ class AffiliationApiTests(TestCase):
             resolve.bloc_for(alliance_id=RIVAL)["name"], "Snuffed Out"
         )
         self.assertFalse(IntelBloc.objects.filter(pk=rivals).exists())
+
+    @patch("intel.endpoints.affiliations.post_affiliation.EsiClient")
+    def test_affiliation_by_name_says_when_esi_fails(self, esi):
+        # OPS-15 (#3458): an ESI failure read "No alliance by that name."
+        esi.return_value.resolve_universe_ids.return_value.success.return_value = (
+            False
+        )
+        response = self.send(
+            "post",
+            "/affiliations",
+            {
+                "kind": "alliance",
+                "name": "Somebody Unknown",
+                "new_bloc_name": "Rivals",
+                "relation": "member",
+            },
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(
+            response.json()["detail"],
+            "ESI didn't respond. Try again, or use the EVE id.",
+        )
+
+    @patch("intel.endpoints.affiliations.post_affiliation.EsiClient")
+    def test_affiliation_by_name_finds_local_names_first(self, esi):
+        # OPS-15 (#3458): names we already hold never needed ESI.
+        response = self.send(
+            "post",
+            "/affiliations",
+            {
+                "kind": "alliance",
+                "name": f"group {RIVAL}",
+                "new_bloc_name": "Rivals",
+                "relation": "member",
+            },
+        )
+        self.assertEqual(response.status_code, 400)
+        group(RIVAL)
+        response = self.send(
+            "post",
+            "/affiliations",
+            {
+                "kind": "alliance",
+                "name": f"group {RIVAL}",
+                "new_bloc_name": "Rivals",
+                "relation": "member",
+            },
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(response.json()["entity"]["id"], RIVAL)
+
+    def test_a_new_bloc_name_already_taken_is_refused(self):
+        # OPS-16 (#3458): each add made another bloc of the same name.
+        body = {
+            "kind": "alliance",
+            "eve_id": RIVAL,
+            "new_bloc_name": "Rivals",
+            "relation": "member",
+        }
+        self.assertEqual(
+            self.send("post", "/affiliations", body).status_code, 200
+        )
+        body["eve_id"] = 99000004
+        body["new_bloc_name"] = "rivals"
+        self.assertEqual(
+            self.send("post", "/affiliations", body).status_code, 400
+        )
+        self.assertEqual(
+            IntelBloc.objects.filter(name__iexact="rivals").count(), 1
+        )
+        self.assertFalse(IntelEntity.objects.filter(eve_id=99000004).exists())
+
+    def test_a_refused_add_writes_nothing(self):
+        # OPS-16 (#3458): "No such bloc" still committed the entity.
+        response = self.send(
+            "post",
+            "/affiliations",
+            {
+                "kind": "alliance",
+                "eve_id": 99000005,
+                "bloc_id": 999999,
+                "relation": "member",
+            },
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(IntelEntity.objects.filter(eve_id=99000005).exists())
+
+    @patch(
+        "intel.endpoints.affiliations.post_affiliation.names_for",
+        new=lambda ids: {},
+    )
+    def test_affiliation_names_cover_corporations_and_characters(self):
+        # OPS-15 (#3458): our corporation and character tables answer first.
+        EveCorporation.objects.create(
+            corporation_id=98000123, name="Local Corp"
+        )
+        EveCharacter.objects.create(
+            character_id=2112000001, character_name="Local Pilot"
+        )
+        for kind, name, eve_id in (
+            ("corporation", "local corp", 98000123),
+            ("character", "LOCAL PILOT", 2112000001),
+        ):
+            response = self.send(
+                "post",
+                "/affiliations",
+                {
+                    "kind": kind,
+                    "name": name,
+                    "bloc_id": self.row.bloc_id,
+                    "relation": "member",
+                },
+            )
+            self.assertEqual(response.status_code, 200, response.content)
+            self.assertEqual(response.json()["entity"]["id"], eve_id)
+
+    @patch(
+        "intel.endpoints.affiliations.post_affiliation.names_for",
+        new=lambda ids: {},
+    )
+    @patch("intel.endpoints.affiliations.post_affiliation.EsiClient")
+    def test_affiliation_name_falls_back_to_esi(self, esi):
+        lookup = esi.return_value.resolve_universe_ids.return_value
+        lookup.success.return_value = True
+        lookup.results.return_value = {
+            "alliances": [{"id": 99000007, "name": "Far Away"}]
+        }
+        response = self.send(
+            "post",
+            "/affiliations",
+            {
+                "kind": "alliance",
+                "name": "far away",
+                "bloc_id": self.row.bloc_id,
+                "relation": "member",
+            },
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(response.json()["entity"]["id"], 99000007)
+
+    def test_the_group_a_bloc_is_named_after_is_refused(self):
+        bloc, _ = IntelBloc.objects.get_or_create(
+            anchor=self.main, defaults={"name": "Main Bloc"}
+        )
+        response = self.send(
+            "post",
+            "/affiliations",
+            {
+                "kind": "alliance",
+                "eve_id": MAIN,
+                "bloc_id": bloc.id,
+                "relation": "member",
+            },
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("is named after", response.json()["detail"])
 
     def test_investigate_now_jumps_the_queue(self):
         response = self.send(

@@ -25,7 +25,7 @@ Do **not** use `python manage.py test` without `--settings=app.settings_test` un
 
 ## Speed and isolation
 
-- Add `--parallel auto` to run across all cores (CI does this). Add `--keepdb` with `TEST_DB_NAME=.test-db/test_db.sqlite3` to reuse the migrated schema between runs.
+- Add `--parallel 4` to split the run across processes (CI uses `--parallel auto`; locally, one worker per core runs a WSL machine out of memory, and `scripts/ci_local.py` caps it the same way). Add `--keepdb` with `TEST_DB_NAME=.test-db/test_db.sqlite3` to reuse the migrated schema between runs.
 - The test settings block all non-loopback network access (`app/test_network_guard.py`). A test that reaches ESI, zKill or Discord fails with `NetworkAccessBlocked`. Seed the eveuniverse rows it needs, mock the client, or gate the production call with `live_esi_allowed()`. Set `ALLOW_NETWORK_IN_TESTS=True` only for a deliberate live run.
 
 ## Migration tests

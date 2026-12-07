@@ -30,7 +30,6 @@ from industry.helpers.compressed_ore import (
 )
 from industry.helpers.facility_profiles import (
     AMAMAKE_SYSTEM_ID,
-    FACILITY_PROFILES,
     get_facility_profile,
     get_facility_refine_rate,
     get_facility_reprocessing_tax,
@@ -184,8 +183,10 @@ class Command(BaseCommand):
         parser.add_argument(
             "--facility",
             default="amamake",
-            choices=sorted(FACILITY_PROFILES),
-            help="Facility profile key (default: amamake).",
+            help=(
+                "Facility key: a system with a reported industry structure "
+                "(default: amamake)."
+            ),
         )
         parser.add_argument(
             "--format",

@@ -189,9 +189,9 @@ const page_title = post?.title ?? t('new_post')
     <form
         method="POST"
         x-data={`{
-            title: \`${title}\`,
-            excerpt: \`${seo_description}\`,
-            state: '${state}',
+            title: ${JSON.stringify(title)},
+            excerpt: ${JSON.stringify(seo_description)},
+            state: ${JSON.stringify(state)},
             disabled_draft: true,
             disabled_publish: true,
             update_disable() {
