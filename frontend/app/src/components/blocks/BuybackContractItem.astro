@@ -9,10 +9,13 @@ import { format_date_short, format_date_time, humanize_date_diff_single } from '
 
 interface Props {
     contract:       BuybackContract;
+    /** History rows are all finished, so "Recently completed" reads as "Completed". */
+    is_history?:    boolean;
 }
 
 const {
     contract,
+    is_history = false,
 } = Astro.props
 
 const STATUS_COLORS: Record<BuybackContractStatus, TagColors> = {
@@ -42,6 +45,9 @@ const processing_tooltip = completed_date && processing_duration
 
 const status_color = STATUS_COLORS[contract.status]
 const status_text_color = STATUS_TEXT_COLORS[contract.status]
+const status_text = is_history && contract.status === 'finished'
+    ? t('completed')
+    : (t(t_key('contract_', contract.status)) ?? contract.status)
 const title_is_url = contract.title.startsWith('http')
 
 import FlexInline from "@components/compositions/FlexInline.astro";
@@ -79,10 +85,11 @@ import Tag from '@components/blocks/Tag.astro';
         data-tippy-content={processing_tooltip}
     >
         <Tag
-            text={t(t_key('contract_', contract.status)) ?? contract.status}
+            text={status_text}
             color={status_color}
             text_color={status_text_color}
             narrow={true}
+            class="[ whitespace-nowrap ]"
         />
     </div>
 
@@ -100,15 +107,15 @@ import Tag from '@components/blocks/Tag.astro';
 
     <div class="[ buyback-contract-item__title ]" role="cell" data-label={t('description')}>
         {title_is_url &&
-            <a href={contract.title} target="_blank" rel="noopener noreferrer" class="[ text-highlight break-all ]">
+            <a href={contract.title} target="_blank" rel="noopener noreferrer" class="[ text-highlight break-words ]">
                 {t('buyback.table.description_link')}
             </a>
         }
         {!title_is_url && contract.title &&
-            <span class="[ break-all ]">{contract.title}</span>
+            <span class="[ break-words ]">{contract.title}</span>
         }
         {!contract.title &&
-            <span>—</span>
+            <span class="[ text-muted ]">—</span>
         }
     </div>
 
@@ -128,7 +135,7 @@ import Tag from '@components/blocks/Tag.astro';
                 }
                 <span>{contract.acceptor_character_name}</span>
             </FlexInline> :
-            <Tag text={t('not_taken')} />
+            <span class="[ text-muted ]">{t('not_taken')}</span>
         }
     </div>
 </div>

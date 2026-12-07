@@ -126,6 +126,7 @@ import Input from '@components/blocks/Input.astro'
 import MarketContractsSkeleton from '@components/blocks/MarketContractsSkeleton.astro'
 import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
+import Button from '@components/blocks/Button.astro'
 ---
 
 {/* Filter helpers: OpsContractsAlpine in FooterScripts (htmx-safe). */}
@@ -285,6 +286,13 @@ import EmptyState from '@components/blocks/EmptyState.astro'
         },
         active(list, id) {
             return list.includes(id)
+        },
+        showAll() {
+            this.criteria = []
+            this.doctrines = []
+            this.search = ''
+            this.search_query = ''
+            this.pulseFilter()
         },
         toggle_criteria(id) {
             this.toggle(this.criteria, id)
@@ -597,14 +605,25 @@ import EmptyState from '@components/blocks/EmptyState.astro'
         }
 
         {rows.length > 0 &&
-            <p class="[ ops-contracts-list__showing ]">
-                <span x-text="showingBefore">{initial_showing_before}</span>
-                <span
-                    class="[ ops-contracts-list__term ]"
-                    data-tippy-content={items_tip}
-                >{items_word}</span>
-                <span x-text="showingAfter">{initial_showing_after}</span>
-            </p>
+            <FlexInline gap="var(--space-s)" class="[ ops-contracts-list__footer ]">
+                <p class="[ ops-contracts-list__showing ]">
+                    <span x-text="showingBefore">{initial_showing_before}</span>
+                    <span
+                        class="[ ops-contracts-list__term ]"
+                        data-tippy-content={items_tip}
+                    >{items_word}</span>
+                    <span x-text="showingAfter">{initial_showing_after}</span>
+                </p>
+                <!-- The filters hide most rows by default; one click shows every contract. -->
+                <Button
+                    size="sm"
+                    color="transparent"
+                    type="button"
+                    x-show="visibleCount < rows.length"
+                    x-on:click="showAll()"
+                    x-cloak
+                >{t('ops_list_show_all')}</Button>
+            </FlexInline>
         }
     </Flexblock>
 </div>

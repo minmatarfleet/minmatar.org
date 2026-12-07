@@ -10,9 +10,11 @@ import StatCard from '@components/blocks/StatCard.astro'
 
 interface Props {
     stats: FreightContractsStats
+    /** The viewer's list shows only their own contracts, so mark the count as everyone's. */
+    all_pilots_hint?: boolean
 }
 
-const { stats } = Astro.props
+const { stats, all_pilots_hint = false } = Astro.props
 
 const window_label = t('freight_contracts.metrics.window')
     .replace('{days}', String(stats.window_days))
@@ -29,7 +31,11 @@ const avg_delivery_display = stats.average_delivery_seconds != null
         row_gap="var(--space-s)"
         column_gap="var(--space-s)"
     >
-        <StatCard label={t('freight_contracts.metrics.active')} value={stats.active_count} />
+        <StatCard
+            label={t('freight_contracts.metrics.active')}
+            value={stats.active_count}
+            hint={all_pilots_hint ? t('freight_contracts.metrics.all_pilots') : undefined}
+        />
 
         <StatCard
             label={t('freight_contracts.metrics.avg_delivery')}
