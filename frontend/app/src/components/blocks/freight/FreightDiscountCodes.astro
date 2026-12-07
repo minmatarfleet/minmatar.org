@@ -112,8 +112,6 @@ const switch_label = (code: FreightDiscountCode) => code.active ? t('manage.frei
                 min_width="40rem"
                 columns={[
                     { label: t('manage.freight.discount_code') },
-                    { label: t('manage.freight.discount_off_column'), phone: false },
-                    { label: t('manage.freight.discount_routes'), phone: false },
                     { label: t('manage.freight.discount_last_day_column'), phone: false },
                     { label: t('manage.freight.discount_status') },
                     { label: t('manage.freight.discount_quotes'), align: 'num', phone: false },
@@ -127,10 +125,9 @@ const switch_label = (code: FreightDiscountCode) => code.active ? t('manage.frei
                         <tr class="[ manage-row ]">
                             <td>
                                 <StylessButton type="button" class="[ freight-discounts__open ]" hx-get={with_query(`code=${code.code_id}`)} {...swap}>{code.code}</StylessButton>
-                                <span class="[ freight-discounts__phone manage-muted ]">{t('manage.freight.discount_off_percent').replace('~PCT', String(code.percent))}</span>
+                                <span class="[ freight-discounts__terms manage-muted ]">{t('manage.freight.discount_off_percent').replace('~PCT', String(code.percent))}</span>
+                                <span class="[ freight-discounts__terms manage-muted ]">{scope_text(code)}</span>
                             </td>
-                            <td class="[ is-wide ]">{`${code.percent}%`}</td>
-                            <td class="[ is-wide freight-discounts__nowrap ]">{scope_text(code)}</td>
                             <td class="[ is-wide freight-discounts__nowrap ]">{eve_day_short(lang, code.last_day)}</td>
                             <td><Tag variant="outline" color={STATUS_COLORS[code.status as keyof typeof STATUS_COLORS]} text={t(t_key('manage.freight.discount_status_', code.status))} /></td>
                             <td class="[ num is-wide ]">{code.quotes}</td>
@@ -192,8 +189,9 @@ const switch_label = (code: FreightDiscountCode) => code.active ? t('manage.frei
         text-underline-offset: 0.3em;
         padding-block: var(--space-2xs);
         cursor: pointer;
-        // A 20-character code must wrap inside a phone's first column.
+        // A 20-character code wraps, but never squeezes the column below this.
         overflow-wrap: anywhere;
+        min-width: 10ch;
         text-align: start;
     }
 
@@ -201,15 +199,11 @@ const switch_label = (code: FreightDiscountCode) => code.active ? t('manage.frei
         white-space: nowrap;
     }
 
-    // The percentage column is dropped on phones: it sits under the code.
-    .freight-discounts__phone {
-        display: none;
+    // The discount and its routes sit under the code: as columns of their own
+    // they pushed the switch out of the table.
+    .freight-discounts__terms {
+        display: block;
+        white-space: nowrap;
         font-size: var(--step--1);
-    }
-
-    @media (max-width: 48rem) {
-        .freight-discounts__phone {
-            display: block;
-        }
     }
 </style>

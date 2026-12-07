@@ -104,11 +104,9 @@ const event_text = (event: FreightDiscountCodeDetail['history'][number]) => t(t_
             <ManageTable
                 caption={t('manage.freight.discount_contracts')}
                 expandable={false}
-                min_width="48rem"
+                min_width="40rem"
                 columns={[
                     { label: t('manage.freight.discount_pilot') },
-                    { label: t('manage.freight.discount_issued'), phone: false },
-                    { label: t('route'), phone: false },
                     { label: t('reward'), align: 'num' },
                     { label: t('manage.freight.discount_off_column'), align: 'num', phone: false },
                     { label: t('status'), phone: false },
@@ -118,9 +116,10 @@ const event_text = (event: FreightDiscountCodeDetail['history'][number]) => t(t_
                 <tbody>
                     {detail.contracts.map((contract) =>
                         <tr class="[ manage-row ]">
-                            <td>{contract.issuer_character_name ?? t('unknown')}</td>
-                            <td class="[ is-wide ]">{contract.date_issued ? eve_day_short(lang, contract.date_issued) : ''}</td>
-                            <td class="[ is-wide ]">{`${contract.start_location_name} → ${contract.end_location_name}`}</td>
+                            <td>
+                                {contract.issuer_character_name ?? t('unknown')}
+                                <span class="[ freight-discount-detail__haul manage-muted ]">{[contract.date_issued && eve_day_short(lang, contract.date_issued), `${contract.start_location_name} → ${contract.end_location_name}`].filter(Boolean).join(' · ')}</span>
+                            </td>
                             <td class="[ num ]">{number_thousand_separator(contract.reward)}</td>
                             <td class="[ num is-wide ]">{number_thousand_separator(contract.discount)}</td>
                             <td class="[ is-wide ]">{contract_status(contract.status)}</td>
@@ -149,6 +148,13 @@ const event_text = (event: FreightDiscountCodeDetail['history'][number]) => t(t_
     // `:global`: the class sits on a composition component.
     :global(.freight-discount-detail) {
         min-width: 0;
+    }
+
+    // Date and route sit under the pilot: as columns of their own they pushed
+    // the quote check out of the table.
+    .freight-discount-detail__haul {
+        display: block;
+        font-size: var(--step--1);
     }
 
     // Flexblock spaces its children with margins: only reset the head's own.
