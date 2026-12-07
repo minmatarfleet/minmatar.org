@@ -445,3 +445,6 @@ export const tribe_group_requirements_empty: TribeGroupRequirements = {
     locations: tribe_group_requirements.locations,
 }
 
+
+/** A bulk status answer's members that won't change (#3000). */
+export const bulk_status_refused = [{ name: 'Bravo', detail: 'Already on leave' }]
