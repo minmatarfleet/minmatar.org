@@ -68,7 +68,7 @@ Read **`docs/frontend-design.md`** — it is the source of truth. The rules belo
 
 - Word budgets (`docs/frontend-design.md`, "Usability"): a page lead is one sentence of at most 15 words; a hint 12; a button 1–4 words naming the result; a confirmation or error 20; an empty state 6 plus one action.
 - One fixed primary action per view; destructive actions never share its colour.
-- Consequences before commit: name the target and amount in the site `ConfirmDialog`; never `hx-confirm` or a bare Yes/No.
+- Consequences before commit: destructive actions use `DestructiveConfirm` (action, target, consequence; `type_to_confirm` for the irreversible ones); other confirmations use `ConfirmDialog` with verb `accept_label`/`cancel_label` (`confirm_attributes` for htmx). Never `hx-confirm` (the rule rejects it) or a bare Yes/No.
 - Never ask for what ESI, Discord or the account knows; validate on blur.
 - No "An error occurred", "Proceed", "Are you sure", "Welcome", "Please note" or "In order to" in `ui.ts`; delete keys nothing uses. The conventions ratchets enforce these.
 
