@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 
-import { classify_post, post_source_url, youtube_embed_url } from '@helpers/content_viewer'
+import { classify_post, excerpt_repeats_title, post_source_url, youtube_embed_url } from '@helpers/content_viewer'
 
 const VIDEO = `<div class="hidden">
 ![image](https://i.ytimg.com/vi/6rqoUHCj5P0/maxresdefault.jpg)
@@ -69,5 +69,19 @@ describe('content viewer', () => {
         expect(youtube_embed_url('6rqoUHCj5P0')).toBe('https://www.youtube-nocookie.com/embed/6rqoUHCj5P0?autoplay=1&rel=0&modestbranding=1')
         expect(post_source_url(POSTER)).toBe('https://www.reddit.com/r/Eve/comments/1xpf9he/the_goonswarm_effect/')
         expect(post_source_url('nothing')).toBeNull()
+    })
+})
+
+// Post pages repeated the H1 word for word in the lede under it (#3417).
+describe('excerpt_repeats_title', () => {
+    test('an excerpt that only repeats the title, give or take case, markdown and end punctuation', () => {
+        expect(excerpt_repeats_title('CVA blinks first', 'CVA blinks first')).toBe(true)
+        expect(excerpt_repeats_title('CVA blinks first', '**cva  blinks first.**')).toBe(true)
+    })
+
+    test('an excerpt that says more, or none at all', () => {
+        expect(excerpt_repeats_title('CVA blinks first', 'CVA blinks first in Sosala, and the Fortizar falls.')).toBe(false)
+        expect(excerpt_repeats_title('CVA blinks first', '')).toBe(false)
+        expect(excerpt_repeats_title('CVA blinks first', null)).toBe(false)
     })
 })
