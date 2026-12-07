@@ -92,7 +92,7 @@ const nested_x_data = external_link ? external_link.x_data : (wants_alpine_scope
 
 <Element
     href={ href }
-    class:list={['[ button ]', { narrow: narrow, 'is-disabled': static_disabled }, Astro.props.class]}
+    class:list={['[ button ]', { narrow: narrow, outline: outline, 'is-disabled': static_disabled }, Astro.props.class]}
     {...attributes}
     data-size={size}
     data-variant={resolved_variant}
