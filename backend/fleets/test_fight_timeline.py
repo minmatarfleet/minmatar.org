@@ -451,7 +451,7 @@ class FightTimelineTestCase(TestCase):
             body = self.get().json()
 
         self.assertEqual("building", body["status"])
-        delay.assert_called_once_with([self.fleet.id])
+        delay.assert_called_once_with(self.fleet.id)
 
     def test_feed_behind_shows_on_a_live_fleet(self):
         self.fight()
