@@ -57,6 +57,14 @@ describe('corporation About helpers', () => {
         ])
     })
 
+    it('labels the wider part of a midnight-crossing window in full (#3419)', () => {
+        // 23:00 to 04:00: one hour before midnight, four after.
+        expect(prime_spans([{ zone: 'AU', start_hour: 23, end_hour: 4, pilots: 12 }])).toEqual([
+            { zone: 'AU', pilots: 12, column_start: 24, column_end: 25, labelled: false },
+            { zone: 'AU', pilots: 12, column_start: 1, column_end: 5, labelled: true },
+        ])
+    })
+
     it('reads tenure in the largest sensible unit', () => {
         expect(tenure_parts(590)).toEqual({ value: '1.6', unit: 'years' })
         expect(tenure_parts(240)).toEqual({ value: '8', unit: 'months' })

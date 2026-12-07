@@ -10144,6 +10144,46 @@
         "title": "CorporationApplicationDetailResponse",
         "type": "object"
       },
+      "CorporationApplicationListResponse": {
+        "properties": {
+          "application_id": {
+            "title": "Application Id",
+            "type": "integer"
+          },
+          "corporation_id": {
+            "title": "Corporation Id",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "user_id": {
+            "title": "User Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status",
+          "application_id",
+          "user_id",
+          "corporation_id",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "CorporationApplicationListResponse",
+        "type": "object"
+      },
       "CorporationApplicationProcess": {
         "properties": {
           "acceptance_days": {
@@ -49694,6 +49734,11 @@
             },
             "title": "Suggestions",
             "type": "array"
+          },
+          "total": {
+            "default": 0,
+            "title": "Total",
+            "type": "integer"
           }
         },
         "required": [
@@ -61210,7 +61255,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/CorporationApplicationResponse"
+                    "$ref": "#/components/schemas/CorporationApplicationListResponse"
                   },
                   "title": "Response",
                   "type": "array"

@@ -1,5 +1,11 @@
 ---
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
 import CogIcon from '@components/icons/buttons/CogIcon.astro'
+import ActionMenu from '@components/blocks/ActionMenu.astro'
+import ActionMenuItem from '@components/blocks/ActionMenuItem.astro'
+import { section_tabs_overflow_members } from '@helpers/section_tabs_overflow'
 
 interface SectionTab {
     id: string
@@ -25,7 +31,10 @@ interface Props {
     hash_aliases?: Record<string, string>
     /** The tab shown when the URL names none; the first tab otherwise. */
     default_tab?: string
-    /** `pills` for sub-tabs inside a tab panel; `compact` for small in-card toggles. */
+    /**
+     * `pills` for sub-tabs inside a tab panel; `compact` for small in-card toggles.
+     * The default `tabs` row keeps the tabs that fit and puts the rest in a "More" menu.
+     */
     variant?: 'tabs' | 'pills' | 'compact'
     /** Link mode: the id of the active tab. Otherwise the tab whose `href` is the longest prefix of the page path. */
     active_tab?: string
@@ -71,6 +80,14 @@ const longest_prefix = tabs.reduce<SectionTab | null>(
     null,
 )
 const current_tab = requested_active && tab_ids.includes(requested_active) ? requested_active : longest_prefix?.id
+
+// Priority+ overflow (the default variant): tabs that don't fit go into a "More" menu.
+// Without JS the row wraps instead.
+const overflow = variant === 'tabs'
+const tab_flags = Object.fromEntries(tabs.filter((tab) => tab.flag).map((tab) => [tab.id, tab.flag]))
+// Opening the menu moves focus to its first item, once the panel is shown and the click that opened it is done
+// (unless an item was already picked and the menu closed in that frame).
+const more_menu_init = "$watch('expanded', (open) => open && $nextTick(() => requestAnimationFrame(() => expanded && more_focus_first($refs.panel))))"
 ---
 
 {tabs.length > 0 && link_mode &&
@@ -78,28 +95,68 @@ const current_tab = requested_active && tab_ids.includes(requested_active) ? req
         {...attributes}
         aria-label={aria_label}
         class:list={['[ section-tabs section-tabs--links ]', variant_class, Astro.props.class]}
+        x-data={overflow ? `{
+            ${section_tabs_overflow_members(JSON.stringify(current_tab ?? ''))}
+            init() {
+                this.more_start()
+            },
+        }` : undefined}
     >
-        <div class="[ section-tabs-list ]">
-            {tabs.map((tab) =>
-                <a
-                    href={tab.href}
-                    id={`${id_prefix}-tab-${tab.id}`}
-                    class:list={['[ section-tab ]', { 'is-active': tab.id === current_tab, 'section-tab--icon': tab.icon }]}
-                    title={tab.icon ? tab.label : undefined}
-                    aria-current={tab.id === current_tab ? 'page' : undefined}
-                >
-                    {tab.icon === 'cog' ?
-                        <>
-                            <span class="[ section-tab__icon ]" aria-hidden="true"><CogIcon /></span>
-                            <span class="[ visually-hidden ]">{tab.label}</span>
-                        </> :
-                        tab.label
-                    }
-                    {tab.meta &&
-                        <span class:list={['[ section-tab__meta ]', tab.flag && `section-tab__meta--${tab.flag}`]}>{tab.meta}</span>
-                    }
-                </a>
-            )}
+        <div
+            class:list={['[ section-tabs-bar ]', { 'section-tabs-bar--overflow': overflow }]}
+            x-ref={overflow ? 'tab_bar' : undefined}
+            x-bind:class={overflow ? "{ 'is-measured': more_ready, 'has-more': more_hidden.length > 0 }" : undefined}
+        >
+            <div class="[ section-tabs-list ]">
+                {tabs.map((tab) =>
+                    <a
+                        href={tab.href}
+                        id={`${id_prefix}-tab-${tab.id}`}
+                        class:list={['[ section-tab ]', { 'is-active': tab.id === current_tab, 'section-tab--icon': tab.icon }]}
+                        title={tab.icon ? tab.label : undefined}
+                        aria-current={tab.id === current_tab ? 'page' : undefined}
+                        data-tab={tab.id}
+                        x-bind:class={overflow ? `{ 'is-overflow': more_hidden.includes(${JSON.stringify(tab.id)}) }` : undefined}
+                    >
+                        {tab.icon === 'cog' ?
+                            <>
+                                <span class="[ section-tab__icon ]" aria-hidden="true"><CogIcon /></span>
+                                <span class="[ visually-hidden ]">{tab.label}</span>
+                            </> :
+                            tab.label
+                        }
+                        {tab.meta &&
+                            <span class:list={['[ section-tab__meta ]', tab.flag && `section-tab__meta--${tab.flag}`]}>{tab.meta}</span>
+                        }
+                    </a>
+                )}
+            </div>
+            {overflow &&
+                <div class="[ section-tabs-more ]" x-show="more_hidden.length > 0" x-bind:data-flag={`more_flag(${JSON.stringify(tab_flags)})`} style="display: none">
+                    <ActionMenu
+                        class="[ section-tabs-more-menu ]"
+                        label={t('section_tabs.more')}
+                        trigger_label={t('section_tabs.more_label')}
+                        x-init={more_menu_init}
+                    >
+                        {tabs.map((tab) =>
+                            <ActionMenuItem
+                                href={tab.href}
+                                data-tab={tab.id}
+                                x-show={`more_hidden.includes(${JSON.stringify(tab.id)})`}
+                                x-on:keydown.arrow-down.prevent="more_step($el, 1)"
+                                x-on:keydown.arrow-up.prevent="more_step($el, -1)"
+                                x-on:keydown.tab="close(); $refs.trigger?.focus()"
+                            >
+                                {tab.label}
+                                {tab.meta &&
+                                    <span class:list={['[ section-tab__meta ]', tab.flag && `section-tab__meta--${tab.flag}`]}>{tab.meta}</span>
+                                }
+                            </ActionMenuItem>
+                        )}
+                    </ActionMenu>
+                </div>
+            }
         </div>
     </nav>
 }
@@ -113,15 +170,19 @@ const current_tab = requested_active && tab_ids.includes(requested_active) ? req
             tab: ${JSON.stringify(default_tab)},
             sync: ${JSON.stringify(sync_hash)},
             aliases: ${JSON.stringify(hash_aliases)},
+            ${section_tabs_overflow_members('this.tab')}
             init() {
                 if (this.sync) {
                     const next = this.tab_for(window.location.hash.replace('#', ''))
                     if (next) this.tab = next
                 }
                 this.$watch('tab', (tab) => {
+                    // The active tab always shows in the row, even when it was in the More menu.
+                    this.more_fit()
                     this.$dispatch('section-tabs:change', { tab })
                     this.$nextTick(() => this.refresh_panel())
                 })
+                ${overflow ? 'this.more_start()' : ''}
             },
             // A tab id, or the tab an aliased hash (a prefix) belongs to.
             tab_for(hash) {
@@ -160,6 +221,7 @@ const current_tab = requested_active && tab_ids.includes(requested_active) ? req
             select(next) {
                 if (!this.tabs.includes(next)) return
                 this.tab = next
+                this.more_fit()
                 if (this.sync) history.replaceState(null, '', '#' + next)
                 this.$nextTick(() => this.$refs['tab-' + next]?.focus())
             },
@@ -171,39 +233,74 @@ const current_tab = requested_active && tab_ids.includes(requested_active) ? req
         x-on:hashchange.window={sync_hash ? 'follow_hash()' : undefined}
         x-on:click.window={sync_hash ? 'follow_link($event)' : undefined}
     >
-        <div class="[ section-tabs-list ]" role="tablist" aria-label={aria_label}>
-            {tabs.map((tab) =>
-                <button
-                    type="button"
-                    role="tab"
-                    id={`${id_prefix}-tab-${tab.id}`}
-                    class:list={['[ section-tab ]', { 'is-active': tab.id === default_tab, 'section-tab--icon': tab.icon }]}
-                    title={tab.icon ? tab.label : undefined}
-                    aria-controls={`${id_prefix}-panel-${tab.id}`}
-                    aria-selected={tab.id === default_tab ? 'true' : 'false'}
-                    tabindex={tab.id === default_tab ? 0 : -1}
-                    x-ref={`tab-${tab.id}`}
-                    x-bind:class={`{ 'is-active': tab === ${JSON.stringify(tab.id)} }`}
-                    x-bind:aria-selected={`tab === ${JSON.stringify(tab.id)} ? 'true' : 'false'`}
-                    x-bind:tabindex={`tab === ${JSON.stringify(tab.id)} ? 0 : -1`}
-                    x-on:click={`select(${JSON.stringify(tab.id)})`}
-                    x-on:keydown.arrow-right.prevent="step(1)"
-                    x-on:keydown.arrow-left.prevent="step(-1)"
-                    x-on:keydown.home.prevent="select(tabs[0])"
-                    x-on:keydown.end.prevent="select(tabs[tabs.length - 1])"
-                >
-                    {tab.icon === 'cog' ?
-                        <>
-                            <span class="[ section-tab__icon ]" aria-hidden="true"><CogIcon /></span>
-                            <span class="[ visually-hidden ]">{tab.label}</span>
-                        </> :
-                        tab.label
-                    }
-                    {tab.meta &&
-                        <span class:list={['[ section-tab__meta ]', tab.flag && `section-tab__meta--${tab.flag}`]}>{tab.meta}</span>
-                    }
-                </button>
-            )}
+        <div
+            class:list={['[ section-tabs-bar ]', { 'section-tabs-bar--overflow': overflow }]}
+            x-ref="tab_bar"
+            x-bind:class="{ 'is-measured': more_ready, 'has-more': more_hidden.length > 0 }"
+        >
+            <div class="[ section-tabs-list ]" role="tablist" aria-label={aria_label}>
+                {tabs.map((tab) =>
+                    <button
+                        type="button"
+                        role="tab"
+                        id={`${id_prefix}-tab-${tab.id}`}
+                        class:list={['[ section-tab ]', { 'is-active': tab.id === default_tab, 'section-tab--icon': tab.icon }]}
+                        title={tab.icon ? tab.label : undefined}
+                        aria-controls={`${id_prefix}-panel-${tab.id}`}
+                        aria-selected={tab.id === default_tab ? 'true' : 'false'}
+                        tabindex={tab.id === default_tab ? 0 : -1}
+                        x-ref={`tab-${tab.id}`}
+                        data-tab={tab.id}
+                        x-bind:class={`{ 'is-active': tab === ${JSON.stringify(tab.id)}, 'is-overflow': more_hidden.includes(${JSON.stringify(tab.id)}) }`}
+                        x-bind:aria-selected={`tab === ${JSON.stringify(tab.id)} ? 'true' : 'false'`}
+                        x-bind:tabindex={`tab === ${JSON.stringify(tab.id)} ? 0 : -1`}
+                        x-on:click={`select(${JSON.stringify(tab.id)})`}
+                        x-on:keydown.arrow-right.prevent="step(1)"
+                        x-on:keydown.arrow-left.prevent="step(-1)"
+                        x-on:keydown.home.prevent="select(tabs[0])"
+                        x-on:keydown.end.prevent="select(tabs[tabs.length - 1])"
+                    >
+                        {tab.icon === 'cog' ?
+                            <>
+                                <span class="[ section-tab__icon ]" aria-hidden="true"><CogIcon /></span>
+                                <span class="[ visually-hidden ]">{tab.label}</span>
+                            </> :
+                            tab.label
+                        }
+                        {tab.meta &&
+                            <span class:list={['[ section-tab__meta ]', tab.flag && `section-tab__meta--${tab.flag}`]}>{tab.meta}</span>
+                        }
+                    </button>
+                )}
+            </div>
+            {overflow &&
+                <div class="[ section-tabs-more ]" x-show="more_hidden.length > 0" x-bind:data-flag={`more_flag(${JSON.stringify(tab_flags)})`} style="display: none">
+                    <ActionMenu
+                        class="[ section-tabs-more-menu ]"
+                        label={t('section_tabs.more')}
+                        trigger_label={t('section_tabs.more_label')}
+                        x-init={more_menu_init}
+                    >
+                        {tabs.map((tab) =>
+                            <ActionMenuItem
+                                href={`#${tab.id}`}
+                                data-tab={tab.id}
+                                aria-controls={`${id_prefix}-panel-${tab.id}`}
+                                x-show={`more_hidden.includes(${JSON.stringify(tab.id)})`}
+                                x-on:click.prevent={`close(); select(${JSON.stringify(tab.id)})`}
+                                x-on:keydown.arrow-down.prevent="more_step($el, 1)"
+                                x-on:keydown.arrow-up.prevent="more_step($el, -1)"
+                                x-on:keydown.tab="close(); $refs.trigger?.focus()"
+                            >
+                                {tab.label}
+                                {tab.meta &&
+                                    <span class:list={['[ section-tab__meta ]', tab.flag && `section-tab__meta--${tab.flag}`]}>{tab.meta}</span>
+                                }
+                            </ActionMenuItem>
+                        )}
+                    </ActionMenu>
+                </div>
+            }
         </div>
         <slot />
     </div>
@@ -227,6 +324,135 @@ const current_tab = requested_active && tab_ids.includes(requested_active) ? req
         flex-wrap: wrap;
         gap: 0;
         box-shadow: inset 0 -1px 0 var(--border-color-hover);
+    }
+
+    // Pills and compact toggles: the bar adds no box, the list lays out as before.
+    .section-tabs-bar {
+        display: contents;
+    }
+
+    // The default row, priority+: the tabs that fit stay in one row and the
+    // rest go into the "More" menu (section_tabs_overflow). Until the script
+    // has measured the row (`is-measured`) it wraps, so without JS every tab
+    // stays reachable.
+    .section-tabs-bar--overflow {
+        display: flex;
+        min-width: 0;
+        box-shadow: inset 0 -1px 0 var(--border-color-hover);
+
+        > .section-tabs-list {
+            flex: 1 1 auto;
+            min-width: 0;
+        }
+
+        &.is-measured > .section-tabs-list,
+        &.is-measuring > .section-tabs-list {
+            flex-wrap: nowrap;
+        }
+
+        &.is-measured:not(.is-measuring) .section-tab.is-overflow {
+            display: none;
+        }
+
+        // Measuring reads every tab's natural width, the More button's too.
+        &.is-measuring .section-tab {
+            flex: 0 0 auto;
+        }
+
+        &.is-measuring > .section-tabs-more {
+            display: flex !important;
+        }
+    }
+
+    // With JS, the row stays one line from the first paint (clipped) until it
+    // is measured, so it never wraps and then snaps back. If the script never
+    // measures it, it wraps after a moment.
+    @media (scripting: enabled) {
+        .section-tabs-bar--overflow:not(.is-measured) {
+            overflow: clip;
+
+            > .section-tabs-list {
+                flex-wrap: nowrap;
+                animation: section-tabs-unmeasured 0s linear 2s forwards;
+            }
+        }
+    }
+
+    @keyframes section-tabs-unmeasured {
+        to {
+            flex-wrap: wrap;
+        }
+    }
+
+    // The More button looks like one more tab, right after the tabs that fit.
+    .section-tabs-more {
+        display: flex;
+        flex: 0 0 auto;
+        position: relative;
+
+        :global(.section-tabs-more-menu) {
+            display: flex;
+        }
+
+        :global(.section-tabs-more-menu > button) {
+            box-sizing: border-box;
+            display: inline-flex;
+            align-items: center;
+            padding: var(--space-2xs) var(--space-s);
+            border-bottom: 3px solid transparent;
+            font-family: var(--heading-font);
+            font-size: var(--step-1);
+            text-transform: uppercase;
+            letter-spacing: 0.02em;
+            white-space: nowrap;
+            color: var(--foreground);
+            cursor: pointer;
+        }
+
+        // Label and caret stay on one line, even in a narrow row.
+        :global(.section-tabs-more-menu > button > .fluid-fixed) {
+            flex-wrap: nowrap;
+            gap: var(--space-2xs);
+        }
+
+        :global(.section-tabs-more-menu > button > .fluid-fixed > *) {
+            flex: 0 0 auto;
+            min-width: 0;
+        }
+
+        :global(.section-tabs-more-menu.is-open > button) {
+            color: var(--highlight);
+        }
+
+        :global(.section-tabs-more-menu > button:focus-visible) {
+            outline: solid 2px var(--fleet-yellow);
+            outline-offset: -2px;
+        }
+
+        // A flagged tab in the menu (something to do, or live) puts its dot on the button.
+        &[data-flag]::after {
+            content: '';
+            position: absolute;
+            inset-block-start: var(--space-3xs);
+            inset-inline-end: 0;
+            inline-size: var(--space-2xs);
+            block-size: var(--space-2xs);
+            border-radius: 50%;
+            pointer-events: none;
+        }
+
+        &[data-flag='attention']::after {
+            background-color: var(--fleet-yellow);
+        }
+
+        &[data-flag='live']::after {
+            background-color: var(--fleet-red);
+        }
+    }
+
+    // Menu rows show the tab's count after its label.
+    :global(.section-tabs-more-menu) .section-tab__meta {
+        margin-inline-start: var(--space-2xs);
     }
 
     .section-tab {
@@ -308,7 +534,7 @@ const current_tab = requested_active && tab_ids.includes(requested_active) ? req
         color: var(--fleet-red);
     }
 
-    .section-tabs--pills > .section-tabs-list {
+    .section-tabs--pills > .section-tabs-bar > .section-tabs-list {
         flex-wrap: wrap;
         gap: var(--space-2xs);
         box-shadow: none;
@@ -344,21 +570,35 @@ const current_tab = requested_active && tab_ids.includes(requested_active) ? req
     .section-tabs--compact {
         gap: var(--space-xs);
 
-        > .section-tabs-list > .section-tab {
+        > .section-tabs-bar > .section-tabs-list > .section-tab {
             padding: var(--space-3xs) var(--space-xs);
             font-size: var(--step-0);
         }
     }
 
     @media (hover: hover) {
-        .section-tab:hover {
+        .section-tab:hover,
+        .section-tabs-more :global(.section-tabs-more-menu > button:hover) {
             color: var(--highlight);
         }
     }
 
+    // Wide screens: More sits right after the last tab that fits.
+    @media screen and (min-width: 768px) {
+        .section-tabs-bar--overflow.has-more > .section-tabs-list {
+            flex: 0 1 auto;
+        }
+    }
+
     @media screen and (max-width: 767px) {
+        // Phones: the tabs that fit share the row, More at its end.
+        .section-tabs-more :global(.section-tabs-more-menu > button) {
+            padding-inline: var(--space-2xs);
+            font-size: var(--step-0);
+        }
+
         // Tabs share the width of each row.
-        .section-tabs--pills > .section-tabs-list {
+        .section-tabs--pills > .section-tabs-bar > .section-tabs-list {
             gap: var(--space-2xs);
         }
 
@@ -376,7 +616,7 @@ const current_tab = requested_active && tab_ids.includes(requested_active) ? req
             justify-content: center;
         }
 
-        .section-tabs--compact > .section-tabs-list > .section-tab {
+        .section-tabs--compact > .section-tabs-bar > .section-tabs-list > .section-tab {
             font-size: var(--step--1);
             padding-inline: var(--space-xs);
         }

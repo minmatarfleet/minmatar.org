@@ -60,3 +60,61 @@ test("an icon tab keeps its label for screen readers", async () => {
   expect(result).toContain('title="Settings"');
   expect(result).toMatch(/visually-hidden[^>]*>Settings</);
 });
+
+test("the default row renders a hidden More menu with a link per tab", async () => {
+  const container = await AstroContainer.create();
+  const result = await container.renderToString(SectionTabs, {
+    props: { tabs, aria_label: "Campaign", id_prefix: "campaign" },
+  });
+
+  expect(result).toContain("section-tabs-bar--overflow");
+  expect(result).toContain("this.more_start()");
+  // Hidden until the row is measured, so without JS the tabs wrap as before.
+  expect(result).toMatch(/class="\[ section-tabs-more \]" x-show="more_hidden\.length > 0" x-bind:data-flag="[^"]*" style="display: none"/);
+  // The More menu sits outside the tablist, which holds only tabs.
+  const tablist = result.match(/role="tablist"[\s\S]*?<\/div>/)?.[0] ?? "";
+  expect(tablist).not.toContain("section-tabs-more");
+  // Menu items are links that select their tab (#hash tabs keep the click-follow behaviour).
+  expect(result).toContain('href="#fleets"');
+  expect(result).toContain("select(&#34;fleets&#34;)");
+  expect(result).toContain('aria-haspopup="true"');
+  expect(result).toContain(">More<");
+
+  // The rendered Alpine state (with the embedded overflow calculation) is valid JS.
+  const x_data = result.match(/x-data="([^"]*)"/)?.[1] ?? "";
+  const source = x_data.replace(/&#34;/g, '"').replace(/&#38;/g, "&").replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
+  expect(source).toContain("function section_tabs_overflow");
+  expect(() => new Function(`return (${source})`)).not.toThrow();
+});
+
+test("pills and compact keep wrapping, with no More menu", async () => {
+  const container = await AstroContainer.create();
+  for (const variant of ["pills", "compact"]) {
+    const result = await container.renderToString(SectionTabs, {
+      props: { tabs, aria_label: "Range", id_prefix: "range", variant },
+    });
+    expect(result).not.toContain("section-tabs-bar--overflow");
+    expect(result).not.toContain('class="[ section-tabs-more ]"');
+    expect(result).not.toContain("this.more_start()");
+  }
+});
+
+test("link mode gets the More menu with real links", async () => {
+  const container = await AstroContainer.create();
+  const result = await container.renderToString(SectionTabs, {
+    props: {
+      tabs: [
+        { id: "overview", label: "Overview", href: "/tribes/1/" },
+        { id: "members", label: "Members", href: "/tribes/1/members/" },
+      ],
+      aria_label: "Tribe pages",
+      id_prefix: "tribe",
+      active_tab: "members",
+    },
+  });
+
+  expect(result).toContain("section-tabs-bar--overflow");
+  expect(result).toContain("ids.indexOf(&#34;members&#34;)");
+  expect(result).toContain('href="/tribes/1/members/"');
+  expect(result).not.toContain("select(");
+});

@@ -162,12 +162,13 @@ import StylessButton from '@components/blocks/StylessButton.astro'
         list-style: none;
         margin: 0;
         padding: 0;
-        min-width: 48rem;
+        min-width: 58rem;
     }
 
     .dscan-recent__row {
         display: grid;
-        grid-template-columns: 5rem 9rem 9rem minmax(0, 1fr) 10rem 4.5rem;
+        // The headline takes the spare width; ship thumbs (up to 4 and "+N") get a fixed column.
+        grid-template-columns: 5rem 9rem minmax(12rem, 1fr) 11rem 10rem 5.5rem;
         align-items: center;
         gap: var(--space-s);
         min-height: 3.25rem;
@@ -217,5 +218,6 @@ import StylessButton from '@components/blocks/StylessButton.astro'
     .dscan-recent__age {
         text-align: right;
         font-variant-numeric: tabular-nums;
+        white-space: nowrap;
     }
 </style>

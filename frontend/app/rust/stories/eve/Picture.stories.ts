@@ -99,6 +99,14 @@ export const Placeholder = {
     },
 }
 
+export const ImageServerStandIn = {
+    args: { size: 64, src: 'https://images.evetech.net/characters/92532405/portrait?size=64', alt: 'Pilot portrait' },
+    play: async ({ canvasElement }: Ctx) => {
+        const img = within(canvasElement).getByRole('img')
+        await expect(img.getAttribute('onerror')).toContain('this.src=\'https://images.evetech.net/characters/1/portrait?size=64\'')
+    },
+}
+
 export const Decorative = {
     args: { alt: '' },
     play: async ({ canvasElement }: Ctx) => {

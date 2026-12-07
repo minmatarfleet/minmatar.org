@@ -592,6 +592,11 @@ const pilotCategories: { title: string; pilots: readonly PilotKillCount[] }[] = 
 <small>Auga Siege Report · YC128 · Sources: zKillboard, my.minmatar.org, Discord</small>
 
 <style lang="scss">
+    /* Killmail counts sit level with the pilot's name, not at the top of the portrait row. */
+    :global(.auga-pilot-table td) {
+        vertical-align: middle;
+    }
+
     .auga-siege {
         width: 100%;
         max-width: 100%;

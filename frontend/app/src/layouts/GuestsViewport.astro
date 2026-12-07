@@ -1,6 +1,7 @@
 ---
 import { i18n } from '@helpers/i18n'
 import { is_prod_mode } from '@helpers/env'
+import { site_title } from '@helpers/seo'
 const { t } = i18n(Astro.url)
 
 const middleware_error = Astro.cookies.has('middleware_error') ? (Astro.cookies.get('middleware_error')?.value as string) : false
@@ -70,7 +71,7 @@ import RifterIcon from '@components/icons/RifterIcon.astro';
 		<meta name="viewport" content="width=device-width" />
 		<link rel="icon" type="image/svg+xml" href="/images/fleet-logo.png" />
 		<meta name="generator" content={Astro.generator} />
-		<title>{title}</title>
+		<title>{site_title(title, t('index.page_title'))}</title>
 		<ClientRouter />
 
 		<meta property="og:title" content={title}>

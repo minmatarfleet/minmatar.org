@@ -41,12 +41,15 @@ export const brandFont = {
     url: 'https://jamiewilson.io/norwester/',
 } as const
 
-export const animatedLogoUrl = 'https://imgur.com/FpMFPu0'
+export const animatedLogo = {
+    name: 'FL33T animated logo',
+    url: '/images/brand/fleet/fl33t_animated.gif',
+} as const
 
 export const logoAssets: BrandAssetRow[] = [
     {
         name: 'FL33T with banner',
-        description: 'Current logo with banner',
+        description: 'Alliance logo with banner',
         svg: '/images/brand/fleet/fl33t_logo.svg',
         png512: '/images/brand/fleet/fl33t_512.png',
         png1080: '/images/brand/fleet/fl33t_1080.png',
@@ -54,7 +57,7 @@ export const logoAssets: BrandAssetRow[] = [
     },
     {
         name: 'FL33T without banner',
-        description: 'Current logo without banner',
+        description: 'Alliance logo without banner',
         svg: '/images/brand/fleet/fl33t_nobanner.svg',
         png512: '/images/brand/fleet/fl33t_nobanner_512.png',
         png1080: '/images/brand/fleet/fl33t_nobanner_1080.png',
@@ -62,12 +65,12 @@ export const logoAssets: BrandAssetRow[] = [
     },
     {
         name: 'FL33T vintage',
-        description: 'Old logo',
+        description: 'Old alliance logo, no longer used',
         png512: '/images/brand/fleet/fl33tvintage.png',
     },
     {
         name: 'BUILD',
-        description: 'Current logo',
+        description: 'BUILD logo',
         svg: '/images/brand/fleet/build_logo.svg',
         png512: '/images/brand/fleet/build_512.png',
     },

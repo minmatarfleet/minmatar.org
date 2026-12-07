@@ -39,6 +39,9 @@ ROUTE_SPEC = {
     ),
 }
 
+# How long the board keeps a cancelled fleet, from when it was cancelled.
+CANCELLED_SHOWN_FOR = timedelta(hours=24)
+
 
 def _sees_campaign(user, campaign_id: int) -> bool:
     # pylint: disable=import-outside-toplevel
@@ -60,16 +63,23 @@ def get_v3_fleets(
         return denied
 
     if fleet_filter == EveFleetFilter.ACTIVE:
+        now = timezone.now()
         fleets = (
             EveFleet.objects.filter(evefleetinstance__end_time=None)
             .filter(
                 Q(
-                    status__in=["cancelled", "pending"],
-                    start_time__gte=timezone.now() - timedelta(hours=1),
+                    status="pending",
+                    start_time__gte=now - timedelta(hours=1),
+                )
+                # A cancelled fleet shows as cancelled for a day after it
+                # was cancelled, whenever it was due to start.
+                | Q(
+                    status="cancelled",
+                    cancelled_at__gte=now - CANCELLED_SHOWN_FOR,
                 )
                 | Q(
                     ~Q(status__in=["cancelled", "pending"]),
-                    start_time__gte=timezone.now() - timedelta(hours=24),
+                    start_time__gte=now - timedelta(hours=24),
                 )
             )
             .order_by("-start_time")
