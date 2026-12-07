@@ -135,18 +135,29 @@ def classify_payout(payout: EveCharacterFwLpPayout) -> tuple[str, bool]:
     if not code_row:
         return SiteKind.UNKNOWN, False
 
-    kind = code_row.site_kind
+    kind = payout_site_kind(code_row.site_kind, payout.amount_lp)
 
     # The advantage-site family splits on the amount, not the code. A share
     # or a scaled figure is still that family, but only the two flat amounts
     # are safe to score.
-    if kind == SiteKind.ADVANTAGE_SITE:
-        if payout.amount_lp == SUPPLY_CACHE_LP:
-            kind = SiteKind.SUPPLY_CACHE
-        elif payout.amount_lp != ADVANTAGE_SITE_LP:
-            return kind, False
+    if (
+        kind == SiteKind.ADVANTAGE_SITE
+        and payout.amount_lp != ADVANTAGE_SITE_LP
+    ):
+        return kind, False
 
     return kind, bool(code_row.confirmed)
+
+
+def payout_site_kind(code_kind: str, amount_lp: int) -> str:
+    """The site a payout was for, from its event code's kind and its amount.
+
+    The advantage-site code also pays supply caches; only the flat amount
+    tells them apart.
+    """
+    if code_kind == SiteKind.ADVANTAGE_SITE and amount_lp == SUPPLY_CACHE_LP:
+        return SiteKind.SUPPLY_CACHE
+    return code_kind
 
 
 def attribute_payouts(payouts) -> dict:
