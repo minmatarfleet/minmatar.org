@@ -39838,6 +39838,51 @@
         "title": "ModerationStatusRequest",
         "type": "object"
       },
+      "MoonChoice": {
+        "description": "One known moon a Metenox report can be tied to.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "moon": {
+            "title": "Moon",
+            "type": "integer"
+          },
+          "planet": {
+            "title": "Planet",
+            "type": "string"
+          },
+          "system": {
+            "title": "System",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "system",
+          "planet",
+          "moon"
+        ],
+        "title": "MoonChoice",
+        "type": "object"
+      },
+      "MoonChoiceList": {
+        "properties": {
+          "moons": {
+            "items": {
+              "$ref": "#/components/schemas/MoonChoice"
+            },
+            "title": "Moons",
+            "type": "array"
+          }
+        },
+        "required": [
+          "moons"
+        ],
+        "title": "MoonChoiceList",
+        "type": "object"
+      },
       "MoonDetailResponse": {
         "properties": {
           "monthly_revenue": {
@@ -39861,6 +39906,61 @@
           "reported_by"
         ],
         "title": "MoonDetailResponse",
+        "type": "object"
+      },
+      "MoonDrill": {
+        "description": "A Metenox Moon Drill a pilot reported on this moon.",
+        "properties": {
+          "alliance_name": {
+            "default": "",
+            "title": "Alliance Name",
+            "type": "string"
+          },
+          "corporation_name": {
+            "default": "",
+            "title": "Corporation Name",
+            "type": "string"
+          },
+          "last_confirmed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Confirmed At"
+          },
+          "reported_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reported At"
+          }
+        },
+        "title": "MoonDrill",
+        "type": "object"
+      },
+      "MoonDrillClearResponse": {
+        "properties": {
+          "status": {
+            "const": "cleared",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "MoonDrillClearResponse",
         "type": "object"
       },
       "MoonMetenoxKill": {
@@ -53978,6 +54078,17 @@
       },
       "StructureMatchRequest": {
         "properties": {
+          "moon_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Moon Id"
+          },
           "name": {
             "default": "",
             "title": "Name",
@@ -54190,6 +54301,44 @@
             "default": "",
             "title": "Fitting",
             "type": "string"
+          },
+          "moon_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Moon Id"
+          },
+          "moon_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Moon Number"
+          },
+          "moon_planet": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Moon Planet"
+          },
+          "move_confirmed": {
+            "default": false,
+            "title": "Move Confirmed",
+            "type": "boolean"
           },
           "name": {
             "default": "",
@@ -58871,6 +59020,26 @@
       },
       "UniverseMoon": {
         "properties": {
+          "drill": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoonDrill"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "has_current_drill": {
+            "default": false,
+            "title": "Has Current Drill",
+            "type": "boolean"
+          },
+          "has_drill": {
+            "default": false,
+            "title": "Has Drill",
+            "type": "boolean"
+          },
           "id": {
             "title": "Id",
             "type": "integer"
@@ -59138,6 +59307,28 @@
                 "type": "null"
               }
             ]
+          },
+          "moon_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Moon Id"
+          },
+          "moon_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Moon Label"
           },
           "name": {
             "title": "Name",
@@ -108148,7 +108339,7 @@
     },
     "/api/universe/moons": {
       "get": {
-        "description": "One page of the moons we know about, searched by system, planet,\nmoon number and (for those who see contents) ore. Contents (ores,\nscans, ISK a month, Metenox kills) are null unless the caller may see\nthem, so the shape never changes; only they can filter by rarity and\nhide moons whose fuel costs more than they earn.",
+        "description": "One page of the moons we know about, searched by system, planet,\nmoon number and (for those who see contents) ore. Contents (ores,\nscans, ISK a month, Metenox kills, the reported drill) are null unless\nthe caller may see them, so the shape never changes; only they can\nfilter by rarity and hide moons whose fuel costs more than they earn.",
         "operationId": "universe_router_list_moons",
         "parameters": [
           {
@@ -108235,6 +108426,55 @@
         ]
       }
     },
+    "/api/universe/moons/choices": {
+      "get": {
+        "description": "Moons we have scanned in one system, for the Metenox report picker.\n\nOnly pilots who can see moons get the list. An unknown system, or one\nwith no scans, is an empty list so the report can still be saved.",
+        "operationId": "universe_router_moon_choices",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "system_name",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "System Name",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoonChoiceList"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Moon Choices",
+        "tags": [
+          "Universe"
+        ]
+      }
+    },
     "/api/universe/moons/report": {
       "post": {
         "description": "Paste from the moon survey scanner. Any pilot who sees moons can\nreport them; each moon's scan is kept.",
@@ -108278,6 +108518,74 @@
           }
         ],
         "summary": "Report Moons",
+        "tags": [
+          "Universe"
+        ]
+      }
+    },
+    "/api/universe/moons/{moon_id}/clear-drill": {
+      "post": {
+        "description": "Clear a reported drill or unlink an ESI row when nothing is on\nthe moon. Only callers who may see moon contents (Strategic FCs,\nthe alliance's structure managers, and superusers) can remove a\ndrill; reporting and updating stay open to anyone who can report\nstructures. A drill the caller cannot see counts as no drill.",
+        "operationId": "universe_router_clear_moon_drill_endpoint",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "moon_id",
+            "required": true,
+            "schema": {
+              "title": "Moon Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoonDrillClearResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Clear Moon Drill Endpoint",
         "tags": [
           "Universe"
         ]

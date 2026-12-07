@@ -12215,11 +12215,34 @@ export interface paths {
          * List Moons
          * @description One page of the moons we know about, searched by system, planet,
          *     moon number and (for those who see contents) ore. Contents (ores,
-         *     scans, ISK a month, Metenox kills) are null unless the caller may see
-         *     them, so the shape never changes; only they can filter by rarity and
-         *     hide moons whose fuel costs more than they earn.
+         *     scans, ISK a month, Metenox kills, the reported drill) are null unless
+         *     the caller may see them, so the shape never changes; only they can
+         *     filter by rarity and hide moons whose fuel costs more than they earn.
          */
         get: operations["universe_router_list_moons"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/universe/moons/choices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Moon Choices
+         * @description Moons we have scanned in one system, for the Metenox report picker.
+         *
+         *     Only pilots who can see moons get the list. An unknown system, or one
+         *     with no scans, is an empty list so the report can still be saved.
+         */
+        get: operations["universe_router_moon_choices"];
         put?: never;
         post?: never;
         delete?: never;
@@ -12243,6 +12266,30 @@ export interface paths {
          *     report them; each moon's scan is kept.
          */
         post: operations["universe_router_report_moons"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/universe/moons/{moon_id}/clear-drill": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Clear Moon Drill Endpoint
+         * @description Clear a reported drill or unlink an ESI row when nothing is on
+         *     the moon. Only callers who may see moon contents (Strategic FCs,
+         *     the alliance's structure managers, and superusers) can remove a
+         *     drill; reporting and updating stay open to anyone who can report
+         *     structures. A drill the caller cannot see counts as no drill.
+         */
+        post: operations["universe_router_clear_moon_drill_endpoint"];
         delete?: never;
         options?: never;
         head?: never;
@@ -28680,12 +28727,59 @@ export interface components {
             /** Status */
             status: string;
         };
+        /**
+         * MoonChoice
+         * @description One known moon a Metenox report can be tied to.
+         */
+        MoonChoice: {
+            /** Id */
+            id: number;
+            /** Moon */
+            moon: number;
+            /** Planet */
+            planet: string;
+            /** System */
+            system: string;
+        };
+        /** MoonChoiceList */
+        MoonChoiceList: {
+            /** Moons */
+            moons: components["schemas"]["MoonChoice"][];
+        };
         /** MoonDetailResponse */
         MoonDetailResponse: {
             /** Monthly Revenue */
             monthly_revenue: number | null;
             /** Reported By */
             reported_by: string;
+        };
+        /**
+         * MoonDrill
+         * @description A Metenox Moon Drill a pilot reported on this moon.
+         */
+        MoonDrill: {
+            /**
+             * Alliance Name
+             * @default
+             */
+            alliance_name?: string;
+            /**
+             * Corporation Name
+             * @default
+             */
+            corporation_name?: string;
+            /** Last Confirmed At */
+            last_confirmed_at?: string | null;
+            /** Reported At */
+            reported_at?: string | null;
+        };
+        /** MoonDrillClearResponse */
+        MoonDrillClearResponse: {
+            /**
+             * Status
+             * @constant
+             */
+            status: "cleared";
         };
         /** MoonMetenoxKill */
         MoonMetenoxKill: {
@@ -34463,6 +34557,8 @@ export interface components {
         };
         /** StructureMatchRequest */
         StructureMatchRequest: {
+            /** Moon Id */
+            moon_id?: number | null;
             /**
              * Name
              * @default
@@ -34563,6 +34659,17 @@ export interface components {
              * @default
              */
             fitting?: string;
+            /** Moon Id */
+            moon_id?: number | null;
+            /** Moon Number */
+            moon_number?: number | null;
+            /** Moon Planet */
+            moon_planet?: string | null;
+            /**
+             * Move Confirmed
+             * @default false
+             */
+            move_confirmed?: boolean;
             /**
              * Name
              * @default
@@ -36499,6 +36606,17 @@ export interface components {
         };
         /** UniverseMoon */
         UniverseMoon: {
+            drill?: components["schemas"]["MoonDrill"] | null;
+            /**
+             * Has Current Drill
+             * @default false
+             */
+            has_current_drill?: boolean;
+            /**
+             * Has Drill
+             * @default false
+             */
+            has_drill?: boolean;
             /** Id */
             id: number;
             /** Last Scanned At */
@@ -36591,6 +36709,10 @@ export interface components {
             /** Last Confirmed At */
             last_confirmed_at?: string | null;
             last_confirmed_by?: components["schemas"]["PilotRef"] | null;
+            /** Moon Id */
+            moon_id?: number | null;
+            /** Moon Label */
+            moon_label?: string | null;
             /** Name */
             name: string;
             /** Reinforce Hour */
@@ -68352,6 +68474,37 @@ export interface operations {
             };
         };
     };
+    universe_router_moon_choices: {
+        parameters: {
+            query?: {
+                system_name?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoonChoiceList"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     universe_router_report_moons: {
         parameters: {
             query?: never;
@@ -68376,6 +68529,55 @@ export interface operations {
             };
             /** @description Forbidden */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    universe_router_clear_moon_drill_endpoint: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                moon_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoonDrillClearResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
