@@ -17081,6 +17081,27 @@ export interface components {
             /** User Id */
             user_id: number;
         };
+        /** CorporationApplicationListResponse */
+        CorporationApplicationListResponse: {
+            /** Application Id */
+            application_id: number;
+            /** Corporation Id */
+            corporation_id: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Status */
+            status: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** User Id */
+            user_id: number;
+        };
         /** CorporationApplicationProcess */
         CorporationApplicationProcess: {
             /** Acceptance Days */
@@ -37310,7 +37331,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CorporationApplicationResponse"][];
+                    "application/json": components["schemas"]["CorporationApplicationListResponse"][];
                 };
             };
             /** @description Forbidden */

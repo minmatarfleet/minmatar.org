@@ -1,8 +1,10 @@
 import { expect, within } from 'storybook/test'
 import CorporationApplicationItem from '@components/blocks/CorporationApplicationItem.astro'
 import {
+    application_accepted,
     application_corporation,
     application_orphan,
+    application_rejected_orphan,
     application_pending,
     application_second,
 } from '../../../fixtures/features/corporations-and-tribes'
@@ -17,7 +19,8 @@ export default {
             description: {
                 component: [
                     'One pending application in the recruiter view of a corporation (`/alliance/corporations/applications/`): the applicant\'s badge with their current corporation, and a button to open the application.',
-                    'An application whose character no longer resolves (id 0) cannot be opened, so only a Deny button is shown; it opens a confirm dialog that posts to a partial. Scenarios cover both, plus an applicant coming from the New Eden NPC university.',
+                    'An application whose character no longer resolves (id 0) is named by its id ("Application #4414") and still has View, plus a Deny button that opens a confirm dialog posting to a partial.',
+                    'A decided application (accepted or rejected, on the records page) shows its outcome and the date it was decided, and only View: there is nothing left to deny.',
                 ].join('\n\n'),
             },
         },
@@ -50,11 +53,38 @@ export const FromNpcUniversity = {
     },
 }
 
-export const PilotGoneDenyOnly = {
+export const PilotGoneShowsIdAndView = {
+    name: 'Pilot gone: named by id, View and Deny',
     args: { application: application_orphan },
     play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
         const canvas = within(canvasElement)
+        await expect(canvas.getByText('Application #4414')).toBeVisible()
+        await expect(canvas.queryByText('University of Caille')).toBeNull()
+        await expect(canvas.getByRole('link', { name: 'View application' }).getAttribute('href')).toContain('/4414')
         await expect(canvas.getByRole('button', { name: 'Deny' })).toBeVisible()
-        await expect(canvas.queryByRole('link', { name: 'View application' })).toBeNull()
+    },
+}
+
+export const DecidedShowsOutcomeAndDate = {
+    name: 'Decided: outcome and date, no Deny',
+    args: { application: application_accepted },
+    play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+        const canvas = within(canvasElement)
+        await expect(canvas.getByText('Accepted')).toBeVisible()
+        await expect(canvas.getByText('Decided Nov 4, 2026')).toBeVisible()
+        await expect(canvas.getByRole('link', { name: 'View application' }).getAttribute('href')).toContain('/4380')
+        await expect(canvas.queryByRole('button', { name: 'Deny' })).toBeNull()
+    },
+}
+
+export const RejectedPilotGone = {
+    name: 'Rejected, pilot gone: no Deny',
+    args: { application: application_rejected_orphan },
+    play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+        const canvas = within(canvasElement)
+        await expect(canvas.getByText('Rejected')).toBeVisible()
+        await expect(canvas.getByText('Application #4371')).toBeVisible()
+        await expect(canvas.getByText('Decided Oct 30, 2026')).toBeVisible()
+        await expect(canvas.queryByRole('button', { name: 'Deny' })).toBeNull()
     },
 }

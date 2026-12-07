@@ -36,6 +36,11 @@ import FlexInline from '@components/compositions/FlexInline.astro';
 
 import CorporationsList from '@components/blocks/CorporationsList.astro';
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
+import EmptyState from '@components/blocks/EmptyState.astro';
+import Input from '@components/blocks/Input.astro';
+import PageActions from '@components/page/PageActions.astro';
+
+import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro';
 
 const page_title = t('corporations.associates.page_title');
 const page_description = t('corporations.associates.leading_text');
@@ -60,7 +65,16 @@ const page_description = t('corporations.associates.leading_text');
         }}
         x-data={`{
             corporation_name: '',
-            corporations_count: ${corporations.length}
+            corporations_count: ${corporations.length},
+            corporation_names: ${JSON.stringify(corporations.map((corporation) => corporation.corporation_name))},
+            corporation_matches(name) {
+                return name.toLowerCase().includes(this.corporation_name.trim().toLowerCase())
+            },
+            get shown_count() {
+                return this.corporation_name.trim() === ''
+                    ? this.corporations_count
+                    : this.corporation_names.filter((name) => this.corporation_matches(name)).length
+            },
         }`}
     >
         <FlexInline slot="header" justification='space-between' class="[ w-full ]">
@@ -69,11 +83,23 @@ const page_description = t('corporations.associates.leading_text');
                     <PageTitle>
                         {page_title}
                     </PageTitle>
-                    <small x-text={`\`\${corporations_count} \${corporations_count != 1 ? '${t('corporations').toLowerCase()}' : '${t('corporation').toLowerCase()}'}\``}>
+                    <small x-text={`\`\${shown_count} \${shown_count != 1 ? '${t('corporations').toLowerCase()}' : '${t('corporation').toLowerCase()}'}\``}>
                         {corporations.length} {corporations.length != 1 ? t('corporations').toLowerCase() : t('corporation').toLowerCase()}
                     </small>
                 </Flexblock>
             </FlexInline>
+            {corporations.length > 0 &&
+                <PageActions>
+                    <Input type="text"
+                        placeholder={t('search')}
+                        aria-label={t('search')}
+                        x-model="corporation_name"
+                        width='250px'
+                    >
+                        <MagnifierIcon slot="icon" />
+                    </Input>
+                </PageActions>
+            }
         </FlexInline>
 
         <Flexblock gap="var(--space-xl)">
@@ -86,11 +112,18 @@ const page_description = t('corporations.associates.leading_text');
                     }}
                 />
                 :
-                <CorporationsList
-                    corporations={corporations}
-                    user_corporation_id={user_corporation_id ?? 0}
-                    disable_applications={true}
-                />
+                <>
+                    <CorporationsList
+                        corporations={corporations}
+                        user_corporation_id={user_corporation_id ?? 0}
+                        disable_applications={true}
+                        show_alliance={false}
+                        filterable={true}
+                    />
+                    <div x-show="corporations_count > 0 && shown_count === 0" style="display: none;">
+                        <EmptyState title={t('corporations.associates.no_match')} />
+                    </div>
+                </>
             }
         </Flexblock>
 	</PageDefault>
