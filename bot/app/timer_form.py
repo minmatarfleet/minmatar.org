@@ -3,7 +3,11 @@ import traceback
 
 import discord
 
-from .timer_api import EveStructureTimerRequest, submit_timer
+from .timer_api import (
+    EveStructureTimerRequest,
+    TimerAlreadyReported,
+    submit_timer,
+)
 
 
 class TimerForm(discord.ui.Modal, title="Timer"):
@@ -95,15 +99,22 @@ class TimerForm(discord.ui.Modal, title="Timer"):
 
         # submit_timer is a blocking HTTP call; run it off the event loop so
         # the bot keeps answering everyone else while the API responds.
-        await asyncio.to_thread(
-            submit_timer,
-            EveStructureTimerRequest(
-                selected_item_window=self.timer.value,
-                corporation_name=self.corporation_name.value,
-                state=structure_state,
-                type=structure_type,
-            ),
-        )
+        try:
+            await asyncio.to_thread(
+                submit_timer,
+                EveStructureTimerRequest(
+                    selected_item_window=self.timer.value,
+                    corporation_name=self.corporation_name.value,
+                    state=structure_state,
+                    type=structure_type,
+                ),
+            )
+        except TimerAlreadyReported:
+            await interaction.response.send_message(
+                "Already reported: that timer is on the board.",
+                ephemeral=True,
+            )
+            return
         await interaction.response.send_message("Timer submitted!")
 
     async def on_error(

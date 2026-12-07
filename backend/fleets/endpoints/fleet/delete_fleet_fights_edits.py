@@ -23,4 +23,4 @@ def reset_fleet_fights(request, fleet_id: int):
     if error:
         return error
     fights.undo(fleet, None)
-    return recut_response(fleet)
+    return recut_response(fleet, request.user)

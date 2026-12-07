@@ -54,3 +54,5 @@ SEGMENT_ALL = "all"
 
 # Feature gate for leadership survey management
 FEATURE_MANAGE = "surveys.manage"
+# Reading responses: survey managers and anyone the feature is granted to.
+FEATURE_RESULTS_VIEW = "surveys.results.view"

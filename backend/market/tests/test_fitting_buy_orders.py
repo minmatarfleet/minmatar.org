@@ -21,6 +21,7 @@ from ninja.testing import TestClient
 
 from fittings.models import EveFitting, EveFittingModuleSubstitution
 from market.endpoints.fitting_buy_orders import router
+from market.tests.fitting_buy_access import grant_fitting_buy_orders
 from market.helpers.fitting_buy_check import run_fitting_buy_jita_check
 from market.helpers.fitting_buy_fit_copies import build_fit_copies_by_line
 from market.helpers.fitting_buy_eft import effective_eft_for_line
@@ -594,6 +595,7 @@ class FittingBuyApiTestCase(TestCase):
         cache.clear()
         self.owner = User.objects.create_user("owner", password="x")
         self.other = User.objects.create_user("other", password="x")
+        grant_fitting_buy_orders(self.owner, self.other)
         self.client = TestClient(router)
         self.hull = _type(1621, "Heron")
         self.mod = _type(2050, "Small Shield Extender II")
@@ -1786,3 +1788,52 @@ class FittingBuyAlternateFitFilterTestCase(TestCase):
                     {"type_id": self.faction.id, "qty": 1},
                 ],
             )
+
+
+class FittingBuyOrderAccessTestCase(TestCase):
+    """Owner decision 2026-12-07 (FLT-18): only alliance and associate
+    members create fitting buy orders."""
+
+    def setUp(self):
+        cache.clear()
+        self.client = TestClient(router)
+        self.hull = _type(1622, "Imicus")
+        self.fitting = EveFitting.objects.create(
+            name="[TEST] Imicus",
+            ship_id=self.hull.id,
+            description="test",
+            eft_format=f"[{self.hull.name}, Z]\n",
+        )
+
+    def _create(self, user):
+        return self.client.post(
+            "/fitting-buy-orders",
+            json={"lines": [{"fitting_id": self.fitting.id, "quantity": 1}]},
+            headers=_auth_headers(user),
+        )
+
+    def test_a_pilot_outside_the_alliance_cannot_create_an_order(self):
+        outsider = User.objects.create_user("outsider", password="x")
+        grant_fitting_buy_orders()
+        militia = User.objects.create_user("militia", password="x")
+        grant_fitting_buy_orders(militia, name="Militia")
+
+        self.assertEqual(403, self._create(outsider).status_code)
+        self.assertEqual(403, self._create(militia).status_code)
+        self.assertFalse(FittingBuyOrder.objects.exists())
+
+    @patch("market.endpoints.fitting_buy_orders.post_order.ensure_jita_check")
+    def test_an_associate_member_can_create_an_order(self, mock_ensure):
+        associate = User.objects.create_user("associate", password="x")
+        grant_fitting_buy_orders(associate, name="Associate")
+
+        self.assertEqual(201, self._create(associate).status_code)
+        self.assertTrue(mock_ensure.called)
+
+    @patch("market.endpoints.fitting_buy_orders.post_order.ensure_jita_check")
+    def test_an_alliance_member_can_create_an_order(self, mock_ensure):
+        member = User.objects.create_user("member", password="x")
+        grant_fitting_buy_orders(member)
+
+        self.assertEqual(201, self._create(member).status_code)
+        self.assertTrue(mock_ensure.called)

@@ -9,6 +9,13 @@ interface Props {
     user_corporation_id?:   number;
     disable_applications?:  boolean;
     link_to_page?:          boolean;
+    /** Off where every corporation is in the same alliance and the page already says which. */
+    show_alliance?:         boolean;
+    /**
+     * Each card shows only while the page's Alpine `corporation_matches(name)`
+     * is true, so the page can filter the list by name.
+     */
+    filterable?:            boolean;
     [propName: string]:     any;
 }
 
@@ -17,6 +24,8 @@ const {
     user_corporation_id = 0,
     disable_applications = false,
     link_to_page = false,
+    show_alliance = true,
+    filterable = false,
     ...atributes
 } = Astro.props
 
@@ -34,12 +43,18 @@ import ComponentBlock from '@components/blocks/ComponentBlock.astro';
     {...atributes}
 >
     {corporations.map((corporation) =>
-        <ComponentBlock class="w-full" padding_inline='var(--space-s)' padding_block='var(--space-s)'>
+        <ComponentBlock
+            class="w-full"
+            padding_inline='var(--space-s)'
+            padding_block='var(--space-s)'
+            x-show={filterable ? `corporation_matches(${JSON.stringify(corporation.corporation_name)})` : undefined}
+        >
             <CorporationItem
                 corporation={corporation}
                 is_user_corporation={corporation.corporation_id === user_corporation_id}
                 disable_applications={disable_applications}
                 link_to_page={link_to_page}
+                show_alliance={show_alliance}
             />
         </ComponentBlock>
     )}

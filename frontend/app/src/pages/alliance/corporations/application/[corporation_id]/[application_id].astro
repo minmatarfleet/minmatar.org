@@ -111,7 +111,8 @@ const page_title = `${application?.character_name ?? ''} ${t('application').toLo
     >
         <FlexInline slot="header" justification='space-between' class="[ w-full ]">
             <PageTitle>
-                {page_title}
+                {/* Character names are case-sensitive: keep theirs out of the title's capitals. */}
+                <span class="[ normal-case ]">{application?.character_name ?? ''}</span> {t('application').toLowerCase()}
             </PageTitle>
             {can_view_queue &&
                 <PageActions>

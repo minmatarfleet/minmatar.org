@@ -197,9 +197,10 @@ const breadcrumbs = [
                     <p class="[ campaign-header-tagline ]">{campaign.tagline}</p>
                 )}
             </Flexblock>
-            <PageActions class="[ !items-end ]">
+            <FlexInline gap='var(--space-m)' class="[ items-end ]">
                 {campaign && (
                     // The same time block as a fleet: EVE time, then local time and the countdown taking turns.
+                    // It stays in the header on phones too, not in the bottom action bar.
                     <FlexInline gap='var(--space-m)' class="[ campaign-header-time items-start ]">
                         <TextGroup title={before_start ? t('campaigns.starts') : t('campaigns.ends')} class="[ sentence-cap ]">
                             {new Date(header_time).toLocaleDateString(lang, JSON.parse(import.meta.env.DATETIME_FORMAT))}
@@ -214,16 +215,18 @@ const breadcrumbs = [
                         </TimeAlternator>
                     </FlexInline>
                 )}
-                {can_manage_campaign && campaign?.kind === 'faction_warfare' && (
-                    <Button
-                        href={translatePath('/campaigns/event-codes/')}
-                        color="transparent"
-                        size="sm"
-                    >
-                        {t('campaigns.manage.payout_codes')}
-                    </Button>
-                )}
-            </PageActions>
+                <PageActions class="[ !items-end ]">
+                    {can_manage_campaign && campaign?.kind === 'faction_warfare' && (
+                        <Button
+                            href={translatePath('/campaigns/event-codes/')}
+                            color="transparent"
+                            size="sm"
+                        >
+                            {t('campaigns.manage.payout_codes')}
+                        </Button>
+                    )}
+                </PageActions>
+            </FlexInline>
         </FlexInline>
 
         {campaign && is_coming_soon ?
@@ -279,7 +282,7 @@ const breadcrumbs = [
         max-width: 60ch;
     }
 
-    /* Phones: the time block sits in the bottom action bar; keep the countdown on one line. */
+    /* Phones: keep the countdown on one line. */
     @media (max-width: 48rem) {
         .campaign-header-time :global(.countdown) {
             font-size: var(--step-0);

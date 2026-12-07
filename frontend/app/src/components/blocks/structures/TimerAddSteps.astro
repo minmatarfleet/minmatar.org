@@ -31,6 +31,12 @@ export interface TimerAddState {
     campaign_slug:      string;
 }
 
+/** The timer already on the board that the pilot tried to add again. */
+export interface TimerAddReported {
+    /** Null when the pilot may not see that timer. */
+    id:                 number | null;
+}
+
 interface Props {
     step:               'paste' | 'check' | 'owner' | 'sent';
     state?:             Partial<TimerAddState>;
@@ -44,9 +50,11 @@ interface Props {
     known?:             boolean;
     verify_error?:      string | null;
     error?:             string | null;
+    /** Send found the timer already on the board: say so and link to it. */
+    already_reported?:  TimerAddReported | null;
 }
 
-const { step, campaigns = [], campaign_required = false, can_verify = false, unread = false, known = false, verify_error = null, error = null } = Astro.props
+const { step, campaigns = [], campaign_required = false, can_verify = false, unread = false, known = false, verify_error = null, error = null, already_reported = null } = Astro.props
 const state: TimerAddState = {
     text: '', structure_type: '', system_name: '', name: '', state: '', timer: '',
     corporation_name: '', alliance_name: '', campaign_slug: '',
@@ -70,6 +78,14 @@ const steps = STEPS.map((name, index) => ({
 const go = (value: string) => JSON.stringify({ go: value })
 const type_id = state.structure_type ? get_structure_id(state.structure_type) : null
 const selected_campaign = campaigns.find((campaign) => campaign.slug === state.campaign_slug)
+// Pilots adding to one campaign only see its timers, not the alliance board.
+const reported_url = !already_reported
+    ? ''
+    : campaign_required && state.campaign_slug
+        ? translatePath(`/campaigns/${encodeURIComponent(state.campaign_slug)}/#timers`)
+        : already_reported.id !== null
+            ? translatePath(`/intel/timers/active/#structure-timer-${already_reported.id}`)
+            : ''
 
 import Button from '@components/blocks/Button.astro'
 import Input from '@components/blocks/Input.astro'
@@ -99,6 +115,12 @@ import StylessButton from '@components/blocks/StylessButton.astro'
     }
 
     {error && <p class="[ manage-field__error ]" role="alert">{error}</p>}
+    {already_reported &&
+        <p class="[ manage-field__error ]" role="alert">
+            <b>{t('timers.add.already_reported')}</b>
+            {reported_url && <a href={reported_url}>{t('timers.add.already_reported_link')}</a>}
+        </p>
+    }
 
     {step === 'paste' &&
         <div class="[ structure-add__body ]">

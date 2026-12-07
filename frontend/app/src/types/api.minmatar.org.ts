@@ -691,6 +691,9 @@ export interface CorporationApplication {
     corporation_id: number;
 }
 
+// One row of a corporation's applications, with when it was made and last changed.
+export type CorporationApplicationListItem = ApiResponse<'CorporationApplicationListResponse'>
+
 export interface OpenCorporationApplication {
     application_id:     number;
     corporation_id:     number;
@@ -964,6 +967,7 @@ export interface FleetUsers {
 }
 
 export type StructureTimer = ApiResponse<'EveStructureTimerResponse'>
+export type StructureTimerAlreadyReported = ApiResponse<'EveStructureTimerAlreadyReportedResponse'>
 export type StructureTimerPatch = ApiRequest<'EveStructureTimerPatch'>
 export type StructurePing = ApiResponse<'EveStructurePingResponse'>
 

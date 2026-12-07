@@ -20,6 +20,7 @@ import {
 } from '@helpers/api.minmatar.org/industry'
 import { get_characters_summary } from '@helpers/api.minmatar.org/characters'
 import { fetch_campaign_options } from '@helpers/fetching/campaigns'
+import { order_idempotency_key } from '@helpers/order_idempotency'
 import {
     MAX_ORDER_LINE_QUANTITY,
     clamp_order_quantity,
@@ -181,13 +182,19 @@ if (Astro.request.method === 'POST') {
             ? Number(submitted_campaign_id)
             : null
 
-        const created = await create_order(auth_token, {
+        const order = {
             needed_by: submitted_needed_by,
             character_id: character_id || null,
             location_id,
             contract_to: submitted_contract_to,
             items: submitted_items,
             campaign_id: campaign_id || null,
+        }
+        // The same order sent twice in one minute (double tap, second tab,
+        // retried POST) is made once: the API answers with the first.
+        const created = await create_order(auth_token, {
+            ...order,
+            idempotency_key: order_idempotency_key(order),
         })
 
         return Astro.redirect(

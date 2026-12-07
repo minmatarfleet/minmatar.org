@@ -18,10 +18,16 @@ interface Props {
     size?:          'sm' | 'md';
     /** Let the line wrap instead of cutting it off (the week table). */
     wrap?:          boolean;
+    /**
+     * How the portrait and icon load. `eager` for lines that wait hidden
+     * (`display: none`) and appear later: a lazy image there only starts
+     * downloading when its line shows, so it shows an empty square first.
+     */
+    loading?:       'lazy' | 'eager';
     [propName: string]: any;
 }
 
-const { event, size = 'sm', wrap = false, ...attributes } = Astro.props
+const { event, size = 'sm', wrap = false, loading = 'lazy', ...attributes } = Astro.props
 
 delete attributes.class
 
@@ -40,7 +46,7 @@ const who = event.undisclosed
         class="[ landing-line__portrait ]"
         src={character_portrait(event.undisclosed ? DEFAULT_PORTRAIT_ID : event.character_id, 64)}
         alt=""
-        loading="lazy"
+        loading={loading}
     />
     <span class="[ landing-line__text ]">
         {event.on_alt
@@ -55,7 +61,7 @@ const who = event.undisclosed
                         class:list={['[ landing-line__icon ]', { 'landing-line__icon--round': event.subject_type !== 'type' }]}
                         src={icon}
                         alt=""
-                        loading="lazy"
+                        loading={loading}
                     />
                 }
                 {event.detail

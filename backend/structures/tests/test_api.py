@@ -164,6 +164,76 @@ class StructureTimertests(TestCase):
         self.assertEqual(response.status_code, 400, response.content)
         self.assertFalse(EveStructureTimer.objects.exists())
 
+    def test_create_structure_timer_duplicate_is_already_reported(self):
+        """IND-11 follow-up: same structure and system, within 15 minutes of
+        a timer that hasn't passed, is the same timer: 409 with that timer."""
+        self.user.user_permissions.add(
+            Permission.objects.get(codename="view_evestructuretimer")
+        )
+        when = _future()
+        first = self._post_structured(timer=when.isoformat())
+        self.assertEqual(first.status_code, 200, first.content)
+        second = self._post_structured(
+            structure_name="testing",
+            location="sosala",
+            timer=(when + timedelta(minutes=14)).isoformat(),
+            corporation_name="Someone Else",
+        )
+        self.assertEqual(second.status_code, 409, second.content)
+        body = second.json()
+        self.assertEqual(body["detail"], "Already reported")
+        self.assertEqual(body["timer"]["id"], first.json()["id"])
+        self.assertEqual(EveStructureTimer.objects.count(), 1)
+
+    def test_create_structure_timer_duplicate_hides_timer_from_non_viewer(
+        self,
+    ):
+        """A pilot who can't view the timer board learns only that the timer
+        is already reported, not its owner or fitting."""
+        when = _future()
+        self._post_structured(timer=when.isoformat())
+        response = self._post_structured(timer=when.isoformat())
+        self.assertEqual(response.status_code, 409, response.content)
+        self.assertEqual(response.json()["detail"], "Already reported")
+        self.assertIsNone(response.json()["timer"])
+        self.assertEqual(EveStructureTimer.objects.count(), 1)
+
+    def test_create_structure_timer_different_time_is_added(self):
+        when = _future()
+        first = self._post_structured(timer=when.isoformat())
+        second = self._post_structured(
+            timer=(when + timedelta(minutes=16)).isoformat()
+        )
+        self.assertEqual(first.status_code, 200, first.content)
+        self.assertEqual(second.status_code, 200, second.content)
+        self.assertEqual(EveStructureTimer.objects.count(), 2)
+
+    def test_create_structure_timer_different_system_is_added(self):
+        when = _future()
+        first = self._post_structured(timer=when.isoformat())
+        second = self._post_structured(
+            location="I-MGAB", timer=when.isoformat()
+        )
+        self.assertEqual(first.status_code, 200, first.content)
+        self.assertEqual(second.status_code, 200, second.content)
+        self.assertEqual(EveStructureTimer.objects.count(), 2)
+
+    def test_create_structure_timer_matching_a_passed_timer_is_added(self):
+        """A timer that has come out no longer blocks a new report."""
+        passed = EveStructureTimer.objects.create(
+            name="Testing",
+            system_name="Sosala",
+            state="armor",
+            type="fortizar",
+            timer=timezone.now() - timedelta(minutes=5),
+            corporation_name="Test",
+        )
+        response = self._post_structured(
+            timer=(timezone.now() + timedelta(minutes=5)).isoformat()
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertNotEqual(response.json()["id"], passed.id)
+
     def test_create_structure_timer_without_permission_is_403(self):
         payload = {
             "selected_item_window": f"Sosala - WATERMELLON 0 m Reinforced until {_eve_time()}",

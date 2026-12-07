@@ -7,6 +7,10 @@ import { get_request_user } from '@helpers/request_user'
 const { auth_token, user } = get_request_user(Astro)
 const is_logged_in = !!(user && auth_token)
 
+import { get_gates, can } from '@helpers/gates'
+// Alliance and associate members only (FLT-18); the API refuses everyone else.
+const can_create = is_logged_in && can(await get_gates(Astro), 'market.fitting_buy_orders.create')
+
 import {
     list_fitting_buy_orders,
     type FittingBuyOrderListItem,
@@ -98,7 +102,7 @@ const breadcrumbs = [
                     </small>
                 </Flexblock>
             </Flexblock>
-            {is_logged_in && (
+            {can_create && (
                 <Button size="sm" href={translatePath('/market/fitting_orders/new/')}>
                     {t('fitting_buy.create_order')}
                 </Button>
@@ -160,9 +164,11 @@ const breadcrumbs = [
                     {orders.length === 0 ? (
                         <Flexblock gap="var(--space-s)">
                             <p>{include_all ? t('fitting_buy.no_orders') : t('fitting_buy.no_open_orders')}</p>
-                            <Button size="sm" href={translatePath('/market/fitting_orders/new/')}>
-                                {t('fitting_buy.create_order')}
-                            </Button>
+                            {can_create &&
+                                <Button size="sm" href={translatePath('/market/fitting_orders/new/')}>
+                                    {t('fitting_buy.create_order')}
+                                </Button>
+                            }
                         </Flexblock>
                     ) : (
                         <RowList width="100%" responsive={false}>

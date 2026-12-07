@@ -60,10 +60,11 @@ const caption = spans.length > 0
                             <div class="row bands" aria-hidden="true">
                                 {spans.map((span) => (
                                     <span class="band" style={`grid-column: ${span.column_start + 1} / ${span.column_end + 1}`}>
-                                        {span.labelled &&
-                                            <>
+                                        {span.labelled
+                                            ? <>
                                                 <strong>{span.zone}</strong> {t('corporations.about.window_pilots').replace('~COUNT', String(span.pilots))}
                                             </>
+                                            : <strong>{span.zone}</strong>
                                         }
                                     </span>
                                 ))}

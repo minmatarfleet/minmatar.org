@@ -335,11 +335,13 @@ class DecisionMailFailed(Exception):
     """ESI refused the SRP decision mail. The message is ESI's error text."""
 
 
-def send_decision_notification(reimbursement: EveFleetShipReimbursement):
+def send_decision_notification(
+    reimbursement: EveFleetShipReimbursement, *, reason: str = ""
+):
     # Future: route via notifications app + NOTIFICATIONS_EVE_MAIL_CHARACTER_ID
     # (BearThatCares) instead of this hardcoded sender.
     mail_character_id = 2116116149
-    evemail = make_reimbursement_evemail(reimbursement)
+    evemail = make_reimbursement_evemail(reimbursement, reason=reason)
 
     response = EsiClient(mail_character_id).send_evemail(evemail)
     if not response.success():
@@ -354,7 +356,7 @@ def send_decision_notification(reimbursement: EveFleetShipReimbursement):
     return result
 
 
-def make_reimbursement_evemail(reimbursement):
+def make_reimbursement_evemail(reimbursement, *, reason: str = ""):
     mail_subject = "SRP Reimbursement Decision"
     if reimbursement.fleet:
         mail_body = f"Your SRP request for fleet {reimbursement.fleet.id} ({reimbursement.ship_name}) has been {reimbursement.status}."
@@ -362,6 +364,8 @@ def make_reimbursement_evemail(reimbursement):
         mail_body = f"Your non-fleet SRP request ({reimbursement.ship_name}) has been {reimbursement.status}."
     if reimbursement.status == "approved":
         mail_body += f" You have been reimbursed {reimbursement.amount:,} ISK."
+    if reimbursement.status == "rejected" and reason:
+        mail_body += f"\n\nReason: {reason}"
 
     # get random rat quote
     rat_quote_index = randint(0, len(rat_quotes) - 1)

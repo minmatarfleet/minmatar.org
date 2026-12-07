@@ -17,6 +17,7 @@ import Button from '@components/blocks/Button.astro'
 import FleetsHubTabs from '@components/blocks/FleetsHubTabs.astro'
 import DialogButton from '@components/blocks/DialogButton.astro'
 import LazyPartial from '@components/blocks/LazyPartial.astro'
+import Flexblock from '@components/compositions/Flexblock.astro'
 import CampaignListSkeleton from '@components/blocks/CampaignListSkeleton.astro'
 
 const { user } = get_request_user(Astro)
@@ -86,11 +87,13 @@ const breadcrumbs = [
             </PageActions>
         </FlexInline>
 
-        <FleetsHubTabs active="campaigns" />
+        <Flexblock gap='var(--space-l)'>
+            <FleetsHubTabs active="campaigns" />
 
-        <LazyPartial url={CAMPAIGNS_PARTIAL_URL} swap="outerHTML">
-            <CampaignListSkeleton />
-        </LazyPartial>
+            <LazyPartial url={CAMPAIGNS_PARTIAL_URL} swap="outerHTML">
+                <CampaignListSkeleton />
+            </LazyPartial>
+        </Flexblock>
     </PageWide>
 
 </Viewport>

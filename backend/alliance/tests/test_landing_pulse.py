@@ -11,6 +11,7 @@ from django.utils import timezone
 from alliance.helpers.landing_pulse import _feed_rows, build_fast, build_slow
 from alliance.helpers.landing_week import build_week, landing_week
 from app.test import TestCase
+from campaigns.services import sites
 from discord.models import DiscordChannelActivityRecord, DiscordUser
 from eveonline.constants import (
     AMARR_FACTION_ID,
@@ -24,6 +25,7 @@ from eveonline.models import (
     EveCharacter,
     EveCharacterKillmail,
     EveCharacterKillmailAttacker,
+    EveCharacterFwLpPayout,
     EveCharacterMiningDelta,
     EveCorporation,
     EveCorporationContract,
@@ -760,6 +762,37 @@ class LandingPulseTestCase(TestCase):
         # Two kills (one shared by both pilots), each hull 1.25M.
         self.assertEqual(rows[0]["amount"], 2_500_000)
         self.assertEqual(rows[0]["tail"], "")
+
+    def test_warzone_sites_come_from_every_payout_not_only_campaigns(self):
+        """No campaign is running: the payouts alone fill the warzone."""
+        sites.seed_event_codes()
+        payouts = [
+            ("FacWarLPPayoutEvent", 371, 120),
+            ("FacWarLPPayoutEvent", 516, 15_000),
+            ("FacWarLPPayoutKill", None, 3_000),
+        ]
+        for index, (kind, code, amount) in enumerate(payouts):
+            EveCharacterFwLpPayout.objects.create(
+                character=self.pilot,
+                notification_id=500 + index,
+                notification_type=kind,
+                occurred_at=self.now - timedelta(hours=2, minutes=index),
+                amount_lp=amount,
+                event_code=code,
+                location_id=RENS,
+            )
+
+        week = build_fast(self.now)["week"]
+        rows = build_week(self.now)["tabs"]["warzone"]
+
+        self.assertEqual((week["warzone_sites"], week["complexes"]), (2, 1))
+        self.assertEqual(
+            [(e["action"], e["amount"]) for e in rows],
+            [
+                ("captured a complex", 120),
+                ("ran a supply cache site", 15_000),
+            ],
+        )
 
     def test_week_pages_twelve_rows(self):
         for index in range(13):
