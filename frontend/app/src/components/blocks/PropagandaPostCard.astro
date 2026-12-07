@@ -110,7 +110,20 @@ import VisibilityTag from '@components/blocks/tribes/VisibilityTag.astro';
         z-index: 2;
     }
 
+    // Title and date sit on a solid strip with room for two title lines, so
+    // they read over light posters (Frontlines, Metropolis) and start at the
+    // same height on every card (#3417).
+    .propaganda-post-card :global(.card-body) {
+        background: color-mix(in srgb, var(--background) var(--tint-dense), transparent);
+    }
+
     h3 {
         font-size: var(--step-0);
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        line-clamp: 2;
+        overflow: hidden;
+        block-size: 2lh;
     }
 </style>

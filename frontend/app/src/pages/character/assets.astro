@@ -109,7 +109,8 @@ const page_title = `${character_info.character_name} ${t('assets').toLowerCase()
             overlay: true
         }}
         x-data={`{
-            global_collapse: false,
+            // Locations start collapsed: a pilot with many hangars gets a short list of places, not every ship.
+            global_collapse: true,
             assets_style: $persist('list'),
             assets_locations: ${JSON.stringify(character_assets.locations)},
             assets_locations_icons: ${JSON.stringify(character_assets.location_icons)},

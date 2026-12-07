@@ -111,8 +111,6 @@ const structured_data = buildFittingDetailJsonLd(seo_input, meta_title, page_des
 
 const meta_ship_image = seo_input.metaImage
 const canonical_url = seo_input.canonicalUrl
-const fittings_list_url = seo_input.fittingsListUrl
-const ships_url = seo_input.shipsUrl
 ---
 
 <script is:inline define:vars={{ render_view }}>
@@ -152,26 +150,15 @@ const ships_url = seo_input.shipsUrl
     >
         <FlexInline slot="header" justification='space-between' class="[ w-full ]">
             <FlexInline>
-                <Flexblock gap='var(--space-s)'>
-                    <nav class="fitting-breadcrumb" aria-label="Breadcrumb">
-                        <ol>
-                            <li><a href={ships_url}>Ships</a></li>
-                            <li><a href={fittings_list_url}>Fittings</a></li>
-                            <li aria-current="page">{fitting_display_name}</li>
-                        </ol>
-                    </nav>
-                    <FlexInline>
-                        <img loading="lazy" height="64" width="64" src={get_item_icon(ship_id as number)} alt={fitting_parsed?.ship_name} />
-                        <Flexblock gap='var(--space-3xs)'>
-                            <PageTitle>{page_title}</PageTitle>
-                            <small>{t('last_updated')} {format_date_short(lang, fitting?.updated_at ?? '')}</small>
-                        </Flexblock>
-                    </FlexInline>
+                <img loading="lazy" height="64" width="64" src={get_item_icon(ship_id as number)} alt={fitting_parsed?.ship_name} />
+                <Flexblock gap='var(--space-3xs)'>
+                    <PageTitle>{page_title}</PageTitle>
+                    <small>{t('last_updated')} {format_date_short(lang, fitting?.updated_at ?? '')}</small>
                 </Flexblock>
             </FlexInline>
             <PageActions>
                 {can_edit &&
-                    <Button href={translatePath(`/ships/fittings/edit/${fitting.id}/`)} color="alliance-blue">
+                    <Button href={translatePath(`/ships/fittings/edit/${fitting.id}/`)}>
                         {t('doctrine_changes.edit')}
                     </Button>
                 }
@@ -194,6 +181,7 @@ const ships_url = seo_input.shipsUrl
             </PageActions>
         </FlexInline>
 
+        {(minimum_pod.length > 0 || recommended_pod.length > 0) &&
         <PageSubheader slot="subheader">
             {minimum_pod.length > 0 &&
                 <CopyPodButton
@@ -210,14 +198,8 @@ const ships_url = seo_input.shipsUrl
                     id="recommended-pod"
                 />
             }
-
-            <Button
-                href={translatePath('/ships/fitting/list')}
-                size='sm'
-            >
-                {t('back_to_fittings')}
-            </Button>
         </PageSubheader>
+        }
 
         <Flexblock gap="var(--space-xl)">
             <TextBox>
@@ -254,40 +236,6 @@ const ships_url = seo_input.shipsUrl
 </Viewport>
 
 <style lang="scss">
-    .fitting-breadcrumb {
-        margin: 0;
-
-        ol {
-            display: flex;
-            flex-wrap: wrap;
-            gap: var(--space-2xs);
-            margin: 0;
-            padding: 0;
-            list-style: none;
-            font-size: var(--step--1);
-            color: var(--text-color-secondary, var(--faded));
-        }
-
-        li:not(:last-child)::after {
-            content: '/';
-            margin-left: var(--space-2xs);
-        }
-
-        a {
-            color: var(--highlight);
-            text-decoration: none;
-
-            &:hover,
-            &:focus-visible {
-                text-decoration: underline;
-            }
-        }
-
-        [aria-current='page'] {
-            color: var(--foreground);
-        }
-    }
-
     #fit-clipboard {
         display: none;
     }

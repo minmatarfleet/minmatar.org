@@ -64,13 +64,13 @@ export const metaBlocks: MetaBlock[] = [
 ]
 
 export const shipsLead =
-    'One dreadnought is better than zero. If you just joined, use what you can fly — specialize into Rev / RNI / Zir later. Tap a hull for Capitals fittings when we have them.'
+    'One dreadnought is better than zero. If you just joined, use what you can fly — specialize into Rev / RNI / Zir later.'
 
 export const guidanceLead =
     'In Minmatar Fleet, our guidance is to start with the Revelation. There\'s a few reasons for this.'
 
 export const guidanceReasons = [
-    'Revelation Navy Issue is an S-tier dread.',
+    'Revelation Navy Issue is an S-tier anti-capital dread.',
     'Revelation is a strong T1 dread.',
     'By training capital lasers, you get large lasers. These are common in the subcapital meta.',
 ]

@@ -59,6 +59,7 @@ import ComponentBlock from '@components/blocks/ComponentBlock.astro'
 import ItemPicture from '@components/blocks/ItemPicture.astro'
 import UsefulForShips from '@components/blocks/UsefulForShips.astro'
 import ClipboardButton from '@components/blocks/ClipboardButton.astro'
+import Button from '@components/blocks/Button.astro'
 import Tag from '@components/blocks/Tag.astro'
 import Input from '@components/blocks/Input.astro'
 import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro'
@@ -290,6 +291,14 @@ const initial_showing_after = fill_showing_part(
                 list.splice(i, 1)
             else
                 list.push(id)
+            this.pulseFilter()
+        },
+        showAll() {
+            this.criteria = []
+            this.types = []
+            this.variants = []
+            this.search = ''
+            this.search_query = ''
             this.pulseFilter()
         },
         setOrderBy(id) {
@@ -625,14 +634,25 @@ const initial_showing_after = fill_showing_part(
         </div>
 
         {rows.length > 0 &&
-            <p class="[ ops-sell-gaps__showing ]">
-                <span x-text="showingBefore">{initial_showing_before}</span>
-                <span
-                    class="[ ops-sell-gaps__term ]"
-                    data-tippy-content={items_tip}
-                >{items_word}</span>
-                <span x-text="showingAfter">{initial_showing_after}</span>
-            </p>
+            <FlexInline gap="var(--space-s)" class="[ ops-sell-gaps__footer ]">
+                <p class="[ ops-sell-gaps__showing ]">
+                    <span x-text="showingBefore">{initial_showing_before}</span>
+                    <span
+                        class="[ ops-sell-gaps__term ]"
+                        data-tippy-content={items_tip}
+                    >{items_word}</span>
+                    <span x-text="showingAfter">{initial_showing_after}</span>
+                </p>
+                <!-- The filters hide most rows by default; one click shows every item. -->
+                <Button
+                    size="sm"
+                    color="transparent"
+                    type="button"
+                    x-show="visibleCount < rows.length"
+                    x-on:click="showAll()"
+                    x-cloak
+                >{t('ops_list_show_all')}</Button>
+            </FlexInline>
         }
 
         {show_jita && rows.length > 0 &&

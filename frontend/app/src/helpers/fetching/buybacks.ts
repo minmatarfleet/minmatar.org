@@ -15,8 +15,7 @@ export async function fetch_buyback_contracts(history: boolean = false): Promise
         if (status_diff !== 0)
             return status_diff
 
-        const a_date = new Date(a.status === 'finished' ? (a.date_completed ?? a.date_issued) : a.date_issued).getTime()
-        const b_date = new Date(b.status === 'finished' ? (b.date_completed ?? b.date_issued) : b.date_issued).getTime()
-        return b_date - a_date
+        // Newest first by the date the table shows ("Date created"), so the column reads in order.
+        return new Date(b.date_issued).getTime() - new Date(a.date_issued).getTime()
     })
 }

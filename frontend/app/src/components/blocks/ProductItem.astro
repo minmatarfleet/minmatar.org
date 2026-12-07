@@ -1,5 +1,5 @@
 ---
-import { i18n, dynamic_key } from '@helpers/i18n'
+import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
 import type { Product } from '@dtypes/api.minmatar.org'
@@ -37,23 +37,19 @@ import Picture from '@components/blocks/Picture.astro';
         type_id={product.type_id}
         title_el='h3'
     >
-        <FlexInline gap='var(--space-3xs)'>
-            {product.blueprint_or_reaction_type_id &&
-                <Picture
-                    src={get_bpc_icon(product.blueprint_or_reaction_type_id, false, 32)}
-                    alt={product.name}
-                    size={16}
-                />
-            }
-
-            <small class:list={[ { 'text-red': product.strategy === 'imported' } ]}>
-                {t(dynamic_key(product.strategy)) ?? product.strategy}
-            </small>
-        </FlexInline>
+        {product.blueprint_or_reaction_type_id &&
+            <Picture
+                src={get_bpc_icon(product.blueprint_or_reaction_type_id, false, 32)}
+                alt={product.name}
+                size={16}
+            />
+        }
     </ItemBadge>
 
+    {/* The list is already filtered by strategy, so rows don't repeat it, and
+        a product nothing else uses leaves this cell empty. */}
     <FlexInline class="[ product-used-in ]" gap='var(--space-2xs)'>
-        {product.supplied_for.length > 0 ?
+        {product.supplied_for.length > 0 &&
             <>
                 <small class="[ label ]">{t('industry.product.used_in')}</small>
                 <FlexInline gap='var(--space-3xs)' class="[ items-center ]">
@@ -74,8 +70,6 @@ import Picture from '@components/blocks/Picture.astro';
                     }
                 </FlexInline>
             </>
-            :
-            <small class="[ label ]">{t('final_product')}</small>
         }
     </FlexInline>
 

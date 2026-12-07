@@ -94,11 +94,16 @@ export async function parse_eft_for_render(fitting_eft: string) {
                 if (!ship_fitting[TRANSLATE[section]])
                 ship_fitting[TRANSLATE[section]] = []
 
-                ship_fitting[TRANSLATE[section]].push({
-                    id: await get_item_id(module_name),
-                    name: module_name,
-                    amount: amount,
-                })
+                // EFT can list one type on several lines ("Einherji I x6" four times): show it once with the total.
+                const listed = ship_fitting[TRANSLATE[section]].find((item) => item.name === module_name)
+                if (listed)
+                    listed.amount += amount
+                else
+                    ship_fitting[TRANSLATE[section]].push({
+                        id: await get_item_id(module_name),
+                        name: module_name,
+                        amount: amount,
+                    })
             }
         } else {
             if (section === 'name')

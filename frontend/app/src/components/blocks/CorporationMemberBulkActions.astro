@@ -1,0 +1,71 @@
+---
+/**
+ * Promote, put on leave or take off leave the members picked on a corporation's
+ * Members tab (#3000). Sits in the bulk bar and reads the table's Alpine
+ * `picked` (character ids) and `names`. Each button opens a confirm; the
+ * answer lands in `target`.
+ */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { CorporationMemberStatusBulkAction } from '@dtypes/api.minmatar.org'
+
+import Button from '@components/blocks/Button.astro'
+import DialogButton from '@components/blocks/DialogButton.astro'
+import FlexInline from '@components/compositions/FlexInline.astro'
+
+interface Props {
+    /** The bulk status partial, without `action`. */
+    post_url:    string;
+    target:      string;
+    can_promote: boolean;
+    can_leave:   boolean;
+    can_restore: boolean;
+}
+
+const { post_url, target, can_promote, can_leave, can_restore } = Astro.props
+
+interface Action {
+    action: CorporationMemberStatusBulkAction
+    allowed: boolean
+    label: string
+    title: string
+    hint: string
+}
+
+const actions: Action[] = [
+    { action: 'promote', allowed: can_promote, label: t('trial.promote'), title: t('corporations.members.bulk.promote_title'), hint: t('corporations.members.bulk.promote_hint') },
+    { action: 'leave', allowed: can_leave, label: t('trial.status_leave'), title: t('corporations.members.bulk.leave_title'), hint: t('corporations.members.bulk.leave_hint') },
+    { action: 'restore', allowed: can_restore, label: t('trial.status_restore'), title: t('corporations.members.bulk.restore_title'), hint: t('corporations.members.bulk.restore_hint') },
+]
+
+// Read when the button is pressed: the picked rows at that moment.
+const vals = `JSON.stringify({ character_ids: picked.join(','), names: JSON.stringify(picked.map((id) => names[id])) })`
+---
+
+{actions.filter((item) => item.allowed).map((item) => (
+    <DialogButton size="sm" color="transparent" narrow={true} max_width="26rem">
+        {item.label}
+        <h3 slot="header" x-text={`${JSON.stringify(item.title)}.replace('~COUNT', picked.length)`}></h3>
+        <div slot="dialog">
+            <p>{item.hint}</p>
+            <FlexInline justify="flex-end">
+                <Button size="sm" narrow={true} type="button" color="transparent" x-on:click="close_dialog()">{t('cancel')}</Button>
+                <Button
+                    size="sm"
+                    narrow={true}
+                    type="button"
+                    color="alliance-blue"
+                    hx-post={`${post_url}&action=${item.action}`}
+                    hx-target={target}
+                    hx-swap="innerHTML"
+                    x-bind:hx-vals={vals}
+                    x-on:click="close_dialog()"
+                    {...{ 'x-on:htmx:after-request': 'if ($event.detail.successful) picked = []' }}
+                >
+                    {item.label}
+                </Button>
+            </FlexInline>
+        </div>
+    </DialogButton>
+))}
