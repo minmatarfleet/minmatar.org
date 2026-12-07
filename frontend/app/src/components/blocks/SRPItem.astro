@@ -28,10 +28,13 @@ import { query_string } from '@helpers/string';
 const SRP_TABLE_PARTIAL_URL = `${translatePath('/partials/srp_table_component')}`
 
 const WrapperElement = readonly ? 'div' : StylessButton
+// Rejecting needs a reason; it goes in the pilot's mail.
+const reason_id = `srp-reject-reason-${srp.id}`
 
 import FlexInline from '@components/compositions/FlexInline.astro';
 
 import Button from '@components/blocks/Button.astro';
+import Textarea from '@components/blocks/Textarea.astro';
 import ClipboardButton from '@components/blocks/ClipboardButton.astro';
 
 import Flexblock from "@components/compositions/Flexblock.astro";
@@ -56,6 +59,7 @@ import WalletEVEIcon from "@components/icons/WalletEVEIcon.astro";
     x-data={`{
         srp_process_dialog_open: false,
         action: 'approve',
+        reject_reason: '',
         show(el) {
             const content_to_filter = el.querySelectorAll('.card')
 
@@ -211,6 +215,18 @@ import WalletEVEIcon from "@components/icons/WalletEVEIcon.astro";
                     }
                 </Flexblock>
 
+                <Flexblock gap='var(--space-3xs)'>
+                    <label for={reason_id}>{t('srp.reject_reason_label')}</label>
+                    <Textarea
+                        id={reason_id}
+                        name="reason"
+                        rows="2"
+                        maxlength="500"
+                        placeholder={t('srp.reject_reason_placeholder')}
+                        x-model="reject_reason"
+                    />
+                </Flexblock>
+
                 <FlexInline justification='space-between'>
                     <ClipboardButton text={t('copy_all')} id={`srp-dialog-copy-${srp.id}`}>{`${srp.primary_character_name} ${srp.amount}`}</ClipboardButton>
                     <FlexInline>
@@ -238,6 +254,8 @@ import WalletEVEIcon from "@components/icons/WalletEVEIcon.astro";
                             size='sm'
                             x-on:click="close_dialog()"
                             x-on:mouseenter="action = 'reject'"
+                            x-bind:disabled="!reject_reason.trim()"
+                            hx-include={`#${reason_id}`}
                             hx-patch={`${SRP_TABLE_PARTIAL_URL}?${query_string({
                                 fleet_id : JSON.stringify(srp.fleet_id ?? 0),
                                 reimbursement_id : JSON.stringify(srp.id),
