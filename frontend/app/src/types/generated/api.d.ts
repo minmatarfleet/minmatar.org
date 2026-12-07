@@ -34098,6 +34098,8 @@ export interface components {
             external_killmail_link: string;
             /** Fleet Id */
             fleet_id?: number | null;
+            /** Fleet Start Time */
+            fleet_start_time?: string | null;
             /** Id */
             id: number;
             /** Is Corp Ship */
