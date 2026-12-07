@@ -1,3 +1,4 @@
+from datetime import datetime
 from enum import Enum
 from typing import List, Literal, Optional
 
@@ -58,6 +59,8 @@ class SrpRequestResponse(BaseModel):
     comments: Optional[str] = None
     combat_log_id: Optional[int] = None
     not_tracked_in_fleet: bool = False
+    # Additive: lets lists title a fleet group by its date, not only its ID.
+    fleet_start_time: Optional[datetime] = None
 
 
 class SrpRequestListSchema(BaseModel):

@@ -874,6 +874,8 @@ export interface SRPUI {
     comments:                   string;
     category:                   SRPCategory;
     ship_type:                  string;
+    /** The fleet's start time, so a fleet group can be titled by its date; unset for older backends. */
+    fleet_start_time?:          string | null;
 }
 
 export interface FleetSRPUI {

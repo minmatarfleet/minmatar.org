@@ -53158,6 +53158,18 @@
             ],
             "title": "Fleet Id"
           },
+          "fleet_start_time": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fleet Start Time"
+          },
           "id": {
             "title": "Id",
             "type": "integer"

@@ -1,4 +1,4 @@
-from datetime import timedelta, timezone as dt_timezone
+from datetime import datetime, timedelta, timezone as dt_timezone
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -382,6 +382,53 @@ class SrpRouterTestCase(TestCase):
         reimbursements = response.json()
         self.assertEqual(1, len(reimbursements))
         self.assertEqual("abc", reimbursements[0]["external_killmail_link"])
+
+    def test_list_carries_fleet_start_time(self):
+        self.make_superuser()
+        fc_char = EveCharacter.objects.create(
+            character_id=634915986,
+            character_name="Mr FC start",
+            user=self.user,
+        )
+        set_primary_character(self.user, fc_char)
+        common = {
+            "user": self.user,
+            "status": "pending",
+            "character_id": fc_char.character_id,
+            "character_name": fc_char.character_name,
+            "primary_character_id": fc_char.character_id,
+            "primary_character_name": fc_char.character_name,
+            "amount": 100,
+            "ship_name": "Rifter",
+            "ship_type_id": 1234567,
+        }
+        EveFleetShipReimbursement.objects.create(
+            fleet=self.fleet,
+            killmail_id=22340,
+            external_killmail_link="fleet",
+            **common,
+        )
+        EveFleetShipReimbursement.objects.create(
+            killmail_id=22341,
+            external_killmail_link="fleetless",
+            **common,
+        )
+
+        response = self.client.get(
+            f"{BASE_URL}?status=pending",
+            HTTP_AUTHORIZATION=f"Bearer {self.token}",
+        )
+        self.assertEqual(200, response.status_code)
+        by_link = {
+            item["external_killmail_link"]: item for item in response.json()
+        }
+        served = datetime.fromisoformat(
+            by_link["fleet"]["fleet_start_time"].replace("Z", "+00:00")
+        )
+        self.assertLess(
+            abs(served - self.fleet.start_time), timedelta(milliseconds=1)
+        )
+        self.assertIsNone(by_link["fleetless"]["fleet_start_time"])
 
     def test_v2_requests_list_pagination_and_detail(self):
         self.make_superuser()
