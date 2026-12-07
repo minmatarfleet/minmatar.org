@@ -1104,7 +1104,7 @@ export const ui = {
         'mentors.metrics.topics': 'Classes',
         'mentors.metrics.impact': 'What changes after a class',
         'mentors.metrics.impact_hint': 'Mentored pilots against pilots who joined the same month and weren’t mentored.',
-        'mentors.metrics.impact_small': 'Shows once 10 pilots are 30 days past their first class ({count} so far).',
+        'mentors.metrics.impact_small': 'Needs 10 pilots 30 days past their first class ({count} so far).',
         'mentors.metrics.mentored': 'Mentored',
         'mentors.metrics.similar': 'Similar pilots',
         'mentors.metrics.empty': 'No mentor data yet',
