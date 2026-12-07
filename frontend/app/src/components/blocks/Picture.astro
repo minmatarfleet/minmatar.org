@@ -4,6 +4,7 @@ import type { ComponentProps } from "astro/types";
 type AstroImageOptions = ComponentProps<typeof Image>;
 
 import { Image } from 'astro:assets';
+import { fallback_image_url } from '@helpers/eve_image'
 
 /**
  * The element that wraps the image when it is clickable (a button, a link),
@@ -74,15 +75,19 @@ import ZoomableImage from "@components/blocks/ZoomableImage.astro";
 import NotificationBadge from '@components/blocks/NotificationBadge.astro';
 
 const Target = target?.tag
+
+// A picture whose image fails to load swaps in `placeholder`, or the image
+// server's stand-in for the same id, instead of staying an empty square.
+const fallback = placeholder ?? fallback_image_url(src)
 const img_props = {
     loading: 'lazy' as const,
     height: narrow ? height : size,
     width: size,
     src,
     alt: alt ? alt : undefined,
-    onerror: placeholder ? `
+    onerror: fallback ? `
         this.onerror=null;
-        this.src='${placeholder}';
+        this.src='${fallback}';
         this.height = ${size}
         this.width = ${size}
     ` : undefined,
