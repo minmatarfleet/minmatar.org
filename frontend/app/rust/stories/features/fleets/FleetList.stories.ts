@@ -50,14 +50,14 @@ export const Typical = {
         await expect(canvas.getAllByRole('link', { name: 'Volunteer' })).toHaveLength(5)
         await settle(() => expect(canvas.getByText("Kel'dar Atram")).toBeVisible())
         await settle(() => expect(canvas.getByText('Vaenne Hroth')).toBeVisible())
-        await expect(canvas.queryByText(/There are no fleets on schedule/)).toBeNull()
+        await expect(canvas.queryByText(/No fleets scheduled yet/)).toBeNull()
     },
 }
 
 export const Empty = {
     args: { fleets: [] },
     play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
-        await settle(() => expect(within(canvasElement).getByText('There are no fleets on schedule. Be the one adding the first one.')).toBeVisible())
+        await settle(() => expect(within(canvasElement).getByText('No fleets scheduled yet.')).toBeVisible())
         await expect(cards(canvasElement)).toHaveLength(0)
     },
 }
