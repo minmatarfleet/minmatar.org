@@ -114,7 +114,6 @@ const htmx = (params: Record<string, string>) => ({
                                     action_label: ${JSON.stringify(t('tribes.ranks_edit.unlink'))},
                                     target: $el.dataset.confirmTarget,
                                     consequence: $el.dataset.confirmContent,
-                                    affected_count: ${rank.holders},
                                     hx:{ method: 'post', url: $el.dataset.postUrl, target: '#${ROOT_ID}', swap: 'outerHTML' },
                                 })`}
                             >
@@ -132,7 +131,6 @@ const htmx = (params: Record<string, string>) => ({
                                     action_label: ${JSON.stringify(t('tribes.ranks_edit.remove_rank'))},
                                     target: $el.dataset.confirmTarget,
                                     consequence: $el.dataset.confirmContent,
-                                    affected_count: ${rank.holders},
                                     hx:{ method: 'post', url: $el.dataset.postUrl, target: '#${ROOT_ID}', swap: 'outerHTML' },
                                 })`}
                             >
