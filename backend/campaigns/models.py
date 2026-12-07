@@ -1881,6 +1881,11 @@ class CampaignRoleMember(models.Model):
     # Discord" / "Re-invite"). Null until someone on the site owns the
     # character, which the character signal then catches up on.
     invited_at = models.DateTimeField(null=True, blank=True)
+    # Why Discord last refused to give a ``site`` row's holder the role
+    # (the bot's role sits below it, no Manage Roles), and when. Cleared
+    # once a grant goes through; the roster shows it instead of "Waiting".
+    grant_error = models.TextField(null=True, blank=True)
+    grant_failed_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ["character_name", "discord_name"]
@@ -1928,7 +1933,11 @@ class BattleReportStatus(models.TextChoices):
     IMPORTED = "imported", "Imported"
     # The report's page could not be read: ask for its zKillboard link.
     NEEDS_LINK = "needs_link", "Needs a zKillboard link"
-    FAILED = "failed", "Failed"
+    # The import didn't finish (zKillboard or ESI didn't answer, or it
+    # raised): adding the link again retries.
+    UNAVAILABLE = "unavailable", "Couldn't import"
+    # zKillboard answered, with no kills in the report's systems and time.
+    FAILED = "failed", "No kills found"
 
 
 class CampaignBattle(models.Model):

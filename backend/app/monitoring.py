@@ -21,6 +21,10 @@ Errors are not sampled: every exception and every ``logger.error`` is sent.
 Cron monitors: beat check-ins go only to the schedules in
 ``CRON_MONITORED_SCHEDULES``, plus the character-sync schedule that does the
 work in this ``CHARACTER_SYNC_MODE``; each monitor counts against the plan.
+Beat only stops sending check-ins when a schedule leaves that list: the
+monitor Sentry created stays active and reports a missed check-in on every
+tick until it is disabled. ``manage.py cron_monitors`` lists those orphans
+and disables (``--disable``) or deletes (``--delete``) them.
 """
 
 from __future__ import annotations
@@ -47,7 +51,6 @@ CRON_MONITORED_SCHEDULES = (
     "[Campaigns] Generate daily orders",
     "[Market] Fetch Market Item History",
     "[Capabilities] Load new SDE builds",
-    "[Industry] Start provisional orders",
 )
 
 # Character sync runs from one of two schedules depending on
@@ -55,6 +58,10 @@ CRON_MONITORED_SCHEDULES = (
 # the work: watching the scheduler in fanout mode only proved that a no-op
 # ran, while the 4-hourly fan-out went unwatched and Sentry kept opening
 # missed check-ins for its orphaned monitor (MINMATAR-CELERY-NZ).
+# Switching modes orphans the other mode's monitor the same way: the
+# scheduler's stayed active after fanout stopped checking in for it
+# (MINMATAR-CELERY-P3). After changing CHARACTER_SYNC_MODE, run
+# ``manage.py cron_monitors --disable``.
 CHARACTER_FANOUT_SCHEDULE = (
     "[Characters] Update Characters (assets, skills, killmails)"
 )
@@ -154,6 +161,64 @@ def unmonitored_schedules_pattern(mode: str | None = None) -> str:
     """
     names = "|".join(re.escape(name) for name in monitored_schedules(mode))
     return f"^(?!(?:{names})$).*"
+
+
+def monitor_slug(name: str) -> str:
+    """The slug Sentry gives the monitor a beat check-in creates.
+
+    The SDK sends the schedule name as the slug and Sentry slugifies it:
+    lower case, every run of other characters one hyphen. Sentry may also
+    cut it short, which ``cron_monitor_schedule`` allows for.
+    """
+    return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+
+
+def cron_monitor_schedule(monitor: dict, schedule_names) -> str | None:
+    """The beat schedule a Sentry monitor was created for, if one matches.
+
+    Matches the monitor's name, its exact slug, or a slug Sentry shortened
+    (at least 20 characters, and the prefix of only one schedule's slug).
+    Sentry caps monitor slugs (the fanout schedule's monitor is
+    ``characters-update-characters-assets-skills-ki``), so a long schedule
+    name only matches by prefix.
+    """
+    names = list(schedule_names)
+    if monitor.get("name") in names:
+        return monitor["name"]
+    slug = monitor.get("slug") or ""
+    if not slug:
+        return None
+    exact = [name for name in names if monitor_slug(name) == slug]
+    if exact:
+        return exact[0]
+    if len(slug) < 20:
+        return None
+    prefixed = [name for name in names if monitor_slug(name).startswith(slug)]
+    return prefixed[0] if len(prefixed) == 1 else None
+
+
+def classify_cron_monitors(
+    monitors, schedule_names, mode: str | None = None
+) -> dict[str, list[tuple[dict, str | None]]]:
+    """Sort Sentry cron monitors by whether beat still checks in for them.
+
+    - ``monitored``: a schedule ``monitored_schedules(mode)`` includes.
+    - ``orphaned``: a beat schedule that no longer sends check-ins, so an
+      active monitor reports a missed check-in on every tick.
+    - ``unknown``: no beat schedule matches (removed, renamed, or not
+      ours); reported, never changed.
+    """
+    monitored = set(monitored_schedules(mode))
+    result = {"monitored": [], "orphaned": [], "unknown": []}
+    for monitor in monitors:
+        schedule = cron_monitor_schedule(monitor, schedule_names)
+        if schedule is None:
+            result["unknown"].append((monitor, None))
+        elif schedule in monitored:
+            result["monitored"].append((monitor, schedule))
+        else:
+            result["orphaned"].append((monitor, schedule))
+    return result
 
 
 @lru_cache(maxsize=1)

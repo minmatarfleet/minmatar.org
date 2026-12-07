@@ -21,6 +21,7 @@ const {
 const COPIED_LABEL_TIME_MS = 2000
 
 import { get_app_url } from '@helpers/env'
+import { referral_url } from '@helpers/referral_link'
 
 import Wrapper from '@components/compositions/Wrapper.astro';
 
@@ -56,11 +57,12 @@ import BrowserEVEIcon from '@components/icons/BrowserEVEIcon.astro';
             x-on:click.stop.prevent={`copyFitToClipboard('${id}')`}
             x-on:click.throttle.750ms={`click_class = 'glow'; setTimeout(() => click_class = '', ${COPIED_LABEL_TIME_MS})`}
             x-init="$el.removeAttribute('disabled')"
+            aria-label={t('referral_link')}
             disabled
         >
             <BrowserEVEIcon />
         </StylessButton>
-        <Textarea class="[ hidden ]" id={id} readonly>{`${link ? link : get_app_url(pathname)}?ref=${user_id}`}</Textarea>
+        <Textarea class="[ hidden ]" id={id} readonly>{referral_url(link ? link : get_app_url(pathname), user_id)}</Textarea>
     </Tippy>
     <small class="[ animate-fade-in-up ]" x-show="click_class === 'glow'" style="display: none">{t('referral_copied')}</small>
 </Wrapper>

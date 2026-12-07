@@ -8,6 +8,8 @@ from taskboard.models import TaskRuleSetting
 from taskboard.rules import RULES
 from taskboard.schemas import RuleSettingPatch, RuleSettingResponse
 
+DAY_FIELDS = ("stop_after_days", "claim_expires_days", "remind_after_days")
+
 PATH = "/rules/{rule}"
 METHOD = "patch"
 ROUTE_SPEC = {
@@ -36,14 +38,12 @@ def patch_rule(request, rule: str, payload: RuleSettingPatch):
         if days is not None and not 1 <= days <= 365:
             return 400, ErrorResponse(detail="Days must be 1 to 365.")
     setting, _ = TaskRuleSetting.objects.get_or_create(rule=rule)
-    for name in (
-        "enabled",
-        "stop_after_days",
-        "claim_expires_days",
-        "remind_after_days",
-    ):
-        value = getattr(payload, name)
-        if value is not None:
-            setattr(setting, name, value)
+    if payload.enabled is not None:
+        setting.enabled = payload.enabled
+    # A day field left out stays as it is; one sent as null is cleared
+    # back to its default ("never", or 14 days for reminders) (#3458).
+    for name in DAY_FIELDS:
+        if name in payload.model_fields_set:
+            setattr(setting, name, getattr(payload, name))
     setting.save()
     return 200, next(row for row in rule_rows() if row["rule"] == rule)

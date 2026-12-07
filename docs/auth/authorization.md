@@ -106,6 +106,8 @@ Each feature carries `deny_community_statuses` (default: `["on_leave", "alumni"]
 - alumni are left out of the alliance health roster, so out of every health count and the trial/leave hygiene lists, and out of the corp page's community and fleet facts;
 - only the CEO or a superuser takes someone off alumni (back to active).
 
+**Trial to active** is someone else's call. The corp's CEO, directors and the People team promote trial members from the corp Members tab, but nobody except a superuser promotes their own account, whichever of its characters holds the role (`groups.helpers.is_self_promotion`). The endpoints refuse with 403 and the Members tab hides the button on the viewer's own row.
+
 Tasks, task reminders, ESI-health messages and surveys treat alumni like On Leave (`UserCommunityStatus.AWAY_STATUSES`).
 
 ## Identity inputs
@@ -128,7 +130,9 @@ flowchart LR
 
 A pilot gets the first `AffiliationType`, highest `priority` first, whose lists match their primary character: the character itself, its corporation, its alliance or its faction. A `default` type matches everyone. Most corporations match through their alliance. A corporation outside those alliances (a new Associate corp, for example) is put on a type's own corporation list.
 
-The People Team (`corporations.affiliation.manage`) does that on the site (#3004): `GET /api/eveonline/corporations/corporations/{id}/affiliations` lists every type with how the corporation matches it (`via`: corporation, alliance, faction or default), the type its pilots get, its generated corporation groups and the last 20 changes. `PUT` and `DELETE .../affiliations/{affiliation_id}` put the corporation on a type's list or take it off, and record who did it in `CorporationAffiliationChange`. Pilots follow at the next `update_affiliations` run (every 30 minutes). Creating, deleting or reordering types, and the character, alliance and faction lists, stay in the Django admin for superusers.
+The People Team (`corporations.affiliation.manage`) does that on the site (#3004) on **Alliance › Affiliation types** (`/alliance/affiliation-types/`): pick a type, add or take off corporations; the confirm dialog counts who the change affects. `GET /api/eveonline/corporations/corporations/{id}/affiliations` lists every type with how one corporation matches it. `PUT` and `DELETE .../affiliations/{affiliation_id}` put the corporation on a type's list or take it off, and record who did it in `CorporationAffiliationChange`. Pilots follow at the next `update_affiliations` run (every 30 minutes). Creating, deleting or reordering types, and the character, alliance and faction lists, stay in the Django admin for superusers.
+
+The same people read it per type, for the affiliation types page: `GET /api/eveonline/corporations/affiliation-types` (types by priority with their corporation counts), `.../affiliation-types/{id}` (the corporations on its list with their registered pilots, how many alliances, factions and pilots are also on it, and the last 20 changes), `.../{id}/corporation-search?q=` (known corporations not yet on it) and `.../{id}/impact?corporation_id=&action=add|remove`. The impact is a dry run: it matches the corporation's registered pilots with the same functions the updater uses (`groups/helpers/affiliation_rules.py`), as the lists are and as they would be, and reports who moves between which types, who keeps theirs and why, and how many trials start or end and leaves end. It writes nothing.
 
 ### Tribe offboarding
 

@@ -80,6 +80,7 @@ const PREVIEW_URL = translatePath(`/partials/tribe_event_preview_component?tribe
 
 // Alpine: local form state only (where, visibility, the Repeats wording).
 const x_data = `{
+    submitting: false,
     where_kind: ${JSON.stringify(values.where_kind)},
     visibility: ${JSON.stringify(values.members_only && values.where_kind === 'voice' ? 'on' : '')},
     eve_date: ${JSON.stringify(values.eve_date)},
@@ -115,6 +116,8 @@ import Textarea from '@components/blocks/Textarea.astro'
     class:list={['[ tribe-event-form ]', Astro.props.class]}
     x-data={x_data}
     x-effect="if (where_kind === 'place') visibility = ''"
+    x-on:submit="if (submitting) $event.preventDefault(); else submitting = true"
+    x-on:pageshow.window="submitting = false"
     {...attributes}
 >
     <Flexblock gap="var(--space-l)" class="[ tribe-event-form__main ]">
@@ -257,7 +260,7 @@ import Textarea from '@components/blocks/Textarea.astro'
         }
 
         <FlexInline gap="var(--space-s)">
-            <Button type="submit" size="sm">
+            <Button type="submit" size="sm" x-bind:disabled="submitting">
                 {mode === 'create' ? t('tribes.event_form.create') : t('tribes.event_form.save')}
             </Button>
             <Button href={`${group_href}#events`} size="sm" color="transparent">

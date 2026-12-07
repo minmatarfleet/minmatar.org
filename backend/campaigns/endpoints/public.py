@@ -12,7 +12,7 @@ from app.errors import ErrorResponse
 from authentication import AuthBearer, AuthOptional
 from campaigns.endpoints.base import router
 from campaigns.endpoints import overlay, schemas, serializers
-from campaigns.helpers import campaign_day, campaign_week_start, week_bounds
+from campaigns.helpers import campaign_day, campaign_week, week_bounds
 from campaigns.models import (
     ADVANTAGE_SITE_KINDS,
     Campaign,
@@ -96,6 +96,19 @@ def _may_read(request, campaign: Campaign, scope: str = ""):
     if campaign.visibility == "public":
         return None
     return _require_view(request.user, campaign)
+
+
+def _may_read_public(request, campaign: Campaign):
+    """The Overview and Battles tabs: anyone may read a disclosed campaign's
+    war score and battles, signed out included. On an undisclosed campaign
+    every coordinator and role holder reads them too: they are the base
+    every viewer of the campaign gets, whatever their role shares. Everyone
+    else keeps every rule of ``_may_read``."""
+    if not campaign.undisclosed:
+        return None
+    if disclosure.role(request.user, campaign) == disclosure.COORDINATOR:
+        return None
+    return _may_read(request, campaign)
 
 
 def _content_curator(user, campaign: Campaign) -> bool:
@@ -235,7 +248,8 @@ def get_campaign(request, slug: str):
     if viewer != disclosure.COORDINATOR:
         if _may_read(request, campaign):
             # Anyone may open a disclosed campaign; without the feature
-            # they get its name and dates, not the alliance's plans.
+            # they get its Overview (briefing, dates, sides), not the
+            # alliance's plans.
             return serializers.public_detail(campaign, user)
 
     enlistment = (
@@ -444,7 +458,8 @@ def get_week(request, slug: str):
     denied = _may_read(request, campaign)
     if denied:
         return denied
-    week_start = campaign_week_start()
+    # A finished campaign reports its last week, not the calendar's.
+    week_start = campaign_week(campaign)
     user = (
         request.user
         if getattr(request.user, "is_authenticated", False)

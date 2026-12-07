@@ -4,14 +4,17 @@
  * freight quote (`/partials/freight_quote_component`).
  *
  * - `quote`: the route line and service tags, then what the reward is made
- *   of, one line each (Fuel, Midpoints, Cargo size, Collateral, Express), with
- *   the working in a tooltip; on a standard route Fuel and Midpoints are
+ *   of, one line each (Fuel, Cyno cost, Gate cost when there are gates,
+ *   Cargo size, Collateral, Express), with the working in a tooltip; on a
+ *   standard route Fuel and Cyno cost are
  *   included in the price per m³. Then the reward, the savings against PushX
  *   and Black Frog (when shown and real), and "Get contract instructions",
  *   which opens the contract fields in a dialog. On a phone the reward and the
  *   button stay docked at the bottom of the screen.
  * - `error`: the field to fix, linked (the field shows the error too).
  * - `needs_volume`: a per-m³ lane with no volume yet asks for it.
+ * - `needs_collateral`: no collateral (or 0) asks for it; no price, no
+ *   contract instructions, so no contract goes out with the cargo uncovered.
  * - neither: what to fill in first.
  */
 import type { FreightQuote, FreightQuoteError } from '@dtypes/api.minmatar.org'
@@ -21,6 +24,8 @@ interface Props {
     error?:         FreightQuoteError | null;
     /** The lane prices per m³ and the pilot hasn't typed a volume yet. */
     needs_volume?:  boolean;
+    /** The collateral is empty or 0: the haul isn't priced until it's typed. */
+    needs_collateral?: boolean;
     /** The volume is locked to a full load (a freeform lane). */
     full_load?:     boolean;
 }
@@ -29,6 +34,7 @@ const {
     quote = null,
     error = null,
     needs_volume = false,
+    needs_collateral = false,
     full_load = false,
 } = Astro.props
 
@@ -67,6 +73,8 @@ interface SummaryLine {
     value:  string;
     /** The working behind the number: label and value pairs, shown on hover or focus. */
     tip:    [string, string][];
+    /** A visible line under the row, for what a pilot must not miss (the tooltip needs a hover). */
+    note?:  string;
 }
 
 // The tooltip is HTML (tippy, allowHTML): every value is escaped.
@@ -78,6 +86,9 @@ const lines: SummaryLine[] = []
 if (quote) {
     const b = quote.breakdown
     const core = quote.kind === 'core'
+    // A standard route's price floor: under it, a bigger cargo costs the same.
+    const minimum_applies = core && b.min_fee > 0 && quote.isk_per_m3 > 0 && quote.m3 * quote.isk_per_m3 < b.min_fee
+    const minimum_m3 = minimum_applies ? isk(Math.ceil(b.min_fee / quote.isk_per_m3)) : ''
     const legs: [string, string][] = quote.path.map((leg) => [`${leg.from_system_name} → ${leg.to_system_name}`, ly(leg.ly)])
     lines.push(core
         ? { key: 'fuel', label: t('freight.quote.fuel'), value: t('freight.quote.included'), tip: [[t('freight.quote.core_prices_per_m3'), t('freight.quote.fuel_included')]] }
@@ -94,25 +105,34 @@ if (quote) {
         })
     const cyno_fee = quote.cynos > 0 ? b.cynos / quote.cynos : 0
     lines.push(core
-        ? { key: 'midpoints', label: t('freight.quote.midpoints'), value: t('freight.quote.included'), tip: [...legs, [t('freight.quote.core_prices_per_m3'), t('freight.quote.cynos_included')]] }
+        ? { key: 'cynos', label: t('freight.quote.cyno_cost'), value: t('freight.quote.included'), tip: [...legs, [t('freight.quote.core_prices_per_m3'), t('freight.quote.cynos_included')]] }
         : {
-            key: 'midpoints',
-            label: t('freight.quote.midpoints'),
-            value: isk(b.cynos + b.highsec),
+            key: 'cynos',
+            label: t('freight.quote.cyno_cost'),
+            value: isk(b.cynos),
             tip: [
                 ...legs,
                 ...(quote.cynos > 0 ? [[t('freight.quote.cynos').replace('~COUNT', String(quote.cynos)).replace('~FEE', isk(cyno_fee)), isk(b.cynos)] as [string, string]] : []),
-                ...(quote.highsec_gates > 0 ? [[t('freight.quote.highsec_gates').replace('~COUNT', String(quote.highsec_gates)), isk(b.highsec)] as [string, string]] : []),
             ],
+        })
+    if (!core && quote.highsec_gates > 0)
+        lines.push({
+            key: 'gates',
+            label: t('freight.quote.gate_cost'),
+            value: isk(b.highsec),
+            tip: [[t('freight.quote.highsec_gates').replace('~COUNT', String(quote.highsec_gates)), isk(b.highsec)]],
         })
     lines.push(core
         ? {
             key: 'cargo',
             label: t('freight.quote.cargo'),
             value: isk(b.volume_cost),
+            note: minimum_applies ? t('freight.quote.min_fee_note').replace('~M3', minimum_m3) : undefined,
             tip: [
                 [t('freight.quote.core_rate'), t('freight.quote.rate_value').replace('~RATE', isk(quote.isk_per_m3))],
                 [t('freight.quote.your_cargo'), `${isk(quote.m3)} m³`],
+                ...(b.min_fee > 0 ? [[t('freight.quote.min_fee'), isk(b.min_fee)] as [string, string]] : []),
+                ...(minimum_applies ? [[t('freight.quote.min_fee_applies'), `${minimum_m3} m³`] as [string, string]] : []),
             ],
         }
         : {
@@ -195,7 +215,7 @@ const error_target = error ? ERROR_FIELD_TARGETS[freight_error_field(error.code)
                 </Button>
             </div>
         )
-        : !quote || needs_volume
+        : !quote || needs_volume || needs_collateral
         ? (
             <Fragment>
                 {quote &&
@@ -203,7 +223,7 @@ const error_target = error ? ERROR_FIELD_TARGETS[freight_error_field(error.code)
                         <span>{quote.origin.solar_system_name} <span aria-hidden="true">→</span><span class="[ visually-hidden ]">{t('freight.calculator.to')}</span> {quote.destination.solar_system_name}</span>
                     </p>
                 }
-                <EmptyState title={needs_volume ? t('freight.quote.needs_volume') : t('freight.quote.prompt')} />
+                <EmptyState title={needs_volume ? t('freight.quote.needs_volume') : needs_collateral ? t('freight.quote.needs_collateral') : t('freight.quote.prompt')} />
                 <Button size="lg" color="fleet-red" disabled class="[ freight-summary__cta ]">
                     {t('freight.quote.get_instructions')}
                 </Button>
@@ -242,6 +262,7 @@ const error_target = error ? ERROR_FIELD_TARGETS[freight_error_field(error.code)
                                 </span>
                             </dt>
                             <dd>{line.value}</dd>
+                            {line.note && <dd class="[ freight-summary__note ]">{line.note}</dd>}
                         </div>
                     )}
                 </dl>
@@ -338,6 +359,7 @@ const error_target = error ? ERROR_FIELD_TARGETS[freight_error_field(error.code)
 
         div {
             display: flex;
+            flex-wrap: wrap;
             justify-content: space-between;
             align-items: baseline;
             gap: var(--space-s);
@@ -351,6 +373,14 @@ const error_target = error ? ERROR_FIELD_TARGETS[freight_error_field(error.code)
             color: var(--fleet-yellow);
             font-variant-numeric: tabular-nums;
         }
+    }
+
+    .freight-summary__lines dd.freight-summary__note {
+        flex-basis: 100%;
+        text-align: start;
+        white-space: normal;
+        font-size: var(--step--1);
+        color: var(--faded);
     }
 
     .freight-summary__tip {

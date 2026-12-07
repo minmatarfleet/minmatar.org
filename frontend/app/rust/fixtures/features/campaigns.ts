@@ -474,6 +474,7 @@ const role_member = (id: number, fields: Partial<CampaignRoleMember>): CampaignR
         on_server: source === 'discord',
         can_invite: signed_in,
         invited_at: null,
+        grant_error: null,
         ...fields,
     }
 }
@@ -525,6 +526,14 @@ export const campaign_roles_typical: CampaignRole[] = [
     ]),
 ]
 
+export const GRANT_ERROR = "The bot can't give this role: move its role above FC or give it Manage Roles."
+
+/** Discord refused to give the pending FC (Arvid Holm) the role. */
+export const campaign_roles_grant_failed: CampaignRole[] = campaign_roles_typical.map((role) => ({
+    ...role,
+    members: role.members.map((member) => member.source === 'site' ? { ...member, on_server: true, grant_error: GRANT_ERROR } : member),
+}))
+
 export const campaign_roles_unsynced: CampaignRole[] = campaign_roles_typical.map((role) => ({
     ...role,
     discord_role_id: null,
@@ -564,6 +573,15 @@ export const campaign_coordinator_roles: CampaignRole[] = [
         role_member(15, { discord_user_id: '710', discord_name: '[FRONT] Fallum Thenek', character_id: 2112938046, character_name: 'Fallum Thenek', ...FRONT, signed_in: false }),
     ]),
 ]
+
+/** The coalition roster with a pending FC whom Discord refused the role. */
+export const campaign_coordinator_roles_grant_failed: CampaignRole[] = campaign_coordinator_roles.map((role) => role.kind !== 'fc' ? role : {
+    ...role,
+    members: [
+        ...role.members,
+        role_member(16, { source: 'site', discord_user_id: null, character_id: 2116316440, character_name: 'Galius Corsonto', ...FL33T, on_server: true, can_invite: true, grant_error: GRANT_ERROR }),
+    ],
+})
 
 const suggestion = (id: number, fields: Partial<CampaignRoleSuggestion>): CampaignRoleSuggestion => ({
     discord_user_id: String(id),
@@ -714,7 +732,13 @@ const battle = (overrides: Partial<CampaignBattle>): CampaignBattle => ({
     pilot_count: 78,
     isk_destroyed: 11_520_000_000,
     allies: [camelot],
-    zkillboard_url: 'https://zkillboard.com/related/30003729/202611301700/',
+    brtools_url: 'https://br.evetools.org/related/30003729/202611301700',
+    brtools_links: [
+        { solar_system_id: 30003729, solar_system_name: 'KBP7-G', url: 'https://br.evetools.org/related/30003729/202611301700' },
+    ],
+    systems: [
+        { solar_system_id: 30003729, solar_system_name: 'KBP7-G', started_at: iso(-10 * HOUR), isk_destroyed: 11_520_000_000, allies: [camelot], brtools_url: 'https://br.evetools.org/related/30003729/202611301700' },
+    ],
     can_remove: false,
     ...overrides,
 })
@@ -727,6 +751,14 @@ export const battle_report = battle({
     report_status: 'imported',
     report_url: 'https://br.evetools.org/br/6b0dbf11ef09ed58e1b0bff0',
     other_system_names: ['XHQ-7V'],
+    brtools_links: [
+        { solar_system_id: 30003729, solar_system_name: 'KBP7-G', url: 'https://br.evetools.org/related/30003729/202611301700' },
+        { solar_system_id: 30003730, solar_system_name: 'XHQ-7V', url: 'https://br.evetools.org/related/30003730/202611301800' },
+    ],
+    systems: [
+        { solar_system_id: 30003729, solar_system_name: 'KBP7-G', started_at: iso(-10 * HOUR), isk_destroyed: 3_610_000_000, allies: [fl33t, camelot, front], brtools_url: 'https://br.evetools.org/related/30003729/202611301700' },
+        { solar_system_id: 30003730, solar_system_name: 'XHQ-7V', started_at: iso(-9.5 * HOUR), isk_destroyed: 1_210_000_000, allies: [fl33t, cryonic], brtools_url: 'https://br.evetools.org/related/30003730/202611301800' },
+    ],
     pilot_count: 79,
     isk_destroyed: 4_820_000_000,
     allies: [fl33t, camelot, front, cryonic],
@@ -743,12 +775,19 @@ export const battle_pending = battle({
     pilot_count: 0,
     isk_destroyed: 0,
     allies: [],
-    zkillboard_url: '',
+    brtools_url: '',
+    brtools_links: [],
+    systems: [],
 })
 
 export const battles_typical: CampaignBattle[] = [
     battle_report,
     battle_feed,
-    battle({ id: 4, started_at: iso(-30 * HOUR), solar_system_name: 'Kamela', solar_system_id: 30003069, pilot_count: 7, isk_destroyed: 250_000_000, allies: [fl33t] }),
+    battle({
+        id: 4, started_at: iso(-30 * HOUR), solar_system_name: 'Kamela', solar_system_id: 30003069, pilot_count: 7, isk_destroyed: 250_000_000, allies: [fl33t],
+        brtools_url: 'https://br.evetools.org/related/30003069/202611291200',
+        brtools_links: [{ solar_system_id: 30003069, solar_system_name: 'Kamela', url: 'https://br.evetools.org/related/30003069/202611291200' }],
+        systems: [{ solar_system_id: 30003069, solar_system_name: 'Kamela', started_at: iso(-30 * HOUR), isk_destroyed: 250_000_000, allies: [fl33t], brtools_url: 'https://br.evetools.org/related/30003069/202611291200' }],
+    }),
     battle_pending,
 ]

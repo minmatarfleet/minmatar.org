@@ -4,6 +4,7 @@ import logging
 from datetime import datetime
 from typing import List, Optional
 
+from django.db import transaction
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from ninja import Router, Schema
@@ -13,7 +14,7 @@ from app.errors import ErrorResponse
 from authentication import AuthBearer, AuthOptional
 from campaigns.models import Campaign
 from eveonline.models import EveLocation
-from industry.helpers.facility_api import facility_key_for_system
+from industry.helpers import reported_facilities as planner
 
 from . import capabilities as caps
 from . import dock_access as dock
@@ -418,6 +419,9 @@ class CardContext:
         self.routes = svc.route_counts(ids, user=user)
         self.stations = _stations(rows)
         self.indices = caps.cost_indices(row.solar_system_id for row in rows)
+        system_ids = {row.solar_system_id for row in rows}
+        self.planner_keys = planner.facility_keys_for_systems(system_ids)
+        self.cost_bonuses = planner.system_cost_bonuses(system_ids)
         self.station_services = {
             sid: caps.station_service_modules(services)
             for sid, (_, services) in self.stations.items()
@@ -471,15 +475,15 @@ def _services(fitting, service_ids) -> List[dict]:
 
 
 def _costs(location, ctx: CardContext) -> dict:
-    facility = facility_key_for_system(location.solar_system_id)
-    manufacturing, reaction = ctx.indices.get(
-        location.solar_system_id, (None, None)
-    )
+    system_id = location.solar_system_id
+    manufacturing, reaction = ctx.indices.get(system_id, (None, None))
     return {
-        "planner_facility": facility,
+        "planner_facility": ctx.planner_keys.get(int(system_id)),
         "manufacturing_index": manufacturing,
         "reaction_index": reaction,
-        **caps.facility_costs(facility, location.location_name),
+        **planner.location_costs(
+            location, ctx.cost_bonuses.get(int(system_id), 0.0)
+        ),
         "office_fee_isk": caps.OFFICE_FEE_ISK,
     }
 
@@ -878,10 +882,7 @@ def _deployment_campaign(location) -> Optional[dict]:
 
 
 def _planner_systems() -> List[str]:
-    # pylint: disable=import-outside-toplevel
-    from industry.helpers.facility_api import FACILITY_SYSTEM_NAMES
-
-    return sorted(FACILITY_SYSTEM_NAMES.values())
+    return [name for _, name in planner.facility_systems().values()]
 
 
 def _forbidden():
@@ -1096,6 +1097,7 @@ def _patch_campaign(location, user, sent: dict):
         400: ErrorResponse,
         403: ErrorResponse,
         404: ErrorResponse,
+        409: ErrorResponse,
     },
 )
 def patch_location(request, location_id: int, payload: LocationPatch):
@@ -1111,12 +1113,17 @@ def patch_location(request, location_id: int, payload: LocationPatch):
     error = _patch_error(location, sent)
     if error:
         return 400, {"detail": error}
-    _patch_flags(location, request.user, sent)
-    _patch_details(location, request.user, sent)
-    _patch_audience(location, request.user, sent)
-    _patch_dock_access(location, request.user, sent)
-    _patch_campaign(location, request.user, sent)
-    location.save()
+    with transaction.atomic():
+        if sent.get("deployment_active") and not location.deployment_active:
+            active = svc.other_active_deployment(location)
+            if active is not None:
+                return 409, {"detail": svc.deployment_conflict_detail(active)}
+        _patch_flags(location, request.user, sent)
+        _patch_details(location, request.user, sent)
+        _patch_audience(location, request.user, sent)
+        _patch_dock_access(location, request.user, sent)
+        _patch_campaign(location, request.user, sent)
+        location.save()
     return get_location(request, location_id)
 
 

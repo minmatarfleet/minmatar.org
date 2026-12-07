@@ -102,6 +102,7 @@ const CLEAR_ACCOUNT_CACHE_URL = translatePath('/api/cache')
 const PILOTS_LIST_PARTIAL_URL = translatePath('/partials/pilots_list_component/')
 const REFRESH_DISCORD_ROLES_PARTIAL_URL = `${translatePath('/partials/refresh_discord_roles_component/')}?is_friend=false`
 const DISCORD_NICKNAME_PARTIAL_URL = translatePath('/partials/discord_nickname_component/')
+const PRIME_TIMEZONE_PARTIAL_URL = `${translatePath('/partials/prime_timezone_component/')}?row=1`
 const ACCOUNT_REFERRALS_PARTIAL_URL = translatePath('/partials/account_referrals_component/')
 const TRAINING_PARTIAL_URL = translatePath('/partials/training_component/')
 const TRIAL_PARTIAL_URL = translatePath('/partials/trial_component/')
@@ -111,7 +112,6 @@ const fix_esi_token_error = Astro.url.searchParams.get('error') as string
 import Viewport from '@layouts/Viewport.astro';
 
 import PageDefault from '@components/page/PageDefault.astro';
-import PageActions from '@components/page/PageActions.astro';
 import PageTitle from '@components/page/PageTitle.astro';
 
 import Context from '@components/layout/Context.astro';
@@ -186,12 +186,6 @@ const page_title = t('account.page_title');
                     <small>{user.username} · {roles_semantic_list}</small>
                 </Flexblock>
             </FlexInline>
-            <PageActions>
-                <Button href={translatePath('/auth/logout/')}>
-                    <LogoutIcon slot="icon" />
-                    {t('logout')}
-                </Button>
-            </PageActions>
         </FlexInline>
 
         <div class="[ account-page ]">
@@ -337,6 +331,14 @@ const page_title = t('account.page_title');
                                     </LazyPartial>
                                 </SettingRow>
                                 <SettingRow
+                                    title={t('account.timezone')}
+                                    description={t('account.timezone_description')}
+                                >
+                                    <LazyPartial url={PRIME_TIMEZONE_PARTIAL_URL} trigger="reveal" swap="outerHTML">
+                                        <p class="[ loading ]">{t('loading')}</p>
+                                    </LazyPartial>
+                                </SettingRow>
+                                <SettingRow
                                     title={t('fleet_discord')}
                                     description={t('account.fleet_discord_description')}
                                 >
@@ -398,6 +400,22 @@ const page_title = t('account.page_title');
                                         x-on:click="clear_cache()"
                                     >
                                         {t('clear_account_cache')}
+                                    </Button>
+                                </SettingRow>
+                            </Flexblock>
+                        </ComponentBlock>
+
+                        <!-- Logout lives here, not in the page actions: on phones those become the sticky bottom bar (#3418). -->
+                        <ComponentBlock>
+                            <Flexblock gap='0'>
+                                <h2 class="[ account-page__heading ]">{t('account.session')}</h2>
+                                <SettingRow
+                                    title={t('logout')}
+                                    description={t('account.logout_description')}
+                                >
+                                    <Button size='sm' href={translatePath('/auth/logout/')}>
+                                        <LogoutIcon slot="icon" />
+                                        {t('logout')}
                                     </Button>
                                 </SettingRow>
                             </Flexblock>

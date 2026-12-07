@@ -29,6 +29,13 @@ describe('parse_isk', () => {
         expect(parse_isk('.5m')).toBe(500_000)
     })
 
+    it('reads a decimal comma as a decimal point (#3451)', () => {
+        expect(parse_isk('1,5b')).toBe(1_500_000_000)
+        expect(parse_isk('2,25m')).toBe(2_250_000)
+        expect(parse_isk('1,234,567')).toBe(1_234_567)
+        expect(parse_isk('1,5,0')).toBeNaN()
+    })
+
     it('is null when empty and NaN when not an amount', () => {
         expect(parse_isk('')).toBeNull()
         expect(parse_isk('  ')).toBeNull()
@@ -186,6 +193,7 @@ describe('read_freight_pricing_settings', () => {
         standard_max_collateral: '',
         charge_return_leg: 'on',
         pushx_base_millions: '200M', pushx_per_system_millions: '100',
+        pushx_express_millions: '200M', blackfrog_express_millions: '0',
         blackfrog_1jump_1b_millions: '250M', blackfrog_1jump_4b_millions: '325M', blackfrog_1jump_10b_millions: '450M',
         blackfrog_2jump_1b_millions: '375M', blackfrog_2jump_4b_millions: '450M', blackfrog_2jump_10b_millions: '575M',
         blackfrog_max_m3: '340,000',
@@ -204,6 +212,7 @@ describe('read_freight_pricing_settings', () => {
                 charge_return_leg: true,
                 show_savings: false,
                 pushx_base_millions: 200, pushx_per_system_millions: 100,
+                pushx_express_millions: 200, blackfrog_express_millions: 0,
                 blackfrog_1jump_1b_millions: 250, blackfrog_1jump_4b_millions: 325, blackfrog_1jump_10b_millions: 450,
                 blackfrog_2jump_1b_millions: 375, blackfrog_2jump_4b_millions: 450, blackfrog_2jump_10b_millions: 575,
                 blackfrog_max_m3: 340_000,

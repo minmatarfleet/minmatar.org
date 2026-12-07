@@ -1,7 +1,12 @@
 from ninja import Router
 
 from eveonline.endpoints.corporations import (
+    get_corporation_refresh,
     delete_corporation_affiliation,
+    get_affiliation_type,
+    get_affiliation_type_corporation_search,
+    get_affiliation_type_impact,
+    get_affiliation_types,
     get_corporation_affiliations,
     put_corporation_affiliation,
     delete_corporation_discord,
@@ -18,6 +23,7 @@ from eveonline.endpoints.corporations import (
     post_corporation_discord_members_exempt,
     post_corporation_discord_roles_refresh,
     post_corporation_discord_roles_strip_approve,
+    post_corporation_refresh,
     put_corporation_discord,
     put_corporation_discord_members,
     put_corporation_discord_roles,
@@ -36,6 +42,9 @@ from eveonline.endpoints.corporations.post_corp_member_promote import (
 )
 from eveonline.endpoints.corporations.post_corp_member_status import (
     router as post_corp_member_status_router,
+)
+from eveonline.endpoints.corporations.post_corp_member_status_bulk import (
+    router as post_corp_member_status_bulk_router,
 )
 from eveonline.endpoints.corporations.get_corp_member_top import (
     router as get_corp_member_top_router,
@@ -80,6 +89,7 @@ router.add_router("", get_corp_member_details_router)
 router.add_router("", get_corp_member_insights_router)
 router.add_router("", post_corp_member_promote_router)
 router.add_router("", post_corp_member_status_router)
+router.add_router("", post_corp_member_status_bulk_router)
 router.add_router("", get_corp_member_top_router)
 router.add_router("", get_corporation_admin_router)
 router.add_router("", get_corporation_applications_open_router)
@@ -135,11 +145,24 @@ for endpoint in (
     get_corporation_affiliations,
     put_corporation_affiliation,
     delete_corporation_affiliation,
+    get_affiliation_types,
+    get_affiliation_type,
+    get_affiliation_type_corporation_search,
+    get_affiliation_type_impact,
 ):
     view = getattr(endpoint, endpoint.__name__.rsplit(".", 1)[-1])
     getattr(affiliations_router, endpoint.METHOD)(
         endpoint.PATH, **endpoint.ROUTE_SPEC
     )(view)
 router.add_router("", affiliations_router)
+
+# GET and POST share the refresh path.
+refresh_router = Router(tags=["Corporations"])
+for endpoint in (get_corporation_refresh, post_corporation_refresh):
+    view = getattr(endpoint, endpoint.__name__.rsplit(".", 1)[-1])
+    getattr(refresh_router, endpoint.METHOD)(
+        endpoint.PATH, **endpoint.ROUTE_SPEC
+    )(view)
+router.add_router("", refresh_router)
 
 __all__ = ["router"]

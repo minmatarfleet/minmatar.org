@@ -288,3 +288,8 @@ TRUSTED_PROXY_COUNT = int(os.environ.get("TRUSTED_PROXY_COUNT", "1")) + int(
 ALLIANCE_HEALTH_SNAPSHOT_PRUNE_ENABLED = os.environ.get(
     "ALLIANCE_HEALTH_SNAPSHOT_PRUNE_ENABLED", ""
 ).strip().lower() in {"1", "true", "yes", "on"}
+
+# Seconds each process keeps a built industry planner facility
+# (industry.helpers.reported_facilities). Saving a location or FW cost bonus
+# clears it in the saving process; other workers wait out this period.
+PLANNER_FACILITY_CACHE_SECONDS = 60

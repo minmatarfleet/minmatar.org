@@ -271,3 +271,19 @@ export function pilot_odds(ours: number | null | undefined, theirs: number | nul
     if (ratio < 1.2) return { side: 'even', ratio: 1 }
     return { side: theirs > ours ? 'outnumbered' : 'outnumbering', ratio }
 }
+
+/**
+ * A kill card's hull count with its pods, such as "26 ships · 1 pod". The
+ * Kills tab counts killmails, pods included, so the pods make the two add up.
+ */
+export function ships_and_pods(ships: number, pods: number, t: (key: any) => string): string {
+    const ships_text = ships === 1 ? t('fleets.outcome.ship_one') : t('fleets.outcome.ships').replace('{count}', ships.toString())
+    if (pods <= 0) return ships_text
+    const pods_text = pods === 1 ? t('fleets.outcome.pod_one') : t('fleets.outcome.pods').replace('{count}', pods.toString())
+    return `${ships_text} · ${pods_text}`
+}
+
+/** Capsule killmails of one outcome, for payloads that do not total them. */
+export function pod_count(killmails: { outcome: string, is_capsule: boolean }[], outcome: 'kill' | 'loss'): number {
+    return killmails.filter(killmail => killmail.outcome === outcome && killmail.is_capsule).length
+}

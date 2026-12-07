@@ -245,6 +245,28 @@ class FreightContractAnnouncement(models.Model):
         return f"Contract {self.contract_id} announced"
 
 
+class FreightContractCheck(models.Model):
+    """The calculator's quote for a courier contract, made when first seen.
+
+    Stored, not recomputed on read: the quote moves with the isotope price
+    and the chiefs' settings, so a later quote would misjudge an old
+    contract. The verdict (``freight.helpers.reward_check``) compares the
+    contract's reward with ``expected_reward`` on read.
+    """
+
+    contract_id = models.BigIntegerField(primary_key=True)
+    # None when no quote could be made; ``error_code`` says why.
+    expected_reward = models.BigIntegerField(null=True, blank=True)
+    # core | freeform: which price the quote used.
+    kind = models.CharField(max_length=16, blank=True, default="")
+    # A FreightQuoteError code (no_path, too_large, ...), or blank.
+    error_code = models.CharField(max_length=32, blank=True, default="")
+    computed_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"Contract {self.contract_id} reward check"
+
+
 class FreightPricingSettings(models.Model):
     """The one row of freeform pricing inputs. Chiefs edit it on the site.
 
@@ -321,6 +343,16 @@ class FreightPricingSettings(models.Model):
         default=100,
         db_default=100,
         help_text="PushX JF price per lowsec or nullsec system on the way.",
+    )
+    pushx_express_millions = models.FloatField(
+        default=200,
+        db_default=200,
+        help_text="PushX rush fee, added to its price on an Express quote.",
+    )
+    blackfrog_express_millions = models.FloatField(
+        default=0,
+        db_default=0,
+        help_text="Black Frog rush fee, added to its price on an Express quote.",
     )
     # Black Frog's jump freighter prices (red-frog.org/api/quote), by
     # collateral tier and jumps: one jump is 10 LY or less.

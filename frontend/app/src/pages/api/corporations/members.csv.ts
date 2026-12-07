@@ -6,6 +6,7 @@ import {
     build_member_roster,
     corporation_members_csv,
     group_corporation_members,
+    parse_member_focus,
     parse_member_params,
 } from '@helpers/corporations/detail'
 
@@ -24,12 +25,15 @@ export const GET: APIRoute = async ({ cookies, url, locals }) => {
     if (!members)
         return HTTP_403_Forbidden()
 
+    // The page's view (#3266): Mining and Both add the mining and buyback
+    // columns. The API sends those figures only to viewers who may see them.
+    const focus = parse_member_focus(url.searchParams.get('focus'))
     const roster = build_member_roster(
         group_corporation_members(members),
-        parse_member_params(url.searchParams),
+        parse_member_params(url.searchParams, focus),
     )
     const stamp = new Date().toISOString().slice(0, 10).replaceAll('-', '')
-    return new Response(corporation_members_csv(roster), {
+    return new Response(corporation_members_csv(roster, focus), {
         status: 200,
         headers: {
             'Content-Type': 'text/csv; charset=utf-8',

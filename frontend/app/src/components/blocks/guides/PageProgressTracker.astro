@@ -255,14 +255,17 @@ const config_json = JSON.stringify({
             }, { threshold: [0, 0.1, 0.25, 0.5, 0.75, 1] })
 
             let observed = 0
+            let unread = 0
             for (const sectionId of this.sectionIds) {
                 if (this.readSections.includes(sectionId)) continue
+                unread += 1
                 const el = this.sectionElement(sectionId)
                 if (!el) continue
                 this.observer.observe(el)
                 observed += 1
             }
-            if (observed === 0 && this.sectionIds.length > 0) {
+            // A page read to the end has nothing left to observe: that is not a missing section.
+            if (observed === 0 && unread > 0) {
                 console.warn('page progress: no section elements found to observe', this.sectionIds)
             }
         },

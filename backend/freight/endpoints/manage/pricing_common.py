@@ -38,6 +38,8 @@ PRICING_FIELDS = (
     "show_savings",
     "pushx_base_millions",
     "pushx_per_system_millions",
+    "pushx_express_millions",
+    "blackfrog_express_millions",
     "blackfrog_1jump_1b_millions",
     "blackfrog_1jump_4b_millions",
     "blackfrog_1jump_10b_millions",
@@ -71,6 +73,8 @@ class PricingSettings(BaseModel):
     show_savings: bool = True
     pushx_base_millions: float = 200
     pushx_per_system_millions: float = 100
+    pushx_express_millions: float = 200
+    blackfrog_express_millions: float = 0
     blackfrog_1jump_1b_millions: float = 250
     blackfrog_1jump_4b_millions: float = 325
     blackfrog_1jump_10b_millions: float = 450
@@ -113,6 +117,8 @@ class PricingSettingsPatch(BaseModel):
     show_savings: Optional[bool] = None
     pushx_base_millions: Optional[float] = Field(default=None, ge=0)
     pushx_per_system_millions: Optional[float] = Field(default=None, ge=0)
+    pushx_express_millions: Optional[float] = Field(default=None, ge=0)
+    blackfrog_express_millions: Optional[float] = Field(default=None, ge=0)
     blackfrog_1jump_1b_millions: Optional[float] = Field(default=None, ge=0)
     blackfrog_1jump_4b_millions: Optional[float] = Field(default=None, ge=0)
     blackfrog_1jump_10b_millions: Optional[float] = Field(default=None, ge=0)

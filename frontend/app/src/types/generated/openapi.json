@@ -1029,6 +1029,196 @@
         "title": "AdvantageResponse",
         "type": "object"
       },
+      "AffiliationCorporationMatch": {
+        "properties": {
+          "corporation_id": {
+            "title": "Corporation Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "ticker": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ticker"
+          }
+        },
+        "required": [
+          "corporation_id",
+          "name"
+        ],
+        "title": "AffiliationCorporationMatch",
+        "type": "object"
+      },
+      "AffiliationImpact": {
+        "properties": {
+          "keeps": {
+            "items": {
+              "$ref": "#/components/schemas/AffiliationImpactKeep"
+            },
+            "title": "Keeps",
+            "type": "array"
+          },
+          "leave_ending": {
+            "title": "Leave Ending",
+            "type": "integer"
+          },
+          "moves": {
+            "items": {
+              "$ref": "#/components/schemas/AffiliationImpactMove"
+            },
+            "title": "Moves",
+            "type": "array"
+          },
+          "pilots": {
+            "title": "Pilots",
+            "type": "integer"
+          },
+          "trials_ending": {
+            "title": "Trials Ending",
+            "type": "integer"
+          },
+          "trials_starting": {
+            "title": "Trials Starting",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "pilots",
+          "moves",
+          "keeps",
+          "trials_starting",
+          "trials_ending",
+          "leave_ending"
+        ],
+        "title": "AffiliationImpact",
+        "type": "object"
+      },
+      "AffiliationImpactKeep": {
+        "properties": {
+          "affiliation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Affiliation"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "via": {
+            "anyOf": [
+              {
+                "enum": [
+                  "character",
+                  "corporation",
+                  "alliance",
+                  "faction",
+                  "default"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Via"
+          }
+        },
+        "required": [
+          "count"
+        ],
+        "title": "AffiliationImpactKeep",
+        "type": "object"
+      },
+      "AffiliationImpactMove": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "from_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Type"
+          },
+          "to_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Type"
+          }
+        },
+        "required": [
+          "count"
+        ],
+        "title": "AffiliationImpactMove",
+        "type": "object"
+      },
+      "AffiliationListedCorporation": {
+        "properties": {
+          "corporation_id": {
+            "title": "Corporation Id",
+            "type": "integer"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "registered_pilots": {
+            "title": "Registered Pilots",
+            "type": "integer"
+          },
+          "ticker": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ticker"
+          }
+        },
+        "required": [
+          "corporation_id",
+          "registered_pilots"
+        ],
+        "title": "AffiliationListedCorporation",
+        "type": "object"
+      },
       "AffiliationRefSchema": {
         "properties": {
           "id": {
@@ -1153,6 +1343,159 @@
           "note"
         ],
         "title": "AffiliationSchema",
+        "type": "object"
+      },
+      "AffiliationTypeChangeOut": {
+        "properties": {
+          "action": {
+            "enum": [
+              "added",
+              "removed"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "changed_at": {
+            "format": "date-time",
+            "title": "Changed At",
+            "type": "string"
+          },
+          "changed_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Changed By"
+          },
+          "corporation_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corporation Name"
+          }
+        },
+        "required": [
+          "action",
+          "changed_at"
+        ],
+        "title": "AffiliationTypeChangeOut",
+        "type": "object"
+      },
+      "AffiliationTypeDetail": {
+        "properties": {
+          "affiliation_id": {
+            "title": "Affiliation Id",
+            "type": "integer"
+          },
+          "alliance_count": {
+            "title": "Alliance Count",
+            "type": "integer"
+          },
+          "corporations": {
+            "items": {
+              "$ref": "#/components/schemas/AffiliationListedCorporation"
+            },
+            "title": "Corporations",
+            "type": "array"
+          },
+          "default": {
+            "title": "Default",
+            "type": "boolean"
+          },
+          "faction_count": {
+            "title": "Faction Count",
+            "type": "integer"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/AffiliationTypeChangeOut"
+            },
+            "title": "History",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "pilot_count": {
+            "title": "Pilot Count",
+            "type": "integer"
+          },
+          "requires_trial": {
+            "title": "Requires Trial",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "affiliation_id",
+          "name",
+          "default",
+          "requires_trial",
+          "corporations",
+          "alliance_count",
+          "faction_count",
+          "pilot_count",
+          "history"
+        ],
+        "title": "AffiliationTypeDetail",
+        "type": "object"
+      },
+      "AffiliationTypeSummary": {
+        "properties": {
+          "affiliation_id": {
+            "title": "Affiliation Id",
+            "type": "integer"
+          },
+          "corporation_count": {
+            "title": "Corporation Count",
+            "type": "integer"
+          },
+          "default": {
+            "title": "Default",
+            "type": "boolean"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "priority": {
+            "title": "Priority",
+            "type": "integer"
+          },
+          "requires_trial": {
+            "title": "Requires Trial",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "affiliation_id",
+          "name",
+          "priority",
+          "default",
+          "requires_trial",
+          "corporation_count"
+        ],
+        "title": "AffiliationTypeSummary",
         "type": "object"
       },
       "AggregateSchema": {
@@ -1670,80 +2013,6 @@
           "project_id"
         ],
         "title": "AttachProjectRequest",
-        "type": "object"
-      },
-      "AttentionPilot": {
-        "properties": {
-          "active_months": {
-            "title": "Active Months",
-            "type": "integer"
-          },
-          "character_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Character Id"
-          },
-          "corp": {
-            "title": "Corp",
-            "type": "string"
-          },
-          "corporation_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Corporation Id"
-          },
-          "days_quiet": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "string"
-              }
-            ],
-            "title": "Days Quiet"
-          },
-          "pilot": {
-            "title": "Pilot",
-            "type": "string"
-          },
-          "status": {
-            "title": "Status",
-            "type": "string"
-          },
-          "timezone": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/TimezoneTag"
-              }
-            ]
-          },
-          "user_id": {
-            "title": "User Id",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "user_id",
-          "pilot",
-          "corp",
-          "status",
-          "days_quiet",
-          "active_months"
-        ],
-        "title": "AttentionPilot",
         "type": "object"
       },
       "AvailabilitySchema": {
@@ -4206,6 +4475,29 @@
         "title": "CampaignAreaOut",
         "type": "object"
       },
+      "CampaignBattleBrtoolsLinkOut": {
+        "properties": {
+          "solar_system_id": {
+            "title": "Solar System Id",
+            "type": "integer"
+          },
+          "solar_system_name": {
+            "title": "Solar System Name",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "solar_system_id",
+          "solar_system_name",
+          "url"
+        ],
+        "title": "CampaignBattleBrtoolsLinkOut",
+        "type": "object"
+      },
       "CampaignBattleOut": {
         "properties": {
           "allies": {
@@ -4215,6 +4507,19 @@
             },
             "title": "Allies",
             "type": "array"
+          },
+          "brtools_links": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CampaignBattleBrtoolsLinkOut"
+            },
+            "title": "Brtools Links",
+            "type": "array"
+          },
+          "brtools_url": {
+            "default": "",
+            "title": "Brtools Url",
+            "type": "string"
           },
           "can_remove": {
             "default": false,
@@ -4306,10 +4611,13 @@
             ],
             "title": "Started At"
           },
-          "zkillboard_url": {
-            "default": "",
-            "title": "Zkillboard Url",
-            "type": "string"
+          "systems": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CampaignBattleSystemOut"
+            },
+            "title": "Systems",
+            "type": "array"
           }
         },
         "required": [
@@ -4331,6 +4639,55 @@
           "url"
         ],
         "title": "CampaignBattleReportRequest",
+        "type": "object"
+      },
+      "CampaignBattleSystemOut": {
+        "description": "One system of a battle: a row of its own on the Battles tab.",
+        "properties": {
+          "allies": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CampaignSideAllianceOut"
+            },
+            "title": "Allies",
+            "type": "array"
+          },
+          "brtools_url": {
+            "default": "",
+            "title": "Brtools Url",
+            "type": "string"
+          },
+          "isk_destroyed": {
+            "default": 0,
+            "title": "Isk Destroyed",
+            "type": "integer"
+          },
+          "solar_system_id": {
+            "title": "Solar System Id",
+            "type": "integer"
+          },
+          "solar_system_name": {
+            "title": "Solar System Name",
+            "type": "string"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          }
+        },
+        "required": [
+          "solar_system_id",
+          "solar_system_name"
+        ],
+        "title": "CampaignBattleSystemOut",
         "type": "object"
       },
       "CampaignChoicesOut": {
@@ -6596,6 +6953,17 @@
             ],
             "title": "Discord User Id"
           },
+          "grant_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grant Error"
+          },
           "id": {
             "title": "Id",
             "type": "integer"
@@ -6826,6 +7194,17 @@
             },
             "title": "Discord Roles",
             "type": "array"
+          },
+          "granted": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Granted"
           },
           "roles": {
             "items": {
@@ -8371,6 +8750,11 @@
             ],
             "title": "Corporation Id"
           },
+          "corporation_name": {
+            "default": "",
+            "title": "Corporation Name",
+            "type": "string"
+          },
           "counts_for": {
             "default": "",
             "title": "Counts For",
@@ -8385,6 +8769,19 @@
             "default": false,
             "title": "Is Primary",
             "type": "boolean"
+          },
+          "refresh_labels": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Refresh Labels",
+            "type": "array"
+          },
+          "refresh_url": {
+            "default": "",
+            "title": "Refresh Url",
+            "type": "string"
           },
           "state": {
             "default": "missing",
@@ -9036,54 +9433,6 @@
           "days"
         ],
         "title": "ClosestCharacterResponse",
-        "type": "object"
-      },
-      "CohortRow": {
-        "properties": {
-          "academy_accepts": {
-            "title": "Academy Accepts",
-            "type": "integer"
-          },
-          "accepts": {
-            "title": "Accepts",
-            "type": "integer"
-          },
-          "applications": {
-            "title": "Applications",
-            "type": "integer"
-          },
-          "fleet_1_30d_pct": {
-            "title": "Fleet 1 30D Pct",
-            "type": "number"
-          },
-          "fleet_3_30d_pct": {
-            "title": "Fleet 3 30D Pct",
-            "type": "number"
-          },
-          "fleet_first_week_pct": {
-            "title": "Fleet First Week Pct",
-            "type": "number"
-          },
-          "label": {
-            "title": "Label",
-            "type": "string"
-          },
-          "month": {
-            "title": "Month",
-            "type": "string"
-          }
-        },
-        "required": [
-          "month",
-          "label",
-          "applications",
-          "accepts",
-          "academy_accepts",
-          "fleet_first_week_pct",
-          "fleet_1_30d_pct",
-          "fleet_3_30d_pct"
-        ],
-        "title": "CohortRow",
         "type": "object"
       },
       "ColonyEntry": {
@@ -9793,6 +10142,46 @@
           "discord_thread"
         ],
         "title": "CorporationApplicationDetailResponse",
+        "type": "object"
+      },
+      "CorporationApplicationListResponse": {
+        "properties": {
+          "application_id": {
+            "title": "Application Id",
+            "type": "integer"
+          },
+          "corporation_id": {
+            "title": "Corporation Id",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "user_id": {
+            "title": "User Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status",
+          "application_id",
+          "user_id",
+          "corporation_id",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "CorporationApplicationListResponse",
         "type": "object"
       },
       "CorporationApplicationProcess": {
@@ -10589,60 +10978,6 @@
         "title": "CorporationHealthResponse",
         "type": "object"
       },
-      "CorporationHealthRow": {
-        "properties": {
-          "active_90d": {
-            "title": "Active 90D",
-            "type": "integer"
-          },
-          "active_90d_pct": {
-            "title": "Active 90D Pct",
-            "type": "number"
-          },
-          "characters": {
-            "title": "Characters",
-            "type": "integer"
-          },
-          "corporation_id": {
-            "title": "Corporation Id",
-            "type": "integer"
-          },
-          "growth_90d_pct": {
-            "title": "Growth 90D Pct",
-            "type": "number"
-          },
-          "humans": {
-            "title": "Humans",
-            "type": "integer"
-          },
-          "minmatar_standing": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Minmatar Standing"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          }
-        },
-        "required": [
-          "corporation_id",
-          "name",
-          "characters",
-          "humans",
-          "active_90d",
-          "active_90d_pct",
-          "growth_90d_pct"
-        ],
-        "title": "CorporationHealthRow",
-        "type": "object"
-      },
       "CorporationHomeSystem": {
         "properties": {
           "name": {
@@ -11167,6 +11502,21 @@
             "title": "Can Manage Projects",
             "type": "boolean"
           },
+          "can_promote_trials": {
+            "default": false,
+            "title": "Can Promote Trials",
+            "type": "boolean"
+          },
+          "can_put_on_leave": {
+            "default": false,
+            "title": "Can Put On Leave",
+            "type": "boolean"
+          },
+          "can_restore_members": {
+            "default": false,
+            "title": "Can Restore Members",
+            "type": "boolean"
+          },
           "can_view_characters": {
             "title": "Can View Characters",
             "type": "boolean"
@@ -11641,6 +11991,86 @@
           "character_name"
         ],
         "title": "CorporationMemberResponse",
+        "type": "object"
+      },
+      "CorporationMemberStatusBulkRequest": {
+        "properties": {
+          "action": {
+            "enum": [
+              "promote",
+              "leave",
+              "restore"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "character_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Character Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "action",
+          "character_ids"
+        ],
+        "title": "CorporationMemberStatusBulkRequest",
+        "type": "object"
+      },
+      "CorporationMemberStatusBulkResponse": {
+        "properties": {
+          "queued": {
+            "title": "Queued",
+            "type": "integer"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/CorporationMemberStatusBulkRow"
+            },
+            "title": "Results",
+            "type": "array"
+          }
+        },
+        "required": [
+          "queued",
+          "results"
+        ],
+        "title": "CorporationMemberStatusBulkResponse",
+        "type": "object"
+      },
+      "CorporationMemberStatusBulkRow": {
+        "properties": {
+          "character_id": {
+            "title": "Character Id",
+            "type": "integer"
+          },
+          "detail": {
+            "default": "",
+            "title": "Detail",
+            "type": "string"
+          },
+          "outcome": {
+            "enum": [
+              "queued",
+              "not_found",
+              "denied",
+              "skipped",
+              "duplicate",
+              "no_discord"
+            ],
+            "title": "Outcome",
+            "type": "string"
+          }
+        },
+        "required": [
+          "character_id",
+          "outcome"
+        ],
+        "title": "CorporationMemberStatusBulkRow",
         "type": "object"
       },
       "CorporationMemberStatusChange": {
@@ -12487,6 +12917,51 @@
           "delivery_method"
         ],
         "title": "CorporationRedditPostUpdate",
+        "type": "object"
+      },
+      "CorporationRefreshResponse": {
+        "description": "A refresh from ESI: whether one was queued (false while the last read\nis still inside the cooldown), and when the corporation was last read\nfrom ESI (null before the first read).",
+        "properties": {
+          "esi_refreshed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Esi Refreshed At"
+          },
+          "queued": {
+            "title": "Queued",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "queued"
+        ],
+        "title": "CorporationRefreshResponse",
+        "type": "object"
+      },
+      "CorporationRefreshStatusResponse": {
+        "description": "When the corporation was last read from ESI (null before the first\nread).",
+        "properties": {
+          "esi_refreshed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Esi Refreshed At"
+          }
+        },
+        "title": "CorporationRefreshStatusResponse",
         "type": "object"
       },
       "CorporationRequirements": {
@@ -13702,16 +14177,17 @@
             "title": "Contract To",
             "type": "string"
           },
-          "import_unfulfilled_from_order_id": {
+          "idempotency_key": {
             "anyOf": [
               {
-                "type": "integer"
+                "maxLength": 64,
+                "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Import Unfulfilled From Order Id"
+            "title": "Idempotency Key"
           },
           "items": {
             "items": {
@@ -13735,18 +14211,6 @@
             "format": "date",
             "title": "Needed By",
             "type": "string"
-          },
-          "starts_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Starts At"
           }
         },
         "required": [
@@ -18518,6 +18982,11 @@
             "title": "Audience Name",
             "type": "string"
           },
+          "characters": {
+            "default": 0,
+            "title": "Characters",
+            "type": "integer"
+          },
           "corporation_id": {
             "anyOf": [
               {
@@ -19952,6 +20421,30 @@
         "title": "EveStructureState",
         "type": "string"
       },
+      "EveStructureTimerAlreadyReportedResponse": {
+        "description": "409 from POST /timers: the timer is already on the board. `timer` is\nnull when the caller may not see it (a campaign-only pilot whose\ncampaign doesn't hold it).",
+        "properties": {
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "timer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EveStructureTimerResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "detail"
+        ],
+        "title": "EveStructureTimerAlreadyReportedResponse",
+        "type": "object"
+      },
       "EveStructureTimerPatch": {
         "description": "Fix a wrong timer: only the fields sent change.",
         "properties": {
@@ -20616,6 +21109,11 @@
             "title": "Facility Tax",
             "type": "number"
           },
+          "facility_tax_assumed": {
+            "default": false,
+            "title": "Facility Tax Assumed",
+            "type": "boolean"
+          },
           "indices_from_esi": {
             "title": "Indices From Esi",
             "type": "boolean"
@@ -20698,6 +21196,11 @@
             "title": "Name",
             "type": "string"
           },
+          "tier": {
+            "default": "",
+            "title": "Tier",
+            "type": "string"
+          },
           "type_id": {
             "title": "Type Id",
             "type": "integer"
@@ -20728,12 +21231,50 @@
             "title": "Facility Tax",
             "type": "number"
           },
+          "facility_tax_assumed": {
+            "default": false,
+            "title": "Facility Tax Assumed",
+            "type": "boolean"
+          },
+          "fitting_scanned_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fitting Scanned At"
+          },
+          "location_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location Id"
+          },
           "refine_rate": {
             "title": "Refine Rate",
             "type": "number"
           },
+          "rig_label": {
+            "default": "",
+            "title": "Rig Label",
+            "type": "string"
+          },
           "rig_name": {
             "title": "Rig Name",
+            "type": "string"
+          },
+          "rig_tier": {
+            "default": "",
+            "title": "Rig Tier",
             "type": "string"
           },
           "rig_type_id": {
@@ -20771,9 +21312,32 @@
             "title": "Effects",
             "type": "array"
           },
+          "fitting_scanned_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fitting Scanned At"
+          },
           "kind": {
             "title": "Kind",
             "type": "string"
+          },
+          "location_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location Id"
           },
           "name": {
             "title": "Name",
@@ -20811,6 +21375,11 @@
           "facility_tax": {
             "title": "Facility Tax",
             "type": "number"
+          },
+          "facility_tax_assumed": {
+            "default": false,
+            "title": "Facility Tax Assumed",
+            "type": "boolean"
           },
           "key": {
             "title": "Key",
@@ -27057,6 +27626,17 @@
             ],
             "title": "Date Completed"
           },
+          "date_expired": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Expired"
+          },
           "date_issued": {
             "title": "Date Issued",
             "type": "string"
@@ -27064,6 +27644,17 @@
           "end_location_name": {
             "title": "End Location Name",
             "type": "string"
+          },
+          "expected_reward": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Reward"
           },
           "issuer_character_name": {
             "anyOf": [
@@ -27095,6 +27686,17 @@
           "reward": {
             "title": "Reward",
             "type": "integer"
+          },
+          "reward_check": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reward Check"
           },
           "start_location_name": {
             "title": "Start Location Name",
@@ -27250,6 +27852,40 @@
         "title": "FreightDestinationsResponse",
         "type": "object"
       },
+      "FreightPresetResponse": {
+        "description": "A station offered as a one-click From or To on the calculator.",
+        "properties": {
+          "location_id": {
+            "title": "Location Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "short_name": {
+            "title": "Short Name",
+            "type": "string"
+          },
+          "solar_system_id": {
+            "title": "Solar System Id",
+            "type": "integer"
+          },
+          "solar_system_name": {
+            "title": "Solar System Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "location_id",
+          "name",
+          "short_name",
+          "solar_system_id",
+          "solar_system_name"
+        ],
+        "title": "FreightPresetResponse",
+        "type": "object"
+      },
       "FreightQuoteBreakdown": {
         "properties": {
           "collateral": {
@@ -27285,6 +27921,11 @@
           "highsec": {
             "default": 0,
             "title": "Highsec",
+            "type": "integer"
+          },
+          "min_fee": {
+            "default": 0,
+            "title": "Min Fee",
             "type": "integer"
           },
           "volume_cost": {
@@ -28162,99 +28803,6 @@
         "title": "HarvestOverviewItem",
         "type": "object"
       },
-      "HealthAttentionResponse": {
-        "properties": {
-          "bucket": {
-            "enum": [
-              "fading",
-              "dark",
-              "seasonal"
-            ],
-            "title": "Bucket",
-            "type": "string"
-          },
-          "computed_at": {
-            "title": "Computed At",
-            "type": "string"
-          },
-          "counts": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/QuietCounts"
-              }
-            ],
-            "default": {
-              "dark": 0,
-              "fading": 0,
-              "seasonal": 0
-            }
-          },
-          "counts_by_corp": {
-            "additionalProperties": {
-              "$ref": "#/components/schemas/QuietCounts"
-            },
-            "default": {},
-            "title": "Counts By Corp",
-            "type": "object"
-          },
-          "pilots": {
-            "items": {
-              "$ref": "#/components/schemas/AttentionPilot"
-            },
-            "title": "Pilots",
-            "type": "array"
-          }
-        },
-        "required": [
-          "computed_at",
-          "bucket",
-          "pilots"
-        ],
-        "title": "HealthAttentionResponse",
-        "type": "object"
-      },
-      "HealthCohortsResponse": {
-        "properties": {
-          "cohorts": {
-            "items": {
-              "$ref": "#/components/schemas/CohortRow"
-            },
-            "title": "Cohorts",
-            "type": "array"
-          },
-          "computed_at": {
-            "title": "Computed At",
-            "type": "string"
-          }
-        },
-        "required": [
-          "computed_at",
-          "cohorts"
-        ],
-        "title": "HealthCohortsResponse",
-        "type": "object"
-      },
-      "HealthCorporationsResponse": {
-        "properties": {
-          "computed_at": {
-            "title": "Computed At",
-            "type": "string"
-          },
-          "corporations": {
-            "items": {
-              "$ref": "#/components/schemas/CorporationHealthRow"
-            },
-            "title": "Corporations",
-            "type": "array"
-          }
-        },
-        "required": [
-          "computed_at",
-          "corporations"
-        ],
-        "title": "HealthCorporationsResponse",
-        "type": "object"
-      },
       "HealthHistoryPoint": {
         "properties": {
           "captured_at": {
@@ -28430,377 +28978,6 @@
           "short_name"
         ],
         "title": "HealthLatest",
-        "type": "object"
-      },
-      "HealthLeaveResponse": {
-        "properties": {
-          "bucket": {
-            "enum": [
-              "current",
-              "inactive",
-              "returning",
-              "add",
-              "remove",
-              "flagged"
-            ],
-            "title": "Bucket",
-            "type": "string"
-          },
-          "computed_at": {
-            "title": "Computed At",
-            "type": "string"
-          },
-          "counts": {
-            "$ref": "#/components/schemas/LeaveHygieneCounts"
-          },
-          "counts_by_corp": {
-            "additionalProperties": {
-              "$ref": "#/components/schemas/LeaveHygieneCounts"
-            },
-            "default": {},
-            "title": "Counts By Corp",
-            "type": "object"
-          },
-          "pilots": {
-            "items": {
-              "$ref": "#/components/schemas/LeaveHygienePilot"
-            },
-            "title": "Pilots",
-            "type": "array"
-          }
-        },
-        "required": [
-          "computed_at",
-          "bucket",
-          "counts",
-          "pilots"
-        ],
-        "title": "HealthLeaveResponse",
-        "type": "object"
-      },
-      "HealthOnboardingResponse": {
-        "properties": {
-          "bucket": {
-            "enum": [
-              "first_week",
-              "more_fleets"
-            ],
-            "title": "Bucket",
-            "type": "string"
-          },
-          "computed_at": {
-            "title": "Computed At",
-            "type": "string"
-          },
-          "counts": {
-            "$ref": "#/components/schemas/OnboardingCounts"
-          },
-          "counts_by_corp": {
-            "additionalProperties": {
-              "$ref": "#/components/schemas/OnboardingCounts"
-            },
-            "default": {},
-            "title": "Counts By Corp",
-            "type": "object"
-          },
-          "pilots": {
-            "items": {
-              "$ref": "#/components/schemas/TrialHygienePilot"
-            },
-            "title": "Pilots",
-            "type": "array"
-          }
-        },
-        "required": [
-          "computed_at",
-          "bucket",
-          "counts",
-          "pilots"
-        ],
-        "title": "HealthOnboardingResponse",
-        "type": "object"
-      },
-      "HealthOverviewResponse": {
-        "properties": {
-          "computed_at": {
-            "title": "Computed At",
-            "type": "string"
-          },
-          "delta_30d": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/StatusDelta30"
-              }
-            ],
-            "default": {
-              "active": 0,
-              "on_leave": 0,
-              "trial": 0
-            }
-          },
-          "goal_map": {
-            "title": "Goal Map",
-            "type": "integer"
-          },
-          "hygiene": {
-            "$ref": "#/components/schemas/HygieneCounts"
-          },
-          "map_14d": {
-            "title": "Map 14D",
-            "type": "integer"
-          },
-          "map_30d": {
-            "title": "Map 30D",
-            "type": "integer"
-          },
-          "map_7d": {
-            "title": "Map 7D",
-            "type": "integer"
-          },
-          "monthly": {
-            "items": {
-              "$ref": "#/components/schemas/MonthlyPoint"
-            },
-            "title": "Monthly",
-            "type": "array"
-          },
-          "quiet": {
-            "$ref": "#/components/schemas/QuietCounts"
-          },
-          "roster_people": {
-            "title": "Roster People",
-            "type": "integer"
-          },
-          "signals_30d": {
-            "$ref": "#/components/schemas/Signals30"
-          },
-          "status": {
-            "$ref": "#/components/schemas/StatusCounts"
-          },
-          "status_windows": {
-            "$ref": "#/components/schemas/StatusWindows"
-          },
-          "tribes_monthly": {
-            "$ref": "#/components/schemas/TribesMonthlyResponse"
-          },
-          "unknown_characters": {
-            "default": [],
-            "items": {
-              "$ref": "#/components/schemas/UnknownCharacter"
-            },
-            "title": "Unknown Characters",
-            "type": "array"
-          },
-          "viewer": {
-            "$ref": "#/components/schemas/ViewerContext"
-          }
-        },
-        "required": [
-          "computed_at",
-          "goal_map",
-          "map_7d",
-          "map_14d",
-          "map_30d",
-          "roster_people",
-          "status",
-          "status_windows",
-          "signals_30d",
-          "quiet",
-          "monthly",
-          "tribes_monthly",
-          "hygiene",
-          "viewer"
-        ],
-        "title": "HealthOverviewResponse",
-        "type": "object"
-      },
-      "HealthStatusChangeRequest": {
-        "properties": {
-          "action": {
-            "enum": [
-              "promote",
-              "leave",
-              "alumni",
-              "restore"
-            ],
-            "title": "Action",
-            "type": "string"
-          },
-          "reason": {
-            "default": "",
-            "title": "Reason",
-            "type": "string"
-          },
-          "user_id": {
-            "title": "User Id",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "user_id",
-          "action"
-        ],
-        "title": "HealthStatusChangeRequest",
-        "type": "object"
-      },
-      "HealthStatusChangeResponse": {
-        "properties": {
-          "detail": {
-            "title": "Detail",
-            "type": "string"
-          },
-          "status": {
-            "title": "Status",
-            "type": "string"
-          },
-          "user_id": {
-            "title": "User Id",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "user_id",
-          "status",
-          "detail"
-        ],
-        "title": "HealthStatusChangeResponse",
-        "type": "object"
-      },
-      "HealthTimezoneRole": {
-        "properties": {
-          "code": {
-            "title": "Code",
-            "type": "string"
-          },
-          "description": {
-            "title": "Description",
-            "type": "string"
-          },
-          "discord_role": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Discord Role"
-          },
-          "expected": {
-            "title": "Expected",
-            "type": "integer"
-          },
-          "extra": {
-            "default": 0,
-            "title": "Extra",
-            "type": "integer"
-          },
-          "holders": {
-            "title": "Holders",
-            "type": "integer"
-          },
-          "missing": {
-            "default": 0,
-            "title": "Missing",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "code",
-          "description",
-          "holders",
-          "expected"
-        ],
-        "title": "HealthTimezoneRole",
-        "type": "object"
-      },
-      "HealthTimezoneRolesResponse": {
-        "properties": {
-          "roles": {
-            "items": {
-              "$ref": "#/components/schemas/HealthTimezoneRole"
-            },
-            "title": "Roles",
-            "type": "array"
-          }
-        },
-        "required": [
-          "roles"
-        ],
-        "title": "HealthTimezoneRolesResponse",
-        "type": "object"
-      },
-      "HealthTrialsResponse": {
-        "properties": {
-          "bucket": {
-            "enum": [
-              "current",
-              "passing",
-              "failing",
-              "evaluating",
-              "add",
-              "remove",
-              "flagged",
-              "approve",
-              "too_early",
-              "fail",
-              "nudge"
-            ],
-            "title": "Bucket",
-            "type": "string"
-          },
-          "computed_at": {
-            "title": "Computed At",
-            "type": "string"
-          },
-          "counts": {
-            "$ref": "#/components/schemas/TrialHygieneCounts"
-          },
-          "counts_by_corp": {
-            "additionalProperties": {
-              "$ref": "#/components/schemas/TrialHygieneCounts"
-            },
-            "default": {},
-            "title": "Counts By Corp",
-            "type": "object"
-          },
-          "pilots": {
-            "items": {
-              "$ref": "#/components/schemas/TrialHygienePilot"
-            },
-            "title": "Pilots",
-            "type": "array"
-          }
-        },
-        "required": [
-          "computed_at",
-          "bucket",
-          "counts",
-          "pilots"
-        ],
-        "title": "HealthTrialsResponse",
-        "type": "object"
-      },
-      "HealthUnknownsResponse": {
-        "properties": {
-          "characters": {
-            "items": {
-              "$ref": "#/components/schemas/UnknownCharacter"
-            },
-            "title": "Characters",
-            "type": "array"
-          },
-          "computed_at": {
-            "title": "Computed At",
-            "type": "string"
-          }
-        },
-        "required": [
-          "computed_at",
-          "characters"
-        ],
-        "title": "HealthUnknownsResponse",
         "type": "object"
       },
       "HelpCategoryCreate": {
@@ -29710,22 +29887,6 @@
           "days"
         ],
         "title": "HullReadinessResponse",
-        "type": "object"
-      },
-      "HygieneCounts": {
-        "properties": {
-          "leave": {
-            "$ref": "#/components/schemas/LeaveHygieneCounts"
-          },
-          "trial": {
-            "$ref": "#/components/schemas/TrialHygieneCounts"
-          }
-        },
-        "required": [
-          "trial",
-          "leave"
-        ],
-        "title": "HygieneCounts",
         "type": "object"
       },
       "ImageSchema": {
@@ -31350,6 +31511,17 @@
             "title": "Job Class",
             "type": "string"
           },
+          "location_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location Id"
+          },
           "rig_me": {
             "title": "Rig Me",
             "type": "number"
@@ -31361,6 +31533,11 @@
           "rig_te": {
             "title": "Rig Te",
             "type": "number"
+          },
+          "rig_tier": {
+            "default": "",
+            "title": "Rig Tier",
+            "type": "string"
           },
           "rig_type_id": {
             "title": "Rig Type Id",
@@ -32119,144 +32296,6 @@
           "content_kind"
         ],
         "title": "LearningSchema",
-        "type": "object"
-      },
-      "LeaveHygieneCounts": {
-        "properties": {
-          "add": {
-            "default": 0,
-            "title": "Add",
-            "type": "integer"
-          },
-          "current": {
-            "default": 0,
-            "title": "Current",
-            "type": "integer"
-          },
-          "exempt": {
-            "default": 0,
-            "title": "Exempt",
-            "type": "integer"
-          },
-          "flagged": {
-            "default": 0,
-            "title": "Flagged",
-            "type": "integer"
-          },
-          "inactive": {
-            "default": 0,
-            "title": "Inactive",
-            "type": "integer"
-          },
-          "kept": {
-            "default": 0,
-            "title": "Kept",
-            "type": "integer"
-          },
-          "recommended": {
-            "default": 0,
-            "title": "Recommended",
-            "type": "integer"
-          },
-          "remove": {
-            "default": 0,
-            "title": "Remove",
-            "type": "integer"
-          },
-          "returning": {
-            "default": 0,
-            "title": "Returning",
-            "type": "integer"
-          }
-        },
-        "title": "LeaveHygieneCounts",
-        "type": "object"
-      },
-      "LeaveHygienePilot": {
-        "properties": {
-          "character_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Character Id"
-          },
-          "conf": {
-            "title": "Conf",
-            "type": "string"
-          },
-          "corp": {
-            "title": "Corp",
-            "type": "string"
-          },
-          "corporation_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Corporation Id"
-          },
-          "fleets": {
-            "title": "Fleets",
-            "type": "integer"
-          },
-          "kills": {
-            "title": "Kills",
-            "type": "integer"
-          },
-          "pilot": {
-            "title": "Pilot",
-            "type": "string"
-          },
-          "reason": {
-            "title": "Reason",
-            "type": "string"
-          },
-          "story": {
-            "title": "Story",
-            "type": "string"
-          },
-          "timezone": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/TimezoneTag"
-              }
-            ]
-          },
-          "user_id": {
-            "title": "User Id",
-            "type": "integer"
-          },
-          "username": {
-            "title": "Username",
-            "type": "string"
-          },
-          "voice_hours": {
-            "title": "Voice Hours",
-            "type": "number"
-          }
-        },
-        "required": [
-          "user_id",
-          "username",
-          "pilot",
-          "corp",
-          "fleets",
-          "kills",
-          "voice_hours",
-          "story",
-          "conf",
-          "reason"
-        ],
-        "title": "LeaveHygienePilot",
         "type": "object"
       },
       "LedCorporationSchema": {
@@ -35559,17 +35598,22 @@
             "title": "Certificate Slug",
             "type": "string"
           },
+          "character_name": {
+            "default": "",
+            "title": "Character Name",
+            "type": "string"
+          },
           "reason": {
             "title": "Reason",
             "type": "string"
           },
           "username": {
+            "default": "",
             "title": "Username",
             "type": "string"
           }
         },
         "required": [
-          "username",
           "certificate_slug",
           "reason"
         ],
@@ -39612,49 +39656,6 @@
         "title": "ModerationStatusRequest",
         "type": "object"
       },
-      "MonthlyPoint": {
-        "properties": {
-          "active": {
-            "title": "Active",
-            "type": "integer"
-          },
-          "fleet": {
-            "title": "Fleet",
-            "type": "integer"
-          },
-          "label": {
-            "title": "Label",
-            "type": "string"
-          },
-          "month": {
-            "title": "Month",
-            "type": "string"
-          },
-          "small_gang": {
-            "default": 0,
-            "title": "Small Gang",
-            "type": "integer"
-          },
-          "solo": {
-            "title": "Solo",
-            "type": "integer"
-          },
-          "supply": {
-            "default": 0,
-            "title": "Supply",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "month",
-          "label",
-          "active",
-          "fleet",
-          "solo"
-        ],
-        "title": "MonthlyPoint",
-        "type": "object"
-      },
       "MoonChoice": {
         "description": "One known moon a Metenox report can be tied to.",
         "properties": {
@@ -41244,22 +41245,6 @@
         "title": "OnboardingCount",
         "type": "object"
       },
-      "OnboardingCounts": {
-        "properties": {
-          "first_week": {
-            "default": 0,
-            "title": "First Week",
-            "type": "integer"
-          },
-          "more_fleets": {
-            "default": 0,
-            "title": "More Fleets",
-            "type": "integer"
-          }
-        },
-        "title": "OnboardingCounts",
-        "type": "object"
-      },
       "OnboardingStatusResponse": {
         "properties": {
           "acknowledged_version": {
@@ -41624,46 +41609,9 @@
             ],
             "title": "Profit Breakdown Computed At"
           },
-          "provisional": {
-            "default": false,
-            "title": "Provisional",
-            "type": "boolean"
-          },
           "public_short_code": {
             "title": "Public Short Code",
             "type": "string"
-          },
-          "started_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Started At"
-          },
-          "starts_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Starts At"
-          },
-          "unfulfilled_items": {
-            "default": [],
-            "items": {
-              "$ref": "#/components/schemas/OrderUnfulfilledItemResponse"
-            },
-            "title": "Unfulfilled Items",
-            "type": "array"
           }
         },
         "required": [
@@ -41834,11 +41782,6 @@
             "title": "Id",
             "type": "integer"
           },
-          "provisional": {
-            "default": false,
-            "title": "Provisional",
-            "type": "boolean"
-          },
           "quantity": {
             "title": "Quantity",
             "type": "integer"
@@ -41858,18 +41801,6 @@
             "format": "date-time",
             "title": "Self Assign Window Ends At",
             "type": "string"
-          },
-          "starts_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Starts At"
           },
           "target_unit_price": {
             "anyOf": [
@@ -42050,38 +41981,9 @@
             "title": "Needed By",
             "type": "string"
           },
-          "provisional": {
-            "default": false,
-            "title": "Provisional",
-            "type": "boolean"
-          },
           "public_short_code": {
             "title": "Public Short Code",
             "type": "string"
-          },
-          "started_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Started At"
-          },
-          "starts_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Starts At"
           }
         },
         "required": [
@@ -42368,46 +42270,6 @@
         "title": "OrderProfitBreakdownResponse",
         "type": "object"
       },
-      "OrderUnfulfilledItemResponse": {
-        "description": "Quantity removed when a provisional order started, still available to import.",
-        "properties": {
-          "eve_type_id": {
-            "title": "Eve Type Id",
-            "type": "integer"
-          },
-          "eve_type_name": {
-            "title": "Eve Type Name",
-            "type": "string"
-          },
-          "id": {
-            "title": "Id",
-            "type": "integer"
-          },
-          "imported_order_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Imported Order Id"
-          },
-          "quantity": {
-            "title": "Quantity",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "id",
-          "eve_type_id",
-          "eve_type_name",
-          "quantity"
-        ],
-        "title": "OrderUnfulfilledItemResponse",
-        "type": "object"
-      },
       "OrdersProfitSummaryResponse": {
         "description": "Canvas-style profit rollup for filtered industry orders.",
         "properties": {
@@ -42432,6 +42294,11 @@
             },
             "title": "Orders",
             "type": "array"
+          },
+          "pending_count": {
+            "default": 0,
+            "title": "Pending Count",
+            "type": "integer"
           },
           "rows": {
             "items": {
@@ -45416,6 +45283,11 @@
             "title": "Blackfrog 2Jump 4B Millions",
             "type": "number"
           },
+          "blackfrog_express_millions": {
+            "default": 0,
+            "title": "Blackfrog Express Millions",
+            "type": "number"
+          },
           "blackfrog_max_m3": {
             "default": 340000,
             "title": "Blackfrog Max M3",
@@ -45492,6 +45364,11 @@
           "pushx_base_millions": {
             "default": 200,
             "title": "Pushx Base Millions",
+            "type": "number"
+          },
+          "pushx_express_millions": {
+            "default": 200,
+            "title": "Pushx Express Millions",
             "type": "number"
           },
           "pushx_per_system_millions": {
@@ -45652,6 +45529,18 @@
               }
             ],
             "title": "Blackfrog 2Jump 4B Millions"
+          },
+          "blackfrog_express_millions": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blackfrog Express Millions"
           },
           "blackfrog_max_m3": {
             "anyOf": [
@@ -45848,6 +45737,18 @@
               }
             ],
             "title": "Pushx Base Millions"
+          },
+          "pushx_express_millions": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pushx Express Millions"
           },
           "pushx_per_system_millions": {
             "anyOf": [
@@ -48195,27 +48096,6 @@
         "title": "QueueStatsSchema",
         "type": "object"
       },
-      "QuietCounts": {
-        "properties": {
-          "dark": {
-            "default": 0,
-            "title": "Dark",
-            "type": "integer"
-          },
-          "fading": {
-            "default": 0,
-            "title": "Fading",
-            "type": "integer"
-          },
-          "seasonal": {
-            "default": 0,
-            "title": "Seasonal",
-            "type": "integer"
-          }
-        },
-        "title": "QuietCounts",
-        "type": "object"
-      },
       "RatQuoteResponse": {
         "properties": {
           "quote": {
@@ -49291,6 +49171,26 @@
         "title": "RequirementDoctrineOption",
         "type": "object"
       },
+      "RequirementIn": {
+        "properties": {
+          "asset_types": {
+            "items": {
+              "$ref": "#/components/schemas/RequirementShipIn"
+            },
+            "title": "Asset Types",
+            "type": "array"
+          },
+          "qualifying_skills": {
+            "items": {
+              "$ref": "#/components/schemas/RequirementSkillIn"
+            },
+            "title": "Qualifying Skills",
+            "type": "array"
+          }
+        },
+        "title": "RequirementIn",
+        "type": "object"
+      },
       "RequirementKindSchema": {
         "properties": {
           "kind": {
@@ -49459,6 +49359,44 @@
           "id"
         ],
         "title": "RequirementSchema",
+        "type": "object"
+      },
+      "RequirementShipIn": {
+        "properties": {
+          "location_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Location Ids",
+            "type": "array"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type_id"
+        ],
+        "title": "RequirementShipIn",
+        "type": "object"
+      },
+      "RequirementSkillIn": {
+        "properties": {
+          "minimum_level": {
+            "default": 5,
+            "title": "Minimum Level",
+            "type": "integer"
+          },
+          "skill_type_id": {
+            "title": "Skill Type Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "skill_type_id"
+        ],
+        "title": "RequirementSkillIn",
         "type": "object"
       },
       "RequirementUpdateRequest": {
@@ -49896,6 +49834,11 @@
             },
             "title": "Suggestions",
             "type": "array"
+          },
+          "total": {
+            "default": 0,
+            "title": "Total",
+            "type": "integer"
           }
         },
         "required": [
@@ -52989,32 +52932,6 @@
         "title": "ShipTargetsRequest",
         "type": "object"
       },
-      "Signals30": {
-        "properties": {
-          "fleets": {
-            "default": 0,
-            "title": "Fleets",
-            "type": "integer"
-          },
-          "small_gang": {
-            "default": 0,
-            "title": "Small Gang",
-            "type": "integer"
-          },
-          "solo": {
-            "default": 0,
-            "title": "Solo",
-            "type": "integer"
-          },
-          "supply": {
-            "default": 0,
-            "title": "Supply",
-            "type": "integer"
-          }
-        },
-        "title": "Signals30",
-        "type": "object"
-      },
       "SiteOut": {
         "properties": {
           "amount_lp": {
@@ -53346,6 +53263,18 @@
             ],
             "title": "Fleet Id"
           },
+          "fleet_start_time": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fleet Start Time"
+          },
           "id": {
             "title": "Id",
             "type": "integer"
@@ -53501,6 +53430,29 @@
         "title": "StagingLocation",
         "type": "object"
       },
+      "StagingLocationSchema": {
+        "properties": {
+          "active": {
+            "default": true,
+            "title": "Active",
+            "type": "boolean"
+          },
+          "location_id": {
+            "title": "Location Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "location_id",
+          "name"
+        ],
+        "title": "StagingLocationSchema",
+        "type": "object"
+      },
       "Stagings": {
         "properties": {
           "campaigns": {
@@ -53615,111 +53567,6 @@
           }
         },
         "title": "StartJitaCheckRequest",
-        "type": "object"
-      },
-      "StatusCounts": {
-        "properties": {
-          "active": {
-            "default": 0,
-            "title": "Active",
-            "type": "integer"
-          },
-          "on_leave": {
-            "default": 0,
-            "title": "On Leave",
-            "type": "integer"
-          },
-          "trial": {
-            "default": 0,
-            "title": "Trial",
-            "type": "integer"
-          }
-        },
-        "title": "StatusCounts",
-        "type": "object"
-      },
-      "StatusDelta30": {
-        "properties": {
-          "active": {
-            "default": 0,
-            "title": "Active",
-            "type": "integer"
-          },
-          "on_leave": {
-            "default": 0,
-            "title": "On Leave",
-            "type": "integer"
-          },
-          "trial": {
-            "default": 0,
-            "title": "Trial",
-            "type": "integer"
-          }
-        },
-        "title": "StatusDelta30",
-        "type": "object"
-      },
-      "StatusWindowCounts": {
-        "properties": {
-          "d180": {
-            "default": 0,
-            "title": "D180",
-            "type": "integer"
-          },
-          "d30": {
-            "default": 0,
-            "title": "D30",
-            "type": "integer"
-          },
-          "d90": {
-            "default": 0,
-            "title": "D90",
-            "type": "integer"
-          }
-        },
-        "title": "StatusWindowCounts",
-        "type": "object"
-      },
-      "StatusWindows": {
-        "properties": {
-          "active": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/StatusWindowCounts"
-              }
-            ],
-            "default": {
-              "d180": 0,
-              "d30": 0,
-              "d90": 0
-            }
-          },
-          "on_leave": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/StatusWindowCounts"
-              }
-            ],
-            "default": {
-              "d180": 0,
-              "d30": 0,
-              "d90": 0
-            }
-          },
-          "trial": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/StatusWindowCounts"
-              }
-            ],
-            "default": {
-              "d180": 0,
-              "d30": 0,
-              "d90": 0
-            }
-          }
-        },
-        "title": "StatusWindows",
         "type": "object"
       },
       "StopInvitesResponse": {
@@ -54392,6 +54239,10 @@
             "title": "Member Blocks",
             "type": "array"
           },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
           "title": {
             "title": "Title",
             "type": "string"
@@ -54400,7 +54251,8 @@
         "required": [
           "campaign_id",
           "definition_key",
-          "title"
+          "title",
+          "status"
         ],
         "title": "SurveyQuestionsSchema",
         "type": "object"
@@ -56314,202 +56166,6 @@
         "title": "TrialHullResponse",
         "type": "object"
       },
-      "TrialHygieneCounts": {
-        "properties": {
-          "add": {
-            "default": 0,
-            "title": "Add",
-            "type": "integer"
-          },
-          "approve": {
-            "default": 0,
-            "title": "Approve",
-            "type": "integer"
-          },
-          "current": {
-            "default": 0,
-            "title": "Current",
-            "type": "integer"
-          },
-          "evaluating": {
-            "default": 0,
-            "title": "Evaluating",
-            "type": "integer"
-          },
-          "fail": {
-            "default": 0,
-            "title": "Fail",
-            "type": "integer"
-          },
-          "failing": {
-            "default": 0,
-            "title": "Failing",
-            "type": "integer"
-          },
-          "flagged": {
-            "default": 0,
-            "title": "Flagged",
-            "type": "integer"
-          },
-          "hold": {
-            "default": 0,
-            "title": "Hold",
-            "type": "integer"
-          },
-          "nudge": {
-            "default": 0,
-            "title": "Nudge",
-            "type": "integer"
-          },
-          "passing": {
-            "default": 0,
-            "title": "Passing",
-            "type": "integer"
-          },
-          "remove": {
-            "default": 0,
-            "title": "Remove",
-            "type": "integer"
-          },
-          "too_early": {
-            "default": 0,
-            "title": "Too Early",
-            "type": "integer"
-          }
-        },
-        "title": "TrialHygieneCounts",
-        "type": "object"
-      },
-      "TrialHygienePilot": {
-        "properties": {
-          "alliance_days": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Alliance Days"
-          },
-          "character_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Character Id"
-          },
-          "conf": {
-            "title": "Conf",
-            "type": "string"
-          },
-          "corp": {
-            "title": "Corp",
-            "type": "string"
-          },
-          "corporation_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Corporation Id"
-          },
-          "days_since_activity": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Days Since Activity"
-          },
-          "decision": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Decision"
-          },
-          "fleets": {
-            "title": "Fleets",
-            "type": "integer"
-          },
-          "kills": {
-            "title": "Kills",
-            "type": "integer"
-          },
-          "kills_small": {
-            "title": "Kills Small",
-            "type": "integer"
-          },
-          "path": {
-            "title": "Path",
-            "type": "string"
-          },
-          "pilot": {
-            "title": "Pilot",
-            "type": "string"
-          },
-          "reason": {
-            "title": "Reason",
-            "type": "string"
-          },
-          "slice_30d": {
-            "title": "Slice 30D",
-            "type": "string"
-          },
-          "timezone": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/TimezoneTag"
-              }
-            ]
-          },
-          "user_id": {
-            "title": "User Id",
-            "type": "integer"
-          },
-          "username": {
-            "title": "Username",
-            "type": "string"
-          },
-          "voice_hours": {
-            "title": "Voice Hours",
-            "type": "number"
-          }
-        },
-        "required": [
-          "user_id",
-          "username",
-          "pilot",
-          "corp",
-          "fleets",
-          "kills",
-          "kills_small",
-          "voice_hours",
-          "slice_30d",
-          "path",
-          "conf",
-          "reason"
-        ],
-        "title": "TrialHygienePilot",
-        "type": "object"
-      },
       "TrialKillsResponse": {
         "properties": {
           "fleet": {
@@ -58237,6 +57893,30 @@
         "title": "TribeGroupReportSchema",
         "type": "object"
       },
+      "TribeGroupRequirementsResponse": {
+        "properties": {
+          "locations": {
+            "items": {
+              "$ref": "#/components/schemas/StagingLocationSchema"
+            },
+            "title": "Locations",
+            "type": "array"
+          },
+          "requirements": {
+            "items": {
+              "$ref": "#/components/schemas/RequirementSchema"
+            },
+            "title": "Requirements",
+            "type": "array"
+          }
+        },
+        "required": [
+          "requirements",
+          "locations"
+        ],
+        "title": "TribeGroupRequirementsResponse",
+        "type": "object"
+      },
       "TribeGroupRosterEntrySchema": {
         "description": "Public roster row — primary character only (no alts).",
         "properties": {
@@ -58703,50 +58383,6 @@
         "title": "TribeGroupShowcaseSchema",
         "type": "object"
       },
-      "TribeMonthLabel": {
-        "properties": {
-          "label": {
-            "title": "Label",
-            "type": "string"
-          },
-          "month": {
-            "title": "Month",
-            "type": "string"
-          }
-        },
-        "required": [
-          "month",
-          "label"
-        ],
-        "title": "TribeMonthLabel",
-        "type": "object"
-      },
-      "TribeMonthlySeries": {
-        "properties": {
-          "counts": {
-            "items": {
-              "type": "integer"
-            },
-            "title": "Counts",
-            "type": "array"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          },
-          "tribe_id": {
-            "title": "Tribe Id",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "tribe_id",
-          "name",
-          "counts"
-        ],
-        "title": "TribeMonthlySeries",
-        "type": "object"
-      },
       "TribeRefSchema": {
         "properties": {
           "chief_id": {
@@ -58908,28 +58544,6 @@
           "is_active"
         ],
         "title": "TribeSchema",
-        "type": "object"
-      },
-      "TribesMonthlyResponse": {
-        "properties": {
-          "months": {
-            "default": [],
-            "items": {
-              "$ref": "#/components/schemas/TribeMonthLabel"
-            },
-            "title": "Months",
-            "type": "array"
-          },
-          "series": {
-            "default": [],
-            "items": {
-              "$ref": "#/components/schemas/TribeMonthlySeries"
-            },
-            "title": "Series",
-            "type": "array"
-          }
-        },
-        "title": "TribesMonthlyResponse",
         "type": "object"
       },
       "TypeRow": {
@@ -59574,34 +59188,6 @@
         "title": "UniverseTimerList",
         "type": "object"
       },
-      "UnknownCharacter": {
-        "properties": {
-          "character_id": {
-            "title": "Character Id",
-            "type": "integer"
-          },
-          "character_name": {
-            "title": "Character Name",
-            "type": "string"
-          },
-          "corp": {
-            "title": "Corp",
-            "type": "string"
-          },
-          "corporation_id": {
-            "title": "Corporation Id",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "character_id",
-          "character_name",
-          "corporation_id",
-          "corp"
-        ],
-        "title": "UnknownCharacter",
-        "type": "object"
-      },
       "UnmappedPayoutCodeOut": {
         "properties": {
           "event_code": {
@@ -60110,6 +59696,18 @@
       },
       "UpdateSrpRequest": {
         "properties": {
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
           "status": {
             "enum": [
               "pending",
@@ -60397,54 +59995,6 @@
           "discord_user_profile"
         ],
         "title": "UserProfileSchema",
-        "type": "object"
-      },
-      "ViewerContext": {
-        "properties": {
-          "alliance_wide": {
-            "default": true,
-            "title": "Alliance Wide",
-            "type": "boolean"
-          },
-          "can_leave_any": {
-            "default": false,
-            "title": "Can Leave Any",
-            "type": "boolean"
-          },
-          "can_mutate": {
-            "default": false,
-            "title": "Can Mutate",
-            "type": "boolean"
-          },
-          "ceo_corp_ids": {
-            "default": [],
-            "items": {
-              "type": "integer"
-            },
-            "title": "Ceo Corp Ids",
-            "type": "array"
-          },
-          "home_corp_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Home Corp Id"
-          },
-          "officer_corp_ids": {
-            "default": [],
-            "items": {
-              "type": "integer"
-            },
-            "title": "Officer Corp Ids",
-            "type": "array"
-          }
-        },
-        "title": "ViewerContext",
         "type": "object"
       },
       "VisibilityRequest": {
@@ -61423,6 +60973,11 @@
             "title": "Day Index",
             "type": "integer"
           },
+          "ended": {
+            "default": false,
+            "title": "Ended",
+            "type": "boolean"
+          },
           "objective_rows": {
             "default": [],
             "items": {
@@ -61760,638 +61315,6 @@
   },
   "openapi": "3.1.0",
   "paths": {
-    "/api/alliance/health/attention": {
-      "get": {
-        "operationId": "alliance_endpoints_health_get_attention_get_health_attention",
-        "parameters": [
-          {
-            "in": "query",
-            "name": "bucket",
-            "required": false,
-            "schema": {
-              "default": "fading",
-              "enum": [
-                "fading",
-                "dark",
-                "seasonal"
-              ],
-              "title": "Bucket",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HealthAttentionResponse"
-                }
-              }
-            },
-            "description": "OK"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Bad Request"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Forbidden"
-          },
-          "503": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Service Unavailable"
-          }
-        },
-        "security": [
-          {
-            "AuthBearer": []
-          }
-        ],
-        "summary": "Get Health Attention",
-        "tags": [
-          "Alliance",
-          "Alliance - Health"
-        ]
-      }
-    },
-    "/api/alliance/health/cohorts": {
-      "get": {
-        "operationId": "alliance_endpoints_health_get_cohorts_get_health_cohorts",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HealthCohortsResponse"
-                }
-              }
-            },
-            "description": "OK"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Forbidden"
-          },
-          "503": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Service Unavailable"
-          }
-        },
-        "security": [
-          {
-            "AuthBearer": []
-          }
-        ],
-        "summary": "Get Health Cohorts",
-        "tags": [
-          "Alliance",
-          "Alliance - Health"
-        ]
-      }
-    },
-    "/api/alliance/health/corporations": {
-      "get": {
-        "operationId": "alliance_endpoints_health_get_corporations_get_health_corporations",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HealthCorporationsResponse"
-                }
-              }
-            },
-            "description": "OK"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Forbidden"
-          },
-          "503": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Service Unavailable"
-          }
-        },
-        "security": [
-          {
-            "AuthBearer": []
-          }
-        ],
-        "summary": "Get Health Corporations",
-        "tags": [
-          "Alliance",
-          "Alliance - Health"
-        ]
-      }
-    },
-    "/api/alliance/health/leave": {
-      "get": {
-        "operationId": "alliance_endpoints_health_get_leave_get_health_leave",
-        "parameters": [
-          {
-            "in": "query",
-            "name": "bucket",
-            "required": false,
-            "schema": {
-              "default": "current",
-              "enum": [
-                "current",
-                "inactive",
-                "returning",
-                "add",
-                "remove",
-                "flagged"
-              ],
-              "title": "Bucket",
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "format",
-            "required": false,
-            "schema": {
-              "default": "json",
-              "enum": [
-                "json",
-                "csv"
-              ],
-              "title": "Format",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HealthLeaveResponse"
-                }
-              }
-            },
-            "description": "OK"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Bad Request"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Forbidden"
-          },
-          "503": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Service Unavailable"
-          }
-        },
-        "security": [
-          {
-            "AuthBearer": []
-          }
-        ],
-        "summary": "Get Health Leave",
-        "tags": [
-          "Alliance",
-          "Alliance - Health"
-        ]
-      }
-    },
-    "/api/alliance/health/onboarding": {
-      "get": {
-        "operationId": "alliance_endpoints_health_get_onboarding_get_health_onboarding",
-        "parameters": [
-          {
-            "in": "query",
-            "name": "bucket",
-            "required": false,
-            "schema": {
-              "default": "first_week",
-              "enum": [
-                "first_week",
-                "more_fleets"
-              ],
-              "title": "Bucket",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HealthOnboardingResponse"
-                }
-              }
-            },
-            "description": "OK"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Bad Request"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Forbidden"
-          },
-          "503": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Service Unavailable"
-          }
-        },
-        "security": [
-          {
-            "AuthBearer": []
-          }
-        ],
-        "summary": "Get Health Onboarding",
-        "tags": [
-          "Alliance",
-          "Alliance - Health"
-        ]
-      }
-    },
-    "/api/alliance/health/overview": {
-      "get": {
-        "operationId": "alliance_endpoints_health_get_overview_get_health_overview",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HealthOverviewResponse"
-                }
-              }
-            },
-            "description": "OK"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Forbidden"
-          },
-          "503": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Service Unavailable"
-          }
-        },
-        "security": [
-          {
-            "AuthBearer": []
-          }
-        ],
-        "summary": "Get Health Overview",
-        "tags": [
-          "Alliance",
-          "Alliance - Health"
-        ]
-      }
-    },
-    "/api/alliance/health/status": {
-      "post": {
-        "operationId": "alliance_endpoints_health_post_status_post_health_status",
-        "parameters": [],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/HealthStatusChangeRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HealthStatusChangeResponse"
-                }
-              }
-            },
-            "description": "OK"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Bad Request"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Forbidden"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Not Found"
-          }
-        },
-        "security": [
-          {
-            "AuthBearer": []
-          }
-        ],
-        "summary": "Post Health Status",
-        "tags": [
-          "Alliance",
-          "Alliance - Health"
-        ]
-      }
-    },
-    "/api/alliance/health/timezone-roles": {
-      "get": {
-        "operationId": "alliance_endpoints_health_get_timezone_roles_get_health_timezone_roles",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HealthTimezoneRolesResponse"
-                }
-              }
-            },
-            "description": "OK"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Forbidden"
-          }
-        },
-        "security": [
-          {
-            "AuthBearer": []
-          }
-        ],
-        "summary": "Get Health Timezone Roles",
-        "tags": [
-          "Alliance",
-          "Alliance - Health"
-        ]
-      }
-    },
-    "/api/alliance/health/trials": {
-      "get": {
-        "operationId": "alliance_endpoints_health_get_trials_get_health_trials",
-        "parameters": [
-          {
-            "in": "query",
-            "name": "bucket",
-            "required": false,
-            "schema": {
-              "default": "current",
-              "enum": [
-                "current",
-                "passing",
-                "failing",
-                "evaluating",
-                "add",
-                "remove",
-                "flagged",
-                "approve",
-                "too_early",
-                "fail",
-                "nudge"
-              ],
-              "title": "Bucket",
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "format",
-            "required": false,
-            "schema": {
-              "default": "json",
-              "enum": [
-                "json",
-                "csv"
-              ],
-              "title": "Format",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HealthTrialsResponse"
-                }
-              }
-            },
-            "description": "OK"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Bad Request"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Forbidden"
-          },
-          "503": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Service Unavailable"
-          }
-        },
-        "security": [
-          {
-            "AuthBearer": []
-          }
-        ],
-        "summary": "Get Health Trials",
-        "tags": [
-          "Alliance",
-          "Alliance - Health"
-        ]
-      }
-    },
-    "/api/alliance/health/unknowns": {
-      "get": {
-        "operationId": "alliance_endpoints_health_get_unknowns_get_health_unknowns",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HealthUnknownsResponse"
-                }
-              }
-            },
-            "description": "OK"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Forbidden"
-          },
-          "503": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Service Unavailable"
-          }
-        },
-        "security": [
-          {
-            "AuthBearer": []
-          }
-        ],
-        "summary": "Get Health Unknowns",
-        "tags": [
-          "Alliance",
-          "Alliance - Health"
-        ]
-      }
-    },
     "/api/alliance/landing/pulse": {
       "get": {
         "operationId": "alliance_endpoints_landing_get_landing_pulse_get_landing_pulse",
@@ -62535,7 +61458,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/CorporationApplicationResponse"
+                    "$ref": "#/components/schemas/CorporationApplicationListResponse"
                   },
                   "title": "Response",
                   "type": "array"
@@ -62761,6 +61684,16 @@
             },
             "description": "Forbidden"
           },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
           "409": {
             "content": {
               "application/json": {
@@ -62836,6 +61769,16 @@
               }
             },
             "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
           }
         },
         "security": [
@@ -68930,7 +67873,7 @@
     },
     "/api/campaigns/{slug}/roles/{kind}/members/{member_id}/invite": {
       "post": {
-        "description": "Send the role DM again: with a link to join the coordination\nDiscord when they aren't on it (\"Invite to Discord\"), else as a\nreminder (\"Re-invite\").",
+        "description": "Send the role DM again: with a link to join the coordination\nDiscord when they aren't on it (\"Invite to Discord\"), else as a\nreminder (\"Re-invite\"). A pending holder already on the server with\nDiscord linked is given the Discord role first; ``granted`` says\nwhether that happened.",
         "operationId": "campaigns_endpoints_post_role_member_invite_invite_role_member",
         "parameters": [
           {
@@ -73059,6 +72002,258 @@
         ]
       }
     },
+    "/api/eveonline/corporations/affiliation-types": {
+      "get": {
+        "operationId": "eveonline_endpoints_corporations_get_affiliation_types_get_affiliation_types",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AffiliationTypeSummary"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Affiliation types (corporations.affiliation.manage)",
+        "tags": [
+          "Corporations",
+          "Corporations"
+        ]
+      }
+    },
+    "/api/eveonline/corporations/affiliation-types/{affiliation_id}": {
+      "get": {
+        "operationId": "eveonline_endpoints_corporations_get_affiliation_type_get_affiliation_type",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "affiliation_id",
+            "required": true,
+            "schema": {
+              "title": "Affiliation Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AffiliationTypeDetail"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "An affiliation type's corporations (corporations.affiliation.manage)",
+        "tags": [
+          "Corporations",
+          "Corporations"
+        ]
+      }
+    },
+    "/api/eveonline/corporations/affiliation-types/{affiliation_id}/corporation-search": {
+      "get": {
+        "operationId": "eveonline_endpoints_corporations_get_affiliation_type_corporation_search_get_affiliation_type_corporation_search",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "affiliation_id",
+            "required": true,
+            "schema": {
+              "title": "Affiliation Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Q",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AffiliationCorporationMatch"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Corporations to add to an affiliation type (corporations.affiliation.manage)",
+        "tags": [
+          "Corporations",
+          "Corporations"
+        ]
+      }
+    },
+    "/api/eveonline/corporations/affiliation-types/{affiliation_id}/impact": {
+      "get": {
+        "operationId": "eveonline_endpoints_corporations_get_affiliation_type_impact_get_affiliation_type_impact",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "affiliation_id",
+            "required": true,
+            "schema": {
+              "title": "Affiliation Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "corporation_id",
+            "required": true,
+            "schema": {
+              "title": "Corporation Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "action",
+            "required": true,
+            "schema": {
+              "enum": [
+                "add",
+                "remove"
+              ],
+              "title": "Action",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AffiliationImpact"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Impact of an affiliation change (corporations.affiliation.manage)",
+        "tags": [
+          "Corporations",
+          "Corporations"
+        ]
+      }
+    },
     "/api/eveonline/corporations/corporations": {
       "get": {
         "operationId": "eveonline_endpoints_corporations_get_corporations_get_corporations",
@@ -74898,6 +74093,74 @@
         ]
       }
     },
+    "/api/eveonline/corporations/corporations/{corporation_id}/members/status/bulk": {
+      "post": {
+        "operationId": "eveonline_endpoints_corporations_post_corp_member_status_bulk_post_corp_member_status_bulk",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "corporation_id",
+            "required": true,
+            "schema": {
+              "title": "Corporation Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorporationMemberStatusBulkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorporationMemberStatusBulkResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Promote, put on leave or restore many members",
+        "tags": [
+          "Corporations",
+          "Corporations"
+        ]
+      }
+    },
     "/api/eveonline/corporations/corporations/{corporation_id}/members/top": {
       "get": {
         "operationId": "eveonline_endpoints_corporations_get_corp_member_top_get_corp_member_top",
@@ -75464,6 +74727,120 @@
           }
         ],
         "summary": "Queue a projects sync from ESI (CEO and directors)",
+        "tags": [
+          "Corporations",
+          "Corporations"
+        ]
+      }
+    },
+    "/api/eveonline/corporations/corporations/{corporation_id}/refresh": {
+      "get": {
+        "operationId": "eveonline_endpoints_corporations_get_corporation_refresh_get_corporation_refresh",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "corporation_id",
+            "required": true,
+            "schema": {
+              "title": "Corporation Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorporationRefreshStatusResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "When this corporation was last read from ESI (CEO and directors)",
+        "tags": [
+          "Corporations",
+          "Corporations"
+        ]
+      },
+      "post": {
+        "operationId": "eveonline_endpoints_corporations_post_corporation_refresh_post_corporation_refresh",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "corporation_id",
+            "required": true,
+            "schema": {
+              "title": "Corporation Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorporationRefreshResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Refresh this corporation from ESI now (CEO and directors)",
         "tags": [
           "Corporations",
           "Corporations"
@@ -77325,7 +76702,7 @@
     },
     "/api/fleets/metrics": {
       "get": {
-        "description": "All fleets of the last year, or just ``fleet_id`` (same filters).",
+        "description": "Alliance fleets of the last year, or just fleet_id. characters counts the distinct characters tracked in the fleet across every instance; members counts member rows, so a character tracked in two instances counts twice there.",
         "operationId": "fleets_endpoints_metrics_get_fleet_metrics_get_fleet_metrics",
         "parameters": [
           {
@@ -80777,7 +80154,7 @@
     },
     "/api/fleets/{fleet_id}/public-kills": {
       "get": {
-        "description": "What a finished fleet killed and lost, for a public page; no login needed. 404 until every tracked instance has ended, and always for cancelled fleets, members-only tribe group fleets and fleets for a hidden audience. Only what the killmails already show publicly: the roster, doctrine, staging and description are never included. Killmails are newest first; totals count capsules towards ISK but not ships. our_pilots counts the pilots tracked in the fleet and hostile_pilots the hostiles on its killmails; both are null until there is something to count.",
+        "description": "What a finished fleet killed and lost, for a public page; no login needed. 404 until every tracked instance has ended, and always for cancelled fleets, members-only tribe group fleets and fleets for a hidden audience. Only what the killmails already show publicly: the roster, doctrine, staging and description are never included. Killmails are newest first; totals count capsules towards ISK but not ships. our_pilots counts the distinct characters tracked in the fleet, leaving out capital and cyno pilots, and hostile_pilots the hostile characters on its killmails; both are null until there is something to count.",
         "operationId": "fleets_endpoints_fleet_get_fleet_public_kills_get_fleet_public_kills",
         "parameters": [
           {
@@ -81948,7 +81325,7 @@
     },
     "/api/freight/contracts": {
       "get": {
-        "description": "Fetch outstanding and in-progress freight contracts.",
+        "description": "Fetch outstanding and in-progress freight contracts, in queue order. Haulers see every contract; anyone else sees only their own.",
         "operationId": "freight_endpoints_get_contracts_get_contracts",
         "parameters": [],
         "responses": {
@@ -82974,6 +82351,38 @@
           }
         ],
         "summary": "Remove a freight delivery system",
+        "tags": [
+          "Freight",
+          "Freight"
+        ]
+      }
+    },
+    "/api/freight/presets": {
+      "get": {
+        "operationId": "freight_endpoints_get_freight_presets_get_freight_presets",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/FreightPresetResponse"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "AuthLenient": []
+          }
+        ],
+        "summary": "The alliance's usual pickup and drop-off stations",
         "tags": [
           "Freight",
           "Freight"
@@ -85530,6 +84939,7 @@
         ]
       },
       "post": {
+        "description": "Send `idempotency_key` to make the create safe to repeat: a second create with the same key from the same user makes no new order and answers 200 with the first one. Without a key every create makes an order (201).",
         "operationId": "industry_endpoints_orders_post_order_post_order",
         "parameters": [],
         "requestBody": {
@@ -85543,6 +84953,16 @@
           "required": true
         },
         "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateOrderResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
           "201": {
             "content": {
               "application/json": {
@@ -87486,7 +86906,7 @@
             "description": "OK"
           }
         },
-        "summary": "List alliance freeport facility profiles (Amamake, Basgerin)",
+        "summary": "List planner facilities: systems with a reported industry structure, costed with their scanned fittings",
         "tags": [
           "Industry",
           "Industry - Planner"
@@ -92737,6 +92157,7 @@
         ]
       },
       "post": {
+        "description": "Alliance and associate members only (market.fitting_buy_orders.create); anyone else gets 403.",
         "operationId": "market_endpoints_fitting_buy_orders_post_order_post_fitting_buy_order",
         "parameters": [],
         "requestBody": {
@@ -92779,6 +92200,16 @@
               }
             },
             "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
           },
           "404": {
             "content": {
@@ -96912,6 +96343,16 @@
               }
             },
             "description": "Not Found"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
           }
         },
         "security": [
@@ -97356,6 +96797,16 @@
               }
             },
             "description": "Not Found"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
           }
         },
         "security": [
@@ -97630,6 +97081,16 @@
               }
             },
             "description": "Not Found"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
           }
         },
         "security": [
@@ -97702,7 +97163,7 @@
         ]
       },
       "patch": {
-        "description": "Update an SRP request. Owners may withdraw a pending request; srp.change_evefleetshipreimbursement may set any status.",
+        "description": "Update an SRP request. Owners may withdraw a pending request; srp.change_evefleetshipreimbursement may set any status. A rejection needs a reason (400 without one), which goes in the pilot's rejection mail.",
         "operationId": "srp_endpoints_requests_patch_request_patch_srp_request",
         "parameters": [
           {
@@ -97735,6 +97196,16 @@
               }
             },
             "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
           },
           "403": {
             "content": {
@@ -97805,6 +97276,16 @@
               }
             },
             "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
           },
           "403": {
             "content": {
@@ -98376,6 +97857,16 @@
               }
             },
             "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
           }
         },
         "security": [
@@ -98779,7 +98270,7 @@
         ]
       },
       "post": {
-        "description": "If structure_name is not provided, selected_item_window will be parsed for values.",
+        "description": "If structure_name is not provided, selected_item_window will be parsed for values. A timer is already reported when a timer that hasn't passed has the same structure name and system and comes out within 15 minutes of it: the API adds nothing and answers 409 with that timer.",
         "operationId": "structures_router_create_structure_timer",
         "parameters": [],
         "requestBody": {
@@ -98822,6 +98313,16 @@
               }
             },
             "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EveStructureTimerAlreadyReportedResponse"
+                }
+              }
+            },
+            "description": "Conflict"
           }
         },
         "security": [
@@ -103504,7 +103005,7 @@
     },
     "/api/tribes/discord-channels": {
       "get": {
-        "description": "Text channels, or voice channels (stage channels included). For anyone who can manage a group or create events for one. Cached for 10 minutes.",
+        "description": "Text channels, or voice channels (stage channels included). For anyone who can manage a group or create events for one. Cached for 10 minutes. 503 when Discord can't be reached, so the picker can say the list didn't load instead of showing it empty.",
         "operationId": "tribes_endpoints_publishing_get_discord_channels_get_discord_channels",
         "parameters": [
           {
@@ -103550,6 +103051,16 @@
               }
             },
             "description": "Forbidden"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
           }
         },
         "security": [
@@ -104322,6 +103833,332 @@
         ]
       }
     },
+    "/api/tribes/groups/{group_id}/requirements": {
+      "get": {
+        "operationId": "tribes_endpoints_requirements_get_group_requirements_get_group_requirements",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "title": "Group Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TribeGroupRequirementsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "The group's requirements and the staging locations a ship can name (chiefs)",
+        "tags": [
+          "Tribes",
+          "Tribes"
+        ]
+      },
+      "post": {
+        "operationId": "tribes_endpoints_requirements_post_group_requirement_post_group_requirement",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "title": "Group Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequirementIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TribeGroupRequirementsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Add a requirement to the group (chiefs)",
+        "tags": [
+          "Tribes",
+          "Tribes"
+        ]
+      }
+    },
+    "/api/tribes/groups/{group_id}/requirements/{requirement_id}": {
+      "delete": {
+        "operationId": "tribes_endpoints_requirements_delete_group_requirement_delete_group_requirement",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "title": "Group Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "requirement_id",
+            "required": true,
+            "schema": {
+              "title": "Requirement Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TribeGroupRequirementsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Remove a requirement (chiefs)",
+        "tags": [
+          "Tribes",
+          "Tribes"
+        ]
+      },
+      "put": {
+        "operationId": "tribes_endpoints_requirements_put_group_requirement_put_group_requirement",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "title": "Group Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "requirement_id",
+            "required": true,
+            "schema": {
+              "title": "Requirement Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequirementIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TribeGroupRequirementsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Replace a requirement's skills and ships (chiefs)",
+        "tags": [
+          "Tribes",
+          "Tribes"
+        ]
+      }
+    },
     "/api/tribes/invitations/mine": {
       "get": {
         "operationId": "tribes_endpoints_invitations_get_my_invitations_get_my_invitations",
@@ -105036,6 +104873,7 @@
         ]
       },
       "post": {
+        "description": "Needs the same right as applying to the group (tribes.apply).",
         "operationId": "tribes_endpoints_chief_volunteers_seat_volunteers_post_chief_volunteer",
         "parameters": [
           {
@@ -105080,6 +104918,18 @@
               }
             },
             "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Forbidden"
           },
           "404": {
             "content": {
@@ -106779,6 +106629,18 @@
               }
             },
             "description": "Not Found"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Bad Gateway"
           }
         },
         "security": [
@@ -108708,6 +108570,16 @@
               }
             },
             "description": "Gone"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Gateway"
           }
         },
         "security": [

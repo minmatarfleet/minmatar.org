@@ -135,7 +135,7 @@ const shell_subtitle = guide.section
                 padding_inline="0"
                 padding_block="0"
             >
-                <GuideShell title={guide.title} subtitle={shell_subtitle}>
+                <GuideShell title={guide.title} subtitle={shell_subtitle} masthead={false}>
                     <GuideContentsLayout sections={sections}>
                         <GuideMarkdown html={guide_html} slot_marker={FIELDS_DOCTRINES_SLOT}>
                             {fields_doctrines.length > 0 ? (

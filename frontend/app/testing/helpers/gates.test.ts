@@ -99,7 +99,8 @@ const INLINE: Partial<Record<GateKey, Inline>> = {
     'industry.order.manage': (is_superuser, user_permissions) => is_superuser || user_permissions.includes('industry.change_industryorder'),
     'surveys.manage': (is_superuser, user_permissions) => is_superuser || user_permissions.includes('surveys.change_surveycampaign'),
     'tasks.manage': (is_superuser, user_permissions) => is_superuser || user_permissions.includes('taskboard.change_taskrulesetting'),
-    'surveys.results.view': (is_superuser) => is_superuser,
+    // Survey managers read results too (owner decision, 2026-12-07).
+    'surveys.results.view': (is_superuser, user_permissions) => is_superuser || user_permissions.includes('surveys.change_surveycampaign'),
     'campaigns.coordination': (is_superuser) => is_superuser,
     'learning.manage': (is_superuser, user_permissions) => is_superuser
         || user_permissions.includes('learning.change_certificate'),
@@ -124,11 +125,16 @@ const INLINE: Partial<Record<GateKey, Inline>> = {
     'industry.loyalty.settings': (is_superuser, user_permissions) => is_superuser || user_permissions.includes('industry.change_industryloyaltypoint'),
     'buyback.manage': (is_superuser, user_permissions) => is_superuser || user_permissions.includes('buyback.change_evebuybacksettings'),
     'freight.manage': (is_superuser, user_permissions) => is_superuser || user_permissions.includes('freight.change_evefreightroute'),
+    // New gate (#3371): legacy mode also reads the feature (or_feature).
+    'freight.contracts.view_all': (is_superuser) => is_superuser,
+    // New gate (FLT-18, 2026-12-07): legacy mode also reads the feature (or_feature).
+    'market.fitting_buy_orders.create': (is_superuser) => is_superuser,
     'esi_health.manage': (is_superuser) => is_superuser,
     'site.debug_pages': (is_superuser) => is_superuser,
     'characters.lookup': (is_superuser) => is_superuser,
     // PageFinder / PageBreadcrumbs: `if (user && user?.is_superuser)` showed every page.
     'site.all_pages': (is_superuser) => is_superuser,
+    'corporations.affiliation.manage': (is_superuser, user_permissions) => user_permissions.includes('groups.change_affiliationtype') || is_superuser,
 }
 
 const ALL_LEGACY_PERMISSIONS = [...new Set(Object.values(GATES).flatMap((gate) => gate.legacy.perms ?? []))]
@@ -155,6 +161,14 @@ describe('gates manifest', () => {
         const chief = context({ features: ['structures.locations.manage'] })
         expect(can(chief, 'structures.locations.manage')).toBe(true)
         expect(can(chief, 'market.manage')).toBe(false)
+
+        const hauler = context({ features: ['freight.contracts.view_all'] })
+        expect(can(hauler, 'freight.contracts.view_all')).toBe(true)
+        expect(can(context({}), 'freight.contracts.view_all')).toBe(false)
+
+        const member = context({ features: ['market.fitting_buy_orders.create'] })
+        expect(can(member, 'market.fitting_buy_orders.create')).toBe(true)
+        expect(can(context({}), 'market.fitting_buy_orders.create')).toBe(false)
     })
 
     it('names a parity class on every gate that can differ from its feature', () => {

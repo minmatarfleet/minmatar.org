@@ -36,6 +36,7 @@ try {
 }
 
 import { marked } from 'marked';
+import { sanitize_html } from '@helpers/safe_html'
 import { get_module_model } from '@helpers/sde/modules'
 import ccpwgl_turrets from '@/data/ccpwgl_turrets.json'
 import { get_item_id } from '@helpers/sde/items'
@@ -223,7 +224,7 @@ import FlexInlineSiblings from '@components/compositions/FlexInlineSiblings.astr
                         </FlexInline>
                     </Flexblock>
                     
-                    <Flexblock set:html={marked.parse(fitting?.description as string)} />
+                    <Flexblock set:html={sanitize_html(marked.parse(fitting?.description ?? '') as string)} />
                 </Flexblock>
 
                 <Flexblock gap='var(--space-3xs)'>

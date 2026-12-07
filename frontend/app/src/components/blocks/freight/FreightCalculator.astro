@@ -3,8 +3,9 @@
  * The freight checkout's steps, as one form:
  *
  * 1. Route: From and To (a system, then a station or structure in it), the
- *    "View supported systems" dialog, and the standard routes near them
- *    (filled in by the quote partial).
+ *    alliance's usual stations as chips under each, the "View supported
+ *    systems" dialog, and the standard routes near them (filled in by the
+ *    quote partial).
  * 2. Cargo: the volume (locked to a full load on a freeform lane) and the
  *    collateral ("3.5b"), with hints from the quote.
  * 3. Add-ons: Express (a fee, short windows), Urgent (fleet commanders: pings
@@ -19,7 +20,7 @@
  * (`/partials/freight_quote_component` into `#freight-quote`), which also
  * refills the field hints, errors and standard routes out of band.
  */
-import type { FreightQuoteOptions, FreightSystem } from '@dtypes/api.minmatar.org'
+import type { FreightPreset, FreightQuoteOptions, FreightSystem } from '@dtypes/api.minmatar.org'
 import type { FreightCalculatorEnd } from '@helpers/fetching/freights'
 
 interface Props {
@@ -28,6 +29,8 @@ interface Props {
     to:         FreightCalculatorEnd;
     options:    FreightQuoteOptions;
     signed_in:  boolean;
+    /** The alliance's usual stations, as chips under From and To. */
+    presets?:   FreightPreset[];
 }
 
 const {
@@ -36,6 +39,7 @@ const {
     to,
     options,
     signed_in,
+    presets = [],
 } = Astro.props
 
 import { i18n } from '@helpers/i18n'
@@ -91,7 +95,7 @@ const one_corporation = several_corporations
             </h2>
             <FreightSupportedSystems systems={systems} />
         </div>
-        <FreightRouteEnds from={from} to={to} />
+        <FreightRouteEnds from={from} to={to} presets={presets} />
         <FreightFieldError id="freight-error-route" />
         <FreightStandardRoutes routes={[]} />
     </section>
@@ -133,7 +137,6 @@ const one_corporation = several_corporations
             <legend class="[ visually-hidden ]">{t('freight.calculator.addons')}</legend>
 
             <OptionCard type="checkbox" name="express" value="true" class="[ freight-addon ]">
-                <span class="[ freight-addon__box ]" aria-hidden="true" />
                 <span class="[ freight-addon__text ]">
                     <span class="[ freight-addon__title ]">{t('freight.calculator.express')}</span>
                     <span class="[ freight-addon__description ]">{express_terms}</span>
@@ -148,7 +151,6 @@ const one_corporation = several_corporations
                 class:list={['[ freight-addon ]', { 'freight-addon--locked': !options.can_mark_urgent }]}
                 input_attributes={options.can_mark_urgent ? {} : { disabled: true, 'aria-describedby': 'freight-urgent-locked' }}
             >
-                <span class="[ freight-addon__box ]" aria-hidden="true" />
                 <span class="[ freight-addon__text ]">
                     <span class="[ freight-addon__title ]">{t('freight.calculator.urgent')}</span>
                     <span class="[ freight-addon__description ]">{t('freight.calculator.urgent_hint')}</span>
@@ -167,7 +169,6 @@ const one_corporation = several_corporations
                         value={String(corporation.corporation_id)}
                         class="[ freight-addon ]"
                     >
-                        <span class="[ freight-addon__box ]" aria-hidden="true" />
                         <span class="[ freight-addon__text ]">
                             <span class="[ freight-addon__title ]">
                                 {several_corporations
@@ -189,7 +190,6 @@ const one_corporation = several_corporations
                         class="[ freight-addon ][ freight-addon--locked ]"
                         input_attributes={{ disabled: true, 'aria-describedby': 'freight-logistics-locked' }}
                     >
-                        <span class="[ freight-addon__box ]" aria-hidden="true" />
                         <span class="[ freight-addon__text ]">
                             <span class="[ freight-addon__title ]">{t('freight.calculator.alliance_logistics')}</span>
                             <span class="[ freight-addon__description ]">{t('freight.calculator.alliance_logistics_hint')}</span>
@@ -317,21 +317,6 @@ const one_corporation = several_corporations
         }
     }
 
-    .freight-addon__box {
-        display: inline-flex;
-        flex: none;
-        width: var(--space-s);
-        height: var(--space-s);
-        margin-block-start: var(--space-3xs);
-        border: 1px solid var(--faded);
-    }
-
-    .freight-addon:has(:global(input:checked)) .freight-addon__box {
-        background-color: var(--fleet-yellow);
-        border-color: var(--fleet-yellow);
-        box-shadow: inset 0 0 0 var(--space-3xs) var(--background);
-    }
-
     .freight-addon__text {
         display: flex;
         flex-direction: column;
@@ -380,10 +365,6 @@ const one_corporation = several_corporations
 
         :global(input) {
             cursor: not-allowed;
-        }
-
-        .freight-addon__box {
-            border-style: dashed;
         }
     }
 

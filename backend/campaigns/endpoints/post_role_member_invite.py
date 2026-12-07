@@ -24,7 +24,9 @@ from campaigns.services import roles as role_service
 def invite_role_member(request, slug: str, kind: str, member_id: int):
     """Send the role DM again: with a link to join the coordination
     Discord when they aren't on it ("Invite to Discord"), else as a
-    reminder ("Re-invite")."""
+    reminder ("Re-invite"). A pending holder already on the server with
+    Discord linked is given the Discord role first; ``granted`` says
+    whether that happened."""
     campaign, manager, denied = _campaign(request, slug)
     if denied:
         return denied
@@ -37,7 +39,10 @@ def invite_role_member(request, slug: str, kind: str, member_id: int):
         role__kind=kind,
     )
     try:
-        role_service.invite(member)
+        sent = role_service.invite(member)
     except role_service.RoleError as error:
         return 400, {"detail": str(error)}
-    return roles_out(campaign, request.user, manager)
+    return {
+        **roles_out(campaign, request.user, manager),
+        "granted": sent["granted"],
+    }

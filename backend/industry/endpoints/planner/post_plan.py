@@ -32,7 +32,7 @@ from industry.helpers.plan_costing import (
     cost_build_plan,
 )
 from industry.helpers.facility_profiles import (
-    FACILITY_PROFILES,
+    facility_exists,
     get_facility_reprocessing_tax,
 )
 from industry.helpers.invention import (
@@ -494,7 +494,7 @@ def _resolve_plan_request(request, payload: PlanRequestSchema):
         return None, (400, ErrorResponse(detail="quantity must be >= 1"))
 
     key = payload.facility_key.lower().strip()
-    if key not in FACILITY_PROFILES:
+    if not facility_exists(key):
         return None, (
             400,
             ErrorResponse(detail=f"Unknown facility {payload.facility_key!r}"),

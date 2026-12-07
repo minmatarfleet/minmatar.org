@@ -125,9 +125,7 @@ class SummaryTestCase(ManageApiTestCase):
         body = self.get("/summary", self.root).json()
         self.assertEqual("superuser", body["role"])
         keys = [row["key"] for row in body["screens"]]
-        # LP desk and alliance health ask their own API checks.
-        expected = [s.key for s in SCREENS if s.check != "alliance_health"]
-        self.assertEqual(expected, [k for k in keys if k != "alliance_health"])
+        self.assertEqual([s.key for s in SCREENS], keys)
         self.assertEqual(
             ["doctrine_changes", "reddit_posts", "payout_codes", "npsi_feeds"],
             [row["key"] for row in body["queues"]],

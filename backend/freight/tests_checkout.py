@@ -3,6 +3,15 @@ routes, standard route suggestions and the settings page's tools."""
 
 from django.contrib.auth.models import Permission, User
 from django.test import Client
+from eveuniverse.models import (
+    EveCategory,
+    EveConstellation,
+    EveGroup,
+    EveRegion,
+    EveSolarSystem,
+    EveStation,
+    EveType,
+)
 
 from app.testing import auth_headers
 from freight.helpers.freeform import (
@@ -12,7 +21,12 @@ from freight.helpers.freeform import (
     quote,
     resolve_options,
 )
-from freight.models import EveFreightRoute, FreightServiceCorporation
+from freight.models import (
+    EveFreightRoute,
+    FreightBlockedStationType,
+    FreightServiceCorporation,
+    FreightSystem,
+)
 from freight.tests_freeform import (
     AMAMAKE,
     ASSAH,
@@ -25,6 +39,7 @@ from freight.tests_freeform import (
     RATTINI,
     FreeformBase,
     _corp_pilot,
+    _location,
 )
 
 
@@ -143,6 +158,132 @@ class StandardRoutesApiTests(FreeformBase):
             [("from", 400), ("from", 450), ("into", 150)],
         )
         self.assertEqual(rows[0]["origin"]["solar_system_name"], "Jita")
+
+
+class PresetsApiTests(FreeformBase):
+    """The calculator's preset stations: the standard routes' ends."""
+
+    def setUp(self):
+        super().setUp()
+        for origin, destination in (
+            (self.jita, self.amamake),
+            (self.amamake, self.jita),
+            (self.amamake, self.huola),
+        ):
+            EveFreightRoute.objects.create(
+                origin_location=origin, destination_location=destination
+            )
+
+    def presets(self, user=None):
+        headers = auth_headers(user) if user else {}
+        return Client().get("/api/freight/presets", **headers).json()
+
+    def test_route_ends_busiest_first_with_bank_system_names(self):
+        rows = self.presets()
+        self.assertEqual(
+            [row["location_id"] for row in rows],
+            [
+                self.amamake.location_id,
+                JITA_44,
+                self.huola.location_id,
+            ],
+        )
+        self.assertEqual(rows[1]["solar_system_name"], "Jita")
+        self.assertEqual(rows[1]["short_name"], "Jita IV - Moon 4")
+
+    def test_only_stops_the_calculator_can_quote(self):
+        self.huola.freight_active = False
+        self.huola.save()
+        FreightSystem.objects.filter(solar_system_id=JITA).update(active=False)
+        self.assertEqual(
+            [row["location_id"] for row in self.presets()],
+            [self.amamake.location_id],
+        )
+
+    def test_blocked_station_types_are_not_presets(self):
+        region = EveRegion.objects.create(id=10000030, name="Heimatar")
+        constellation = EveConstellation.objects.create(
+            id=20000334,
+            name="Anher",
+            eve_region=region,
+            position_x=0,
+            position_y=0,
+            position_z=0,
+        )
+        system = EveSolarSystem.objects.create(
+            id=AMAMAKE,
+            name="Amamake",
+            eve_constellation=constellation,
+            security_status=0.4,
+            position_x=0,
+            position_y=0,
+            position_z=0,
+            enabled_sections=0,
+        )
+        category = EveCategory.objects.create(
+            id=3, name="Station", published=True
+        )
+        group = EveGroup.objects.create(
+            id=15, name="Station", eve_category=category, published=True
+        )
+        station_type = EveType.objects.create(
+            id=1932, name="Minmatar Station", eve_group=group, published=True
+        )
+        FreightBlockedStationType.objects.filter(
+            name="Minmatar Station"
+        ).update(type_id=station_type.id)
+        station = EveStation.objects.create(
+            id=60005686,
+            name="Amamake VI - Brutor Tribe Treasury",
+            eve_solar_system=system,
+            eve_type=station_type,
+            max_dockable_ship_volume=1,
+            office_rental_cost=0,
+            reprocessing_efficiency=0.5,
+            reprocessing_stations_take=0.05,
+            position_x=0,
+            position_y=0,
+            position_z=0,
+        )
+        treasury = _location(
+            station.id, AMAMAKE, station.name, structure=False
+        )
+        EveFreightRoute.objects.create(
+            origin_location=self.jita, destination_location=treasury
+        )
+        self.assertNotIn(
+            station.id, [row["location_id"] for row in self.presets()]
+        )
+
+    def test_shadow_route_ends_only_for_pilots_who_see_shadow_routes(self):
+        EveFreightRoute.objects.create(
+            origin_location=self.huola,
+            destination_location=self.assah,
+            shadow_contracts=True,
+        )
+        self.assertNotIn(
+            self.assah.location_id,
+            [row["location_id"] for row in self.presets()],
+        )
+        admin = User.objects.create(
+            username="presets_admin", is_superuser=True
+        )
+        self.assertIn(
+            self.assah.location_id,
+            [row["location_id"] for row in self.presets(admin)],
+        )
+
+    def test_queries_do_not_grow_with_the_routes(self):
+        EveFreightRoute.objects.create(
+            origin_location=self.basgerin, destination_location=self.assah
+        )
+        with self.assertNumQueries(5):
+            rows = self.presets()
+        self.assertEqual(len(rows), 5)
+
+    def test_retired_routes_offer_nothing(self):
+        EveFreightRoute.objects.update(active=False)
+        self.assertEqual(self.presets(), [])
 
 
 class ManageCheckoutApiTests(FreeformBase):

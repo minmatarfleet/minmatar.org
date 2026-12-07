@@ -114,6 +114,7 @@ def roles_out(campaign: Campaign, user, manager: bool) -> dict:
                         "can_invite": member.user_id is not None
                         or member.character_id in owned,
                         "invited_at": member.invited_at,
+                        "grant_error": member.grant_error,
                     }
                     for member in members.get(role.id, [])
                 ],

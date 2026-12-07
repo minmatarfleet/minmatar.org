@@ -1,0 +1,126 @@
+---
+// The corporation Settings tab's "Members view" section (#3266): what the
+// Members tab measures. POST saves it and renders the section again.
+// no-error-refetch: a section save; a failed save shows in the form it swaps back.
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { get_request_user } from '@helpers/request_user'
+import { HTTP_403_Forbidden } from '@helpers/http_responses'
+import { query_string } from '@helpers/string'
+import { get_corporation_member_access, set_corporation_activity_focus } from '@helpers/api.minmatar.org/corporations'
+import { CORPORATION_MEMBERS_SLOT_ID, MEMBER_FOCUSES, corporation_members_partial_url, member_view_focus, type MemberActivityFocus } from '@helpers/corporations/detail'
+
+import Flexblock from '@components/compositions/Flexblock.astro'
+import FlexInline from '@components/compositions/FlexInline.astro'
+import SettingsGroup from '@components/blocks/SettingsGroup.astro'
+import OptionCard from '@components/blocks/OptionCard.astro'
+import Button from '@components/blocks/Button.astro'
+
+const ROOT_ID = 'corporation-activity-focus'
+
+const { auth_token } = get_request_user(Astro)
+if (!auth_token) return HTTP_403_Forbidden()
+
+const corporation_id = parseInt(Astro.url.searchParams.get('corporation_id') ?? '')
+if (!corporation_id) return HTTP_403_Forbidden()
+
+const PARTIAL_URL = translatePath(`/partials/corporation_activity_focus_component/?${query_string({
+    corporation_id: String(corporation_id),
+})}`)
+
+let status: { kind: 'success' | 'error', message: string } | null = null
+let saved: MemberActivityFocus | null = null
+
+if (Astro.request.method === 'POST') {
+    const form = await Astro.request.formData()
+    // Only a value the form offers; anything else is refused, not saved as PvP.
+    const wanted = MEMBER_FOCUSES.find((value) => value === form.get('activity_focus'))
+    let result: Awaited<ReturnType<typeof set_corporation_activity_focus>> = null
+    try {
+        result = wanted ? await set_corporation_activity_focus(auth_token, corporation_id, wanted) : null
+    } catch {
+        // A 5xx or a network error: say so in the form instead of a broken swap.
+        result = null
+    }
+    if (result) {
+        saved = result.activity_focus
+        status = { kind: 'success', message: t('corporations.focus.saved') }
+    } else {
+        status = { kind: 'error', message: t('corporations.focus.failed') }
+    }
+}
+
+// After a failed save the form still swaps back with its error, even when the
+// pilot lost their rights or the access check fails too.
+const access = await get_corporation_member_access(auth_token, corporation_id).catch((error) => {
+    if (status?.kind === 'error') return null
+    throw error
+})
+if (!access?.can_edit_settings && status?.kind !== 'error') return HTTP_403_Forbidden()
+const current: MemberActivityFocus = saved ?? access?.activity_focus ?? 'pvp'
+// After a save, the Members tab reloads with the new columns (out of band).
+const members_reload_url = saved && access?.can_view_members
+    ? corporation_members_partial_url(translatePath, corporation_id, member_view_focus(saved, access?.can_view_economics ?? false))
+    : null
+
+const options: { value: MemberActivityFocus, title: string, hint: string }[] = [
+    { value: 'pvp', title: t('corporations.focus.pvp'), hint: t('corporations.focus.pvp_hint') },
+    { value: 'mining', title: t('corporations.focus.mining'), hint: t('corporations.focus.mining_hint') },
+    { value: 'both', title: t('corporations.focus.both'), hint: t('corporations.focus.both_hint') },
+]
+---
+
+<form id={ROOT_ID} hx-post={PARTIAL_URL} hx-target="this" hx-swap="outerHTML">
+    <Flexblock gap="var(--space-m)">
+        <Flexblock gap="var(--space-3xs)">
+            <h2>{t('corporations.focus.section')}</h2>
+            <small>{t('corporations.focus.lead')}</small>
+        </Flexblock>
+        {status && (
+            <p class:list={['[ corp-focus__status ]', `corp-focus__status--${status.kind}`]} role={status.kind === 'error' ? 'alert' : 'status'}>
+                {status.message}
+            </p>
+        )}
+        <SettingsGroup>
+            <fieldset class="[ corp-focus__options ]">
+                <legend class="[ visually-hidden ]">{t('corporations.focus.section')}</legend>
+                <Flexblock gap="var(--space-2xs)">
+                    {options.map((option) => (
+                        <OptionCard name="activity_focus" value={option.value} checked={option.value === current}>
+                            <strong>{option.title}</strong>
+                            <small>{option.hint}</small>
+                        </OptionCard>
+                    ))}
+                </Flexblock>
+            </fieldset>
+        </SettingsGroup>
+        <FlexInline>
+            <Button type="submit" size="sm" color="green">{t('corporations.focus.save')}</Button>
+        </FlexInline>
+    </Flexblock>
+</form>
+
+{members_reload_url &&
+    <div id={CORPORATION_MEMBERS_SLOT_ID} hx-swap-oob="innerHTML">
+        <div hx-get={members_reload_url} hx-trigger="intersect once" hx-swap="outerHTML">
+            <p class="corp-loading">{t('corporations.detail.loading_members')}</p>
+        </div>
+    </div>
+}
+
+<style lang="scss">
+    .corp-focus__options {
+        border: 0;
+        margin: 0;
+        padding: var(--space-s) 0;
+    }
+
+    .corp-focus__status--success {
+        color: var(--green);
+    }
+
+    .corp-focus__status--error {
+        color: var(--fleet-red);
+    }
+</style>

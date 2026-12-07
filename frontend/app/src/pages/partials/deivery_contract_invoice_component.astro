@@ -51,6 +51,7 @@ import { query_string } from '@helpers/string';
 import TextBox from '@components/layout/TextBox.astro';
 
 import DeliveryContractInvoice from '@components/blocks/DeliveryContractInvoice.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 ---
 
@@ -75,6 +76,6 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
             assignment={assignment}
         />
         :
-        <p>{t('assignment_not_exist')}</p>
+        <EmptyState title={t('assignment_not_exist')} />
     }</>
 }

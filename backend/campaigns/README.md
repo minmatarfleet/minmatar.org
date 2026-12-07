@@ -54,9 +54,13 @@ it marked every strategic campaign that had not started.
 
 Coordinators (`CampaignCoordinator`) are EVE characters invited by name, in
 the alliance or not; whoever owns the character on the site gets the
-coordinator view. They read only the parts in `coordinator_scopes` (sides,
-structures, timers, fleets, fittings) and can link their own Discord server
-(`CampaignDiscordLink`). Adding the bot goes through Discord's OAuth2 code
+coordinator view. Like everyone, they read the Overview and Battles
+(`GET /{slug}/war` and `/battles`, on an undisclosed campaign too); beyond
+that, only the parts in `coordinator_scopes` (sides, structures, timers,
+fleets, fittings), and they can link their own Discord server
+(`CampaignDiscordLink`). A role or an invite only adds: an alliance member
+who holds a role keeps every member tab on a disclosed campaign
+(`campaign_tabs` in `frontend/app/src/helpers/campaign_features.ts`). Adding the bot goes through Discord's OAuth2 code
 grant (`DISCORD_CAMPAIGN_BOT_REDIRECT_URL`), for our server and theirs.
 Inviting a coordinator DMs the character's owner (notification type
 `campaigns.coordinator_invited`) with a link to the campaign page; a
@@ -105,8 +109,17 @@ link servers, and the Discord tab shows only for those who may.
 Settings, disclosure, the order, the theater and the Discord role mapping
 stay with managers. Adding someone by character makes a pending `site` row
 that already counts on the site; once its owner links Discord and is on the
-server, the sync gives them the Discord role. Removing someone takes the
-Discord role away too. The owner of an added character gets a DM naming
+server, the sync gives them the Discord role. Linking Discord (a new
+`DiscordUser`, the `campaigns_role_link_sync` signal) queues
+`sync_campaign_roles` on commit for every unfinished campaign holding a
+`site` row of theirs (by user, or by a character they own) whose role has a
+Discord role, so they don't wait for the 15-minute beat; a queue failure
+never breaks the link. When Discord refuses the role (often 403 / 50013:
+the bot's role sits below the campaign role, or it lacks Manage Roles), the
+row keeps the reason in `grant_error` and the time in `grant_failed_at`,
+and the roster shows "Couldn't give role" with that reason instead of
+"Waiting for Discord"; the next grant that goes through clears both.
+Removing someone takes the Discord role away too. The owner of an added character gets a DM naming
 the role; when they aren't on the coordination server it carries a link to
 join it (`services/role_invites.py`: one week-long invite per server, made
 by the bot in the system channel or the first channel @everyone sees, and
@@ -114,7 +127,12 @@ shared for six days). A character nobody owns yet gets the DM when its owner
 signs in (the `EveCharacter` signal, rows with no `invited_at`). Each holder
 row has an "Invite to Discord" button when they aren't on the server and
 "Re-invite" when they are (`POST /{slug}/roles/{kind}/members/{id}/invite`):
-both send the DM again, the first with a fresh join link. The roster's
+both send the DM again, the first with a fresh join link. "Re-invite" on a
+pending `site` row whose holder is on the server, has linked Discord and
+whose role has a Discord role first tries to give them the role there (the
+same grant the sync makes, recording or clearing `grant_error`); on success
+the row becomes a `discord` one, and the response's `granted` says whether
+it happened. `discord`-source rows still sync only from the server. The roster's
 `on_server` reads the role sync's cached member list, never Discord.
 Invited coordinators (`CampaignCoordinator`) keep working
 unchanged, with `coordinator_scopes`; new invites always carry a role.
@@ -215,6 +233,10 @@ linked server; elsewhere the API answers that the server runs no campaign.
   for a disclosed campaign the `campaigns.view` feature and its allies)
   gates `POST /api/structures/timers` with a `campaign_id`. The campaign
   detail's `can_add_timer` shows them the Add timer button.
+- A timer already on the board (same structure name and system, coming out
+  within 15 minutes of one that hasn't passed) is not added again: the API
+  answers 409 "Already reported", with that timer when the pilot may see
+  it, and the Add timer dialog and the bot's `/timer` say so.
 
 Doctrines attach with `CampaignDoctrine` and bring their fittings in as
 `CampaignFitting` rows; `CampaignFitting.enabled` hides one from the page.
@@ -237,8 +259,8 @@ Doctrines attach with `CampaignDoctrine` and bring their fittings in as
 | Awards | `services.awards` | Six weekly + three campaign awards from day rows. |
 | Corporation projects | ESI corp projects (`eveonline.helpers.corporations.projects`, twice an hour) · `CampaignProject` | A CEO or director attaches an active project of their corporation to a scheduled or active campaign (`endpoints/projects.py`), with no approval. Display only: projects do not score. |
 
-| War by side and battles | zKill stream → `feed.helpers.ingest` → `services.attribution` → `services.battles` | Every killmail in the campaign's kill scope, enlisted pilot or not, is copied to `CampaignSideKillmail` and scored by the side of its parties (`CampaignParty`): `destroyed` when an ally-side pilot killed something not ours, `lost` when an ally-side ship died to anyone else, `other` otherwise (third parties, friendly fire). After each sweep, `rebuild_feed_battles` groups the last 48 hours into `CampaignBattle` rows: kills in one constellation with no gap over 30 minutes, at least 3 of them, one ours. `GET /{slug}/war` and `GET /{slug}/battles` read them. `rebuild_campaign_battles <slug>` covers a longer window (the feed keeps 30 days). |
-| Battle reports | `POST /{slug}/battles/reports` → `tasks.import_campaign_battle_report` → `services.battle_reports` | Managers, Coordinators and FCs (the `battles` area) add a br.evetools or zKillboard related link. The task reads the systems and time (from a related link's URL, or the br.evetools page preview), pulls those systems' kills in that window from zKillboard into the feed (`feed.helpers.zkill_backfill.backfill_system_window`) and records them for the report's battle, so they count even outside the campaign's systems or dates. A br.evetools page that can't be read leaves the report `needs_link`; an import that raises leaves it `failed`. Removing a report (Remove on its Battles row, `DELETE /{slug}/battles/{id}`) takes back the kills only it brought in. |
+| War by side and battles | zKill stream → `feed.helpers.ingest` → `services.attribution` → `services.battles` | Every killmail in the campaign's kill scope, enlisted pilot or not, is copied to `CampaignSideKillmail` and scored by the side of its parties (`CampaignParty`): `destroyed` when an ally-side pilot killed something not ours, `lost` when an ally-side ship died to anyone else, `other` otherwise (third parties, friendly fire). After each sweep, `rebuild_feed_battles` groups the last 48 hours into `CampaignBattle` rows: kills in one constellation with no gap over 30 minutes, keeping only the systems an ally fought in (an ally on a mail there, friendly fire included), at least 3 of them, one ours. A third party's fight next door is not our battle. `GET /{slug}/war` and `GET /{slug}/battles` read them; br.evetools' related page covers one system around one hour, so each battle also lists its `systems` (first kill there, ISK destroyed there, our alliances on those mails, and a `brtools_url` at that system's busiest hour); the Battles tab shows one row per system. The battle's own `brtools_url` is its busiest system's link. `rebuild_campaign_battles <slug>` covers a longer window (the feed keeps 30 days). |
+| Battle reports | `POST /{slug}/battles/reports` → `tasks.import_campaign_battle_report` → `services.battle_reports` | Managers, Coordinators and FCs (the `battles` area) add a br.evetools or zKillboard related link. The task reads the systems and time (from a related link's URL, or the br.evetools page preview), pulls those systems' kills in that window from zKillboard into the feed (`feed.helpers.zkill_backfill.backfill_system_window`) and records them for the report's battle, so they count even outside the campaign's systems or dates. Kills in the report's systems that no ally fought in leave the battle (those only the report brought in are deleted). A battle within zKill's 7-day `pastSeconds` reach is read from that list; an older one from zKill's monthly listing for the month(s) it falls in. A br.evetools page that can't be read leaves the report `needs_link`; zKillboard not answering, a month too long to page, or an import that raises leaves it `unavailable` (adding the link again retries); no kills in the window leaves it `failed`. The Battles row says which. Removing a report (Remove on its Battles row, `DELETE /{slug}/battles/{id}`) takes back the kills only it brought in. |
 
 How the feed records killmails and hands them to campaigns: [docs/architecture/feed-and-rollups.md](../../docs/architecture/feed-and-rollups.md).
 
@@ -260,6 +282,16 @@ How the feed records killmails and hands them to campaigns: [docs/architecture/f
   target's baseline for advantage rows) and `flipped`, next to the older
   `change_24h` that installed desktop apps still read. A system that changed
   hands this week shows Captured / Lost instead of a move.
+- **A finished campaign reads as it ended.** "This week" is
+  `helpers.campaign_week`: the calendar week while the campaign runs, its
+  last week once it is over (completed, archived, or past `end_at`), and
+  numbers are read at `helpers.campaign_clock` (now, or the end). So
+  `GET /api/campaigns/{slug}/week`, the objective rows and the week boards
+  show the final week, not an empty current one, and the week plan carries
+  `ended`. The website then shows the final result (dates, week count,
+  destruction) instead of the weekly panel, and the campaigns list gives it
+  the past-campaign card. An end exactly on the Thursday 11:00 rollover
+  closes the week before rather than opening an empty one.
 - **Boards.** The site's leaderboard tabs are Kills, Complexes, Advantage
   and FCs (FCs ranks fleets led); the API also takes `isk`, `fleets`,
   `structures` and `capitals` (`BOARD_METRICS` in `services/stats.py`). The roster endpoint returns the pilots plus their
@@ -294,9 +326,13 @@ How the feed records killmails and hands them to campaigns: [docs/architecture/f
   names pilots and the coverage chart shows when the alliance is *not* online, so
   only a campaign explicitly marked `public` is readable without the
   `campaigns.view` feature, except by its allies (below). Anyone else may
-  still open a disclosed campaign's page: the detail answers with its name,
-  tagline, kind and dates (`serializers.public_detail`, `redacted` but not
-  `undisclosed`) and nothing else, until public tracking is added.
+  still open a disclosed campaign's page, signed out included, and read its
+  Overview and Battles tabs: the detail answers with the briefing, dates,
+  sides, pinned post and feature switches (`serializers.public_detail`,
+  `redacted` but not `undisclosed`), and `GET /{slug}/war` and
+  `GET /{slug}/battles` answer anyone (`public._may_read_public`). Every other
+  sub-resource stays behind the feature. An undisclosed campaign shows none of
+  this, except to its managers, coordinators and role holders.
 - **Allies read the campaign as members do.** A pilot whose character,
   corporation or alliance is on the campaign's Ally side (`CampaignParty`,
   side `ally`; faction parties do not count) passes the `campaigns.view`

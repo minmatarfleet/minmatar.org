@@ -89,7 +89,8 @@ const page_title = t('assets.user.page_title')
             overlay: true
         }}
         x-data={`{
-            global_collapse: false,
+            // Locations start collapsed: a pilot with many hangars gets a short list of places, not every ship.
+            global_collapse: true,
             global_players_collapse: false,
             assets_style: $persist('list'),
             asset_name: '',

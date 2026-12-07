@@ -4,7 +4,7 @@ from django.contrib.auth.models import User
 from django.test import Client, TestCase
 from django.utils import timezone
 
-from surveys.constants import STATUS_OPEN
+from surveys.constants import STATUS_CLOSED, STATUS_OPEN
 from surveys.models import (
     SurveyAnswer,
     SurveyCampaign,
@@ -49,6 +49,22 @@ class SurveyRouterTests(TestCase):
             q["key"] for b in body["member_blocks"] for q in b["questions"]
         }
         self.assertIn("core.satisfaction", member_keys)
+
+    def test_questions_say_whether_the_survey_is_open(self):
+        """The fill page shows a closed survey as closed, not as a form
+        that refuses on submit (#3453)."""
+        r = self.client.get(
+            f"{BASE}/{self.campaign.pk}/questions", **_auth(self.user)
+        )
+        self.assertEqual(r.json()["status"], STATUS_OPEN)
+
+        self.campaign.status = STATUS_CLOSED
+        self.campaign.save()
+        r = self.client.get(
+            f"{BASE}/{self.campaign.pk}/questions", **_auth(self.user)
+        )
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.json()["status"], STATUS_CLOSED)
 
     def test_context_autofills_without_error(self):
         r = self.client.get(

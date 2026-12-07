@@ -1,5 +1,12 @@
 from django.contrib.auth.models import User
 from django.db import models
+from django.utils import timezone
+
+
+def post_date_now():
+    """The default post date. It looks timezone.now up on every call, as
+    auto_now_add did, so tests that patch the clock still date new posts."""
+    return timezone.now()
 
 
 # Create your models here.
@@ -27,7 +34,9 @@ class EvePost(models.Model):
     seo_description = models.CharField(max_length=300)
     slug = models.SlugField(max_length=100)
     content = models.TextField()
-    date_posted = models.DateTimeField(auto_now_add=True)
+    # A default rather than auto_now_add, so an admin can correct the date of a
+    # post that was imported or re-created after it first ran (#3417).
+    date_posted = models.DateTimeField(default=post_date_now)
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     tags = models.ManyToManyField(EveTag, blank=True)
     campaign = models.ForeignKey(

@@ -14,6 +14,7 @@ from eveonline.models import (
     EveCharacterIndustryJob,
     EveCharacterKillmail,
     EveCharacterKillmailAttacker,
+    EveCharacterSkill,
     EveSkillset,
 )
 
@@ -82,8 +83,12 @@ def update_character_skills(eve_character_id: int) -> bool:
 
     logger.info("Updating skills for character %s", eve_character_id)
     changed = upsert_character_skills(eve_character_id)
+    # One read of the skills for every skillset, not one per skillset.
+    skills = list(EveCharacterSkill.objects.filter(character=character))
     for skillset in EveSkillset.objects.all():
-        create_eve_character_skillset(eve_character_id, skillset)
+        create_eve_character_skillset(
+            eve_character_id, skillset, character, skills
+        )
     return bool(changed)
 
 

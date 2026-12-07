@@ -6,6 +6,30 @@ from django.db.models.fields.json import KT
 from django.db.models.functions import Cast, NullIf
 
 BATCH = 5000
+COLUMNS = ("victim_alliance_id", "victim_corporation_id", "victim_faction_id")
+
+
+def drop_leftover_columns(apps, schema_editor):
+    """The first production run of this migration added the columns and then
+    failed in the fill. MariaDB doesn't roll DDL back, so the empty columns
+    stayed while the migration stayed unapplied, and every retry failed on
+    "Duplicate column". Drop them so the AddFields below start clean. On a
+    database that never ran this migration, there is nothing to drop."""
+    connection = schema_editor.connection
+    table = apps.get_model("feed", "FeedKillmail")._meta.db_table
+    with connection.cursor() as cursor:
+        existing = {
+            column.name
+            for column in connection.introspection.get_table_description(
+                cursor, table
+            )
+        }
+    for column in COLUMNS:
+        if column in existing:
+            schema_editor.execute(
+                f"ALTER TABLE {schema_editor.quote_name(table)} "
+                f"DROP COLUMN {schema_editor.quote_name(column)}"
+            )
 
 
 def copy_victim_affiliation(apps, schema_editor):
@@ -19,10 +43,14 @@ def copy_victim_affiliation(apps, schema_editor):
     if bounds["first"] is None:
         return
     values = {
-        # A JSON null extracts as the text "null" on MariaDB, which casts to
-        # 0. No EVE id is 0.
+        # A JSON null extracts as the text "null" on MariaDB. Casting that
+        # text fails the UPDATE under strict SQL mode, so turn it into a real
+        # NULL first. No EVE id is 0, so a 0 is stored as NULL too.
         f"victim_{key}": NullIf(
-            Cast(KT(f"raw_killmail__victim__{key}"), BigIntegerField()),
+            Cast(
+                NullIf(KT(f"raw_killmail__victim__{key}"), Value("null")),
+                BigIntegerField(),
+            ),
             Value(0),
         )
         for key in ("corporation_id", "alliance_id", "faction_id")
@@ -38,6 +66,10 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
+        # DDL, so not inside a transaction: MariaDB can't roll it back anyway.
+        migrations.RunPython(
+            drop_leftover_columns, migrations.RunPython.noop, atomic=False
+        ),
         migrations.AddField(
             model_name="feedkillmail",
             name="victim_alliance_id",

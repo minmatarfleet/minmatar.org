@@ -276,7 +276,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
             {tracked_fittings.length === 0 ?
                 <p class="[ manage-muted ]">{t('admin_hubs.no_fitting_items')}</p>
                 :
-                <ul class="[ manage-tiles ]" role="list">
+                <ul class="[ manage-tiles hub-stock__tiles ]" role="list">
                     {tracked_fittings.map((row) => (
                         <li>
                             <span class="[ manage-tile hub-tile ]">
@@ -320,7 +320,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
             {items.length === 0 ?
                 <p class="[ manage-muted ]">{t('market.hubs.no_items')}</p>
                 :
-                <ul class="[ manage-tiles ]" role="list">
+                <ul class="[ manage-tiles hub-stock__tiles ]" role="list">
                     {items.map((item) => (
                         <li>
                             <span class="[ manage-tile hub-tile ]">
@@ -377,6 +377,11 @@ import StylessButton from '@components/blocks/StylessButton.astro'
         .hub-stock__phone {
             display: block;
         }
+    }
+
+    /* Fitting names are long: wider tiles than the 14rem default keep them to a line or two. */
+    .manage-tiles.hub-stock__tiles {
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
     }
 
     .hub-tile__name {

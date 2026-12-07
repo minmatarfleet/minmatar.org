@@ -10,7 +10,8 @@ operators configuring from the campaign change page still get week targets.
 
 And keeps the campaign's Discord current (``services.discord_posts``): fleet
 and timer changes refresh the boards, a campaign fleet starting pings, and a
-coordinator or role holder who signs in late gets their invite DM.
+coordinator or role holder who signs in late gets their invite DM, and
+linking Discord queues a role sync for the campaigns waiting on them.
 
 And keeps the campaign's deployment theater in the feed current
 (``services.deployments``) when its status, systems or areas change.
@@ -39,6 +40,7 @@ from campaigns.models import (
 )
 from campaigns.services import coordinators, deployments, discord_posts, roles
 from campaigns.services import structures as structure_service
+from discord.models import DiscordUser
 from eveonline.models import EveCharacter
 from fleets.helpers.ally_fleets import (
     OPEN_STATUSES,
@@ -166,6 +168,25 @@ def notify_new_coordinator_owner(sender, instance: EveCharacter, **kwargs):
         return
     coordinators.notify_pending(instance)
     roles.notify_pending(instance)
+
+
+@receiver(
+    post_save, sender=DiscordUser, dispatch_uid="campaigns_role_link_sync"
+)
+def sync_roles_on_discord_link(
+    sender, instance: DiscordUser, created, **kwargs
+):
+    """Someone linked Discord: sync the campaigns where they hold a role
+    added on the site, so they get the Discord role now rather than at the
+    next 15-minute sync. Never breaks the link."""
+    if not created:
+        return
+    try:
+        roles.queue_syncs_for(instance.user)
+    except Exception:  # pylint: disable=broad-except
+        logger.warning(
+            "Could not queue role syncs for Discord %s", instance.id
+        )
 
 
 # --- Allied fleets (docs/campaigns/ally-fleets.md) -------------------------

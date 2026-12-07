@@ -51,7 +51,7 @@ import Input from '@components/blocks/Input.astro'
             />
             <ManageHero title={page_title} role={t('admin_srp.role')} fact={t('admin_srp.fact')}>
                 <Fragment slot="actions">
-                    <Button color="transparent" href={translatePath('/ships/srp/')}>{t('admin_srp.back')}</Button>
+                    <Button outline={true} href={translatePath('/ships/srp/')}>{t('admin_srp.back')}</Button>
                     <Button type="button" x-on:click="adding = !adding" x-bind:aria-expanded="adding" aria-controls="srp-add">
                         {t('admin_srp.add_hull')}
                     </Button>

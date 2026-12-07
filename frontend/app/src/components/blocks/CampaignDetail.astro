@@ -32,6 +32,8 @@ interface Props {
     can_manage?:        boolean;
     /** Nothing counts yet: the hero is the checklist (managers) or the fittings. */
     before_start?:      boolean;
+    /** Has the campaigns feature: a role holder in the alliance keeps the member tabs. */
+    can_view_campaigns?: boolean;
     [propName: string]: any;
 }
 
@@ -48,6 +50,7 @@ const {
     token_error = false,
     can_manage = false,
     before_start = false,
+    can_view_campaigns = false,
     ...attributes
 } = Astro.props
 
@@ -68,6 +71,8 @@ const has_systems = systems.length > 0 || areas.length > 0
 const features = campaign.features
 /** Each feature switch shows or hides its tab (helpers/campaign_features). */
 const is_coordinator = campaign.viewer_role === 'coordinator'
+/** Outside the alliance and the campaign: the API sends only what Overview and Battles show. */
+const is_public = campaign.redacted && !campaign.undisclosed
 const TABS = campaign_tabs({
     kind: campaign.kind || 'strategic',
     features,
@@ -75,9 +80,11 @@ const TABS = campaign_tabs({
     can_manage,
     before_start,
     coordinator_scopes: is_coordinator ? campaign.coordinator_scopes : null,
+    reads_as_member: (can_view_campaigns || campaign.viewer_ally === true) && !campaign.undisclosed,
     has_roles: (campaign.viewer_roles ?? []).length > 0,
     can_link_discord: (campaign.can_edit ?? []).includes('discord'),
     is_ally: campaign.viewer_ally === true,
+    is_public,
 })
 const tab_label = (tab:string) => tab === 'settings'
     ? t('campaigns.manage.tab')
@@ -141,12 +148,12 @@ const { auth_token } = get_request_user(Astro)
     {...{ 'x-on:section-tabs:change': 'tab = $event.detail.tab' }}
     {...attributes}
 >
-    {campaign.status === 'paused' && <CampaignPausedBanner campaign={campaign} can_manage={can_manage} />}
+    {campaign.status === 'paused' && !is_public && <CampaignPausedBanner campaign={campaign} can_manage={can_manage} />}
 
     {/* Settings is a page of its own: the week's progress steps aside so the tabs sit under the title. */}
     <div x-show="tab !== 'settings'">
         {/* Fittings are not shown on the campaign page; doctrines live under Settings › Doctrines. */}
-        {!before_start && !totals_in_overview(campaign) && <CampaignOrdersHero campaign={campaign} week={week} />}
+        {!before_start && !is_public && !totals_in_overview(campaign) && <CampaignOrdersHero campaign={campaign} week={week} />}
     </div>
 
     <SectionTabs
@@ -390,7 +397,7 @@ const { auth_token } = get_request_user(Astro)
 <style lang="scss">
     /* Tab shell: the tab bar stays in reach on long tabs, and a short tab
        keeps the page's height so switching never pulls the page up. */
-    .campaign-detail > :global(.section-tabs > .section-tabs-list) {
+    .campaign-detail > :global(.section-tabs > .section-tabs-bar) {
         position: sticky;
         top: 0;
         z-index: var(--sticky-z-index);

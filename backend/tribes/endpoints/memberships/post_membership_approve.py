@@ -2,10 +2,12 @@
 
 import logging
 
+from django.db import transaction
 from django.utils import timezone
 from ninja import Router
 
 from authentication import AuthBearer
+from discord.exceptions import DiscordRoleAssignmentError
 from tribes.endpoints.memberships.schemas import MembershipSchema
 from tribes.endpoints.memberships.serializers import serialize_membership
 from tribes.helpers import user_can_manage_group
@@ -17,11 +19,33 @@ PATH = "/{tribe_id}/groups/{group_id}/memberships/{membership_id}/approve"
 METHOD = "post"
 ROUTE_SPEC = {
     "summary": "Approve a pending membership (chief only).",
-    "response": {200: MembershipSchema, 400: dict, 403: dict, 404: dict},
+    "response": {
+        200: MembershipSchema,
+        400: dict,
+        403: dict,
+        404: dict,
+        502: dict,
+    },
     "auth": AuthBearer(),
 }
 
 router = Router(tags=["Tribes - Memberships"])
+
+NOT_ON_DISCORD = (
+    "Couldn't give the Discord role: the pilot isn't on our Discord "
+    "server. The application is still pending."
+)
+DISCORD_FAILED = (
+    "Couldn't give the Discord role, so the application is still pending. "
+    "Try again in a minute."
+)
+
+
+def discord_role_error(user) -> str:
+    """Plain reason the group's Discord role couldn't be given to ``user``."""
+    if getattr(user, "discord_user", None) is None:
+        return NOT_ON_DISCORD
+    return DISCORD_FAILED
 
 
 def post_membership_approve(
@@ -49,7 +73,16 @@ def post_membership_approve(
     membership.approved_by = request.user
     membership.approved_at = timezone.now()
     membership.history_changed_by = request.user
-    membership.save()
+    try:
+        # The save adds the tribe's auth groups, which give the Discord role.
+        # When that fails the whole approval rolls back and stays pending.
+        with transaction.atomic():
+            membership.save()
+    except DiscordRoleAssignmentError:
+        logger.warning(
+            "Discord role failed approving membership %s", membership.pk
+        )
+        return 502, {"detail": discord_role_error(membership.user)}
 
     membership = (
         TribeGroupMembership.objects.select_related(

@@ -205,6 +205,9 @@ export interface ApplicationBasic {
     corporation_id:         number;
     corporation_name:       string;
     status:                 CorporationStatusType;
+    /** When the application was made and last changed (decided, for a processed one). */
+    created_at?:            string | null;
+    updated_at?:            string | null;
 }
 
 export interface Application {
@@ -283,6 +286,8 @@ export interface CorporationObject {
     requirements_blocked?: boolean;
     /** The required rules the viewer doesn't meet, as shown on the Apply tab. */
     requirements_unmet?: string[];
+    /** Pilots in the corporation, from ESI; null until it has been fetched. */
+    member_count?:          number | null;
 }
 
 export interface CorporationBasic {
@@ -869,6 +874,8 @@ export interface SRPUI {
     comments:                   string;
     category:                   SRPCategory;
     ship_type:                  string;
+    /** The fleet's start time, so a fleet group can be titled by its date; unset for older backends. */
+    fleet_start_time?:          string | null;
 }
 
 export interface FleetSRPUI {
@@ -933,8 +940,6 @@ export interface IndustryOrderUI {
     location:           BaseLocation | null;
     items:              RootItem[];
     assigned_to:        Producer[];
-    provisional:        boolean;
-    starts_at:          string | null;
 }
 
 export interface OrderLocation extends BaseLocation {

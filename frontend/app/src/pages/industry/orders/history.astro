@@ -19,7 +19,11 @@ if (orders_locations.length > 0) {
 
 const active_orders_locations = orders_locations.find(location => location.location_name === active_location_name)
 const orders_count = active_orders_locations?.orders.length ?? 0
-const orders_count_text = (orders_count != 1 ? t('showing_orders_plural') : t('showing_orders_singular')).replace('{count}', String(orders_count))
+// The count is for the selected location, so name it: the reel beside it
+// shows every location's own count.
+const orders_plural_text = t('showing_orders_plural').replace(active_location_name ? '{location}' : ' at {location}', active_location_name)
+const orders_singular_text = t('showing_orders_singular').replace(active_location_name ? '{location}' : ' at {location}', active_location_name)
+const orders_count_text = (orders_count != 1 ? orders_plural_text : orders_singular_text).replace('{count}', String(orders_count))
 
 const non_active_orders_locations = orders_locations.filter(location => location.location_name !== active_location_name)
 
@@ -56,7 +60,7 @@ import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro';
 
 const page_title = t('industry.orders.history.page_title');
 const breadcrumbs = [
-    { page_title: t('market.page_title'), accumulated_path: '/market/' },
+    { page_title: t('industry.page_title'), accumulated_path: '/industry/' },
     { page_title: t('industry.orders.page_title'), accumulated_path: '/industry/orders/' },
     { page_title: page_title, accumulated_path: Astro.url.pathname },
 ]
@@ -85,8 +89,8 @@ const breadcrumbs = [
         x-data={`{
             orders_count: ${orders_count},
             item_name_filter: '',
-            orders_plural: '${t('showing_orders_plural')}',
-            orders_singular: '${t('showing_orders_singular')}',
+            orders_plural: ${JSON.stringify(orders_plural_text)},
+            orders_singular: ${JSON.stringify(orders_singular_text)},
             countVisibleElements(selector, parent = document) {
                 const elements = parent.querySelectorAll(selector)
                 let visible_count = 0

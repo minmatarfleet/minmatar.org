@@ -74,7 +74,7 @@ Never deduped: retries (`self.retry`), chord and group members, linked callbacks
 | Option | Use it when |
 | --- | --- |
 | `expires=<s>` | A copy that waited this long is stale. Required (as `expire_seconds` in the beat entry) for beat entries every 15 minutes or faster; set it on fan-out children to about their schedule interval. |
-| `cooldown=<s>` | The same call must not run twice within this window however it was queued, e.g. per-character ESI polls. |
+| `cooldown=<s>` | The same call must not run twice within this window however it was queued, e.g. per-character ESI polls. `task.cooling_down(*args)` says whether a call is inside its window, so an endpoint can answer "not queued" instead of queuing a run that would be skipped (`post_corporation_refresh.py`). |
 | `exclusive=<s>` | Two runs of the same call must never overlap. Set it to the longest expected runtime plus margin; a worker that dies holds it that long. |
 | `dedupe=False` | Every copy is distinct work. A call site can pass `apply_async(..., dedupe=False)` for one call. |
 
@@ -121,6 +121,21 @@ A task queued from a sampled request or task is traced too, so a trace follows t
 ### Adding a cron monitor
 
 Add the beat entry's name to `CRON_MONITORED_SCHEDULES`. Each monitor counts against the plan, so keep it to jobs whose silent failure would hurt: weekly or daily jobs nobody watches, and the queue-health heartbeat.
+
+### Cron monitors
+
+Beat creates a schedule's Sentry monitor on its first check-in. Taking a schedule out of the monitored list (removing it from `CRON_MONITORED_SCHEDULES`, or switching `CHARACTER_SYNC_MODE`) only stops the check-ins: the monitor stays active and reports a missed check-in on every tick until it is disabled. `manage.py cron_monitors` finds those orphans:
+
+```bash
+docker compose -f docker-compose-prod.yml exec app python3 manage.py cron_monitors            # dry run: list them
+docker compose -f docker-compose-prod.yml exec app python3 manage.py cron_monitors --disable  # disable the active orphans
+```
+
+- It lists the monitors in three groups: monitored (beat checks in), orphaned (a beat schedule that no longer checks in) and no matching beat schedule (left alone).
+- `--disable` disables the orphans (reversible in Sentry; a disabled monitor ignores check-ins, so re-enable it there if its schedule is monitored again). `--delete` deletes them and their history; a deleted monitor comes back on its schedule's next check-in.
+- It checks against the container's `CHARACTER_SYNC_MODE` (printed first); `--mode` picks another. `--project` (or `SENTRY_CELERY_PROJECT`) limits it to one Sentry project. Without it, monitors in every project of the org are matched by schedule name, so a staging beat in the same org with another mode would be judged by production's mode: pass `--project` when another environment reports to the org.
+- It reads `SENTRY_AUTH_TOKEN` from the app container's environment (`.env`): a token with `org:read`, `project:read` and `project:write`. `SENTRY_ORG` defaults to `minmatar-fleet`.
+- Run it after any change that removes a monitored schedule. Resolve the monitor's "Cron failure" issue in Sentry afterwards.
 
 ## Operations
 

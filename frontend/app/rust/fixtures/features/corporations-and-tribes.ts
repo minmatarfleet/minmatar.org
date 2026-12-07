@@ -7,7 +7,7 @@ import type {
     TribeEventRowUI,
     TribeGroupRefUI,
 } from '@dtypes/layout_components'
-import type { AllianceHealthTimezoneRole, CorporationLeadershipMember, DepartureGroup, ExitSurveyForm, FlaggedJoin, HistoryEntry, TrialProgress, TribeMembership } from '@dtypes/api.minmatar.org'
+import type { CorporationLeadershipMember, DepartureGroup, ExitSurveyForm, FlaggedJoin, HistoryEntry, TrialProgress, TribeMembership, TribeGroupRequirements, AffiliationImpact, AffiliationTypeDetail } from '@dtypes/api.minmatar.org'
 import { EVE } from '../../stories/_controls'
 
 // Corporations -----------------------------------------------------------------------------
@@ -91,7 +91,8 @@ export const application_second: ApplicationBasic = {
     status: 'pending',
 }
 
-// A character with no id (id 0) is an application whose pilot is gone: only Deny is offered.
+// A character with no id (id 0) is an application whose pilot didn't resolve: the row names the
+// application by id, and offers View and Deny.
 export const application_orphan: ApplicationBasic = {
     id: 4414,
     applied_corporation: EVE.corporation_id,
@@ -100,6 +101,23 @@ export const application_orphan: ApplicationBasic = {
     corporation_id: 1000115,
     corporation_name: 'University of Caille',
     status: 'pending',
+}
+
+// Decided applications, as the records page lists them: outcome and date, no actions but View.
+export const application_accepted: ApplicationBasic = {
+    ...application_second,
+    id: 4380,
+    status: 'accepted',
+    created_at: '2026-11-02T18:20:00Z',
+    updated_at: '2026-11-04T09:15:00Z',
+}
+
+export const application_rejected_orphan: ApplicationBasic = {
+    ...application_orphan,
+    id: 4371,
+    status: 'rejected',
+    created_at: '2026-10-28T21:00:00Z',
+    updated_at: '2026-10-30T12:00:00Z',
 }
 
 // Tribe groups and events ------------------------------------------------------------------
@@ -189,6 +207,7 @@ export const trial_on_pace: TrialProgress = { day: 18, on_pace: true, review_day
 export const trial_behind: TrialProgress = { day: 31, on_pace: false, review_day: 28, scale_days: 45, average_days: 34, average_scope: 'corporation' }
 export const trial_alliance_average: TrialProgress = { ...trial_on_pace, day: 9, average_days: 38, average_scope: 'alliance' }
 export const trial_no_average: TrialProgress = { day: 5, on_pace: true, review_day: 28, scale_days: 45, average_days: null, average_scope: null }
+export const trial_below_review_average: TrialProgress = { ...trial_on_pace, average_days: 20 }
 export const trial_overdue: TrialProgress = { day: 62, on_pace: false, review_day: 28, scale_days: 45, average_days: 34, average_scope: 'corporation' }
 
 const tz = (...brackets: string[]) => ({ brackets, secondary: [], source: 'declared', weekend: [] })
@@ -339,12 +358,90 @@ export const alliance_move_survey_form = {
     ],
 } as unknown as ExitSurveyForm
 
-// The bracket Discord roles on Alliance Health (#3003).
-export const timezone_roles: AllianceHealthTimezoneRole[] = [
-    { code: 'USTZ', description: 'US evening, 18:00-23:00 Eastern', discord_role: 'USTZ', holders: 212, expected: 212, missing: 0, extra: 0 },
-    { code: 'USTZ+', description: 'US late night, 23:00-03:00 Eastern', discord_role: 'USTZ+', holders: 64, expected: 66, missing: 2, extra: 0 },
-    { code: 'EUTZ', description: 'EU evening, 18:00-23:00 Central European', discord_role: 'EUTZ', holders: 301, expected: 301, missing: 1, extra: 1 },
-    { code: 'EUTZ+', description: 'EU late night, 23:00-03:00 Central European', discord_role: 'EUTZ+', holders: 41, expected: 41, missing: 0, extra: 0 },
-    { code: 'AUTZ', description: 'AU evening, 18:00-23:00 Sydney', discord_role: 'AUTZ', holders: 18, expected: 18, missing: 0, extra: 0 },
-    { code: 'AUTZ+', description: 'AU late night, 23:00-03:00 Sydney', discord_role: null, holders: 0, expected: 3, missing: 3, extra: 0 },
-]
+// Affiliation types page (#3004) -------------------------------------------------------------
+
+export const affiliation_type: AffiliationTypeDetail = {
+    affiliation_id: 1,
+    name: 'Alliance',
+    default: false,
+    requires_trial: true,
+    corporations: [
+        { corporation_id: 98000001, name: 'Example Corp', ticker: 'EXMPL', registered_pilots: 42 },
+        { corporation_id: 98000002, name: 'Sample Academy', ticker: 'SMPL', registered_pilots: 58 },
+    ],
+    alliance_count: 1,
+    faction_count: 0,
+    pilot_count: 3,
+    history: [
+        { corporation_name: 'Example Corp', action: 'added', changed_by: 'Arkan Veld', changed_at: '2026-12-02T19:04:00Z' },
+        { corporation_name: 'Test Corp', action: 'removed', changed_by: null, changed_at: '2026-11-28T11:20:00Z' },
+    ],
+}
+
+export const affiliation_removal: AffiliationImpact = {
+    pilots: 42,
+    moves: [
+        { from_type: 'Alliance', to_type: 'Associate', count: 36 },
+        { from_type: 'Alliance', to_type: 'Guest', count: 4 },
+    ],
+    keeps: [{ affiliation: 'Alliance', via: 'character', count: 2 }],
+    trials_starting: 0,
+    trials_ending: 3,
+    leave_ending: 2,
+}
+
+// Tribe group requirements editor (#3001) ---------------------------------------------------
+
+export const tribe_group_requirements: TribeGroupRequirements = {
+    requirements: [
+        {
+            id: 11,
+            qualifying_skills: [
+                { skill_type_id: 20525, skill_name: 'Minmatar Dreadnought', minimum_level: 4 },
+                { skill_type_id: 20533, skill_name: 'Capital Ships', minimum_level: 3 },
+            ],
+            asset_types: [
+                { type_id: 19722, type_name: 'Naglfar', location_ids: [1022167642188] },
+            ],
+        },
+        {
+            id: 12,
+            qualifying_skills: [],
+            asset_types: [
+                { type_id: 73790, type_name: 'Naglfar Fleet Issue', location_ids: [] },
+            ],
+        },
+    ],
+    locations: [
+        { location_id: 1022167642188, name: 'Amamake - Staging', active: true },
+        { location_id: 1030049082711, name: 'Huola - Forward', active: true },
+    ],
+}
+
+// A ship still names a staging that is no longer active (#3276 review).
+export const tribe_group_requirements_inactive_staging: TribeGroupRequirements = {
+    requirements: [
+        {
+            ...tribe_group_requirements.requirements[0],
+            asset_types: [
+                { type_id: 19722, type_name: 'Naglfar', location_ids: [1022167642188, 1022734985679] },
+            ],
+        },
+    ],
+    locations: [
+        ...tribe_group_requirements.locations,
+        { location_id: 1022734985679, name: 'Old Hek - Staging', active: false },
+    ],
+}
+
+// One requirement left: removing it opens the group (#3276).
+export const tribe_group_requirements_last: TribeGroupRequirements = {
+    requirements: [tribe_group_requirements.requirements[0]],
+    locations: tribe_group_requirements.locations,
+}
+
+export const tribe_group_requirements_empty: TribeGroupRequirements = {
+    requirements: [],
+    locations: tribe_group_requirements.locations,
+}
+

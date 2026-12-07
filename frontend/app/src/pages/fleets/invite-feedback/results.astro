@@ -31,7 +31,7 @@ import InviteChangesChart from '@components/blocks/fleet_invite_changes/InviteCh
         }}
         breadcrumbs={[{
             accumulated_path: '/fleets/upcoming/',
-            page_title: t('fleets.hub.upcoming'),
+            page_title: t('fleets'),
         }, {
             accumulated_path: '/fleets/invite-feedback/results/',
             page_title: t('fleets.invite_changes.breadcrumb'),
@@ -42,7 +42,9 @@ import InviteChangesChart from '@components/blocks/fleet_invite_changes/InviteCh
             <PageTitle>{page_title}</PageTitle>
         </Flexblock>
 
-        <TextBox max_width="var(--max-landing-width)" class="[ invite-changes ]">
+        {/* The page's column width, like the other fleet pages: the stat, quote
+            and card rows use it; the intro keeps its own reading width. */}
+        <TextBox max_width="var(--max-col-width)" class="[ invite-changes ]">
             <Flexblock gap="var(--space-2xl)">
                 <p class="[ intro ]">{notes.intro}</p>
 

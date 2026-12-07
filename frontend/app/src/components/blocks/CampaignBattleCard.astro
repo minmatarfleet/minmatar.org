@@ -9,7 +9,7 @@ const { lang, t } = i18n(Astro.url)
 import type { CampaignBattle } from '@dtypes/api.minmatar.org'
 import { format_isk } from '@helpers/numbers'
 import { eve_date_time } from '@helpers/campaign_manage'
-import { battle_href, battle_report_status_text, more_systems_text } from '@helpers/campaign_battles'
+import { battle_href, brtools_system_links, battle_report_status_text, more_systems_text } from '@helpers/campaign_battles'
 
 interface Props {
     battle: CampaignBattle;
@@ -62,7 +62,15 @@ import CampaignAllianceLogos from '@components/blocks/CampaignAllianceLogos.astr
     }
 
     <footer class="[ campaign-battle-card__links ]">
-        {battle.zkillboard_url && <a href={battle.zkillboard_url} target="_blank" rel="noopener noreferrer">zKillboard</a>}
+        {brtools_system_links(battle).length > 0
+            ? <span class="[ campaign-battle-card__brtools ]">
+                {t('campaigns.battles.brtools_label')}
+                {brtools_system_links(battle).map((link) =>
+                    <a href={link.url} target="_blank" rel="noopener noreferrer" aria-label={t('campaigns.battles.brtools_system').replace('~NAME', link.solar_system_name)}>{link.solar_system_name}</a>
+                )}
+            </span>
+            : battle.brtools_url && <a href={battle.brtools_url} target="_blank" rel="noopener noreferrer">{t('fleets.fights.brtools')}</a>
+        }
         {battle.report_url && <a href={battle.report_url} target="_blank" rel="noopener noreferrer">{t('campaigns.battles.report')}</a>}
     </footer>
 </article>
@@ -151,6 +159,13 @@ import CampaignAllianceLogos from '@components/blocks/CampaignAllianceLogos.astr
         margin: 0;
         padding: var(--space-s) var(--space-m);
         font-size: var(--step--1);
+    }
+
+    .campaign-battle-card__brtools {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0 var(--space-3xs);
+        color: var(--faded);
     }
 
     .campaign-battle-card__links {

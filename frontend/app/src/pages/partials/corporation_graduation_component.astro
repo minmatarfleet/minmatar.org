@@ -229,14 +229,14 @@ const verdict = !pilot ? null
     : pilot.ready ? 'ready'
     : pilot.days_in_academy < (data?.bar.review_after_days ?? 180) ? 'early' : 'not_ready'
 const checks = pilot && data ? [
-    { met: pilot.fleets_90d >= data.bar.fleets, text: fill(t('corporations.graduation.check_fleets'), { count: pilot.fleets_90d }), hint: fill(t('corporations.graduation.needs'), { count: data.bar.fleets }) },
+    { met: pilot.fleets_90d >= data.bar.fleets, text: fill(t(pilot.fleets_90d === 1 ? 'corporations.graduation.check_fleets_one' : 'corporations.graduation.check_fleets'), { count: pilot.fleets_90d }), hint: fill(t('corporations.graduation.needs'), { count: data.bar.fleets }) },
     { met: pilot.kills_90d >= data.bar.kills, text: fill(t('corporations.graduation.check_kills'), { count: pilot.kills_90d }), hint: fill(t('corporations.graduation.needs'), { count: data.bar.kills }) },
     { met: pilot.voice_hours_90d >= data.bar.voice_hours, text: fill(t('corporations.graduation.check_voice'), { count: pilot.voice_hours_90d }), hint: fill(t('corporations.graduation.needs'), { count: `${data.bar.voice_hours}h` }) },
     pilot.inactive
         ? { met: false, text: t('corporations.graduation.check_inactive'), hint: t('corporations.graduation.inactive_hint') }
         : { met: true, text: t('corporations.graduation.check_active'), hint: pilot.kills_30d > 0
-            ? fill(t('corporations.graduation.active_hint'), { count: pilot.kills_30d })
-            : fill(t('corporations.graduation.active_fleets_hint'), { count: pilot.fleets_30d }) },
+            ? fill(t(pilot.kills_30d === 1 ? 'corporations.graduation.active_hint_one' : 'corporations.graduation.active_hint'), { count: pilot.kills_30d })
+            : fill(t(pilot.fleets_30d === 1 ? 'corporations.graduation.active_fleets_hint_one' : 'corporations.graduation.active_fleets_hint'), { count: pilot.fleets_30d }) },
 ] : []
 // The graduate button names the corp picked in the dropdown (Alpine `ticker`).
 const [graduate_before, graduate_after = ''] = t('corporations.graduation.graduate_to').split('{ticker}')

@@ -178,7 +178,7 @@
         },
         "surveys.results.view": {
             "feature": "surveys.results.view",
-            "legacy": { "perms": [], "superuser": true }
+            "legacy": { "perms": ["surveys.change_surveycampaign"], "superuser": true }
         },
         "learning.manage": {
             "feature": "learning.manage",
@@ -208,6 +208,11 @@
             "feature": "tribes.structure.manage",
             "legacy": { "perms": ["tribes.change_tribe"], "superuser": true },
             "note": "Create, rename and archive tribes and groups (People Team)."
+        },
+        "corporations.affiliation.manage": {
+            "feature": "corporations.affiliation.manage",
+            "legacy": { "perms": ["groups.change_affiliationtype"], "superuser": true },
+            "note": "Put a corporation on an affiliation type or take it off (People Team)."
         },
         "characters.readiness#strict": {
             "feature": "characters.readiness",
@@ -241,6 +246,11 @@
             "feature": "market.manage",
             "legacy": { "perms": ["eveonline.change_evelocation"], "superuser": true }
         },
+        "market.fitting_buy_orders.create": {
+            "feature": "market.fitting_buy_orders.create",
+            "legacy": { "perms": [], "superuser": true, "or_feature": true },
+            "note": "Owner decision 2026-12-07 (FLT-18): alliance and associate members create fitting buy orders. No permission expresses it, so legacy mode reads the feature too."
+        },
         "industry.loyalty.settings": {
             "feature": "industry.loyalty.settings",
             "legacy": { "perms": ["industry.change_industryloyaltypoint"], "superuser": true }
@@ -252,6 +262,11 @@
         "freight.manage": {
             "feature": "freight.manage",
             "legacy": { "perms": ["freight.change_evefreightroute"], "superuser": true }
+        },
+        "freight.contracts.view_all": {
+            "feature": "freight.contracts.view_all",
+            "legacy": { "perms": [], "superuser": true, "or_feature": true },
+            "note": "New with #3371: Freighters group members see every open contract. No permission expresses it, so legacy mode reads the feature too."
         },
         "esi_health.manage": {
             "feature": "esi_health.manage",

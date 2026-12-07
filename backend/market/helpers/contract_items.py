@@ -130,6 +130,16 @@ def fetch_private_contract_items(
             )
             if response.success():
                 return True, response.results() or []
+            if response.rate_limited():
+                # The director's corp-contract bucket is empty. Leave
+                # items_fetched False: the next hourly market run queues
+                # this contract again once the schedule marker lapses.
+                logger.debug(
+                    "Corporation contract items rate-limited for contract "
+                    "%s, retry in %ss",
+                    contract.pk,
+                    response.retry_after,
+                )
         else:
             logger.warning(
                 "No director with corporation contracts scope for corp %s "

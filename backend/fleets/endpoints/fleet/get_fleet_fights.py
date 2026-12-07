@@ -4,7 +4,7 @@ from authentication import AuthBearer
 
 from fleets.endpoints.helpers import _fleet_authorized, _fleet_manager
 from fleets.endpoints.schemas import EveFleetFightsResponse
-from fleets.helpers.fights.serve import fights_response, may_view
+from fleets.helpers.fights.serve import fights_response, may_view, opsec_for
 from fleets.helpers.fights.timeline import is_live
 from fleets.models import EveFleet, EveFleetInstance
 
@@ -36,4 +36,6 @@ def get_fleet_fights(request, fleet_id: int):
     live = is_live(fleet)
     if not may_view(request.user, fleet, manager=manager, live=live):
         return 403, None
-    return fights_response(fleet, can_edit=manager, live=live)
+    return fights_response(
+        fleet, can_edit=manager, live=live, opsec=opsec_for(request.user)
+    )

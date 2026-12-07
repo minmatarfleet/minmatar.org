@@ -2,6 +2,7 @@ import logging
 
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.utils import timezone
 from eveuniverse.models import EveFaction
 
 from eveonline.client import EsiClient
@@ -190,6 +191,9 @@ class EveCorporation(models.Model):
     activity_summary = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True, null=True)
     updated_at = models.DateTimeField(auto_now=True, null=True)
+    # Last successful read of the public corporation from ESI (populate);
+    # updated_at changes on every save, settings edits included.
+    esi_refreshed_at = models.DateTimeField(blank=True, null=True)
 
     @property
     def type(self):
@@ -279,6 +283,7 @@ class EveCorporation(models.Model):
         elif esi_corporation["ceo_id"] == 1 and self.id is not None:
             self.delete()
             return
+        self.esi_refreshed_at = timezone.now()
         self.save()
 
     def __str__(self):
@@ -324,8 +329,11 @@ class EveCorporationContract(EsiContractFields):
         indexes = [
             models.Index(fields=["corporation", "status"]),
             # FreightContract, BuybackContract and the alliance health
-            # rollups all filter on the assignee corporation and type.
-            models.Index(fields=["assignee_id", "type"]),
+            # rollups all filter on the assignee corporation and type; the
+            # freight report then takes one status in a completion window.
+            models.Index(
+                fields=["assignee_id", "type", "status", "date_completed"]
+            ),
         ]
 
 

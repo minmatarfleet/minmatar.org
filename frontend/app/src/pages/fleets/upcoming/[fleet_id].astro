@@ -5,6 +5,8 @@ const { t, translatePath } = i18n(Astro.url)
 import { HTTP_400_Bad_Request, HTTP_404_Not_Found, HTTP_403_Forbidden, login_redirect } from '@helpers/http_responses'
 
 import { get_request_user } from '@helpers/request_user'
+import { FLEET_SAVED_COOKIE } from '@helpers/fleet_form_values'
+import { get_player_icon } from '@helpers/eve_image'
 
 const user_agent = Astro.request.headers.get('user-agent')
 
@@ -109,7 +111,7 @@ try {
             const members = await get_fleet_members(auth_token as string, fleet_id)
             return {
                 composition: await group_members_by_ship(members),
-                radar: await group_members_by_location(members, staging_solar_system_id as number),
+                radar: await group_members_by_location(members, staging_solar_system_id),
             }
         }
 
@@ -142,7 +144,10 @@ try {
         ])
         if (fights_result.status === 'fulfilled') fights = fights_result.value
 
-        const fc_view = settled_value(fc_view_result)
+        // The FC's composition and radar are extras: the fleet page still renders without them.
+        const fc_view = fc_view_result.status === 'fulfilled' ? fc_view_result.value : null
+        if (fc_view_result.status === 'rejected')
+            console.log(`Skipping FC view: ${fc_view_result.reason?.message}`)
         if (fc_view) {
             fleet_composition = fc_view.composition
             fleet_radar = fc_view.radar
@@ -204,6 +209,12 @@ const fleet_tracking_error_text = fleet_tracking_error ? `${fleet_tracking_error
 
 if (Astro.cookies.has('fleet_tracking_error'))
     Astro.cookies.delete('fleet_tracking_error', { path: '/' })
+
+// The add or edit page saved this fleet: celebrate now that the API accepted it.
+const fleet_saved = Astro.cookies.has(FLEET_SAVED_COOKIE)
+if (fleet_saved)
+    Astro.cookies.delete(FLEET_SAVED_COOKIE, { path: '/' })
+const confetti_images = fleet ? [{ src: get_player_icon((fleet as FleetUI).fleet_commander_id), width: 64, height: 64 }] : []
 
 const motd_refreshed = Astro.url.searchParams.get('motd_refreshed') === '1'
 const motd_error = Astro.url.searchParams.get('motd_error') === '1'
@@ -273,6 +284,7 @@ const breadcrumbs = [
             align: get_location_video_cover(fleet?.location ?? '') ? 'right' : 'left',
         }}
         x-init={[
+            fleet_saved && fleet ? `launch_confetti(${JSON.stringify(confetti_images)})` : '',
             fleet_tracking_error_text ? `show_alert_dialog(${JSON.stringify({ title: t('start_fleet_tracking'), content: fleet_tracking_error_text })})` : '',
             page_alert ? `show_alert_dialog(${JSON.stringify(page_alert)}); if($el.dataset.cleanUrl) history.replaceState(null,'',$el.dataset.cleanUrl)` : '',
         ].filter(Boolean).join('; ') || undefined}

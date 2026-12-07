@@ -1,4 +1,4 @@
-import type { Corporation, CorporationType, CorporationInfo, CorporationMemberDetails, CorporationOpenApplication, CorporationProjects, AcademyGraduationPipeline, AcademyGraduationReviewRequest, CorporationDiscordSettings, CorporationDiscordInvitePreview, CorporationMemberPromote, CorporationMemberStatus, CorporationMemberStatusAction, MemberInsights, CorporationPageText, CorporationPageTextUpdate, DiscordRoleMappingUpdate, DiscordMemberAccessUpdate, CorporationFleetFollows, CorporationFleetFollowUpdate } from '@dtypes/api.minmatar.org' // pragma: allowlist secret
+import type { Corporation, CorporationType, CorporationInfo, CorporationMemberDetails, CorporationOpenApplication, CorporationProjects, AcademyGraduationPipeline, AcademyGraduationReviewRequest, CorporationDiscordSettings, CorporationDiscordInvitePreview, CorporationMemberPromote, CorporationMemberStatus, CorporationMemberStatusAction, MemberInsights, CorporationPageText, CorporationPageTextUpdate, DiscordRoleMappingUpdate, DiscordMemberAccessUpdate, CorporationFleetFollows, CorporationFleetFollowUpdate, CorporationMemberAccess, CorporationActivityFocus, CorporationActivityFocusUpdate, CorporationRefresh, CorporationRefreshStatus, CorporationAffiliations } from '@dtypes/api.minmatar.org' // pragma: allowlist secret
 import { api_request, api_response, type ApiToken } from '@helpers/api.minmatar.org/client'
 
 const API_ENDPOINT =  `${import.meta.env.API_URL}/api/eveonline/corporations`
@@ -17,10 +17,12 @@ export async function get_corporation_by_id(access_token:string, id:number) {
 }
 
 /** Signed in, the Discord link of a corporation-members-only server shows
- *  only to members of that corporation. */
+ *  only to members of that corporation. An unknown corporation is null (the
+ *  pages answer 404); other failures, a 502 included, still throw. */
 export async function get_corporation_info(id:number, access_token?:ApiToken) {
-    return await api_request<CorporationInfo>(`${API_ENDPOINT}/corporations/${id}/info`, {
+    return await api_request<CorporationInfo | null>(`${API_ENDPOINT}/corporations/${id}/info`, {
         token: access_token,
+        allow: [404],
         error: 'Error fetching corporation',
     })
 }
@@ -50,8 +52,8 @@ export async function promote_corporation_member(access_token: string, id: numbe
 }
 
 /** Put a member on leave or make them alumni (CEO), or take them off leave
- * (CEO, directors, People team) or off alumni (CEO): the same rules as the
- * alliance health lists. `reason` is required for `alumni`: the CEO's
+ * (CEO, directors, People team) or off alumni (CEO), by the rules in
+ * `alliance/helpers/status_change.py`. `reason` is required for `alumni`: the CEO's
  * write-up, sent to the pilot on Discord. */
 export async function set_corporation_member_status(access_token: string, id: number, character_id: number, action: CorporationMemberStatusAction, reason = '') {
     return await api_request<CorporationMemberStatus>(`${API_ENDPOINT}/corporations/${id}/members/${character_id}/status`, {
@@ -70,16 +72,19 @@ export async function get_corporation_id_by_slug(slug: string) {
 
 export async function get_corporation_member_access(access_token: string, id: number) {
     const endpoint = `${API_ENDPOINT}/corporations/${id}/members/access`
-    return await api_request<{
-        can_view_members: boolean,
-        can_view_characters: boolean,
-        can_edit_settings?: boolean,
-        can_view_projects?: boolean,
-        can_manage_projects?: boolean,
-        can_view_departures?: boolean,
-        can_view_graduation?: boolean,
-    } | null>(endpoint, {
+    return await api_request<CorporationMemberAccess | null>(endpoint, {
         token: access_token,
+        allow: [403, 404],
+    })
+}
+
+/** What the Members tab measures: PvP, mining or both (CEO and directors, #3266).
+ *  null when refused (403) or the corporation is gone (404); throws on other failures. */
+export async function set_corporation_activity_focus(access_token: string, id: number, activity_focus: CorporationActivityFocusUpdate['activity_focus']) {
+    return await api_request<CorporationActivityFocus | null>(`${API_ENDPOINT}/corporations/${id}/activity_focus`, {
+        method: 'PUT',
+        token: access_token,
+        body: { activity_focus },
         allow: [403, 404],
     })
 }
@@ -174,6 +179,19 @@ export async function update_corporation_page_text(
     return await response.json() as CorporationPageText
 }
 
+/** Put the corporation on an affiliation type's list, or take it off. */
+export async function set_corporation_affiliation(
+    access_token: string,
+    corporation_id: number,
+    affiliation_id: number,
+    listed: boolean,
+) {
+    return await api_request<CorporationAffiliations>(
+        `${API_ENDPOINT}/corporations/${corporation_id}/affiliations/${affiliation_id}`,
+        { method: listed ? 'PUT' : 'DELETE', token: access_token },
+    )
+}
+
 /** Thrown for a 400: `message` is the API's error code (e.g. `invite_expires`). */
 export class DiscordInviteError extends Error {}
 
@@ -238,6 +256,28 @@ export async function save_corporation_discord_roles(
         throw new DiscordRoleError(body.detail ?? 'invalid')
     }
     return await response.json() as CorporationDiscordSettings
+}
+
+/** When the corporation was last read from ESI (CEO and directors). Throws on 403/404. */
+export async function get_corporation_refresh(access_token: string, corporation_id: number) {
+    const response = await api_response(
+        `${API_ENDPOINT}/corporations/${corporation_id}/refresh`,
+        { token: access_token, allow: [403, 404] },
+    )
+    if (response.status === 403) throw new Error('Not authorised')
+    if (!response.ok) throw new Error(`Refresh status not loaded (${response.status})`)
+    return await response.json() as CorporationRefreshStatus
+}
+
+/** Queue a refresh of the corporation from ESI (CEO and directors). `queued` is false while the last
+ *  refresh is inside its cooldown. Throws on 403/404 and other errors. */
+export async function refresh_corporation(access_token: string, corporation_id: number) {
+    const response = await api_response(
+        `${API_ENDPOINT}/corporations/${corporation_id}/refresh`,
+        { method: 'POST', token: access_token, allow: [403, 404] },
+    )
+    if (!response.ok) throw new Error(`Refresh not queued (${response.status})`)
+    return await response.json() as CorporationRefresh
 }
 
 /** Queue a fresh read of the server's roles. The form keeps the roles it already has. */

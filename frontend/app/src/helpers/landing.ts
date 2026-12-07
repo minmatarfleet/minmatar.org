@@ -88,6 +88,25 @@ export function dedupe_posts<T extends { title: string; image?: string }>(posts:
     return kept
 }
 
+type ShownPost = { post_id: number; title: string; image?: string }
+
+/**
+ * The posts not already shown higher up the page, so one story is one card:
+ * a post is dropped when it has the same id, the same title (ignoring a
+ * "(Reddit)"-style copy marker) or the same cover image as a shown post.
+ * Order is kept.
+ */
+export function drop_shown_posts<T extends ShownPost>(posts: T[], shown: ShownPost[]): T[] {
+    const ids = new Set(shown.map((post) => post.post_id))
+    const titles = new Set(shown.map((post) => post_key(post.title)))
+    const images = new Set(shown.flatMap((post) => post.image ? [post.image] : []))
+    return posts.filter((post) =>
+        !ids.has(post.post_id)
+        && !titles.has(post_key(post.title))
+        && !(post.image && images.has(post.image))
+    )
+}
+
 /** "A Week Of Minmatar Fleet": the last column. Fleet activity shows what
  * each fight destroyed, Warzone the LP each site paid, Industry what a
  * finished build is worth; the other tabs show where it happened. */

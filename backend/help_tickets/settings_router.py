@@ -185,6 +185,28 @@ def get_settings(request):
     }
 
 
+TITLE_TAKEN = "Another category already has that title."
+
+
+def _title_taken(title: str, exclude_pk: int | None = None) -> bool:
+    """Two #help buttons with one title would route to different places
+    (#3458). Turned-off categories count: turning one back on would
+    repeat the title."""
+    return (
+        HelpRequestCategory.objects.filter(title__iexact=title)
+        .exclude(pk=exclude_pk)
+        .exists()
+    )
+
+
+def _rename_error(title: str, category_pk: int) -> str | None:
+    if not title or len(title) > 100:
+        return "Give it a short title."
+    if _title_taken(title, category_pk):
+        return TITLE_TAKEN
+    return None
+
+
 @settings_router.post(
     "/categories",
     response={
@@ -201,6 +223,8 @@ def create_category(request, payload: HelpCategoryCreate):
     title = payload.title.strip()
     if not title or len(title) > 100:
         return 400, ErrorResponse(detail="Give the category a short title.")
+    if _title_taken(title):
+        return 400, ErrorResponse(detail=TITLE_TAKEN)
     if error := _group_error(payload.tribe_group_id):
         return 400, ErrorResponse(detail=error)
     last = (
@@ -251,8 +275,8 @@ def patch_category(request, category_id: int, payload: HelpCategoryPatch):
     changes = payload.dict(exclude_unset=True)
     if "title" in changes:
         changes["title"] = (changes["title"] or "").strip()
-        if not changes["title"] or len(changes["title"]) > 100:
-            return 400, ErrorResponse(detail="Give it a short title.")
+        if error := _rename_error(changes["title"], category.pk):
+            return 400, ErrorResponse(detail=error)
     if "tribe_group_id" in changes:
         if error := _group_error(changes["tribe_group_id"], category.pk):
             return 400, ErrorResponse(detail=error)

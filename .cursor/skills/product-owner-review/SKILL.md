@@ -86,7 +86,7 @@ A reviewer is a reader, not a judge. Before anything is posted:
 
 | Verdict | Means |
 | --- | --- |
-| `ready` | No blocker or major findings, CI green, mergeable, not a draft, not stacked on an open pull request, the description passes the `checklist` check, and any shared Rust component or token has a human justification. Minor findings are listed but don't block. |
+| `ready` | No blocker or major findings, CI green, mergeable, not a draft, not stacked on an open pull request, the description passes the `checklist` check, and any shared Rust component or token change has a human justification (a bug fix names its bug instead). Minor findings are listed but don't block. |
 | `changes-requested` | At least one blocker or major finding (conflicts and red CI count as blockers). |
 | `owner-decision` | The code is sound, but it is a product or architecture call only the owner can make: a new app or service, a new dependency, a new top-level folder, a pricing or access rule, removing a feature, a desktop release, a change to the review gates themselves. Changes are requested only if the code also needs them. |
 | `draft` | Summary only. |

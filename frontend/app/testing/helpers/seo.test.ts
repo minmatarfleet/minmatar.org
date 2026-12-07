@@ -7,6 +7,7 @@ import {
     is_noindex_path,
     page_seo_for_path,
     pathname_from_return_target,
+    site_title,
 } from '@helpers/seo'
 
 const t = useTranslations('en')
@@ -60,5 +61,21 @@ describe('seo', () => {
             'https://my.minmatar.org',
         )).toBe(true)
         expect(is_auth_init_redirect('/account/', 'https://my.minmatar.org')).toBe(false)
+    })
+})
+
+describe('site_title', () => {
+    it('ends every page title with the site name', () => {
+        expect(site_title('Freight', 'Minmatar Fleet')).toBe('Freight | Minmatar Fleet')
+    })
+
+    it('leaves titles that already end with the site name', () => {
+        expect(site_title('Minmatar Fleet', 'Minmatar Fleet')).toBe('Minmatar Fleet')
+        expect(site_title('Rifter fit | Minmatar Fleet', 'Minmatar Fleet')).toBe('Rifter fit | Minmatar Fleet')
+    })
+
+    it('falls back to the site name when the page has no title', () => {
+        expect(site_title('', 'Minmatar Fleet')).toBe('Minmatar Fleet')
+        expect(site_title(undefined, 'Minmatar Fleet')).toBe('Minmatar Fleet')
     })
 })

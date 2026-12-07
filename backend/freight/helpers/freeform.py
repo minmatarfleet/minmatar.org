@@ -452,9 +452,24 @@ def blocked_reason(place: Place, blocked=None) -> Optional[str]:
     return f"{row.name}: {row.note}" if row.note else row.name
 
 
+class _AllRoutes:
+    """Quote as the freight corporation sees the board: every location and
+    standard route, shadow ones included. For checking a contract already
+    issued, whose issuer is often not a site user (``reward_check``)."""
+
+    def __repr__(self):
+        return "ALL_ROUTES"
+
+
+# Pass as ``user`` to ``quote``.
+ALL_ROUTES = _AllRoutes()
+
+
 def visible_locations(user):
     """Freight-visible locations: deployment stagings only for the alliance."""
     locations = EveLocation.objects.all()
+    if user is ALL_ROUTES:
+        return locations
     if not can_view_shadow_contracts(user):
         locations = locations.filter(deployment_campaign__isnull=True)
     return locations
@@ -687,16 +702,14 @@ def _check_collateral(collateral: int, cap: Optional[int]) -> None:
 
 
 def core_route_for(origin: Place, destination: Place, user):
-    return (
-        EveFreightRoute.objects.available()
-        .visible_to(user)
-        .filter(
-            is_core=True,
-            origin_location_id=origin.location_id,
-            destination_location_id=destination.location_id,
-        )
-        .first()
-    )
+    routes = EveFreightRoute.objects.available()
+    if user is not ALL_ROUTES:
+        routes = routes.visible_to(user)
+    return routes.filter(
+        is_core=True,
+        origin_location_id=origin.location_id,
+        destination_location_id=destination.location_id,
+    ).first()
 
 
 def _alliance_route(route) -> EveFreightRoute:
@@ -765,6 +778,9 @@ def _core_quote(
         path=path,
         breakdown={
             "volume_cost": reward - collateral_fee,
+            "min_fee": (
+                millions_to_isk(route.min_fee_millions or 0) if is_rate else 0
+            ),
             "collateral": collateral_fee,
         },
         pushx_estimate=pushx,
@@ -826,6 +842,15 @@ def _apply_options(result: FreightQuote, options: QuoteOptions, settings):
         result.express = True
         result.reward += fee
         result.breakdown["express"] = fee
+        # Compare like with like: the competitors' rush fees on their price.
+        if result.pushx_estimate is not None:
+            result.pushx_estimate += millions_to_isk(
+                settings.pushx_express_millions
+            )
+        if result.blackfrog_estimate is not None:
+            result.blackfrog_estimate += millions_to_isk(
+                settings.blackfrog_express_millions
+            )
         result.expiration_days = settings.express_expiration_days
         result.days_to_complete = settings.express_days_to_complete
     return result

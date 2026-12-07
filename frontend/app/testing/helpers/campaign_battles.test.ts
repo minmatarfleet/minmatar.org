@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { CampaignBattle } from '@dtypes/api.minmatar.org'
-import { battle_href, battle_report_status_text, more_systems_text, remove_report_dialog_call } from '@helpers/campaign_battles'
+import { battle_href, battle_system_rows, brtools_system_links, battle_report_status_text, more_systems_text, remove_report_dialog_call } from '@helpers/campaign_battles'
 import {
     add_campaign_battle_report,
     get_campaign_battles,
@@ -16,11 +16,55 @@ function battle(overrides: Partial<CampaignBattle> = {}): CampaignBattle {
         source: 'detected',
         report_status: '',
         report_url: '',
-        zkillboard_url: '',
+        brtools_url: '',
         other_system_names: [],
         ...overrides,
     } as CampaignBattle
 }
+
+describe('battle_system_rows', () => {
+    const system = (id: number, name: string) => ({
+        solar_system_id: id,
+        solar_system_name: name,
+        started_at: '2026-11-30T18:41:00Z',
+        isk_destroyed: id * 100,
+        allies: [{ alliance_id: 99011978, name: 'Minmatar Fleet Alliance', ticker: 'FL33T' }],
+        brtools_url: `https://br.evetools.org/related/${id}/202611301800`,
+    })
+
+    it('gives each system its own row and its own br.evetools link', () => {
+        const rows = battle_system_rows(battle({ id: 7, systems: [system(1, 'XHQ-7V'), system(2, 'Kamela')] }), t)
+        expect(rows.map((row) => [row.first, row.system_name, row.isk_destroyed, row.brtools_url])).toEqual([
+            [true, 'XHQ-7V', 100, 'https://br.evetools.org/related/1/202611301800'],
+            [false, 'Kamela', 200, 'https://br.evetools.org/related/2/202611301800'],
+        ])
+    })
+
+    it('keeps a battle without systems as one row from its totals', () => {
+        const rows = battle_system_rows(battle({ id: 3, solar_system_name: '', started_at: null, isk_destroyed: 0, allies: [] }), t)
+        expect(rows).toEqual([{
+            first: true, system_name: 'campaigns.battles.report', started_at: null,
+            isk_destroyed: 0, allies: [], brtools_url: '',
+        }])
+    })
+})
+
+describe('brtools_system_links', () => {
+    const link = (id: number, name: string) => ({ solar_system_id: id, solar_system_name: name, url: `https://br.evetools.org/related/${id}/202611301800` })
+
+    it('lists every system when the battle spread over several', () => {
+        const links = [link(1, 'YWS0-Z'), link(2, '5ZXX-K')]
+        expect(brtools_system_links(battle({ brtools_links: links }))).toEqual(links)
+    })
+
+    it('leaves a one-system battle to the single br.evetools link', () => {
+        expect(brtools_system_links(battle({ brtools_links: [link(1, 'YWS0-Z')] }))).toEqual([])
+    })
+
+    it('treats a backend without the field as no system links', () => {
+        expect(brtools_system_links(battle())).toEqual([])
+    })
+})
 
 describe('battle_report_status_text', () => {
     it('says nothing for a detected battle', () => {
@@ -30,18 +74,24 @@ describe('battle_report_status_text', () => {
     it.each([
         ['pending', 'campaigns.battles.status_pending'],
         ['needs_link', 'campaigns.battles.status_needs_link'],
+        ['unavailable', 'campaigns.battles.status_unavailable'],
         ['failed', 'campaigns.battles.status_failed'],
         ['done', ''],
     ])('says what a %s report waits for', (status, expected) => {
         const report = battle({ source: 'report', report_status: status } as Partial<CampaignBattle>)
         expect(battle_report_status_text(report, t)).toBe(expected)
     })
+
+    it('asks to retry a report that did not finish importing', () => {
+        const report = battle({ source: 'report', report_status: 'unavailable' } as Partial<CampaignBattle>)
+        expect(battle_report_status_text(report, t)).toBe('campaigns.battles.status_unavailable')
+    })
 })
 
 describe('battle_href and more_systems_text', () => {
-    it('links the report first, then zKillboard', () => {
-        expect(battle_href(battle({ report_url: 'https://br', zkillboard_url: 'https://zk' }))).toBe('https://br')
-        expect(battle_href(battle({ zkillboard_url: 'https://zk' }))).toBe('https://zk')
+    it('links the report first, then br.evetools', () => {
+        expect(battle_href(battle({ report_url: 'https://br', brtools_url: 'https://brt' }))).toBe('https://br')
+        expect(battle_href(battle({ brtools_url: 'https://brt' }))).toBe('https://brt')
         expect(battle_href(battle())).toBe('')
     })
 

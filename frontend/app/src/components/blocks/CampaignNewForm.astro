@@ -169,6 +169,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
             <span class="[ manage-field__hint campaign-new__duration ]" x-text="duration" aria-live="polite"></span>
         </div>
     </div>
+    {errors.dates && <p class="[ manage-field__error ]" role="alert">{errors.dates}</p>}
 
     <div class="[ manage-field campaign-new__systems ]">
         <Flexblock

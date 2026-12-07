@@ -12,6 +12,7 @@ from collections import defaultdict
 from datetime import datetime, timedelta
 from typing import Any, Optional
 
+from alliance.helpers.hygiene import MIN_APPROVE_DAYS
 from groups.models import UserCommunityStatus, UserCommunityStatusHistory
 
 SIGNALS = ("fleets", "kills", "voice")
@@ -62,7 +63,9 @@ def build_trial_lengths(
     """Average days from trial to active over the last year, per corporation.
 
     Each trial → active change is measured from the user's latest move to
-    trial before it. The corp is the user's main corp today.
+    trial before it. The corp is the user's main corp today. Trials that ended
+    before review opens (MIN_APPROVE_DAYS) predate today's rule and would drag
+    the average below the day a pilot can first finish, so they are left out.
     """
     since = now - timedelta(days=TRIAL_LENGTH_DAYS)
     history = defaultdict(list)
@@ -94,6 +97,8 @@ def build_trial_lengths(
                 continue
             days = (changed_at - started).days
             started = None
+            if days < MIN_APPROVE_DAYS:
+                continue
             every.append(days)
             corp_id = primary_corp.get(user_id)
             if corp_id:

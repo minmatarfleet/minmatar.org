@@ -30,6 +30,8 @@ Rules:
 - **Cost a schedule before building it**: characters × calls per character × runs per 15 minutes, against the group's tokens, and expected errors (404s for deleted structures, 403s for lost roles) against the error limit. About 2,800 alliance characters have tokens (Nov 2026).
 - **Use ETags** where ESI sends them; a 304 costs half a 200.
 - **Fan out per character through character sync** (`backend/eveonline/character_sync.py`) instead of adding another all-characters loop. Its scheduler paces the whole population; [character-sync.md](character-sync.md) records what happened when each feature ran its own loop.
+- **Stop a loop at the first rate-limited call.** django-esi keeps its own count of each operation's bucket (for example `corp-contract:<character_id>`) and refuses calls locally once it is empty. `EsiClient` turns that refusal into a 429 `EsiResponse` (`rate_limited()`, `retry_after`) and holds the bucket in `esi_budget` for django-esi's wait, so further calls on that bucket return 429 without calling ESI or logging. These local 429s carry `refused_locally`, and `esi_budget.note_response` skips them: nothing reached ESI, so they spend no tokens, count no error and do not replace the bucket's hold with the default `Retry-After`. A loop over contracts, characters or structures checks `rate_limited()` and leaves the rest for its next run, as the M-EXC contract ledger (`backend/buyback/helpers/contracts_ledger.py`) and market contract items (`backend/market/helpers/contract_items.py`) do. Before this, both kept calling one contract at a time against an empty bucket (#3396). A 420 stops the loop the same way. The contract ledger writes a contract's rows only when every line's `EveType` loaded: a contract with any rows counts as recorded and is never fetched again, so a partial write would lose the other lines. Such a contract is held for an hour (`UNRECORDED_RETRY_SECONDS`) before it is fetched again, so a type that never loads costs one corp-contract call and one type lookup an hour, not six.
+- **Don't fetch what cannot change.** A contract's items are fixed once it is issued: the M-EXC ledger fetches items only for contracts it has no rows for, and updates recorded rows from the contract header.
 - **A 403 or 404 repeated every run is a cost.** Stop asking for a character or structure that keeps failing (mark it, as `esi_suspended` does), don't retry it forever.
 
 ## Discord
@@ -38,6 +40,7 @@ Rules:
 - **`DiscordClient` allows 5 calls a second per process.** With several worker processes the total is higher; Discord's own global limit applies to the bot as a whole.
 - **DMs are paced cluster-wide**: a Redis token bucket at `NOTIFICATIONS_DISCORD_DM_RATE_PER_SECOND` (2 tokens a second by default), and a DM costs 2 (open the channel, then send), so about one DM a second. A fan-out spaces its sends with `paced_spacing` in `backend/notifications/rate_limit.py`. 500 DMs take about 12 minutes; say so in the design.
 - **Post once; don't edit in a loop.** Editing a message on every poll spends a per-channel limit and gets the bot throttled. Intel and capital pings post once and are never edited.
+- **Application stall nudges** (`backend/applications/nudges.py`, [stall-nudges.md](../applications/stall-nudges.md)) read two endpoints per pending application thread each hour (about 15 threads, 30 reads) and post at most one message per thread per run, each step once per quiet stretch.
 - **Role changes are per member.** Syncing a role across 1,000 members is 1,000 calls; run it as a paced task, never in a request.
 
 ## zKillboard
@@ -46,11 +49,15 @@ Rules:
 - **R2Z2** (the live stream, `backend/feed/helpers/r2z2.py`): wait 100 ms after a hit and 6 seconds after a 404 (no new sequence yet). A 429 or a ban stops polling for an hour (`backend/feed/constants.py`).
 - **The zKill API** (history, backfills) has no published budget we rely on. Walk it one request at a time with a sleep between pages, as the backfills do, and never from a request.
 - zKill returns full killmails; don't fetch each one again from ESI when the zKill payload has what you need.
-- **Campaign battle reports** (`backend/campaigns/services/battle_reports.py`) walk one system's `pastSeconds` list for each system in a report, up to 10 pages, from a task on the `campaigns` queue. zKill lists no times, so each mail the feed lacks costs one ESI killmail fetch (`killmail` group, 3,600 tokens per 15 minutes) to place it, kills after the fight included, with a 0.25 second sleep between them; only mails inside the fight's window are stored. Reads are capped at 300 per system (`max_fetches`), so a report costs at most 300 tokens per system, about 75 seconds. Reports are added by hand, a few a day.
+- **Campaign battle reports** (`backend/campaigns/services/battle_reports.py`) walk one system's `pastSeconds` list for each system in a report, up to 10 pages, from a task on the `campaigns` queue. zKill lists no times, so each mail the feed lacks costs one ESI killmail fetch (`killmail` group, 3,600 tokens per 15 minutes) to place it, kills after the fight included, with a 0.25 second sleep between them; only mails inside the fight's window are stored. Reads are capped at 300 per system (`max_fetches`), so a report costs at most 300 tokens per system, about 75 seconds. A fight older than `pastSeconds` reaches (7 days) is read from the system's monthly listing (`kills/solarSystemID/<id>/year/<y>/month/<m>/page/<n>/`) instead, which returns full mails with their times, 200 a page, newest first: no ESI reads. The walk gallops by page number (1, 2, 4, ...) and halves to the first page that reaches the fight, so a fight early in a busy month costs a few calls, then reads on until a page ends before it, one call a second, capped at 200 pages per month (more leaves the report `unavailable`). Reports are added by hand, a few a day.
 
 ## br.evetools
 
 - **No published API.** A battle report's systems and start time come from its page preview (`og:title`), read once per added report from a task with a 15-second timeout and the feed's User-Agent. It answers 404 to some server clients; the report then waits for its zKillboard related link instead of retrying.
+
+## Sentry API
+
+- **Operator-run only.** `manage.py cron_monitors` (`backend/app/management/commands/cron_monitors.py`) is the only caller: one list request per 100 monitors and one request per orphaned monitor it changes, by hand, with a 30-second timeout. Nothing calls the Sentry API from a request or a task. It needs `SENTRY_AUTH_TOKEN` ([celery-queues.md](celery-queues.md#cron-monitors)).
 
 ## Our infrastructure
 

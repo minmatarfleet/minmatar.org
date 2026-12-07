@@ -45,6 +45,12 @@ STRUCTURE_TYPE_NAMES = {
     35827: "Sotiyo",
     35835: "Athanor",
     35836: "Tatara",
+    47512: "'Moreau' Fortizar",
+    47513: "'Draccous' Fortizar",
+    47514: "'Horizon' Fortizar",
+    47515: "'Marginis' Fortizar",
+    47516: "'Prometheus' Fortizar",
+    40340: "Upwell Palatine Keepstar",
 }
 
 SERVICE_WORDS = (
@@ -868,6 +874,39 @@ def decline_submission(submission: LocationSubmission, user, reason: str = ""):
     submission.decided_at = timezone.now()
     submission.decline_reason = reason[:255]
     submission.save()
+
+
+def other_active_deployment(location: EveLocation) -> Optional[EveLocation]:
+    """The deployment already running somewhere else, if any.
+
+    Only one deployment runs at a time (owner decision, 2026-12-07). Call it
+    inside ``transaction.atomic``: it first locks every location row, so two
+    requests turning Deployment on at once queue up here and the second one
+    sees the first one's deployment. Locking only the active rows would let
+    both through while none is active yet. Existing data with several active
+    deployments is left alone; this only refuses a new one.
+    """
+    list(
+        EveLocation.all_objects.select_for_update()
+        .order_by("pk")
+        .values_list("pk", flat=True)
+    )
+    return (
+        EveLocation.objects.filter(
+            deployment_active=True, staging_active=False
+        )
+        .exclude(pk=location.pk)
+        .order_by("location_name")
+        .first()
+    )
+
+
+def deployment_conflict_detail(active: EveLocation) -> str:
+    name = active.short_name or active.location_name
+    return (
+        f"{name} is already the deployment, and only one runs at a time. "
+        f"Turn off Deployment on {name} first."
+    )
 
 
 # Flags a retired location gives up, so adding it back later starts clean.

@@ -26,6 +26,7 @@ from django.utils import timezone
 
 from app.links import site_url
 from eveonline.models import EveCharacter
+from groups.helpers.feature_access import can_use_feature
 from notifications.service import notify_user
 from notifications.types.tribes import TRIBE_CHIEF_VOLUNTEERED_KEY
 from timezones.services import timezone_for
@@ -237,6 +238,13 @@ def _volunteer_region(user, tribe_group: TribeGroup, region) -> str:
     return picked
 
 
+def may_volunteer(user, tribe: Tribe, tribe_group: TribeGroup | None) -> bool:
+    """Whether ``user`` may offer to lead the seat: the same right as applying."""
+    if tribe_group is not None:
+        return can_use_feature(user, "tribes.apply", tribe_group=tribe_group)
+    return can_use_feature(user, "tribes.apply", tribe=tribe)
+
+
 def volunteer(
     user,
     tribe: Tribe,
@@ -255,6 +263,11 @@ def volunteer(
         tribe_group is not None and not tribe_group.is_active
     ):
         raise ChiefVolunteerError("That group isn't active.", status_code=404)
+    if not may_volunteer(user, tribe, tribe_group):
+        raise ChiefVolunteerError(
+            "Only pilots who can join this group can volunteer to lead it.",
+            status_code=403,
+        )
     seat_region = ""
     if tribe_group is not None:
         if user.pk in group_chief_ids(tribe_group):

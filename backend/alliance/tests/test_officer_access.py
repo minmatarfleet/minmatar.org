@@ -1,6 +1,5 @@
-"""Corp officers are matched by one ownership rule on the corp page and in
-alliance health: a character's user, or its token's user only when the
-character has no user."""
+"""Corp officers are matched by one ownership rule: a character's user, or
+its token's user only when the character has no user."""
 
 from contextlib import ExitStack
 
@@ -11,7 +10,6 @@ from django.test import TestCase
 from esi.models import Token
 
 from alliance.helpers.access import (
-    can_view_health,
     ceo_corp_ids,
     officer_corp_ids,
 )
@@ -64,12 +62,11 @@ class OfficerAccessTest(TestCase):
         self.corp.save()
         self.assertTrue(user_is_ceo(self.token_only, self.corp))
         self.assertTrue(can_manage_corporation(self.token_only, self.corp))
-        # Alliance health used to ignore the token link.
+        # Officer lookups used to ignore the token link.
         self.assertEqual(ceo_corp_ids(self.token_only), {98000001})
         self.assertEqual(officer_corp_ids(self.token_only), {98000001})
-        self.assertTrue(can_view_health(self.token_only))
 
-    def test_token_only_director_can_manage_and_view_health(self):
+    def test_token_only_director_can_manage(self):
         self.corp.directors.add(self._char(2, token_user=self.token_only))
         self.assertTrue(user_is_director(self.token_only, self.corp))
         # can_manage_corporation used to check director.user only.

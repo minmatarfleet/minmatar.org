@@ -7,6 +7,7 @@ import type { FleetScheduleDoctrine } from '@helpers/fetching/fleet_schedule'
 import { eve_clock } from '@helpers/fetching/fleet_schedule'
 import { get_item_icon } from '@helpers/eve_image'
 import { marked } from 'marked'
+import { sanitize_html } from '@helpers/safe_html'
 
 /**
  * One scheduled fleet: FC portrait with the type flag, EVE and local time,
@@ -33,12 +34,13 @@ delete attributes.class
 import { fleet_commander_label } from '@helpers/fleet_commander'
 const fc_name = fleet_commander_label(fleet, t('fleet_in_game_as'))
 const [ system ] = fleet.location?.split(' - ') ?? []
-const objective = fleet.objective ? marked.parseInline(fleet.objective) as string : t('fleet')
+const objective = fleet.objective ? sanitize_html(marked.parseInline(fleet.objective) as string) : t('fleet')
 const cancelled = fleet.status === 'cancelled'
 
 import FleetPortrait from '@components/blocks/FleetPortrait.astro'
 import LocalTime from '@components/blocks/LocalTime.astro'
 import FleetHostTags from '@components/blocks/FleetHostTags.astro'
+import Tag from '@components/blocks/Tag.astro'
 ---
 
 <a
@@ -62,12 +64,12 @@ import FleetHostTags from '@components/blocks/FleetHostTags.astro'
 
     <span class="[ fleet-schedule-row__fleet ]">
         <span class="[ fleet-schedule-row__heading ]">
-            <b set:html={objective} />
+            <b class="[ fleet-schedule-row__objective ]" set:html={objective} />
+            {cancelled && <Tag variant="outline" color="fleet-red" text_color="var(--fleet-red-300)" text={t('cancelled')} />}
             {show_host && <FleetHostTags fleet={fleet} class="[ fleet-schedule-row__host ]" />}
             <slot name="tags" />
         </span>
         <small>
-            {cancelled && <span style="color: var(--fleet-red)">{t('cancelled')} · </span>}
             {[ fc_name, system ].filter(Boolean).join(' · ')}
         </small>
     </span>
@@ -95,8 +97,19 @@ import FleetHostTags from '@components/blocks/FleetHostTags.astro'
         text-decoration: none;
         transition: background-color var(--fast-transition);
 
-        &.fleet-schedule-row--cancelled {
+        /* A cancelled fleet stays listed but reads as off: faded, its time
+           and objective struck through, a red Cancelled tag by the name. */
+        &.fleet-schedule-row--cancelled :global(.fleet-portrait),
+        &.fleet-schedule-row--cancelled .fleet-schedule-row__time,
+        &.fleet-schedule-row--cancelled .fleet-schedule-row__objective,
+        &.fleet-schedule-row--cancelled small,
+        &.fleet-schedule-row--cancelled .fleet-schedule-row__doctrine {
             opacity: 0.6;
+        }
+
+        &.fleet-schedule-row--cancelled .fleet-schedule-row__time b,
+        &.fleet-schedule-row--cancelled .fleet-schedule-row__objective {
+            text-decoration: line-through;
         }
     }
 

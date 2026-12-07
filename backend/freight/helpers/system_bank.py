@@ -24,6 +24,9 @@ logger = logging.getLogger(__name__)
 STATION_GROUP_ID = 15
 # Hubs farther than this from lowsec by gate aren't worth a gate exit.
 MAX_GATE_SEARCH = 8
+# A gate exit with an alliance structure wins over the nearest lowsec system
+# when it is at most this many gates further from the hub.
+PREFERRED_EXTRA_GATES = 3
 
 
 @dataclass
@@ -201,32 +204,103 @@ def _neighbours(system_id: int) -> list[int]:
     ]
 
 
-def nearest_gate_exit(hub_id: int) -> Optional[tuple[int, int]]:
-    """(lowsec system id, gate jumps) closest to a highsec hub by gate."""
+# Upwell structures a freighter can dock at: large and extra large only
+# (Astrahus, Raitaru and Athanor are medium and refuse freighters).
+FREIGHTER_DOCKABLE_STRUCTURE_TYPES = frozenset(
+    {
+        35826,  # Azbel
+        35827,  # Sotiyo
+        35833,  # Fortizar
+        35834,  # Keepstar
+        35836,  # Tatara
+        40340,  # Upwell Palatine Keepstar
+        47512,  # 'Moreau' Fortizar
+        47513,  # 'Draccous' Fortizar
+        47514,  # 'Horizon' Fortizar
+        47515,  # 'Marginis' Fortizar
+        47516,  # 'Prometheus' Fortizar
+    }
+)
+# Not up yet, or going away: no landing there.
+NOT_DOCKABLE_STATES = (
+    "anchoring",
+    "deploy_vulnerable",
+    "onlining_vulnerable",
+    "unanchored",
+)
+
+
+def alliance_structure_system_ids() -> set[int]:
+    """Systems with an alliance structure a freighter can dock at.
+
+    Large and extra large Upwell structures owned by a FL33T or BUILD
+    corporation (the universe page's list), anchored and online. A hub's
+    gate exit prefers one: the haulers can dock there instead of sitting
+    on the undock.
+    """
+    # pylint: disable=import-outside-toplevel
+    from eveonline.helpers.alliances import member_corporations
+    from structures.models import EveStructure
+
+    return set(
+        EveStructure.objects.filter(
+            corporation__in=member_corporations(),
+            type_id__in=FREIGHTER_DOCKABLE_STRUCTURE_TYPES,
+        )
+        .exclude(state__in=NOT_DOCKABLE_STATES)
+        .values_list("system_id", flat=True)
+    )
+
+
+def nearest_gate_exit(
+    hub_id: int, preferred: Optional[set[int]] = None
+) -> Optional[tuple[int, int]]:
+    """(lowsec system id, gate jumps) where a hub's haul leaves highsec.
+
+    The lowsec system nearest the hub by gate, through highsec only. A
+    system in ``preferred`` (alliance structures) wins when it is at most
+    PREFERRED_EXTRA_GATES further.
+    """
+    preferred = preferred or set()
     seen = {hub_id: 0}
     queue = deque([hub_id])
+    nearest: Optional[tuple[int, int]] = None
+    # Search this deep for an alliance exit once the nearest one is found.
+    deepest = MAX_GATE_SEARCH
     while queue:
         current = queue.popleft()
         jumps = seen[current]
-        if jumps >= MAX_GATE_SEARCH:
+        if jumps >= deepest:
             continue
         for neighbour in sorted(_neighbours(current)):
             if neighbour in seen:
                 continue
             seen[neighbour] = jumps + 1
             system = _load_system(neighbour)
-            if system is not None and system.security_status < 0.45:
-                return neighbour, jumps + 1
+            if system is None:
+                continue
+            if system.security_status < 0.45:
+                if neighbour in preferred:
+                    return neighbour, jumps + 1
+                if nearest is None:
+                    nearest = (neighbour, jumps + 1)
+                    deepest = min(
+                        MAX_GATE_SEARCH, jumps + 1 + PREFERRED_EXTRA_GATES
+                    )
+                # The freighter lands here: don't route through lowsec.
+                continue
             queue.append(neighbour)
-    return None
+    return nearest
 
 
-def _sync_hub(row: FreightSystem) -> None:
-    found = nearest_gate_exit(row.solar_system_id)
+def _sync_hub(row: FreightSystem, preferred: set[int]) -> bool:
+    """Set the hub's gate exit. True when it changed."""
+    found = nearest_gate_exit(row.solar_system_id, preferred)
     if found is None:
-        return
+        return False
     exit_id, jumps = found
-    if (row.gate_exit_system_id, row.gate_jumps) != (exit_id, jumps):
+    changed = (row.gate_exit_system_id, row.gate_jumps) != (exit_id, jumps)
+    if changed:
         row.gate_exit_system_id, row.gate_jumps = exit_id, jumps
         row.save(update_fields=["gate_exit_system_id", "gate_jumps"])
     # The freighter lands there, so it has to be a bank system.
@@ -238,6 +312,7 @@ def _sync_hub(row: FreightSystem) -> None:
             )
             fill_details(exit_row, system)
             exit_row.save()
+    return changed
 
 
 def _sync_stations(row: FreightSystem) -> None:
@@ -261,12 +336,16 @@ def sync_freight_systems() -> dict[str, int]:
     """Fill missing system details, hub gate exits, stations and type ids.
 
     Each step runs only while it is missing, so a settled bank makes no ESI
-    calls. The run stops at the first failure, or when the app-wide ESI
-    error budget is low, and the next day's run carries on.
+    calls. A hub is searched again while its gate exit has no alliance
+    structure, so a new Keepstar near a hub becomes its exit; stargates are
+    stored after a search, so a repeat costs no ESI calls. The run stops at
+    the first failure, or when the app-wide ESI error budget is low, and the
+    next day's run carries on.
     """
     counts = {"systems": 0, "hubs": 0, "stations": 0, "types": 0}
     if not live_esi_allowed():
         return counts
+    preferred = alliance_structure_system_ids()
     for row in FreightSystem.objects.filter(active=True):
         if error_budget() < ERROR_BUDGET_FLOOR:
             logger.warning("Freight system sync stopped: ESI error budget low")
@@ -277,12 +356,12 @@ def sync_freight_systems() -> dict[str, int]:
                 if system is not None and fill_details(row, system):
                     row.save()
                     counts["systems"] += 1
-            if (
-                row.source == FreightSystem.Source.HUB
-                and row.gate_exit_system_id is None
+            if row.source == FreightSystem.Source.HUB and (
+                row.gate_exit_system_id is None
+                or (preferred and row.gate_exit_system_id not in preferred)
             ):
-                _sync_hub(row)
-                counts["hubs"] += 1
+                if _sync_hub(row, preferred):
+                    counts["hubs"] += 1
             if row.stations_synced_at is None:
                 _sync_stations(row)
                 counts["stations"] += 1

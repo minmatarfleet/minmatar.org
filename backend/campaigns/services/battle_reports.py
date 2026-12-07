@@ -4,7 +4,8 @@ A report is a link: a br.evetools battle report, or a zKillboard
 "related" page. Its kills are pulled from zKillboard into the feed
 (``feed.helpers.zkill_backfill.backfill_system_window``) and recorded for
 the campaign through the report's battle, so they count toward the war even
-outside the campaign's systems or dates.
+outside the campaign's systems or dates. Only the systems an ally fought in
+stay on the battle (``battles.drop_systems_without_allies``).
 
 - A zKillboard related link names its system and hour in the URL.
 - br.evetools has no published API. Its report page carries the systems and
@@ -36,7 +37,10 @@ from campaigns.models import (
 from campaigns.services import battles
 from eveuniverse.models import EveSolarSystem
 from feed.constants import R2Z2_USER_AGENT
-from feed.helpers.zkill_backfill import backfill_system_window
+from feed.helpers.zkill_backfill import (
+    ZkillUnavailable,
+    backfill_system_window,
+)
 from feed.models import FeedKillmail
 
 logger = logging.getLogger(__name__)
@@ -175,13 +179,21 @@ def import_report(
         return battle.report_status
 
     killmail_ids: list[int] = []
+    unavailable = False
     for system_id in window.system_ids:
-        killmail_ids += backfill_system_window(
-            system_id,
-            start=window.start,
-            end=window.end,
-            sleep_seconds=sleep_seconds,
-        )
+        try:
+            killmail_ids += backfill_system_window(
+                system_id,
+                start=window.start,
+                end=window.end,
+                sleep_seconds=sleep_seconds,
+            )
+        except ZkillUnavailable as exc:
+            logger.warning(
+                "Battle report %s: zKill unavailable %s", battle.id, exc
+            )
+            killmail_ids += exc.found
+            unavailable = True
 
     sides = battles.Sides(battle.campaign)
     for feed_killmail in FeedKillmail.objects.filter(
@@ -190,16 +202,20 @@ def import_report(
         battles.record_feed_killmail(
             battle.campaign, feed_killmail, sides=sides, battle=battle
         )
+    battles.drop_systems_without_allies(battle)
     battles.refresh_battle(battle)
     if battle.killmail_count == 0:
         battle.started_at = battle.started_at or window.start
         battle.system_ids = battle.system_ids or window.system_ids
         battle.solar_system_id = battle.solar_system_id or window.system_ids[0]
-    battle.report_status = (
-        BattleReportStatus.IMPORTED
-        if killmail_ids
-        else BattleReportStatus.FAILED
-    )
+    # A system zKill didn't answer for may hold more kills: say so, even
+    # when the others brought some in, so the coordinator retries.
+    if unavailable:
+        battle.report_status = BattleReportStatus.UNAVAILABLE
+    elif killmail_ids:
+        battle.report_status = BattleReportStatus.IMPORTED
+    else:
+        battle.report_status = BattleReportStatus.FAILED
     battle.save()
     return battle.report_status
 

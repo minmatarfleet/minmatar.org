@@ -107,9 +107,7 @@ import Tag from '@components/blocks/Tag.astro';
         >
             <Button
                 size='sm'
-                hx-delete={`${TRIBE_GROUP_STATUS_PARTIAL_URL}?${query_string({
-                    tribe_id: tribe_id,
-                    group_id: group_id,
+                hx-delete={`${TRIBE_GROUP_STATUS_PARTIAL_URL}&${query_string({
                     membership_id: membership_id,
                 })}`}
                 hx-target={`#${target_id}`}

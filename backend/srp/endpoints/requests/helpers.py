@@ -38,7 +38,9 @@ def visible_reimbursements_qs(
     status: str | None = None,
     user_id: int | None = None,
 ) -> QuerySet[EveFleetShipReimbursement]:
-    qs = EveFleetShipReimbursement.objects.all()
+    qs = EveFleetShipReimbursement.objects.select_related(
+        "fleet", "combat_log"
+    )
     if status:
         qs = qs.filter(status=status)
     if fleet_id is not None:
@@ -70,4 +72,5 @@ def reimbursement_to_response(r: EveFleetShipReimbursement) -> dict:
         "comments": r.comments,
         "combat_log_id": (r.combat_log.id if r.combat_log else None),
         "not_tracked_in_fleet": r.not_tracked_in_fleet,
+        "fleet_start_time": (r.fleet.start_time if r.fleet_id else None),
     }

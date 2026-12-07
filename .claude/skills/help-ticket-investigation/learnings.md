@@ -25,6 +25,96 @@ After appending, **fold any new durable rule into [SKILL.md](SKILL.md)**
 (Known failure classes or the workflow). If the rule already lives there,
 do not duplicate it — one clarifying clause at most.
 
+## 2026-12-07 — Morning triage: leave from the Trials list, issuer names on freight
+
+**Category:** pulse.technology (two tickets worked; two auto-closed; the maintainer's note-to-self skipped)
+**Verdict:** auto-closed ×2 / clarify ×1 (plus a product question, issue) / feature request (issue) ×1
+**Discord:** two tickets closed 24 hours after the agent's reply with no further message; one clarify reply plus a follow-up with the issue; one reply with the issue link; all with the auto-close line
+**PR:** skill only
+**Symptom vs cause:** (1) A CEO asked for Put on leave on the Trials list. That list was the Alliance Health page, removed the same day (#3435); the corp Members tab already offers Put on leave on a trial member's row to the CEO. Taking them off leave sets them active, not back on trial, filed as #3512. (2) After the freight fix, a hauler asked for real issuer names in place of "Unknown pilot"; ESI `/universe/names/` can resolve them, filed as #3511. One closed ticket was still unarchived after a later agent reply and was closed again. Production data was not reachable this run (no read-only credentials, no pipenv); none was needed.
+**Durable rule:** when a ticket's screenshot shows copy you cannot grep on main, search merged pull requests for a removed page before treating it as a bug; then point at where the feature lives now.
+**Skill update:** widened the community status row (Trials list removed, restore sets active, CEO lookup); noted #3511 on the freight row.
+
+## 2026-12-06 — Morning triage: freight list empty under a count of 3, stale skills off-alliance
+
+**Category:** pulse.technology (two new tickets; one auto-closed; two still inside their 24 hours; the maintainer's note-to-self skipped)
+**Verdict:** auto-closed ×1 / bug ×1 / clarify ×1
+**Discord:** one ticket closed 24 hours after the agent's reply with no further message; one fix reply with the PR URL; one clarify reply; both with the auto-close line
+**PR:** freight fix plus skill updates
+**Symptom vs cause:** (1) The freight contracts page showed Active contracts 3 and an empty list. The count and the list use the same `visible_to().active()` query, but the website drops rows whose `issuer_id` is not above 0, and the API sent `issuer_id` only when the issuer had an `EveCharacter` row. Contracts from customers not on the site were counted but never listed. The API now falls back to the ESI issuer id, and the row reads "Unknown pilot". (2) A pilot outside any FL33T/BUILD corp saw site skills days behind in-game. Character sync covers only accounts with a character in a tracked alliance; clarified. Production data was not reachable this run (no read-only credentials in the environment); the freight cause follows from the code because the two endpoints share one query.
+**Durable rule:** when a page's count and its list disagree, diff the two endpoints' querysets first, then any filter the website applies to the list (`helpers/fetching/*`).
+**Skill update:** added the freight count-vs-list row; the skills row already covered the off-alliance sync.
+
+## 2026-12-05 — Afternoon triage: corp bot setup, a quiet Mumble channel
+
+**Category:** pulse.technology (two tickets; one still inside its 24 hours, the maintainer's note-to-self skipped)
+**Verdict:** clarify ×1 / feature request (issue) ×1
+**Discord:** two replies with the auto-close line
+**PR:** skill only
+**Symptom vs cause:** (1) A CEO asked how to get the alliance bot onto their corp server to assign roles. Answered with the corporation page's Discord section (Add our bot, role mapping, nicknames, a never-expiring invite). (2) A pilot asked for a Mumble channel that hears only Command because Mainline is noisy. Every subchannel gives the fleet Enter and Speak; a listen-only subchannel is a layout and Broadcast change, filed as #3389 with the decisions it needs. Production data was not reachable this run, and none was needed.
+**Durable rule:** Mumble channel and ACL asks live in `voice/voice_auth/layout.py`, not in Discord or Django groups; check there before answering.
+**Skill update:** added the listen-only Mumble row; widened the corp-channel row to cover "how do I add the bot".
+
+## 2026-12-05 — Morning triage: one auto-close, a corp Discord channel request
+
+**Category:** pulse.technology (two tickets, plus the maintainer's own note-to-self skipped)
+**Verdict:** auto-closed ×1 / clarify ×1
+**Discord:** one ticket closed 24 hours after the agent's reply with no further message; one clarify reply with the auto-close line
+**PR:** skill only
+**Symptom vs cause:** (1) The mining-stats follow-up got no reply after the notice and was closed. (2) A pilot asked for a corp channel on the main Discord. The decision owner had already answered in-thread (no more corp channels; the bot can manage the corp's own server) and the opener acknowledged. The agent confirmed that and pointed at the corporation page's Discord section (Add our bot, role mapping, a never-expiring invite). Production data was not reachable this run, and none was needed.
+**Durable rule:** when the decision owner has already answered in-thread, do not re-ask or open an issue: confirm their answer with the concrete steps and post the auto-close line.
+**Skill update:** added the corp-channel row to Known failure classes.
+
+## 2026-12-04 — Morning triage: three auto-closes, a mining-stats question
+
+**Category:** pulse.technology (four tickets)
+**Verdict:** auto-closed ×3 / clarify ×1
+**Discord:** three tickets closed 24 hours after the agent's reply with no further message; one clarify reply with the auto-close line
+**PR:** skill only
+**Symptom vs cause:** Three tickets (freight calculator preset stations, freight contracts queue requests, a self-promote off trial already fixed in an open PR) got no reply after the auto-close notice and were closed. On the live-feed undisclosed-miner ticket (issue already open) the opener asked a new question after the notice: where to see their own mining stats. There is no personal mining page; the answer is the in-game Mining Ledger, a tracked fleet's Mining tab, and the corp Members tab (CEO and directors only). Production data was not reachable this run, and none was needed.
+**Durable rule:** a follow-up question after the notice is answered on its own merits with a fresh notice, even when the original ticket already has an issue open.
+**Skill update:** added the own-mining-stats row.
+
+## 2026-12-03 — Morning triage: high-sec miner undisclosed, freight requests, two auto-closes
+
+**Category:** pulse.technology (five tickets, plus one bug handed to its own fix PR)
+**Verdict:** bug (issue) ×1 / needs-decision (issue) ×2 / auto-closed ×2
+**Discord:** replies with the auto-close line; two tickets auto-closed after 24 hours with no reply
+**PR:** skill only
+**Symptom vs cause:** (1) After a clarify reply about the high-sec-only rule, the opener said the mining was in high sec. Public ESI showed both systems at or above 0.45, and the screenshot's undisclosed lines had no region while a placed line did. No region plus undisclosed is the "system we can't place" branch: `EveCharacterMiningDelta.solar_system_id` is a plain integer and nothing loads the system into eveuniverse, so a high-sec system without an `EveSolarSystem` row stays undisclosed. Filed as a bug (fix needs an ESI-load call). (2) Freight calculator preset stations, and (3) freight contracts own-contract visibility, FIFO with express first, expiry highlighting and a note box: feature requests filed with the decisions they need; the reward-vs-quote part already had its own issue. Production data was not reachable this run.
+**Durable rule:** when a pilot disputes a clarify, check the inputs before repeating the rule: look up the system's security on public ESI and look for the missing region in their screenshot.
+**Skill update:** learnings only; the "Undisclosed Character" row already gains the no-region case in an open skill PR (#3366). Once both land, point that row at #3369.
+
+## 2026-12-03 — Pilot ended their own trial from the corp Members tab
+
+**Category:** pulse.technology
+**Verdict:** bug
+**Discord:** handled by the maintainer
+**PR:** fix + skill
+**Symptom vs cause:** A pilot on trial who was also CEO or director of their own small corp opened its Members tab, expanded their own row and pressed promote, moving their account from trial to active. `post_corp_member_promote` and the insights `can_promote` flag checked only `can_promote_corporation_trials` (CEO, directors, People team), and the alliance health `promote` action checked only `can_mutate_status`, so an officer whose primary sat in their own corp could promote themselves there too. Neither looked at whether the actor was the target.
+**Durable rule:** an officer action that changes a member's standing must refuse when the actor is the target user (any character of the account); check the user, not the character.
+**Skill update:** added the self-promote row to Known failure classes.
+
+## 2026-12-02 — Morning triage: trial bar, faction Fortizars, undisclosed miner, Associate fleet form
+
+**Category:** pulse.technology (four tickets)
+**Verdict:** clarify ×3 / user-feedback issue ×1
+**Discord:** replies with the auto-close line in all four threads
+**PR:** skill only
+**Symptom vs cause:** (1) The Trial tab's “Day 1” axis label, title day and corp-average marker read as three conflicting counters, and the on-pace sentence contradicts an average below the review day: filed as #3365. (2) Faction Fortizars missing from the structure report: added and deployed an hour after the ticket opened (#3364); pointed the pilot at the new type. (3) A repeat “Undisclosed Character” report for mining in a 0.4 system, plus a question about the Discord name vs the site main: both work as designed. (4) The Associate group-fleet ticket came back: `/fleets/add/` opens for group publishers, but `fleet_policy` defaults to `chiefs` (403 for members) and the Upcoming fleets button is alliance-FC only. Production data was not reachable this run.
+**Durable rule:** Before treating a “missing option” ticket as a feature request, check `git log origin/main` since the ticket opened: it may already have shipped. For a page 403, check the model field defaults behind the guard, not only the guard.
+**Skill update:** extended the Associate group-fleet, structure-report and undisclosed rows; added the Trial tab row.
+
+## 2026-12-01 — Morning triage: Fishermen server, Associate group fleets, two follow-ups
+
+**Category:** pulse.technology (five tickets)
+**Verdict:** clarify ×4 / auto-closed ×1
+**Discord:** replies with the auto-close line; one ticket auto-closed after 24 hours with no reply
+**PR:** skill only
+**Symptom vs cause:** (1) A Fishermen member saw nothing for the group on the main Discord. Fishermen is a separate server joined through the invite DM or the external-guild join link; they had not joined it. The opener replied that the link did nothing: every join outcome comes back as an `external_guild=` query parameter that no page reads, filed as a bug (#3347). (2) An Associate corp asked whether Associates are hardcoded out of fleet pings to a tribe group channel and forwarding to their corp Discord. They are not: group fleets use the group's fleet policy and active membership, and forwarding needs an approved follow, a linked bot and an alliance-open fleet. Asked which step failed. (3) The LP sell-order cap issue was decided and merged after the agent's first reply; posted the PR and what changes on deploy. (4) A by-hand server request was done by a maintainer; confirmed. Production data was not reachable this run.
+**Durable rule:** a maintainer comment after the auto-close notice resets the clock like any other reply; answer it with the current status rather than acting on it as a command.
+**Skill update:** extended the secondary-guild row with the join link; added the Associate group-fleet row; added the maintainer-comment rule.
+
 ## 2026-12-01 — Fleet invite sign-up page hides a non-doctrine hull
 
 **Category:** private fleet thread (not a HelpTicket)

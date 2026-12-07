@@ -16,7 +16,7 @@ const {
 import Flexblock from '@components/compositions/Flexblock.astro';
 import FlexInline from '@components/compositions/FlexInline.astro';
 import Markdown from '@components/blocks/Markdown.astro';
-import RifterIcon from '@components/icons/RifterIcon.astro';
+import RefreshIcon from '@components/icons/buttons/RefreshIcon.astro';
 
 let url = new URL(args.partial, new URL(Astro.url.origin))
 const MAX_RETRYING_TIME_SECONDS = parseInt(import.meta.env.MAX_RETRYING_TIME_SECONDS ?? 30)
@@ -32,11 +32,14 @@ const target = args?.target
 
 {(args.delay > MAX_RETRYING_TIME_SECONDS || !timeout_error) ?
     <Flexblock gap='var(--space-3xs)'>
-        <Markdown
-            class="[ prose text-[var(--highlight)] ]"
-            markdown={`🔴 ${args.error.message}`}
-            inline={true}
-        />
+        <FlexInline gap='var(--space-2xs)' class="[ error-refetch-message ]">
+            <span class="[ error-refetch-icon ]" aria-hidden="true"><RefreshIcon small_size={true} /></span>
+            <Markdown
+                class="[ prose text-[var(--highlight)] ]"
+                markdown={args.error.message}
+                inline={true}
+            />
+        </FlexInline>
         {args.delay > MAX_RETRYING_TIME_SECONDS ?
             <small>{t('too_many_tries')}</small> :
             <Markdown markdown={t('contact_it')} inline_element='small' inline={true} />
@@ -51,11 +54,14 @@ const target = args?.target
         x-bind:id="id"
     >
         <Flexblock gap='var(--space-3xs)' class="[ grow basis-[300px] ]">
-            <Markdown
-                class="[ prose text-[var(--highlight)] ]"
-                markdown={`🔴 ${args.error.message}`}
-                inline={true}
-            />
+            <FlexInline gap='var(--space-2xs)' class="[ error-refetch-message ]">
+                <span class="[ error-refetch-icon ]" aria-hidden="true"><RefreshIcon small_size={true} /></span>
+                <Markdown
+                    class="[ prose text-[var(--highlight)] ]"
+                    markdown={args.error.message}
+                    inline={true}
+                />
+            </FlexInline>
             <div
                 class="[ loading ]"
                 hx-get={`${url.toString()}`}
@@ -78,6 +84,9 @@ const target = args?.target
                     },
                     start_countdown() {
                         this.timer = setInterval(this.tick, 1000, this)
+                    },
+                    destroy() {
+                        clearInterval(this.timer)
                     }
                 }`}
                 x-init="start_countdown"
@@ -88,3 +97,23 @@ const target = args?.target
         </Flexblock>
     </FlexInline>
 }
+
+<style lang="scss">
+    // The message wraps beside the icon instead of dropping under it; the icon sits on its first line.
+    .error-refetch-message {
+        flex-wrap: nowrap;
+        align-items: baseline;
+    }
+
+    // An SVG, not an emoji: an emoji renders as a missing-glyph box without an emoji font.
+    .error-refetch-icon {
+        display: inline-flex;
+        flex-shrink: 0;
+        color: var(--fleet-red-text);
+
+        :global(svg) {
+            width: var(--space-s);
+            height: var(--space-s);
+        }
+    }
+</style>

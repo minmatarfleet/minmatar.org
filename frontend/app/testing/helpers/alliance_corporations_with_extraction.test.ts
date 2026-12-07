@@ -71,6 +71,15 @@ test("get_alliance_corporations_with_extraction appends M-EXC", async () => {
   ]);
 });
 
+test("append_extraction_corporation adds nothing when the API doesn't know M-EXC", async () => {
+  vi.mocked(get_corporation_info).mockResolvedValue(null);
+  const corporations: Parameters<typeof append_extraction_corporation>[0] = [];
+
+  await append_extraction_corporation(corporations);
+
+  expect(corporations).toHaveLength(0);
+});
+
 test("append_extraction_corporation skips when M-EXC already present", async () => {
   const corporations = [{ ...extraction_corp }];
 

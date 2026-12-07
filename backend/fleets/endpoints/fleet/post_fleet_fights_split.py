@@ -28,4 +28,4 @@ def split_fleet_fights(
     if error:
         return error
     fights.split(fleet, payload.at, request.user)
-    return recut_response(fleet)
+    return recut_response(fleet, request.user)

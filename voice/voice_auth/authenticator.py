@@ -7,6 +7,14 @@ Murmur's return codes: a user id (>= 0) accepts; -1 refuses ("Wrong
 certificate or password"); -3 means "can not be verified currently, try
 again later". -2 (fall through to Murmur's own user database) is never
 returned: nobody is registered on the server.
+
+A refusal can't say why. Murmur 1.5 sends the client a reject type, and
+the client shows its own fixed text for it ("Wrong certificate or
+password", with a password box), dropping any reason. Letting an unknown
+client in to show it a message would send it the whole channel tree and
+every connected name first, so unknown certificates stay refused and the
+guidance lives on my.minmatar.org/voice, worded after Mumble's dialog. The
+reason is logged so the refusals can be told apart.
 """
 
 from __future__ import annotations
@@ -22,6 +30,11 @@ logger = logging.getLogger(__name__)
 REFUSE = -1
 UNAVAILABLE = -3
 SUPERUSER = "SuperUser"
+
+# Why a client without a usable record was refused.
+LINK_USED = "link_used"  # a password that is no connect token (spent, expired, typed)
+UNKNOWN_CERTIFICATE = "unknown_certificate"  # no record for the certificate
+NO_CERTIFICATE = "no_certificate"  # neither a certificate nor a password
 
 
 @dataclass
@@ -80,7 +93,11 @@ def authenticate(name: str, password: str, cert_hash: str, store) -> Decision:
     except Unavailable as exc:
         logger.warning("Voice access could not be checked: %s", exc)
         return Decision(UNAVAILABLE, reason="unavailable")
-    return Decision(REFUSE, reason="unknown")
+    if password:
+        return Decision(REFUSE, reason=LINK_USED)
+    if cert_hash:
+        return Decision(REFUSE, reason=UNKNOWN_CERTIFICATE)
+    return Decision(REFUSE, reason=NO_CERTIFICATE)
 
 
 def authenticate_within(

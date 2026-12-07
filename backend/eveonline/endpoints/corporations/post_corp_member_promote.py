@@ -1,11 +1,13 @@
 """POST /corporations/{corporation_id}/members/{character_id}/promote
 
 Moves a trial member to active from the corp Members tab. The CEO, directors
-and the People team can do it; the status history records who.
+and the People team can do it; the status history records who. Nobody but a
+superuser can promote their own account: trial review is someone else's.
 """
 
 from ninja import Router, Schema
 
+from alliance.helpers.status_change import members_tab_reason
 from app.errors import ErrorResponse
 from authentication import AuthBearer
 from eveonline.endpoints.corporations.get_corp_member_insights import (
@@ -16,7 +18,11 @@ from eveonline.helpers.corporations.permissions import (
 )
 from eveonline.helpers.corporations.profile import load_corporation
 from eveonline.models import EveCharacter
-from groups.helpers import promote_from_trial
+from groups.helpers import (
+    SELF_PROMOTE_ERROR,
+    is_self_promotion,
+    promote_from_trial,
+)
 
 router = Router(tags=["Corporations"])
 
@@ -53,7 +59,9 @@ def post_corp_member_promote(request, corporation_id: int, character_id: int):
         or not in_corporation(character, corporation_id)
     ):
         return 404, ErrorResponse(detail="Member not found")
-    reason = f"Promoted from trial on the {corporation.ticker} Members tab"
+    if is_self_promotion(request.user, character.user):
+        return 403, ErrorResponse(detail=SELF_PROMOTE_ERROR)
+    reason = members_tab_reason("promote", corporation.ticker)
     if not promote_from_trial(character.user, request.user, reason):
         return 409, ErrorResponse(detail="Not on trial")
     return CorporationMemberPromoteResponse(community_status="active")

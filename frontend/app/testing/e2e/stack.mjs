@@ -138,7 +138,7 @@ async function wait_for(url, seconds, label, log) {
 
 /**
  * Start both servers. Resolves to { base_url, api_url, personas, stop }.
- * personas: { admin, member, outsider } -> { user_id, token }.
+ * personas: { admin, member, outsider, coordinator } -> { user_id, token }.
  */
 export async function start_stack({ root, work_dir, backend_port = 8090, frontend_port = 4390 }) {
     mkdirSync(work_dir, { recursive: true })

@@ -36,6 +36,7 @@ import LazyPartial from '@components/blocks/LazyPartial.astro'
 const page_title = t('staging_supply.ops.sell_orders.page_title')
 
 const breadcrumbs = [
+    { page_title: t('market.page_title'), accumulated_path: '/market/' },
     { page_title: t('staging_supply.ops.page_title'), accumulated_path: '/market/ops/' },
     { page_title: page_title, accumulated_path: Astro.url.pathname },
 ]

@@ -87,7 +87,7 @@ export function add_fleet_info(
         objective: fleet.objective,
         audience: fleet.audience,
         doctrine_id: fleet.doctrine_id,
-        members_count: fleets_metrics.find(metric => metric.fleet_id === fleet.id)?.members,
+        members_count: fleets_metrics.find(metric => metric.fleet_id === fleet.id)?.characters,
         fleet_commander_id: fc_character_id ?? 0,
         fleet_commander_name: fleet.fleet_commander_name ?? t('not_available'),
         fleet_commander_alt_id: fleet.fleet_commander_alt_character_id ?? null,
@@ -215,18 +215,37 @@ export function group_members_by_ship(members:FleetMember[]):FleetCompositionUI[
     })
 }
 
-export async function group_members_by_location(members:FleetMember[], staging_solar_system_id:number = DEFAULT_STAGGERING_SYSTEM) {
+/**
+ * Jumps from a member's system to staging, or -1 ("no route") when either
+ * system is unknown or ESI can't route it. A fleet whose location isn't a
+ * system name has no staging id; asking ESI anyway gets a 400 that used to
+ * take down the whole fleet page.
+ */
+async function jumps_to_staging(solar_system_id:number | null, staging_solar_system_id:number | null):Promise<number> {
+    if (!solar_system_id || !staging_solar_system_id)
+        return -1
+
+    try {
+        const route = await get_route(solar_system_id, staging_solar_system_id)
+        return route.length > 0 ? route.length - 1 : -1
+    } catch (error) {
+        console.log(`Skipping route ${solar_system_id} -> ${staging_solar_system_id}: ${error.message}`)
+        return -1
+    }
+}
+
+export async function group_members_by_location(members:FleetMember[], staging_solar_system_id:number | null = DEFAULT_STAGGERING_SYSTEM) {
     const solar_system_ids = [...new Set(members.map(member => member.solar_system_id))];
 
     return await Promise.all(solar_system_ids.map(async (solar_system_id) => {
         const filtered_members = members.filter((member) => member.solar_system_id === solar_system_id)
-        const route = await get_route(solar_system_id, staging_solar_system_id)
+        const jumps = await jumps_to_staging(solar_system_id, staging_solar_system_id)
 
         return {
             solar_system_id: solar_system_id,
             solar_system_name: filtered_members[0].solar_system_name,
             start_type_id: await get_system_sun_type_id(solar_system_id),
-            jumps: route.length - 1,
+            jumps: jumps,
             members: filtered_members.map((member):CharacterBasic => {
                 return {
                     character_id: member.character_id,

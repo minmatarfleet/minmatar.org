@@ -363,6 +363,9 @@ class CampaignRoleMemberOut(Schema):
     can_invite: bool = False
     # When the invite DM last went out.
     invited_at: Optional[datetime] = None
+    # Why Discord refused to give this pending holder the role (the bot's
+    # role is below it, no Manage Roles). Empty while nothing failed.
+    grant_error: Optional[str] = None
 
 
 class CampaignRoleOut(Schema):
@@ -390,6 +393,9 @@ class CampaignRolesOut(Schema):
     can_map: bool = False
     # Managers only: the coordination server's roles, for the picker.
     discord_roles: list[DiscordRoleOption] = []
+    # From "Re-invite" only: whether the holder was given the Discord role
+    # there and then. Null from every other endpoint.
+    granted: Optional[bool] = None
 
 
 class CampaignRoleAdd(Schema):
@@ -553,6 +559,8 @@ class WeekPlan(Schema):
     week_index: int = 1
     week_count: int = 1
     day_index: int = 1
+    # The campaign is over: the week is its last one, read as it ended.
+    ended: bool = False
     targets: list[WeekTargetOut] = []
     progress: list[WeekSystemProgressOut] = []
     objective_rows: list[WeekObjectiveRowOut] = []
@@ -717,12 +725,18 @@ class CharacterReadiness(Schema):
     character_id: int
     character_name: str
     corporation_id: int | None = None
+    # Empty when the corporation isn't in our database yet.
+    corporation_name: str = ""
     is_primary: bool = False
     token_type: str = ""
     counts_for: str = ""
     state: str = "missing"
     included: bool = True
     action_url: str = ""
+    # Same test as the account page's "Needs refresh": scopes a new login
+    # would add, whether or not campaigns need them. Empty when up to date.
+    refresh_labels: list[str] = []
+    refresh_url: str = ""
 
 
 class ReadinessOut(Schema):
@@ -1196,10 +1210,31 @@ class CampaignWarOut(Schema):
     can_add_report: bool = False
 
 
+class CampaignBattleBrtoolsLinkOut(Schema):
+    solar_system_id: int
+    solar_system_name: str
+    url: str
+
+
+class CampaignBattleSystemOut(Schema):
+    """One system of a battle: a row of its own on the Battles tab."""
+
+    solar_system_id: int
+    solar_system_name: str
+    # The first kill in this system.
+    started_at: datetime | None = None
+    isk_destroyed: int = 0
+    # Our alliances on this system's mails: ours first, then most mails.
+    allies: list[CampaignSideAllianceOut] = []
+    # br.evetools related page for this system at its busiest hour.
+    brtools_url: str = ""
+
+
 class CampaignBattleOut(Schema):
     id: int
     source: Literal["feed", "report"]
-    # "" for a feed battle; pending, imported, needs_link or failed.
+    # "" for a feed battle; pending, imported, needs_link, unavailable
+    # (zKillboard didn't answer) or failed (no kills found).
     report_status: str = ""
     report_url: str = ""
     started_at: datetime | None = None
@@ -1213,7 +1248,14 @@ class CampaignBattleOut(Schema):
     isk_destroyed: int = 0
     # Friendly alliances on it: ours first, then most killmails.
     allies: list[CampaignSideAllianceOut] = []
-    zkillboard_url: str = ""
+    # br.evetools related page for the busiest system, at its busiest hour
+    # (the first of ``brtools_links``).
+    brtools_url: str = ""
+    # One br.evetools related page per system, busiest system first, each
+    # at the hour with the most kills there.
+    brtools_links: list[CampaignBattleBrtoolsLinkOut] = []
+    # The battle per system, in the order the fighting reached them.
+    systems: list[CampaignBattleSystemOut] = []
     can_remove: bool = False
 
 

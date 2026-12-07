@@ -143,18 +143,26 @@ class TrialLengthTestCase(TestCase):
         slow = User.objects.create(username="slow")
         still = User.objects.create(username="still")
         self._change(quick, None, "trial", 100)
-        self._change(quick, "trial", "active", 40)
+        self._change(quick, "trial", "active", 20)
         self._change(slow, None, "trial", 200)
         self._change(slow, "trial", "active", 120)
         self._change(still, None, "trial", 30)
+        early = User.objects.create(username="early")
+        self._change(early, None, "trial", 100)
+        self._change(early, "trial", "active", 70)
         lengths = build_trial_lengths(
             now=timezone.now(),
-            primary_corp={quick.id: CORP_ID, slow.id: CORP_ID},
+            primary_corp={
+                quick.id: CORP_ID,
+                slow.id: CORP_ID,
+                early.id: CORP_ID,
+            },
         )
+        # "early" took 30 days, before review opens: not counted.
         self.assertEqual(
-            lengths["by_corp"][str(CORP_ID)], {"days": 70, "count": 2}
+            lengths["by_corp"][str(CORP_ID)], {"days": 80, "count": 2}
         )
-        self.assertEqual(lengths["alliance"], {"days": 70, "count": 2})
+        self.assertEqual(lengths["alliance"], {"days": 80, "count": 2})
 
 
 class TrialEndpointsTestCase(TestCase):
@@ -419,6 +427,66 @@ class PromoteFromTrialTestCase(TestCase):
         self.assertEqual(response.status_code, 403)
         self.assertEqual(
             UserCommunityStatus.objects.get(user=self.user).status, "trial"
+        )
+
+    def test_trial_director_cannot_promote_self(self):
+        # A small corp's director on trial opens their own row.
+        self.corporation.directors.add(self.character)
+        response = self.client.post(PROMOTE_URL, **self._as(self.user))
+        self.assertEqual(response.status_code, 403)
+        self.assertIn("your own trial", response.json()["detail"])
+        self.assertEqual(
+            UserCommunityStatus.objects.get(user=self.user).status, "trial"
+        )
+
+    def test_trial_ceo_alt_cannot_promote_main(self):
+        # The CEO character is an alt on the same account as the trial row.
+        self.corporation.ceo = EveCharacter.objects.create(
+            character_id=2005,
+            character_name="Alt Boss",
+            user=self.user,
+            corporation_id=CORP_ID,
+        )
+        self.corporation.save()
+        response = self.client.post(PROMOTE_URL, **self._as(self.user))
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(
+            UserCommunityStatus.objects.get(user=self.user).status, "trial"
+        )
+
+    def test_insights_hide_promote_on_own_row(self):
+        self.corporation.directors.add(self.character)
+        data = self.client.get(INSIGHTS_URL, **self._as(self.user)).json()
+        self.assertTrue(data["on_trial"])
+        self.assertFalse(data["can_promote"])
+
+    def test_trial_director_still_promotes_another_trial(self):
+        self.corporation.directors.add(self.character)
+        other = User.objects.create(username="other_trial")
+        EveCharacter.objects.create(
+            character_id=2006,
+            character_name="Other Trial",
+            user=other,
+            corporation_id=CORP_ID,
+        )
+        UserCommunityStatus.objects.create(
+            user=other, status=UserCommunityStatus.STATUS_TRIAL
+        )
+        url = PROMOTE_URL.replace("/2001/", "/2006/")
+        response = self.client.post(url, **self._as(self.user))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            UserCommunityStatus.objects.get(user=other).status, "active"
+        )
+
+    def test_superuser_may_promote_own_trial(self):
+        self.make_superuser()
+        data = self.client.get(INSIGHTS_URL, **self._as(self.user)).json()
+        self.assertTrue(data["can_promote"])
+        response = self.client.post(PROMOTE_URL, **self._as(self.user))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            UserCommunityStatus.objects.get(user=self.user).status, "active"
         )
 
     def test_not_on_trial_is_409(self):

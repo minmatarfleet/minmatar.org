@@ -49,6 +49,7 @@ from .helpers.corporations.discord_invite import (
 from .helpers.corporations.alliance_override import apply_alliance_override
 from .helpers.corporations.discord_bot import unlink_guild
 from .tasks import update_corporation
+from .utils import get_esi_downtime_countdown
 from .tasks.corporations import release_corporation_discord_guild
 from groups.helpers import (
     ensure_corporation_groups_for_corp,
@@ -230,8 +231,54 @@ class EveCharacterDiscordFilter(admin.SimpleListFilter):
         return queryset
 
 
+RESYNC_LIMIT = 200
+
+
+@admin.action(description="Re-sync from ESI", permissions=["change"])
+def resync_characters_action(modeladmin, request, queryset):
+    """Queue each character's public data and ESI sections (#3014): the fix
+    for a wrong mirrored row, instead of editing it. ESI-deleted characters
+    are skipped (the task ignores them), and nothing is queued during ESI
+    downtime (the task returns without updating)."""
+    # pylint: disable-next=import-outside-toplevel
+    from eveonline.tasks.characters import update_character
+
+    downtime = get_esi_downtime_countdown()
+    if downtime > 0:
+        modeladmin.message_user(
+            request,
+            "ESI is in its daily downtime: nothing was queued. "
+            f"Try again in {downtime // 60 + 1} minute(s).",
+            messages.WARNING,
+        )
+        return
+
+    rows = list(
+        queryset.values_list("character_id", "esi_deleted")[: RESYNC_LIMIT + 1]
+    )
+    truncated = len(rows) > RESYNC_LIMIT
+    rows = rows[:RESYNC_LIMIT]
+    ids = [character_id for character_id, deleted in rows if not deleted]
+    skipped = len(rows) - len(ids)
+    for character_id in ids:
+        # The fan-out may already hold a queued copy for hours; skip its
+        # dedupe so the admin's re-sync runs now (the task is safe to repeat).
+        update_character.apply_async(args=[character_id], dedupe=False)
+    message = f"Queued an ESI re-sync for {len(ids)} character(s)" + (
+        f" (of the first {RESYNC_LIMIT} selected)." if truncated else "."
+    )
+    if skipped:
+        message += f" Skipped {skipped} deleted from ESI."
+    modeladmin.message_user(
+        request,
+        message,
+        messages.SUCCESS if ids else messages.WARNING,
+    )
+
+
 @admin.register(EveCharacter)
 class EveCharacterAdmin(admin.ModelAdmin):
+    actions = [resync_characters_action]
     list_display = (
         "character_name",
         "corporation_display",
@@ -714,6 +761,38 @@ class EveLocationAdmin(SafeDeleteAdmin):
             model = EveLocation
             fields = "__all__"
 
+        def clean(self):
+            """Refuse a second deployment, as the site does (the site's
+            PATCH also holds a row lock against concurrent requests)."""
+            cleaned = super().clean()
+            was_active = bool(
+                self.instance.pk
+                and EveLocation.objects.filter(
+                    pk=self.instance.pk, deployment_active=True
+                ).exists()
+            )
+            if cleaned.get("deployment_active") and not was_active:
+                active = (
+                    EveLocation.objects.filter(
+                        deployment_active=True, staging_active=False
+                    )
+                    .exclude(pk=self.instance.pk)
+                    .order_by("location_name")
+                    .first()
+                )
+                if active is not None:
+                    name = active.short_name or active.location_name
+                    raise forms.ValidationError(
+                        {
+                            "deployment_active": (
+                                f"{name} is already the deployment, and only "
+                                "one runs at a time. Turn off Deployment on "
+                                f"{name} first."
+                            )
+                        }
+                    )
+            return cleaned
+
     form = EveLocationAdminForm
 
     list_display = (
@@ -786,6 +865,14 @@ class EveLocationAdmin(SafeDeleteAdmin):
                     "industry_delivery",
                     "dock_access",
                 )
+            },
+        ),
+        (
+            "Industry planner",
+            {
+                "description": "Taxes a ship scan can't show. The planner "
+                "costs jobs in this structure with them.",
+                "fields": ("industry_facility_tax", "reprocessing_tax"),
             },
         ),
     )

@@ -54,17 +54,25 @@ import { staging_location } from '@helpers/fleet_form_up'
 import { posted_voice_option, posted_voice_fields } from '@helpers/fetching/voice_options'
 import type { DoctrineType, CharacterBasic, Alert } from '@dtypes/layout_components'
 import { send_active_fleet_notification } from '@helpers/notifications'
+import { FLEET_SAVED_COOKIE, fleet_form_error, fleet_save_error_message, posted_fleet_values, type PostedFleetValues } from '@helpers/fleet_form_values'
 
 let create_fleet_error
 let alert:Alert | false = false
 // The host picked on a failed submit, so the re-rendered form keeps it.
 let posted_host:string | null = null
+// Everything else the FC typed, so a failed save doesn't wipe the form.
+let posted:PostedFleetValues | null = null
 
 if (Astro.request.method === "POST") {
     const data = await Astro.request.formData()
     const is_flash_form = data.get('flash_form')
-    
+    posted = is_flash_form ? null : posted_fleet_values(data)
+
     try {
+        const form_error = posted ? fleet_form_error(posted, t('objective'), t('fleets.form.objective_too_long')) : null
+        if (form_error)
+            throw new Error(form_error)
+
         const doctrine = data.get('doctrine_id') as string
         const doctrine_id = doctrine !== '-1' ? parseInt(doctrine) : null
         console.log('1 - doctrine_id')
@@ -130,6 +138,7 @@ if (Astro.request.method === "POST") {
                 Astro.cookies.set('fleet_tracking_error', start_fleet_error, { path: '/' })
             }
 
+            Astro.cookies.set(FLEET_SAVED_COOKIE, '1', { path: '/' })
             return Astro.redirect(translatePath(`/fleets/upcoming/${new_fleet?.id}`))
         }
     } catch (error) {
@@ -138,7 +147,7 @@ if (Astro.request.method === "POST") {
             return Astro.redirect(translatePath('/fleets/upcoming'))
         }
 
-        create_fleet_error = error.message
+        create_fleet_error = fleet_save_error_message(error.message, t('objective'))
     }
 
     alert = {
@@ -160,26 +169,32 @@ let fleet_commander:CharacterBasic | null = null
 let fetch_doctrines_error: Error | false = false
 let audiences:Audience[] = []
 let locations:Location[] = []
+// The account has no main character: the page says so and links to the
+// account page instead of an error asking to reload or open a ticket.
+let no_main_character = false
 
 try {
     const user_profile = await get_user_character((user as User).user_id)
 
-    if (!user_profile)
-        throw new Error(t('not_valid_character'), { cause: 400 })
+    // No profile means no primary character; a failed lookup answers an
+    // "Unknown pilot" profile instead, so it still reaches the form.
+    if (!user_profile) {
+        no_main_character = true
+    } else {
+        fleet_commander = {
+            character_id: user_profile.character_id,
+            character_name: user_profile.character_name,
+        }
 
-    fleet_commander = {
-        character_id: user_profile.character_id,
-        character_name: user_profile.character_name,
+        doctrines = await fetch_doctrine_options()
+        // Audiences are for alliance fleets (fleets.create); a pilot who only
+        // hosts group fleets gets none, and the API would refuse them.
+        audiences = can_create_alliance_fleets ? await get_audiences(auth_token as string) : []
+        locations = await get_locations(auth_token as string)
+        // Never fatal: swallows its own errors and answers [] instead.
+        campaigns = await fetch_campaign_options(auth_token as string)
+        voice_options = await fetch_voice_options(auth_token as string)
     }
-
-    doctrines = await fetch_doctrine_options()
-    // Audiences are for alliance fleets (fleets.create); a pilot who only
-    // hosts group fleets gets none, and the API would refuse them.
-    audiences = can_create_alliance_fleets ? await get_audiences(auth_token as string) : []
-    locations = await get_locations(auth_token as string)
-    // Never fatal: swallows its own errors and answers [] instead.
-    campaigns = await fetch_campaign_options(auth_token as string)
-    voice_options = await fetch_voice_options(auth_token as string)
 } catch (error) {
     fetch_doctrines_error = error
 }
@@ -223,7 +238,7 @@ const cancel_href = host_groups.length === 0 && host_campaigns.length === 0 ? nu
 
 // The start ping these defaults would send; the form re-renders it as fields change.
 let ping_preview:FleetPingPreviewUI | null = null
-if ((host_groups.length > 0 || host_campaigns.length > 0) && !fetch_doctrines_error) {
+if ((host_groups.length > 0 || host_campaigns.length > 0) && !fetch_doctrines_error && !no_main_character) {
     const selected_group = host_groups.find((group) => String(group.id) === selected_host) ?? null
     const default_location = staging_location(locations)
     const preview_form = new Map<string, string>([
@@ -252,6 +267,7 @@ import FlexInline from '@components/compositions/FlexInline.astro';
 
 import Button from '@components/blocks/Button.astro';
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
+import EmptyState from '@components/blocks/EmptyState.astro';
 
 import HistoryIcon from '@components/icons/buttons/HistoryIcon.astro';
 import FleetIcon from '@components/icons/buttons/FleetIcon.astro';
@@ -264,8 +280,8 @@ const eve_datetime = timer ? new Date(timer) : new Date()
 eve_datetime.setMinutes(eve_datetime.getMinutes() + 15)
 
 // The form labels these as EVE time, so both parts must come from UTC
-const eve_date = eve_day(eve_datetime)
-const eve_time = eve_clock(eve_datetime)
+const eve_date = posted?.eve_date || eve_day(eve_datetime)
+const eve_time = posted?.eve_time || eve_clock(eve_datetime)
 ---
 
 <Viewport
@@ -307,9 +323,19 @@ const eve_time = eve_clock(eve_datetime)
         </FlexInline>
 
         <Flexblock gap="var(--space-xl)">
-            <TextBox><p>{t('fleets.add.page_leading_text')}</p></TextBox>
+            {!no_main_character && <TextBox><p>{t('fleets.add.page_leading_text')}</p></TextBox>}
 
-            {fetch_doctrines_error ?
+            {no_main_character ?
+                <EmptyState
+                    title={t('no_main_character.title')}
+                    hint={t('no_main_character.hint')}
+                >
+                    <Button slot="action" href={translatePath('/account/')}>
+                        {t('no_main_character.action')}
+                    </Button>
+                </EmptyState>
+                :
+                fetch_doctrines_error ?
                 <ErrorRefetch
                     args={{
                         partial: `${FLEET_FORM_PARTIAL_URL}`,
@@ -328,8 +354,10 @@ const eve_time = eve_clock(eve_datetime)
                     fleet_commander={fleet_commander as CharacterBasic}
                     eve_date={eve_date}
                     eve_time={eve_time}
-                    disable_motd={false}
-                    hide_volunteers={true}
+                    disable_motd={posted ? posted.disable_motd : false}
+                    hide_volunteers={posted ? posted.hide_volunteers : true}
+                    track_mining={posted ? posted.track_mining : undefined}
+                    posted={posted}
                     lang={lang}
                     host_groups={host_groups}
                     host_campaigns={host_campaigns}

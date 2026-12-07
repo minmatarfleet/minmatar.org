@@ -3,7 +3,8 @@
  * A campaign's Roles tab: Coordinator, FC, Diplomat, Recon and IT, held on the
  * coordination Discord, with who holds each. A row opens to its holders
  * (portrait, corporation, alliance, Discord name, whether they are signed
- * in or still waiting for Discord). Managers and Coordinators add someone
+ * in, still waiting for Discord, or why Discord would not give them the
+ * role). Managers and Coordinators add someone
  * by character (a Combobox over pilots on the site and ESI) and remove
  * them; managers point a role at a Discord role.
  *
@@ -138,12 +139,17 @@ import LocalTime from '@components/blocks/LocalTime.astro'
                                             {member.character_id
                                                 ? <PilotBadge character_id={member.character_id} character_name={member.character_name} size={32} icon_quality={64}>
                                                     <small class="[ campaign-roles__muted ]">{[member.corporation_name, member.alliance_name, member.discord_name && `@${member.discord_name}`].filter(Boolean).join(' · ')}</small>
+                                                    {member.source === 'site' && role.discord_role_id && member.grant_error &&
+                                                        <small class="[ campaign-roles__grant-error ]">{member.grant_error}</small>
+                                                    }
                                                   </PilotBadge>
                                                 : <Badge title={member.discord_name || member.character_name} subtitle={t('campaigns.roles.discord_only')} size={32} />
                                             }
                                             <FlexInline gap="var(--space-2xs)">
                                                 {member.source === 'site'
-                                                    ? <Tag text={t('campaigns.roles.waiting')} color="fleet-yellow" variant="outline" narrow />
+                                                    ? (role.discord_role_id && member.grant_error
+                                                        ? <Tag text={t('campaigns.roles.grant_failed')} title={member.grant_error} color="fleet-red" variant="outline" narrow />
+                                                        : <Tag text={t('campaigns.roles.waiting')} color="fleet-yellow" variant="outline" narrow />)
                                                     : !member.signed_in && <Tag text={t('campaigns.roles.not_signed_in')} color="var(--faded)" variant="outline" narrow />
                                                 }
                                                 {can_change && member.can_invite &&
@@ -220,6 +226,10 @@ import LocalTime from '@components/blocks/LocalTime.astro'
     .campaign-roles__warn {
         margin: 0;
         color: var(--fleet-yellow);
+    }
+
+    .campaign-roles__grant-error {
+        color: var(--fleet-red);
     }
 
     .campaign-roles__columns,

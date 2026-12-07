@@ -15,6 +15,7 @@ const { t, lang, translatePath } = i18n(Astro.url)
 
 import type { TaskItem } from '@dtypes/api.minmatar.org'
 import { get_player_icon } from '@helpers/eve_image'
+import { safe_href } from '@helpers/safe_html'
 import { sub_label, task_glyph, task_person, when_label } from '@helpers/tasks'
 
 interface Props {
@@ -50,7 +51,9 @@ const detail_url = `${translatePath('/partials/tasks_detail_component/')}?task_i
 // One action on the row; the rest live in the opened detail.
 const PRIMARY = ['take', 'keep', 'bring_back', 'thank'] as const
 const primary_action = PRIMARY.find((action) => task.actions.includes(action))
-const link = task.status === 'open' && task.link_url ? translatePath(task.link_url) : null
+// http(s) or a site path only: a javascript: link would run on click (OPS-1).
+const safe_link = safe_href(task.link_url)
+const link = task.status === 'open' && safe_link ? translatePath(safe_link) : null
 const row_id = `task-${task.id}`
 const done = task.status !== 'open'
 import StylessButton from '@components/blocks/StylessButton.astro'

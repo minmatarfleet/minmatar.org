@@ -8,7 +8,7 @@ from app.errors import ErrorResponse
 from authentication import AuthBearer
 
 from fleets.endpoints.schemas import StartFleetRequest
-from fleets.helpers.fleet_boss import NO_BOSS
+from fleets.helpers.fleet_boss import ESI_UNANSWERED, NO_BOSS
 from fleets.models import EveFleet
 
 logger = logging.getLogger(__name__)
@@ -41,7 +41,7 @@ def start_fleet(
         else:
             fleet.start(None)
     except Exception as e:
-        if NO_BOSS in str(e):
+        if NO_BOSS in str(e) or ESI_UNANSWERED in str(e):
             return 400, ErrorResponse.warn(str(e), e)
         if "not in a fleet" in str(e):
             return 400, ErrorResponse.warn("Not currently in a fleet", e)

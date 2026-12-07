@@ -47,7 +47,7 @@ class FleetPublicKillsResponse(BaseModel):
     isk_destroyed: int
     isk_lost: int
     efficiency: Optional[int] = None
-    # How many flew against how many they fought; never who.
+    # How many characters flew against how many they fought; never who.
     our_pilots: Optional[int] = None
     hostile_pilots: Optional[int] = None
     killmails: List[FleetPublicKillmail]
@@ -63,8 +63,9 @@ ROUTE_SPEC = {
         "hidden audience. Only what the killmails already show publicly: "
         "the roster, doctrine, staging and description are never included. "
         "Killmails are newest first; totals count capsules towards ISK but "
-        "not ships. our_pilots counts the pilots tracked in the fleet and "
-        "hostile_pilots the hostiles on its killmails; both are null until "
+        "not ships. our_pilots counts the distinct characters tracked in the "
+        "fleet, leaving out capital and cyno pilots, and hostile_pilots the hostile characters on its killmails; "
+        "both are null until "
         "there is something to count."
     ),
 }
@@ -110,7 +111,10 @@ def get_fleet_public_kills(request, fleet_id: int):
             systems.append(row["solar_system_name"])
     destroyed, lost = report["isk_destroyed"], report["isk_lost"]
     timeline = EveFleetFightTimeline.objects.filter(eve_fleet=fleet).first()
-    numbers = pilot_numbers(fleet, timeline.killmails if timeline else None)
+    # Public: never counts capital and cyno pilots (fleets.helpers.opsec).
+    numbers = pilot_numbers(
+        fleet, timeline.killmails if timeline else None, opsec=True
+    )
     # Public: the character that ran the fleet in game, never the main
     # behind an alt (docs/fleets/fleet-on-alt.md).
     fc = in_game_fleet_commander(fleet)

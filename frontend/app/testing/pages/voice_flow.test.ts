@@ -70,7 +70,7 @@ describe('the voice flow partial', () => {
         expect(order.every((at, i) => at > 0 && (i === 0 || at > order[i - 1]))).toBe(true)
         expect(html).toContain('Open Mumble.')
         expect(html).not.toContain("Don't open Mumble yet")
-        expect(html).toContain('There&#39;s no password.')
+        expect(html).toContain("There's no password.")
         // Every step shares the panel; the hidden ones can't be tabbed into before Alpine runs.
         expect(html.match(/voice-wizard-step \] voice-wizard-step--hidden/g)?.length).toBe(3)
         expect(html.match(/ inert /g)?.length).toBe(3)
@@ -79,8 +79,29 @@ describe('the voice flow partial', () => {
     test('the trouble list opens on the password prompt', async () => {
         status.certificate_count = 1
         const html = await (await render(StatusPartial, `${STATUS_URL}?view=trouble`)).text()
-        expect(html.indexOf('Mumble asked for a password')).toBeLessThan(html.indexOf('Nothing happened at all'))
+        // Worded after the dialog Mumble shows when it refuses the certificate.
+        expect(html.indexOf('Wrong certificate or password')).toBeGreaterThan(-1)
+        expect(html.indexOf('Wrong certificate or password')).toBeLessThan(html.indexOf('Nothing happened at all'))
+        expect(html).toContain('server list only works on a computer that has used Connect once')
         expect(html).toContain('Certificate Wizard')
+    })
+
+    test('Download is a plain new-tab link to mumble.info, not behind the leaving-site dialog', async () => {
+        const html = await (await render(StatusPartial, STATUS_URL)).text()
+        const links = html.match(/<a[^>]*href="https:\/\/www\.mumble\.info\/downloads\/"[^>]*>/g) ?? []
+        expect(links.length).toBeGreaterThan(0)
+        for (const link of links) {
+            expect(link).toContain('target="_blank"')
+            expect(link).not.toContain('show_external_link_disclaimer')
+            expect(link).not.toContain('click.prevent')
+        }
+        expect(html).toContain('Download Mumble 1.5 or newer')
+    })
+
+    test('"Nothing happened" names an outdated Mumble as a cause', async () => {
+        status.certificate_count = 1
+        const html = await (await render(StatusPartial, `${STATUS_URL}?view=trouble`)).text()
+        expect(html).toContain('is older than 1.5')
     })
 
     test('a pilot with a certificate sees only Connect', async () => {

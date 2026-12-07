@@ -6,11 +6,13 @@ import type { CorporationMembers } from '@dtypes/layout_components'
 
 interface Props {
     corporation:  CorporationMembers;
+    show_unregistered_tag?: boolean;
     [propName: string]: any;
 }
 
 const {
     corporation,
+    show_unregistered_tag = true,
     ...attributes
 } = Astro.props
 
@@ -64,6 +66,7 @@ import ComponentBlockHeader from '@components/blocks/ComponentBlockHeader.astro'
                 <CorporationMemberItem
                     member={member}
                     corporation_id={corporation.corporation_id}
+                    show_unregistered_tag={show_unregistered_tag}
                     x-data={`{
                         show_item() {
                             return ("${corporation.corporation_id}" in corporations_filtered) && corporations_filtered[${corporation.corporation_id}].includes(${member.character_id})

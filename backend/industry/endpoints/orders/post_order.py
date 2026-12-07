@@ -1,22 +1,23 @@
 """POST "" - create a new industry order."""
 
 import logging
-from datetime import timezone as dt_timezone
 
-from django.utils import timezone
+from django.db import IntegrityError, transaction
+
+from eveonline.helpers.characters import user_primary_character
+from eveonline.models import EveCharacter
 from eveuniverse.models import EveType
 
 from app.errors import ErrorResponse
 from authentication import AuthBearer
 from campaigns.helpers import resolve_attachable_campaign
-from eveonline.helpers.characters import user_primary_character
-from eveonline.models import EveCharacter
 from industry.endpoints.orders.schemas import (
     CreateOrderRequest,
     CreateOrderResponse,
 )
-from industry.helpers import order_pricing
 from industry.helpers.order_submit import (
+    MAX_ORDER_LINE_QUANTITY,
+    MAX_ORDER_MARGIN_PERCENT,
     ORDER_SUBMIT_FEATURE,
     resolve_staging_location,
     user_can_submit_orders,
@@ -25,11 +26,7 @@ from industry.helpers.order_submit import (
     validate_owned_delivery_entity,
     validate_produced_catalog_items,
 )
-from industry.helpers.provisional import (
-    mark_imported_unfulfilled,
-    user_can_import_unfulfilled,
-    validate_starts_at,
-)
+from industry.helpers import order_pricing
 from industry.helpers.public_short_code import (
     pick_unique_public_short_code_among_actives,
 )
@@ -46,7 +43,14 @@ METHOD = "post"
 ROUTE_SPEC = {
     "summary": "Create a new industry order for the authenticated user's character",
     "auth": AuthBearer(),
+    "description": (
+        "Send `idempotency_key` to make the create safe to repeat: a second "
+        "create with the same key from the same user makes no new order and "
+        "answers 200 with the first one. Without a key every create makes "
+        "an order (201)."
+    ),
     "response": {
+        200: CreateOrderResponse,
         201: CreateOrderResponse,
         400: ErrorResponse,
         403: ErrorResponse,
@@ -88,6 +92,33 @@ def _resolve_order_location(payload: CreateOrderRequest):
     return location, None
 
 
+def _line_bounds_error(item) -> str | None:
+    """Why one order line is out of range, or None when it is fine."""
+    type_id = item.eve_type_id
+    if item.quantity < 1:
+        return f"Quantity must be positive for type_id {type_id}."
+    if item.quantity > MAX_ORDER_LINE_QUANTITY:
+        return (
+            f"Quantity can't be more than {MAX_ORDER_LINE_QUANTITY:,} "
+            f"for type_id {type_id}."
+        )
+    if item.self_assign_maximum is not None and not (
+        1 <= item.self_assign_maximum <= MAX_ORDER_LINE_QUANTITY
+    ):
+        return (
+            f"self_assign_maximum must be between 1 and "
+            f"{MAX_ORDER_LINE_QUANTITY:,} for type_id {type_id}."
+        )
+    if item.margin_percent is not None and not (
+        0 <= item.margin_percent <= MAX_ORDER_MARGIN_PERCENT
+    ):
+        return (
+            f"Margin must be between 0% and {MAX_ORDER_MARGIN_PERCENT:,}% "
+            f"for type_id {type_id}."
+        )
+    return None
+
+
 def _validate_items_and_eve_types(payload: CreateOrderRequest):
     if not payload.items:
         return None, (
@@ -101,26 +132,9 @@ def _validate_items_and_eve_types(payload: CreateOrderRequest):
             ErrorResponse(detail="Duplicate eve_type_id in items."),
         )
     for item in payload.items:
-        if item.quantity < 1:
-            return None, (
-                400,
-                ErrorResponse(
-                    detail=f"Quantity must be positive for type_id {item.eve_type_id}."
-                ),
-            )
-        if (
-            item.self_assign_maximum is not None
-            and item.self_assign_maximum < 1
-        ):
-            return None, (
-                400,
-                ErrorResponse(
-                    detail=(
-                        "self_assign_maximum must be positive for type_id "
-                        f"{item.eve_type_id}."
-                    ),
-                ),
-            )
+        detail = _line_bounds_error(item)
+        if detail:
+            return None, (400, ErrorResponse(detail=detail))
     eve_types = {t.id: t for t in EveType.objects.filter(id__in=type_ids)}
     missing = [tid for tid in type_ids if tid not in eve_types]
     if missing:
@@ -133,20 +147,41 @@ def _validate_items_and_eve_types(payload: CreateOrderRequest):
     return eve_types, None
 
 
+def _idempotency_key(payload: CreateOrderRequest) -> str | None:
+    return (payload.idempotency_key or "").strip() or None
+
+
+def _existing_order_for_key(user, key: str | None):
+    if key is None:
+        return None
+    return IndustryOrder.objects.filter(
+        created_by=user, idempotency_key=key
+    ).first()
+
+
+def _replayed_order_response(order):
+    return 200, CreateOrderResponse(
+        order_id=order.pk,
+        public_short_code=order.public_short_code,
+    )
+
+
 def _create_order(
     payload: CreateOrderRequest,
     character,
     location,
     contract_to: str,
     campaign,
+    user,
 ):
     order = IndustryOrder.objects.create(
+        created_by=user,
+        idempotency_key=_idempotency_key(payload),
         needed_by=payload.needed_by,
         character=character,
         location=location,
         contract_to=contract_to,
         campaign=campaign,
-        starts_at=payload.starts_at,
         public_short_code=pick_unique_public_short_code_among_actives(),
     )
     return order, None
@@ -181,33 +216,6 @@ def _resolve_create_context(request, payload: CreateOrderRequest):
     needed_by_err = validate_needed_by(payload.needed_by)
     if needed_by_err:
         return None, (400, ErrorResponse(detail=needed_by_err))
-    if payload.starts_at is not None and timezone.is_naive(payload.starts_at):
-        payload.starts_at = timezone.make_aware(
-            payload.starts_at, dt_timezone.utc
-        )
-    starts_at_err = validate_starts_at(payload.starts_at, payload.needed_by)
-    if starts_at_err:
-        return None, (400, ErrorResponse(detail=starts_at_err))
-    if payload.import_unfulfilled_from_order_id is not None:
-        if not user_can_import_unfulfilled(request.user):
-            return None, (
-                403,
-                ErrorResponse(
-                    detail="Only order managers can import unfulfilled lines."
-                ),
-            )
-        if not IndustryOrder.objects.filter(
-            pk=payload.import_unfulfilled_from_order_id
-        ).exists():
-            return None, (
-                404,
-                ErrorResponse(
-                    detail=(
-                        "Order "
-                        f"{payload.import_unfulfilled_from_order_id} not found."
-                    )
-                ),
-            )
     location, err = _resolve_order_location(payload)
     if err:
         return None, err
@@ -267,34 +275,52 @@ def post_order(request, payload: CreateOrderRequest):
     context, err = _resolve_create_context(request, payload)
     if err:
         return err
+    key = _idempotency_key(payload)
+    existing = _existing_order_for_key(request.user, key)
+    if existing:
+        return _replayed_order_response(existing)
     campaign = resolve_attachable_campaign(payload.campaign_id)
     if isinstance(campaign, tuple):
         return campaign
-    order, err = _create_order(
-        payload,
-        context["character"],
-        context["location"],
-        context["contract_to"],
-        campaign,
-    )
-    if err:
-        return err
     eve_types = context["eve_types"]
-    for item in payload.items:
-        IndustryOrderItem.objects.create(
-            order=order,
-            eve_type=eve_types[item.eve_type_id],
-            quantity=item.quantity,
-            self_assign_maximum=item.self_assign_maximum,
-            target_unit_price=_line_target_unit_price(item),
-        )
-    if payload.import_unfulfilled_from_order_id is not None:
-        mark_imported_unfulfilled(
-            payload.import_unfulfilled_from_order_id,
-            order,
-            [item.eve_type_id for item in payload.items],
-        )
-    _enqueue_post_create_tasks(order.pk, request.user.id)
+    # Price the lines before opening the transaction: pricing can be slow.
+    target_prices = {
+        item.eve_type_id: _line_target_unit_price(item)
+        for item in payload.items
+    }
+    # The order and its lines land together or not at all, so a failed line
+    # never leaves an empty order on the public board. The idempotency key's
+    # unique constraint is checked inside it: when a concurrent request with
+    # the same key won the race, this one rolls back and answers with its order.
+    try:
+        with transaction.atomic():
+            order, err = _create_order(
+                payload,
+                context["character"],
+                context["location"],
+                context["contract_to"],
+                campaign,
+                request.user,
+            )
+            if err:
+                return err
+            for item in payload.items:
+                IndustryOrderItem.objects.create(
+                    order=order,
+                    eve_type=eve_types[item.eve_type_id],
+                    quantity=item.quantity,
+                    self_assign_maximum=item.self_assign_maximum,
+                    target_unit_price=target_prices[item.eve_type_id],
+                )
+            user_id = request.user.id
+            transaction.on_commit(
+                lambda: _enqueue_post_create_tasks(order.pk, user_id)
+            )
+    except IntegrityError:
+        existing = _existing_order_for_key(request.user, key)
+        if existing is None:
+            raise
+        return _replayed_order_response(existing)
     return 201, CreateOrderResponse(
         order_id=order.pk,
         public_short_code=order.public_short_code,

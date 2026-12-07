@@ -3,8 +3,9 @@
     python manage.py seed_e2e --settings=app.settings_e2e
 
 Builds on tech/testdata.py (the alliance, a member corporation, a doctrine
-fitting, a live and a finished fleet) and adds the personas the e2e
-harness (frontend/app/testing/e2e/) signs in as:
+fitting, a live and a finished fleet; the live one runs the AC Rifter), adds a live disclosed campaign
+(``e2e-push``) and the personas the e2e harness (frontend/app/testing/e2e/)
+signs in as:
 
 - admin: superuser, CEO of the member corporation, FC of the fleets.
 - member: an alliance pilot with a main character and no extra rights.
@@ -17,15 +18,27 @@ Run it on an empty, migrated database; it refuses one that has users.
 import json
 import sys
 from contextlib import contextmanager, redirect_stdout
+from datetime import timedelta
 
 from django.contrib.auth.models import Group, User
 from django.db.models import signals
 from django.core.management.base import BaseCommand, CommandError
+from django.utils import timezone
+
+from campaigns.models import (
+    Campaign,
+    CampaignCoordinator,
+    CampaignParty,
+    CampaignStatus,
+    PartySide,
+)
 
 from discord.models import DiscordRole, DiscordUser
 from eveonline.helpers.characters import set_primary_character
 from eveonline.constants import MINMATAR_FLEET_ALLIANCE_ID as ALLIANCE_ID
 from eveonline.models import EveAlliance, EveCharacter, EveCorporation
+from fittings.models import EveFitting
+from fleets.models import EveFleet, EveFleetFitting
 from groups.models import AffiliationType
 from groups.tasks import update_affiliation
 from groups.helpers.feature_access import clear_feature_cache
@@ -37,7 +50,13 @@ from users.jwt_auth import encode_jwt
 
 MEMBER_ID = 2
 OUTSIDER_ID = 3
+# A tribe group with one skill requirement, for the Chiefs tab specs.
+TRIBE_ID = 901
+TRIBE_GROUP_ID = 902
+COORDINATOR_ID = 4
 MEMBER_CHARACTER_ID = 123458
+# A pilot from another alliance, invited to help run the campaign.
+COORDINATOR_CHARACTER_ID = 123459
 
 
 SIGNALS = (
@@ -102,6 +121,31 @@ def seed_affiliations(alliance: EveAlliance):
     return guest, member
 
 
+def seed_campaign() -> Campaign:
+    """A live, disclosed strategic campaign with an enemy and Battles on."""
+    now = timezone.now()
+    campaign = Campaign.objects.create(
+        slug="e2e-push",
+        short_code="E2E",
+        name="E2E Push",
+        tagline="Hold the line",
+        description_md="Take the fight to them.",
+        kind="strategic",
+        status=CampaignStatus.ACTIVE,
+        start_at=now - timedelta(days=7),
+        end_at=now + timedelta(days=21),
+        destruction_enabled=True,
+    )
+    CampaignParty.objects.create(
+        campaign=campaign,
+        side=PartySide.ENEMY,
+        alliance_id=1988009451,
+        name="Curatores Veritatis Alliance",
+        ticker="CVA",
+    )
+    return campaign
+
+
 def _token(user: User) -> str:
     """The claims a Discord login signs (users.jwt_auth)."""
     return encode_jwt(
@@ -135,6 +179,8 @@ class Command(BaseCommand):
         main = testdata.setup_orgs(admin)
         testdata.setup_fittings()
         testdata.setup_fleets(main)
+        seed_fleet_ships(EveFleet.objects.get(id=123))
+        campaign = seed_campaign()
 
         member = User.objects.get(id=MEMBER_ID)
         member.username = "MemberPilot"
@@ -149,15 +195,32 @@ class Command(BaseCommand):
 
         outsider = User.objects.create(id=OUTSIDER_ID, username="Outsider")
 
-        for user in (admin, member, outsider):
+        coordinator = User.objects.create(
+            id=COORDINATOR_ID, username="FrontCoordinator"
+        )
+        EveCharacter.objects.create(
+            character_id=COORDINATOR_CHARACTER_ID,
+            character_name="Front Coordinator",
+            user=coordinator,
+        )
+        CampaignCoordinator.objects.create(
+            campaign=campaign,
+            character_id=COORDINATOR_CHARACTER_ID,
+            character_name="Front Coordinator",
+        )
+
+        for user in (admin, member, outsider, coordinator):
             DiscordUser.objects.create(
                 id=900000000000000000 + user.id,
                 user=user,
                 discord_tag=f"{user.username}#0",
             )
 
+        seed_tribe_group()
+        seed_industry_product()
+
         seed_affiliations(EveAlliance.objects.get(alliance_id=ALLIANCE_ID))
-        for user in (admin, member, outsider):
+        for user in (admin, member, outsider, coordinator):
             update_affiliation(user.id)
 
         clear_feature_cache()
@@ -170,5 +233,87 @@ class Command(BaseCommand):
                 ("admin", admin),
                 ("member", member),
                 ("outsider", outsider),
+                ("coordinator", coordinator),
             )
         }
+
+
+def seed_industry_product():
+    """A produced Rifter, so the order form (/industry/orders/create) renders.
+    bulk_create skips IndustryProduct.save(), which reads blueprints from the SDE.
+    """
+    # pylint: disable=import-outside-toplevel
+    from eveuniverse.models import EveCategory, EveGroup, EveType
+
+    from industry.models import IndustryProduct
+    from industry.models.product import Strategy
+
+    category, _ = EveCategory.objects.get_or_create(
+        id=6, defaults={"name": "Ship", "published": True}
+    )
+    group, _ = EveGroup.objects.get_or_create(
+        id=25,
+        defaults={
+            "name": "Frigate",
+            "published": True,
+            "eve_category": category,
+        },
+    )
+    rifter, _ = EveType.objects.get_or_create(
+        id=587,
+        defaults={"name": "Rifter", "eve_group": group, "published": True},
+    )
+    IndustryProduct.objects.bulk_create(
+        [IndustryProduct(eve_type=rifter, strategy=Strategy.PRODUCED)]
+    )
+
+
+def seed_fleet_ships(fleet):
+    """The live fleet runs the AC Rifter, so pilots can pick a ship for it."""
+    fitting = EveFitting.objects.get(name="AC Rifter")
+    EveFleetFitting.objects.get_or_create(
+        eve_fleet=fleet,
+        fitting=fitting,
+        defaults={"name": fitting.name, "ship_id": fitting.ship_id},
+    )
+
+
+def seed_tribe_group():
+    """Capitals / Dreadnoughts with one requirement (Capital Ships IV)."""
+    # pylint: disable=import-outside-toplevel
+    from eveuniverse.models import EveCategory, EveGroup, EveType
+
+    from tribes.models import (
+        Tribe,
+        TribeGroup,
+        TribeGroupRequirement,
+        TribeGroupRequirementSkill,
+    )
+
+    category, _ = EveCategory.objects.get_or_create(
+        id=16, defaults={"name": "Skill", "published": True}
+    )
+    group, _ = EveGroup.objects.get_or_create(
+        id=257,
+        defaults={
+            "name": "Spaceship Command",
+            "published": True,
+            "eve_category": category,
+        },
+    )
+    skill, _ = EveType.objects.get_or_create(
+        id=20533,
+        defaults={
+            "name": "Capital Ships",
+            "eve_group": group,
+            "published": True,
+        },
+    )
+    tribe = Tribe.objects.create(id=TRIBE_ID, name="Capitals", slug="capitals")
+    tribe_group = TribeGroup.objects.create(
+        id=TRIBE_GROUP_ID, tribe=tribe, name="Dreadnoughts"
+    )
+    requirement = TribeGroupRequirement.objects.create(tribe_group=tribe_group)
+    TribeGroupRequirementSkill.objects.create(
+        requirement=requirement, eve_type=skill, minimum_level=4
+    )

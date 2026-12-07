@@ -4,7 +4,9 @@ from datetime import datetime, timedelta, timezone as dt_timezone
 from unittest import mock
 
 from django.contrib.auth.models import User
+from django.db import connection
 from django.test import Client, TestCase
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from campaigns.models import (
@@ -17,16 +19,37 @@ from campaigns.models import (
     PartySide,
     SideOutcome,
 )
-from campaigns.services import battle_reports, battles
+from campaigns.services import battle_reports, battle_views, battles
 from campaigns.services.attribution import attribute_feed_killmail
 from campaigns.tests.helpers import KAMELA, auth_headers, make_campaign
 from eveonline.constants import MINMATAR_FLEET_ALLIANCE_ID
+from eveuniverse.models import EveConstellation, EveRegion, EveSolarSystem
 from feed.models import FeedKillmail
 
 ALLY = 99012464
 ENEMY = 1988009451
 GOONS = 1354830081
 XHQ = 30003730
+KBP = 30003731
+
+
+def _one_constellation(*system_ids):
+    """Seed the map so these systems share a constellation."""
+    region, _ = EveRegion.objects.get_or_create(
+        id=10000047, defaults={"name": "Providence"}
+    )
+    constellation, _ = EveConstellation.objects.get_or_create(
+        id=20000999, defaults={"name": "Test", "eve_region": region}
+    )
+    for system_id in system_ids:
+        EveSolarSystem.objects.update_or_create(
+            id=system_id,
+            defaults={
+                "name": str(system_id),
+                "eve_constellation": constellation,
+                "security_status": -0.5,
+            },
+        )
 
 
 def _killmail(
@@ -182,6 +205,63 @@ class BattlesTestCase(TestCase):
             [1],
         )
 
+    def _record(self, killmail_id, *, system, victim, attackers, minutes):
+        return battles.record_feed_killmail(
+            self.campaign,
+            _killmail(
+                killmail_id,
+                victim_alliance=victim,
+                attacker_alliances=attackers,
+                minutes=minutes,
+                system=system,
+                base=timezone.now() - timedelta(hours=6),
+            ),
+            sides=self.sides,
+        )
+
+    def test_rebuild_leaves_out_systems_no_ally_fought_in(self):
+        _one_constellation(KAMELA, KBP)
+        self._fight(1, 3)
+        # A third party's kills next door, in the same constellation.
+        for index in range(3):
+            self._record(
+                50 + index,
+                system=KBP,
+                victim=GOONS,
+                attackers=[ENEMY],
+                minutes=1 + index * 5,
+            )
+        battles.rebuild_feed_battles(self.campaign)
+        battle = CampaignBattle.objects.get()
+        self.assertEqual(battle.system_ids, [KAMELA])
+        self.assertEqual(battle.killmail_count, 3)
+        self.assertEqual(battle.isk_destroyed, 300_000_000)
+        self.assertFalse(
+            CampaignSideKillmail.objects.filter(
+                solar_system_id=KBP, battle__isnull=False
+            ).exists()
+        )
+
+    def test_friendly_fire_keeps_its_system_in_the_battle(self):
+        _one_constellation(KAMELA, KBP)
+        self._fight(1, 3)
+        # An ally ship killed by allies: not a loss, but allies were there.
+        self._record(60, system=KBP, victim=ALLY, attackers=[ALLY], minutes=2)
+        battles.rebuild_feed_battles(self.campaign)
+        battle = CampaignBattle.objects.get()
+        self.assertEqual(sorted(battle.system_ids), sorted([KAMELA, KBP]))
+        self.assertEqual(battle.killmail_count, 4)
+
+    def test_too_few_kills_once_other_systems_are_left_out(self):
+        _one_constellation(KAMELA, KBP)
+        self._fight(1, 2)
+        self._record(
+            70, system=KBP, victim=GOONS, attackers=[ENEMY], minutes=3
+        )
+        result = battles.rebuild_feed_battles(self.campaign)
+        self.assertEqual(result["battles"], 0)
+        self.assertFalse(CampaignBattle.objects.exists())
+
     def test_side_alliances_put_ours_first(self):
         sides = battles.side_alliances(self.campaign)
         self.assertEqual(
@@ -248,7 +328,7 @@ class BattleReportTestCase(TestCase):
             status = battle_reports.import_report(battle)
         self.assertEqual(status, BattleReportStatus.NEEDS_LINK)
 
-    def test_failed_import_is_marked_failed(self):
+    def test_crashed_import_is_unavailable(self):
         # pylint: disable-next=import-outside-toplevel
         from campaigns.tasks import import_campaign_battle_report
 
@@ -265,7 +345,62 @@ class BattleReportTestCase(TestCase):
             with self.assertRaises(RuntimeError):
                 import_campaign_battle_report(battle.id)
         battle.refresh_from_db()
-        self.assertEqual(battle.report_status, BattleReportStatus.FAILED)
+        self.assertEqual(battle.report_status, BattleReportStatus.UNAVAILABLE)
+
+    def test_zkill_not_answering_says_so(self):
+        # pylint: disable-next=import-outside-toplevel
+        from feed.helpers.zkill_backfill import ZkillUnavailable
+
+        battle = CampaignBattle.objects.create(
+            campaign=self.campaign,
+            source=BattleSource.REPORT,
+            report_url="https://zkillboard.com/related/30003730/202611071800/",
+        )
+        with mock.patch.object(
+            battle_reports,
+            "backfill_system_window",
+            side_effect=ZkillUnavailable("zkill", found=[]),
+        ):
+            status = battle_reports.import_report(battle, sleep_seconds=0)
+        self.assertEqual(status, BattleReportStatus.UNAVAILABLE)
+
+    def test_kills_found_before_zkill_stopped_still_count(self):
+        # pylint: disable-next=import-outside-toplevel
+        from feed.helpers.zkill_backfill import ZkillUnavailable
+
+        _killmail(
+            7,
+            victim_alliance=ENEMY,
+            attacker_alliances=[ALLY],
+            system=XHQ,
+            base=timezone.now() - timedelta(days=20),
+        )
+        battle = CampaignBattle.objects.create(
+            campaign=self.campaign,
+            source=BattleSource.REPORT,
+            report_url="https://zkillboard.com/related/30003730/202611071800/",
+        )
+        with mock.patch.object(
+            battle_reports,
+            "backfill_system_window",
+            side_effect=ZkillUnavailable("zkill", found=[7]),
+        ):
+            status = battle_reports.import_report(battle, sleep_seconds=0)
+        self.assertEqual(status, BattleReportStatus.UNAVAILABLE)
+        battle.refresh_from_db()
+        self.assertEqual(battle.killmail_count, 1)
+
+    def test_no_kills_is_failed(self):
+        battle = CampaignBattle.objects.create(
+            campaign=self.campaign,
+            source=BattleSource.REPORT,
+            report_url="https://zkillboard.com/related/30003730/202611071800/",
+        )
+        with mock.patch.object(
+            battle_reports, "backfill_system_window", return_value=[]
+        ):
+            status = battle_reports.import_report(battle, sleep_seconds=0)
+        self.assertEqual(status, BattleReportStatus.FAILED)
 
     def test_import_counts_kills_outside_the_campaign(self):
         moment = timezone.now() - timedelta(hours=2)
@@ -302,6 +437,56 @@ class BattleReportTestCase(TestCase):
 
         battle_reports.remove_report(battle)
         self.assertFalse(CampaignSideKillmail.objects.exists())
+
+    def test_import_leaves_out_systems_no_ally_fought_in(self):
+        moment = timezone.now() - timedelta(hours=2)
+        _killmail(
+            7,
+            victim_alliance=ENEMY,
+            attacker_alliances=[ALLY],
+            system=XHQ,
+            base=moment,
+        )
+        # Brought in by the report only, in a system no ally was in.
+        _killmail(
+            8,
+            victim_alliance=GOONS,
+            attacker_alliances=[ENEMY],
+            system=KBP,
+            base=moment,
+        )
+        # In the campaign's scope already, no ally on it either.
+        in_scope = _killmail(
+            9, victim_alliance=GOONS, attacker_alliances=[ENEMY], base=moment
+        )
+        battles.record_feed_killmail(self.campaign, in_scope)
+        battle = CampaignBattle.objects.create(
+            campaign=self.campaign,
+            source=BattleSource.REPORT,
+            report_url="https://br.evetools.org/br/0123456789abcdef01234567",
+        )
+        window = battle_reports.ReportWindow(
+            [XHQ, KBP, KAMELA], moment - timedelta(hours=1), moment
+        )
+        with mock.patch.object(
+            battle_reports, "read_brtools_preview", return_value=window
+        ), mock.patch.object(
+            battle_reports,
+            "backfill_system_window",
+            side_effect=[[7], [8], [9]],
+        ):
+            status = battle_reports.import_report(battle, sleep_seconds=0)
+        self.assertEqual(status, BattleReportStatus.IMPORTED)
+        battle.refresh_from_db()
+        self.assertEqual(battle.system_ids, [XHQ])
+        self.assertEqual(battle.killmail_count, 1)
+        self.assertEqual(battle.isk_destroyed, 100_000_000)
+        self.assertFalse(
+            CampaignSideKillmail.objects.filter(killmail_id=8).exists()
+        )
+        self.assertIsNone(
+            CampaignSideKillmail.objects.get(killmail_id=9).battle_id
+        )
 
     def test_removing_a_report_keeps_kills_in_scope(self):
         feed_killmail = _killmail(
@@ -344,6 +529,189 @@ class BattleEndpointsTestCase(TestCase):
         )
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json(), [])
+
+    def test_battle_links_brtools_for_its_busiest_system(self):
+        CampaignBattle.objects.create(
+            campaign=self.campaign,
+            source=BattleSource.FEED,
+            anchor_killmail_id=1,
+            started_at=datetime(2026, 11, 30, 18, 41, tzinfo=dt_timezone.utc),
+            ended_at=datetime(2026, 11, 30, 20, 5, tzinfo=dt_timezone.utc),
+            solar_system_id=XHQ,
+            system_ids=[XHQ, KAMELA],
+            killmail_count=3,
+        )
+        response = self.client.get(
+            "/api/campaigns/war/battles", **auth_headers(self.admin)
+        )
+        [battle] = response.json()
+        self.assertEqual(
+            battle["brtools_url"],
+            "https://br.evetools.org/related/30003730/202611301800",
+        )
+        self.assertNotIn("zkillboard_url", battle)
+
+    def test_battle_links_brtools_once_per_system_at_its_busiest_hour(self):
+        battle = CampaignBattle.objects.create(
+            campaign=self.campaign,
+            source=BattleSource.FEED,
+            anchor_killmail_id=1,
+            started_at=datetime(2026, 11, 30, 18, 41, tzinfo=dt_timezone.utc),
+            ended_at=datetime(2026, 11, 30, 20, 5, tzinfo=dt_timezone.utc),
+            solar_system_id=XHQ,
+            system_ids=[XHQ, KAMELA],
+            killmail_count=5,
+        )
+        for killmail_id, system, hour, minute in (
+            (1, XHQ, 18, 41),
+            (2, XHQ, 19, 5),
+            (3, XHQ, 19, 40),
+            (4, KAMELA, 20, 1),
+            (5, KAMELA, 20, 5),
+        ):
+            CampaignSideKillmail.objects.create(
+                campaign=self.campaign,
+                killmail_id=killmail_id,
+                killmail_time=datetime(
+                    2026, 11, 30, hour, minute, tzinfo=dt_timezone.utc
+                ),
+                solar_system_id=system,
+                battle=battle,
+            )
+        response = self.client.get(
+            "/api/campaigns/war/battles", **auth_headers(self.admin)
+        )
+        [row] = response.json()
+        self.assertEqual(
+            [link["url"] for link in row["brtools_links"]],
+            [
+                f"https://br.evetools.org/related/{XHQ}/202611301900",
+                f"https://br.evetools.org/related/{KAMELA}/202611302000",
+            ],
+        )
+        self.assertEqual(
+            [link["solar_system_id"] for link in row["brtools_links"]],
+            [XHQ, KAMELA],
+        )
+        self.assertEqual(row["brtools_url"], row["brtools_links"][0]["url"])
+
+    def test_battle_lists_each_system_with_its_own_numbers(self):
+        battle = CampaignBattle.objects.create(
+            campaign=self.campaign,
+            source=BattleSource.FEED,
+            anchor_killmail_id=1,
+            started_at=datetime(2026, 11, 30, 18, 41, tzinfo=dt_timezone.utc),
+            ended_at=datetime(2026, 11, 30, 20, 5, tzinfo=dt_timezone.utc),
+            solar_system_id=KAMELA,
+            system_ids=[KAMELA, XHQ],
+            ally_alliance_ids=[ALLY],
+            killmail_count=3,
+        )
+        for killmail_id, system, hour, minute, isk, allies in (
+            (1, XHQ, 18, 41, 100, [ALLY]),
+            (2, KAMELA, 20, 1, 400, []),
+            (3, KAMELA, 20, 5, 500, [ALLY]),
+        ):
+            CampaignSideKillmail.objects.create(
+                campaign=self.campaign,
+                killmail_id=killmail_id,
+                killmail_time=datetime(
+                    2026, 11, 30, hour, minute, tzinfo=dt_timezone.utc
+                ),
+                solar_system_id=system,
+                isk_value=isk,
+                ally_alliance_ids=allies,
+                battle=battle,
+            )
+        response = self.client.get(
+            "/api/campaigns/war/battles", **auth_headers(self.admin)
+        )
+        [row] = response.json()
+        self.assertEqual(
+            [
+                (
+                    system["solar_system_id"],
+                    system["started_at"][:16],
+                    system["isk_destroyed"],
+                    [ally["alliance_id"] for ally in system["allies"]],
+                    system["brtools_url"],
+                )
+                for system in row["systems"]
+            ],
+            [
+                (
+                    XHQ,
+                    "2026-11-30T18:41",
+                    100,
+                    [ALLY],
+                    f"https://br.evetools.org/related/{XHQ}/202611301800",
+                ),
+                (
+                    KAMELA,
+                    "2026-11-30T20:01",
+                    900,
+                    [ALLY],
+                    f"https://br.evetools.org/related/{KAMELA}/202611302000",
+                ),
+            ],
+        )
+
+    def test_battle_system_without_kills_falls_back_to_the_battle(self):
+        started = datetime(2026, 11, 30, 18, 41, tzinfo=dt_timezone.utc)
+        CampaignBattle.objects.create(
+            campaign=self.campaign,
+            source=BattleSource.REPORT,
+            started_at=started,
+            solar_system_id=XHQ,
+            system_ids=[XHQ],
+            ally_alliance_ids=[ALLY],
+        )
+        response = self.client.get(
+            "/api/campaigns/war/battles", **auth_headers(self.admin)
+        )
+        [system] = response.json()[0]["systems"]
+        self.assertEqual(system["solar_system_id"], XHQ)
+        self.assertEqual(system["started_at"][:16], "2026-11-30T18:41")
+        self.assertEqual(system["isk_destroyed"], 0)
+        self.assertEqual(system["allies"], [])
+        self.assertEqual(
+            system["brtools_url"],
+            f"https://br.evetools.org/related/{XHQ}/202611301800",
+        )
+
+    def test_battle_rows_cost_the_same_queries_for_more_battles(self):
+        def add(anchor):
+            battle = CampaignBattle.objects.create(
+                campaign=self.campaign,
+                source=BattleSource.FEED,
+                anchor_killmail_id=anchor,
+                started_at=datetime(
+                    2026, 11, 30, 18, anchor, tzinfo=dt_timezone.utc
+                ),
+                solar_system_id=XHQ,
+                system_ids=[XHQ, KAMELA],
+                ally_alliance_ids=[ALLY],
+                killmail_count=1,
+            )
+            CampaignSideKillmail.objects.create(
+                campaign=self.campaign,
+                killmail_id=anchor,
+                killmail_time=battle.started_at,
+                solar_system_id=KAMELA,
+                battle=battle,
+            )
+
+        def count():
+            rows = list(battles.visible_battles(self.campaign))
+            with CaptureQueriesContext(connection) as queries:
+                battle_views.battle_rows_for(rows, self.campaign, self.admin)
+            return len(queries)
+
+        add(1)
+        one = count()
+        add(2)
+        add(3)
+        self.assertEqual(count(), one)
 
     def test_add_report_needs_coordinator(self):
         url = "/api/campaigns/war/battles/reports"

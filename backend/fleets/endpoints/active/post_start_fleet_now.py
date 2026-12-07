@@ -11,7 +11,7 @@ from eveonline.helpers.characters import user_characters
 
 from fleets.endpoints.helpers import make_fleet_response
 from fleets.endpoints.schemas import EveFleetResponse, StartFleetNowRequest
-from fleets.helpers.fleet_boss import NO_BOSS
+from fleets.helpers.fleet_boss import ESI_UNANSWERED, NO_BOSS
 from fleets.helpers.fleet_location import resolve_scheduled_fleet_location
 from fleets.models import EveFleet, EveFleetAudience
 
@@ -78,7 +78,7 @@ def start_fleet_now(request, payload: Optional[StartFleetNowRequest] = None):
         fleet.activate()
     except Exception as e:
         fleet.delete()
-        if NO_BOSS in str(e):
+        if NO_BOSS in str(e) or ESI_UNANSWERED in str(e):
             return 400, {"detail": str(e)}
         if "not in a fleet" in str(e):
             return 400, {"detail": "Not currently in a fleet"}

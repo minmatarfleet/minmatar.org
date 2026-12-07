@@ -68,8 +68,8 @@ const breadcrumbs = [
             <PageBreadcrumbs is_landing_page={true} links_only={true} breadcrumbs={breadcrumbs} />
             <ManageHero title={page_title} role={t('manage.freight.role')} fact={t('manage.freight.fact')}>
                 <Fragment slot="actions">
-                    <Button color="transparent" href={translatePath('/market/freight/calculator/')}>{t('manage.freight.open_calculator')}</Button>
-                    <Button color="transparent" href={translatePath('/market/freight/contracts/')}>{t('manage.freight.contract_stats')}</Button>
+                    <Button outline={true} href={translatePath('/market/freight/calculator/')}>{t('manage.freight.open_calculator')}</Button>
+                    <Button outline={true} href={translatePath('/market/freight/contracts/')}>{t('manage.freight.contract_stats')}</Button>
                 </Fragment>
             </ManageHero>
         </Flexblock>

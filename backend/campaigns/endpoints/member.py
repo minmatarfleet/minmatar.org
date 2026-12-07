@@ -21,7 +21,10 @@ from campaigns.models import (
     CampaignSystem,
 )
 from campaigns.services import advantage, disclosure, stats
-from eveonline.models import EveCharacter, EvePlayer
+from esi_health.models import ScopeRollout
+from esi_health.services import token_scopes
+from eveonline.endpoints.characters._helpers import outdated_scope_labels
+from eveonline.models import EveCharacter, EveCorporation, EvePlayer
 from eveonline.scopes import CAMPAIGN_SCOPES
 from groups.helpers.feature_access import require_feature
 
@@ -36,6 +39,12 @@ DEFAULT_REDIRECT = "/account/campaigns/"
 TOKEN_CHAIN_URL = (
     "/api/eveonline/characters/add"
     "?token_type=FactionWarfare&character_id={character_id}&redirect_url={redirect}"
+)
+
+# The account page's refresh: log in again at the token's own level.
+REFRESH_URL = (
+    "/api/eveonline/characters/add"
+    "?character_id={character_id}&redirect_url={redirect}"
 )
 
 
@@ -84,7 +93,9 @@ def _safe_redirect(redirect_url: str) -> str:
     return DEFAULT_REDIRECT
 
 
-def _has_campaign_scopes(character: EveCharacter) -> bool:
+def _has_campaign_scopes(
+    character: EveCharacter, scopes: set[str] | None = None
+) -> bool:
     """Sites and advantage need the notification scope. Kills come from the feed.
 
     The Faction Warfare token type carries that scope, but readiness must
@@ -96,19 +107,24 @@ def _has_campaign_scopes(character: EveCharacter) -> bool:
     if token is None:
         return False
     required = set(CAMPAIGN_SCOPES)
-    have = set(
-        token.scopes.filter(name__in=required).values_list("name", flat=True)
-    )
-    return required.issubset(have)
+    if scopes is None:
+        scopes = set(
+            token.scopes.filter(name__in=required).values_list(
+                "name", flat=True
+            )
+        )
+    return required.issubset(scopes)
 
 
-def _character_state(character: EveCharacter) -> tuple[str, str]:
+def _character_state(
+    character: EveCharacter, scopes: set[str] | None = None
+) -> tuple[str, str]:
     """One word for what this character is ready for."""
     if character.esi_deleted:
         return "removed", "nothing"
     if character.esi_suspended or character.token is None:
         return "lapsed", "nothing"
-    if _has_campaign_scopes(character):
+    if _has_campaign_scopes(character, scopes):
         return "ready", "kills, losses, sites and advantage"
     return "needs_update", "kills and losses"
 
@@ -147,17 +163,36 @@ def get_readiness(request, redirect_url: str = DEFAULT_REDIRECT):
         enlistment__user=request.user
     ).exists()
 
+    scopes_by_token = token_scopes(
+        character.token_id for character in characters
+    )
+    rollouts = list(ScopeRollout.objects.all())
+    corporation_names = dict(
+        EveCorporation.objects.filter(
+            corporation_id__in={
+                character.corporation_id
+                for character in characters
+                if character.corporation_id
+            }
+        ).values_list("corporation_id", "name")
+    )
+
     rows = []
     tracked = 0
     for character in characters:
-        state, counts_for = _character_state(character)
+        scopes = scopes_by_token.get(character.token_id, set())
+        state, counts_for = _character_state(character, scopes)
         if state == "ready":
             tracked += 1
+        refresh_labels = outdated_scope_labels(character, scopes, rollouts)
         rows.append(
             {
                 "character_id": character.character_id,
                 "character_name": character.character_name,
                 "corporation_id": character.corporation_id,
+                "corporation_name": corporation_names.get(
+                    character.corporation_id, ""
+                ),
                 "is_primary": character.character_id == primary_id,
                 "token_type": character.esi_token_level or "",
                 "counts_for": counts_for,
@@ -172,6 +207,15 @@ def get_readiness(request, redirect_url: str = DEFAULT_REDIRECT):
                         redirect=redirect_url,
                     )
                     if state != "ready"
+                    else ""
+                ),
+                "refresh_labels": refresh_labels,
+                "refresh_url": (
+                    REFRESH_URL.format(
+                        character_id=character.character_id,
+                        redirect=redirect_url,
+                    )
+                    if refresh_labels
                     else ""
                 ),
             }

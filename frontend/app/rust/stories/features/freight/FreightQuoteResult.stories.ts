@@ -4,6 +4,7 @@ import {
     blocked_station_freight_error,
     collateral_over_cap_freight_error,
     core_freight_quote,
+    core_freight_quote_minimum,
     corporation_freight_quote,
     freeform_freight_quote,
     no_savings_freight_quote,
@@ -20,7 +21,7 @@ export default {
             description: {
                 component: [
                     '"Your haul", the freight checkout\'s summary at `/market/freight/calculator/`, rendered on the server beside the steps (`/partials/freight_quote_component`). Standard service pays the cheaper of the lane\'s standard route and freeform (`kind` says which won); alliance logistics (`service: corporation`) is the trip at cost, issued from the CEO\'s corporation.',
-                    'The reward is broken into one line each: Fuel, Midpoints, Cargo size, Collateral and Express, with the working in a tooltip. A standard route prices per m³, so its Fuel and Midpoints read Included. Below the reward, Saved vs PushX and Saved vs Black Frog show when the settings show savings and the other service is dearer.',
+                    'The reward is broken into one line each: Fuel, Cyno cost, Gate cost (only on a haul into a hub), Cargo size, Collateral and Express, with the working in a tooltip. A standard route prices per m³, so its Fuel and Cyno cost read Included. Below the reward, Saved vs PushX and Saved vs Black Frog show when the settings show savings and the other service is dearer.',
                     '"Get contract instructions" opens the contract fields in game order with Copy buttons. A quote error links to the field that caused it; with nothing picked yet the summary asks for both ends and the volume. On a phone the reward and the button dock at the bottom of the screen.',
                 ].join('\n\n'),
             },
@@ -30,6 +31,7 @@ export default {
         quote: { control: 'object', description: '`FreightQuote` from `GET /api/freight/quote`.' },
         error: { control: 'object', description: '`FreightQuoteError`: the 400 body, with a stable `code`.' },
         needs_volume: { control: 'boolean', description: 'A per-m³ lane quoted before the pilot typed a volume.' },
+        needs_collateral: { control: 'boolean', description: 'No collateral (or 0) typed: no price and no contract instructions.' },
     },
     args: { quote: freeform_freight_quote, error: null, needs_volume: false },
 }
@@ -39,16 +41,36 @@ export const Freeform = {
         const canvas = within(canvasElement)
         await expect(canvas.getByText('Freeform · full load')).toBeVisible()
         await expect(canvas.getByText('350,000 m³ · 3.5B collateral')).toBeVisible()
-        // Fuel is out and home; Midpoints the cynos; Cargo size the hauler's pay.
+        // Fuel is out and home; Cyno cost the cynos; Cargo size the hauler's pay.
         await expect(canvas.getByRole('button', { name: 'Fuel' })).toHaveAttribute('data-tippy-content', expect.stringContaining('Fuel home · 8.6 LY'))
         await expect(canvas.getByText('66,400,000')).toBeVisible()
-        await expect(canvas.getByRole('button', { name: 'Midpoints' })).toHaveAttribute('data-tippy-content', expect.stringContaining('Cynos · 2 × 7,500,000'))
+        await expect(canvas.getByRole('button', { name: 'Cyno cost' })).toHaveAttribute('data-tippy-content', expect.stringContaining('Cynos · 2 × 7,500,000'))
+        // No highsec gates on this lane, so no line for them.
+        await expect(canvas.queryByRole('button', { name: 'Gate cost' })).toBeNull()
         await expect(canvas.getByText('141,400,000')).toBeVisible()
         await expect(canvas.getByText('Saved vs PushX')).toBeVisible()
         await expect(canvas.getByText('258,600,000')).toBeVisible()
         await expect(canvas.getByText('(65%)')).toBeVisible()
         await expect(canvas.getByText('Saved vs Black Frog')).toBeVisible()
         await expect(canvas.getByRole('button', { name: 'Get contract instructions' })).toBeEnabled()
+    },
+}
+
+/** A haul into Jita: the gates from the lowsec exit are their own line. */
+export const IntoAHub = {
+    args: {
+        quote: {
+            ...freeform_freight_quote,
+            highsec_gates: 3,
+            reward: freeform_freight_quote.reward + 30_000_000,
+            breakdown: { ...freeform_freight_quote.breakdown, highsec: 30_000_000 },
+        },
+    },
+    play: async ({ canvasElement }: Ctx) => {
+        const canvas = within(canvasElement)
+        await expect(canvas.getByRole('button', { name: 'Gate cost' })).toHaveAttribute('data-tippy-content', expect.stringContaining('Highsec gates · 3'))
+        await expect(canvas.getByText('30,000,000')).toBeVisible()
+        await expect(canvas.getByText('15,000,000')).toBeVisible()
     },
 }
 
@@ -62,6 +84,24 @@ export const StandardRoute = {
         await expect(canvas.getByRole('button', { name: 'Cargo size' })).toHaveAttribute('data-tippy-content', expect.stringContaining('450 ISK/m³'))
         await expect(canvas.getByText('9,000,000')).toBeVisible()
         await expect(canvas.getByText('24,000,000')).toBeVisible()
+        await expect(canvas.getByRole('button', { name: 'Cargo size' }).getAttribute('data-tippy-content')).not.toContain('Minimum')
+        await expect(canvas.queryByText(/Minimum fee applies/)).toBeNull()
+    },
+}
+
+export const StandardRouteMinimumFee = {
+    args: { quote: core_freight_quote_minimum },
+    play: async ({ canvasElement }: Ctx) => {
+        const canvas = within(canvasElement)
+        // 40,000 m³ at 450 ISK/m³ is 18M: the 60M minimum is the price, and says so.
+        const tip = canvas.getByRole('button', { name: 'Cargo size' }).getAttribute('data-tippy-content') ?? ''
+        await expect(tip).toContain('Minimum fee')
+        await expect(tip).toContain('60,000,000')
+        await expect(tip).toContain('Minimum applies under')
+        await expect(tip).toContain('133,334 m³')
+        await expect(canvas.getByText('75,000,000')).toBeVisible()
+        // Visible without a hover: the pilot who changes the volume and sees no change reads why.
+        await expect(canvas.getByText('Minimum fee applies under 133,334 m³')).toBeVisible()
     },
 }
 
@@ -137,6 +177,17 @@ export const NeedsVolume = {
         const canvas = within(canvasElement)
         await expect(canvas.getByText('Type the volume to see a price.')).toBeVisible()
         await expect(canvas.queryByText('24,000,000')).toBeNull()
+    },
+}
+
+/** No collateral typed: no price, and the contract button stays off, so no contract goes out uncovered. */
+export const NeedsCollateral = {
+    args: { quote: core_freight_quote, needs_collateral: true },
+    play: async ({ canvasElement }: Ctx) => {
+        const canvas = within(canvasElement)
+        await expect(canvas.getByText('Type the collateral to see a price.')).toBeVisible()
+        await expect(canvas.queryByText('24,000,000')).toBeNull()
+        await expect(canvas.getByRole('button', { name: 'Get contract instructions' })).toBeDisabled()
     },
 }
 

@@ -44,8 +44,12 @@ try {
 }
 
 // Prior answers keyed by question_key, seeded into the form for review/edit.
-const prefill: Record<string, any> = prior?.answers ?? {}
+// A refused save re-seeds from what was posted instead (below).
+let prefill: Record<string, any> = prior?.answers ?? {}
 const is_editing = !!prior?.has_responded
+// A closed (or draft) survey shows as closed rather than a form that is
+// refused on submit (#3453). An older backend sends no status.
+const is_closed = !!questions?.status && questions.status !== 'open'
 
 // Emit one entry per rendered question — with its value, or null when left
 // blank. A null tells the backend the field was cleared (so edits that remove
@@ -83,10 +87,11 @@ function coerce_answers(data: FormData, q: SurveyQuestions): SurveyAnswerInput[]
     return answers
 }
 
-if (Astro.request.method === 'POST' && questions) {
+if (Astro.request.method === 'POST' && questions && !is_closed) {
+    let answers: SurveyAnswerInput[] = []
     try {
         const data = await Astro.request.formData()
-        const answers = coerce_answers(data, questions)
+        answers = coerce_answers(data, questions)
         const result = await submit_survey_response(
             auth_token as string,
             campaign_id,
@@ -101,6 +106,14 @@ if (Astro.request.method === 'POST' && questions) {
     } catch (error: any) {
         submit_error = error?.message || t('surveys.fill.save_error')
     }
+
+    // Keep what the pilot just answered when the save is refused.
+    if (submit_error && answers.length > 0)
+        prefill = Object.fromEntries(
+            answers
+                .filter((answer) => answer.value !== null)
+                .map((answer) => [answer.question_key, answer.value]),
+        )
 }
 
 // Group consecutive same-group questions into one titled sub-card.
@@ -193,7 +206,17 @@ import StylessButton from '@components/blocks/StylessButton.astro'
             </Flexblock>
         )}
 
-        {!submitted && context && context.community_status === 'on_leave' && (
+        {!submitted && questions && is_closed && (
+            <ComponentBlock>
+                <Flexblock gap="var(--space-s)">
+                    <h2>{t('surveys.fill.closed_title')}</h2>
+                    <p>{t('surveys.fill.closed_text')}</p>
+                    <FlexInline><Button href={translatePath('/surveys')}>{t('surveys.fill.back_to_surveys')}</Button></FlexInline>
+                </Flexblock>
+            </ComponentBlock>
+        )}
+
+        {!submitted && !is_closed && context && context.community_status === 'on_leave' && (
             <ComponentBlock>
                 <Flexblock gap="var(--space-s)">
                     <h2>{t('surveys.fill.on_leave_title')}</h2>
@@ -203,7 +226,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
             </ComponentBlock>
         )}
 
-        {!submitted && questions && context && context.community_status !== 'on_leave' && (
+        {!submitted && questions && !is_closed && context && context.community_status !== 'on_leave' && (
             <form
                 method="POST"
                 x-on:change="revalidate(); record_change($event)"

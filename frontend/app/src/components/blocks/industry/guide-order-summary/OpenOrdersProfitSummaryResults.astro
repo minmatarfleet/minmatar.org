@@ -48,8 +48,23 @@ const tableHeaders = [
 const assumptions = Array.isArray(summary.assumptions)
     ? summary.assumptions
     : [String(summary.assumptions)]
+
+// Say "nothing" once. With no orders in range the filter list already says
+// so; with orders but nothing selected, one callout replaces the empty stat
+// cards. Orders still waiting for a breakdown keep the metrics, which say
+// Calculating.
+const no_orders = summary.orders.length === 0
+const nothing_selected = !no_orders && tableRows.length === 0 && (summary.pending_count ?? 0) === 0
 ---
 
+{no_orders ? null : nothing_selected ? (
+    <CampaignCallout title="Nothing to summarize" tone="info">
+        <p>
+            Select at least one order in range, or widen the needed-by
+            dates.
+        </p>
+    </CampaignCallout>
+) : (
 <Flexblock gap="var(--space-l)" class="[ order-summary-results-inner w-full ]">
     <OpenOrdersProfitSummaryMetrics summary={summary} />
 
@@ -71,14 +86,7 @@ const assumptions = Array.isArray(summary.assumptions)
                     success_marker={false}
                 />
             </Flexblock>
-        ) : (
-            <CampaignCallout title="Nothing to summarize" tone="info">
-                <p>
-                    Select at least one order in range, or widen the needed-by
-                    dates.
-                </p>
-            </CampaignCallout>
-        )
+        ) : null
     }
 
     <CampaignCallout title="Assumptions" tone="info">
@@ -89,6 +97,7 @@ const assumptions = Array.isArray(summary.assumptions)
         </ul>
     </CampaignCallout>
 </Flexblock>
+)}
 
 <style lang="scss">
     .assumptions-list {

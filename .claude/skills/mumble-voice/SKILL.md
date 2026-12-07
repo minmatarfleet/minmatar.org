@@ -72,6 +72,10 @@ Reading Murmur's connect lines:
 2. Something is listening: ss -lntup | grep 64738 shows docker-proxy.
 3. Murmur logs show the attempt (above). No line at all means the client never reached the server: wrong host or port in the client, or a network problem on their side.
 
+### Open Mumble does nothing, in every browser
+
+Ask for the Mumble version (*Help → About*). Pilots on 1.4.x report that the /voice link never opens it, even after a reinstall of the same version; installing the latest from https://www.mumble.info/downloads/ (1.5 or newer) fixed it. The /voice setup and the "Nothing happened at all" fix both say 1.5 or newer.
+
 ### "no heartbeat" in voice_status
 
 voice-auth writes voice:heartbeat (Redis db 3, ex=300) on every pass of its main loop. A missing key means the loop is stuck or the service is down, even if /health once said healthy.

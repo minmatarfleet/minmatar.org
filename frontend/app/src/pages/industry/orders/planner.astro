@@ -168,7 +168,7 @@ const PRODUCT_SEARCH_URL = translatePath(`/partials/planner_product_search_compo
 
 const order_code = order?.public_short_code ?? (order_id > 0 ? String(order_id) : null)
 const breadcrumbs = [
-    { page_title: t('market.page_title'), accumulated_path: '/market/' },
+    { page_title: t('industry.page_title'), accumulated_path: '/industry/' },
     { page_title: t('industry.orders.page_title'), accumulated_path: '/industry/orders/' },
     ...(order_code
         ? [{ page_title: order_code, accumulated_path: `/industry/orders/${order_id}/` }]
@@ -210,6 +210,12 @@ const planner_copy = JSON.stringify({
     effective_refine_tip: t('industry.orders.planner.effective_refine_tip'),
     refine_core: t('industry.orders.planner.refine_core'),
     refine_per_ore: t('industry.orders.planner.refine_per_ore'),
+    refine_facility: t('industry.orders.planner.refine_facility'),
+    refine_rig_none: t('industry.orders.planner.refine_rig_none'),
+    structure_scanned: t('industry.orders.planner.structure_scanned'),
+    structure_no_scan: t('industry.orders.planner.structure_no_scan'),
+    tax_assumed: t('industry.orders.planner.tax_assumed'),
+    structures_base: translatePath('/structures/'),
     error: t('industry.orders.planner.error'),
     subitem_import: t('industry.orders.planner.subitem_import').trim(),
     step_saving_total: t('industry.orders.planner.step_saving_total'),
@@ -453,6 +459,26 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                                     .replace(/</g, '&lt;')
                                     .replace(/>/g, '&gt;')
                                     .replace(/"/g, '&quot;')
+                            },
+                            structureHref(structure) {
+                                return structure?.location_id
+                                    ? this.copy.structures_base + structure.location_id + '/'
+                                    : null
+                            },
+                            // When the fit the numbers use was scanned; no scan
+                            // means the structure is costed with no rig bonuses.
+                            // A structure with no tax set is costed with the
+                            // freeport default, labelled as assumed.
+                            taxText(tax, assumed) {
+                                const value = this.pct(tax)
+                                return assumed ? this.copy.tax_assumed.replace('~TAX', value) : value
+                            },
+                            structureScanText(structure) {
+                                if (!structure?.fitting_scanned_at)
+                                    return this.copy.structure_no_scan
+                                const date = new Date(structure.fitting_scanned_at)
+                                    .toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
+                                return this.copy.structure_scanned.replace('~DATE', date)
                             },
                             fittingTooltip(item) {
                                 if (!item) return ''
@@ -804,8 +830,17 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                                 const lines = [
                                     this.copy.effective_refine_tip,
                                     '',
-                                    '<strong>' + this.copy.refine_core + '</strong>',
+                                    '<strong>' + this.copy.refine_facility + '</strong>',
                                 ]
+                                // Name the rig the yield comes from, so a wrong scan is easy to spot.
+                                const rp = this.facility_detail?.reprocessing
+                                lines.push(this.escapeHtml(
+                                    rp && rp.rig_label
+                                        ? rp.rig_label + ' — ' + rp.structure_name
+                                        : this.copy.refine_rig_none
+                                ))
+                                lines.push('')
+                                lines.push('<strong>' + this.copy.refine_core + '</strong>')
                                 const s = this.character_skills
                                 const rep = s ? s.reprocessing_level : 5
                                 const re = s ? s.reprocessing_efficiency_level : 5
@@ -1352,7 +1387,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                                                     <TextGroup title={t('industry.orders.planner.facility_tax')} gap='var(--space-3xs)'>
                                                         <span
                                                             class="[ planner-tip__mark ]"
-                                                            x-text="pct(facility_detail.facility_tax)"
+                                                            x-text="taxText(facility_detail.facility_tax, facility_detail.facility_tax_assumed)"
                                                         ></span>
                                                     </TextGroup>
                                                 </div>
@@ -1386,7 +1421,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                                                     <TextGroup title={t('industry.orders.planner.reprocessing_tax')} gap='var(--space-3xs)'>
                                                         <span
                                                             class="[ planner-tip__mark ]"
-                                                            x-text="pct(facility_detail.reprocessing?.facility_tax)"
+                                                            x-text="taxText(facility_detail.reprocessing?.facility_tax, facility_detail.reprocessing?.facility_tax_assumed)"
                                                         ></span>
                                                     </TextGroup>
                                                 </div>
@@ -1395,47 +1430,63 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                                             <div class="[ planner-structures ]">
                                                 <h4>{t('industry.orders.planner.structures')}</h4>
                                                 <p class="[ text-gray planner-section-hint ]">{t('industry.orders.planner.structures_hint')}</p>
+                                                <div x-show="!(facility_detail.structures || []).length">
+                                                    <EmptyState
+                                                        title={t('industry.orders.planner.structures_none')}
+                                                        hint={t('industry.orders.planner.structures_none_hint')}
+                                                    />
+                                                </div>
                                                 <div class="[ planner-fittings ]">
-                                                    <template x-for="structure in (facility_detail.structures || [])" :key="structure.name">
-                                                        <div class="[ planner-fitting-row ]">
-                                                            <StylessButton
-                                                                type="button"
-                                                                class="[ planner-fitting-piece planner-fitting-structure planner-tip ]"
-                                                                x-bind:data-tippy-content="fittingTooltip(structure)"
-                                                                data-tippy-allowhtml="true"
-                                                            >
-                                                                <img
-                                                                    loading="lazy"
-                                                                    width="40"
-                                                                    height="40"
-                                                                    x-bind:src="get_item_icon(structure.type_id, 64)"
-                                                                    x-bind:alt="structure.name"
-                                                                />
-                                                                <small class="[ planner-tip__label ]" x-text="structure.kind"></small>
-                                                            </StylessButton>
-                                                            <div class="[ planner-fitting-rigs ]">
-                                                                <template x-for="rig in (structure.rigs || [])" :key="rig.type_id">
-                                                                    <StylessButton
-                                                                        type="button"
-                                                                        class="[ planner-fitting-piece planner-tip ]"
-                                                                        x-bind:data-tippy-content="fittingTooltip(rig)"
-                                                                        data-tippy-allowhtml="true"
-                                                                            >
-                                                                        <img
-                                                                            loading="lazy"
-                                                                            width="40"
-                                                                            height="40"
-                                                                            x-bind:src="get_item_icon(rig.type_id, 64)"
-                                                                            x-bind:alt="rig.name"
-                                                                        />
-                                                                        <small
-                                                                            class="[ planner-tip__label ]"
-                                                                            x-text="rig.name"
-                                                                        ></small>
-                                                                    </StylessButton>
-                                                                </template>
+                                                    <template x-for="structure in (facility_detail.structures || [])" :key="structure.location_id ?? structure.name">
+                                                        <Flexblock gap='var(--space-3xs)'>
+                                                            <Flexblock gap='0'>
+                                                                <a x-bind:href="structureHref(structure)" x-text="structure.name"></a>
+                                                                <small
+                                                                    class="[ planner-fitting-scan ]"
+                                                                    x-bind:class="structure.fitting_scanned_at ? '' : 'planner-fitting-scan--missing'"
+                                                                    x-text="structureScanText(structure)"
+                                                                ></small>
+                                                            </Flexblock>
+                                                            <div class="[ planner-fitting-row ]">
+                                                                <StylessButton
+                                                                    type="button"
+                                                                    class="[ planner-fitting-piece planner-fitting-structure planner-tip ]"
+                                                                    x-bind:data-tippy-content="fittingTooltip(structure)"
+                                                                    data-tippy-allowhtml="true"
+                                                                >
+                                                                    <img
+                                                                        loading="lazy"
+                                                                        width="40"
+                                                                        height="40"
+                                                                        x-bind:src="get_item_icon(structure.type_id, 64)"
+                                                                        x-bind:alt="structure.name"
+                                                                    />
+                                                                    <small class="[ planner-tip__label ]" x-text="structure.kind"></small>
+                                                                </StylessButton>
+                                                                <div class="[ planner-fitting-rigs ]">
+                                                                    <template x-for="rig in (structure.rigs || [])" :key="rig.type_id">
+                                                                        <StylessButton
+                                                                            type="button"
+                                                                            class="[ planner-fitting-piece planner-tip ]"
+                                                                            x-bind:data-tippy-content="fittingTooltip(rig)"
+                                                                            data-tippy-allowhtml="true"
+                                                                                >
+                                                                            <img
+                                                                                loading="lazy"
+                                                                                width="40"
+                                                                                height="40"
+                                                                                x-bind:src="get_item_icon(rig.type_id, 64)"
+                                                                                x-bind:alt="rig.name"
+                                                                            />
+                                                                            <small
+                                                                                class="[ planner-tip__label ]"
+                                                                                x-text="rig.name"
+                                                                            ></small>
+                                                                        </StylessButton>
+                                                                    </template>
+                                                                </div>
                                                             </div>
-                                                        </div>
+                                                        </Flexblock>
                                                     </template>
                                                 </div>
                                             </div>
@@ -2076,6 +2127,14 @@ import StylessButton from '@components/blocks/StylessButton.astro'
         display: flex;
         flex-direction: column;
         gap: var(--space-xs);
+    }
+
+    .planner-fitting-scan {
+        color: var(--faded);
+    }
+
+    .planner-fitting-scan--missing {
+        color: var(--fleet-yellow);
     }
 
     .planner-fitting-row {

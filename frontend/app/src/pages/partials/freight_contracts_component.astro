@@ -13,9 +13,20 @@ import { get_characters_statistics, get_contracts_stats } from '@helpers/api.min
 import { query_string } from '@helpers/string'
 import { from_now_diff } from '@helpers/date'
 import { get_request_user } from '@helpers/request_user'
+import { get_gates, can } from '@helpers/gates'
 
 const { auth_token } = get_request_user(Astro)
 Astro.response.headers.set('Cache-Control', 'private, no-store')
+
+// Haulers see every open contract; anyone else sees only their own, while the
+// "Active contracts" card counts everyone's. Say so, so 0 rows under a count of 1 adds up.
+let can_view_all = false
+try {
+    const gates = await get_gates(Astro)
+    can_view_all = can(gates, 'freight.contracts.view_all') || can(gates, 'freight.manage')
+} catch (error) {
+    console.log(error)
+}
 const history = Boolean(JSON.parse(Astro.url.searchParams.get('is_history') ?? 'false'))
 const location_name = Astro.url.searchParams.get('location_name')
 
@@ -82,6 +93,8 @@ import UpdateAlpineVariables from '@components/blocks/UpdateAlpineVariables.astr
 import RankingReel from '@components/blocks/RankingReel.astro'
 import { space_truckers_reel } from '@helpers/ranking_reels'
 import Button from '@components/blocks/Button.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import { login_return_url, login_url } from '@helpers/http_responses'
 
 import Flexblock from '@components/compositions/Flexblock.astro'
 import FlexInline from '@components/compositions/FlexInline.astro'
@@ -98,7 +111,7 @@ import FlexInline from '@components/compositions/FlexInline.astro'
     :
     <Flexblock gap='var(--space-l)'>
         {!history && contracts_stats &&
-            <FreightContractsMetrics stats={contracts_stats} />
+            <FreightContractsMetrics stats={contracts_stats} all_pilots_hint={!can_view_all} />
         }
         {contracts.length > 0 ?
             <FreightContractsTable
@@ -107,7 +120,16 @@ import FlexInline from '@components/compositions/FlexInline.astro'
             />
             :
             <Flexblock gap='var(--space-l)' class="[ pb-[64px] ]">
-                <p>{t('no_freighter_contracts')}</p>
+                {!history && !auth_token ?
+                    <EmptyState title={t('freight_contracts.login_hint')}>
+                        <Button slot="action" href={login_url(Astro, login_return_url(Astro.request))} size='sm'>
+                            {t('freight.calculator.login_to_track')}
+                        </Button>
+                    </EmptyState> :
+                    <EmptyState title={history
+                        ? t('freight_contracts.no_history')
+                        : (can_view_all ? t('no_freighter_contracts') : t('freight_contracts.no_own_contracts'))} />
+                }
                 {!history &&
                     <FlexInline justification='center' class="[ w-full ]">
                         <Button

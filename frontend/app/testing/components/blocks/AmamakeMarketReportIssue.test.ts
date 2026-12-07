@@ -2,7 +2,7 @@ import { experimental_AstroContainer as AstroContainer } from 'astro/container'
 import { expect, test } from 'vitest'
 
 import AmamakeMarketReportIssue from '@components/blocks/amamake-market/AmamakeMarketReportIssue.astro'
-import { get_latest_issue } from '@/data/amamake-market'
+import { get_issue, get_latest_issue } from '@/data/amamake-market'
 
 test('AmamakeMarketReportIssue renders the latest issue sections', async () => {
     const container = await AstroContainer.create()
@@ -125,4 +125,20 @@ test('AmamakeMarketReportIssue renders the latest issue sections', async () => {
     expect(result).not.toContain('In Amamake')
     expect(result).not.toContain('Warzone ships')
     expect(result).not.toContain('/campaigns/amamake-market')
+})
+
+const labelled_days = (html: string) =>
+    [...html.matchAll(/class="mk-strip__label is-visible"[^>]*>(\d+)</g)].map((match) => Number(match[1]))
+
+test('AmamakeMarketReportIssue day strip labels never sit side by side', async () => {
+    const container = await AstroContainer.create()
+    const november = await container.renderToString(AmamakeMarketReportIssue, {
+        props: { issue: get_issue('yc128-11')! },
+    })
+    const october = await container.renderToString(AmamakeMarketReportIssue, {
+        props: { issue: get_issue('yc128-10')! },
+    })
+
+    expect(labelled_days(november)).toEqual([1, 8, 15, 22, 30])
+    expect(labelled_days(october)).toEqual([1, 8, 15, 22, 29, 31])
 })

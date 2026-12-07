@@ -88,6 +88,16 @@ class CorporationRouterTestCase(TestCase):
         self.assertEqual(1, len(corps))
         self.assertEqual("TestCorp", corps[0]["corporation_name"])
         self.assertFalse(corps[0]["trial"])
+        self.assertIsNone(corps[0]["member_count"])
+
+        EveCorporation.objects.filter(corporation_id=12345).update(
+            member_count=42
+        )
+        response = self.client.get(
+            BASE_URL + "corporations",
+            HTTP_AUTHORIZATION=f"Bearer {self.token}",
+        )
+        self.assertEqual(42, response.json()[0]["member_count"])
 
         self.create_corp(23456, "TestCorp 2")
 
@@ -547,6 +557,9 @@ class CorporationRouterTestCase(TestCase):
                 "can_manage_projects": False,
                 "can_view_departures": False,
                 "can_view_graduation": False,
+                "can_promote_trials": True,
+                "can_put_on_leave": False,
+                "can_restore_members": False,
                 "can_view_economics": False,
                 "activity_focus": "pvp",
             },
@@ -582,6 +595,9 @@ class CorporationRouterTestCase(TestCase):
                 "can_manage_projects": True,
                 "can_view_departures": False,
                 "can_view_graduation": False,
+                "can_promote_trials": True,
+                "can_put_on_leave": True,
+                "can_restore_members": True,
                 "can_view_economics": True,
                 "activity_focus": "pvp",
             },
