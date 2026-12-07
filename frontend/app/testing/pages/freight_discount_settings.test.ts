@@ -76,7 +76,7 @@ describe("freight discount settings", () => {
 
   test("opens one code, or says it doesn't exist", async () => {
     expect(await render(`${base}&code=1`)).toContain("Pilot E");
-    vi.mocked(get_freight_discount_code).mockResolvedValue(null);
+    vi.mocked(get_freight_discount_code).mockResolvedValue(null as never);
     expect(await render(`${base}&code=9`)).toContain("That code doesn’t exist");
   });
 });
