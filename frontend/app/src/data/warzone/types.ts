@@ -180,6 +180,8 @@ export type WarzoneIssue = {
     system_stats: { system: string, isk: number }[]
     traffic: readonly WarzoneTrafficRow[]
     traffic_footnote: string
+    /** Subtitle of the Two fronts section. Defaults to "almost all of the fighting was on one of them". */
+    fronts_dek?: string
     fronts: readonly WarzoneFrontCard[]
     focus?: {
         title: string

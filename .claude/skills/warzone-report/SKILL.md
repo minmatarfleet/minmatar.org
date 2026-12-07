@@ -70,6 +70,13 @@ Example: August YC128 → year 2026, month 8, slug `yc128-08`.
    ```bash
    npm run warzone:extract -- --year 2026 --month 10 --slug gallente-caldari-yc128-10 --zone gallente-caldari --compare 0 --traffic 12
    ```
+   **Make both zones every month.** The hero's zone switch links to the latest issue
+   of the other zone, so a month without a Gallente–Caldari issue sends readers of the
+   Amarr–Minmatar one to last month's. Later Gallente–Caldari months keep the <!-- pragma: allowlist secret -->
+   comparison (drop `--compare 0` and `show_deltas: false`) and are registered with
+   `hidden: true` in the content hub and `publish: false, sitemap: false` in the sitemap,
+   like October's. Set `fronts_dek` when the fighting did not sit mostly on one front.
+   Run with Node 22.
    First run fetches the two months (~10–20 min, rate-limited); it prints progress to
    stderr and writes `src/data/warzone/yc128-08-boards.ts`. Re-runs are instant from
    cache. The file exports: `SCOREBOARD_STATS`, `BOARDS_SAMPLED_KILLS`,
