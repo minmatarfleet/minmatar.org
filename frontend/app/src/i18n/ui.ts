@@ -349,6 +349,8 @@ export const ui = {
         'timers.add.next': "Next",
         'timers.add.back': "Back",
         'timers.add.send': "Add timer",
+        'timers.add.already_reported': "Already reported.",
+        'timers.add.already_reported_link': "See the timer",
         'timers.add.sent_title': "Timer added",
         'timers.add.sent_body': "It is on the timer board now.",
         'timers.add.sent_body_campaign': "It is on the timer board and on ~CAMPAIGN now.",

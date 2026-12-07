@@ -2,7 +2,7 @@
 
 import logging
 
-from django.db import transaction
+from django.db import IntegrityError, transaction
 
 from eveonline.helpers.characters import user_primary_character
 from eveonline.models import EveCharacter
@@ -43,7 +43,14 @@ METHOD = "post"
 ROUTE_SPEC = {
     "summary": "Create a new industry order for the authenticated user's character",
     "auth": AuthBearer(),
+    "description": (
+        "Send `idempotency_key` to make the create safe to repeat: a second "
+        "create with the same key from the same user makes no new order and "
+        "answers 200 with the first one. Without a key every create makes "
+        "an order (201)."
+    ),
     "response": {
+        200: CreateOrderResponse,
         201: CreateOrderResponse,
         400: ErrorResponse,
         403: ErrorResponse,
@@ -140,14 +147,36 @@ def _validate_items_and_eve_types(payload: CreateOrderRequest):
     return eve_types, None
 
 
+def _idempotency_key(payload: CreateOrderRequest) -> str | None:
+    return (payload.idempotency_key or "").strip() or None
+
+
+def _existing_order_for_key(user, key: str | None):
+    if key is None:
+        return None
+    return IndustryOrder.objects.filter(
+        created_by=user, idempotency_key=key
+    ).first()
+
+
+def _replayed_order_response(order):
+    return 200, CreateOrderResponse(
+        order_id=order.pk,
+        public_short_code=order.public_short_code,
+    )
+
+
 def _create_order(
     payload: CreateOrderRequest,
     character,
     location,
     contract_to: str,
     campaign,
+    user,
 ):
     order = IndustryOrder.objects.create(
+        created_by=user,
+        idempotency_key=_idempotency_key(payload),
         needed_by=payload.needed_by,
         character=character,
         location=location,
@@ -246,6 +275,10 @@ def post_order(request, payload: CreateOrderRequest):
     context, err = _resolve_create_context(request, payload)
     if err:
         return err
+    key = _idempotency_key(payload)
+    existing = _existing_order_for_key(request.user, key)
+    if existing:
+        return _replayed_order_response(existing)
     campaign = resolve_attachable_campaign(payload.campaign_id)
     if isinstance(campaign, tuple):
         return campaign
@@ -256,29 +289,38 @@ def post_order(request, payload: CreateOrderRequest):
         for item in payload.items
     }
     # The order and its lines land together or not at all, so a failed line
-    # never leaves an empty order on the public board.
-    with transaction.atomic():
-        order, err = _create_order(
-            payload,
-            context["character"],
-            context["location"],
-            context["contract_to"],
-            campaign,
-        )
-        if err:
-            return err
-        for item in payload.items:
-            IndustryOrderItem.objects.create(
-                order=order,
-                eve_type=eve_types[item.eve_type_id],
-                quantity=item.quantity,
-                self_assign_maximum=item.self_assign_maximum,
-                target_unit_price=target_prices[item.eve_type_id],
+    # never leaves an empty order on the public board. The idempotency key's
+    # unique constraint is checked inside it: when a concurrent request with
+    # the same key won the race, this one rolls back and answers with its order.
+    try:
+        with transaction.atomic():
+            order, err = _create_order(
+                payload,
+                context["character"],
+                context["location"],
+                context["contract_to"],
+                campaign,
+                request.user,
             )
-        user_id = request.user.id
-        transaction.on_commit(
-            lambda: _enqueue_post_create_tasks(order.pk, user_id)
-        )
+            if err:
+                return err
+            for item in payload.items:
+                IndustryOrderItem.objects.create(
+                    order=order,
+                    eve_type=eve_types[item.eve_type_id],
+                    quantity=item.quantity,
+                    self_assign_maximum=item.self_assign_maximum,
+                    target_unit_price=target_prices[item.eve_type_id],
+                )
+            user_id = request.user.id
+            transaction.on_commit(
+                lambda: _enqueue_post_create_tasks(order.pk, user_id)
+            )
+    except IntegrityError:
+        existing = _existing_order_for_key(request.user, key)
+        if existing is None:
+            raise
+        return _replayed_order_response(existing)
     return 201, CreateOrderResponse(
         order_id=order.pk,
         public_short_code=order.public_short_code,
