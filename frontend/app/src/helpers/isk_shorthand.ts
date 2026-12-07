@@ -12,15 +12,36 @@ const UNITS: { suffix: string, value: number }[] = [
 const MULTIPLIERS: Record<string, number> = { k: 1_000, m: 1_000_000, b: 1_000_000_000 }
 
 /**
- * Whole ISK from "1.8m", "800k", "2B", "1,500,000" or "1 500 000 ISK".
- * Null when the text is not an amount (empty, negative, letters).
+ * Lower-cased amount text with spaces, underscores and a trailing "isk"
+ * removed, and its commas resolved: a single comma before one or two digits
+ * is a decimal point ("1,5b" is 1.5b, as pilots with a decimal comma type
+ * it), other commas must group thousands ("1,500,000"). Null when the commas
+ * fit neither ("1,5,0").
  */
-export function parse_isk_shorthand(text: string | null | undefined): number | null {
+export function normalise_isk_text(text: string | null | undefined): string | null {
     const cleaned = String(text ?? '')
         .trim()
         .toLowerCase()
         .replace(/isk$/, '')
-        .replace(/[\s,_]/g, '')
+        .replace(/[\s_]/g, '')
+    if (!cleaned.includes(','))
+        return cleaned
+    const decimal = cleaned.match(/^(\d+),(\d{1,2})([a-z]?)$/)
+    if (decimal)
+        return `${decimal[1]}.${decimal[2]}${decimal[3]}`
+    if (/^\d{1,3}(,\d{3})+(\.\d+)?[a-z]?$/.test(cleaned))
+        return cleaned.replace(/,/g, '')
+    return null
+}
+
+/**
+ * Whole ISK from "1.8m", "1,8m", "800k", "2B", "1,500,000" or "1 500 000 ISK".
+ * Null when the text is not an amount (empty, negative, letters).
+ */
+export function parse_isk_shorthand(text: string | null | undefined): number | null {
+    const cleaned = normalise_isk_text(text)
+    if (cleaned === null)
+        return null
     const match = cleaned.match(/^(\d+(?:\.\d+)?|\.\d+)([kmb])?$/)
     if (!match)
         return null

@@ -47,6 +47,50 @@ def campaign_week_start(moment: datetime | None = None) -> date:
     return week_start_for(campaign_day(moment))
 
 
+def campaign_has_ended(
+    campaign: Campaign, moment: datetime | None = None
+) -> bool:
+    """Completed or archived, or past its end even before the lifecycle
+    task has caught up."""
+    moment = moment or timezone.now()
+    return (
+        campaign.status in (CampaignStatus.COMPLETED, CampaignStatus.ARCHIVED)
+        or campaign.end_at <= moment
+    )
+
+
+def campaign_clock(campaign: Campaign, moment: datetime | None = None):
+    """The moment the campaign's numbers are read at: now while it runs,
+    the moment it ended once it is over, so a finished campaign keeps
+    showing its final state instead of an empty current week."""
+    moment = moment or timezone.now()
+    return min(moment, campaign.end_at)
+
+
+def campaign_first_week(campaign: Campaign) -> date:
+    """The Thursday that opened the week the campaign started in."""
+    return week_start_for(campaign_day(campaign.start_at))
+
+
+def campaign_last_week(campaign: Campaign) -> date:
+    """The Thursday that opened the campaign's last week.
+
+    An end exactly on the 11:00 Thursday rollover closes the week before;
+    it does not open a new week with nothing in it.
+    """
+    return week_start_for(
+        campaign_day(campaign.end_at - timedelta(microseconds=1))
+    )
+
+
+def campaign_week(campaign: Campaign, moment: datetime | None = None) -> date:
+    """The campaign week to report on: this week while it runs, its last
+    week once it is over, its first before it starts."""
+    current = campaign_week_start(moment)
+    last = max(campaign_first_week(campaign), campaign_last_week(campaign))
+    return min(last, max(campaign_first_week(campaign), current))
+
+
 def day_bounds(day: date) -> tuple[datetime, datetime]:
     """UTC datetimes that open and close a campaign day."""
     start = datetime(

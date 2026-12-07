@@ -136,6 +136,8 @@ import LazyPartial from '@components/blocks/LazyPartial.astro';
 		
 		{/* Analytics only from production builds, so dev traffic stays out of the properties. */}
 		<Posthog user_id={user ? user.user_id : null} />
+		{/* Sentry tags browser errors with this opaque site user id (helpers/sentry_client.ts). */}
+		{user && <meta name="monitoring-user-id" content={String(user.user_id)} />}
 		{is_prod_mode() && <>
 			<!-- Google tag (gtag.js) -->
 			<script async src="https://www.googletagmanager.com/gtag/js?id=G-H2HFG2XB2N"></script>

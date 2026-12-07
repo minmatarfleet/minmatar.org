@@ -7,6 +7,7 @@ import type { FleetScheduleDoctrine } from '@helpers/fetching/fleet_schedule'
 import { eve_clock } from '@helpers/fetching/fleet_schedule'
 import { get_item_icon } from '@helpers/eve_image'
 import { marked } from 'marked'
+import { sanitize_html } from '@helpers/safe_html'
 
 /**
  * One scheduled fleet: FC portrait with the type flag, EVE and local time,
@@ -33,7 +34,7 @@ delete attributes.class
 import { fleet_commander_label } from '@helpers/fleet_commander'
 const fc_name = fleet_commander_label(fleet, t('fleet_in_game_as'))
 const [ system ] = fleet.location?.split(' - ') ?? []
-const objective = fleet.objective ? marked.parseInline(fleet.objective) as string : t('fleet')
+const objective = fleet.objective ? sanitize_html(marked.parseInline(fleet.objective) as string) : t('fleet')
 const cancelled = fleet.status === 'cancelled'
 
 import FleetPortrait from '@components/blocks/FleetPortrait.astro'

@@ -80,7 +80,8 @@ class GateManifestTestCase(TestCase):
 
     def test_superuser_only_gates_stay_superuser_only(self):
         for gate in self.gates:
-            if gate.perms or gate.custom:
+            # or_feature gates also open to the feature's holders.
+            if gate.perms or gate.custom or gate.or_feature:
                 continue
             definition = FEATURE_DEFINITIONS[gate.feature]
             with self.subTest(gate=gate.key):

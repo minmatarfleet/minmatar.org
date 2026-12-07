@@ -7,7 +7,7 @@ import type {
     TribeEventRowUI,
     TribeGroupRefUI,
 } from '@dtypes/layout_components'
-import type { AllianceHealthTimezoneRole, CorporationLeadershipMember, DepartureGroup, ExitSurveyForm, FlaggedJoin, HistoryEntry, TrialProgress, TribeMembership, TribeGroupRequirements, AffiliationImpact, AffiliationTypeDetail, TribeGroupRanks, TribeGroupRosterEntry } from '@dtypes/api.minmatar.org'
+import type { CorporationLeadershipMember, DepartureGroup, ExitSurveyForm, FlaggedJoin, HistoryEntry, TrialProgress, TribeMembership, TribeGroupRequirements, AffiliationImpact, AffiliationTypeDetail, TribeGroupRanks, TribeGroupRosterEntry } from '@dtypes/api.minmatar.org'
 import { EVE } from '../../stories/_controls'
 
 // Corporations -----------------------------------------------------------------------------
@@ -189,6 +189,7 @@ export const trial_on_pace: TrialProgress = { day: 18, on_pace: true, review_day
 export const trial_behind: TrialProgress = { day: 31, on_pace: false, review_day: 28, scale_days: 45, average_days: 34, average_scope: 'corporation' }
 export const trial_alliance_average: TrialProgress = { ...trial_on_pace, day: 9, average_days: 38, average_scope: 'alliance' }
 export const trial_no_average: TrialProgress = { day: 5, on_pace: true, review_day: 28, scale_days: 45, average_days: null, average_scope: null }
+export const trial_below_review_average: TrialProgress = { ...trial_on_pace, average_days: 20 }
 export const trial_overdue: TrialProgress = { day: 62, on_pace: false, review_day: 28, scale_days: 45, average_days: 34, average_scope: 'corporation' }
 
 const tz = (...brackets: string[]) => ({ brackets, secondary: [], source: 'declared', weekend: [] })
@@ -338,16 +339,6 @@ export const alliance_move_survey_form = {
         ] },
     ],
 } as unknown as ExitSurveyForm
-
-// The bracket Discord roles on Alliance Health (#3003).
-export const timezone_roles: AllianceHealthTimezoneRole[] = [
-    { code: 'USTZ', description: 'US evening, 18:00-23:00 Eastern', discord_role: 'USTZ', holders: 212, expected: 212, missing: 0, extra: 0 },
-    { code: 'USTZ+', description: 'US late night, 23:00-03:00 Eastern', discord_role: 'USTZ+', holders: 64, expected: 66, missing: 2, extra: 0 },
-    { code: 'EUTZ', description: 'EU evening, 18:00-23:00 Central European', discord_role: 'EUTZ', holders: 301, expected: 301, missing: 1, extra: 1 },
-    { code: 'EUTZ+', description: 'EU late night, 23:00-03:00 Central European', discord_role: 'EUTZ+', holders: 41, expected: 41, missing: 0, extra: 0 },
-    { code: 'AUTZ', description: 'AU evening, 18:00-23:00 Sydney', discord_role: 'AUTZ', holders: 18, expected: 18, missing: 0, extra: 0 },
-    { code: 'AUTZ+', description: 'AU late night, 23:00-03:00 Sydney', discord_role: null, holders: 0, expected: 3, missing: 3, extra: 0 },
-]
 
 // Affiliation types page (#3004) -------------------------------------------------------------
 

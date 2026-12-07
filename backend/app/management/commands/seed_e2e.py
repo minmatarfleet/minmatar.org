@@ -3,7 +3,7 @@
     python manage.py seed_e2e --settings=app.settings_e2e
 
 Builds on tech/testdata.py (the alliance, a member corporation, a doctrine
-fitting, a live and a finished fleet), adds a live disclosed campaign
+fitting, a live and a finished fleet; the live one runs the AC Rifter), adds a live disclosed campaign
 (``e2e-push``) and the personas the e2e harness (frontend/app/testing/e2e/)
 signs in as:
 
@@ -37,6 +37,8 @@ from discord.models import DiscordRole, DiscordUser
 from eveonline.helpers.characters import set_primary_character
 from eveonline.constants import MINMATAR_FLEET_ALLIANCE_ID as ALLIANCE_ID
 from eveonline.models import EveAlliance, EveCharacter, EveCorporation
+from fittings.models import EveFitting
+from fleets.models import EveFleet, EveFleetFitting
 from groups.models import AffiliationType
 from groups.tasks import update_affiliation
 from groups.helpers.feature_access import clear_feature_cache
@@ -177,6 +179,7 @@ class Command(BaseCommand):
         main = testdata.setup_orgs(admin)
         testdata.setup_fittings()
         testdata.setup_fleets(main)
+        seed_fleet_ships(EveFleet.objects.get(id=123))
         campaign = seed_campaign()
 
         member = User.objects.get(id=MEMBER_ID)
@@ -262,6 +265,16 @@ def seed_industry_product():
     )
     IndustryProduct.objects.bulk_create(
         [IndustryProduct(eve_type=rifter, strategy=Strategy.PRODUCED)]
+    )
+
+
+def seed_fleet_ships(fleet):
+    """The live fleet runs the AC Rifter, so pilots can pick a ship for it."""
+    fitting = EveFitting.objects.get(name="AC Rifter")
+    EveFleetFitting.objects.get_or_create(
+        eve_fleet=fleet,
+        fitting=fitting,
+        defaults={"name": fitting.name, "ship_id": fitting.ship_id},
     )
 
 

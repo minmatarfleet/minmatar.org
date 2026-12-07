@@ -1,5 +1,6 @@
 ---
 import { i18n } from '@helpers/i18n'
+import { safe_href } from '@helpers/safe_html'
 const { lang, t } = i18n(Astro.url)
 
 import type { CampaignFleet } from '@dtypes/api.minmatar.org'
@@ -61,10 +62,10 @@ import FleetIcon from '@components/icons/FleetIcon.astro'
                         </span>
                         <span class="[ text-[var(--highlight)] ]">{fleet_title(fleet)}</span>
                         {fleet.is_live && <Tag text={t('campaigns.fleets.live')} color='green' narrow={true} />}
-                        {fleet.aar_link &&
+                        {safe_href(fleet.aar_link) &&
                             <a
                                 class="[ campaign-fleet-aar ]"
-                                href={fleet.aar_link}
+                                href={safe_href(fleet.aar_link)}
                                 target="_blank"
                                 rel="noopener noreferrer"
                             >{t('campaigns.fleets.aar')}</a>

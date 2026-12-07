@@ -17,7 +17,7 @@ export type ManageScreenKey =
     | 'help_tickets' | 'post_tags' | 'reddit' | 'creators'
     | 'guides' | 'certificates' | 'onboarding' | 'skillsets'
     | 'doctrines' | 'srp_amounts'
-    | 'alliance_health' | 'surveys' | 'esi_health'
+    | 'surveys' | 'esi_health'
 export type ManageQueueKey = 'doctrine_changes' | 'reddit_posts' | 'payout_codes' | 'npsi_feeds'
 
 export interface ManageScreenDefinition {
@@ -27,7 +27,7 @@ export interface ManageScreenDefinition {
     /** The site gate the page opens with. */
     gate?:  GateKey;
     /** Or the backend check the page asks the API for. */
-    check?: 'lp_desk' | 'alliance_health';
+    check?: 'lp_desk';
 }
 
 export interface ManageQueueDefinition {
@@ -45,14 +45,11 @@ export function manage_screen(key: string): ManageScreenDefinition | undefined {
 }
 
 /**
- * The features the API checks behind the two pages without a site gate
- * (industry/endpoints/loyalty/auth_helpers.py, alliance/helpers/access.py).
- * Officers reach alliance health for their own corporation too; the hub
- * page lists them from the API, the Neocom check only sees the feature.
+ * The feature the API checks behind the page without a site gate
+ * (industry/endpoints/loyalty/auth_helpers.py).
  */
 const CHECK_FEATURES: Record<NonNullable<ManageScreenDefinition['check']>, string> = {
     lp_desk: 'industry.loyalty.manage',
-    alliance_health: 'alliance.health',
 }
 
 /**

@@ -17,10 +17,15 @@ TEXT_TYPES = ("text",)
 VOICE_TYPES = ("voice", "stage")
 
 
-def guild_channels() -> list[dict]:
+class DiscordChannelsUnavailable(Exception):
+    """Discord couldn't be reached to list the guild's channels."""
+
+
+def guild_channels(strict: bool = False) -> list[dict]:
     """``[{id, name, type}]`` for the main guild, cached 10 minutes.
 
-    Returns [] (uncached) when Discord can't be reached.
+    Returns [] (uncached) when Discord can't be reached, or raises
+    DiscordChannelsUnavailable when ``strict``, so a picker can say so.
     """
     try:
         cached = cache.get(CACHE_KEY)
@@ -36,6 +41,8 @@ def guild_channels() -> list[dict]:
         ]
     except Exception:  # pylint: disable=broad-exception-caught
         logger.warning("Could not list Discord channels", exc_info=True)
+        if strict:
+            raise DiscordChannelsUnavailable() from None
         return []
     try:
         cache.set(CACHE_KEY, channels, CACHE_SECONDS)
@@ -45,11 +52,11 @@ def guild_channels() -> list[dict]:
     return channels
 
 
-def channels_of_kind(kind: str) -> list[dict]:
+def channels_of_kind(kind: str, strict: bool = False) -> list[dict]:
     """Text channels, or voice channels (stage channels included)."""
     types = VOICE_TYPES if kind == "voice" else TEXT_TYPES
     return sorted(
-        (c for c in guild_channels() if c["type"] in types),
+        (c for c in guild_channels(strict=strict) if c["type"] in types),
         key=lambda c: c["name"].lower(),
     )
 

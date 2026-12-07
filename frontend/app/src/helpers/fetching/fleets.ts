@@ -87,7 +87,7 @@ export function add_fleet_info(
         objective: fleet.objective,
         audience: fleet.audience,
         doctrine_id: fleet.doctrine_id,
-        members_count: fleets_metrics.find(metric => metric.fleet_id === fleet.id)?.members,
+        members_count: fleets_metrics.find(metric => metric.fleet_id === fleet.id)?.characters,
         fleet_commander_id: fc_character_id ?? 0,
         fleet_commander_name: fleet.fleet_commander_name ?? t('not_available'),
         fleet_commander_alt_id: fleet.fleet_commander_alt_character_id ?? null,

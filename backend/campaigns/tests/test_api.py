@@ -3,8 +3,10 @@
 from datetime import timedelta
 
 from django.contrib.auth.models import User
+from django.db import connection
 from django.db.models import signals
 from django.test import Client, TestCase
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 import factory
@@ -38,7 +40,12 @@ from campaigns.tests.helpers import (
     make_feed_killmail,
 )
 from eveonline.models import EveCharacter, EveCorporation, EvePlayer
-from eveonline.scopes import BASIC_SCOPES, CAMPAIGN_SCOPES
+from eveonline.endpoints.characters._helpers import build_character_response
+from eveonline.scopes import (
+    BASIC_SCOPES,
+    CAMPAIGN_SCOPES,
+    FACTION_WARFARE_SCOPES,
+)
 from fittings.models import EveFitting
 from fleets.models import EveFleet
 
@@ -179,6 +186,84 @@ class CampaignApiTests(TestCase):
         row = response.json()["characters"][0]
         self.assertEqual(row["state"], "needs_update")
         self.assertIn("token_type=FactionWarfare", row["action_url"])
+
+    def _token_with(self, scope_names):
+        token = Token.objects.create(
+            user=self.user,
+            character_id=self.character.character_id,
+            character_name=self.character.character_name,
+        )
+        for scope_name in scope_names:
+            scope, _ = Scope.objects.get_or_create(name=scope_name)
+            token.scopes.add(scope)
+        self.character.token = token
+        self.character.esi_token_level = "Basic"
+        self.character.save()
+
+    def test_readiness_flags_the_refresh_the_account_page_flags(self):
+        """#3414: campaign-ready but outdated reads "Needs refresh" on both pages."""
+        self._token_with(CAMPAIGN_SCOPES)
+
+        response = self.client.get(
+            f"{BASE}/readiness", **auth_headers(self.user)
+        )
+        row = response.json()["characters"][0]
+        self.assertEqual(row["state"], "ready")
+        self.assertNotEqual(row["refresh_labels"], [])
+        self.assertIn(
+            f"character_id={self.character.character_id}", row["refresh_url"]
+        )
+        self.assertNotIn("token_type=", row["refresh_url"])
+
+        self.character.tag_count = 1
+        account_row = build_character_response(self.character, None)
+        self.assertIn("SCOPES_OUTDATED", account_row.flags)
+
+    def test_readiness_has_no_refresh_for_an_up_to_date_token(self):
+        self._token_with([*BASIC_SCOPES, *FACTION_WARFARE_SCOPES])
+
+        response = self.client.get(
+            f"{BASE}/readiness", **auth_headers(self.user)
+        )
+        row = response.json()["characters"][0]
+        self.assertEqual(row["state"], "ready")
+        self.assertEqual(row["refresh_labels"], [])
+        self.assertEqual(row["refresh_url"], "")
+
+        self.character.tag_count = 1
+        account_row = build_character_response(self.character, None)
+        self.assertNotIn("SCOPES_OUTDATED", account_row.flags)
+
+    def test_readiness_queries_do_not_grow_per_character(self):
+        self._token_with(CAMPAIGN_SCOPES)
+
+        def count_queries():
+            with CaptureQueriesContext(connection) as queries:
+                response = self.client.get(
+                    f"{BASE}/readiness", **auth_headers(self.user)
+                )
+            self.assertEqual(response.status_code, 200)
+            return len(queries), response.json()["total"]
+
+        one, total = count_queries()
+        self.assertEqual(total, 1)
+        for character_id in (3101, 3102):
+            token = Token.objects.create(
+                user=self.user,
+                character_id=character_id,
+                character_name=f"Alt {character_id}",
+            )
+            token.scopes.add(*self.character.token.scopes.all())
+            EveCharacter.objects.create(
+                character_id=character_id,
+                character_name=f"Alt {character_id}",
+                user=self.user,
+                token=token,
+                esi_token_level="Basic",
+            )
+        three, total = count_queries()
+        self.assertEqual(total, 3)
+        self.assertEqual(three, one)
 
     def test_readiness_route_is_not_swallowed_by_the_slug_route(self):
         """``/readiness`` must not resolve as a campaign called readiness."""

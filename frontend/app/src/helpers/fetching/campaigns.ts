@@ -83,12 +83,23 @@ export async function fetch_campaign_options(access_token:string | false = false
     }
 }
 
+/**
+ * Over: completed or archived, or past its end before the lifecycle task has
+ * marked it. A finished campaign shows its final result, not a current week.
+ */
+export const campaign_has_ended = (
+    campaign:{ status:string; end_at:string },
+    now:Date = new Date(),
+):boolean => campaign.status === 'completed'
+    || campaign.status === 'archived'
+    || ((campaign.status === 'active' || campaign.status === 'paused') && new Date(campaign.end_at).getTime() <= now.getTime())
+
 /** Live campaigns first, then the ones yet to open, then everything finished. */
-export const group_campaigns = (campaigns:CampaignListItem[]):CampaignGroups => {
+export const group_campaigns = (campaigns:CampaignListItem[], now:Date = new Date()):CampaignGroups => {
     return {
-        live: campaigns.filter(campaign => campaign.status === 'active' || campaign.status === 'paused'),
+        live: campaigns.filter(campaign => (campaign.status === 'active' || campaign.status === 'paused') && !campaign_has_ended(campaign, now)),
         upcoming: campaigns.filter(campaign => campaign.status === 'scheduled' || campaign.status === 'draft'),
-        past: campaigns.filter(campaign => campaign.status === 'completed' || campaign.status === 'archived'),
+        past: campaigns.filter(campaign => campaign_has_ended(campaign, now)),
     }
 }
 

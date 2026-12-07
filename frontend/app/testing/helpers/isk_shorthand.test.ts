@@ -11,6 +11,20 @@ describe('parse_isk_shorthand', () => {
         expect(parse_isk_shorthand('0')).toBe(0)
     })
 
+    it('reads a decimal comma as a decimal point (#3451)', () => {
+        expect(parse_isk_shorthand('1,5m')).toBe(1_500_000)
+        expect(parse_isk_shorthand('1,25b')).toBe(1_250_000_000)
+        expect(parse_isk_shorthand('12,5')).toBe(13)
+        expect(parse_isk_shorthand('1,500')).toBe(1_500)
+        expect(parse_isk_shorthand('1,234,567.5')).toBe(1_234_568)
+    })
+
+    it('refuses commas that are neither decimals nor thousands', () => {
+        expect(parse_isk_shorthand('1,5,0')).toBeNull()
+        expect(parse_isk_shorthand('12,34,567')).toBeNull()
+        expect(parse_isk_shorthand('1,5000')).toBeNull()
+    })
+
     it('refuses what is not an amount', () => {
         expect(parse_isk_shorthand('')).toBeNull()
         expect(parse_isk_shorthand('-5m')).toBeNull()

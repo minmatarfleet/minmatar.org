@@ -22,6 +22,7 @@ const SYCAMORIA_ID = 2116242012
 
 import { marked } from 'marked';
 import { renderer } from '@helpers/marked';
+import { sanitize_html } from '@helpers/safe_html'
 
 import Flexblock from '@components/compositions/Flexblock.astro';
 
@@ -58,7 +59,7 @@ import StylessButton from '@components/blocks/StylessButton.astro';
     <img slot="ships" class="[ stabber ]" src="/images/corporations/soltecharmada/stabber.png" />
     <img slot="ships" class="[ slasher ]" src="/images/corporations/soltecharmada/slasher.png" />
 
-    <Flexblock set:html={marked.parse(corporation.introduction ? corporation.introduction : t('soltech_armada_description_fallback'), { renderer })} />
+    <Flexblock set:html={sanitize_html(marked.parse(corporation.introduction ? corporation.introduction : t('soltech_armada_description_fallback'), { renderer }) as string)} />
 </CorporationSlide>
 
 <style lang="scss">

@@ -1,4 +1,5 @@
 ---
+import { sanitize_html } from '@helpers/safe_html'
 import Flexblock from '@components/compositions/Flexblock.astro';
 import PilotBadge from '@components/blocks/PilotBadge.astro';
 
@@ -8,6 +9,6 @@ const message = Astro.url.searchParams.get('message')
 ---
 
 <Flexblock>
-    <p set:html={message} />
+    <p set:html={sanitize_html(message)} />
     <PilotBadge character_id={character_id} character_name={character_name} />
 </Flexblock>

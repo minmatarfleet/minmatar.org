@@ -56,6 +56,7 @@ const DIALOG_WITH_APPLICATION_URL = translatePath('/partials/dialog_with_applica
 
 import { format_date_time } from '@helpers/date'
 import { marked } from 'marked'
+import { sanitize_html } from '@helpers/safe_html'
 
 import Context from '@components/layout/Context.astro';
 import FlexInline from '@components/compositions/FlexInline.astro';
@@ -247,7 +248,7 @@ import ApplicationAllianceHistory from '@components/blocks/ApplicationAllianceHi
                 <label>{t('application_text')}</label>
                 <Flexblock
                     class="corporation-application-description"
-                    set:html={marked.parse(application.description)}
+                    set:html={sanitize_html(marked.parse(application.description) as string)}
                 />
             </Context>
         </Flexblock>

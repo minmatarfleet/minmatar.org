@@ -29,6 +29,8 @@ from freight.models import (
     FREIGHT_CORPORATION_ID,
     FREIGHT_CONTRACT_TYPE,
 )
+from freight.tests_contract_queue import make_hauler
+from groups.helpers.feature_access import clear_feature_cache
 from groups.models import AffiliationType, UserAffiliation
 
 BASE_URL = "/api/freight"
@@ -401,6 +403,9 @@ class FreightContractsEndpointTestCase(TestCase):
             name="Freight Corp",
             ticker="FRT",
         )
+        # A hauler sees every open contract, not only their own.
+        make_hauler(self.user)
+        self.addCleanup(clear_feature_cache)
 
     def test_get_active_contracts(self):
         EveCorporationContract.objects.create(
@@ -538,6 +543,33 @@ class FreightContractsEndpointTestCase(TestCase):
         self.assertEqual(len(data), 1)
         self.assertEqual(data[0]["issuer_id"], 88888)
         self.assertEqual(data[0]["issuer_character_name"], "Contract Issuer")
+
+    def test_active_contract_from_issuer_not_on_site_keeps_issuer_id(self):
+        """The website drops rows without an issuer_id, so a contract from a
+        customer with no EveCharacter row must still carry the ESI id."""
+        EveCorporationContract.objects.create(
+            contract_id=54322,
+            corporation=self.corp,
+            type=FREIGHT_CONTRACT_TYPE,
+            status="outstanding",
+            issuer_id=77777,
+            assignee_id=FREIGHT_CORPORATION_ID,
+            start_location_id=100001,
+            end_location_id=100002,
+            volume=340000,
+            collateral=2900000000,
+            reward=182000000,
+            date_issued=timezone.now(),
+        )
+        response = self.client.get(
+            f"{BASE_URL}/contracts",
+            HTTP_AUTHORIZATION=f"Bearer {self.token}",
+        )
+        self.assertEqual(200, response.status_code)
+        data = response.json()
+        self.assertEqual(len(data), 1)
+        self.assertEqual(data[0]["issuer_id"], 77777)
+        self.assertIsNone(data[0]["issuer_character_name"])
 
     def test_get_active_contracts_uses_location_short_names(self):
         EveLocation.objects.create(
@@ -1267,12 +1299,23 @@ class ShadowFreightRouteTestCase(TestCase):
                     date_completed=now if status == "finished" else None,
                 )
 
+        # The open list is haulers only (#3371); the shadow rule still
+        # applies on top of it.
+        make_hauler(self.user)
+        make_hauler(self.alliance_pilot)
+        self.addCleanup(clear_feature_cache)
+        self.assertEqual(self.client.get(f"{BASE_URL}/contracts").json(), [])
         for suffix, public_id, shadow_id in (
             ("", 90200, 90100),
             ("/history", 90201, 90101),
         ):
             url = f"{BASE_URL}/contracts{suffix}"
-            for headers in ({}, auth_headers(self.user)):
+            visitors = (
+                (auth_headers(self.user),)
+                if suffix == ""
+                else ({}, auth_headers(self.user))
+            )
+            for headers in visitors:
                 self.assertEqual(
                     [
                         row["contract_id"]

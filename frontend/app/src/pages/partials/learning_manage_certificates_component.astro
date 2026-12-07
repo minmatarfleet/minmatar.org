@@ -40,6 +40,7 @@ import ManageTable from '@components/blocks/manage/ManageTable.astro'
 import RowSwapFrame from '@components/blocks/manage/RowSwapFrame.astro'
 import ManageField from '@components/blocks/manage/ManageField.astro'
 import SettingsSection from '@components/blocks/manage/SettingsSection.astro'
+import ConfirmAction from '@components/blocks/manage/ConfirmAction.astro'
 import LearningCertificateRow from '@components/blocks/learning_manage/LearningCertificateRow.astro'
 import LearningCertificateForm from '@components/blocks/learning_manage/LearningCertificateForm.astro'
 
@@ -48,6 +49,7 @@ if (!auth_token) return HTTP_403_Forbidden()
 if (!can(await get_gates(Astro), 'learning.manage')) return HTTP_403_Forbidden()
 
 const ROOT_ID = 'learning-manage-certificates'
+const AWARD_FORM_ID = 'certificates-award-form'
 const params = Astro.url.searchParams
 const part = params.get('part') ?? 'list'
 const is_post = Astro.request.method === 'POST'
@@ -102,7 +104,7 @@ if (part === 'award' && form) {
     const revoke = form_text(form, 'action') === 'revoke'
     try {
         await change_manage_award(auth_token, revoke, {
-            username: form_text(form, 'username'),
+            character_name: form_text(form, 'character_name'),
             certificate_slug: form_text(form, 'certificate_slug'),
             reason: form_text(form, 'reason'),
         })
@@ -246,14 +248,15 @@ const award_count = certificates.reduce((sum, certificate) => sum + certificate.
         ? <div class="[ manage-section__body ]"><ErrorRefetch args={{ partial: partial_url({ part: 'award' }), error, delay: 0 }} /></div>
         : (
             <form
+                id={AWARD_FORM_ID}
                 class="[ manage-section__body manage-form ]"
                 hx-post={partial_url({ part: 'award' })}
                 hx-target="this"
                 hx-swap="outerHTML"
             >
                 <div class="[ manage-fields ]">
-                    <ManageField label={t('learning_manage.username')} for="award-username" hint={t('learning_admin.username_hint')}>
-                        <Input id="award-username" name="username" required autocomplete="off" />
+                    <ManageField label={t('learning_manage.character')} for="award-character" hint={t('learning_admin.character_hint')}>
+                        <Input id="award-character" name="character_name" required autocomplete="off" />
                     </ManageField>
                     <ManageField label={t('learning_manage.certificate')} for="award-certificate">
                         <Select id="award-certificate" name="certificate_slug" required>
@@ -268,7 +271,17 @@ const award_count = certificates.reduce((sum, certificate) => sum + certificate.
                 {award_message?.kind === 'error' && <p class="[ manage-field__error ]" role="alert">{award_message.text}</p>}
                 <div class="[ manage-actions ]">
                     <Button type="submit" size="sm" name="action" value="award">{t('learning_manage.award')}</Button>
-                    <Button type="submit" size="sm" color="transparent" narrow={true} name="action" value="revoke">{t('learning_manage.revoke')}</Button>
+                    {/* Revoking takes the certificate away: confirm first (#3458). */}
+                    <ConfirmAction
+                        label={t('learning_manage.revoke')}
+                        title={t('learning_manage.revoke_title')}
+                        consequence={t('learning_manage.revoke_consequence')}
+                        confirm_label={t('learning_manage.revoke')}
+                        url={partial_url({ part: 'award' })}
+                        vals={{ action: 'revoke' }}
+                        include={`#${AWARD_FORM_ID}`}
+                        target={`#${AWARD_FORM_ID}`}
+                    />
                     {award_message?.kind === 'good' && <span class="[ manage-saved ]">{award_message.text}</span>}
                 </div>
             </form>

@@ -59,13 +59,22 @@ import { ALLIANCE_HOST, campaign_host_value, fleet_host_fields, parse_campaign_h
 import type { FleetCampaignHost } from '@dtypes/api.minmatar.org'
 import { fetch_fleet_ping_preview, type FleetPingPreviewUI } from '@helpers/fetching/fleet_ping_preview'
 
+import { FLEET_SAVED_COOKIE, fleet_form_error, fleet_save_error_message, posted_fleet_values, type PostedFleetValues } from '@helpers/fleet_form_values'
+
 let update_fleet_error
 let alert:Alert | false = false
 let posted_host:string | null = null
+// What the FC typed: a failed save re-renders it, not the stored fleet.
+let posted:PostedFleetValues | null = null
 
 if (Astro.request.method === "POST") {
     try {
         const data = await Astro.request.formData()
+        posted = posted_fleet_values(data)
+        const form_error = fleet_form_error(posted, t('objective'), t('fleets.form.objective_too_long'))
+        if (form_error)
+            throw new Error(form_error)
+
         const doctrine = data.get('doctrine_id') as string
         const doctrine_id = doctrine !== '-1' ? parseInt(doctrine) : null
 
@@ -118,10 +127,11 @@ if (Astro.request.method === "POST") {
                 Astro.cookies.set('fleet_tracking_error', start_fleet_error, { path: '/' })
             }
 
+            Astro.cookies.set(FLEET_SAVED_COOKIE, '1', { path: '/' })
             return Astro.redirect(translatePath(`/fleets/upcoming/${updated_fleet?.id}`))
         }
     } catch (error) {
-        update_fleet_error = error.message
+        update_fleet_error = fleet_save_error_message(error.message, t('objective'))
     }
 
     alert = {
@@ -160,6 +170,11 @@ try {
 } catch (error) {
     fetch_doctrines_error = error
 }
+
+// Only its FC and the managers the API names may edit a fleet; anyone else
+// would fill in the whole form and be refused on save.
+if (fleet && fleet.can_manage === false)
+    return HTTP_403_Forbidden()
 
 const FLEET_FORM_PARTIAL_URL = translatePath('/partials/fleet_form_component')
 
@@ -239,8 +254,8 @@ const eve_datetime = timer ? new Date(timer) : new Date()
 if (!timer) eve_datetime.setMinutes(eve_datetime.getMinutes() + 15)
 
 // The form labels these as EVE time, so both parts must come from UTC
-const eve_date = eve_day(eve_datetime)
-const eve_time = eve_clock(eve_datetime)
+const eve_date = posted?.eve_date || eve_day(eve_datetime)
+const eve_time = posted?.eve_time || eve_clock(eve_datetime)
 ---
 
 <Viewport
@@ -305,9 +320,10 @@ const eve_time = eve_clock(eve_datetime)
                         fleet_commander={fleet_commander}
                         eve_date={eve_date}
                         eve_time={eve_time}
-                        disable_motd={fleet?.disable_motd}
-                        hide_volunteers={fleet?.hide_volunteers}
-                        track_mining={Boolean(fleet?.track_mining)}
+                        disable_motd={posted ? posted.disable_motd : fleet?.disable_motd}
+                        hide_volunteers={posted ? posted.hide_volunteers : fleet?.hide_volunteers}
+                        track_mining={posted ? posted.track_mining : Boolean(fleet?.track_mining)}
+                        posted={posted}
                         lang={lang}
                         host_groups={form_host_campaigns.length > 0 ? [] : form_host_groups}
                         host_campaigns={form_host_campaigns}

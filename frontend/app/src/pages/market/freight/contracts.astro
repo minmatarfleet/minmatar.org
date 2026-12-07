@@ -6,8 +6,12 @@ import { query_string } from '@helpers/string';
 import { get_gates, can } from '@helpers/gates'
 
 let can_manage_routes = false
+// Haulers see every open contract, so they get the note on taking them in order.
+let can_view_all = false
 try {
-    can_manage_routes = can(await get_gates(Astro), 'freight.manage')
+    const gates = await get_gates(Astro)
+    can_manage_routes = can(gates, 'freight.manage')
+    can_view_all = can(gates, 'freight.contracts.view_all') || can_manage_routes
 } catch (error) {
     console.log(error)
 }
@@ -96,12 +100,37 @@ const contracts_count_text = t('showing_contracts_plural').replace('{count}', '0
             }
         </FlexInline>
 
-        <LazyPartial
-            id="freight-contracts-slot"
-            data-freight-contracts-deferred="1"
-            url={FREIGHT_CONTRACTS_PARTIAL_URL}
-        >
-            <FreightContractsSkeleton />
-        </LazyPartial>
+        <Flexblock gap="var(--space-l)">
+            {can_view_all &&
+                <p class="[ freight-queue-note ]" role="note">
+                    <b>{t('freight_contracts.queue_note_title')}</b>
+                    <small>{t('freight_contracts.queue_note')}</small>
+                </p>
+            }
+
+            <LazyPartial
+                id="freight-contracts-slot"
+                data-freight-contracts-deferred="1"
+                url={FREIGHT_CONTRACTS_PARTIAL_URL}
+            >
+                <FreightContractsSkeleton />
+            </LazyPartial>
+        </Flexblock>
     </PageWide>
 </Viewport>
+
+<style lang="scss">
+    /* The same note look as a private fleet's opsec line. */
+    .freight-queue-note {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3xs);
+        padding: var(--space-s) var(--space-m);
+        background-color: color-mix(in srgb, var(--fleet-yellow) var(--tint-subtle), transparent);
+        border: 1px solid color-mix(in srgb, var(--fleet-yellow) var(--tint-strong), transparent);
+
+        b {
+            color: var(--highlight);
+        }
+    }
+</style>

@@ -121,6 +121,14 @@ describe('FleetBattleReport', () => {
         expect(html).toContain('/fleets/history/501/report?segment=9')
     })
 
+    test('the pilot total counts characters on killmails, both sides (#3407)', async () => {
+        const fights = contract('fleet_fights_finished')
+        const html = await render(FleetBattleReport, props(fights))
+        expect(html).toMatch(/Characters on killmails<\/dt><dd[^>]*>2<\/dd>/)
+        expect(html).toContain('1 character')
+        expect(html).not.toContain('1 pilot<')
+    })
+
     test('a pilot looking at a window can share it but not save or delete segments', async () => {
         const fights = contract('fleet_fights_finished')
         const html = await render(FleetBattleReport, props(fights, { whole: false, window_start: '2026-01-17T17:39:00Z', window_end: '2026-01-17T17:44:00Z' }))

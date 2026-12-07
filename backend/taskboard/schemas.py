@@ -4,6 +4,17 @@ from datetime import date, datetime
 from typing import Optional
 
 from ninja import Schema
+from pydantic import field_validator
+
+from app.links import is_safe_link
+
+
+def _check_link_url(value: str) -> str:
+    # Shown as the task's "Show" link: http(s) or a site path only, so a
+    # javascript: URL can't run as the pilot who clicks it (OPS-1).
+    if value and not is_safe_link(value):
+        raise ValueError("link_url must be an http(s) link or a site path")
+    return value
 
 
 class PersonResponse(Schema):
@@ -108,6 +119,11 @@ class TaskCreateRequest(Schema):
     link_url: str = ""
     project_id: Optional[int] = None
     stage_id: Optional[int] = None
+
+    @field_validator("link_url")
+    @classmethod
+    def link_url_is_safe(cls, value: str) -> str:
+        return _check_link_url(value)
 
 
 class TaskCommentRequest(Schema):
@@ -273,6 +289,11 @@ class ProjectCreateRequest(Schema):
     starts_on: Optional[date] = None
     target_date: Optional[date] = None
     link_url: str = ""
+
+    @field_validator("link_url")
+    @classmethod
+    def link_url_is_safe(cls, value: str) -> str:
+        return _check_link_url(value)
 
 
 class ProjectUpdateRequest(Schema):

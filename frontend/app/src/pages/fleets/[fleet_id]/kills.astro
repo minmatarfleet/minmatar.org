@@ -19,7 +19,7 @@ const { user } = get_request_user(Astro)
 import { get_fleet_public_kills, type FleetPublicKills, type FleetKills } from '@helpers/api.minmatar.org/fleets'
 import { format_isk } from '@helpers/numbers'
 import { get_player_icon } from '@helpers/eve_image'
-import { eve_clock } from '@helpers/fleet_fights'
+import { eve_clock, ships_and_pods, pod_count } from '@helpers/fleet_fights'
 
 let report:FleetPublicKills | null = null
 try {
@@ -122,11 +122,11 @@ import Button from '@components/blocks/Button.astro'
                 <dl class="[ public-kills__cards ]">
                     <div>
                         <dt>{t('fleets.outcome.destroyed')}</dt>
-                        <dd><b class="[ public-kills__kill ]">{format_isk(report.isk_destroyed)}</b><small>{t('fleets.outcome.ships').replace('{count}', report.ships_destroyed.toString())}</small></dd>
+                        <dd><b class="[ public-kills__kill ]">{format_isk(report.isk_destroyed)}</b><small>{ships_and_pods(report.ships_destroyed, pod_count(report.killmails, 'kill'), t)}</small></dd>
                     </div>
                     <div>
                         <dt>{t('fleets.outcome.lost')}</dt>
-                        <dd><b class="[ public-kills__loss ]">{format_isk(report.isk_lost)}</b><small>{t('fleets.outcome.ships').replace('{count}', report.ships_lost.toString())}</small></dd>
+                        <dd><b class="[ public-kills__loss ]">{format_isk(report.isk_lost)}</b><small>{ships_and_pods(report.ships_lost, pod_count(report.killmails, 'loss'), t)}</small></dd>
                     </div>
                     <div>
                         <dt>{t('fleets.history.isk_efficiency')}</dt>

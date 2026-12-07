@@ -66,6 +66,28 @@ Discord post. A description is free text, so a word alone isn't enough:
   ignored.
 - **Express** only when the reward covers `express_fee_millions`.
 
+### Reward check
+
+After each contract sync, `freight/helpers/reward_check.py` quotes every
+contract issued in the last 2 hours that has no check yet, with the
+calculator's own `freeform.quote`: its start and end, volume and
+collateral, the `EXPRESS` tag (even when the reward doesn't cover the fee,
+so that contract shows Underpaid), and alliance logistics when it was
+issued for a listed corporation. It quotes as `ALL_ROUTES`, which sees
+every location and standard route (shadow ones too), because the issuer is
+often not a site user. The quote is stored once in `FreightContractCheck`
+(`expected_reward`, `kind` core/freeform, or an `error_code` such as
+`no_path` or `too_large`); later price or settings changes never re-judge
+it, and older contracts are never backfilled.
+
+`GET /api/freight/contracts` and `/contracts/history` compare the reward
+with the stored quote on read (`reward_check`, `expected_reward`): within
+1% is `correct`, below is `underpaid`, above is `above`, and no quote is
+`unchecked`. Only the people who see every contract get them (the
+Freighters group, `freight.manage` holders and superusers,
+`can_view_reward_check`); for anyone else both fields are null and the
+website leaves out the Quote check column.
+
 ## Quote
 
 `GET /api/freight/quote?origin_location_id=&destination_location_id=&m3=&collateral=&corporation_id=&express=&urgent=`
@@ -78,6 +100,16 @@ and the Express fee and windows.
 lists the live standard routes leaving the From system (`group: from`) and
 reaching the To system (`group: into`), for the "Choose a standard route"
 suggestion.
+
+`GET /api/freight/presets` lists the calculator's preset stations, the chips
+under From and To: the ends of the live, visible standard routes, busiest
+first (at most six). Nobody keeps a separate list: freight managers change
+the presets by changing the routes. A preset is only a stop freeform can
+price from anywhere: a `freight_active` location the pilot may see, in a
+delivery system, not an NPC station of a blocked model. Ends of shadow routes
+show only to pilots who see shadow routes. The website leaves out the presets
+in the other end's system (`same_system`) and refreshes both rows with every
+quote. Presets are shared by the alliance; there are no personal favourites.
 
 1. Both ends resolve to an `EveLocation` (structures and stations we know)
    or an NPC `eveuniverse.EveStation`.
@@ -139,6 +171,11 @@ and taking `gate_jumps` highsec gates, each charged `highsec_gate_fee`. The
 gate exit prefers a system with an alliance structure (see Sync).
 
 ### Collateral
+
+The calculator needs a collateral above 0: an empty or 0 box shows no price and
+keeps "Get contract instructions" off, and `/market/freight/contract` refuses
+it. The quote API itself still prices 0 (the freight settings preview and the
+route editor quote at 0).
 
 | Service | Rate | Limit |
 |---|---|---|

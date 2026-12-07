@@ -11,6 +11,7 @@ Wireframes: the "Fleet on an alt" design canvas (Oct 2026).
 | Default | Start tracking (and Start fleet now) uses the FC's main. One click; nothing to pick. |
 | Main isn't boss | Without a chosen character, the start tries the main, then the FC's other characters by name, and uses the first that is fleet boss in game (`find_fleet_boss` in `fleets/helpers/fleet_boss.py`). The fleet page then says "Tracking on {alt}, your fleet boss". |
 | None is boss | "None of your characters is the fleet boss (checked …)", naming the characters checked. An FC with only a main gets the old "Not currently in a fleet" / "Must be the fleet commander" errors. |
+| ESI fails | When ESI itself fails for any character (a 5xx, the error limit, no connection: `EsiUnanswered`), the start says "ESI didn't answer for {characters}" with the first error, never "None of your characters is the fleet boss": the boss may be one ESI didn't answer for, and the FC shouldn't recreate a fleet that exists. A character without a usable fleet token counts as checked, since retrying won't change it. |
 | Change | A quiet Change link under Start tracking lists the FC's characters, main first, and tags the one that is boss in game (from `GET /api/fleets/current`). Picking one starts on it (`fc_character_id`), as before. |
 | Boss passed | The instance's `boss_id` follows the in-game boss. Passed to another of the FC's characters, the site shows that one; passed to someone else's character, it shows the FC's main again. |
 

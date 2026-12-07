@@ -5,8 +5,8 @@ const { t } = i18n(Astro.url)
 import type { TrialProgress } from '@dtypes/api.minmatar.org'
 
 /**
- * Day of trial on a day 1 → scale_days bar, with markers where review opens
- * and at the corp's average trial length. Green when on pace, orange when
+ * Day of trial on a bar, with markers where review opens and at the corp's
+ * typical trial length (not shown when it falls before review opens). Green when on pace, orange when
  * behind. `compact` is the corp Members row version (short marker labels).
  * The average label sits above the track and the review label below it, so
  * the two never overlap however close the markers are.
@@ -27,7 +27,9 @@ const {
 
 delete attributes.class
 
-const scale = Math.max(trial.scale_days, trial.day ?? 0, trial.average_days ?? 0) || 1
+// An average below the review day cannot be a goal, so it is not drawn.
+const average_days = trial.average_days !== null && trial.average_days >= trial.review_day ? trial.average_days : null
+const scale = Math.max(trial.scale_days, trial.day ?? 0, average_days ?? 0) || 1
 const at = (day:number) => `${Math.min(100, Math.round((day / scale) * 1000) / 10)}%`
 const day = trial.day ?? 0
 
@@ -41,16 +43,21 @@ function label_place(marker_day:number) {
         edge: percent < EDGE_PERCENT ? 'is-start' : percent > 100 - EDGE_PERCENT ? 'is-end' : null,
     }
 }
-const average_place = trial.average_days === null ? null : label_place(trial.average_days)
+const average_place = average_days === null ? null : label_place(average_days)
 const review_place = label_place(trial.review_day)
 const group = trial.average_scope === 'corporation' && ticker ? ticker : t('trial.alliance')
 
-const average_label = trial.average_days === null ? null : compact
-    ? t('trial.average_short').replace('{days}', String(trial.average_days))
-    : t('trial.average_marker').replace('{group}', group).replace('{days}', String(trial.average_days))
+const average_label = average_days === null ? null : compact
+    ? t('trial.average_short').replace('{days}', String(average_days))
+    : t('trial.average_marker').replace('{group}', group).replace('{days}', String(average_days))
 const review_label = compact
     ? t('trial.review_short').replace('{day}', String(trial.review_day))
     : t('trial.review_marker').replace('{day}', String(trial.review_day))
+
+// The pilot's own position is labelled unless it would sit on the review label.
+const you_place = label_place(day)
+const you_label = t('trial.you_marker').replace('{day}', String(day))
+const show_you = !compact && trial.day !== null && Math.abs(day - trial.review_day) / scale > 0.2
 
 const aria = [
     t('trial.aria_day').replace('{day}', String(day)),
@@ -71,14 +78,13 @@ const aria = [
     <div class="[ trial-bar__track ]" role="img" aria-label={aria}>
         <div class="[ trial-bar__fill ]" style={`width: ${at(day)}`}></div>
         <div class="[ trial-bar__mark is-soft ]" style={`left: ${at(trial.review_day)}`}></div>
-        {trial.average_days !== null &&
-            <div class="[ trial-bar__mark ]" style={`left: ${at(trial.average_days)}`}></div>
+        {average_days !== null &&
+            <div class="[ trial-bar__mark ]" style={`left: ${at(average_days)}`}></div>
         }
     </div>
     <div class="[ trial-bar__bottom ]" aria-hidden="true">
-        {!compact && <span class="[ trial-bar__end ]">{t('trial.day_one')}</span>}
+        {show_you && <span class:list={['[ trial-bar__label ]', you_place.edge]} style={you_place.style}>{you_label}</span>}
         <span class:list={['[ trial-bar__label is-review ]', review_place.edge]} style={review_place.style}>{review_label}</span>
-        {!compact && <span class="[ trial-bar__end is-right ]">{t('trial.day_n').replace('{day}', String(scale))}</span>}
     </div>
 </div>
 
@@ -155,22 +161,7 @@ const aria = [
         min-height: var(--space-s);
     }
 
-    .trial-bar__end {
-        position: absolute;
-        top: 0;
-        inset-inline-start: 0;
-
-        &.is-right {
-            inset-inline-start: auto;
-            inset-inline-end: 0;
-        }
-    }
-
     @media (max-width: 48rem) {
-        .trial-bar__end {
-            display: none;
-        }
-
         .trial-bar__top .trial-bar__label:not(.is-start) {
             transform: translateX(-100%);
         }

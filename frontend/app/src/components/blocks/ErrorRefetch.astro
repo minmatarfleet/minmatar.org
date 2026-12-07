@@ -78,6 +78,9 @@ const target = args?.target
                     },
                     start_countdown() {
                         this.timer = setInterval(this.tick, 1000, this)
+                    },
+                    destroy() {
+                        clearInterval(this.timer)
                     }
                 }`}
                 x-init="start_countdown"

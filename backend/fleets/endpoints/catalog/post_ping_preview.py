@@ -77,6 +77,7 @@ def _ally_fleet_preview(request, payload: FleetPingPreviewRequest):
         fc=user_primary_character(request.user),
         alt=None,
         description=payload.description,
+        objective=payload.objective,
         voice=_preview_voice(payload),
         relay=True,
     )
@@ -126,6 +127,7 @@ def post_ping_preview(request, payload: FleetPingPreviewRequest):
         host_group=host_group,
         fc_character=user_primary_character(request.user),
         description=payload.description,
+        objective=payload.objective,
         voice=voice,
     )
     if ping is None:

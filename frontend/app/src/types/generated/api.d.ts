@@ -4,176 +4,6 @@
  */
 
 export interface paths {
-    "/api/alliance/health/attention": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Health Attention */
-        get: operations["alliance_endpoints_health_get_attention_get_health_attention"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/alliance/health/cohorts": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Health Cohorts */
-        get: operations["alliance_endpoints_health_get_cohorts_get_health_cohorts"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/alliance/health/corporations": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Health Corporations */
-        get: operations["alliance_endpoints_health_get_corporations_get_health_corporations"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/alliance/health/leave": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Health Leave */
-        get: operations["alliance_endpoints_health_get_leave_get_health_leave"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/alliance/health/onboarding": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Health Onboarding */
-        get: operations["alliance_endpoints_health_get_onboarding_get_health_onboarding"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/alliance/health/overview": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Health Overview */
-        get: operations["alliance_endpoints_health_get_overview_get_health_overview"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/alliance/health/status": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Post Health Status */
-        post: operations["alliance_endpoints_health_post_status_post_health_status"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/alliance/health/timezone-roles": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Health Timezone Roles */
-        get: operations["alliance_endpoints_health_get_timezone_roles_get_health_timezone_roles"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/alliance/health/trials": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Health Trials */
-        get: operations["alliance_endpoints_health_get_trials_get_health_trials"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/alliance/health/unknowns": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Health Unknowns */
-        get: operations["alliance_endpoints_health_get_unknowns_get_health_unknowns"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/alliance/landing/pulse": {
         parameters: {
             query?: never;
@@ -3553,6 +3383,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/eveonline/corporations/corporations/{corporation_id}/members/status/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Promote, put on leave or restore many members */
+        post: operations["eveonline_endpoints_corporations_post_corp_member_status_bulk_post_corp_member_status_bulk"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/eveonline/corporations/corporations/{corporation_id}/members/top": {
         parameters: {
             query?: never;
@@ -4268,7 +4115,7 @@ export interface paths {
         };
         /**
          * Get fleet metrics
-         * @description All fleets of the last year, or just ``fleet_id`` (same filters).
+         * @description Alliance fleets of the last year, or just fleet_id. characters counts the distinct characters tracked in the fleet across every instance; members counts member rows, so a character tracked in two instances counts twice there.
          */
         get: operations["fleets_endpoints_metrics_get_fleet_metrics_get_fleet_metrics"];
         put?: never;
@@ -5383,7 +5230,7 @@ export interface paths {
         };
         /**
          * Get Fleet Public Kills
-         * @description What a finished fleet killed and lost, for a public page; no login needed. 404 until every tracked instance has ended, and always for cancelled fleets, members-only tribe group fleets and fleets for a hidden audience. Only what the killmails already show publicly: the roster, doctrine, staging and description are never included. Killmails are newest first; totals count capsules towards ISK but not ships. our_pilots counts the pilots tracked in the fleet and hostile_pilots the hostiles on its killmails; both are null until there is something to count.
+         * @description What a finished fleet killed and lost, for a public page; no login needed. 404 until every tracked instance has ended, and always for cancelled fleets, members-only tribe group fleets and fleets for a hidden audience. Only what the killmails already show publicly: the roster, doctrine, staging and description are never included. Killmails are newest first; totals count capsules towards ISK but not ships. our_pilots counts the distinct characters tracked in the fleet and hostile_pilots the hostile characters on its killmails; both are null until there is something to count.
          */
         get: operations["fleets_endpoints_fleet_get_fleet_public_kills_get_fleet_public_kills"];
         put?: never;
@@ -5779,7 +5626,7 @@ export interface paths {
         };
         /**
          * Get Contracts
-         * @description Fetch outstanding and in-progress freight contracts.
+         * @description Fetch outstanding and in-progress freight contracts, in queue order. Haulers see every contract; anyone else sees only their own.
          */
         get: operations["freight_endpoints_get_contracts_get_contracts"];
         put?: never;
@@ -6054,6 +5901,23 @@ export interface paths {
         post?: never;
         /** Remove a freight delivery system */
         delete: operations["freight_endpoints_manage_delete_manage_system_delete_manage_system"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/freight/presets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The alliance's usual pickup and drop-off stations */
+        get: operations["freight_endpoints_get_freight_presets_get_freight_presets"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -7195,7 +7059,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List alliance freeport facility profiles (Amamake, Basgerin) */
+        /** List planner facilities: systems with a reported industry structure, costed with their scanned fittings */
         get: operations["industry_endpoints_planner_get_facilities_get_facilities"];
         put?: never;
         post?: never;
@@ -11460,7 +11324,7 @@ export interface paths {
         };
         /**
          * Discord channels for the group channel and event pickers.
-         * @description Text channels, or voice channels (stage channels included). For anyone who can manage a group or create events for one. Cached for 10 minutes.
+         * @description Text channels, or voice channels (stage channels included). For anyone who can manage a group or create events for one. Cached for 10 minutes. 503 when Discord can't be reached, so the picker can say the list didn't load instead of showing it empty.
          */
         get: operations["tribes_endpoints_publishing_get_discord_channels_get_discord_channels"];
         put?: never;
@@ -11892,7 +11756,10 @@ export interface paths {
         /** Pending chief volunteers for an open seat (executor only). */
         get: operations["tribes_endpoints_chief_volunteers_seat_volunteers_get_chief_volunteers"];
         put?: never;
-        /** Volunteer to lead a tribe or group that has no chief. */
+        /**
+         * Volunteer to lead a tribe or group that has no chief.
+         * @description Needs the same right as applying to the group (tribes.apply).
+         */
         post: operations["tribes_endpoints_chief_volunteers_seat_volunteers_post_chief_volunteer"];
         delete?: never;
         options?: never;
@@ -13696,26 +13563,6 @@ export interface components {
              * Format: uuid
              */
             project_id: string;
-        };
-        /** AttentionPilot */
-        AttentionPilot: {
-            /** Active Months */
-            active_months: number;
-            /** Character Id */
-            character_id?: number | null;
-            /** Corp */
-            corp: string;
-            /** Corporation Id */
-            corporation_id?: number | null;
-            /** Days Quiet */
-            days_quiet: number | string;
-            /** Pilot */
-            pilot: string;
-            /** Status */
-            status: string;
-            timezone?: components["schemas"]["TimezoneTag"];
-            /** User Id */
-            user_id: number;
         };
         /** AvailabilitySchema */
         AvailabilitySchema: {
@@ -16741,6 +16588,16 @@ export interface components {
              */
             is_primary?: boolean;
             /**
+             * Refresh Labels
+             * @default []
+             */
+            refresh_labels?: string[];
+            /**
+             * Refresh Url
+             * @default
+             */
+            refresh_url?: string;
+            /**
              * State
              * @default missing
              */
@@ -17007,25 +16864,6 @@ export interface components {
             days: number;
             /** Name */
             name: string;
-        };
-        /** CohortRow */
-        CohortRow: {
-            /** Academy Accepts */
-            academy_accepts: number;
-            /** Accepts */
-            accepts: number;
-            /** Applications */
-            applications: number;
-            /** Fleet 1 30D Pct */
-            fleet_1_30d_pct: number;
-            /** Fleet 3 30D Pct */
-            fleet_3_30d_pct: number;
-            /** Fleet First Week Pct */
-            fleet_first_week_pct: number;
-            /** Label */
-            label: string;
-            /** Month */
-            month: string;
         };
         /**
          * ColonyEntry
@@ -17595,25 +17433,6 @@ export interface components {
             /** Unlinked */
             unlinked: number;
         };
-        /** CorporationHealthRow */
-        CorporationHealthRow: {
-            /** Active 90D */
-            active_90d: number;
-            /** Active 90D Pct */
-            active_90d_pct: number;
-            /** Characters */
-            characters: number;
-            /** Corporation Id */
-            corporation_id: number;
-            /** Growth 90D Pct */
-            growth_90d_pct: number;
-            /** Humans */
-            humans: number;
-            /** Minmatar Standing */
-            minmatar_standing?: number | null;
-            /** Name */
-            name: string;
-        };
         /** CorporationHomeSystem */
         CorporationHomeSystem: {
             /** Name */
@@ -17800,6 +17619,21 @@ export interface components {
              * @default false
              */
             can_manage_projects?: boolean;
+            /**
+             * Can Promote Trials
+             * @default false
+             */
+            can_promote_trials?: boolean;
+            /**
+             * Can Put On Leave
+             * @default false
+             */
+            can_put_on_leave?: boolean;
+            /**
+             * Can Restore Members
+             * @default false
+             */
+            can_restore_members?: boolean;
             /** Can View Characters */
             can_view_characters: boolean;
             /**
@@ -17986,6 +17820,38 @@ export interface components {
              * @default false
              */
             registered?: boolean;
+        };
+        /** CorporationMemberStatusBulkRequest */
+        CorporationMemberStatusBulkRequest: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "promote" | "leave" | "restore";
+            /** Character Ids */
+            character_ids: number[];
+        };
+        /** CorporationMemberStatusBulkResponse */
+        CorporationMemberStatusBulkResponse: {
+            /** Queued */
+            queued: number;
+            /** Results */
+            results: components["schemas"]["CorporationMemberStatusBulkRow"][];
+        };
+        /** CorporationMemberStatusBulkRow */
+        CorporationMemberStatusBulkRow: {
+            /** Character Id */
+            character_id: number;
+            /**
+             * Detail
+             * @default
+             */
+            detail?: string;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "queued" | "not_found" | "denied" | "skipped" | "duplicate" | "no_discord";
         };
         /** CorporationMemberStatusChange */
         CorporationMemberStatusChange: {
@@ -20741,6 +20607,11 @@ export interface components {
         EveFleetMetric: {
             /** Audience Name */
             audience_name: string;
+            /**
+             * Characters
+             * @default 0
+             */
+            characters?: number;
             /** Corporation Id */
             corporation_id?: number | null;
             /** Corporation Name */
@@ -21514,6 +21385,11 @@ export interface components {
             cost_indices: components["schemas"]["CostIndicesSchema"];
             /** Facility Tax */
             facility_tax: number;
+            /**
+             * Facility Tax Assumed
+             * @default false
+             */
+            facility_tax_assumed?: boolean;
             /** Indices From Esi */
             indices_from_esi: boolean;
             /** Job Classes */
@@ -21540,6 +21416,11 @@ export interface components {
             job_class?: string | null;
             /** Name */
             name: string;
+            /**
+             * Tier
+             * @default
+             */
+            tier?: string;
             /** Type Id */
             type_id: number;
         };
@@ -21551,10 +21432,29 @@ export interface components {
             facility_base_yield: number;
             /** Facility Tax */
             facility_tax: number;
+            /**
+             * Facility Tax Assumed
+             * @default false
+             */
+            facility_tax_assumed?: boolean;
+            /** Fitting Scanned At */
+            fitting_scanned_at?: string | null;
+            /** Location Id */
+            location_id?: number | null;
             /** Refine Rate */
             refine_rate: number;
+            /**
+             * Rig Label
+             * @default
+             */
+            rig_label?: string;
             /** Rig Name */
             rig_name: string;
+            /**
+             * Rig Tier
+             * @default
+             */
+            rig_tier?: string;
             /** Rig Type Id */
             rig_type_id: number;
             /** Structure Name */
@@ -21566,8 +21466,12 @@ export interface components {
         FacilityStructureSchema: {
             /** Effects */
             effects: string[];
+            /** Fitting Scanned At */
+            fitting_scanned_at?: string | null;
             /** Kind */
             kind: string;
+            /** Location Id */
+            location_id?: number | null;
             /** Name */
             name: string;
             /** Rigs */
@@ -21581,6 +21485,11 @@ export interface components {
         FacilitySummarySchema: {
             /** Facility Tax */
             facility_tax: number;
+            /**
+             * Facility Tax Assumed
+             * @default false
+             */
+            facility_tax_assumed?: boolean;
             /** Key */
             key: string;
             reprocessing: components["schemas"]["FacilityReprocessingSchema"];
@@ -24059,10 +23968,14 @@ export interface components {
             contract_id: number;
             /** Date Completed */
             date_completed?: string | null;
+            /** Date Expired */
+            date_expired?: string | null;
             /** Date Issued */
             date_issued: string;
             /** End Location Name */
             end_location_name: string;
+            /** Expected Reward */
+            expected_reward?: number | null;
             /** Issuer Character Name */
             issuer_character_name?: string | null;
             /** Issuer Id */
@@ -24074,6 +23987,8 @@ export interface components {
             kind?: string;
             /** Reward */
             reward: number;
+            /** Reward Check */
+            reward_check?: string | null;
             /** Start Location Name */
             start_location_name: string;
             /** Status */
@@ -24128,6 +24043,22 @@ export interface components {
             served: boolean;
             /** Solar System Id */
             solar_system_id: number;
+        };
+        /**
+         * FreightPresetResponse
+         * @description A station offered as a one-click From or To on the calculator.
+         */
+        FreightPresetResponse: {
+            /** Location Id */
+            location_id: number;
+            /** Name */
+            name: string;
+            /** Short Name */
+            short_name: string;
+            /** Solar System Id */
+            solar_system_id: number;
+            /** Solar System Name */
+            solar_system_name: string;
         };
         /** FreightQuoteBreakdown */
         FreightQuoteBreakdown: {
@@ -24535,47 +24466,6 @@ export interface components {
             /** Type Id */
             type_id: number;
         };
-        /** HealthAttentionResponse */
-        HealthAttentionResponse: {
-            /**
-             * Bucket
-             * @enum {string}
-             */
-            bucket: "fading" | "dark" | "seasonal";
-            /** Computed At */
-            computed_at: string;
-            /**
-             * @default {
-             *       "dark": 0,
-             *       "fading": 0,
-             *       "seasonal": 0
-             *     }
-             */
-            counts?: components["schemas"]["QuietCounts"];
-            /**
-             * Counts By Corp
-             * @default {}
-             */
-            counts_by_corp?: {
-                [key: string]: components["schemas"]["QuietCounts"];
-            };
-            /** Pilots */
-            pilots: components["schemas"]["AttentionPilot"][];
-        };
-        /** HealthCohortsResponse */
-        HealthCohortsResponse: {
-            /** Cohorts */
-            cohorts: components["schemas"]["CohortRow"][];
-            /** Computed At */
-            computed_at: string;
-        };
-        /** HealthCorporationsResponse */
-        HealthCorporationsResponse: {
-            /** Computed At */
-            computed_at: string;
-            /** Corporations */
-            corporations: components["schemas"]["CorporationHealthRow"][];
-        };
         /** HealthHistoryPoint */
         HealthHistoryPoint: {
             /** Captured At */
@@ -24667,162 +24557,6 @@ export interface components {
              * @default 0
              */
             viable_fulfilled?: number;
-        };
-        /** HealthLeaveResponse */
-        HealthLeaveResponse: {
-            /**
-             * Bucket
-             * @enum {string}
-             */
-            bucket: "current" | "inactive" | "returning" | "add" | "remove" | "flagged";
-            /** Computed At */
-            computed_at: string;
-            counts: components["schemas"]["LeaveHygieneCounts"];
-            /**
-             * Counts By Corp
-             * @default {}
-             */
-            counts_by_corp?: {
-                [key: string]: components["schemas"]["LeaveHygieneCounts"];
-            };
-            /** Pilots */
-            pilots: components["schemas"]["LeaveHygienePilot"][];
-        };
-        /** HealthOnboardingResponse */
-        HealthOnboardingResponse: {
-            /**
-             * Bucket
-             * @enum {string}
-             */
-            bucket: "first_week" | "more_fleets";
-            /** Computed At */
-            computed_at: string;
-            counts: components["schemas"]["OnboardingCounts"];
-            /**
-             * Counts By Corp
-             * @default {}
-             */
-            counts_by_corp?: {
-                [key: string]: components["schemas"]["OnboardingCounts"];
-            };
-            /** Pilots */
-            pilots: components["schemas"]["TrialHygienePilot"][];
-        };
-        /** HealthOverviewResponse */
-        HealthOverviewResponse: {
-            /** Computed At */
-            computed_at: string;
-            /**
-             * @default {
-             *       "active": 0,
-             *       "on_leave": 0,
-             *       "trial": 0
-             *     }
-             */
-            delta_30d?: components["schemas"]["StatusDelta30"];
-            /** Goal Map */
-            goal_map: number;
-            hygiene: components["schemas"]["HygieneCounts"];
-            /** Map 14D */
-            map_14d: number;
-            /** Map 30D */
-            map_30d: number;
-            /** Map 7D */
-            map_7d: number;
-            /** Monthly */
-            monthly: components["schemas"]["MonthlyPoint"][];
-            quiet: components["schemas"]["QuietCounts"];
-            /** Roster People */
-            roster_people: number;
-            signals_30d: components["schemas"]["Signals30"];
-            status: components["schemas"]["StatusCounts"];
-            status_windows: components["schemas"]["StatusWindows"];
-            tribes_monthly: components["schemas"]["TribesMonthlyResponse"];
-            /**
-             * Unknown Characters
-             * @default []
-             */
-            unknown_characters?: components["schemas"]["UnknownCharacter"][];
-            viewer: components["schemas"]["ViewerContext"];
-        };
-        /** HealthStatusChangeRequest */
-        HealthStatusChangeRequest: {
-            /**
-             * Action
-             * @enum {string}
-             */
-            action: "promote" | "leave" | "alumni" | "restore";
-            /**
-             * Reason
-             * @default
-             */
-            reason?: string;
-            /** User Id */
-            user_id: number;
-        };
-        /** HealthStatusChangeResponse */
-        HealthStatusChangeResponse: {
-            /** Detail */
-            detail: string;
-            /** Status */
-            status: string;
-            /** User Id */
-            user_id: number;
-        };
-        /** HealthTimezoneRole */
-        HealthTimezoneRole: {
-            /** Code */
-            code: string;
-            /** Description */
-            description: string;
-            /** Discord Role */
-            discord_role?: string | null;
-            /** Expected */
-            expected: number;
-            /**
-             * Extra
-             * @default 0
-             */
-            extra?: number;
-            /** Holders */
-            holders: number;
-            /**
-             * Missing
-             * @default 0
-             */
-            missing?: number;
-        };
-        /** HealthTimezoneRolesResponse */
-        HealthTimezoneRolesResponse: {
-            /** Roles */
-            roles: components["schemas"]["HealthTimezoneRole"][];
-        };
-        /** HealthTrialsResponse */
-        HealthTrialsResponse: {
-            /**
-             * Bucket
-             * @enum {string}
-             */
-            bucket: "current" | "passing" | "failing" | "evaluating" | "add" | "remove" | "flagged" | "approve" | "too_early" | "fail" | "nudge";
-            /** Computed At */
-            computed_at: string;
-            counts: components["schemas"]["TrialHygieneCounts"];
-            /**
-             * Counts By Corp
-             * @default {}
-             */
-            counts_by_corp?: {
-                [key: string]: components["schemas"]["TrialHygieneCounts"];
-            };
-            /** Pilots */
-            pilots: components["schemas"]["TrialHygienePilot"][];
-        };
-        /** HealthUnknownsResponse */
-        HealthUnknownsResponse: {
-            /** Characters */
-            characters: components["schemas"]["UnknownCharacter"][];
-            /** Computed At */
-            computed_at: string;
         };
         /** HelpCategoryCreate */
         HelpCategoryCreate: {
@@ -25125,11 +24859,6 @@ export interface components {
             ready: boolean;
             /** Ship Type Id */
             ship_type_id: number;
-        };
-        /** HygieneCounts */
-        HygieneCounts: {
-            leave: components["schemas"]["LeaveHygieneCounts"];
-            trial: components["schemas"]["TrialHygieneCounts"];
         };
         /** ImageSchema */
         ImageSchema: {
@@ -25729,12 +25458,19 @@ export interface components {
             effects: string[];
             /** Job Class */
             job_class: string;
+            /** Location Id */
+            location_id?: number | null;
             /** Rig Me */
             rig_me: number;
             /** Rig Name */
             rig_name: string;
             /** Rig Te */
             rig_te: number;
+            /**
+             * Rig Tier
+             * @default
+             */
+            rig_tier?: string;
             /** Rig Type Id */
             rig_type_id: number;
             /** Role Me */
@@ -26071,82 +25807,6 @@ export interface components {
             title: string;
             /** Url */
             url: string;
-        };
-        /** LeaveHygieneCounts */
-        LeaveHygieneCounts: {
-            /**
-             * Add
-             * @default 0
-             */
-            add?: number;
-            /**
-             * Current
-             * @default 0
-             */
-            current?: number;
-            /**
-             * Exempt
-             * @default 0
-             */
-            exempt?: number;
-            /**
-             * Flagged
-             * @default 0
-             */
-            flagged?: number;
-            /**
-             * Inactive
-             * @default 0
-             */
-            inactive?: number;
-            /**
-             * Kept
-             * @default 0
-             */
-            kept?: number;
-            /**
-             * Recommended
-             * @default 0
-             */
-            recommended?: number;
-            /**
-             * Remove
-             * @default 0
-             */
-            remove?: number;
-            /**
-             * Returning
-             * @default 0
-             */
-            returning?: number;
-        };
-        /** LeaveHygienePilot */
-        LeaveHygienePilot: {
-            /** Character Id */
-            character_id?: number | null;
-            /** Conf */
-            conf: string;
-            /** Corp */
-            corp: string;
-            /** Corporation Id */
-            corporation_id?: number | null;
-            /** Fleets */
-            fleets: number;
-            /** Kills */
-            kills: number;
-            /** Pilot */
-            pilot: string;
-            /** Reason */
-            reason: string;
-            /** Story */
-            story: string;
-            timezone?: components["schemas"]["TimezoneTag"];
-            /** User Id */
-            user_id: number;
-            /** Username */
-            username: string;
-            /** Voice Hours */
-            voice_hours: number;
         };
         /** LedCorporationSchema */
         LedCorporationSchema: {
@@ -27392,10 +27052,18 @@ export interface components {
         ManageAwardRequest: {
             /** Certificate Slug */
             certificate_slug: string;
+            /**
+             * Character Name
+             * @default
+             */
+            character_name?: string;
             /** Reason */
             reason: string;
-            /** Username */
-            username: string;
+            /**
+             * Username
+             * @default
+             */
+            username?: string;
         };
         /** ManageAwardResponse */
         ManageAwardResponse: {
@@ -28906,29 +28574,6 @@ export interface components {
             /** Status */
             status: string;
         };
-        /** MonthlyPoint */
-        MonthlyPoint: {
-            /** Active */
-            active: number;
-            /** Fleet */
-            fleet: number;
-            /** Label */
-            label: string;
-            /** Month */
-            month: string;
-            /**
-             * Small Gang
-             * @default 0
-             */
-            small_gang?: number;
-            /** Solo */
-            solo: number;
-            /**
-             * Supply
-             * @default 0
-             */
-            supply?: number;
-        };
         /** MoonDetailResponse */
         MoonDetailResponse: {
             /** Monthly Revenue */
@@ -29523,19 +29168,6 @@ export interface components {
             /** Total */
             total: number;
         };
-        /** OnboardingCounts */
-        OnboardingCounts: {
-            /**
-             * First Week
-             * @default 0
-             */
-            first_week?: number;
-            /**
-             * More Fleets
-             * @default 0
-             */
-            more_fleets?: number;
-        };
         /** OnboardingStatusResponse */
         OnboardingStatusResponse: {
             /** Acknowledged Version */
@@ -29988,6 +29620,11 @@ export interface components {
             facility_key: string;
             /** Orders */
             orders: components["schemas"]["ProfitSummaryOrderResponse"][];
+            /**
+             * Pending Count
+             * @default 0
+             */
+            pending_count?: number;
             /** Rows */
             rows: components["schemas"]["ProfitSummaryRowResponse"][];
             totals: components["schemas"]["ProfitSummaryTotalsResponse"];
@@ -32311,24 +31948,6 @@ export interface components {
             /** Queued */
             queued: number;
         };
-        /** QuietCounts */
-        QuietCounts: {
-            /**
-             * Dark
-             * @default 0
-             */
-            dark?: number;
-            /**
-             * Fading
-             * @default 0
-             */
-            fading?: number;
-            /**
-             * Seasonal
-             * @default 0
-             */
-            seasonal?: number;
-        };
         /** RankIn */
         RankIn: {
             /**
@@ -34408,29 +34027,6 @@ export interface components {
             /** Lines */
             lines?: components["schemas"]["ShipTargetLine"][];
         };
-        /** Signals30 */
-        Signals30: {
-            /**
-             * Fleets
-             * @default 0
-             */
-            fleets?: number;
-            /**
-             * Small Gang
-             * @default 0
-             */
-            small_gang?: number;
-            /**
-             * Solo
-             * @default 0
-             */
-            solo?: number;
-            /**
-             * Supply
-             * @default 0
-             */
-            supply?: number;
-        };
         /** SiteOut */
         SiteOut: {
             /** Amount Lp */
@@ -34686,87 +34282,6 @@ export interface components {
             force_refresh?: boolean;
             /** Type Ids */
             type_ids?: number[] | null;
-        };
-        /** StatusCounts */
-        StatusCounts: {
-            /**
-             * Active
-             * @default 0
-             */
-            active?: number;
-            /**
-             * On Leave
-             * @default 0
-             */
-            on_leave?: number;
-            /**
-             * Trial
-             * @default 0
-             */
-            trial?: number;
-        };
-        /** StatusDelta30 */
-        StatusDelta30: {
-            /**
-             * Active
-             * @default 0
-             */
-            active?: number;
-            /**
-             * On Leave
-             * @default 0
-             */
-            on_leave?: number;
-            /**
-             * Trial
-             * @default 0
-             */
-            trial?: number;
-        };
-        /** StatusWindowCounts */
-        StatusWindowCounts: {
-            /**
-             * D180
-             * @default 0
-             */
-            d180?: number;
-            /**
-             * D30
-             * @default 0
-             */
-            d30?: number;
-            /**
-             * D90
-             * @default 0
-             */
-            d90?: number;
-        };
-        /** StatusWindows */
-        StatusWindows: {
-            /**
-             * @default {
-             *       "d180": 0,
-             *       "d30": 0,
-             *       "d90": 0
-             *     }
-             */
-            active?: components["schemas"]["StatusWindowCounts"];
-            /**
-             * @default {
-             *       "d180": 0,
-             *       "d30": 0,
-             *       "d90": 0
-             *     }
-             */
-            on_leave?: components["schemas"]["StatusWindowCounts"];
-            /**
-             * @default {
-             *       "d180": 0,
-             *       "d30": 0,
-             *       "d90": 0
-             *     }
-             */
-            trial?: components["schemas"]["StatusWindowCounts"];
         };
         /** StopInvitesResponse */
         StopInvitesResponse: {
@@ -35061,6 +34576,8 @@ export interface components {
              * @default []
              */
             member_blocks?: components["schemas"]["BlockSchema"][];
+            /** Status */
+            status: string;
             /** Title */
             title: string;
         };
@@ -35735,107 +35252,6 @@ export interface components {
             ship_name: string;
             /** Ship Type Id */
             ship_type_id: number;
-        };
-        /** TrialHygieneCounts */
-        TrialHygieneCounts: {
-            /**
-             * Add
-             * @default 0
-             */
-            add?: number;
-            /**
-             * Approve
-             * @default 0
-             */
-            approve?: number;
-            /**
-             * Current
-             * @default 0
-             */
-            current?: number;
-            /**
-             * Evaluating
-             * @default 0
-             */
-            evaluating?: number;
-            /**
-             * Fail
-             * @default 0
-             */
-            fail?: number;
-            /**
-             * Failing
-             * @default 0
-             */
-            failing?: number;
-            /**
-             * Flagged
-             * @default 0
-             */
-            flagged?: number;
-            /**
-             * Hold
-             * @default 0
-             */
-            hold?: number;
-            /**
-             * Nudge
-             * @default 0
-             */
-            nudge?: number;
-            /**
-             * Passing
-             * @default 0
-             */
-            passing?: number;
-            /**
-             * Remove
-             * @default 0
-             */
-            remove?: number;
-            /**
-             * Too Early
-             * @default 0
-             */
-            too_early?: number;
-        };
-        /** TrialHygienePilot */
-        TrialHygienePilot: {
-            /** Alliance Days */
-            alliance_days?: number | null;
-            /** Character Id */
-            character_id?: number | null;
-            /** Conf */
-            conf: string;
-            /** Corp */
-            corp: string;
-            /** Corporation Id */
-            corporation_id?: number | null;
-            /** Days Since Activity */
-            days_since_activity?: number | null;
-            /** Decision */
-            decision?: string | null;
-            /** Fleets */
-            fleets: number;
-            /** Kills */
-            kills: number;
-            /** Kills Small */
-            kills_small: number;
-            /** Path */
-            path: string;
-            /** Pilot */
-            pilot: string;
-            /** Reason */
-            reason: string;
-            /** Slice 30D */
-            slice_30d: string;
-            timezone?: components["schemas"]["TimezoneTag"];
-            /** User Id */
-            user_id: number;
-            /** Username */
-            username: string;
-            /** Voice Hours */
-            voice_hours: number;
         };
         /** TrialKillsResponse */
         TrialKillsResponse: {
@@ -36839,22 +36255,6 @@ export interface components {
              */
             warming?: boolean;
         };
-        /** TribeMonthLabel */
-        TribeMonthLabel: {
-            /** Label */
-            label: string;
-            /** Month */
-            month: string;
-        };
-        /** TribeMonthlySeries */
-        TribeMonthlySeries: {
-            /** Counts */
-            counts: number[];
-            /** Name */
-            name: string;
-            /** Tribe Id */
-            tribe_id: number;
-        };
         /** TribeRefSchema */
         TribeRefSchema: {
             /** Chief Id */
@@ -36937,19 +36337,6 @@ export interface components {
              * @default 0
              */
             total_member_count?: number;
-        };
-        /** TribesMonthlyResponse */
-        TribesMonthlyResponse: {
-            /**
-             * Months
-             * @default []
-             */
-            months?: components["schemas"]["TribeMonthLabel"][];
-            /**
-             * Series
-             * @default []
-             */
-            series?: components["schemas"]["TribeMonthlySeries"][];
         };
         /** TypeRow */
         TypeRow: {
@@ -37181,17 +36568,6 @@ export interface components {
             /** Timers */
             timers: components["schemas"]["UniverseTimer"][];
         };
-        /** UnknownCharacter */
-        UnknownCharacter: {
-            /** Character Id */
-            character_id: number;
-            /** Character Name */
-            character_name: string;
-            /** Corp */
-            corp: string;
-            /** Corporation Id */
-            corporation_id: number;
-        };
         /** UnmappedPayoutCodeOut */
         UnmappedPayoutCodeOut: {
             /** Event Code */
@@ -37407,36 +36783,6 @@ export interface components {
             user_id: number;
             /** Username */
             username: string;
-        };
-        /** ViewerContext */
-        ViewerContext: {
-            /**
-             * Alliance Wide
-             * @default true
-             */
-            alliance_wide?: boolean;
-            /**
-             * Can Leave Any
-             * @default false
-             */
-            can_leave_any?: boolean;
-            /**
-             * Can Mutate
-             * @default false
-             */
-            can_mutate?: boolean;
-            /**
-             * Ceo Corp Ids
-             * @default []
-             */
-            ceo_corp_ids?: number[];
-            /** Home Corp Id */
-            home_corp_id?: number | null;
-            /**
-             * Officer Corp Ids
-             * @default []
-             */
-            officer_corp_ids?: number[];
         };
         /** VisibilityRequest */
         VisibilityRequest: {
@@ -37811,6 +37157,11 @@ export interface components {
              */
             day_index?: number;
             /**
+             * Ended
+             * @default false
+             */
+            ended?: boolean;
+            /**
              * Objective Rows
              * @default []
              */
@@ -37968,436 +37319,6 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    alliance_endpoints_health_get_attention_get_health_attention: {
-        parameters: {
-            query?: {
-                bucket?: "fading" | "dark" | "seasonal";
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HealthAttentionResponse"];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Service Unavailable */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    alliance_endpoints_health_get_cohorts_get_health_cohorts: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HealthCohortsResponse"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Service Unavailable */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    alliance_endpoints_health_get_corporations_get_health_corporations: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HealthCorporationsResponse"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Service Unavailable */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    alliance_endpoints_health_get_leave_get_health_leave: {
-        parameters: {
-            query?: {
-                bucket?: "current" | "inactive" | "returning" | "add" | "remove" | "flagged";
-                format?: "json" | "csv";
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HealthLeaveResponse"];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Service Unavailable */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    alliance_endpoints_health_get_onboarding_get_health_onboarding: {
-        parameters: {
-            query?: {
-                bucket?: "first_week" | "more_fleets";
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HealthOnboardingResponse"];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Service Unavailable */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    alliance_endpoints_health_get_overview_get_health_overview: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HealthOverviewResponse"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Service Unavailable */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    alliance_endpoints_health_post_status_post_health_status: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["HealthStatusChangeRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HealthStatusChangeResponse"];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    alliance_endpoints_health_get_timezone_roles_get_health_timezone_roles: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HealthTimezoneRolesResponse"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    alliance_endpoints_health_get_trials_get_health_trials: {
-        parameters: {
-            query?: {
-                bucket?: "current" | "passing" | "failing" | "evaluating" | "add" | "remove" | "flagged" | "approve" | "too_early" | "fail" | "nudge";
-                format?: "json" | "csv";
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HealthTrialsResponse"];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Service Unavailable */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    alliance_endpoints_health_get_unknowns_get_health_unknowns: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HealthUnknownsResponse"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Service Unavailable */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
     alliance_endpoints_landing_get_landing_pulse_get_landing_pulse: {
         parameters: {
             query?: never;
@@ -38638,6 +37559,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Conflict */
             409: {
                 headers: {
@@ -38681,6 +37611,15 @@ export interface operations {
             };
             /** @description Forbidden */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -46753,6 +45692,50 @@ export interface operations {
             };
         };
     };
+    eveonline_endpoints_corporations_post_corp_member_status_bulk_post_corp_member_status_bulk: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                corporation_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CorporationMemberStatusBulkRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorporationMemberStatusBulkResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     eveonline_endpoints_corporations_get_corp_member_top_get_corp_member_top: {
         parameters: {
             query?: {
@@ -52507,6 +51490,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    freight_endpoints_get_freight_presets_get_freight_presets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FreightPresetResponse"][];
                 };
             };
         };
@@ -61611,6 +60614,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     srp_endpoints_programs_get_programs_get_srp_programs: {
@@ -61908,6 +60920,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     srp_endpoints_stats_get_stats_history_get_srp_stats_history: {
@@ -62056,6 +61077,15 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -65997,6 +65027,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     tribes_endpoints_events_patch_event_patch_event: {
@@ -67491,6 +66530,17 @@ export interface operations {
                     };
                 };
             };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
             /** @description Not Found */
             404: {
                 headers: {
@@ -68547,6 +67597,17 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -69693,6 +68754,15 @@ export interface operations {
             };
             /** @description Gone */
             410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
                 headers: {
                     [name: string]: unknown;
                 };
