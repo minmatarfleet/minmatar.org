@@ -99,6 +99,10 @@ const structured_data = build_warzone_report_json_ld({
         justify-content: space-between;
         align-items: flex-start;
         gap: var(--space-l);
+
+        @media (max-width: 48rem) {
+            flex-wrap: wrap;
+        }
     }
 
     .wz-hero-row :global(.zone-swap) {

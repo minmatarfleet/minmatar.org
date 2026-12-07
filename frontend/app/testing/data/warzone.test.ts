@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { get_issue, get_issue_slugs, get_latest_issue, ISSUES } from '@/data/warzone'
+import { get_issue, get_issue_slugs, get_latest_issue, get_latest_issue_in_zone, ISSUES } from '@/data/warzone'
 import { getWarzoneReports } from '@/data/campaigns'
 
 describe('warzone issue registry', () => {
@@ -21,7 +21,13 @@ describe('warzone issue registry', () => {
             zone: 'gallente-caldari',
             show_deltas: false,
         })
-        expect(ISSUES).toHaveLength(6)
+        expect(get_issue('gallente-caldari-yc128-11')?.permalink_path).toBe('/warzone/gallente-caldari-yc128-11/')
+        expect(get_issue('gallente-caldari-yc128-11')).toMatchObject({ zone: 'gallente-caldari' })
+        expect(ISSUES).toHaveLength(7)
+    })
+
+    it('switches from the latest Amarr–Minmatar issue to the same month of Gallente–Caldari', () => { // pragma: allowlist secret
+        expect(get_latest_issue_in_zone('gallente-caldari')?.slug).toBe('gallente-caldari-yc128-11')
     })
 
     it('returns undefined for an unknown slug', () => {
@@ -46,6 +52,7 @@ describe('warzone content-hub registration', () => {
             warzone_type: 'frontline',
         })
         expect(getWarzoneReports().some((report) => report.slug === 'gallente-caldari-yc128-10')).toBe(false)
+        expect(getWarzoneReports().some((report) => report.slug === 'gallente-caldari-yc128-11')).toBe(false)
         expect(getWarzoneReports().every((report) => report.kind === 'warzone')).toBe(true)
         expect(getWarzoneReports().find((report) => report.slug === 'yc128-08')).toMatchObject({
             warzone_type: 'frontline',
