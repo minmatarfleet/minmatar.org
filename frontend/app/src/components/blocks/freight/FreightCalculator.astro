@@ -14,6 +14,8 @@
  *    of several listed corporations gets one Alliance logistics card per
  *    corporation, and ticking one unticks the others. The ones a pilot
  *    can't use stay visible, locked, saying who can.
+ * 4. Discount code (optional): checked on leaving the box, Enter or Apply;
+ *    FreightDiscountStatus under it says what it did.
  *
  * htmx does the rest: a new system swaps its station picker in (which then
  * asks for a quote), and any other change re-renders the summary
@@ -48,6 +50,7 @@ const { t, translatePath } = i18n(Astro.url)
 import { login_url } from '@helpers/http_responses'
 import { number_thousand_separator } from '@helpers/numbers'
 
+import Button from '@components/blocks/Button.astro'
 import Input from '@components/blocks/Input.astro'
 import OptionCard from '@components/blocks/OptionCard.astro'
 import LockIcon from '@components/icons/LockIcon.astro'
@@ -57,6 +60,7 @@ import FreightSupportedSystems from '@components/blocks/freight/FreightSupported
 import FreightVolumeField from '@components/blocks/freight/FreightVolumeField.astro'
 import FreightFieldHint from '@components/blocks/freight/FreightFieldHint.astro'
 import FreightFieldError from '@components/blocks/freight/FreightFieldError.astro'
+import FreightDiscountStatus from '@components/blocks/freight/FreightDiscountStatus.astro'
 
 const quote_url = translatePath('/partials/freight_quote_component')
 const days = (count: number) => t(count === 1 ? 'freight.calculator.day' : 'freight.calculator.days').replace('~COUNT', String(count))
@@ -82,7 +86,7 @@ const one_corporation = several_corporations
     method="POST"
     action={translatePath('/market/freight/contract')}
     hx-get={quote_url}
-    hx-trigger="load, change[target.name.endsWith('_location') || ['corporation_id', 'express', 'urgent'].includes(target.name)], input[target.name === 'm3' || target.name === 'collateral'] delay:500ms"
+    hx-trigger="load, change[target.name.endsWith('_location') || ['corporation_id', 'express', 'urgent', 'discount_code'].includes(target.name)], input[target.name === 'm3' || target.name === 'collateral'] delay:500ms"
     hx-target="#freight-quote"
     hx-swap="innerHTML"
     hx-sync="this:replace"
@@ -208,6 +212,30 @@ const one_corporation = several_corporations
             </p>
         }
         <FreightFieldError id="freight-error-addons" />
+    </section>
+
+    <section class="[ freight-step ]" aria-labelledby="freight-discount-heading">
+        <h2 id="freight-discount-heading" class="[ freight-step__title ]">
+            <span class="[ freight-step__number ]" aria-hidden="true">4</span>
+            {t('freight.calculator.discount')}
+        </h2>
+        <div class="[ freight-discount ]">
+            <label for="freight-discount-code">{t('freight.calculator.discount_label')}</label>
+            <div class="[ freight-discount__field ]">
+                <Input
+                    id="freight-discount-code"
+                    name="discount_code"
+                    type="text"
+                    autocomplete="off"
+                    autocapitalize="characters"
+                    spellcheck="false"
+                    maxlength="20"
+                />
+                {/* Pressing it leaves the box, which fires `change` and quotes: a handler would ask twice. */}
+                <Button type="button" size="sm" color="transparent">{t('freight.calculator.discount_apply')}</Button>
+            </div>
+            <FreightDiscountStatus />
+        </div>
     </section>
 </form>
 
@@ -365,6 +393,31 @@ const one_corporation = several_corporations
 
         :global(input) {
             cursor: not-allowed;
+        }
+    }
+
+    .freight-discount {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3xs);
+        min-width: 0;
+    }
+
+    .freight-discount__field {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-2xs);
+
+        // The Input component wraps its field: that wrapper is the flex item.
+        > :global(.input-group) {
+            flex: 1 1 10rem;
+            min-width: 0;
+            max-width: 20rem;
+        }
+
+        :global(input) {
+            text-transform: uppercase;
         }
     }
 

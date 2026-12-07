@@ -5,9 +5,9 @@ priced from what the haul costs. **Standard routes** (`is_core` routes in
 code, "core routes" in older text) are chief-set prices on busy lanes. On a
 standard route's lane the customer pays the cheaper of the two.
 
-The calculator is laid out as a checkout: Route, Cargo, Add-ons, then a
-summary whose lines (Fuel, Cyno cost, Gate cost, Cargo size, Collateral,
-Express) match the groups on the Freeform pricing settings page. Gate cost
+The calculator is laid out as a checkout: Route, Cargo, Add-ons, Discount
+code, then a summary whose lines (Fuel, Cyno cost, Gate cost, Cargo size,
+Collateral, Express, and the discount) match the groups on the Freeform pricing settings page. Gate cost
 shows only on a freeform haul into a hub. The add-ons are cards with no
 checkbox: the whole card lights up when it is picked.
 
@@ -64,7 +64,10 @@ Discord post. A description is free text, so a word alone isn't enough:
   (an active Fleet Commander). Then the post is the red "Urgent courier
   contract" and pings the Freighters role. From anyone else the word is
   ignored.
-- **Express** only when the reward covers `express_fee_millions`.
+- **Express** only when the reward covers `express_fee_millions`, less any
+  discount code the contract's reward check honoured.
+
+A [discount code](#discount-codes) goes in the same description.
 
 ### Reward check
 
@@ -72,7 +75,8 @@ After each contract sync, `freight/helpers/reward_check.py` quotes every
 contract issued in the last 2 hours that has no check yet, with the
 calculator's own `freeform.quote`: its start and end, volume and
 collateral, the `EXPRESS` tag (even when the reward doesn't cover the fee,
-so that contract shows Underpaid), and alliance logistics when it was
+so that contract shows Underpaid), a [discount code](#discount-codes) as it
+stood when the contract was issued, and alliance logistics when it was
 issued for a listed corporation. It quotes as `ALL_ROUTES`, which sees
 every location and standard route (shadow ones too), because the issuer is
 often not a site user. The quote is stored once in `FreightContractCheck`
@@ -109,9 +113,51 @@ ESI. The website keeps the pilot badge for issuers on the site
 (`issuer_character_name`); for anyone else it shows `issuer_name` linking
 to their EVE Who page, and "Unknown pilot" until the next sync names them.
 
+## Discount codes
+
+Freight managers (`freight.manage`) make them in Settings › Discount codes: a
+code (4 to 20 letters and numbers; never `EXPRESS` or `URGENT`, never
+reused), a percentage (1 to 100), a last day (EVE time, inclusive) and a
+scope: every haul, freeform included, or chosen one-way standard routes
+(matched by their start and end stations).
+
+- **The code, percentage and routes are fixed.** Only on/off and the last day
+  change, each logged with who and when (`FreightDiscountCodeEvent`, plus an
+  audit entry). Codes are never deleted.
+- **The discount comes off the final reward**, after collateral and the
+  Express fee. It is applied after the standard-route-or-freeform choice.
+- **A code that can't be used leaves the price alone** and the quote says why
+  (`discount.error`: `unknown`, `disabled`, `expired`, `wrong_route`,
+  `alliance`, `rate_limited`). Alliance logistics is at cost, so codes never
+  apply to it.
+- **Rate limits**, per client address and per user too when signed in. A quote
+  takes 10 new codes at once, then one a minute; a code already tried costs
+  nothing again for an hour, so recalculating is free. Over the limit the haul
+  is priced without the code (`rate_limited`). The quote log takes 10 posts at
+  once, then one every 10 seconds, then answers 429. The website passes the
+  visitor's address on in `X-Forwarded-For`
+  (`frontend/app/src/helpers/forwarded_for.ts`), counting proxies as
+  `app/client_ip.py` does (`TRUSTED_PROXY_COUNT`, `EDGE_PROXY_HOPS`): set both
+  the same for `app` and `frontend`. Limits:
+  `backend/freight/helpers/discount_rate_limit.py`.
+- **The contract carries it.** The instructions put the code in the
+  description. The reward check reads it back, judges it as the code stood at
+  the contract's issue time (switching it off later changes nothing), and
+  stores the code, percentage and ISK on `FreightContractCheck`. A code the
+  contract couldn't use is still linked, with 0 taken off, so the contract
+  shows Underpaid and is listed under the code.
+- **Usage.** A *quote* is a pilot opening the contract instructions with the
+  code applied (`POST /api/freight/discount-quotes`, once an hour per same
+  haul; signed-out pilots are recorded without a name). *Contracts* are the
+  checks linked to the code, so contracts older than the reward check's
+  2-hour window are never counted. *Discount given* sums delivered ones.
+
+Code: `backend/freight/helpers/discounts.py`; editor endpoints
+`backend/freight/endpoints/manage/` (`*discount_code*`).
+
 ## Quote
 
-`GET /api/freight/quote?origin_location_id=&destination_location_id=&m3=&collateral=&corporation_id=&express=&urgent=`
+`GET /api/freight/quote?origin_location_id=&destination_location_id=&m3=&collateral=&corporation_id=&express=&urgent=&discount_code=`
 
 `GET /api/freight/quote-options` tells the calculator which alliance
 logistics corporations the pilot runs, whether they may mark a haul Urgent,

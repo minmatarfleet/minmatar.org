@@ -188,6 +188,9 @@ services:
             - app
         environment:
             - ORIGIN=https://my.minmatar.org
+            # As for app: the website passes the visitor's address on to the
+            # API (frontend/app/src/helpers/forwarded_for.ts).
+            - EDGE_PROXY_HOPS=1
         env_file:
             - frontend/.env
         volumes:

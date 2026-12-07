@@ -261,6 +261,19 @@ class FreightContractCheck(models.Model):
     kind = models.CharField(max_length=16, blank=True, default="")
     # A FreightQuoteError code (no_path, too_large, ...), or blank.
     error_code = models.CharField(max_length=32, blank=True, default="")
+    # The discount code in the contract's description, honoured or not.
+    discount_code = models.ForeignKey(
+        "freight.FreightDiscountCode",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="contract_checks",
+    )
+    # What the code took off when the contract was issued (0: not honoured).
+    discount_percent = models.PositiveSmallIntegerField(
+        default=0, db_default=0
+    )
+    discount = models.BigIntegerField(default=0, db_default=0)
     computed_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
@@ -497,3 +510,95 @@ class FreightServiceCorporation(models.Model):
 
     def __str__(self):
         return str(self.name)
+
+
+class FreightDiscountCode(models.Model):
+    """A percentage off the whole reward, for a limited time.
+
+    The code, percentage and routes are fixed once made, so past usage
+    always means the same thing. Only ``active`` and ``last_day`` change,
+    each change is logged (``FreightDiscountCodeEvent``), and codes are
+    never deleted. The rules live in ``freight.helpers.discounts``.
+    """
+
+    code = models.CharField(max_length=20, unique=True)
+    percent = models.PositiveSmallIntegerField()
+    # The last day it can be used, in EVE time (inclusive).
+    last_day = models.DateField()
+    all_routes = models.BooleanField(default=True)
+    # Used when not all_routes: the code covers these one-way lanes.
+    routes = models.ManyToManyField(
+        EveFreightRoute, blank=True, related_name="discount_codes"
+    )
+    active = models.BooleanField(default=True)
+    created_by = models.ForeignKey(
+        "auth.User",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+
+    def __str__(self):
+        return str(self.code)
+
+
+class FreightDiscountCodeEvent(models.Model):
+    """Who made, switched or re-dated a discount code, and when."""
+
+    class Action(models.TextChoices):
+        CREATED = "created", "Created"
+        ENABLED = "enabled", "Switched on"
+        DISABLED = "disabled", "Switched off"
+        LAST_DAY = "last_day", "Last day changed"
+
+    code = models.ForeignKey(
+        FreightDiscountCode, on_delete=models.CASCADE, related_name="events"
+    )
+    action = models.CharField(max_length=16, choices=Action.choices)
+    user = models.ForeignKey(
+        "auth.User",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+    old_last_day = models.DateField(null=True, blank=True)
+    new_last_day = models.DateField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at", "pk"]
+
+    def __str__(self):
+        return f"{self.code_id}: {self.action}"
+
+
+class FreightDiscountQuote(models.Model):
+    """A pilot opened the contract instructions with a code applied."""
+
+    code = models.ForeignKey(
+        FreightDiscountCode, on_delete=models.CASCADE, related_name="quotes"
+    )
+    # Null: signed out.
+    user = models.ForeignKey(
+        "auth.User",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+    origin_location_id = models.BigIntegerField()
+    destination_location_id = models.BigIntegerField()
+    m3 = models.BigIntegerField(default=0)
+    collateral = models.BigIntegerField(default=0)
+    reward = models.BigIntegerField(default=0)
+    discount = models.BigIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.code_id} quoted at {self.reward}"

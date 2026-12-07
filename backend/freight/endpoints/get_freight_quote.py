@@ -10,6 +10,8 @@ from freight.endpoints.schemas import (
     FreightQuoteErrorResponse,
     FreightQuoteResponse,
 )
+from freight.helpers.discount_rate_limit import may_try_code
+from freight.helpers.discounts import RATE_LIMITED, QuoteDiscount, normalize
 from freight.helpers.freeform import (
     FreightQuoteError,
     quote,
@@ -34,13 +36,17 @@ def get_freight_quote(
     corporation_id: Optional[int] = None,
     express: bool = False,
     urgent: bool = False,
+    discount_code: str = "",
 ):
+    # Over the limit, the haul is still priced, just without the code.
+    limited = bool(discount_code) and not may_try_code(request, discount_code)
     try:
         options = resolve_options(
             request.auth,
             corporation_id=corporation_id,
             express=express,
             urgent=urgent,
+            discount_code="" if limited else discount_code,
         )
         result = quote(
             origin_location_id,
@@ -53,5 +59,9 @@ def get_freight_quote(
     except FreightQuoteError as error:
         return 400, FreightQuoteErrorResponse(
             code=error.code, detail=error.message
+        )
+    if limited:
+        result.discount = QuoteDiscount(
+            code=normalize(discount_code)[:20], error=RATE_LIMITED
         )
     return 200, quote_schema(result)

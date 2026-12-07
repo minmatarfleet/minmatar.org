@@ -3,6 +3,7 @@ import { i18n } from '@helpers/i18n'
 const { lang, t, translatePath } = i18n(Astro.url)
 
 import { get_freight_quote } from '@helpers/api.minmatar.org/freights'
+import { forwarded_for } from '@helpers/forwarded_for'
 import { parse_isk } from '@helpers/market_settings'
 import { freight_quote_choices } from '@helpers/fetching/freights'
 import { get_request_user } from '@helpers/request_user'
@@ -46,7 +47,7 @@ try {
     if (!origin_id || !destination_id)
         throw new Error(t('freight.quote.prompt'), { cause: 400 })
 
-    const result = await get_freight_quote(origin_id, destination_id, contract_size, collateral, auth_token, freight_quote_choices((name) => data.get(name)))
+    const result = await get_freight_quote(origin_id, destination_id, contract_size, collateral, auth_token, freight_quote_choices((name) => data.get(name)), forwarded_for(Astro.request))
     if (result.error)
         throw new Error(result.error.detail, { cause: 400 })
 

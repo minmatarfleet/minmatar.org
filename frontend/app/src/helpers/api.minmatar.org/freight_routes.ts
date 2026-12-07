@@ -1,6 +1,10 @@
 import type {
     FreightAddSystemsResult,
     FreightBlockedStationType,
+    FreightDiscountCode,
+    FreightDiscountCodeCreate,
+    FreightDiscountCodeDetail,
+    FreightDiscountCodePatch,
     FreightManageRoute,
     FreightManageSystem,
     FreightPricingPatch,
@@ -137,5 +141,33 @@ export async function remove_freight_service_corporation(access_token: string, c
     return await api_request<null>(`${MANAGE_ENDPOINT}/service-corporations/${corporation_id}`, {
         method: 'DELETE',
         token: access_token,
+    })
+}
+
+const DISCOUNT_CODES_ENDPOINT = `${MANAGE_ENDPOINT}/discount-codes`
+
+/** Every discount code, newest first, or null when the user may not manage them. */
+export async function get_freight_discount_codes(access_token: string) {
+    return await api_request<FreightDiscountCode[]>(DISCOUNT_CODES_ENDPOINT, { token: access_token, allow: [403] })
+}
+
+/** One code's contracts, totals and history, or null when there is no such code. */
+export async function get_freight_discount_code(access_token: string, code_id: number) {
+    return await api_request<FreightDiscountCodeDetail>(`${DISCOUNT_CODES_ENDPOINT}/${code_id}`, { token: access_token, allow: [403, 404] })
+}
+
+export async function add_freight_discount_code(access_token: string, payload: FreightDiscountCodeCreate) {
+    return await api_request<FreightDiscountCode>(DISCOUNT_CODES_ENDPOINT, {
+        method: 'POST',
+        token: access_token,
+        body: payload,
+    })
+}
+
+export async function patch_freight_discount_code(access_token: string, code_id: number, payload: FreightDiscountCodePatch) {
+    return await api_request<FreightDiscountCode>(`${DISCOUNT_CODES_ENDPOINT}/${code_id}`, {
+        method: 'PATCH',
+        token: access_token,
+        body: payload,
     })
 }

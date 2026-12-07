@@ -6,7 +6,7 @@ from django.contrib.auth.models import Group, User
 from django.db.models import signals
 from django.utils import timezone
 from app.test import TestCase
-from groups.models import UserCommunityStatus
+from groups.models import UserCommunityStatus, UserCommunityStatusHistory
 
 from alliance.helpers.health import (
     classify_quiet_attention,
@@ -228,6 +228,30 @@ class AllianceHealthComputeTestCase(TestCase):
         self.assertEqual(quiet["character_id"], 900004)
         self.assertEqual(quiet["corporation_id"], 1000001)
         self.assertGreaterEqual(quiet["active_months"], 1)
+
+    def _trial_day(self, payload):
+        for rows in payload["hygiene"]["trial"]["buckets"].values():
+            for row in rows:
+                if row.get("user_id") == self.user2.id:
+                    return row["alliance_days"]
+        return None
+
+    def test_days_on_leave_dont_count_toward_trial(self):
+        """50 days since the trial began, 10 of them on leave: day 40."""
+        UserCommunityStatusHistory.objects.filter(user=self.user2).delete()
+        for from_status, to_status, days_ago in (
+            (None, "trial", 50),
+            ("trial", "on_leave", 30),
+            ("on_leave", "trial", 20),
+        ):
+            row = UserCommunityStatusHistory.objects.create(
+                user=self.user2, from_status=from_status, to_status=to_status
+            )
+            UserCommunityStatusHistory.objects.filter(pk=row.pk).update(
+                changed_at=self.now - timedelta(days=days_ago)
+            )
+        payload = compute_alliance_health(now=self.now)
+        self.assertEqual(self._trial_day(payload), 40)
 
     def test_alts_on_one_mail_count_one_kill(self):
         """Two alts of a trial pilot and a corp mate share one small-gang

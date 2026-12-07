@@ -1,0 +1,38 @@
+---
+/**
+ * Logs a quote taken with a discount code: "Get contract instructions" posts
+ * the haul here and swaps nothing. A failed log never gets in the pilot's way.
+ * no-error-refetch: a background log with nothing on screen to retry into.
+ */
+import { record_freight_discount_quote } from '@helpers/api.minmatar.org/freights'
+import { forwarded_for } from '@helpers/forwarded_for'
+import { freight_quote_choices } from '@helpers/fetching/freights'
+import { get_request_user } from '@helpers/request_user'
+
+if (Astro.request.method !== 'POST')
+    return new Response(null, { status: 405 })
+
+const { auth_token } = get_request_user(Astro)
+const form = await Astro.request.formData()
+const number = (name: string) => Math.max(0, Math.trunc(Number(form.get(name)) || 0))
+const choices = freight_quote_choices((name) => form.get(name))
+
+if (choices.discount_code && number('from_location') && number('to_location')) {
+    try {
+        await record_freight_discount_quote({
+            origin_location_id: number('from_location'),
+            destination_location_id: number('to_location'),
+            m3: number('m3'),
+            collateral: number('collateral'),
+            corporation_id: choices.corporation_id ?? null,
+            express: choices.express ?? false,
+            urgent: choices.urgent ?? false,
+            discount_code: choices.discount_code,
+        }, auth_token || undefined, forwarded_for(Astro.request))
+    } catch (error) {
+        console.log(error)
+    }
+}
+
+return new Response(null, { status: 204 })
+---

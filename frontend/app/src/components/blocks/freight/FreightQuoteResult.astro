@@ -5,9 +5,10 @@
  *
  * - `quote`: the route line and service tags, then what the reward is made
  *   of, one line each (Fuel, Cyno cost, Gate cost when there are gates,
- *   Cargo size, Collateral, Express), with the working in a tooltip; on a
- *   standard route Fuel and Cyno cost are
- *   included in the price per m³. Then the reward, the savings against PushX
+ *   Cargo size, Collateral, Express, then any discount code), with the working
+ *   in a tooltip; on a standard route Fuel and Cyno cost are
+ *   included in the price per m³. Then the reward (with a code, the full price
+ *   struck through), the savings against PushX
  *   and Black Frog (when shown and real), and "Get contract instructions",
  *   which opens the contract fields in a dialog. On a phone the reward and the
  *   button stay docked at the bottom of the screen.
@@ -39,7 +40,7 @@ const {
 } = Astro.props
 
 import { i18n, t_key } from '@helpers/i18n'
-const { t, lang } = i18n(Astro.url)
+const { t, lang, translatePath } = i18n(Astro.url)
 
 import { format_compact, number_name, number_thousand_separator, type CompactFormat } from '@helpers/numbers'
 import { format_isk_shorthand } from '@helpers/isk_shorthand'
@@ -75,6 +76,8 @@ interface SummaryLine {
     tip:    [string, string][];
     /** A visible line under the row, for what a pilot must not miss (the tooltip needs a hover). */
     note?:  string;
+    /** A discount: green, and taken off. */
+    off?:   boolean;
 }
 
 // The tooltip is HTML (tippy, allowHTML): every value is escaped.
@@ -169,6 +172,40 @@ if (quote) {
         })
 }
 
+// A code that applied: already off the reward, shown as its own line.
+const discount = quote?.discount && !quote.discount.error ? quote.discount : null
+if (quote && discount) {
+    const label = t('freight.quote.discount_line').replace('~CODE', discount.code).replace('~PCT', String(discount.percent))
+    lines.push({
+        key: 'discount',
+        label,
+        value: `−${isk(discount.amount)}`,
+        off: true,
+        tip: [
+            [t('freight.quote.full_price'), isk(quote.reward + discount.amount)],
+            [label, `−${isk(discount.amount)}`],
+        ],
+    })
+}
+// Opening the instructions with a code applied logs the quote.
+const log_use = quote && discount
+    ? {
+        'hx-post': translatePath('/partials/freight_discount_use_component'),
+        'hx-trigger': 'click',
+        'hx-swap': 'none',
+        'hx-vals': JSON.stringify({
+            from_location: quote.origin.location_id,
+            to_location: quote.destination.location_id,
+            m3: quote.m3,
+            collateral: quote.collateral,
+            corporation_id: quote.corporation?.corporation_id ?? '',
+            express: quote.express ? 'true' : '',
+            urgent: quote.urgent ? 'true' : '',
+            discount_code: discount.code,
+        }),
+    }
+    : {}
+
 const tags: { text: string, color: 'fleet-yellow' | 'fleet-red' }[] = quote
     ? [
         quote.service === 'corporation'
@@ -247,7 +284,7 @@ const error_target = error ? ERROR_FIELD_TARGETS[freight_error_field(error.code)
 
                 <dl class="[ freight-summary__lines ]">
                     {lines.map((line) =>
-                        <div>
+                        <div class:list={[{ 'is-off': line.off }]}>
                             <dt>
                                 <StylessButton
                                     type="button"
@@ -271,7 +308,12 @@ const error_target = error ? ERROR_FIELD_TARGETS[freight_error_field(error.code)
                     <div class="[ freight-summary__total ]">
                         <div class="[ freight-summary__reward ]">
                             <span>{t('reward')}</span>
-                            <span class="[ freight-summary__reward-value ]" data-tippy-content={number_name(quote.reward, lang)}>{isk(quote.reward)}</span>
+                            <span class="[ freight-summary__reward-figures ]">
+                                {discount &&
+                                    <s class="[ freight-summary__full ]"><span class="[ visually-hidden ]">{t('freight.quote.full_price')} </span>{isk(quote.reward + discount.amount)}</s>
+                                }
+                                <span class="[ freight-summary__reward-value ]" data-tippy-content={number_name(quote.reward, lang)}>{isk(quote.reward)}</span>
+                            </span>
                         </div>
                         {savings.length > 0 &&
                             <dl class="[ freight-summary__savings ]">
@@ -291,7 +333,7 @@ const error_target = error ? ERROR_FIELD_TARGETS[freight_error_field(error.code)
                             </dl>
                         }
                     </div>
-                    <DialogButton size="lg" color="fleet-red" class="[ freight-summary__cta ]" max_width="44rem">
+                    <DialogButton size="lg" color="fleet-red" class="[ freight-summary__cta ]" max_width="44rem" {...log_use}>
                             {t('freight.quote.get_instructions')}
                         <div slot="header" class="[ freight-summary__dialog-head ]">
                             <h2>{t('freight.quote.instructions_title')}</h2>
@@ -373,6 +415,26 @@ const error_target = error ? ERROR_FIELD_TARGETS[freight_error_field(error.code)
             color: var(--fleet-yellow);
             font-variant-numeric: tabular-nums;
         }
+    }
+
+    .freight-summary__lines div.is-off {
+        dd,
+        :global(.freight-summary__tip) {
+            color: var(--green-text);
+        }
+    }
+
+    .freight-summary__reward-figures {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        align-items: baseline;
+        gap: var(--space-2xs);
+    }
+
+    .freight-summary__full {
+        color: var(--faded);
+        font-variant-numeric: tabular-nums;
     }
 
     .freight-summary__lines dd.freight-summary__note {

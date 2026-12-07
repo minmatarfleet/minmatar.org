@@ -13,6 +13,7 @@ from datetime import datetime, timedelta
 from typing import Any, Optional
 
 from alliance.helpers.hygiene import MIN_APPROVE_DAYS
+from alliance.helpers.trial_pause import trial_days, trial_leave_periods
 from groups.models import UserCommunityStatus, UserCommunityStatusHistory
 
 SIGNALS = ("fleets", "kills", "voice")
@@ -63,7 +64,8 @@ def build_trial_lengths(
     """Average days from trial to active over the last year, per corporation.
 
     Each trial → active change is measured from the user's latest move to
-    trial before it. The corp is the user's main corp today. Trials that ended
+    trial before it (coming back from leave isn't a new trial), less the
+    days on leave in between. The corp is the user's main corp today. Trials that ended
     before review opens (MIN_APPROVE_DAYS) predate today's rule and would drag
     the average below the day a pilot can first finish, so they are left out.
     """
@@ -81,13 +83,17 @@ def build_trial_lengths(
     ):
         history[user_id].append((from_status, to_status, changed_at))
 
+    # Days on leave during a trial don't count toward it (#3512).
+    leave_periods = trial_leave_periods(None, now)
     by_corp: dict[int, list[int]] = defaultdict(list)
     every: list[int] = []
     for user_id, changes in history.items():
         started = None
         for from_status, to_status, changed_at in changes:
             if to_status == UserCommunityStatus.STATUS_TRIAL:
-                started = changed_at
+                # Back from leave is the same trial, not a new one.
+                if from_status != UserCommunityStatus.STATUS_ON_LEAVE:
+                    started = changed_at
                 continue
             if (
                 from_status != UserCommunityStatus.STATUS_TRIAL
@@ -95,7 +101,9 @@ def build_trial_lengths(
                 or changed_at < since
             ):
                 continue
-            days = (changed_at - started).days
+            days = trial_days(
+                started, changed_at, leave_periods.get(user_id, [])
+            )
             started = None
             if days < MIN_APPROVE_DAYS:
                 continue
