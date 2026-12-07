@@ -45,7 +45,7 @@ export const metaBlocks: MetaBlock[] = [
 ]
 
 export const shipsLead =
-    'Train and buy Archon. Thanatos is the armor alternate. Shield carriers fill tribe asset lists and niches — less common on FL33T grids. Tap a hull for Capitals fittings when we have them.'
+    'Train and buy Archon. Thanatos is the armor alternate. Shield carriers fill tribe asset lists and niches — less common on FL33T grids.'
 
 export const fightersTable = {
     id: 'fighters',
