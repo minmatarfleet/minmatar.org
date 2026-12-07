@@ -2,21 +2,19 @@
 
 Corporation applications get a Discord forum thread in #applications (`backend/applications/discord.py`). An hourly task (`nudge_stalled_applications_task` in `backend/applications/tasks.py`, logic in `backend/applications/nudges.py`) checks every pending application that has a thread. When one side has gone quiet, it posts one nudge **in that thread**. Nothing goes to other channels or DMs, and the bot never closes, accepts or rejects an application (#3446).
 
-## Whose turn it is
+## When it nudges
 
-The task reads the thread's last 100 messages and takes the newest one a person typed (bot messages, joins, pins and other system messages don't count). If the applicant posted it, the thread is waiting on recruiters; if anyone else did, it is waiting on the applicant. With no such message since the application, it is waiting on recruiters, who haven't replied yet.
+The task reads the thread's last 100 messages and takes the newest one a person typed (bot messages, joins, pins and other system messages don't count). The quiet stretch starts at `quiet_since`: the later of that message, the application (or its latest transfer, `EveCorporationApplication.transferred_at`) and the end of a pause.
 
-The quiet stretch starts at `quiet_since`: the later of that message, the application (or its latest transfer, `EveCorporationApplication.transferred_at`) and the end of a pause.
+A stalled thread pings **both** the applicant and the corporation's recruiter role. The bot doesn't try to work out whose turn it is: a recruiter's "sit tight, waiting on our CEO" and a question to the applicant look the same, and guessing wrong tells the waiting side that the other is waiting on them. The one exception is a thread where no recruiter has posted since the application or transfer: that is always the recruiters' move, so the first nudge pings them alone.
 
-| Waiting on | After | Bot posts | Step |
+| When | Bot posts | Pings | Step |
 | --- | --- | --- | --- |
-| Recruiters, no reply yet | 24h quiet | Pings the corp's recruiter role: no reply yet | `recruiters` |
-| Recruiters, mid-conversation | 48h quiet | Pings the recruiter role | `recruiters` |
-| Recruiters, still nothing | 48h after that nudge | Pings the recruiter role again with how long the applicant has waited | `recruiters_again` |
-| Applicant | 48h quiet | Pings the applicant: recruiters are waiting on them | `applicant` |
-| Applicant, still nothing | 5 days after that nudge | Pings the recruiter role: the application can be closed | `closable` |
+| 24h quiet, no recruiter has posted yet | "No recruiter has replied to <name> yet." | Recruiter role | `no_reply` |
+| 48h quiet | "No one has posted here in 2 days. <name>, recruiters: what's the next step?" | Applicant and recruiter role | `quiet` |
+| 3 days after that nudge, still quiet | "Still quiet after 5 days. Recruiters: close this application if it's done, or post an update." | Applicant and recruiter role | `still_quiet` |
 
-Each message sets `allowed_mentions` so it pings only the one role or user it names. When the corporation has no recruiter role linked (an `EveCorporationGroup` of type recruiter with a Discord role), the recruiter steps post without a ping.
+A thread already past 48h quiet (for example the backlog on the first run) gets the `quiet` nudge straight away, not `no_reply` and then `quiet` an hour later. Each message sets `allowed_mentions` so it pings only the people it names. When the corporation has no recruiter role linked (an `EveCorporationGroup` of type recruiter with a Discord role), the messages post without a role ping.
 
 ## Never twice for the same stall
 
@@ -37,7 +35,7 @@ Every nudge is an `ApplicationNudge` row (application, step, `quiet_since`), uni
 
 ## Transfers
 
-The transfer endpoint sets `transferred_at`. Until someone other than the applicant posts after it, the receiving corporation hasn't replied, so its recruiters get the 24-hour "no reply yet" nudge.
+The transfer endpoint sets `transferred_at`. Until someone other than the applicant posts after it, the receiving corporation hasn't replied, so its recruiters get the 24-hour `no_reply` nudge.
 
 ## Cost
 

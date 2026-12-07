@@ -85,15 +85,13 @@ class ApplicationNudge(models.Model):
     unique constraint enforces; see applications.nudges.
     """
 
-    STEP_RECRUITERS = "recruiters"
-    STEP_RECRUITERS_AGAIN = "recruiters_again"
-    STEP_APPLICANT = "applicant"
-    STEP_CLOSABLE = "closable"
+    STEP_NO_REPLY = "no_reply"
+    STEP_QUIET = "quiet"
+    STEP_STILL_QUIET = "still_quiet"
     STEP_CHOICES = [
-        (STEP_RECRUITERS, "Recruiters pinged"),
-        (STEP_RECRUITERS_AGAIN, "Recruiters pinged again"),
-        (STEP_APPLICANT, "Applicant pinged"),
-        (STEP_CLOSABLE, "Recruiters told it can be closed"),
+        (STEP_NO_REPLY, "Recruiters pinged: no reply yet"),
+        (STEP_QUIET, "Applicant and recruiters pinged"),
+        (STEP_STILL_QUIET, "Applicant and recruiters pinged again"),
     ]
 
     application = models.ForeignKey(

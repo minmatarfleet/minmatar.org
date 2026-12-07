@@ -95,13 +95,22 @@ class ApplicationNudgeTest(TestCase):
     def _posted(self, client):
         return client.create_message.call_args.kwargs["payload"]
 
+    def _assert_pings_both(self, payload):
+        self.assertTrue(payload["content"].startswith(f"<@{APPLICANT_ID}>"))
+        self.assertIn(f"<@&{ROLE_ID}>", payload["content"])
+        self.assertEqual(
+            payload["allowed_mentions"],
+            {"parse": [], "users": [APPLICANT_ID], "roles": ["777"]},
+        )
+
     def test_no_reply_pings_recruiters_after_24_hours(self):
         self.application = self._apply(hours_ago=25)
         step, client = self._run([_message(BOT_ID, self._ago(25), bot=True)])
-        self.assertEqual(step, ApplicationNudge.STEP_RECRUITERS)
+        self.assertEqual(step, ApplicationNudge.STEP_NO_REPLY)
         payload = self._posted(client)
-        self.assertIn(f"<@&{ROLE_ID}>", payload["content"])
+        self.assertTrue(payload["content"].startswith(f"<@&{ROLE_ID}>"))
         self.assertIn("No recruiter has replied", payload["content"])
+        self.assertNotIn(f"<@{APPLICANT_ID}>", payload["content"])
         self.assertEqual(
             payload["allowed_mentions"], {"parse": [], "roles": ["777"]}
         )
@@ -116,96 +125,82 @@ class ApplicationNudgeTest(TestCase):
         self.assertIsNone(step)
         client.create_message.assert_not_called()
 
-    def test_applicant_waiting_mid_conversation_waits_48_hours(self):
-        messages = [
-            _message(APPLICANT_ID, self._ago(30)),
-            _message(RECRUITER_ID, self._ago(60)),
-        ]
-        step = self._step(messages)
-        self.assertIsNone(step)
-
-        step, client = self._run(messages, now=self.now + timedelta(hours=19))
-        self.assertEqual(step, ApplicationNudge.STEP_RECRUITERS)
-        self.assertIn(
-            "waiting for a recruiter", self._posted(client)["content"]
-        )
-
-    def test_recruiters_pinged_again_48_hours_after_first_nudge(self):
-        quiet_since = self._ago(97)
-        messages = [
-            _message(APPLICANT_ID, quiet_since),
-            _message(RECRUITER_ID, self._ago(98)),
-        ]
-        self._sent(ApplicationNudge.STEP_RECRUITERS, quiet_since, 47)
-        step = self._step(messages)
-        self.assertIsNone(step)
-
-        ApplicationNudge.objects.filter(application=self.application).update(
-            created_at=self._ago(49)
-        )
-        step, client = self._run(messages)
-        self.assertEqual(step, ApplicationNudge.STEP_RECRUITERS_AGAIN)
-        self.assertIn("has waited 4 days", self._posted(client)["content"])
-
-    def test_no_third_recruiter_nudge(self):
-        quiet_since = self._ago(200)
-        self.application = self._apply(hours_ago=300)
-        messages = [_message(APPLICANT_ID, quiet_since)]
-        self._sent(ApplicationNudge.STEP_RECRUITERS, quiet_since, 150)
-        self._sent(ApplicationNudge.STEP_RECRUITERS_AGAIN, quiet_since, 100)
-        step, client = self._run(messages)
-        self.assertIsNone(step)
-        client.create_message.assert_not_called()
-
-    def test_recruiter_last_pings_applicant_after_48_hours(self):
+    def test_recruiter_sit_tight_pings_both_sides_after_48_hours(self):
         messages = [
             _message(RECRUITER_ID, self._ago(49)),
             _message(APPLICANT_ID, self._ago(80)),
         ]
         step, client = self._run(messages)
-        self.assertEqual(step, ApplicationNudge.STEP_APPLICANT)
+        self.assertEqual(step, ApplicationNudge.STEP_QUIET)
         payload = self._posted(client)
-        self.assertTrue(payload["content"].startswith(f"<@{APPLICANT_ID}>"))
-        self.assertEqual(
-            payload["allowed_mentions"], {"parse": [], "users": [APPLICANT_ID]}
-        )
+        self._assert_pings_both(payload)
+        self.assertIn("No one has posted here in 2 days", payload["content"])
 
-    def test_applicant_not_pinged_before_48_hours(self):
-        step = self._step([_message(RECRUITER_ID, self._ago(47))])
+    def test_applicant_waiting_pings_both_sides_after_48_hours(self):
+        messages = [
+            _message(APPLICANT_ID, self._ago(49)),
+            _message(RECRUITER_ID, self._ago(80)),
+        ]
+        step, client = self._run(messages)
+        self.assertEqual(step, ApplicationNudge.STEP_QUIET)
+        self._assert_pings_both(self._posted(client))
+
+    def test_replied_thread_not_pinged_before_48_hours(self):
+        messages = [
+            _message(APPLICANT_ID, self._ago(30)),
+            _message(RECRUITER_ID, self._ago(60)),
+        ]
+        step, client = self._run(messages)
         self.assertIsNone(step)
+        client.create_message.assert_not_called()
 
-    def test_applicant_silent_5_days_after_nudge_is_closable(self):
+    def test_backlog_thread_past_48_hours_gets_one_nudge(self):
+        step = self._step([])
+        self.assertEqual(step, ApplicationNudge.STEP_QUIET)
+        second = self._step([], now=self.now + timedelta(hours=1))
+        self.assertIsNone(second)
+
+    def test_still_quiet_3_days_after_the_quiet_nudge(self):
         self.application = self._apply(hours_ago=400)
-        quiet_since = self._ago(7 * 24 + 1)
+        quiet_since = self._ago(5 * 24 + 1)
         messages = [_message(RECRUITER_ID, quiet_since)]
-        self._sent(ApplicationNudge.STEP_APPLICANT, quiet_since, 4 * 24)
+        self._sent(ApplicationNudge.STEP_QUIET, quiet_since, 2 * 24)
         step = self._step(messages)
         self.assertIsNone(step)
 
         ApplicationNudge.objects.filter(application=self.application).update(
-            created_at=self._ago(5 * 24 + 1)
+            created_at=self._ago(3 * 24 + 1)
         )
         step, client = self._run(messages)
-        self.assertEqual(step, ApplicationNudge.STEP_CLOSABLE)
+        self.assertEqual(step, ApplicationNudge.STEP_STILL_QUIET)
         payload = self._posted(client)
-        self.assertIn(f"<@&{ROLE_ID}>", payload["content"])
-        self.assertIn("can be closed", payload["content"])
+        self._assert_pings_both(payload)
+        self.assertIn("Still quiet after 5 days", payload["content"])
+        self.assertIn("close this application", payload["content"])
 
-    def test_closable_is_the_last_step(self):
+    def test_still_quiet_is_the_last_step(self):
         quiet_since = self._ago(20 * 24)
         self.application = self._apply(hours_ago=30 * 24)
         messages = [_message(RECRUITER_ID, quiet_since)]
-        self._sent(ApplicationNudge.STEP_APPLICANT, quiet_since, 18 * 24)
-        self._sent(ApplicationNudge.STEP_CLOSABLE, quiet_since, 10 * 24)
+        self._sent(ApplicationNudge.STEP_QUIET, quiet_since, 18 * 24)
+        self._sent(ApplicationNudge.STEP_STILL_QUIET, quiet_since, 10 * 24)
         step, client = self._run(messages)
         self.assertIsNone(step)
         client.create_message.assert_not_called()
+
+    def test_no_recruiter_role_posts_without_a_role_ping(self):
+        with patch("applications.nudges.recruiter_role_id", return_value=None):
+            step, client = self._run([_message(RECRUITER_ID, self._ago(60))])
+        self.assertEqual(step, ApplicationNudge.STEP_QUIET)
+        payload = self._posted(client)
+        self.assertNotIn("<@&", payload["content"])
+        self.assertEqual(payload["allowed_mentions"]["roles"], [])
 
     def test_same_stall_is_never_nudged_twice(self):
         messages = [_message(RECRUITER_ID, self._ago(60))]
         first = self._step(messages)
         second, client = self._run(messages)
-        self.assertEqual(first, ApplicationNudge.STEP_APPLICANT)
+        self.assertEqual(first, ApplicationNudge.STEP_QUIET)
         self.assertIsNone(second)
         client.create_message.assert_not_called()
         self.assertEqual(
@@ -217,17 +212,17 @@ class ApplicationNudgeTest(TestCase):
 
     def test_new_message_starts_a_new_quiet_stretch(self):
         old = self._ago(99)
-        self._sent(ApplicationNudge.STEP_APPLICANT, old, 50)
+        self._sent(ApplicationNudge.STEP_QUIET, old, 50)
         messages = [
             _message(RECRUITER_ID, self._ago(49)),
             _message(RECRUITER_ID, old),
         ]
         step = self._step(messages)
-        self.assertEqual(step, ApplicationNudge.STEP_APPLICANT)
+        self.assertEqual(step, ApplicationNudge.STEP_QUIET)
         self.assertEqual(
             ApplicationNudge.objects.filter(
                 application=self.application,
-                step=ApplicationNudge.STEP_APPLICANT,
+                step=ApplicationNudge.STEP_QUIET,
             ).count(),
             2,
         )
@@ -239,7 +234,7 @@ class ApplicationNudgeTest(TestCase):
             _message(RECRUITER_ID, self._ago(50)),
         ]
         step = self._step(messages)
-        self.assertEqual(step, ApplicationNudge.STEP_APPLICANT)
+        self.assertEqual(step, ApplicationNudge.STEP_QUIET)
 
     def test_transfer_restarts_the_recruiter_clock(self):
         self.application.transferred_at = self._ago(10)
@@ -249,7 +244,7 @@ class ApplicationNudgeTest(TestCase):
         self.assertIsNone(step)
 
         step, client = self._run(messages, now=self.now + timedelta(hours=15))
-        self.assertEqual(step, ApplicationNudge.STEP_RECRUITERS)
+        self.assertEqual(step, ApplicationNudge.STEP_NO_REPLY)
         self.assertIn(
             "No recruiter has replied", self._posted(client)["content"]
         )
@@ -262,7 +257,7 @@ class ApplicationNudgeTest(TestCase):
         self.assertIsNone(step)
 
         step = self._step(messages, now=self.now + timedelta(hours=39))
-        self.assertEqual(step, ApplicationNudge.STEP_APPLICANT)
+        self.assertEqual(step, ApplicationNudge.STEP_QUIET)
 
     def test_locked_thread_is_left_alone(self):
         step, client = self._run(
@@ -360,7 +355,7 @@ class NudgeCandidatesTest(TestCase):
         second = self._apply(discord_thread_id=THREAD_ID + 1)
         nudge_mock.side_effect = [
             RuntimeError("boom"),
-            ApplicationNudge.STEP_APPLICANT,
+            ApplicationNudge.STEP_QUIET,
         ]
         nudge_stalled_applications_task()
         checked = [call.args[0] for call in nudge_mock.call_args_list]

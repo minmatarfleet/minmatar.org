@@ -1,10 +1,13 @@
 """Nudge stalled corporation applications in their own Discord thread (#3446).
 
-An hourly task reads each pending application's thread and works out whose
-turn it is from the last message a person (not a bot) posted: the applicant
-means recruiters are up; anyone else means the applicant is. When a side has
-been quiet long enough, the bot posts one nudge in the thread. Nothing is
+An hourly task reads each pending application's thread. When nobody has
+posted for long enough, the bot posts one nudge in the thread. Nothing is
 posted anywhere else, and the bot never closes, accepts or rejects anything.
+
+A stalled thread pings both sides: the bot doesn't guess whose turn it is,
+because a recruiter's "sit tight" and a question to the applicant look the
+same. The one exception is a thread where no recruiter has posted yet, which
+is always the recruiters' move, so that first nudge pings them alone.
 
 The quiet stretch starts at ``quiet_since``: the later of the last person's
 message, the application (or its latest transfer) and the end of a pause.
@@ -13,13 +16,11 @@ unique constraint), so a run that repeats, overlaps or retries never pings a
 thread twice for the same stall. Any message from a person starts a new
 stretch.
 
-| Waiting on | After | Step |
+| When | Step | Pings |
 | --- | --- | --- |
-| Recruiters, no reply yet | 24h quiet | ``recruiters`` |
-| Recruiters, mid-conversation | 48h quiet | ``recruiters`` |
-| Recruiters, still nothing | 48h after that nudge | ``recruiters_again`` |
-| Applicant | 48h quiet | ``applicant`` |
-| Applicant, still nothing | 5 days after that nudge | ``closable`` |
+| 24h quiet, no recruiter has posted yet | ``no_reply`` | Recruiters |
+| 48h quiet | ``quiet`` | Applicant and recruiters |
+| 3 days after that nudge, still quiet | ``still_quiet`` | Applicant and recruiters |
 """
 
 from __future__ import annotations
@@ -43,14 +44,12 @@ from .models import ApplicationNudge, EveCorporationApplication
 
 logger = logging.getLogger(__name__)
 
-FIRST_REPLY_AFTER = timedelta(hours=24)
-RECRUITER_REPLY_AFTER = timedelta(hours=48)
-RECRUITER_AGAIN_AFTER = timedelta(hours=48)
-APPLICANT_REPLY_AFTER = timedelta(hours=48)
-CLOSABLE_AFTER = timedelta(days=5)
+NO_REPLY_AFTER = timedelta(hours=24)
+QUIET_AFTER = timedelta(hours=48)
+STILL_QUIET_AFTER = timedelta(days=3)
 
 # Discord's maximum page. A thread with more messages than this and no
-# recruiter reply among them counts as mid-conversation (the longer wait).
+# recruiter reply among them counts as one a recruiter has replied in.
 MESSAGE_PAGE = 100
 # Messages people type: DEFAULT and REPLY. Joins, pins and thread notices
 # are not someone taking their turn.
@@ -59,15 +58,11 @@ PERSON_MESSAGE_TYPES = (0, 19)
 # Thread deleted by hand, or the bot can't see it.
 GONE_STATUSES = (403, 404)
 
-WAITING_ON_RECRUITERS = "recruiters"
-WAITING_ON_APPLICANT = "applicant"
-
 
 @dataclass(frozen=True)
 class ThreadState:
-    """Whose turn it is in a thread, and since when."""
+    """How long a thread has been quiet, and whether a recruiter has posted."""
 
-    waiting_on: str
     quiet_since: datetime
     recruiter_replied: bool
 
@@ -96,7 +91,7 @@ def thread_state(
     applicant_discord_id: str,
     now: datetime,
 ) -> ThreadState:
-    """Whose turn it is, from the thread's latest messages.
+    """When the thread went quiet, from its latest messages.
 
     The recruiter clock starts at the application, or at its latest transfer
     to another corporation: until someone other than the applicant posts
@@ -114,58 +109,41 @@ def thread_state(
         for posted_at, author in people
     ) or (len(messages) >= MESSAGE_PAGE)
 
-    last_at, last_author = people[0] if people else (None, None)
-    if last_at is None or last_at <= started_at:
-        # Nobody has posted since the application or transfer.
-        waiting_on = WAITING_ON_RECRUITERS
-        quiet_since = started_at
-    else:
-        waiting_on = (
-            WAITING_ON_RECRUITERS
-            if last_author == applicant_discord_id
-            else WAITING_ON_APPLICANT
-        )
-        quiet_since = last_at
+    quiet_since = started_at
+    if people and people[0][0] > started_at:
+        quiet_since = people[0][0]
 
     paused_until = application.nudges_paused_until
     if paused_until and quiet_since < paused_until <= now:
         quiet_since = paused_until
-    return ThreadState(waiting_on, quiet_since, recruiter_replied)
+    return ThreadState(quiet_since, recruiter_replied)
 
 
 def due_step(
     state: ThreadState, sent: dict[str, datetime], now: datetime
 ) -> str | None:
     """The step to post now, or None. `sent` maps each step already posted
-    in this quiet stretch to when it was posted."""
-    quiet_for = now - state.quiet_since
-    if state.waiting_on == WAITING_ON_RECRUITERS:
-        if ApplicationNudge.STEP_RECRUITERS not in sent:
-            wait = (
-                RECRUITER_REPLY_AFTER
-                if state.recruiter_replied
-                else FIRST_REPLY_AFTER
-            )
-            return (
-                ApplicationNudge.STEP_RECRUITERS if quiet_for >= wait else None
-            )
-        if ApplicationNudge.STEP_RECRUITERS_AGAIN in sent:
-            return None
-        if (
-            now - sent[ApplicationNudge.STEP_RECRUITERS]
-            >= RECRUITER_AGAIN_AFTER
-        ):
-            return ApplicationNudge.STEP_RECRUITERS_AGAIN
-        return None
+    in this quiet stretch to when it was posted.
 
-    if ApplicationNudge.STEP_APPLICANT not in sent:
-        if quiet_for >= APPLICANT_REPLY_AFTER:
-            return ApplicationNudge.STEP_APPLICANT
+    A thread already past 48h quiet gets the ``quiet`` nudge, not the
+    recruiters-only one first, so a backlog thread is pinged once, not twice
+    an hour apart.
+    """
+    quiet_for = now - state.quiet_since
+    if ApplicationNudge.STEP_QUIET in sent:
+        if ApplicationNudge.STEP_STILL_QUIET in sent:
+            return None
+        if now - sent[ApplicationNudge.STEP_QUIET] >= STILL_QUIET_AFTER:
+            return ApplicationNudge.STEP_STILL_QUIET
         return None
-    if ApplicationNudge.STEP_CLOSABLE in sent:
-        return None
-    if now - sent[ApplicationNudge.STEP_APPLICANT] >= CLOSABLE_AFTER:
-        return ApplicationNudge.STEP_CLOSABLE
+    if quiet_for >= QUIET_AFTER:
+        return ApplicationNudge.STEP_QUIET
+    if (
+        not state.recruiter_replied
+        and ApplicationNudge.STEP_NO_REPLY not in sent
+        and quiet_for >= NO_REPLY_AFTER
+    ):
+        return ApplicationNudge.STEP_NO_REPLY
     return None
 
 
@@ -188,43 +166,42 @@ def nudge_payload(
     applicant_discord_id: str,
     now: datetime,
 ) -> dict:
-    """The message for a step. allowed_mentions pings only the one role or
-    user the step is for."""
+    """The message for a step. allowed_mentions pings only the applicant and
+    the corporation's recruiter role, and only those the step is for."""
     name = _applicant_name(application)
     waited = _waited(state.quiet_since, now)
-    if step == ApplicationNudge.STEP_APPLICANT:
-        return {
-            "content": (
-                f"<@{applicant_discord_id}> The recruiters are waiting on "
-                f"your reply here (nothing from you in {waited})."
-            ),
-            "allowed_mentions": {"parse": [], "users": [applicant_discord_id]},
-        }
-
     corporation = EveCorporation.objects.filter(
         corporation_id=application.corporation_id
     ).first()
     role_id = recruiter_role_id(corporation)
-    mention = f"<@&{role_id}> " if role_id else ""
-    if (
-        step == ApplicationNudge.STEP_RECRUITERS
-        and not state.recruiter_replied
-    ):
-        text = f"No recruiter has replied to {name} yet ({waited})."
-    elif step == ApplicationNudge.STEP_RECRUITERS:
-        text = f"{name} is waiting for a recruiter's reply ({waited})."
-    elif step == ApplicationNudge.STEP_RECRUITERS_AGAIN:
-        text = f"Still no reply: {name} has waited {waited} for a recruiter."
+    role_mention = f"<@&{role_id}> " if role_id else ""
+    roles = [str(role_id)] if role_id else []
+
+    if step == ApplicationNudge.STEP_NO_REPLY:
+        return {
+            "content": (
+                f"{role_mention}No recruiter has replied to {name} yet "
+                f"({waited})."
+            ),
+            "allowed_mentions": {"parse": [], "roles": roles},
+        }
+
+    if step == ApplicationNudge.STEP_QUIET:
+        text = (
+            f"No one has posted here in {waited}. {name}, recruiters: "
+            "what's the next step?"
+        )
     else:
         text = (
-            f"{name} hasn't replied in {waited}. This application can be "
-            "closed if you're done with it."
+            f"Still quiet after {waited}. Recruiters: close this application "
+            "if it's done, or post an update."
         )
     return {
-        "content": f"{mention}{text}",
+        "content": f"<@{applicant_discord_id}> {role_mention}{text}",
         "allowed_mentions": {
             "parse": [],
-            "roles": [str(role_id)] if role_id else [],
+            "users": [applicant_discord_id],
+            "roles": roles,
         },
     }
 

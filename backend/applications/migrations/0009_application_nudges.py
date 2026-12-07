@@ -41,10 +41,12 @@ class Migration(migrations.Migration):
                     "step",
                     models.CharField(
                         choices=[
-                            ("recruiters", "Recruiters pinged"),
-                            ("recruiters_again", "Recruiters pinged again"),
-                            ("applicant", "Applicant pinged"),
-                            ("closable", "Recruiters told it can be closed"),
+                            ("no_reply", "Recruiters pinged: no reply yet"),
+                            ("quiet", "Applicant and recruiters pinged"),
+                            (
+                                "still_quiet",
+                                "Applicant and recruiters pinged again",
+                            ),
                         ],
                         max_length=32,
                     ),
