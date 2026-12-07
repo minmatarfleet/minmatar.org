@@ -541,6 +541,8 @@ class EveCorporationApplicationTestCase(TestCase):
             application.corporation_id, target_corporation.corporation_id
         )
         self.assertEqual(application.status, "pending")
+        # Restarts the receiving corporation's stall-nudge clock (#3446).
+        self.assertIsNotNone(application.transferred_at)
         self.assertEqual(
             response.json(),
             {
