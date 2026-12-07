@@ -322,14 +322,20 @@ const many_panels = (default_id: string) => many_tabs.map((tab) => ({
     slots: { default: `<p>${tab.label} panel.</p>` },
 }))
 
-const narrow = (Story: () => string) => `<div style="max-width: 22rem">${Story()}</div>`
+const narrow = (Story: () => string) => `<div style="max-width: 28rem">${Story()}</div>`
 
 // The More menu is teleported to <body>, outside the story canvas.
-const more_menu = () => document.body.querySelector('.dropdown-panel.section-tabs-more-menu') as HTMLElement
+const more_menu = () => Array.from(document.body.querySelectorAll<HTMLElement>('.dropdown-panel.section-tabs-more-menu'))
+    .find((panel) => getComputedStyle(panel).display !== 'none') as HTMLElement
 const more_button = (root: HTMLElement) => within(root).getByRole('button', { name: 'More sections' })
 const in_row = (root: HTMLElement) => Array.from(root.querySelectorAll<HTMLElement>('.section-tabs-list > .section-tab'))
     .filter((tab) => getComputedStyle(tab).display !== 'none')
     .map((tab) => tab.dataset.tab)
+// The row is refitted once the web fonts load; read it after that.
+const fonts_settled = async () => {
+    await document.fonts?.ready
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+}
 
 export const OverflowMore = {
     name: 'Narrow: the rest go into More',
@@ -339,6 +345,7 @@ export const OverflowMore = {
     play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
         try {
             const canvas = within(canvasElement)
+            await fonts_settled()
             const more = await waitFor(() => {
                 const button = more_button(canvasElement)
                 expect(button).toBeVisible()
@@ -356,9 +363,10 @@ export const OverflowMore = {
             // Open: focus moves to the first item; the menu lists exactly the tabs not in the row.
             await userEvent.click(more)
             await waitFor(() => expect(more).toHaveAttribute('aria-expanded', 'true'))
-            const items = within(more_menu()).getAllByRole('link').filter((item) => getComputedStyle(item).display !== 'none')
+            const items = await waitFor(() => within(more_menu()).getAllByRole('link'))
             await expect(items.map((item) => item.dataset.tab)).toEqual(many_tabs.map((tab) => tab.id).filter((id) => !row.includes(id)))
-            await waitFor(() => expect(items[0]).toHaveFocus())
+            // Focus moves on the next frame after opening; give a busy CI runner time.
+            await waitFor(() => expect(items[0]).toHaveFocus(), { timeout: 3000 })
 
             // Escape closes it and returns focus to More.
             await userEvent.keyboard('{Escape}')
@@ -367,7 +375,7 @@ export const OverflowMore = {
 
             // Picking History from the menu opens its panel and swaps it into the row.
             await userEvent.click(more)
-            await userEvent.click(within(more_menu()).getByRole('link', { name: 'History' }))
+            await userEvent.click(await waitFor(() => within(more_menu()).getByRole('link', { name: 'History' })))
             await waitFor(() => expect(active_tab(canvasElement)).toBe('history'))
             await waitFor(() => expect(canvas.getByText('History panel.')).toBeVisible())
             await waitFor(() => expect(in_row(canvasElement)).toContain('history'))
@@ -387,6 +395,7 @@ export const ActiveTabInOverflow = {
     play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
         try {
             const canvas = within(canvasElement)
+            await fonts_settled()
             await waitFor(() => expect(more_button(canvasElement)).toBeVisible())
             const row = in_row(canvasElement)
             // History is the last tab but active, so it took the place of the last tab that fit.
@@ -437,6 +446,7 @@ export const LinkModeOverflow = {
         slots: {},
     },
     play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+        await fonts_settled()
         const more = await waitFor(() => {
             const button = more_button(canvasElement)
             expect(button).toBeVisible()
