@@ -99,7 +99,7 @@ test('the retry partial shows the tag from its query string', async () => {
 
     expect(response.status).toBe(200)
     expect(requested).toContain('/api/blog/posts?tag_id=3')
-    expect(html).toContain('The Minmatar Feet Alliance wartime bulletin.')
+    expect(html).toContain('The Minmatar Fleet Alliance wartime bulletin.')
 })
 
 // Owner decision 2026-12-07: the Dispatches tab waits for its first published post.
