@@ -220,7 +220,8 @@ class FleetRefitInline(admin.TabularInline):
     verbose_name_plural = "Refits (cargo to carry)"
 
 
-# Each fleet pages zKill by month, so one click queues a bounded batch.
+# The batch pages zKill by month for its fleets' groups, so one click is
+# bounded.
 BACKFILL_LIMIT = 50
 
 
@@ -228,7 +229,7 @@ BACKFILL_LIMIT = 50
     description="Re-run fleet history backfill", permissions=["change"]
 )
 def backfill_fleet_history_action(modeladmin, request, queryset):
-    """Queue the fleet history backfill (``backfill_fleet_history``) for the
+    """Queue one fleet history backfill (``backfill_fleet_history``) for the
     picked fleets: the fix for a wrong kills card or fight timeline, instead
     of editing it.  Live fleets, fleets that ended under two hours ago (the
     tick still settles them), untracked ones and types without a history
@@ -240,9 +241,9 @@ def backfill_fleet_history_action(modeladmin, request, queryset):
     picked = list(queryset.values_list("id", flat=True)[: BACKFILL_LIMIT + 1])
     truncated = len(picked) > BACKFILL_LIMIT
     picked = picked[:BACKFILL_LIMIT]
-    fleet_ids = [fleet.id for fleet in rebuildable_fleets(picked)]
-    for fleet_id in fleet_ids:
-        backfill_fleet_history.delay(fleet_id)
+    fleet_ids = sorted(fleet.id for fleet in rebuildable_fleets(picked))
+    if fleet_ids:
+        backfill_fleet_history.delay(fleet_ids)
     message = f"Queued the history backfill for {len(fleet_ids)} fleet(s)" + (
         f" (of the first {BACKFILL_LIMIT} selected)." if truncated else "."
     )

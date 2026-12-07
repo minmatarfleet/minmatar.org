@@ -451,7 +451,7 @@ class FightTimelineTestCase(TestCase):
             body = self.get().json()
 
         self.assertEqual("building", body["status"])
-        delay.assert_called_once_with(self.fleet.id)
+        delay.assert_called_once_with([self.fleet.id])
 
     def test_feed_behind_shows_on_a_live_fleet(self):
         self.fight()
@@ -738,18 +738,31 @@ class FleetHistoryBackfillTests(TestCase):
         with patch(
             "fleets.helpers.fights.backfill.backfill", return_value=stats
         ) as run:
-            result = backfill_fleet_history(self.fleet.id)
+            live = self.make_fleet(2, self.now - timedelta(hours=1), None)
+            result = backfill_fleet_history([self.fleet.id, live.id])
+        run.assert_called_once()
         self.assertEqual(
             [self.fleet.id], [f.id for f in run.call_args.args[0]]
         )
         self.assertEqual(
-            {"zkill": {"added": 1}, "fleet": {"cards": 1}}, result
+            {
+                "zkill": {"added": 1},
+                "fleets": {str(self.fleet.id): {"cards": 1}},
+            },
+            result,
         )
 
-        live = self.make_fleet(2, self.now - timedelta(hours=1), None)
         with patch("fleets.helpers.fights.backfill.backfill") as run:
-            self.assertIsNone(backfill_fleet_history(live.id))
+            self.assertIsNone(backfill_fleet_history([live.id]))
         run.assert_not_called()
+
+    def test_backfill_task_runs_on_the_intel_queue(self):
+        # pylint: disable-next=import-outside-toplevel
+        from app.queues import matched_route
+
+        self.assertEqual(
+            "intel", matched_route("fleets.tasks.backfill_fleet_history")
+        )
 
     def test_admin_action_queues_eligible_fleets(self):
         self.user.is_staff = True
@@ -767,7 +780,7 @@ class FleetHistoryBackfillTests(TestCase):
                 follow=True,
             )
         self.assertEqual(200, response.status_code)
-        delay.assert_called_once_with(self.fleet.id)
+        delay.assert_called_once_with([self.fleet.id])
         self.assertContains(
             response, "Queued the history backfill for 1 fleet(s)."
         )

@@ -364,26 +364,35 @@ def sweep_fight_killmails(fleet_id: int):
     return stats
 
 
-@app.task(expires=6 * 60 * 60, exclusive=60 * 60)
-def backfill_fleet_history(fleet_id: int):
-    """Re-run the fleet history backfill for one fleet (the admin action):
-    zKill's missed mails, the kills cards and a settled fight timeline."""
+# Routed to the intel queue (app/queues.py), with the other long zKill walks:
+# a batch can page zKill for tens of minutes and must not hold the fleets
+# queue's 30-second live ticks.
+@app.task(expires=6 * 60 * 60, exclusive=3 * 60 * 60)
+def backfill_fleet_history(fleet_ids: list[int]):
+    """Re-run the fleet history backfill for picked fleets (the admin action):
+    zKill's missed mails, the kills cards and a settled fight timeline.
+
+    One task per click, so zKill is walked one request at a time and each
+    group-month shared by the fleets is paged once.
+    """
     # pylint: disable=import-outside-toplevel
     from fleets.helpers.fights.backfill import backfill, rebuildable_fleets
 
-    fleets = rebuildable_fleets([fleet_id])
+    fleets = rebuildable_fleets(fleet_ids)
     if not fleets:
-        logger.info("Fleet history backfill: fleet %s not eligible", fleet_id)
+        logger.info("Fleet history backfill: none of %s eligible", fleet_ids)
         return None
     stats = backfill(fleets)
-    row = stats["fleets"].get(fleet_id)
     logger.info(
-        "Fleet history backfill for fleet %s: zKill %s, fleet %s",
-        fleet_id,
+        "Fleet history backfill for %s: zKill %s, fleets %s",
+        [fleet.id for fleet in fleets],
         stats["zkill"],
-        row,
+        stats["fleets"],
     )
-    return {"zkill": stats["zkill"], "fleet": row}
+    return {
+        "zkill": stats["zkill"],
+        "fleets": {str(key): row for key, row in stats["fleets"].items()},
+    }
 
 
 @app.task(expires=15 * 60, exclusive=15 * 60)
