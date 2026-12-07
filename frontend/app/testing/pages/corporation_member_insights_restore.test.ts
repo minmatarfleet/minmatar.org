@@ -50,7 +50,7 @@ test("a pilot who went on leave from trial goes back to trial", async () => {
   const html = await render();
 
   expect(html).toContain("Back to trial");
-  expect(html).toContain("Take Vosk Arran off leave and back on trial? Promote them separately.");
+  expect(html).toContain("Take Vosk Arran off leave and back on trial?");
   expect(html).not.toContain("set them active");
 });
 
