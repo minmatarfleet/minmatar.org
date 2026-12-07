@@ -107,7 +107,7 @@ const htmx = (params: Record<string, string>) => ({
                                 size="sm"
                                 color="transparent"
                                 narrow={true}
-                                data-confirm-target={t('tribes.ranks_edit.unlink_target').replace('~ROLE', rank.discord_role).replace('~NAME', rank.name)}
+                                data-confirm-target={t('tribes.ranks_edit.unlink_target').replace('~ROLE', rank.discord_role)}
                                 data-confirm-content={t('tribes.ranks_edit.unlink_confirm').replace('~COUNT', String(rank.holders))}
                                 data-post-url={url({ op: 'unlink', rank: String(rank.id) })}
                                 x-on:click.prevent={`show_destructive_confirm({

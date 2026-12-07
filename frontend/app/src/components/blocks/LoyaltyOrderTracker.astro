@@ -1,4 +1,5 @@
 ---
+import { destructive_confirm_attributes } from '@helpers/confirm_dialog'
 import { i18n } from '@helpers/i18n'
 import { eve_day_short } from '@helpers/date'
 import type { LoyaltyMarketOrder } from '@dtypes/api.minmatar.org'
@@ -336,7 +337,7 @@ if (order.status === 'cancelled')
                     <p>{t('industry.loyalty.tracker.cancel_note')}</p>
                     <form
                         hx-post={`${PARTIAL_URL}&action=cancel`}
-                        hx-confirm={t('industry.loyalty.action.confirm_cancel')}
+                        {...destructive_confirm_attributes({ action_label: t('industry.loyalty.action.cancel_order'), target: t('industry.loyalty.action.cancel_target'), consequence: t('industry.loyalty.action.confirm_cancel'), cancel_label: t('industry.loyalty.action.keep_order') })}
                     >
                         <Button type="submit" size="sm">{t('industry.loyalty.action.cancel_order')}</Button>
                     </form>

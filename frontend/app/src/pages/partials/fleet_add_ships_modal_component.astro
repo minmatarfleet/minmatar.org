@@ -1,4 +1,5 @@
 ---
+import { destructive_confirm_attributes } from '@helpers/confirm_dialog'
 import { i18n, t_key } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
@@ -129,7 +130,7 @@ import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro'
                                 hx-target="#fleet-ships"
                                 hx-swap="outerHTML transition:true"
                                 hx-indicator=".loader"
-                                hx-confirm={t('remove_fitting_confirm')}
+                                {...destructive_confirm_attributes({ action_label: t('remove_ship'), target: entry.ship_name, consequence: t('remove_fitting_confirm') })}
                                 hx-on--after-request={CLOSE_MODAL}
                             >
                                 <TrashIcon />

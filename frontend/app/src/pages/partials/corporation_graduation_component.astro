@@ -1,4 +1,6 @@
 ---
+import { confirm_attributes } from '@helpers/confirm_dialog'
+import { escape_html } from '@helpers/string'
 import { i18n } from '@helpers/i18n'
 import { get_request_user } from '@helpers/request_user'
 const { t, lang } = i18n(Astro.url)
@@ -540,7 +542,7 @@ const decision_label = (decision: string) => t(`corporations.graduation.decision
                                 value="release"
                                 data-release
                                 hx-post={partial_url()}
-                                hx-confirm={fill(t('corporations.graduation.release_confirm'), { name: pilot.character_name })}
+                                {...confirm_attributes({ title: fill(t('corporations.graduation.release_confirm'), { name: pilot.character_name }), content: escape_html(t('corporations.graduation.release_text')), accept_label: t('corporations.graduation.release_action'), cancel_label: t('cancel') })}
                                 {...swap}
                             >
                                 {t('corporations.graduation.release')}

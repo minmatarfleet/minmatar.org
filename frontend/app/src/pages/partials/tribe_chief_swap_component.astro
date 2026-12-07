@@ -1,4 +1,6 @@
 ---
+import { confirm_attributes } from '@helpers/confirm_dialog'
+import { escape_html } from '@helpers/string'
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
@@ -96,7 +98,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                     hx-target="closest ul"
                     hx-swap="outerHTML"
                     hx-indicator=".loader"
-                    hx-confirm={t('tribes.chief.swap_make').replace('{name}', candidate.character_name)}
+                    {...confirm_attributes({ title: t('tribes.chief.swap_make_confirm').replace('{name}', candidate.character_name), content: escape_html(t('tribes.chief.swap_make_text')), accept_label: t('tribes.chief.swap_make').replace('{name}', candidate.character_name), cancel_label: t('cancel') })}
                     aria-label={t('tribes.chief.swap_make').replace('{name}', candidate.character_name)}
                 >
                     <CharacterPicture

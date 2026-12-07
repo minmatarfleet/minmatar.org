@@ -644,7 +644,7 @@ The base under `AlertDialog`, `ConfirmDialog` and `Modal`: the backdrop, Escape,
 
 - Import: `import DialogBase from '@components/blocks/DialogBase.astro'`
 - Props: `name: 'alert_dialog' | 'confirm_dialog' | 'modal' | 'persistent_modal'`, `titled?: boolean = false`, `persistent?: boolean = false`, `backdrop_action?: 'close' | 'cancel' = 'cancel'`, `partial_once?: boolean = false`, `partial_params?: boolean = false`, `close_button?: boolean = true`, `thin?: boolean = false`, `max_width?: string`
-- Slots: `default`
+- Slots: `body`, `default`
 - Stories (3): `frontend/app/rust/stories/components/overlays/DialogBase.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-overlays-dialogbase--docs: Untitled, Titled, Persistent
 
 ### DialogButton
@@ -665,10 +665,19 @@ The site-wide alert: one instance lives in the page layout and is driven from an
 
 ### ConfirmDialog
 
-The site-wide yes/no question: one instance in the page layout, driven by `show_confirm_dialog({ title, content, partial, accept_disabled, hx })` on the body's Alpine scope.
+The site-wide confirmation: one instance in the page layout, driven by `show_confirm_dialog({ title, content, accept_label, cancel_label, partial, accept_disabled, hx })` on the body's Alpine scope.
 
 - Import: `import ConfirmDialog from '@components/blocks/ConfirmDialog.astro'`
-- Stories (7): `frontend/app/rust/stories/components/overlays/ConfirmDialog.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-overlays-confirmdialog--docs: Default, Yes resolves true, No resolves false, Backdrop click cancels, Escape cancels, Yes disabled until ready, Yes is green, No is red
+- Stories (9): `frontend/app/rust/stories/components/overlays/ConfirmDialog.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-overlays-confirmdialog--docs: Default, Accept resolves true, Cancel resolves false, Backdrop click cancels, Escape cancels, Accept disabled until ready, Accept is green, cancel the quiet outline, No labels, no dialog, Asked before an htmx request
+
+### DestructiveConfirm
+
+A button for an action that removes, ends or cannot be undone.
+
+- Import: `import DestructiveConfirm from '@components/blocks/DestructiveConfirm.astro'`
+- Props: `action_label: string`, `target: string`, `consequence: string`, `amount?: string`, `affected_count?: number`, `losses?: string[]`, `type_to_confirm?: string`, `cancel_label?: string`, `size?: ButtonSizes = 'sm'`, `color?: ButtonColors = 'fleet-red'`, `narrow?: boolean = false`, `outline?: boolean = false`
+- Slots: `icon`, `default`
+- Stories (7): `frontend/app/rust/stories/components/overlays/DestructiveConfirm.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-overlays-destructiveconfirm--docs: Default, Cancel sends nothing, Accept is the danger fill, cancel the quiet outline, Amount and affected count, Type to confirm, A missing required prop is refused, On a phone (390px)
 
 ### Modal
 

@@ -1,4 +1,5 @@
 ---
+import { destructive_confirm_attributes } from '@helpers/confirm_dialog'
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
@@ -67,7 +68,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                 disabled={fights.edits.length === 0}
                 hx-post={EDIT_URL}
                 hx-vals={JSON.stringify({ action: 'reset' })}
-                hx-confirm={t('fleets.fights.reset_confirm')}
+                {...destructive_confirm_attributes({ action_label: t('fleets.fights.reset'), target: t('fleets.fights.reset_target'), consequence: t('fleets.fights.reset_confirm') })}
                 hx-target="#fleet-fights"
                 hx-swap="outerHTML"
             >

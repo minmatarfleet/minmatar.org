@@ -1,4 +1,5 @@
 ---
+import { destructive_confirm_attributes } from '@helpers/confirm_dialog'
 import { i18n } from '@helpers/i18n'
 const { t, translatePath, lang } = i18n(Astro.url)
 
@@ -162,7 +163,7 @@ import type { SettingsNavGroup } from '@components/blocks/SettingsLayout.astro'
                                                 color="transparent"
                                                 hx-post={post_url('mentor_status', { mentor_id: row.mentor_id })}
                                                 hx-vals='{"status": "removed"}'
-                                                hx-confirm={`${t('mentors.admin.remove')} ${row.person.name}?`}
+                                                {...destructive_confirm_attributes({ action_label: t('mentors.admin.remove_mentor'), target: row.person.name, consequence: t('mentors.admin.remove_confirm') })}
                                                 hx-target="#mentors-admin"
                                                 hx-swap="outerHTML"
                                             >

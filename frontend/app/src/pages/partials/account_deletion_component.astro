@@ -1,0 +1,98 @@
+---
+// The Account tab's "Delete account" button (#3225, #3226). GET renders a
+// DestructiveConfirm that lists what goes and asks for the main's name; its
+// POST sends the typed name, which the backend checks again, then signs out
+// and goes home. Deletion is immediate and cannot be undone.
+// no-error-refetch: without the summary it says the button is unavailable; a failed delete says so in place.
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { get_request_user } from '@helpers/request_user'
+import { HTTP_403_Forbidden, is_htmx_request, partial_redirect } from '@helpers/http_responses'
+import { delete_account, get_account_deletion_summary } from '@helpers/api.minmatar.org/authentication'
+import type { AccountDeletionSummary } from '@dtypes/api.minmatar.org'
+
+const { auth_token, user } = get_request_user(Astro)
+if (!auth_token || !user) return HTTP_403_Forbidden()
+// Deleting comes only from this partial's own htmx button.
+if (Astro.request.method === 'POST' && !is_htmx_request(Astro.request)) return HTTP_403_Forbidden()
+
+const PARTIAL_URL = translatePath('/partials/account_deletion_component/')
+const ROOT_ID = 'account-deletion'
+
+let wrong_name = false
+let failed = false
+
+if (Astro.request.method === 'POST') {
+    const typed = String((await Astro.request.formData()).get('confirm_text') ?? '').trim()
+    let deleted = false
+    try {
+        deleted = await delete_account(auth_token, typed)
+    } catch (error) {
+        console.log(error)
+    }
+    if (deleted) {
+        Astro.cookies.delete('auth_token', { path: '/' })
+        Astro.cookies.delete('avatar', { path: '/' })
+        Astro.cookies.delete('primary_pilot', { path: '/' })
+        return partial_redirect(Astro.request, translatePath('/'))
+    }
+    // The backend refuses a name that isn't the main's; anything else failed.
+    wrong_name = typed !== ''
+    failed = !wrong_name
+}
+
+let summary: AccountDeletionSummary | null = null
+try {
+    summary = await get_account_deletion_summary(auth_token)
+} catch (error) {
+    console.log(error)
+}
+
+const losses = summary ? [
+    t('account_deletion.goes_characters').replace('~COUNT', String(summary.characters)),
+    ...(summary.srp_requests > 0 ? [t('account_deletion.goes_srp').replace('~COUNT', String(summary.srp_requests))] : []),
+    ...(summary.discord_tag ? [t('account_deletion.goes_discord').replace('~TAG', summary.discord_tag).replace('~COUNT', String(summary.discord_roles))] : []),
+    t('account_deletion.goes_shared'),
+] : []
+
+import DestructiveConfirm from '@components/blocks/DestructiveConfirm.astro'
+---
+
+<div id={ROOT_ID} class="[ account-deletion ]">
+    {summary ?
+        <DestructiveConfirm
+            action_label={t('delete_account')}
+            target={t('account_deletion.target').replace('~NAME', summary.confirm_name)}
+            consequence={t('delete_account_dialog_text')}
+            losses={losses}
+            type_to_confirm={summary.confirm_name}
+            cancel_label={t('account_deletion.keep')}
+            hx-post={PARTIAL_URL}
+            hx-target={`#${ROOT_ID}`}
+            hx-swap="outerHTML"
+        />
+        :
+        <p class="[ account-deletion__error ]" role="alert">{t('account_deletion.unavailable')}</p>
+    }
+    {wrong_name && summary &&
+        <p class="[ account-deletion__error ]" role="alert">{t('account_deletion.wrong_name').replace('~NAME', summary.confirm_name)}</p>
+    }
+    {failed &&
+        <p class="[ account-deletion__error ]" role="alert">{t('account_deletion.failed')}</p>
+    }
+</div>
+
+<style lang="scss">
+    .account-deletion {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: var(--space-2xs);
+    }
+
+    .account-deletion__error {
+        color: var(--fleet-red);
+        font-size: var(--step--1);
+    }
+</style>

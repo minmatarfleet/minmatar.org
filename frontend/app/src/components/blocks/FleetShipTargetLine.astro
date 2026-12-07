@@ -1,4 +1,5 @@
 ---
+import { destructive_confirm_attributes } from '@helpers/confirm_dialog'
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
@@ -156,7 +157,7 @@ import FilterChip from '@components/blocks/FilterChip.astro'
                     hx-post={DELETE_URL}
                     hx-target="#fleet-ship-targets"
                     hx-swap="outerHTML"
-                    hx-confirm={t('fleets.targets.delete_confirm').replace('{name}', target.name)}
+                    {...destructive_confirm_attributes({ action_label: t('fleets.targets.delete_line'), target: target.name, consequence: t('fleets.targets.delete_confirm'), cancel_label: t('fleets.targets.keep_line') })}
                 >
                     {t('fleets.targets.delete_line')}
                 </StylessButton>
