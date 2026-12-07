@@ -7659,7 +7659,7 @@ export const ui = {
         'ship_preview_not_available': 'Ship preview is not currently available.',
         // No main character on the account: what is missing and where to fix it.
         'no_main_character.title': 'Your account has no main character.',
-        'no_main_character.hint': 'Link an EVE character and set it as your main on your account page, then come back.',
+        'no_main_character.hint': 'Link a character and set it as your main.',
         'no_main_character.action': 'Set a main character',
         'share_post': 'Share post',
         'post_url_copied': 'Post URL copied!',

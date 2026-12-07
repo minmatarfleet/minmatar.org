@@ -323,7 +323,7 @@ const eve_time = posted?.eve_time || eve_clock(eve_datetime)
         </FlexInline>
 
         <Flexblock gap="var(--space-xl)">
-            <TextBox><p>{t('fleets.add.page_leading_text')}</p></TextBox>
+            {!no_main_character && <TextBox><p>{t('fleets.add.page_leading_text')}</p></TextBox>}
 
             {no_main_character ?
                 <EmptyState

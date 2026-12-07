@@ -69,6 +69,7 @@ test("an account with no main character is told so and sent to its account page"
   expect(html).toMatch(/href="\/account\/"/);
   expect(html).not.toContain(RELOAD);
   expect(html).not.toContain('id="objective"');
+  expect(html).not.toContain("Fill in the fleet");
 });
 
 test("a failed fetch keeps the reload or ticket error, without the account link", async () => {
