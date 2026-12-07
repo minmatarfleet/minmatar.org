@@ -11,6 +11,11 @@ from django.contrib.auth.models import User
 from django.db.models import Max, Sum
 
 from alliance.helpers.hygiene import assemble_hygiene
+from alliance.helpers.trial_pause import (
+    since_trial,
+    trial_days,
+    trial_leave_periods,
+)
 from alliance.helpers.trial_peers import build_peers, build_trial_lengths
 from applications.models import EveCorporationApplication
 from discord.models import DiscordChannelActivityRecord
@@ -210,9 +215,9 @@ def compute_hygiene_payload(  # noqa: C901
         prev = alliance_starts.get(uid)
         if prev is None or start < prev:
             alliance_starts[uid] = start
-    alliance_days: dict[int, int] = {
-        uid: (now - start).days for uid, start in alliance_starts.items()
-    }
+    # When each pilot's clock started: alliance stint, else accepted
+    # application, else the move onto trial.
+    clock_start: dict[int, datetime] = dict(alliance_starts)
 
     accept_first: dict[int, datetime] = {}
     for uid, updated_at in EveCorporationApplication.objects.filter(
@@ -226,13 +231,20 @@ def compute_hygiene_payload(  # noqa: C901
         if prev is None or updated_at < prev:
             accept_first[uid] = updated_at
     for uid, updated_at in accept_first.items():
-        if uid not in alliance_days:
-            alliance_days[uid] = (now - updated_at).days
+        clock_start.setdefault(uid, updated_at)
 
     trial_started = trial_starts_from_history(trial_user_ids)
     for uid, changed_at in trial_started.items():
-        if uid not in alliance_days:
-            alliance_days[uid] = (now - changed_at).days
+        clock_start.setdefault(uid, changed_at)
+
+    # Leave taken during the current trial pauses its clock (#3512).
+    leave_periods = trial_leave_periods(trial_user_ids, now)
+    alliance_days: dict[int, int] = {}
+    for uid, start in clock_start.items():
+        periods = leave_periods.get(uid, []) if uid in trial_user_ids else []
+        alliance_days[uid] = trial_days(
+            start, now, since_trial(periods, trial_started.get(uid))
+        )
 
     affiliation_meta: dict[int, dict[str, Any]] = {}
     for ua in UserAffiliation.objects.filter(
