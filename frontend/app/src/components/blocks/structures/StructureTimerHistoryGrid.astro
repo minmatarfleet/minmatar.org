@@ -5,6 +5,10 @@ const { lang, t } = i18n(Astro.url)
 import type { StructureTimerUI } from '@dtypes/layout_components'
 import { get_item_icon } from '@helpers/eve_image'
 
+import DataGrid from '@components/blocks/DataGrid.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import Tag from '@components/blocks/Tag.astro'
+
 /** Past structure timers, one compact row each: when it came out, where, what, whose. */
 interface Props {
     structure_timers:   StructureTimerUI[];
@@ -18,12 +22,11 @@ const {
 
 delete attributes.class
 
-const eve_time_text = (timer:string):string =>
-    new Date(timer).toLocaleDateString(lang, JSON.parse(import.meta.env.DATETIME_FORMAT))
+const datetime_format = JSON.parse(import.meta.env.DATETIME_FORMAT)
+function eve_time_text(timer: string): string {
+    return new Date(timer).toLocaleDateString(lang, datetime_format)
+}
 
-import DataGrid from '@components/blocks/DataGrid.astro'
-import EmptyState from '@components/blocks/EmptyState.astro'
-import Tag from '@components/blocks/Tag.astro'
 ---
 
 {structure_timers.length === 0 ?

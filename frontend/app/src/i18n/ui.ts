@@ -1759,7 +1759,7 @@ export const ui = {
         'intel.affiliations.relation.associate': 'Associate',
         'intel.affiliations.relation.member': 'Member',
         'intel.affiliations.status.suggested': 'Suggested',
-        'intel.affiliations.review.showing': 'Showing the strongest {shown} of {total} suggestions. Confirm or reject these to bring up the rest.',
+        'intel.affiliations.review.showing': 'Showing the strongest {shown} of {total}. Decide these to see more.',
         'intel.affiliations.status.confirmed': 'Confirmed',
         'intel.affiliations.status.rejected': 'Rejected',
         'intel.affiliations.ended': 'Ended',
@@ -1875,7 +1875,7 @@ export const ui = {
         'intel.moon_tracking.system.leading_text': 'Assess the level of completion for scanning on moons in the system and collaborate scanning the missing ones.',
 
         'intel.combatlog.page_title': 'Combatlog analyzer',
-        'intel.combatlog.leading_text': 'See how the fight went and work out why your ship ended up as a pile of debris.',
+        'intel.combatlog.leading_text': 'See how the fight went and why your ship became debris.',
         'intel.combatlog.cover_alt': 'A fleet of Munins hammering a Machariel',
 
         // Fleet voice (Mumble)
@@ -7327,7 +7327,7 @@ export const ui = {
         'structure_timer': 'Structure timer',
         'add_structure_timer': 'Add structure timer',
         'no_structure_timers': 'No structure timers found',
-        'no_structure_timers_hint': 'Add a timer from a reinforced structure or a structure notification, and it shows here until it comes out.',
+        'no_structure_timers_hint': 'Timers you add show here until they come out.',
         'hull': 'Hull',
         'state': 'State',
         'view_on_dotlan': 'View solar system on DOTLAN.',
@@ -7676,7 +7676,7 @@ export const ui = {
         'add_combatlog': 'Add Combat Log',
         'add_fleet_combatlog_dialog_title': 'Add fleet Combat Log',
         'no_combatlog': 'No stored combat log found',
-        'no_combatlog_hint': 'Use Paste combatlog to paste a log or upload a log file from your EVE client, then save it to keep it here.',
+        'no_combatlog_hint': 'Paste or upload a combat log, then save it to keep it here.',
         'quite_a_log': 'What a fight you must have had 😅',
         'effective_repairs': 'Effective repairs',
         'per_cycle_out_of': 'per cycle out of',
