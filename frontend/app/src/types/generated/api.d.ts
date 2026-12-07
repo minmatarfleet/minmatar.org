@@ -23972,6 +23972,8 @@ export interface components {
             issuer_character_name?: string | null;
             /** Issuer Id */
             issuer_id?: number | null;
+            /** Issuer Name */
+            issuer_name?: string | null;
             /**
              * Kind
              * @default standard

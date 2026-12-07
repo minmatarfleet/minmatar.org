@@ -9,6 +9,10 @@ export const get_zkillboard_character_link = (character_id):string => {
     return `https://zkillboard.com/character/${character_id}/`
 }
 
+export const get_evewho_character_link = (character_id: number): string => {
+    return `https://evewho.com/character/${character_id}`
+}
+
 export const get_zkillboard_corporation_link = (corporation_id):string => {
     return `https://zkillboard.com/corporation/${corporation_id}/`
 }

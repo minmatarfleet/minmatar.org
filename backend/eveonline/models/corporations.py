@@ -324,6 +324,11 @@ class EveCorporationContract(EsiContractFields):
     corporation = models.ForeignKey(
         EveCorporation, on_delete=models.CASCADE, related_name="contracts"
     )
+    # The issuer's EVE character name from ESI POST /universe/names/, stored
+    # when freight contracts sync (freight.helpers.issuer_names), so a page
+    # never asks ESI. Null: not looked up yet. "": ESI has no name for the
+    # id, so it is not asked again.
+    issuer_name = models.CharField(max_length=64, null=True, blank=True)
 
     class Meta:
         indexes = [

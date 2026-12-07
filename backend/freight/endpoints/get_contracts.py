@@ -108,6 +108,7 @@ def _build_contract_response(
         issuer_character_name=(
             issuer_display.character_name if issuer_display else None
         ),
+        issuer_name=c.issuer_name or None,
         completed_by_id=completed_by_id,
         completed_by_character_name=completed_by_character_name,
         updated_at=c.updated_at.isoformat() if c.updated_at else None,

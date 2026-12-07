@@ -6320,6 +6320,7 @@ export const ui = {
         'freight.contracts.reward_check_short': 'Quote: {quote} ISK, {difference} ISK short',
         'freight.contracts.reward_check_over': 'Quote: {quote} ISK, {difference} ISK over',
         'freight.contracts.reward_check_none': 'Issued before the check, or the calculator can’t price this haul',
+        'freight.contracts.issuer_evewho': 'Not on this site. Opens their EVE Who page',
         'freight.calculator.login_to_track': 'Log in to track your contract',
         'freight_contracts.login_hint': 'Log in to see your contracts',
         'freight_contracts.queue_note_title': 'Take contracts from the top',
