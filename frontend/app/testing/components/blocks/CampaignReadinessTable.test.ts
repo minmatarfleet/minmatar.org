@@ -14,6 +14,7 @@ const row = (fields: Partial<CampaignReadinessCharacter>): CampaignReadinessChar
   character_id: 2001,
   character_name: "Fariius",
   corporation_id: null,
+  corporation_name: "",
   is_primary: false,
   token_type: "Basic",
   counts_for: "kills, losses, sites and advantage",
@@ -84,4 +85,42 @@ test("a lapsed token reads Re-add like the account page, and counts for nothing"
   expect(html).toContain("Re-add");
   expect(html).toContain("Not counted");
   expect(html).not.toContain("Missing scopes");
+});
+
+test("the corporation logo is named by a tooltip and its alt text (#3418)", async () => {
+  const html = await render([row({ corporation_id: 98000001, corporation_name: "Sneak Co" })]);
+
+  expect(html).toContain('data-tippy-content="Sneak Co"');
+  expect(html).toContain('alt="Sneak Co"');
+});
+
+test("a corporation without a known name still gets a generic alt text", async () => {
+  const html = await render([row({ corporation_id: 98000001, corporation_name: "" })]);
+
+  expect(html).toContain('alt="Corporation"');
+  expect(html).not.toContain('data-tippy-content=""');
+});
+
+test("a row's Update has the same colour as Update all (#3418)", async () => {
+  const html = await render([
+    row({
+      state: "needs_update",
+      action_url: "/api/eveonline/characters/add?token_type=FactionWarfare&character_id=2001&redirect_url=/account/campaigns/",
+    }),
+  ]);
+
+  const buttons = [...html.matchAll(/<a[^>]*class="[^"]*button[^"]*"[^>]*>/g)].map((match) => match[0]);
+  expect(buttons.length).toBe(2);
+  for (const button of buttons) {
+    expect(button).toContain("--button_background_color: var(--green)");
+    expect(button).not.toContain("var(--fleet-red)");
+  }
+});
+
+test("the status badge is not the narrow tag (#3418)", async () => {
+  const html = await render([row({})]);
+
+  const status = html.match(/<span[^>]*campaign-readiness-status[^>]*>/)?.[0] ?? "";
+  expect(status).not.toBe("");
+  expect(status).not.toMatch(/\bnarrow\b/);
 });

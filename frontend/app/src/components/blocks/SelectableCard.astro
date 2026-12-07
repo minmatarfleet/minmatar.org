@@ -38,6 +38,16 @@ import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
         border: solid 2px var(--fleet-yellow);
     }
 
+    /* The whole card shows it is picked, not only the corner square (#3418). */
+    .selectable-card + * {
+        outline: solid 2px transparent;
+        outline-offset: -2px;
+    }
+
+    .selectable-card:checked + * {
+        outline-color: var(--green);
+    }
+
     .selectable-card:not(:checked) + * {
         *:not(:has(*)):not(.no-desaturate) {
             filter: saturate(20%);

@@ -49,7 +49,8 @@ try {
 }
 
 const CHARACTER_TAG_LIST_PARTIAL_URL = `${translatePath('/partials/character_tag_list_component')}?character_id=${active_character}`
-const LEARNING_CENTER_URL = translatePath('/learning/')
+// Most links here come from the account page, so the way back goes there (#3418).
+const ACCOUNT_URL = translatePath('/account/')
 const unsaved_title = JSON.stringify(t('unsaved_changes_dialog_title'))
 const unsaved_content = JSON.stringify(t('unsaved_changes_dialog_text'))
 
@@ -172,10 +173,10 @@ const page_title = t('account.tags.page_title');
                 </PageTitle>
                 <FlexInline>
                     <Button
-                        href={LEARNING_CENTER_URL}
-                        x-on:click.prevent={`leave('${LEARNING_CENTER_URL}')`}
+                        href={ACCOUNT_URL}
+                        x-on:click.prevent={`leave('${ACCOUNT_URL}')`}
                     >
-                        {t('learning_center.back')}
+                        {t('account.tags.back')}
                     </Button>
                     <FlexInline
                         class="[ animate-fade-in-up ]"

@@ -4186,12 +4186,14 @@ export const ui = {
         'account.open': 'Open',
         'account.auth_token': 'Auth token',
         'account.auth_token_description': 'For the API and scripts. Treat it like a password.',
+        'account.logout_description': 'Sign out of the website on this device.',
         'account.delete_account_description': 'Your profile and all your pilots’ data are removed from the site.',
 
         'account.referral.page_title': 'Referral links',
         'account.referral.description': 'Copy referral links for external pages and share it with others. Review your statistics.',
 
         'account.tags.page_title': 'Character roles',
+        'account.tags.back': 'Back to Account',
         'account.tags.description': 'Please take a minute to define the roles for each of your character(s). This information will be helpful for our alliance coordination.',
 
         'account.troubleshooting.page_title': 'Troubleshooting',
@@ -10071,6 +10073,7 @@ export const ui = {
         'campaigns.readiness.page_title': 'Campaign characters',
         'campaigns.readiness.meta_description': 'Check which of your characters count towards campaign stats.',
         'campaigns.readiness.leading_text': 'Every character on your account, and whether it can count.',
+        'campaigns.readiness.see_campaigns': 'See the campaigns.',
         'campaigns.readiness.character': 'Character',
         'campaigns.readiness.corporation': 'Corporation',
         'campaigns.readiness.state': 'Status',

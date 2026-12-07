@@ -182,13 +182,17 @@ import DataGrid from '@components/blocks/DataGrid.astro'
                         </Flexblock>
                     </div>
                     {character.corporation_id ?
-                        <span role="cell" class="[ data-grid-cell ]">
+                        <span
+                            role="cell"
+                            class="[ data-grid-cell ]"
+                            data-tippy-content={character.corporation_name || undefined}
+                        >
                             <img
                                 loading='lazy'
                                 width='32'
                                 height='32'
                                 src={get_corporation_logo(character.corporation_id, 32)}
-                                alt={t('campaigns.readiness.corporation')}
+                                alt={character.corporation_name || t('campaigns.readiness.corporation')}
                             />
                         </span>
                         :
@@ -196,10 +200,10 @@ import DataGrid from '@components/blocks/DataGrid.astro'
                     }
                     <Tag
                         role="cell"
+                        class="[ campaign-readiness-status ]"
                         text={status.label}
                         color={status.color}
                         text_color={status.text_color}
-                        narrow={true}
                     />
                     {show_inclusion && (campaign_slug ?
                         <span role="cell" class="[ data-grid-cell ]" data-label={t('campaigns.readiness.in_campaign')}>
@@ -244,7 +248,8 @@ import DataGrid from '@components/blocks/DataGrid.astro'
                     ) : (
                         character.action_url ?
                             <span role="cell" class="[ data-grid-cell ]">
-                                <Button size='sm' color='fleet-red' href={build_action_url(character.action_url, RETURN_URL)}>
+                                {/* Same colour as Update all: it is the same action, one character at a time. */}
+                                <Button size='sm' color='green' href={build_action_url(character.action_url, RETURN_URL)}>
                                     {t('campaigns.readiness.update')}
                                 </Button>
                             </span>
@@ -273,6 +278,11 @@ import DataGrid from '@components/blocks/DataGrid.astro'
     img {
         width: var(--space-m);
         height: var(--space-m);
+    }
+
+    /* Status badges were the smallest text in the row (#3418). */
+    .campaign-readiness :global(.campaign-readiness-status) {
+        font-size: var(--step--1);
     }
 
     .campaign-readiness-action :global(.button) {

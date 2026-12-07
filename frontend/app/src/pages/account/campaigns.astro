@@ -50,10 +50,8 @@ import PageDefault from '@components/page/PageDefault.astro'
 import PageTitle from '@components/page/PageTitle.astro'
 
 import Flexblock from '@components/compositions/Flexblock.astro'
-import FlexInline from '@components/compositions/FlexInline.astro'
 
 import ComponentBlock from '@components/blocks/ComponentBlock.astro'
-import Button from '@components/blocks/Button.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 
 import CampaignReadinessTable from '@components/blocks/CampaignReadinessTable.astro'
@@ -72,17 +70,16 @@ import CampaignReadinessTable from '@components/blocks/CampaignReadinessTable.as
             overlay: true,
         }}
     >
-        <FlexInline slot="header" justification='space-between' class="[ w-full ]">
-            <PageTitle>
-                {page_title}
-            </PageTitle>
-            <Button size='sm' color='transparent' href={translatePath('/campaigns/')}>
-                {t('campaigns.page_title')}
-            </Button>
-        </FlexInline>
+        <PageTitle slot="header">
+            {page_title}
+        </PageTitle>
 
         <Flexblock gap='var(--space-l)'>
-            <p>{t('campaigns.readiness.leading_text')}</p>
+            {/* The Campaigns link sat alone in the header; it reads as part of the intro (#3418). */}
+            <p>
+                {t('campaigns.readiness.leading_text')}
+                {' '}<a href={translatePath('/campaigns/')}>{t('campaigns.readiness.see_campaigns')}</a>
+            </p>
 
             <ComponentBlock padding_inline='var(--space-m)' padding_block='var(--space-m)'>
                 {fetch_readiness_error || !readiness ?
