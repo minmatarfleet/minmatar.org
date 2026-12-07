@@ -40,6 +40,7 @@ const cancelled = fleet.status === 'cancelled'
 import FleetPortrait from '@components/blocks/FleetPortrait.astro'
 import LocalTime from '@components/blocks/LocalTime.astro'
 import FleetHostTags from '@components/blocks/FleetHostTags.astro'
+import Tag from '@components/blocks/Tag.astro'
 ---
 
 <a
@@ -63,12 +64,12 @@ import FleetHostTags from '@components/blocks/FleetHostTags.astro'
 
     <span class="[ fleet-schedule-row__fleet ]">
         <span class="[ fleet-schedule-row__heading ]">
-            <b set:html={objective} />
+            <b class="[ fleet-schedule-row__objective ]" set:html={objective} />
+            {cancelled && <Tag variant="outline" color="fleet-red" text_color="var(--fleet-red-300)" text={t('cancelled')} />}
             {show_host && <FleetHostTags fleet={fleet} class="[ fleet-schedule-row__host ]" />}
             <slot name="tags" />
         </span>
         <small>
-            {cancelled && <span style="color: var(--fleet-red)">{t('cancelled')} · </span>}
             {[ fc_name, system ].filter(Boolean).join(' · ')}
         </small>
     </span>
@@ -96,8 +97,19 @@ import FleetHostTags from '@components/blocks/FleetHostTags.astro'
         text-decoration: none;
         transition: background-color var(--fast-transition);
 
-        &.fleet-schedule-row--cancelled {
+        /* A cancelled fleet stays listed but reads as off: faded, its time
+           and objective struck through, a red Cancelled tag by the name. */
+        &.fleet-schedule-row--cancelled :global(.fleet-portrait),
+        &.fleet-schedule-row--cancelled .fleet-schedule-row__time,
+        &.fleet-schedule-row--cancelled .fleet-schedule-row__objective,
+        &.fleet-schedule-row--cancelled small,
+        &.fleet-schedule-row--cancelled .fleet-schedule-row__doctrine {
             opacity: 0.6;
+        }
+
+        &.fleet-schedule-row--cancelled .fleet-schedule-row__time b,
+        &.fleet-schedule-row--cancelled .fleet-schedule-row__objective {
+            text-decoration: line-through;
         }
     }
 

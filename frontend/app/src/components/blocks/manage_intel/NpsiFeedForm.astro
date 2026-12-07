@@ -59,10 +59,15 @@ let explain: string | null = null
 if (source?.last_error) {
     const kind = source.last_error_kind || 'other'
     const seconds = list.feed_timeout_seconds
+    // An HTTP failure names the status the feed answered (requests words it
+    // "404 Client Error: Not Found for url: ...").
+    const http_status = kind === 'http' ? source.last_error.match(/\b([45]\d\d)\b/)?.[1] : undefined
     const cause = kind === 'timeout' && seconds ?
         t('manage.npsi.explain.timeout').replace('~SECONDS', String(seconds)) :
         kind === 'timeout' || kind === 'other' ?
             t('manage.npsi.explain.other').replace('~ERROR', source.last_error) :
+        http_status ?
+            t('manage.npsi.explain.http_status').replace('~STATUS', http_status) :
             t(t_key('manage.npsi.explain.', kind))
     const kept = source.upcoming_count ?? 0
     const kept_text = kept === 0 ? t('manage.npsi.explain_kept_none') :

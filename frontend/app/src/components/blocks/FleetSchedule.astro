@@ -35,10 +35,16 @@ const SCHEDULE_PARTIAL_URL = translatePath('/partials/upcoming_fleets_component/
 const HUB_URL = translatePath('/fleets/upcoming/')
 const host_query = (filter:FleetHostFilter) => filter === 'all' ? '' : `?host=${filter}`
 const host_label = (filter:FleetHostFilter) =>
-    filter === 'alliance' ? t('fleets.host.filter_alliance').replace('{count}', host_counts.alliance.toString()) :
-    filter === 'tribe' ? t('fleets.host.filter_tribe').replace('{count}', host_counts.tribe.toString()) :
+    filter === 'alliance' ? t('fleets.host.filter_alliance') :
+    filter === 'tribe' ? t('fleets.host.filter_tribe') :
     filter === 'mine' ? t('fleets.host.filter_mine') :
-    t('fleets.host.filter_all').replace('{count}', host_counts.all.toString())
+    t('fleets.host.filter_all')
+// Each count is the chip's own muted number (FilterChip `count`), not glued to the label.
+const host_count = (filter:FleetHostFilter) =>
+    filter === 'alliance' ? host_counts.alliance :
+    filter === 'tribe' ? host_counts.tribe :
+    filter === 'mine' ? undefined :
+    host_counts.all
 
 const today = eve_day(new Date())
 const tomorrow = eve_day(new Date(Date.now() + 24 * 60 * 60 * 1000))
@@ -117,6 +123,7 @@ import FleetTypeFlag from '@components/blocks/FleetTypeFlag.astro'
                     hx-swap="innerHTML transition:true"
                     hx-push-url={`${HUB_URL}${host_query(filter)}`}
                     hx-indicator=".loader"
+                    count={host_count(filter)}
                 >{host_label(filter)}</FilterChip>
             )}
         </ChipGroup>
@@ -129,16 +136,18 @@ import FleetTypeFlag from '@components/blocks/FleetTypeFlag.astro'
                     x-bind:aria-pressed="fleet_type === 'all'"
                     x-bind:class="{ 'is-active': fleet_type === 'all' }"
                     x-on:click="fleet_type = 'all'"
-                >{t('fleets.schedule.all').replace('{count}', fleets.length.toString())}</FilterChip>
+                    count={fleets.length}
+                >{t('fleets.schedule.all')}</FilterChip>
                 {type_counts.map(({ type, count }) =>
                     <FilterChip
                         class:list={[{ 'fleet-schedule__type--empty': count === 0 }]}
                         x-bind:aria-pressed={`fleet_type === '${type}'`}
                         x-bind:class={`{ 'is-active': fleet_type === '${type}' }`}
                         x-on:click={`fleet_type = '${type}'`}
+                        count={count}
                     >
                         <FleetTypeFlag type={type} size={22} aria-hidden="true" />
-                        {type_label(type)} {count}
+                        {type_label(type)}
                     </FilterChip>
                 )}
             </ChipGroup>

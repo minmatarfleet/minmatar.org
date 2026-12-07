@@ -132,7 +132,10 @@ describe('FleetBattleReport', () => {
     test('a pilot looking at a window can share it but not save or delete segments', async () => {
         const fights = contract('fleet_fights_finished')
         const html = await render(FleetBattleReport, props(fights, { whole: false, window_start: '2026-01-17T17:39:00Z', window_end: '2026-01-17T17:44:00Z' }))
-        expect(html).toContain('17:39–17:44 ET')
+        expect(html).toContain('17:39–17:44 EVE')
+        expect(html).not.toContain(' ET<')
+        // The header names the same window as the selection, not the first and last killmail (#3422).
+        expect(html).toMatch(/class="\[ br__meta \]"[^>]*>\s*<span[^>]*>2026-01-17 · 17:39–17:44 EVE · 5 min<\/span>/)
         expect(html).toContain('class="[ br__sel ]')
         expect(html).not.toContain('name="action" value="save"')
         expect(html).not.toContain('name="action" value="delete"')
