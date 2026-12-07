@@ -85,8 +85,9 @@ const current_tab = requested_active && tab_ids.includes(requested_active) ? req
 // Without JS the row wraps instead.
 const overflow = variant === 'tabs'
 const tab_flags = Object.fromEntries(tabs.filter((tab) => tab.flag).map((tab) => [tab.id, tab.flag]))
-// Opening the menu moves focus to its first item, once the panel is shown and the click that opened it is done.
-const more_menu_init = "$watch('expanded', (open) => open && $nextTick(() => requestAnimationFrame(() => more_focus_first($refs.panel))))"
+// Opening the menu moves focus to its first item, once the panel is shown and the click that opened it is done
+// (unless an item was already picked and the menu closed in that frame).
+const more_menu_init = "$watch('expanded', (open) => open && $nextTick(() => requestAnimationFrame(() => expanded && more_focus_first($refs.panel))))"
 ---
 
 {tabs.length > 0 && link_mode &&
