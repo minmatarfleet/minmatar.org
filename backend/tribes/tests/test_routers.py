@@ -7,6 +7,7 @@ from django.contrib.contenttypes.models import ContentType
 from django.db.models import signals as django_signals
 from django.test import Client, TestCase
 
+from discord.exceptions import DiscordRoleAssignmentError
 from discord.models import DiscordUser
 from eveonline.models import EveCharacter
 from notifications.models import (
@@ -275,6 +276,22 @@ class MembershipApprovalTestCase(TestCase):
         self.membership.refresh_from_db()
         self.assertEqual(
             self.membership.status, TribeGroupMembership.STATUS_ACTIVE
+        )
+
+    @patch("tribes.signals.sync_membership_rank_auth_groups")
+    def test_approve_without_discord_role_returns_reason_and_stays_pending(
+        self, sync_groups
+    ):
+        """TRB-4: a failed Discord role is a plain 502, not an HTTP 500."""
+        sync_groups.side_effect = DiscordRoleAssignmentError("no DiscordUser")
+        token = make_token(self.chief)
+        url = f"{BASE_URL}/{self.tribe.pk}/groups/{self.tribe_group.pk}/memberships/{self.membership.pk}/approve"
+        response = self.client.post(url, HTTP_AUTHORIZATION=f"Bearer {token}")
+        self.assertEqual(response.status_code, 502)
+        self.assertIn("Discord server", response.json()["detail"])
+        self.membership.refresh_from_db()
+        self.assertEqual(
+            self.membership.status, TribeGroupMembership.STATUS_PENDING
         )
 
     def test_random_user_cannot_approve(self):

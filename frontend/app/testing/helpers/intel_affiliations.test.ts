@@ -96,7 +96,7 @@ describe('affiliation_why', () => {
             },
         }, t)
         expect(why.join(' · ')).toBe(
-            "Snuffed Out on 20% of its kills · together 12 of its 12 active months · it's 1.9% of Snuffed Out's kills · 429 kills together · 80 shot at each other",
+            "20% of its kills with Snuffed Out · together 12 of its 12 active months · it's 1.9% of Snuffed Out's kills · 429 kills together · 80 shot at each other",
         )
     })
 
@@ -117,7 +117,7 @@ describe('affiliation_why', () => {
             source: 'inferred',
             evidence: { shared: 12, months_together: 5, flies_for: null },
         }, t)
-        expect(why).toEqual(['on 12 kills with Snuffed Out across 5 months', 'flies from an NPC corporation'])
+        expect(why).toEqual(['On 12 kills with Snuffed Out across 5 months', 'flies from an NPC corporation'])
     })
 
     it('says a hand-made row has no evidence', () => {

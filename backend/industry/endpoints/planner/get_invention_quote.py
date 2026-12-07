@@ -4,7 +4,7 @@ from typing import Optional
 
 from app.errors import ErrorResponse
 from industry.endpoints.planner.schemas import PlanInventionSchema
-from industry.helpers.facility_profiles import FACILITY_PROFILES
+from industry.helpers.facility_profiles import facility_exists
 from industry.helpers.invention import InventionSkills
 from industry.helpers.invention_planner import (
     InventionRequest,
@@ -43,7 +43,7 @@ def get_invention_quote(
     if not is_invented_product(type_id):
         return 404, ErrorResponse(detail=f"Type {type_id} is not invented")
     key = facility_key.lower().strip()
-    if key not in FACILITY_PROFILES:
+    if not facility_exists(key):
         return 400, ErrorResponse(detail=f"Unknown facility {facility_key!r}")
     if quantity < 1:
         return 400, ErrorResponse(detail="quantity must be >= 1")

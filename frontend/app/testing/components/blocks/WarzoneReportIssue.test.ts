@@ -121,3 +121,18 @@ test('system ISK shows a month-over-month tick', async () => {
     const july_systems = july.slice(july.indexOf('id="systems"'), july.indexOf('id="fronts"'))
     expect(july_systems).not.toContain('wz-delta--fit')
 })
+
+test('group rows show the character count on the faction line', async () => {
+    const container = await AstroContainer.create()
+    const issue = get_latest_issue()
+    const result = await container.renderToString(WarzoneReportIssue, { props: { issue } })
+    const groups = result.slice(result.indexOf('id="groups"'))
+
+    const [first, second] = issue.groups.rows
+    if (first.pilots == null) throw new Error('latest issue has a character count for the top group')
+    const row = groups.slice(groups.indexOf(`/alliance/${first.id}/`), groups.indexOf(`/alliance/${second.id}/`))
+    const faction_line = row.slice(row.indexOf('wz-group-faction'))
+
+    expect(faction_line).toMatch(new RegExp(`>${first.faction}</span>\\s*<span class="\\[ wz-group-pilots \\]"[^>]*>· ${first.pilots.toLocaleString('en-US')} characters</span>`))
+    expect(row).not.toContain(' pilots</small>')
+})

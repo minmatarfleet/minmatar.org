@@ -90,7 +90,7 @@ const filters_json = JSON.stringify(filters)
             </Flexblock>
         }
 
-        <ChipGroup>
+        <ChipGroup scroll_below="48rem">
             {filters.map((filter) => (
                 <FilterChip
                     x-bind:class={`category === ${JSON.stringify(filter.id)} && 'is-active'`}

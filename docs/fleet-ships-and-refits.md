@@ -21,6 +21,16 @@ fleet completes, is cancelled, auto-closes after losing its boss, is deleted,
 or when the FC removes the refit or fit. A failed delete is logged and retried
 on the next close (`fleets/helpers/esi_fittings.py`).
 
+## Cancelled fleets
+
+When a fleet's status changes to cancelled (the FC's Cancel button, or an
+allied fleet whose FC can no longer host it), every pilot who picked a ship
+for it gets one Discord DM saying so, except the FC. The `fleets.cancelled`
+notification sends it from a worker after the save commits, paced, and at most
+once per pilot per fleet (`fleets/helpers/cancel_notice.py`). A fleet that never
+ran and is removed (deleted, not cancelled) sends nothing. Nothing is sent before
+a fleet: the alliance doesn't allow pre-pings.
+
 ## MOTD
 
 `fleets/motd.py` renders fits and refits as in-game `fitting:` DNA links

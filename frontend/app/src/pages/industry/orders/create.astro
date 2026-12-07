@@ -20,7 +20,13 @@ import {
 } from '@helpers/api.minmatar.org/industry'
 import { get_characters_summary } from '@helpers/api.minmatar.org/characters'
 import { fetch_campaign_options } from '@helpers/fetching/campaigns'
-import { parse_margin, parse_price_basis } from '@helpers/order_pricing'
+import { order_idempotency_key } from '@helpers/order_idempotency'
+import {
+    MAX_ORDER_LINE_QUANTITY,
+    clamp_order_quantity,
+    parse_margin,
+    parse_price_basis,
+} from '@helpers/order_pricing'
 import type {
     CreateOrderItemInput,
     CampaignListItem,
@@ -142,7 +148,7 @@ if (Astro.request.method === 'POST') {
         submitted_items = (Array.isArray(parsed) ? parsed : [])
             .map((row) => ({
                 eve_type_id: Number(row.eve_type_id),
-                quantity: Math.max(1, Number(row.quantity) || 1),
+                quantity: clamp_order_quantity(row.quantity),
             }))
             .filter((row) => row.eve_type_id > 0)
             .map((row) => {
@@ -176,13 +182,19 @@ if (Astro.request.method === 'POST') {
             ? Number(submitted_campaign_id)
             : null
 
-        const created = await create_order(auth_token, {
+        const order = {
             needed_by: submitted_needed_by,
             character_id: character_id || null,
             location_id,
             contract_to: submitted_contract_to,
             items: submitted_items,
             campaign_id: campaign_id || null,
+        }
+        // The same order sent twice in one minute (double tap, second tab,
+        // retried POST) is made once: the API answers with the first.
+        const created = await create_order(auth_token, {
+            ...order,
+            idempotency_key: order_idempotency_key(order),
         })
 
         return Astro.redirect(
@@ -235,7 +247,7 @@ import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro'
 
 const page_title = t('industry.orders.create.page_title')
 const breadcrumbs = [
-    { page_title: t('market.page_title'), accumulated_path: '/market/' },
+    { page_title: t('industry.page_title'), accumulated_path: '/industry/' },
     { page_title: t('industry.orders.page_title'), accumulated_path: '/industry/orders/' },
     { page_title: page_title, accumulated_path: Astro.url.pathname },
 ]
@@ -295,7 +307,11 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                     <form
                         method="POST"
                         class="[ create-order-form ]"
+                        x-on:submit="if (submitting) $event.preventDefault(); else submitting = true"
+                        x-on:pageshow.window="submitting = false"
                         x-data={`{
+                            submitting: false,
+                            max_quantity: ${MAX_ORDER_LINE_QUANTITY},
                             products: ${products_json},
                             lines: ${items_seed_json},
                             search: '',
@@ -341,7 +357,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                             set_qty(index, value) {
                                 const line = this.lines[index]
                                 if (!line) return
-                                line.quantity = Math.max(1, parseInt(value, 10) || 1)
+                                line.quantity = Math.min(Math.max(1, parseInt(value, 10) || 1), this.max_quantity)
                             },
                             items_json() {
                                 return JSON.stringify(this.lines.map(line => ({
@@ -576,6 +592,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                                                     <Input
                                                         type="number"
                                                         min="1"
+                                                        max={MAX_ORDER_LINE_QUANTITY}
                                                         size="sm"
                                                         width="3.5rem"
                                                         x-bind:name="`quantity_${line.eve_type_id}`"
@@ -624,7 +641,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                                 size="sm"
                                 color="green"
                                 off_disable={true}
-                                x-bind:disabled="lines.length === 0"
+                                x-bind:disabled="lines.length === 0 || submitting"
                             >
                                 {t('industry.orders.create.submit')}
                             </Button>

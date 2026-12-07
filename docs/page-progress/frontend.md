@@ -34,7 +34,7 @@ import PageProgress from '@components/blocks/guides/PageProgress.astro'
 
 Mark each section in the DOM with `id` and `data-section-id` set to the same value.
 
-`<PageProgress />` handles auth cookies and i18n labels. It mounts whenever `section_ids` is non-empty (anonymous or signed-in).
+`<PageProgress />` handles auth cookies and i18n labels. It mounts whenever `section_ids` is non-empty (anonymous or signed-in). The percentage reads "Read: N%"; pass `progress_label` when it counts more than the page in view (the story's chapters share one manifest, so its label says "Story read, all chapters").
 
 ---
 

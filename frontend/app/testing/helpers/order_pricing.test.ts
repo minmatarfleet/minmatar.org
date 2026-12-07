@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import type { OrderLinePricing } from '@dtypes/api.minmatar.org'
-import { parse_margin, parse_price_basis, preset_available, resolve_line_price } from '@helpers/order_pricing'
+import {
+    MAX_ORDER_LINE_QUANTITY,
+    MAX_ORDER_MARGIN_PERCENT,
+    clamp_order_quantity,
+    parse_margin,
+    parse_price_basis,
+    preset_available,
+    resolve_line_price,
+} from '@helpers/order_pricing'
 
 const pricing = (overrides: Partial<OrderLinePricing> = {}): OrderLinePricing => ({
     type_id: 644,
@@ -50,5 +58,14 @@ describe('parsing form values', () => {
         expect(parse_price_basis('jita_sell')).toBe('jita_sell')
         expect(parse_margin('')).toBe(5)
         expect(parse_margin('12.5')).toBe(12.5)
+    })
+
+    it('keeps margins and quantities inside the API bounds (#3451)', () => {
+        expect(parse_margin('-5')).toBe(0)
+        expect(parse_margin('5000')).toBe(MAX_ORDER_MARGIN_PERCENT)
+        expect(clamp_order_quantity('3')).toBe(3)
+        expect(clamp_order_quantity('0')).toBe(1)
+        expect(clamp_order_quantity('abc')).toBe(1)
+        expect(clamp_order_quantity('2147483648')).toBe(MAX_ORDER_LINE_QUANTITY)
     })
 })

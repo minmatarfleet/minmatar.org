@@ -4,6 +4,7 @@ from typing import List, Optional
 
 from django.contrib.auth.models import User
 from django.db import transaction
+from django.utils import timezone
 from ninja import Router
 from pydantic import BaseModel
 
@@ -13,6 +14,7 @@ from eveonline.helpers.corporations.applications import (
     can_review_applications,
     user_holds_application_review_permission,
 )
+from eveonline.helpers.characters.identity import primary_character_for_user
 from eveonline.models import EveCharacter, EveCorporation
 
 from exits.endpoints.schemas import FlaggedApplicantResponse
@@ -52,6 +54,12 @@ class CorporationApplicationResponse(BaseModel):
     application_id: int
     user_id: int
     corporation_id: int
+
+
+class CorporationApplicationListResponse(CorporationApplicationResponse):
+    # The records page shows when each application was made and decided.
+    created_at: datetime
+    updated_at: datetime
 
 
 class CorporationApplicationCharacterResponse(BaseModel):
@@ -113,11 +121,24 @@ def _may_review(user, corporation_id: int) -> bool:
     return can_review_applications(user, corporation)
 
 
+def _locked_application(corporation_id: int, application_id: int):
+    """The application row, locked until the transaction ends, so two
+    reviewers can't both decide it (#3453). Call inside atomic()."""
+    return (
+        EveCorporationApplication.objects.select_for_update()
+        .filter(corporation_id=corporation_id, id=application_id)
+        .first()
+    )
+
+
 @router.get(
     "/corporations/{corporation_id}/applications",
     summary="Get corporation applications",
     auth=AuthBearer(),
-    response={200: List[CorporationApplicationResponse], 403: ErrorResponse},
+    response={
+        200: List[CorporationApplicationListResponse],
+        403: ErrorResponse,
+    },
 )
 def get_corporation_applications(request, corporation_id: int):
     # One query: reading application.user.id per row cost a query per
@@ -130,7 +151,7 @@ def get_corporation_applications(request, corporation_id: int):
     if not _may_review(request.user, corporation_id):
         applications = applications.filter(user_id=request.user.id)
     applications = applications.values_list(
-        "id", "status", "user_id", "corporation_id"
+        "id", "status", "user_id", "corporation_id", "created_at", "updated_at"
     )
     return [
         {
@@ -138,9 +159,41 @@ def get_corporation_applications(request, corporation_id: int):
             "user_id": user_id,
             "corporation_id": corp_id,
             "application_id": application_id,
+            "created_at": created_at,
+            "updated_at": updated_at,
         }
-        for application_id, status, user_id, corp_id in applications
+        for (
+            application_id,
+            status,
+            user_id,
+            corp_id,
+            created_at,
+            updated_at,
+        ) in applications
     ]
+
+
+RECRUITING_CORPORATION_TYPES = ("alliance", "associate")
+
+
+def _application_refusal(
+    user, corporation: EveCorporation, payload: CorporationApplicationRequest
+) -> str | None:
+    """Why this application can't be made, or None. The website stops each
+    case before it posts; the API refuses them too (#3453)."""
+    if (
+        corporation.type not in RECRUITING_CORPORATION_TYPES
+        or not corporation.recruitment_active
+    ):
+        return "This corporation is not taking applications."
+    if primary_character_for_user(user) is None:
+        return "Add a character and set your main before applying."
+    if not payload.description.strip():
+        return "Write a few words about yourself before applying."
+    # Every description is posted to Discord, questionnaire or not.
+    if is_l3arn_corporation(corporation):
+        return validate_l3arn_application_description(payload.description)
+    return validate_application_description(payload.description)
 
 
 @router.post(
@@ -162,6 +215,10 @@ def create_corporation_application(
     if not corporation:
         return 404, {"detail": "Corporation not found."}
 
+    refusal = _application_refusal(request.user, corporation, payload)
+    if refusal:
+        return 400, {"detail": refusal}
+
     # A corp with required rules only takes applicants who meet them,
     # unless they choose to apply anyway; the recruiter then sees the unmet
     # rules on the application and in its Discord thread. Rules we can't
@@ -171,19 +228,6 @@ def create_corporation_application(
         refresh_stale_skills(request.user.id)
         if not payload.override_requirements:
             return 400, {"detail": blocked_detail(blockers)}
-
-    if is_l3arn_corporation(corporation):
-        validation_error = validate_l3arn_application_description(
-            payload.description
-        )
-        if validation_error:
-            return 400, {"detail": validation_error}
-    elif "Questionnaire:" in payload.description:
-        validation_error = validate_application_description(
-            payload.description
-        )
-        if validation_error:
-            return 400, {"detail": validation_error}
 
     with transaction.atomic():
         User.objects.select_for_update().get(pk=request.user.id)
@@ -269,6 +313,7 @@ def get_corporation_application_by_id(
         200: CorporationApplicationResponse,
         400: ErrorResponse,
         403: ErrorResponse,
+        404: ErrorResponse,
         409: FlaggedApplicantResponse,
     },
 )
@@ -282,23 +327,24 @@ def accept_corporation_application(
         return 403, {
             "detail": "You do not have permission to accept applications."
         }
-    application = EveCorporationApplication.objects.get(
-        corporation_id=corporation_id, id=application_id
-    )
-    if application.status != "pending":
-        return 400, {
-            "detail": f"This application is already {application.status}."
-        }
-    # A pilot another alliance CEO marked can't rejoin needs a confirmation,
-    # and the confirmation is recorded (#3198).
-    flags = flags_blocking(application)
-    if flags and not confirm_flags:
-        return 409, flagged_response(application)
-    application.status = "accepted"
-    application.processed_by = request.user
-    application.save()
-    if flags:
-        record_acceptance(application, flags, request.user)
+    with transaction.atomic():
+        application = _locked_application(corporation_id, application_id)
+        if application is None:
+            return 404, {"detail": "Application not found."}
+        if application.status != "pending":
+            return 400, {
+                "detail": f"This application is already {application.status}."
+            }
+        # A pilot another alliance CEO marked can't rejoin needs a
+        # confirmation, and the confirmation is recorded (#3198).
+        flags = flags_blocking(application)
+        if flags and not confirm_flags:
+            return 409, flagged_response(application)
+        application.status = "accepted"
+        application.processed_by = request.user
+        application.save()
+        if flags:
+            record_acceptance(application, flags, request.user)
 
     logger.info(
         "Application for %s accepted by %s",
@@ -322,6 +368,7 @@ def accept_corporation_application(
         200: CorporationApplicationResponse,
         400: ErrorResponse,
         403: ErrorResponse,
+        404: ErrorResponse,
     },
 )
 def reject_corporation_application(
@@ -331,16 +378,17 @@ def reject_corporation_application(
         return 403, {
             "detail": "You do not have permission to accept applications."
         }
-    application = EveCorporationApplication.objects.get(
-        corporation_id=corporation_id, id=application_id
-    )
-    if application.status != "pending":
-        return 400, {
-            "detail": f"This application is already {application.status}."
-        }
-    application.status = "rejected"
-    application.processed_by = request.user
-    application.save()
+    with transaction.atomic():
+        application = _locked_application(corporation_id, application_id)
+        if application is None:
+            return 404, {"detail": "Application not found."}
+        if application.status != "pending":
+            return 400, {
+                "detail": f"This application is already {application.status}."
+            }
+        application.status = "rejected"
+        application.processed_by = request.user
+        application.save()
 
     logger.info(
         "Application for %s rejected by %s",
@@ -399,6 +447,8 @@ def transfer_corporation_application(
 
     previous_corporation_id = application.corporation_id
     application.corporation_id = target_corporation_id
+    # Restarts the recruiter clock for stall nudges (applications.nudges).
+    application.transferred_at = timezone.now()
     application.save()
     # A transfer is a new application for the receiving corporation's
     # recruiters: they get their own alliance history alert (#3198).

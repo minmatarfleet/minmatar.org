@@ -9,6 +9,7 @@ import {
 } from '@helpers/eve_image'
 
 import FlexInline from '@components/compositions/FlexInline.astro'
+import Flexblock from '@components/compositions/Flexblock.astro'
 import CharacterPicture from '@components/blocks/CharacterPicture.astro'
 import ItemPicture from '@components/blocks/ItemPicture.astro'
 import Tag from '@components/blocks/Tag.astro'
@@ -45,14 +46,14 @@ function buyer_icon_src(buyer: BuybackStockpileSaleBuyer): string | null {
     </div>
 
     <div class="[ buyback-stockpile-sale-item__item ]" role="cell">
-        <FlexInline gap="var(--space-3xs)" class="[ items-center ]">
+        <FlexInline gap="var(--space-3xs)" class="[ items-center flex-nowrap ]">
             <ItemPicture
                 item_id={row.type_id}
                 item_name={row.name}
                 size={24}
                 icon_quality={32}
             />
-            <span class="[ text-highlight ]">{row.name}</span>
+            <span class="[ text-highlight min-w-0 ]">{row.name}</span>
         </FlexInline>
     </div>
 
@@ -75,41 +76,32 @@ function buyer_icon_src(buyer: BuybackStockpileSaleBuyer): string | null {
 
     <div class="[ buyback-stockpile-sale-item__buyers ]" role="cell" data-label={t("buyback.ledger.col.buyers")}>
         {row.buyers.length > 0 ? (
-            <FlexInline gap="var(--space-3xs)" class="[ items-center ]">
+            <!-- Every buyer reads the same way: its picture (when EVE has one) and its name. -->
+            <Flexblock gap="var(--space-3xs)">
                 {row.buyers.map((buyer) => {
-                    if (buyer.counterparty_kind === 'character' && buyer.counterparty_id) {
-                        return (
-                            <CharacterPicture
-                                character_id={buyer.counterparty_id}
-                                character_name={buyer.counterparty_name}
-                                tooltip={buyer.counterparty_name}
-                                size={24}
-                            />
-                        )
-                    }
-
-                    const icon = buyer_icon_src(buyer)
+                    const icon = buyer.counterparty_kind === 'character' ? null : buyer_icon_src(buyer)
                     return (
-                        <span
-                            class="[ buyback-stockpile-sale-item__buyer ]"
-                            title={buyer.counterparty_name}
-                        >
-                            {icon &&
+                        <span class="[ buyback-stockpile-sale-item__buyer ]">
+                            {buyer.counterparty_kind === 'character' && buyer.counterparty_id ?
+                                <CharacterPicture
+                                    character_id={buyer.counterparty_id}
+                                    character_name={buyer.counterparty_name}
+                                    size={24}
+                                />
+                                : icon &&
                                 <img
                                     loading="lazy"
                                     width="24"
                                     height="24"
                                     src={icon}
-                                    alt={buyer.counterparty_name}
+                                    alt=""
                                 />
                             }
-                            {!icon &&
-                                <span>{buyer.counterparty_name}</span>
-                            }
+                            <span class="[ min-w-0 ]">{buyer.counterparty_name}</span>
                         </span>
                     )
                 })}
-            </FlexInline>
+            </Flexblock>
         ) : (
             <Tag text={t('buyback.ledger.no_buyers')} narrow={true} />
         )}

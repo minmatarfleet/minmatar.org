@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from 'vitest'
-import { bind_charts, build_config, deep_merge, has_plottable_data, mount_chart, type ChartSpec, type ChartWindow } from '@helpers/chart'
+import { beat_text_align, bind_charts, build_config, deep_merge, has_plottable_data, mount_chart, type ChartSpec, type ChartWindow } from '@helpers/chart'
 
 const TOKENS: Record<string, string> = {
     '--fleet-red': 'rgb(1, 2, 3)',
@@ -197,5 +197,14 @@ describe('lifecycle', () => {
         const { win } = setup()
         win.Chart = undefined
         expect(mount_chart(win, add_canvas(document.body))).toBe(false)
+    })
+})
+
+describe('beat_text_align', () => {
+    test('a middle anchor maps to the canvas value center (#3416)', () => {
+        expect(beat_text_align('middle')).toBe('center')
+        expect(beat_text_align(undefined)).toBe('center')
+        expect(beat_text_align('start')).toBe('start')
+        expect(beat_text_align('end')).toBe('end')
     })
 })

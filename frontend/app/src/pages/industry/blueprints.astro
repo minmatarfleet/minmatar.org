@@ -74,10 +74,10 @@ const page_title = t('industry.blueprints.page_title');
         x-data={`{
             blueprints: ${JSON.stringify(blueprints)},
             blueprints_sorted: [],
-            blueprint_query: '${blueprint_query}',
+            blueprint_query: ${JSON.stringify(blueprint_query)},
             user_characters_ids: ${JSON.stringify(user_characters_ids)},
             item_listing_limit: $persist(1000),
-            showing_results: false,
+            showing_results: ${blueprint_query ? 'true' : 'false'},
             LOCATION_TEXT: {
                 'Hangar': '${t('Hangar')}',
                 'Cargo': '${t('Cargo')}',
@@ -145,7 +145,7 @@ const page_title = t('industry.blueprints.page_title');
                             <Button
                                 type="submit"
                                 off_disable={true}
-                                x-bind:disabled="blueprint_query.length < 3"
+                                x-bind:disabled="blueprint_query.trim().length < 2"
                                 disabled
                             >
                                 {t('search')}
@@ -196,9 +196,11 @@ const page_title = t('industry.blueprints.page_title');
                     <span x-show="showing_results && blueprints_count > item_listing_limit">{t('narrow_down_blueprints')}</span>
                     
                     <span x-show="showing_results && blueprints_count === 0">{t('no_blueprints_to_display')}</span>
+
+                    <span x-show="!showing_results">{t('industry.blueprints.search_first')}</span>
                 </FlexInline>
 
-                <FlexInline>
+                <FlexInline x-show="showing_results">
                     <h4>{t('results_limit')}:</h4>
 
                     <RadioCheckInput bare
@@ -250,7 +252,7 @@ const page_title = t('industry.blueprints.page_title');
                     <p class="[ w-fit! animate-rubber-band ]">⚠️ {fetching_error}</p>
                 }
             </BlueprintTableAlpine>
-        </Flexblock>
+        </BlockList>
     </PageWide>
 
     <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="0" height="0">

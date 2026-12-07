@@ -4115,7 +4115,7 @@ export interface paths {
         };
         /**
          * Get fleet metrics
-         * @description All fleets of the last year, or just ``fleet_id`` (same filters).
+         * @description Alliance fleets of the last year, or just fleet_id. characters counts the distinct characters tracked in the fleet across every instance; members counts member rows, so a character tracked in two instances counts twice there.
          */
         get: operations["fleets_endpoints_metrics_get_fleet_metrics_get_fleet_metrics"];
         put?: never;
@@ -5230,7 +5230,7 @@ export interface paths {
         };
         /**
          * Get Fleet Public Kills
-         * @description What a finished fleet killed and lost, for a public page; no login needed. 404 until every tracked instance has ended, and always for cancelled fleets, members-only tribe group fleets and fleets for a hidden audience. Only what the killmails already show publicly: the roster, doctrine, staging and description are never included. Killmails are newest first; totals count capsules towards ISK but not ships. our_pilots counts the pilots tracked in the fleet and hostile_pilots the hostiles on its killmails; both are null until there is something to count.
+         * @description What a finished fleet killed and lost, for a public page; no login needed. 404 until every tracked instance has ended, and always for cancelled fleets, members-only tribe group fleets and fleets for a hidden audience. Only what the killmails already show publicly: the roster, doctrine, staging and description are never included. Killmails are newest first; totals count capsules towards ISK but not ships. our_pilots counts the distinct characters tracked in the fleet, leaving out capital and cyno pilots, and hostile_pilots the hostile characters on its killmails; both are null until there is something to count.
          */
         get: operations["fleets_endpoints_fleet_get_fleet_public_kills_get_fleet_public_kills"];
         put?: never;
@@ -6580,7 +6580,10 @@ export interface paths {
         /** List all industry orders with location, items and assignees */
         get: operations["industry_endpoints_orders_get_orders_get_orders"];
         put?: never;
-        /** Create a new industry order for the authenticated user's character */
+        /**
+         * Create a new industry order for the authenticated user's character
+         * @description Send `idempotency_key` to make the create safe to repeat: a second create with the same key from the same user makes no new order and answers 200 with the first one. Without a key every create makes an order (201).
+         */
         post: operations["industry_endpoints_orders_post_order_post_order"];
         delete?: never;
         options?: never;
@@ -7059,7 +7062,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List alliance freeport facility profiles (Amamake, Basgerin) */
+        /** List planner facilities: systems with a reported industry structure, costed with their scanned fittings */
         get: operations["industry_endpoints_planner_get_facilities_get_facilities"];
         put?: never;
         post?: never;
@@ -8477,7 +8480,10 @@ export interface paths {
         /** List fitting buy orders (global) */
         get: operations["market_endpoints_fitting_buy_orders_get_orders_get_fitting_buy_orders"];
         put?: never;
-        /** Create a fitting buy order */
+        /**
+         * Create a fitting buy order
+         * @description Alliance and associate members only (market.fitting_buy_orders.create); anyone else gets 403.
+         */
         post: operations["market_endpoints_fitting_buy_orders_post_order_post_fitting_buy_order"];
         delete?: never;
         options?: never;
@@ -9725,7 +9731,7 @@ export interface paths {
         head?: never;
         /**
          * Patch Srp Request
-         * @description Update an SRP request. Owners may withdraw a pending request; srp.change_evefleetshipreimbursement may set any status.
+         * @description Update an SRP request. Owners may withdraw a pending request; srp.change_evefleetshipreimbursement may set any status. A rejection needs a reason (400 without one), which goes in the pilot's rejection mail.
          */
         patch: operations["srp_endpoints_requests_patch_request_patch_srp_request"];
         trace?: never;
@@ -10049,7 +10055,7 @@ export interface paths {
         put?: never;
         /**
          * Create Structure Timer
-         * @description If structure_name is not provided, selected_item_window will be parsed for values.
+         * @description If structure_name is not provided, selected_item_window will be parsed for values. A timer is already reported when a timer that hasn't passed has the same structure name and system and comes out within 15 minutes of it: the API adds nothing and answers 409 with that timer.
          */
         post: operations["structures_router_create_structure_timer"];
         delete?: never;
@@ -11324,7 +11330,7 @@ export interface paths {
         };
         /**
          * Discord channels for the group channel and event pickers.
-         * @description Text channels, or voice channels (stage channels included). For anyone who can manage a group or create events for one. Cached for 10 minutes.
+         * @description Text channels, or voice channels (stage channels included). For anyone who can manage a group or create events for one. Cached for 10 minutes. 503 when Discord can't be reached, so the picker can say the list didn't load instead of showing it empty.
          */
         get: operations["tribes_endpoints_publishing_get_discord_channels_get_discord_channels"];
         put?: never;
@@ -11703,7 +11709,10 @@ export interface paths {
         /** Pending chief volunteers for an open seat (executor only). */
         get: operations["tribes_endpoints_chief_volunteers_seat_volunteers_get_chief_volunteers"];
         put?: never;
-        /** Volunteer to lead a tribe or group that has no chief. */
+        /**
+         * Volunteer to lead a tribe or group that has no chief.
+         * @description Needs the same right as applying to the group (tribes.apply).
+         */
         post: operations["tribes_endpoints_chief_volunteers_seat_volunteers_post_chief_volunteer"];
         delete?: never;
         options?: never;
@@ -16517,6 +16526,11 @@ export interface components {
             /** Corporation Id */
             corporation_id?: number | null;
             /**
+             * Corporation Name
+             * @default
+             */
+            corporation_name?: string;
+            /**
              * Counts For
              * @default
              */
@@ -16531,6 +16545,16 @@ export interface components {
              * @default false
              */
             is_primary?: boolean;
+            /**
+             * Refresh Labels
+             * @default []
+             */
+            refresh_labels?: string[];
+            /**
+             * Refresh Url
+             * @default
+             */
+            refresh_url?: string;
             /**
              * State
              * @default missing
@@ -17047,6 +17071,27 @@ export interface components {
             description: string;
             /** Discord Thread */
             discord_thread: number | null;
+            /** Status */
+            status: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** User Id */
+            user_id: number;
+        };
+        /** CorporationApplicationListResponse */
+        CorporationApplicationListResponse: {
+            /** Application Id */
+            application_id: number;
+            /** Corporation Id */
+            corporation_id: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
             /** Status */
             status: string;
             /**
@@ -18597,6 +18642,8 @@ export interface components {
              * @default
              */
             contract_to?: string;
+            /** Idempotency Key */
+            idempotency_key?: string | null;
             /** Items */
             items: components["schemas"]["OrderItemInput"][];
             /** Location Id */
@@ -20541,6 +20588,11 @@ export interface components {
         EveFleetMetric: {
             /** Audience Name */
             audience_name: string;
+            /**
+             * Characters
+             * @default 0
+             */
+            characters?: number;
             /** Corporation Id */
             corporation_id?: number | null;
             /** Corporation Name */
@@ -21079,6 +21131,17 @@ export interface components {
          */
         EveStructureState: "anchoring" | "armor" | "hull" | "unanchoring";
         /**
+         * EveStructureTimerAlreadyReportedResponse
+         * @description 409 from POST /timers: the timer is already on the board. `timer` is
+         *     null when the caller may not see it (a campaign-only pilot whose
+         *     campaign doesn't hold it).
+         */
+        EveStructureTimerAlreadyReportedResponse: {
+            /** Detail */
+            detail: string;
+            timer?: components["schemas"]["EveStructureTimerResponse"] | null;
+        };
+        /**
          * EveStructureTimerPatch
          * @description Fix a wrong timer: only the fields sent change.
          */
@@ -21314,6 +21377,11 @@ export interface components {
             cost_indices: components["schemas"]["CostIndicesSchema"];
             /** Facility Tax */
             facility_tax: number;
+            /**
+             * Facility Tax Assumed
+             * @default false
+             */
+            facility_tax_assumed?: boolean;
             /** Indices From Esi */
             indices_from_esi: boolean;
             /** Job Classes */
@@ -21340,6 +21408,11 @@ export interface components {
             job_class?: string | null;
             /** Name */
             name: string;
+            /**
+             * Tier
+             * @default
+             */
+            tier?: string;
             /** Type Id */
             type_id: number;
         };
@@ -21351,10 +21424,29 @@ export interface components {
             facility_base_yield: number;
             /** Facility Tax */
             facility_tax: number;
+            /**
+             * Facility Tax Assumed
+             * @default false
+             */
+            facility_tax_assumed?: boolean;
+            /** Fitting Scanned At */
+            fitting_scanned_at?: string | null;
+            /** Location Id */
+            location_id?: number | null;
             /** Refine Rate */
             refine_rate: number;
+            /**
+             * Rig Label
+             * @default
+             */
+            rig_label?: string;
             /** Rig Name */
             rig_name: string;
+            /**
+             * Rig Tier
+             * @default
+             */
+            rig_tier?: string;
             /** Rig Type Id */
             rig_type_id: number;
             /** Structure Name */
@@ -21366,8 +21458,12 @@ export interface components {
         FacilityStructureSchema: {
             /** Effects */
             effects: string[];
+            /** Fitting Scanned At */
+            fitting_scanned_at?: string | null;
             /** Kind */
             kind: string;
+            /** Location Id */
+            location_id?: number | null;
             /** Name */
             name: string;
             /** Rigs */
@@ -21381,6 +21477,11 @@ export interface components {
         FacilitySummarySchema: {
             /** Facility Tax */
             facility_tax: number;
+            /**
+             * Facility Tax Assumed
+             * @default false
+             */
+            facility_tax_assumed?: boolean;
             /** Key */
             key: string;
             reprocessing: components["schemas"]["FacilityReprocessingSchema"];
@@ -25349,12 +25450,19 @@ export interface components {
             effects: string[];
             /** Job Class */
             job_class: string;
+            /** Location Id */
+            location_id?: number | null;
             /** Rig Me */
             rig_me: number;
             /** Rig Name */
             rig_name: string;
             /** Rig Te */
             rig_te: number;
+            /**
+             * Rig Tier
+             * @default
+             */
+            rig_tier?: string;
             /** Rig Type Id */
             rig_type_id: number;
             /** Role Me */
@@ -26936,10 +27044,18 @@ export interface components {
         ManageAwardRequest: {
             /** Certificate Slug */
             certificate_slug: string;
+            /**
+             * Character Name
+             * @default
+             */
+            character_name?: string;
             /** Reason */
             reason: string;
-            /** Username */
-            username: string;
+            /**
+             * Username
+             * @default
+             */
+            username?: string;
         };
         /** ManageAwardResponse */
         ManageAwardResponse: {
@@ -29482,6 +29598,11 @@ export interface components {
             facility_key: string;
             /** Orders */
             orders: components["schemas"]["ProfitSummaryOrderResponse"][];
+            /**
+             * Pending Count
+             * @default 0
+             */
+            pending_count?: number;
             /** Rows */
             rows: components["schemas"]["ProfitSummaryRowResponse"][];
             totals: components["schemas"]["ProfitSummaryTotalsResponse"];
@@ -32585,6 +32706,11 @@ export interface components {
             queue: components["schemas"]["QueueStatsSchema"];
             /** Suggestions */
             suggestions: components["schemas"]["AffiliationSchema"][];
+            /**
+             * Total
+             * @default 0
+             */
+            total?: number;
         };
         /** RigBonus */
         RigBonus: {
@@ -33972,6 +34098,8 @@ export interface components {
             external_killmail_link: string;
             /** Fleet Id */
             fleet_id?: number | null;
+            /** Fleet Start Time */
+            fleet_start_time?: string | null;
             /** Id */
             id: number;
             /** Is Corp Ship */
@@ -34374,6 +34502,8 @@ export interface components {
              * @default []
              */
             member_blocks?: components["schemas"]["BlockSchema"][];
+            /** Status */
+            status: string;
             /** Title */
             title: string;
         };
@@ -36476,6 +36606,8 @@ export interface components {
         };
         /** UpdateSrpRequest */
         UpdateSrpRequest: {
+            /** Reason */
+            reason?: string | null;
             /**
              * Status
              * @enum {string}
@@ -36944,6 +37076,11 @@ export interface components {
              */
             day_index?: number;
             /**
+             * Ended
+             * @default false
+             */
+            ended?: boolean;
+            /**
              * Objective Rows
              * @default []
              */
@@ -37201,7 +37338,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CorporationApplicationResponse"][];
+                    "application/json": components["schemas"]["CorporationApplicationListResponse"][];
                 };
             };
             /** @description Forbidden */
@@ -37341,6 +37478,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Conflict */
             409: {
                 headers: {
@@ -37384,6 +37530,15 @@ export interface operations {
             };
             /** @description Forbidden */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -52753,6 +52908,15 @@ export interface operations {
             };
         };
         responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreateOrderResponse"];
+                };
+            };
             /** @description Created */
             201: {
                 headers: {
@@ -57714,6 +57878,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Not Found */
             404: {
                 headers: {
@@ -60378,6 +60551,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     srp_endpoints_programs_get_programs_get_srp_programs: {
@@ -60675,6 +60857,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     srp_endpoints_stats_get_stats_history_get_srp_stats_history: {
@@ -60830,6 +61021,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     srp_endpoints_requests_get_request_get_srp_request: {
@@ -60896,6 +61096,15 @@ export interface operations {
                     "application/json": components["schemas"]["SrpPatchResult"];
                 };
             };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Forbidden */
             403: {
                 headers: {
@@ -60938,6 +61147,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SrpPatchResult"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Forbidden */
@@ -61344,6 +61562,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     structures_location_router_post_fitting: {
@@ -61623,6 +61850,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EveStructureTimerAlreadyReportedResponse"];
                 };
             };
         };
@@ -64764,6 +65000,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     tribes_endpoints_events_patch_event_patch_event: {
@@ -65989,6 +66234,17 @@ export interface operations {
                     };
                 };
             };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
             /** @description Not Found */
             404: {
                 headers: {
@@ -67045,6 +67301,17 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -68191,6 +68458,15 @@ export interface operations {
             };
             /** @description Gone */
             410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
                 headers: {
                     [name: string]: unknown;
                 };

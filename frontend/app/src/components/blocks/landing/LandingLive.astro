@@ -10,7 +10,9 @@ import LandingLine from '@components/blocks/landing/LandingLine.astro'
 /**
  * The hero's quiet Live line: one pilot line at a time. The newest shows
  * first, with or without JavaScript, then Alpine steps `head` back through
- * the older lines and round to the newest again. Every line is rendered here.
+ * the older lines and round to the newest again. Every line is rendered here,
+ * and its images load eagerly: a hidden line's lazy portrait would only start
+ * downloading when the line showed, leaving an empty square.
  */
 interface Props {
     events:         LandingEvent[];
@@ -49,7 +51,7 @@ const played = events.slice(0, 8)
                     x-show={`head === ${index}`}
                     style={index === 0 ? undefined : 'display: none;'}
                 >
-                    <LandingLine event={event} />
+                    <LandingLine event={event} loading="eager" />
                     <span class="[ landing-live__where ]">{event.region} · <time datetime={event.occurred_at}>{eve_clock(event.occurred_at)}</time></span>
                 </span>
             )}

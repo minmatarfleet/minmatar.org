@@ -14,6 +14,12 @@ from industry.models.product import Strategy
 ORDER_SUBMIT_FEATURE = "industry.order.submit"
 ORDER_SUBMIT_PRODUCED_FEATURE = "industry.order.submit.produced"
 
+# Upper bounds for one order line. Well inside the database columns, so an
+# out-of-range value is a 400 naming the line, never a 500. The supply team
+# can tune them; the order form mirrors them as the inputs' max.
+MAX_ORDER_LINE_QUANTITY = 10_000_000
+MAX_ORDER_MARGIN_PERCENT = 1_000
+
 
 def user_can_submit_orders_unrestricted(user) -> bool:
     """Tribe chiefs (and superusers) may create orders for any Eve type."""

@@ -25,6 +25,17 @@ const {
 
 const { t, translatePath } = i18n(Astro.url)
 
+// Each numbered section is a contents entry: long documents get a table of
+// contents. The Markdown is ours (src/markdown/legal), so its heading text is
+// trusted markup.
+const toc: { id: string; html: string }[] = []
+const html_with_ids = html.replace(/<h2([^>]*)>([\s\S]*?)<\/h2>/g, (heading, attrs: string, inner: string) => {
+    const existing = /\sid="([^"]+)"/.exec(attrs)
+    const id = existing?.[1] ?? `section-${toc.length + 1}`
+    toc.push({ id, html: inner })
+    return existing ? heading : `<h2${attrs} id="${id}">${inner}</h2>`
+})
+
 const privacy_href = translatePath('/legal/privacy/')
 const terms_href = translatePath('/legal/terms/')
 
@@ -81,11 +92,19 @@ function legal_nav_current(page: 'privacy' | 'terms'): 'page' | undefined {
                             aria-current={legal_nav_current('terms')}
                         >{t('legal.terms')}</a>
                     </FlexInline>
+                    {toc.length >= 4 &&
+                        <nav class="[ legal-toc ]" aria-label={t('legal.contents')}>
+                            <h2 class="[ legal-toc__title ]">{t('legal.contents')}</h2>
+                            <ol>
+                                {toc.map(entry => <li><a href={`#${entry.id}`} set:html={entry.html} /></li>)}
+                            </ol>
+                        </nav>
+                    }
                 </Flexblock>
             </Wrapper>
 
             <TextBox>
-                <div class="[ prose legal-prose ]" set:html={html} />
+                <div class="[ prose legal-prose ]" set:html={html_with_ids} />
             </TextBox>
         </Flexblock>
     </PageLanding>
@@ -96,9 +115,41 @@ function legal_nav_current(page: 'privacy' | 'terms'): 'page' | undefined {
         font-size: var(--step-1);
     }
 
+    .legal-nav a {
+        padding-block: var(--space-3xs);
+        border-bottom: 2px solid transparent;
+        color: var(--faded);
+    }
+
+    /* The page you are on: bright and underlined, like a selected tab. */
     .legal-nav a[aria-current='page'] {
         color: var(--highlight);
+        border-bottom-color: var(--fleet-yellow);
         text-decoration: none;
         pointer-events: none;
+    }
+
+    .legal-toc {
+        ol {
+            display: grid;
+            gap: var(--space-3xs);
+            margin: 0;
+            padding-left: 0;
+            list-style: none;
+        }
+
+        a {
+            color: var(--highlight);
+        }
+    }
+
+    .legal-toc__title {
+        margin: 0 0 var(--space-2xs);
+        font-size: var(--step-0);
+        color: var(--faded);
+    }
+
+    :global(.legal-prose h2) {
+        scroll-margin-top: calc(var(--header-height, 4rem) + var(--space-l));
     }
 </style>

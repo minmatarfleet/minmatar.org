@@ -11,6 +11,7 @@ import type { ViewerPost } from '@helpers/content_viewer'
 import { post_source_url } from '@helpers/content_viewer'
 import { marked } from 'marked'
 import { renderer as site_renderer } from '@helpers/marked'
+import { safe_href, sanitize_html } from '@helpers/safe_html'
 import { format_date } from '@helpers/date'
 
 import Carousel from '@components/blocks/Carousel.astro'
@@ -36,10 +37,11 @@ renderer.link = (href, link_title, text) => {
         : html
 }
 
-const html = view.kind === 'article' ? await marked.parse(post.content ?? '', { renderer }) : ''
+// Pilots write posts: sanitized, so HTML in one can't run script.
+const html = view.kind === 'article' ? sanitize_html(await marked.parse(post.content ?? '', { renderer })) : ''
 // A poster's or video's own words (links like "⬅ PREV - EPISODE 06" too).
-const caption = 'text' in view && view.text ? await marked.parse(view.text, { renderer }) : ''
-const source = post_source_url(post.content ?? '')
+const caption = 'text' in view && view.text ? sanitize_html(await marked.parse(view.text, { renderer })) : ''
+const source = safe_href(post_source_url(post.content ?? ''))
 
 // Images zoom in the ContentViewer's own zoom layer (pinch, wheel, drag).
 // Not medium-zoom: that draws its overlay on <body>, behind the modal

@@ -33,6 +33,7 @@ def build_start_ping(
     host_group,
     fc_character,
     description: str,
+    objective: str | None = None,
     doctrine=None,
     fc_alt=None,
     voice: tuple[str | None, str | None] = (None, None),
@@ -69,6 +70,7 @@ def build_start_ping(
         fleet_commander_id=fc_character.character_id if fc_character else 0,
         fleet_commander_in_game_name=fc_alt.character_name if fc_alt else None,
         fleet_description=description,
+        fleet_objective=objective,
         # (line, url) from fleets.helpers.voice_channels.ping_voice.
         fleet_voice_channel=voice[0],
         fleet_voice_channel_link=voice[1],

@@ -38,17 +38,18 @@ const tabs = [
     ...(detail.can_manage ? [{ id: 'settings', label: t('structures.tab.settings'), icon: 'cog' as const }] : []),
 ]
 
-const page_title = detail.short_name
+// short_name is the freight label ("Jita" for Jita 4-4); an NPC station is titled by its own name.
+const page_title = detail.is_structure ? (detail.short_name || detail.name) : detail.name
+// /structures/ redirects to Universe > Locations, so the crumb names that page.
 const breadcrumbs = [
-    { page_title: t('structures.page_title'), accumulated_path: translatePath('/structures/') },
+    { page_title: t('universe.page_title'), accumulated_path: translatePath('/universe/#locations') },
     { page_title, accumulated_path: translatePath(`/structures/${detail.location_id}/`) },
 ]
 const paid = (index: number | null) => (index === null || !detail.index_discount
     ? null
     : t('structures.stat.discount').replace('~PAID', percent(index * (1 + detail.index_discount)) ?? ''))
-const routes_text = detail.routes_here
+const route_lines = detail.routes_here
     .map((route) => t('structures.tool.freight_route').replace('~ORIGIN', route.origin).replace('~PRICE', route.isk_per_m3.toLocaleString('en-US')))
-    .join(', ')
 
 const day = (iso: string) => new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' })
 
@@ -81,7 +82,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                 <span>{detail.type_name}</span>
                 <StructureFlags flags={structure_flags(detail)} />
             </div>
-            <h1>{detail.short_name}</h1>
+            <h1>{page_title}</h1>
             <div class="[ structure-hero__line ]">
                 <p class="[ structure-hero__sys ]">
                     {detail.security !== null && <b style={`color: ${security_colour(detail.security)}`}>{security_label(detail.security)}</b>}
@@ -149,7 +150,10 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                                 ? (
                                     <a class="[ structure-tool ]" href={translatePath(`/market/freight/calculator/?to=${detail.location_id}`)}>
                                         <h3>{t('structures.tool.freight')}</h3>
-                                        <p>{t('structures.tool.freight_routes').replace('~ROUTES', routes_text)}</p>
+                                        <p>{t('structures.tool.freight_routes')}</p>
+                                        <ul class="[ structure-routes ]">
+                                            {route_lines.map((line) => <li>{line}</li>)}
+                                        </ul>
                                     </a>
                                 )
                                 : (
@@ -426,9 +430,15 @@ import StylessButton from '@components/blocks/StylessButton.astro'
         border: 1px solid transparent;
         transition: border-color var(--fast-transition);
 
-        p {
+        p,
+        .structure-routes {
             font-size: var(--step--1);
             color: var(--faded);
+        }
+
+        .structure-routes {
+            margin: 0;
+            padding-inline-start: var(--space-m);
         }
 
         &:is(a):focus-visible,

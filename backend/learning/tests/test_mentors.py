@@ -7,7 +7,7 @@ from unittest import mock
 
 from django.apps import apps
 from django.contrib.auth.models import Permission, User
-from django.test import Client, TestCase
+from django.test import Client, SimpleTestCase, TestCase
 from django.utils import timezone
 
 from app.testing import auth_headers
@@ -16,6 +16,7 @@ from eveonline.models import EveCharacter, EvePlayer
 from learning.mentors import availability as avail
 from learning.mentors import requirements as reqs
 from learning.mentors import service
+from learning.mentors import views
 from learning.models import (
     ContentKind,
     MentorClass,
@@ -391,6 +392,24 @@ class RequestFlowTestCase(TestCase):
                 user=self.pilot, learning=self.mc.learning
             ).exists()
         )
+
+    def test_pilot_cannot_change_the_rating_after_the_class_closed(self, dm):
+        # OPS-8 (#3458): the API took a new rating after "done".
+        req = self._ask()
+        service.accept(req, self.orion, timezone.now() + timedelta(hours=5))
+        MentorRequest.objects.filter(pk=req.pk).update(
+            starts_at=timezone.now() - timedelta(hours=1)
+        )
+        req.refresh_from_db()
+        service.feedback(req, self.pilot, "bit")
+        with self.assertRaisesMessage(service.MentorError, "already answered"):
+            service.feedback(req, self.pilot, "really")
+        service.feedback(req, self.orion, "done")
+        req.refresh_from_db()
+        with self.assertRaisesMessage(service.MentorError, "already closed"):
+            service.feedback(req, self.pilot, "really")
+        req.refresh_from_db()
+        self.assertEqual("bit", req.pilot_rating)
 
     def test_moved_returns_the_request_to_the_mentor(self, dm):
         req = self._ask()
@@ -785,3 +804,19 @@ class GuideEditorTestCase(TestCase):
             **auth_headers(self.manager),
         )
         self.assertEqual(400, response.status_code)
+
+
+class OutlineLinesTestCase(SimpleTestCase):
+    def test_markdown_bullets_are_dropped(self):
+        self.assertEqual(
+            views.outline_lines(
+                "- In-game mechanics\n* Fitting\n\n• Comms\n  Plain line  \n*Bold* stays"
+            ),
+            [
+                "In-game mechanics",
+                "Fitting",
+                "Comms",
+                "Plain line",
+                "*Bold* stays",
+            ],
+        )

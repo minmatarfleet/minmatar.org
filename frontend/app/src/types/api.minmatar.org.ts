@@ -691,6 +691,9 @@ export interface CorporationApplication {
     corporation_id: number;
 }
 
+// One row of a corporation's applications, with when it was made and last changed.
+export type CorporationApplicationListItem = ApiResponse<'CorporationApplicationListResponse'>
+
 export interface OpenCorporationApplication {
     application_id:     number;
     corporation_id:     number;
@@ -964,6 +967,7 @@ export interface FleetUsers {
 }
 
 export type StructureTimer = ApiResponse<'EveStructureTimerResponse'>
+export type StructureTimerAlreadyReported = ApiResponse<'EveStructureTimerAlreadyReportedResponse'>
 export type StructureTimerPatch = ApiRequest<'EveStructureTimerPatch'>
 export type StructurePing = ApiResponse<'EveStructurePingResponse'>
 
@@ -1203,6 +1207,8 @@ export const srp_status = [ 'pending', 'approved', 'rejected', 'withdrawn' ] as 
 export type SRPStatus = typeof srp_status[number]
 
 export type SRP = ApiResponse<'SrpRequestResponse'>
+/** PATCH /api/srp/{id}: the decision saved; `evemail_status` is "Success", "N/A" or why the pilot's mail failed. */
+export type SRPPatchResult = ApiResponse<'SrpPatchResult'>
 
 export interface SRPFilter {
     fleet_id?:  number;
@@ -1488,50 +1494,10 @@ export interface CreateOrderResponse {
     public_short_code:  string;
 }
 
-export interface OrdersProfitSummaryOrder {
-    id:                 number;
-    public_short_code:  string;
-    needed_by:          string;
-    location_label:     string;
-    fulfilled_at:       string | null;
-    item_count:         number;
-    item_type_ids:      number[];
-    included:           boolean;
-}
-
-export interface OrdersProfitSummaryRow {
-    name:           string;
-    type_id:        number;
-    kind:           string;
-    qty:            number;
-    isk_per_lp:     number | null;
-    cost_per:       number;
-    unit_price:     number;
-    price_source:   string;
-    profit_per:     number;
-    order_profit:   number;
-    note?:          string | null;
-}
-
-export interface OrdersProfitSummaryTotals {
-    total_order_amount: number;
-    total_profit:   number;
-    line_count:     number;
-    total_qty:      number;
-    best_name:      string | null;
-    best_profit:    number | null;
-    worst_name:     string | null;
-    worst_profit:   number | null;
-}
-
-export interface OrdersProfitSummary {
-    orders:         OrdersProfitSummaryOrder[];
-    rows:           OrdersProfitSummaryRow[];
-    totals:         OrdersProfitSummaryTotals;
-    assumptions:    string[];
-    facility_key:   string;
-    compressed:     boolean;
-}
+export type OrdersProfitSummaryOrder = ApiResponse<'ProfitSummaryOrderResponse'>
+export type OrdersProfitSummaryRow = ApiResponse<'ProfitSummaryRowResponse'>
+export type OrdersProfitSummaryTotals = ApiResponse<'ProfitSummaryTotalsResponse'>
+export type OrdersProfitSummary = ApiResponse<'OrdersProfitSummaryResponse'>
 
 export const freight_contract_statuses = [ 'outstanding', 'in_progress', 'finished'  ] as const
 export type FreightContractStatus = typeof freight_contract_statuses[number]
@@ -2117,17 +2083,7 @@ export interface OrderBlueprintCoordinator {
     eve_types:          OrderBlueprintCoordinatorEveType[];
 }
 
-export interface FleetMetrics {
-    fleet_id:           number;
-    members:            number;
-    time_region:        string;
-    location_name:      string;
-    status:             string;
-    fc_corp_name:       string;
-    corporation_id:     number | null;
-    corporation_name:   string | null;
-    audience_name:      string;
-}
+export type FleetMetrics = ApiResponse<'EveFleetMetric'>
 
 export type FleetCommanderMetrics = ApiResponse<'EveFleetCommanderMetric'>
 export type FleetCommander = ApiResponse<'EveFleetCommander'>
@@ -2593,6 +2549,8 @@ export interface CampaignWeek {
     week_index:             number;
     week_count:             number;
     day_index:              number;
+    /** The campaign is over: the week is its last one, read as it ended. */
+    ended?:                 boolean;
     targets:                CampaignWeekTarget[];
     progress?:              CampaignWeekProgress[];
     /** The week's objective rows, built and ordered by the backend for the website and the desktop window. */
@@ -2732,22 +2690,12 @@ export interface CampaignRoster {
     by_timezone:    { bracket: string | null; pilots: number }[];
 }
 
-export interface CampaignReadinessCharacter {
-    character_id:       number;
-    character_name:     string;
-    corporation_id:     number | null;
-    is_primary:         boolean;
-    token_type:         string;
-    counts_for:         string;
+export type CampaignReadinessCharacter = Omit<ApiResponse<'CharacterReadiness'>, 'state'> & {
     state:              CampaignCharacterState;
-    included:           boolean;
-    action_url:         string;
 }
 
-export interface CampaignReadiness {
+export type CampaignReadiness = Omit<ApiResponse<'ReadinessOut'>, 'characters'> & {
     characters: CampaignReadinessCharacter[];
-    tracked:    number;
-    total:      number;
 }
 
 export interface CampaignEnlistRequest {

@@ -413,6 +413,84 @@ class FleetRouterTestCase(TestCase):
         # logger.info("fleets v3 response = %s", fleets)
         self.assertEqual(2, len(fleets))
 
+    def test_cancelled_fleet_stamps_and_clears_cancelled_at(self):
+        fleet = make_test_fleet("Roam", self.user)
+        self.assertIsNone(fleet.cancelled_at)
+
+        fleet.status = "cancelled"
+        fleet.save(update_fields=["status"])
+        fleet.refresh_from_db()
+        self.assertIsNotNone(fleet.cancelled_at)
+
+        stamped = fleet.cancelled_at
+        fleet.description = "Roam (called off)"
+        fleet.save()
+        fleet.refresh_from_db()
+        self.assertEqual(stamped, fleet.cancelled_at)
+
+        fleet.status = "pending"
+        fleet.save()
+        fleet.refresh_from_db()
+        self.assertIsNone(fleet.cancelled_at)
+
+    def test_cancelled_at_backfill_never_outlives_the_old_rule(self):
+        # pylint: disable=import-outside-toplevel
+        import importlib
+
+        from django.apps import apps
+
+        backfill = importlib.import_module(
+            "fleets.migrations.0072_evefleet_cancelled_at"
+        ).backfill
+        now = timezone.now()
+        # Ran last week, cancelled long ago, edited today: stays off.
+        old = make_test_fleet("Old", self.user, now - timedelta(days=7))
+        # Due in three days, cancelled (last saved) an hour ago.
+        soon = make_test_fleet("Soon", self.user, now + timedelta(days=3))
+        EveFleet.objects.filter(id__in=[old.id, soon.id]).update(
+            status="cancelled", cancelled_at=None
+        )
+        EveFleet.objects.filter(id=soon.id).update(
+            updated_at=now - timedelta(hours=1)
+        )
+
+        backfill(apps, None)
+
+        old.refresh_from_db()
+        soon.refresh_from_db()
+        self.assertEqual(
+            old.start_time - timedelta(hours=23), old.cancelled_at
+        )
+        self.assertEqual(now - timedelta(hours=1), soon.cancelled_at)
+
+    def test_board_shows_a_cancelled_fleet_for_24_hours(self):
+        # Due in three days, so its start time never hides it.
+        fleet = make_test_fleet(
+            "Weekend roam", self.user, timezone.now() + timedelta(days=3)
+        )
+        fleet.status = "cancelled"
+        fleet.save()
+
+        def board_ids():
+            response = self.client.get(
+                f"{BASE_URL}/v3?fleet_filter=active",
+                HTTP_AUTHORIZATION=f"Bearer {self.token}",
+            )
+            self.assertEqual(200, response.status_code)
+            return [row["id"] for row in response.json()]
+
+        self.assertIn(fleet.id, board_ids())
+
+        EveFleet.objects.filter(id=fleet.id).update(
+            cancelled_at=timezone.now() - timedelta(hours=23)
+        )
+        self.assertIn(fleet.id, board_ids())
+
+        EveFleet.objects.filter(id=fleet.id).update(
+            cancelled_at=timezone.now() - timedelta(hours=25)
+        )
+        self.assertNotIn(fleet.id, board_ids())
+
     def test_get_fleets_v3_hides_an_undisclosed_campaigns_fleets(self):
         # pylint: disable-next=import-outside-toplevel
         from campaigns.tests.helpers import make_campaign
@@ -706,6 +784,23 @@ class FleetRouterTestCase(TestCase):
         updated_fleet = EveFleet.objects.filter(id=fleet.id).first()
 
         self.assertEqual("Updated", updated_fleet.description)
+
+    def test_patch_fleet_refuses_a_script_aar_link(self):
+        # FLT-19: the AAR link is an href on the fleet page.
+        self.user.is_superuser = True
+        self.user.save()
+        fleet = make_test_fleet("Test fleet", self.user)
+
+        response = self.client.patch(
+            f"{BASE_URL}/{fleet.id}",
+            {"aar_link": "javascript:alert(document.domain)"},
+            "application/json",
+            HTTP_AUTHORIZATION=f"Bearer {self.token}",
+        )
+
+        self.assertEqual(422, response.status_code)
+        fleet.refresh_from_db()
+        self.assertIsNone(fleet.aar_link)
 
     @patch("fleets.endpoints.fleet.patch_fleet.try_refresh_active_fleet_motd")
     def test_patch_fleet_doctrine_refreshes_motd(self, refresh_mock):
@@ -1298,7 +1393,8 @@ class FleetRouterTestCase(TestCase):
             HTTP_AUTHORIZATION=f"Bearer {self.token}",
         )
         self.assertEqual(400, response.status_code)
-        self.assertEqual("Error starting fleet 1", response.json()["detail"])
+        # ESI failing says so, not a bare "Error starting fleet" (#3450, FLT-6).
+        self.assertIn("ESI didn't answer for Mr FC", response.json()["detail"])
 
     def test_get_v3_requires_view_evefleet(self):
         make_test_fleet("Listed", self.user)

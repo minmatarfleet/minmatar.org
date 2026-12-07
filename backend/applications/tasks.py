@@ -21,6 +21,7 @@ from .discord import (
 )
 from .joined import accept_applications_of_members
 from .models import EveCorporationApplication
+from .nudges import nudge_stalled_applications
 
 logger = logging.getLogger(__name__)
 
@@ -157,3 +158,17 @@ def accept_applications_of_members_task():
                 "Could not queue the joined notice for application %s",
                 application_id,
             )
+
+
+# Hourly; a run reads two Discord endpoints per open thread (~15 threads).
+NUDGE_RUN_SECONDS = 30 * 60
+
+
+@app.task(expires=NUDGE_RUN_SECONDS, exclusive=NUDGE_RUN_SECONDS)
+def nudge_stalled_applications_task():
+    """Post the due stall nudge in each pending application's own Discord
+    thread (applications.nudges). Each step is recorded, so a repeated or
+    overlapping run never pings a thread twice for the same stall."""
+    posted = nudge_stalled_applications()
+    if posted:
+        logger.info("Application stall nudges posted: %s", posted)

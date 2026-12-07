@@ -407,8 +407,8 @@ import ProductWeeklyChart from '@components/blocks/ProductWeeklyChart.astro'
                         <ul class="[ rows ]" role="list">
                             {hangars.locations.map(location =>
                                 <li class="[ bar-row ]">
-                                    <FlexInline justification="space-between" gap="var(--space-xs)">
-                                        <span class="[ truncate ]">{location.location_name}</span>
+                                    <FlexInline justification="space-between" gap="var(--space-xs)" class="[ location-row ]">
+                                        <span class="[ location-name ]">{location.location_name}</span>
                                         <span class="[ value ]">{n(location.units)}</span>
                                     </FlexInline>
                                     <span class="[ share share-stock ]" aria-hidden="true">
@@ -463,8 +463,8 @@ import ProductWeeklyChart from '@components/blocks/ProductWeeklyChart.astro'
                         <ul class="[ rows ]" role="list">
                             {sales.locations.map(location =>
                                 <li class="[ bar-row ]">
-                                    <FlexInline justification="space-between" gap="var(--space-xs)">
-                                        <span class="[ truncate ]">{location.location_name}</span>
+                                    <FlexInline justification="space-between" gap="var(--space-xs)" class="[ location-row ]">
+                                        <span class="[ location-name ]">{location.location_name}</span>
                                         <span class="[ value ]">{n(location.units)}</span>
                                     </FlexInline>
                                     <span class="[ share share-stock ]" aria-hidden="true">
@@ -677,9 +677,12 @@ import ProductWeeklyChart from '@components/blocks/ProductWeeklyChart.astro'
         color: var(--highlight);
         white-space: nowrap;
 
+        /* Body font: the heading font's capitals made "141 OF 34" one word. */
         small {
+            font-family: var(--default-font);
             font-size: var(--step--1);
             color: var(--foreground);
+            white-space: normal;
         }
     }
 
@@ -728,6 +731,19 @@ import ProductWeeklyChart from '@components/blocks/ProductWeeklyChart.astro'
         flex-direction: column;
         gap: var(--space-3xs);
         min-width: 0;
+    }
+
+    /* Structure names are long: wrap them rather than cut them off, and keep
+       the count on the first line. */
+    :global(.location-row) {
+        flex-wrap: nowrap;
+        align-items: flex-start;
+    }
+
+    .location-name {
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow-wrap: anywhere;
     }
 
     .row-link {

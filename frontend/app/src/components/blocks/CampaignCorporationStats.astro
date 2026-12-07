@@ -60,7 +60,7 @@ import DataGrid from '@components/blocks/DataGrid.astro'
                             alt=''
                         />
                     }
-                    <span>{corporation.corporation_name || t('campaigns.corporations.unknown')}</span>
+                    <span>{corporation.corporation_name || t(corporation.corporation_id ? 'campaigns.corporations.unnamed' : 'campaigns.corporations.unknown')}</span>
                 </div>
                 <span data-label={columns[1]} role="cell" class="[ data-grid-numeric ]">{corporation.pilots}</span>
                 <span data-label={columns[2]} role="cell" class="[ data-grid-numeric ]" title={t('campaigns.corporations.active_hint')}>{corporation.active_pilots}</span>

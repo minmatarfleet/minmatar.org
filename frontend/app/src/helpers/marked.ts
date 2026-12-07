@@ -4,6 +4,30 @@ import { useTranslations, useTranslatedPath } from '@i18n/utils';
 import { marked } from 'marked';
 import { get_app_url } from '@helpers/env'
 
+// The Alpine attributes an off-site link gets: "leaving the website?" before
+// it opens. They are constant (the link reads its own href), so the
+// sanitizer in @helpers/safe_html can keep exactly these values and drop any
+// other x-data a writer puts in their Markdown.
+const lang = 'en'
+const t = useTranslations(lang)
+const translatePath = useTranslatedPath(lang)
+
+export const EXTERNAL_LINK_X_DATA = `{
+	hide_external_link_disclaimer: $persist(false),
+	show_external_link_disclaimer(href) {
+		show_alert_dialog({
+			title: '${t('leaving_website')}',
+			partial: '${translatePath('/partials/external_link_disclaimer_dialog/')}',
+		}).then(accepted => {
+			if (accepted) window.open(href, '_blank')
+		})
+	}
+}`
+
+export const EXTERNAL_LINK_X_ON_CLICK = `hide_external_link_disclaimer ? window.open($el.href, '_blank') : show_external_link_disclaimer($el.href)`
+
+const EXTERNAL_LINK_ATTRIBUTES = `target="_blank" rel="nofollow noopener noreferrer" x-data="${EXTERNAL_LINK_X_DATA}" x-on:click.prevent="${EXTERNAL_LINK_X_ON_CLICK}"`
+
 export function getRenderer(open_in_new_tab: boolean = false) {
 	const renderer = new marked.Renderer()
 	const linkRenderer = renderer.link
@@ -18,26 +42,7 @@ export function getRenderer(open_in_new_tab: boolean = false) {
 		const localLink = href.startsWith(`${get_app_url()}`) || href.startsWith('/')
 
 		if (!localLink) {
-			const lang = 'en'
-			const t = useTranslations(lang)
-			const translatePath = useTranslatedPath(lang)
-
-			const anchor = `target="_blank"
-				rel="nofollow noopener noreferrer"
-				x-data="{
-					hide_external_link_disclaimer: $persist(false),
-					show_external_link_disclaimer() {
-						show_alert_dialog({
-							title: '${t('leaving_website')}',
-							partial: '${translatePath('/partials/external_link_disclaimer_dialog/')}',
-						}).then(accepted => {
-							if (accepted) window.open('HREF', '_blank')
-						})
-					}
-				}"
-				x-on:click.prevent="hide_external_link_disclaimer ? window.open('HREF', '_blank') : show_external_link_disclaimer()"`
-
-			replace = anchor.replaceAll('HREF', href)
+			replace = EXTERNAL_LINK_ATTRIBUTES
 		} else if (open_in_new_tab) {
 			replace = 'target="_blank" rel="noopener noreferrer"'
 		}

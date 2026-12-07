@@ -34,24 +34,26 @@ try {
 }
 
 // ---- rendering helpers ----
+import { option_color, ordered_options, rating_color } from '@helpers/survey_results'
 const SCALE_TYPES = ['scale5', 'agree', 'enps']
-const band = (frac: number) => `hsl(${Math.round(120 * frac)}, 60%, 47%)`
 
 // Ordered [{label, count, color}] for a question's distribution.
 function bars(q: any) {
     const dist: Record<string, number> = q.distribution || {}
     let entries: { label: string; count: number; color: string }[] = []
     if (SCALE_TYPES.includes(q.type)) {
-        entries = [1, 2, 3, 4, 5].map((n) => ({
-            label: `${n}`,
-            count: dist[`${n}`] || 0,
-            color: band((n - 1) / 4),
+        const scale = q.type === 'enps' ? Array.from({ length: 11 }, (_, n) => `${n}`) : ['1', '2', '3', '4', '5']
+        entries = scale.map((label) => ({
+            label,
+            count: dist[label] || 0,
+            color: option_color(scale, label),
         }))
     } else {
-        entries = Object.entries(dist).map(([label, count]) => ({
+        const options = ordered_options(q.options, Object.keys(dist))
+        entries = options.map((label) => ({
             label,
-            count: count as number,
-            color: 'var(--fleet-yellow)',
+            count: dist[label] || 0,
+            color: option_color(options, label, q.scale_kind),
         }))
     }
     const max = Math.max(1, ...entries.map((e) => e.count))
@@ -61,25 +63,20 @@ function bars(q: any) {
 // For matrix questions: {rowKey: [{label,count,color,pct}]}
 function matrix_bars(q: any) {
     const dist: Record<string, number> = q.distribution || {}
-    const rows: Record<string, { label: string; count: number; color: string }[]> = {}
-    const opts: string[] = []
+    const answered: string[] = []
     for (const key of Object.keys(dist)) {
-        const [rowKey, option] = key.split('|')
-        if (!option) continue
-        if (!opts.includes(option)) opts.push(option)
-        rows[rowKey] = rows[rowKey] || []
+        const option = key.split('|')[1]
+        if (option && !answered.includes(option)) answered.push(option)
     }
-    const scored = opts.filter((o) => o.toLowerCase() !== 'n/a')
-    const colorOf = (o: string) => {
-        if (o.toLowerCase() === 'n/a') return 'var(--foreground)'
-        const i = scored.indexOf(o)
-        return band(scored.length > 1 ? i / (scored.length - 1) : 0.5)
-    }
+    // Columns in the order the survey asks them, so 1 to 5 then N/A reads left
+    // to right on one red to green scale whatever got the first vote.
+    const opts = ordered_options(q.options, answered)
+    const rows: Record<string, { label: string; count: number; color: string }[]> = {}
     for (const rowKey of Object.keys(q.rows || {})) {
         rows[rowKey] = opts.map((o) => ({
             label: o,
             count: dist[`${rowKey}|${o}`] || 0,
-            color: colorOf(o),
+            color: option_color(opts, o, q.scale_kind),
         }))
     }
     return rows
@@ -111,10 +108,9 @@ const page_title = report ? `Results — ${report.title}` : 'Survey results'
                     <Flexblock gap="var(--space-l)">
                         <h2 class="[ section-title ]">{section.title}</h2>
                         {section.questions.map((q: any) => (
-                            <div class="[ q ]">
+                            <div class="[ q ]" data-question-key={q.key}>
                                 <div class="[ q-head ]">
                                     <span class="[ q-label ]">{q.group ? `${q.group} · ` : ''}{q.label}</span>
-                                    <code class="[ slug ]">{q.key}</code>
                                 </div>
                                 <div class="[ q-meta ]">
                                     {q.mean != null && <span class="[ mean ]">avg {q.mean.toFixed(2)}</span>}
@@ -163,7 +159,6 @@ const page_title = report ? `Results — ${report.title}` : 'Survey results'
                             <details class="[ writein ]">
                                 <summary>
                                     <span class="[ q-label ]">{w.label}</span>
-                                    <code class="[ slug ]">{w.key}</code>
                                     <span class="[ n ]">{w.responses.length}</span>
                                 </summary>
                                 <ul class="[ writein-list ]">
@@ -207,7 +202,7 @@ const page_title = report ? `Results — ${report.title}` : 'Survey results'
                                             <div class="[ corp-row ]">
                                                 <span class="[ crow-label ]">{q.label}</span>
                                                 <div class="[ meter ]">
-                                                    <div class="[ meter__fill ]" style={`width:${q.mean != null ? ((q.mean - 1) / 4) * 100 : 0}%; background:${band(q.mean != null ? (q.mean - 1) / 4 : 0)}`}></div>
+                                                    <div class="[ meter__fill ]" style={`width:${q.mean != null ? ((q.mean - 1) / 4) * 100 : 0}%; background:${rating_color(q.mean != null ? (q.mean - 1) / 4 : 0)}`}></div>
                                                 </div>
                                                 <span class="[ crow-mean ]">{q.mean != null ? q.mean.toFixed(2) : '—'}</span>
                                             </div>
@@ -239,14 +234,6 @@ const page_title = report ? `Results — ${report.title}` : 'Survey results'
     }
     .q-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-s); flex-wrap: wrap; }
     .q-label { font-weight: 600; color: var(--highlight); }
-    .slug {
-        font-size: 0.72em;
-        color: var(--fleet-yellow);
-        opacity: 0.7;
-        background: color-mix(in srgb, var(--highlight) var(--tint-subtle), transparent);
-        padding: 1px 6px;
-        border-radius: 3px;
-    }
     .q-meta { display: flex; gap: var(--space-m); font-size: 0.85em; }
     .mean { color: var(--green); font-weight: 600; }
     .n { color: var(--foreground); opacity: 0.55; font-variant-numeric: tabular-nums; }

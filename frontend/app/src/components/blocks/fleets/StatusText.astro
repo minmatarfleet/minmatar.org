@@ -25,15 +25,16 @@ delete attributes.class
 ><slot /></p>
 
 <style lang="scss">
-    // Spaced-out heading label for a fleet or timer state (ACTIVE, COMPLETED, CANCELLED, EXPIRED).
+    // Tracked heading label for a fleet or timer state (ACTIVE, COMPLETED, CANCELLED, EXPIRED).
+    // The tracking stays light enough to read as one word; the indent and
+    // negative margins cancel the trailing letter space so the label stays aligned.
     .status-text {
         font-family: var(--heading-font);
         font-size: var(--step-0);
-        margin-left: -10px;
-        margin-right: -10px;
+        margin-inline: -0.2em;
         color: var(--highlight);
-        letter-spacing: 12px;
-        text-indent: 12px;
+        letter-spacing: 0.2em;
+        text-indent: 0.2em;
         line-height: 1;
         white-space: nowrap;
         text-transform: uppercase;

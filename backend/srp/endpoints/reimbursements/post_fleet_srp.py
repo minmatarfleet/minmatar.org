@@ -17,6 +17,7 @@ ROUTE_SPEC = {
         400: ErrorResponse,
         403: ErrorResponse,
         404: ErrorResponse,
+        503: ErrorResponse,
     },
     "deprecated": True,
     "description": "Deprecated. Use POST /api/srp/v2/requests.",

@@ -158,8 +158,8 @@ const fleet_tabs = [
     {
         id: 'participants',
         label: t('fleets.tabs.participants'),
-        meta: live && fleet_metrics?.members ?
-            t('fleets.tabs.in_fleet_meta').replace('{count}', fleet_metrics.members.toString()) :
+        meta: live && fleet_metrics?.characters ?
+            t('fleets.tabs.in_fleet_meta').replace('{count}', fleet_metrics.characters.toString()) :
             signed_up > 0 ? signed_up.toString() : undefined,
     },
     ...(live ? mining_tab : []),
@@ -180,7 +180,7 @@ const participant_tabs = [
     ...(show_in_fleet ? [{
         id: 'participants-in-fleet',
         label: t('fleets.participants.in_fleet'),
-        ...(live && fleet_metrics?.members ? { meta: fleet_metrics.members.toString() } : {}),
+        ...(live && fleet_metrics?.characters ? { meta: fleet_metrics.characters.toString() } : {}),
     }] : []),
 ]
 
@@ -243,7 +243,7 @@ const PICK_SHIPS_URL = `${translatePath('/partials/fleet_pick_ships_modal_compon
         corporation_id={fleet_commander_metrics?.corporation_id ?? 0}
         corporation_name={fleet_commander_metrics?.corporation_name ?? ''}
         fleet_count={fleet_commander_metrics?.fleet_count}
-        members_count={participants ? participants.people : fleet_metrics?.members}
+        characters_count={participants?.characters ?? fleet_metrics?.characters}
     />
 
     {still_private && <FleetPrivateBanner fleet={fleet} />}

@@ -5,7 +5,7 @@ const { t, lang } = i18n(Astro.url)
 import type { TribeAboutSupply, TribeShowcaseHull } from '@dtypes/api.minmatar.org'
 import { format_number } from '@helpers/numbers'
 import { fill_template } from '@helpers/tribe_activity'
-import { month_short, trim_leading_zeros } from '@helpers/tribe_about'
+import { month_bar_year, month_short, trim_leading_zeros } from '@helpers/tribe_about'
 
 interface Props {
     /** Mining's ore by month and by kind. */
@@ -23,8 +23,9 @@ const {
     caption = t('tribes.about.supply.goods_caption'),
 } = Astro.props
 
-const mining_bars = trim_leading_zeros(supply?.mining_by_month ?? [], (row) => row.volume_m3).map((row) => ({
+const mining_bars = trim_leading_zeros(supply?.mining_by_month ?? [], (row) => row.volume_m3).map((row, index) => ({
     label: month_short(row.month, lang),
+    year: month_bar_year(row.month, index),
     value: row.volume_m3,
     title: fill_template(t('tribes.about.supply.month_m3'), {
         month: month_short(row.month, lang),

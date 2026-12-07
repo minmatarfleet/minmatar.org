@@ -10,6 +10,11 @@ const { auth_token, user } = get_request_user(Astro)
 
 if (!auth_token || !user) return login_redirect(Astro)
 
+// Changing the main is a write: only the "Set as main" dialog's POST does it,
+// never a GET from a link or an image (PPL-2).
+if (Astro.request.method !== 'POST')
+    return new Response(null, { status: 405, headers: { Allow: 'POST' } })
+
 import { set_primary_characters } from '@helpers/api.minmatar.org/characters'
 import type { SummaryCharacter } from '@dtypes/api.minmatar.org'
 import { get_account_characters } from '@helpers/fetching/characters'

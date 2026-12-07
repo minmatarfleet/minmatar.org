@@ -8750,6 +8750,11 @@
             ],
             "title": "Corporation Id"
           },
+          "corporation_name": {
+            "default": "",
+            "title": "Corporation Name",
+            "type": "string"
+          },
           "counts_for": {
             "default": "",
             "title": "Counts For",
@@ -8764,6 +8769,19 @@
             "default": false,
             "title": "Is Primary",
             "type": "boolean"
+          },
+          "refresh_labels": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Refresh Labels",
+            "type": "array"
+          },
+          "refresh_url": {
+            "default": "",
+            "title": "Refresh Url",
+            "type": "string"
           },
           "state": {
             "default": "missing",
@@ -10124,6 +10142,46 @@
           "discord_thread"
         ],
         "title": "CorporationApplicationDetailResponse",
+        "type": "object"
+      },
+      "CorporationApplicationListResponse": {
+        "properties": {
+          "application_id": {
+            "title": "Application Id",
+            "type": "integer"
+          },
+          "corporation_id": {
+            "title": "Corporation Id",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "user_id": {
+            "title": "User Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status",
+          "application_id",
+          "user_id",
+          "corporation_id",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "CorporationApplicationListResponse",
         "type": "object"
       },
       "CorporationApplicationProcess": {
@@ -14118,6 +14176,18 @@
             "default": "",
             "title": "Contract To",
             "type": "string"
+          },
+          "idempotency_key": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Idempotency Key"
           },
           "items": {
             "items": {
@@ -18912,6 +18982,11 @@
             "title": "Audience Name",
             "type": "string"
           },
+          "characters": {
+            "default": 0,
+            "title": "Characters",
+            "type": "integer"
+          },
           "corporation_id": {
             "anyOf": [
               {
@@ -20346,6 +20421,30 @@
         "title": "EveStructureState",
         "type": "string"
       },
+      "EveStructureTimerAlreadyReportedResponse": {
+        "description": "409 from POST /timers: the timer is already on the board. `timer` is\nnull when the caller may not see it (a campaign-only pilot whose\ncampaign doesn't hold it).",
+        "properties": {
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "timer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EveStructureTimerResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "detail"
+        ],
+        "title": "EveStructureTimerAlreadyReportedResponse",
+        "type": "object"
+      },
       "EveStructureTimerPatch": {
         "description": "Fix a wrong timer: only the fields sent change.",
         "properties": {
@@ -21010,6 +21109,11 @@
             "title": "Facility Tax",
             "type": "number"
           },
+          "facility_tax_assumed": {
+            "default": false,
+            "title": "Facility Tax Assumed",
+            "type": "boolean"
+          },
           "indices_from_esi": {
             "title": "Indices From Esi",
             "type": "boolean"
@@ -21092,6 +21196,11 @@
             "title": "Name",
             "type": "string"
           },
+          "tier": {
+            "default": "",
+            "title": "Tier",
+            "type": "string"
+          },
           "type_id": {
             "title": "Type Id",
             "type": "integer"
@@ -21122,12 +21231,50 @@
             "title": "Facility Tax",
             "type": "number"
           },
+          "facility_tax_assumed": {
+            "default": false,
+            "title": "Facility Tax Assumed",
+            "type": "boolean"
+          },
+          "fitting_scanned_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fitting Scanned At"
+          },
+          "location_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location Id"
+          },
           "refine_rate": {
             "title": "Refine Rate",
             "type": "number"
           },
+          "rig_label": {
+            "default": "",
+            "title": "Rig Label",
+            "type": "string"
+          },
           "rig_name": {
             "title": "Rig Name",
+            "type": "string"
+          },
+          "rig_tier": {
+            "default": "",
+            "title": "Rig Tier",
             "type": "string"
           },
           "rig_type_id": {
@@ -21165,9 +21312,32 @@
             "title": "Effects",
             "type": "array"
           },
+          "fitting_scanned_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fitting Scanned At"
+          },
           "kind": {
             "title": "Kind",
             "type": "string"
+          },
+          "location_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location Id"
           },
           "name": {
             "title": "Name",
@@ -21205,6 +21375,11 @@
           "facility_tax": {
             "title": "Facility Tax",
             "type": "number"
+          },
+          "facility_tax_assumed": {
+            "default": false,
+            "title": "Facility Tax Assumed",
+            "type": "boolean"
           },
           "key": {
             "title": "Key",
@@ -31336,6 +31511,17 @@
             "title": "Job Class",
             "type": "string"
           },
+          "location_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location Id"
+          },
           "rig_me": {
             "title": "Rig Me",
             "type": "number"
@@ -31347,6 +31533,11 @@
           "rig_te": {
             "title": "Rig Te",
             "type": "number"
+          },
+          "rig_tier": {
+            "default": "",
+            "title": "Rig Tier",
+            "type": "string"
           },
           "rig_type_id": {
             "title": "Rig Type Id",
@@ -35407,17 +35598,22 @@
             "title": "Certificate Slug",
             "type": "string"
           },
+          "character_name": {
+            "default": "",
+            "title": "Character Name",
+            "type": "string"
+          },
           "reason": {
             "title": "Reason",
             "type": "string"
           },
           "username": {
+            "default": "",
             "title": "Username",
             "type": "string"
           }
         },
         "required": [
-          "username",
           "certificate_slug",
           "reason"
         ],
@@ -41998,6 +42194,11 @@
             },
             "title": "Orders",
             "type": "array"
+          },
+          "pending_count": {
+            "default": 0,
+            "title": "Pending Count",
+            "type": "integer"
           },
           "rows": {
             "items": {
@@ -49533,6 +49734,11 @@
             },
             "title": "Suggestions",
             "type": "array"
+          },
+          "total": {
+            "default": 0,
+            "title": "Total",
+            "type": "integer"
           }
         },
         "required": [
@@ -52957,6 +53163,18 @@
             ],
             "title": "Fleet Id"
           },
+          "fleet_start_time": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fleet Start Time"
+          },
           "id": {
             "title": "Id",
             "type": "integer"
@@ -53872,6 +54090,10 @@
             "title": "Member Blocks",
             "type": "array"
           },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
           "title": {
             "title": "Title",
             "type": "string"
@@ -53880,7 +54102,8 @@
         "required": [
           "campaign_id",
           "definition_key",
-          "title"
+          "title",
+          "status"
         ],
         "title": "SurveyQuestionsSchema",
         "type": "object"
@@ -59282,6 +59505,18 @@
       },
       "UpdateSrpRequest": {
         "properties": {
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
           "status": {
             "enum": [
               "pending",
@@ -60547,6 +60782,11 @@
             "title": "Day Index",
             "type": "integer"
           },
+          "ended": {
+            "default": false,
+            "title": "Ended",
+            "type": "boolean"
+          },
           "objective_rows": {
             "default": [],
             "items": {
@@ -61027,7 +61267,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/CorporationApplicationResponse"
+                    "$ref": "#/components/schemas/CorporationApplicationListResponse"
                   },
                   "title": "Response",
                   "type": "array"
@@ -61253,6 +61493,16 @@
             },
             "description": "Forbidden"
           },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
           "409": {
             "content": {
               "application/json": {
@@ -61328,6 +61578,16 @@
               }
             },
             "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
           }
         },
         "security": [
@@ -76251,7 +76511,7 @@
     },
     "/api/fleets/metrics": {
       "get": {
-        "description": "All fleets of the last year, or just ``fleet_id`` (same filters).",
+        "description": "Alliance fleets of the last year, or just fleet_id. characters counts the distinct characters tracked in the fleet across every instance; members counts member rows, so a character tracked in two instances counts twice there.",
         "operationId": "fleets_endpoints_metrics_get_fleet_metrics_get_fleet_metrics",
         "parameters": [
           {
@@ -79703,7 +79963,7 @@
     },
     "/api/fleets/{fleet_id}/public-kills": {
       "get": {
-        "description": "What a finished fleet killed and lost, for a public page; no login needed. 404 until every tracked instance has ended, and always for cancelled fleets, members-only tribe group fleets and fleets for a hidden audience. Only what the killmails already show publicly: the roster, doctrine, staging and description are never included. Killmails are newest first; totals count capsules towards ISK but not ships. our_pilots counts the pilots tracked in the fleet and hostile_pilots the hostiles on its killmails; both are null until there is something to count.",
+        "description": "What a finished fleet killed and lost, for a public page; no login needed. 404 until every tracked instance has ended, and always for cancelled fleets, members-only tribe group fleets and fleets for a hidden audience. Only what the killmails already show publicly: the roster, doctrine, staging and description are never included. Killmails are newest first; totals count capsules towards ISK but not ships. our_pilots counts the distinct characters tracked in the fleet, leaving out capital and cyno pilots, and hostile_pilots the hostile characters on its killmails; both are null until there is something to count.",
         "operationId": "fleets_endpoints_fleet_get_fleet_public_kills_get_fleet_public_kills",
         "parameters": [
           {
@@ -84488,6 +84748,7 @@
         ]
       },
       "post": {
+        "description": "Send `idempotency_key` to make the create safe to repeat: a second create with the same key from the same user makes no new order and answers 200 with the first one. Without a key every create makes an order (201).",
         "operationId": "industry_endpoints_orders_post_order_post_order",
         "parameters": [],
         "requestBody": {
@@ -84501,6 +84762,16 @@
           "required": true
         },
         "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateOrderResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
           "201": {
             "content": {
               "application/json": {
@@ -86444,7 +86715,7 @@
             "description": "OK"
           }
         },
-        "summary": "List alliance freeport facility profiles (Amamake, Basgerin)",
+        "summary": "List planner facilities: systems with a reported industry structure, costed with their scanned fittings",
         "tags": [
           "Industry",
           "Industry - Planner"
@@ -91695,6 +91966,7 @@
         ]
       },
       "post": {
+        "description": "Alliance and associate members only (market.fitting_buy_orders.create); anyone else gets 403.",
         "operationId": "market_endpoints_fitting_buy_orders_post_order_post_fitting_buy_order",
         "parameters": [],
         "requestBody": {
@@ -91737,6 +92009,16 @@
               }
             },
             "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
           },
           "404": {
             "content": {
@@ -95870,6 +96152,16 @@
               }
             },
             "description": "Not Found"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
           }
         },
         "security": [
@@ -96314,6 +96606,16 @@
               }
             },
             "description": "Not Found"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
           }
         },
         "security": [
@@ -96588,6 +96890,16 @@
               }
             },
             "description": "Not Found"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
           }
         },
         "security": [
@@ -96660,7 +96972,7 @@
         ]
       },
       "patch": {
-        "description": "Update an SRP request. Owners may withdraw a pending request; srp.change_evefleetshipreimbursement may set any status.",
+        "description": "Update an SRP request. Owners may withdraw a pending request; srp.change_evefleetshipreimbursement may set any status. A rejection needs a reason (400 without one), which goes in the pilot's rejection mail.",
         "operationId": "srp_endpoints_requests_patch_request_patch_srp_request",
         "parameters": [
           {
@@ -96693,6 +97005,16 @@
               }
             },
             "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
           },
           "403": {
             "content": {
@@ -96763,6 +97085,16 @@
               }
             },
             "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
           },
           "403": {
             "content": {
@@ -97334,6 +97666,16 @@
               }
             },
             "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
           }
         },
         "security": [
@@ -97737,7 +98079,7 @@
         ]
       },
       "post": {
-        "description": "If structure_name is not provided, selected_item_window will be parsed for values.",
+        "description": "If structure_name is not provided, selected_item_window will be parsed for values. A timer is already reported when a timer that hasn't passed has the same structure name and system and comes out within 15 minutes of it: the API adds nothing and answers 409 with that timer.",
         "operationId": "structures_router_create_structure_timer",
         "parameters": [],
         "requestBody": {
@@ -97780,6 +98122,16 @@
               }
             },
             "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EveStructureTimerAlreadyReportedResponse"
+                }
+              }
+            },
+            "description": "Conflict"
           }
         },
         "security": [
@@ -102462,7 +102814,7 @@
     },
     "/api/tribes/discord-channels": {
       "get": {
-        "description": "Text channels, or voice channels (stage channels included). For anyone who can manage a group or create events for one. Cached for 10 minutes.",
+        "description": "Text channels, or voice channels (stage channels included). For anyone who can manage a group or create events for one. Cached for 10 minutes. 503 when Discord can't be reached, so the picker can say the list didn't load instead of showing it empty.",
         "operationId": "tribes_endpoints_publishing_get_discord_channels_get_discord_channels",
         "parameters": [
           {
@@ -102508,6 +102860,16 @@
               }
             },
             "description": "Forbidden"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
           }
         },
         "security": [
@@ -104320,6 +104682,7 @@
         ]
       },
       "post": {
+        "description": "Needs the same right as applying to the group (tribes.apply).",
         "operationId": "tribes_endpoints_chief_volunteers_seat_volunteers_post_chief_volunteer",
         "parameters": [
           {
@@ -104364,6 +104727,18 @@
               }
             },
             "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Forbidden"
           },
           "404": {
             "content": {
@@ -106063,6 +106438,18 @@
               }
             },
             "description": "Not Found"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Bad Gateway"
           }
         },
         "security": [
@@ -107875,6 +108262,16 @@
               }
             },
             "description": "Gone"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Gateway"
           }
         },
         "security": [

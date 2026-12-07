@@ -98,6 +98,9 @@ const stalled = lanes.send_lp.filter((order) => {
 const isk_owed = lanes.pay_isk.reduce((sum, order) => sum + order_payout(order), 0)
 const team_lp = Math.max(1, stats?.lp_completed ?? 0)
 const can_post_buy = Boolean(currency?.allow_buy)
+const orders_label = (count: number) => count === 1
+    ? t('industry.loyalty.desk.kpi.orders_singular')
+    : t('industry.loyalty.desk.kpi.orders').replace('{count}', String(count))
 
 import Viewport from '@layouts/Viewport.astro'
 import PageWide from '@components/page/PageWide.astro'
@@ -114,7 +117,7 @@ import DataTable from '@components/blocks/DataTable.astro'
 
 const page_title = t('industry.loyalty.desk.page_title')
 const breadcrumbs = [
-    { page_title: t('market.page_title'), accumulated_path: '/market/' },
+    { page_title: t('industry.page_title'), accumulated_path: '/industry/' },
     { page_title: t('industry.loyalty.page_title'), accumulated_path: translatePath('/industry/loyalty/') },
     { page_title: page_title, accumulated_path: Astro.url.pathname },
 ]
@@ -190,7 +193,7 @@ const rates_label = currency
                         <span>
                             {lanes.claim.length === 0
                                 ? t('industry.loyalty.desk.kpi.clear')
-                                : t('industry.loyalty.desk.kpi.orders').replace('{count}', String(lanes.claim.length))}
+                                : orders_label(lanes.claim.length)}
                         </span>
                     </div>
                     <div>
@@ -199,13 +202,13 @@ const rates_label = currency
                         <span class:list={{ 'is-late': stalled > 0 }}>
                             {stalled > 0
                                 ? t('industry.loyalty.desk.kpi.stalled').replace('{count}', String(stalled))
-                                : t('industry.loyalty.desk.kpi.orders').replace('{count}', String(lanes.send_lp.length))}
+                                : orders_label(lanes.send_lp.length)}
                         </span>
                     </div>
                     <div>
                         <dt>{t('industry.loyalty.desk.kpi.pay_isk')}</dt>
                         <dd class="[ tabular-nums ]">{format_number(isk_owed)} <small>ISK</small></dd>
-                        <span>{t('industry.loyalty.desk.kpi.orders').replace('{count}', String(lanes.pay_isk.length))}</span>
+                        <span>{orders_label(lanes.pay_isk.length)}</span>
                     </div>
                     <div>
                         <dt>{t('industry.loyalty.desk.kpi.claim_wait')} · {t('industry.loyalty.desk.kpi.week')}</dt>

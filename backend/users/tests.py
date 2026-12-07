@@ -1,6 +1,8 @@
 from unittest.mock import patch, MagicMock
 
 import jwt
+import requests
+from ratelimit import RateLimitException
 
 from django.conf import settings
 from django.db import connection
@@ -901,3 +903,55 @@ class DiscordNicknameChoiceTestCase(TestCase):
         self.alt.user = self.other
         self.alt.save()
         self.assertEqual(get_expected_nickname(self.user), "[HOME] Main Pilot")
+
+
+class SyncUserDiscordDownTestCase(TestCase):
+    """Refresh Discord roles answers 502 when Discord fails, not 500 (#3453)."""
+
+    def _sync(self):
+        return Client().post(
+            f"/api/users/{self.user.id}/sync",
+            HTTP_AUTHORIZATION=f"Bearer {self.token}",
+        )
+
+    @patch("users.router.sync_discord_nickname")
+    @patch("users.router.apply_timezone_roles")
+    @patch("users.router.sync_user_corporation_groups")
+    @patch("users.router.update_affiliation")
+    @patch("users.router.sync_discord_user")
+    def test_discord_server_error_is_a_502_with_a_message(
+        self, sync_discord_user, *_
+    ):
+        response = requests.Response()
+        response.status_code = 503
+        sync_discord_user.side_effect = requests.HTTPError(response=response)
+
+        result = self._sync()
+
+        self.assertEqual(result.status_code, 502)
+        self.assertEqual(
+            result.json()["detail"],
+            "Discord didn't answer, try again in a minute.",
+        )
+        self.assertTrue(User.objects.filter(id=self.user.id).exists())
+
+    @patch("users.router.sync_discord_nickname")
+    @patch("users.router.apply_timezone_roles")
+    @patch("users.router.sync_user_corporation_groups")
+    @patch("users.router.update_affiliation")
+    @patch("users.router.sync_discord_user")
+    def test_discord_rate_limit_is_a_502(self, sync_discord_user, *_):
+        sync_discord_user.side_effect = RateLimitException("limited", 5)
+
+        self.assertEqual(self._sync().status_code, 502)
+
+    @patch("users.router.sync_discord_nickname")
+    @patch("users.router.apply_timezone_roles")
+    @patch("users.router.sync_user_corporation_groups")
+    @patch("users.router.update_affiliation")
+    @patch("users.router.sync_discord_user")
+    def test_nickname_failure_is_a_502(self, *mocks):
+        sync_nickname = mocks[-1]
+        sync_nickname.side_effect = requests.ConnectionError("down")
+
+        self.assertEqual(self._sync().status_code, 502)

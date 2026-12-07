@@ -52,7 +52,7 @@ export const NoChannel = {
 export const UnsyncedChannel = {
     args: { settings: help_unknown_channel },
     play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
-        await expect(within(canvasElement).getByText('A channel the site has not synced')).toBeVisible()
+        await expect(within(canvasElement).getByText('A channel the site has not synced: pick it again')).toBeVisible()
     },
 }
 

@@ -1,0 +1,38 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import SectionTabs from '@components/blocks/SectionTabs.astro'
+
+/**
+ * The alliance member lists: Members, Unregistered and Mains. Each is its own
+ * URL, so the tabs are links; the active one is marked as the current page.
+ */
+interface Props {
+    active:                 'members' | 'unregistered' | 'mains';
+    members_count:          number;
+    unregistered_count:     number;
+    mains_count:            number;
+}
+
+const {
+    active,
+    members_count,
+    unregistered_count,
+    mains_count,
+} = Astro.props
+
+const tabs = [
+    { id: 'members', label: t('members'), href: translatePath('/alliance/corporations/members/'), meta: String(members_count) },
+    {
+        id: 'unregistered',
+        label: t('unregistered'),
+        href: translatePath('/alliance/corporations/members/unregistered/'),
+        meta: String(unregistered_count),
+        ...(unregistered_count > 0 ? { flag: 'attention' as const } : {}),
+    },
+    { id: 'mains', label: t('mains'), href: translatePath('/alliance/corporations/members/mains/'), meta: String(mains_count) },
+]
+---
+
+<SectionTabs tabs={tabs} aria_label={t('corporations.members.tabs_label')} id_prefix="alliance-members" active_tab={active} />

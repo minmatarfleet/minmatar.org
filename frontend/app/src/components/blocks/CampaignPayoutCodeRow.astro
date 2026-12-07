@@ -61,6 +61,8 @@ import StylessButton from '@components/blocks/StylessButton.astro'
             <span class="[ manage-who__text ]">
                 <span class="[ manage-who__name ]">{row.event_code}</span>
                 {unmapped && <span class="[ manage-who__sub manage-warn ]">{t('campaigns.manage.code_unmapped_sub')}</span>}
+                {/* Phones hide the "Counts as" column, so it reads under the code there. */}
+                {!unmapped && <span class="[ manage-who__sub market-phone-only ]">{counts_as}</span>}
                 {saved && <span class="[ manage-saved ]">{t('campaigns.manage.saved')}</span>}
                 {error && <span class="[ manage-field__error ]" role="alert">{error}</span>}
             </span>

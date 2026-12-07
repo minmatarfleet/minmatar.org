@@ -233,6 +233,10 @@ linked server; elsewhere the API answers that the server runs no campaign.
   for a disclosed campaign the `campaigns.view` feature and its allies)
   gates `POST /api/structures/timers` with a `campaign_id`. The campaign
   detail's `can_add_timer` shows them the Add timer button.
+- A timer already on the board (same structure name and system, coming out
+  within 15 minutes of one that hasn't passed) is not added again: the API
+  answers 409 "Already reported", with that timer when the pilot may see
+  it, and the Add timer dialog and the bot's `/timer` say so.
 
 Doctrines attach with `CampaignDoctrine` and bring their fittings in as
 `CampaignFitting` rows; `CampaignFitting.enabled` hides one from the page.
@@ -278,6 +282,16 @@ How the feed records killmails and hands them to campaigns: [docs/architecture/f
   target's baseline for advantage rows) and `flipped`, next to the older
   `change_24h` that installed desktop apps still read. A system that changed
   hands this week shows Captured / Lost instead of a move.
+- **A finished campaign reads as it ended.** "This week" is
+  `helpers.campaign_week`: the calendar week while the campaign runs, its
+  last week once it is over (completed, archived, or past `end_at`), and
+  numbers are read at `helpers.campaign_clock` (now, or the end). So
+  `GET /api/campaigns/{slug}/week`, the objective rows and the week boards
+  show the final week, not an empty current one, and the week plan carries
+  `ended`. The website then shows the final result (dates, week count,
+  destruction) instead of the weekly panel, and the campaigns list gives it
+  the past-campaign card. An end exactly on the Thursday 11:00 rollover
+  closes the week before rather than opening an empty one.
 - **Boards.** The site's leaderboard tabs are Kills, Complexes, Advantage
   and FCs (FCs ranks fleets led); the API also takes `isk`, `fleets`,
   `structures` and `capitals` (`BOARD_METRICS` in `services/stats.py`). The roster endpoint returns the pilots plus their

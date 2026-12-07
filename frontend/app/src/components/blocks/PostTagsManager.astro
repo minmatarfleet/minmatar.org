@@ -64,6 +64,8 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                                 <StylessButton type="button" class="[ manage-who ]" x-on:click="editing = !editing; if (editing) $nextTick(() => $refs.name.focus())" x-bind:aria-expanded="editing" aria-expanded={failed ? 'true' : 'false'}>
                                     <span class="[ manage-who__text ]">
                                         <span class="[ manage-who__name ]">{tag.tag}</span>
+                                        {/* Phones hide the Rename button: say the name is where it went. */}
+                                        <span class="[ manage-who__sub market-phone-only ]" x-show="!editing">{t('post_tags.manage.rename')}</span>
                                     </span>
                                 </StylessButton>
                             </td>

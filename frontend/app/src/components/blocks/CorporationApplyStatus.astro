@@ -52,7 +52,10 @@ const unavailable_reason = is_user_corporation
                 ? APPLICATION_DENIED_TOOLTIP
                 : corporation?.status === 'error'
                     ? t('error_reload')
-                    : null
+                    // Accepted long ago, left, and has no main now: no apply button can show.
+                    : corporation?.status === 'accepted' && !primary_character_id
+                        ? t('corporations.apply.needs_main')
+                        : null
 
 import Button from '@components/blocks/Button.astro';
 import ButtonCorpApply from '@components/blocks/ButtonCorpApply.astro';
@@ -115,7 +118,8 @@ import Markdown from '@components/blocks/Markdown.astro';
     }
 
     {is_user_corporation ?
-        ''
+        // The disabled button says why under it, not only in a tooltip.
+        <small class="[ status-text ]">{t('joined_corporation_tooltip')}</small>
     :
     open_elsewhere ?
         <small class="[ status-text ]">{open_elsewhere}</small>
@@ -134,11 +138,14 @@ import Markdown from '@components/blocks/Markdown.astro';
     corporation?.status == 'pending' ?
         <small class="[ status-text ]">{t('pending_application_tooltip')}</small>
     :
-    corporation?.status == 'error' &&
+    corporation?.status == 'error' ?
         <Tag
             data-tippy-content={t('error_reload')}
             text={t('error_status_corp')}
         />
+    :
+    unavailable_reason === t('corporations.apply.needs_main') &&
+        <small class="[ status-text ]">{unavailable_reason}</small>
     }
 </div>
 

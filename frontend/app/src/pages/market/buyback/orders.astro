@@ -134,6 +134,7 @@ import BuybackStockpileSales from '@components/blocks/BuybackStockpileSales.astr
 import ComponentBlock from '@components/blocks/ComponentBlock.astro'
 
 const breadcrumbs = [
+    { page_title: t('market.page_title'), accumulated_path: '/market/' },
     { page_title: t('buyback.page_title'), accumulated_path: '/market/buyback/' },
     { page_title: t('buyback_stocks.page_title'), accumulated_path: '/market/buyback/stocks/' },
     { page_title: page_title, accumulated_path: Astro.url.pathname },

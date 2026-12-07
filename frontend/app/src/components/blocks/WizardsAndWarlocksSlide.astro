@@ -22,6 +22,7 @@ const CRACKERC_ID = 909008587
 
 import { marked } from 'marked';
 import { renderer } from '@helpers/marked';
+import { sanitize_html } from '@helpers/safe_html'
 
 import Flexblock from '@components/compositions/Flexblock.astro';
 
@@ -30,7 +31,7 @@ import StylessButton from '@components/blocks/StylessButton.astro';
 ---
 
 <CorporationSlide
-    id="soltech-slide"
+    id="wizards-and-warlocks-slide"
     ceo_image='/images/corporations/wandw/ceo.webp'
     ceo_character_id={WARLOCK_INDUSTRIES_ID}
     corporation={corporation}
@@ -58,7 +59,7 @@ import StylessButton from '@components/blocks/StylessButton.astro';
     <img slot="ships" class="[ sarathiel ]" src="/images/corporations/wandw/sarathiel.webp" />
     <img slot="ships" class="[ moros ]" src="/images/corporations/wandw/moros.webp" />
 
-    <Flexblock set:html={marked.parse(corporation.introduction ? corporation.introduction : t('soltech_armada_description_fallback'), { renderer })} />
+    <Flexblock set:html={sanitize_html(marked.parse(corporation.introduction ? corporation.introduction : t('soltech_armada_description_fallback'), { renderer }) as string)} />
 </CorporationSlide>
 
 <style lang="scss">
@@ -199,7 +200,7 @@ import StylessButton from '@components/blocks/StylessButton.astro';
 </style>
 
 <style lang="scss" is:global>
-    #soltech-slide .ceo {
+    #wizards-and-warlocks-slide .ceo {
         left: -10%;
     }
 
@@ -228,7 +229,7 @@ import StylessButton from '@components/blocks/StylessButton.astro';
             animation-fill-mode: forwards;
         }
 
-        #soltech-slide .co-ceo {
+        #wizards-and-warlocks-slide .co-ceo {
             animation: coceo ease-out 3.2s;
             animation-delay: 0.25s;
             animation-iteration-count: 1;
