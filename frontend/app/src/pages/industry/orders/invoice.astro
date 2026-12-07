@@ -69,6 +69,7 @@ import Flexblock from '@components/compositions/Flexblock.astro';
 
 import DeliveryContractInvoice from '@components/blocks/DeliveryContractInvoice.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
 
 const page_title = t('industry.orders.invoice.page_title');
 const order_code = order?.public_short_code ?? (order_id > 0 ? String(order_id) : null)
@@ -124,7 +125,7 @@ const breadcrumbs = [
                         assignment={assignment}
                     />
                     :
-                    <p>{t('assignment_not_exist')}</p>
+                    <EmptyState title={t('assignment_not_exist')} />
                 }</>
             }
         </BlockList>

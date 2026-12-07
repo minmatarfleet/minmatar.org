@@ -8433,7 +8433,7 @@ export const ui = {
         'already_delivered': 'Assignment already delivered. Revert delivery and return to this page to resubmit the delivery.',
         'unexpected_error': 'An unexpected error occurred.',
         'week': 'Week',
-        'assignment_not_exist': '🔴 The assignment does not exist.',
+        'assignment_not_exist': 'The assignment does not exist.',
         'select_group_to_add': 'Keep current access',
         'requested_groups': 'Requested groups',
         'no_groups_requested': 'No groups has been requested.',
