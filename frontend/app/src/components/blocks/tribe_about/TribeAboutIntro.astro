@@ -78,6 +78,11 @@ import Markdown from '@components/blocks/Markdown.astro'
         background: var(--component-background);
     }
 
+    // An odd card out (an archived or new tribe has only People) spans the row.
+    .vital:last-child:nth-child(odd) {
+        grid-column: 1 / -1;
+    }
+
     .vital-value {
         margin: 0;
         font-family: var(--heading-font);

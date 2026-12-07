@@ -176,7 +176,7 @@ import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro'
                                             }
                                         </PilotBadge>
                                         :
-                                        <span></span>
+                                        <small class="[ tribes-groups-catalog__no-chief ]">{t('tribes.chief.none_yet')}</small>
                                     }
                                     <FlexInline
                                         gap="var(--space-3xs)"
@@ -287,6 +287,10 @@ import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro'
 
     .tribes-groups-catalog__interim {
         color: var(--fleet-yellow);
+    }
+
+    .tribes-groups-catalog__no-chief {
+        color: var(--faded);
     }
 
     .tribes-groups-catalog__chief {

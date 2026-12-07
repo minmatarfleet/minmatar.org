@@ -8,6 +8,7 @@ import { TRIBE_ACTIVITY_BY_CODE, fill_template } from '@helpers/tribe_activity'
 import {
     TRIBE_ABOUT_STAGES,
     group_about_vitals,
+    format_updated,
     group_has_year,
     month_long,
 } from '@helpers/tribe_about'
@@ -65,15 +66,7 @@ const record_alone = !(
     || work.length > 0
 )
 
-const updated = about?.generated_at
-    ? new Date(about.generated_at).toLocaleString(lang, {
-        day: 'numeric',
-        month: 'short',
-        hour: '2-digit',
-        minute: '2-digit',
-        timeZone: 'UTC',
-    })
-    : ''
+const updated = format_updated(about?.generated_at, lang)
 
 import TribeAboutBody from '@components/blocks/tribe_about/TribeAboutBody.astro'
 import TribeAboutIntro from '@components/blocks/tribe_about/TribeAboutIntro.astro'

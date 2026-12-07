@@ -307,6 +307,7 @@ import TribeGroupActivity from '@components/blocks/TribeGroupActivity.astro'
 import TribeGroupAbout from '@components/blocks/tribe_about/TribeGroupAbout.astro'
 import TribeGroupMembersGallery from '@components/blocks/TribeGroupMembersGallery.astro'
 import TribeGroupActions from '@components/blocks/TribeGroupActions.astro'
+import ActionMenu from '@components/blocks/ActionMenu.astro'
 import TribeGroupApplyHint from '@components/blocks/TribeGroupApplyHint.astro'
 import TribeGroupTokenRequirement from '@components/blocks/TribeGroupTokenRequirement.astro'
 import TribeGroupMembershipRequirements from '@components/blocks/TribeGroupMembershipRequirements.astro'
@@ -318,7 +319,6 @@ import TribeGroupPosts from '@components/blocks/TribeGroupPosts.astro'
 import TribeGroupDiscordSettings from '@components/blocks/TribeGroupDiscordSettings.astro'
 import TribeGroupPublishingSettings from '@components/blocks/TribeGroupPublishingSettings.astro'
 import LandingSwiper from '@components/blocks/LandingSwiper.astro'
-import Button from '@components/blocks/Button.astro'
 import TribeStructureButton from '@components/blocks/TribeStructureButton.astro'
 import Tag from '@components/blocks/Tag.astro'
 import SectionTabs from '@components/blocks/SectionTabs.astro'
@@ -389,27 +389,30 @@ import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
                 </Flexblock>
                 {tribe_group &&
                     <FlexInline gap="var(--space-xs)" class="[ items-start! ]">
+                        {/* Rename and archive fold into one menu; Manage membership is in the Actions menu. */}
                         {can_manage_structure &&
-                            <>
-                                <TribeStructureButton mode="rename" tribe_id={tribe_id} group_id={group_id} name={tribe_group.name} />
-                                {/* A group is restored only in an active tribe (the API refuses otherwise). */}
-                                {(tribe_group.is_active || tribe?.is_active !== false) &&
-                                    <TribeStructureButton
-                                        mode={tribe_group.is_active ? 'archive' : 'restore'}
-                                        tribe_id={tribe_id}
-                                        group_id={group_id}
-                                        name={tribe_group.name}
-                                    />
-                                }
-                            </>
-                        }
-                        {can_manage &&
-                            <Button
-                                href={translatePath(`/alliance/tribes/${tribe_id}/${group_id}/members`)}
+                            <ActionMenu
+                                label={t('tribes.structure.menu')}
+                                variant="button"
+                                color="transparent"
                                 size="sm"
                             >
-                                {t('manage_membership')}
-                            </Button>
+                                <div class="[ action-menu-item-host ]">
+                                    <TribeStructureButton styless={true} mode="rename" tribe_id={tribe_id} group_id={group_id} name={tribe_group.name} />
+                                </div>
+                                {/* A group is restored only in an active tribe (the API refuses otherwise). */}
+                                {(tribe_group.is_active || tribe?.is_active !== false) &&
+                                    <div class="[ action-menu-item-host ]">
+                                        <TribeStructureButton
+                                            styless={true}
+                                            mode={tribe_group.is_active ? 'archive' : 'restore'}
+                                            tribe_id={tribe_id}
+                                            group_id={group_id}
+                                            name={tribe_group.name}
+                                        />
+                                    </div>
+                                }
+                            </ActionMenu>
                         }
                         <TribeGroupNewMenu group_name={tribe_group.name} items={new_menu_items} />
                         <TribeGroupActions
