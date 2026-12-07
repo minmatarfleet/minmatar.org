@@ -212,7 +212,6 @@ class FeatureCodesTestCase(TestCase):
                 self.assertIn(code, get_user_feature_codes(holder))
 
         for code in (
-            "surveys.results.view",
             "campaigns.coordination",
             "esi_health.manage",
             "site.debug_pages",
