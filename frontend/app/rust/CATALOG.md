@@ -236,11 +236,11 @@ The "nothing here" message for a list, table or panel with no rows.
 
 ### ErrorRefetch
 
-What a server-rendered partial shows when its API call failed: the error message plus a self-retrying loader that re-requests the partial (`hx-get`) and swaps the result in place of itself.
+What a server-rendered partial shows when its API call failed: the error message (after a red, `aria-hidden` refresh icon) plus a self-retrying loader that re-requests the partial (`hx-get`) and swaps the result in place of itself.
 
 - Import: `import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'`
 - Props: `args: ErrorRefetchParams`, `animation?: boolean = true`
-- Stories (7): `frontend/app/rust/stories/components/feedback/ErrorRefetch.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-feedback-errorrefetch--docs: Retry immediately (delay 0), Retry after a delay, Swap into a target, Swaps itself by default, HTTP error (no automatic retry), Retry succeeds and swaps in the partial, Retry fails again
+- Stories (9): `frontend/app/rust/stories/components/feedback/ErrorRefetch.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-feedback-errorrefetch--docs: Retry immediately (delay 0), Retry after a delay, Swap into a target, Swaps itself by default, HTTP error (no automatic retry), Icon, not an emoji (retrying), Icon, not an emoji (HTTP error), Retry succeeds and swaps in the partial, Retry fails again
 
 ### ShowAlert
 
@@ -668,7 +668,7 @@ The site-wide alert: one instance lives in the page layout and is driven from an
 The site-wide yes/no question: one instance in the page layout, driven by `show_confirm_dialog({ title, content, partial, accept_disabled, hx })` on the body's Alpine scope.
 
 - Import: `import ConfirmDialog from '@components/blocks/ConfirmDialog.astro'`
-- Stories (6): `frontend/app/rust/stories/components/overlays/ConfirmDialog.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-overlays-confirmdialog--docs: Default, Yes resolves true, No resolves false, Backdrop click cancels, Escape cancels, Yes disabled until ready
+- Stories (7): `frontend/app/rust/stories/components/overlays/ConfirmDialog.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-overlays-confirmdialog--docs: Default, Yes resolves true, No resolves false, Backdrop click cancels, Escape cancels, Yes disabled until ready, Yes is green, No is red
 
 ### Modal
 
