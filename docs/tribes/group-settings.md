@@ -59,7 +59,7 @@ The binding can hand out a role on another server, so **the People Team** (`trib
 - The member role is one the bot may give, read live from Discord (`discord.guild_roles.assignable_roles`): below the bot's top role, not `@everyone` or managed, and granting no moderation right, since every member gets it (Administrator, Manage Server, Manage Roles, Manage Channels, Manage Messages, Manage Webhooks, Manage Nicknames, Mention Everyone, Ban, Kick or Moderate Members).
 - The alerts channel, optional, is one of that server's text channels, read live; without one the bot DMs the chief.
 - A binding is switched off, never deleted. **Off pauses**: nothing is synced and nobody is removed. It can be switched off even after the bot has left the server.
-- Moving a binding to another server leaves everyone on the old one as they are (the old seats are closed without a call to Discord). Changing the member role gives seated members the new role and leaves the old one on them.
+- After a server or role change, people who already joined keep what they have: the old role stays and nobody is removed (the owner's decision on #3281). Moving a binding to another server leaves everyone on the old one as they are (the old seats are closed without a call to Discord). Changing the member role gives seated members the new role and leaves the old one on them.
 - Switched on, members without a seat are invited by DM at most 20 per reconcile (every 15 minutes), so a group of 200 takes about two and a half hours.
 - Each save writes an audit entry (who, server, role, on or off). A seat the bot couldn't remove is a chiefs' task even if the binding is off.
 

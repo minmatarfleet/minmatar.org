@@ -78,7 +78,7 @@ import LazyPartial from '@components/blocks/LazyPartial.astro'
 const clear_stack = (id: string) =>
     `document.getElementById('${id}-stack')?.classList.remove('is-loading'); document.getElementById('${id}')?.setAttribute('aria-busy', 'false')`
 const breadcrumbs = [
-    { page_title: t('market.page_title'), accumulated_path: translatePath('/market/') },
+    { page_title: t('industry.page_title'), accumulated_path: translatePath('/industry/') },
     { page_title: t('industry.orders.page_title'), accumulated_path: translatePath('/industry/orders/') },
     { page_title: page_title, accumulated_path: Astro.url.pathname },
 ]

@@ -49,7 +49,7 @@ Standing fleet is the always-on militia fleet in the militia Discord. It is not 
 
 - **Listen first.** The pilots in it are busy fighting.
 - **Help.** Scout, tackle, bring a ship that fits the plex.
-- **Do not treat it as free tutoring.** "Just ask in standing" is not a good way to learn. Ask your corp, the Academy, or read these guides.
+- **Do not treat it as free tutoring.** "Just ask in standing" is not a good way to learn. Ask in `#questions`, ask your corp or the Academy, or read these guides.
 - **If standing is empty, form one.** See [You're Allowed to Make Content](/learning/guides/onboarding-make-content/).
 
 ## Battlefields

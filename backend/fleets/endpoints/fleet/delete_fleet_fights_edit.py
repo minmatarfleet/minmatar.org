@@ -24,4 +24,4 @@ def undo_fleet_fights_edit(request, fleet_id: int, edit_id: int):
         return error
     if not fights.undo(fleet, edit_id):
         return 404, None
-    return recut_response(fleet)
+    return recut_response(fleet, request.user)

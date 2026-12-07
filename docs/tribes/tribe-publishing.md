@@ -355,7 +355,7 @@ Components (frontend/app/src/components/blocks/): `TribeGroupChip`,
 `VisibilityTag`, `HostPicker`, `PostTile`, `MembersOnlyGate`,
 `TribeEventRow`, `EventWherePicker`, `DiscordEmbedPreview` (+
 `frontend/app/src/pages/partials/discord_preview_component.astro`). Extended: `Tag` (outline
-variant), `SectionTabs` (scrolls at every width), `FleetScheduleRow`,
+variant), `SectionTabs` (overflow tabs go into a More menu), `FleetScheduleRow`,
 `FleetSpotlight`, `FleetHistoryRow`, `FleetHero` (host strip),
 `FleetFeedItem`, `FleetForm`, the post editor, `PostItem`, desktop
 `render_fleet`.

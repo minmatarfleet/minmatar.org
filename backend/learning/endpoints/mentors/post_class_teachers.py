@@ -50,4 +50,4 @@ def post_class_teachers(request, class_id: int, payload: InviteTeacherBody):
     )
     if not created:
         raise MentorError(f"{name} already teaches or is invited.")
-    return ok(f"Invited {name}. They'll see it in My settings.")
+    return ok(f"Invited {name}. They'll see it in Mentor settings.")

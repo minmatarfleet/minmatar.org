@@ -15,13 +15,13 @@ export const GUIDE_SLUG_BY_WIKI_PATH: Record<string, string> = {
     'capitals': 'capital-ship-basics',
 }
 
-/** Main in-app hub (Neocom, certificates + catalog). */
+/** Main in-app hub (navbar, Neocom, certificates + catalog). The canonical Learning page. */
 export const LEARNING_HUB_PATH = '/learning/'
 
-/** SEO landing for "Learning Center" queries (same hub UI). */
+/** Landing for "Learning Center" links (same hub UI); its canonical URL is LEARNING_HUB_PATH. */
 export const LEARNING_CENTER_PATH = '/learning-center/'
 
-/** SEO landing for "guides" queries (catalog only). */
+/** SEO landing for "guides" queries (catalog only, self-canonical); its trail starts at LEARNING_HUB_PATH. */
 export const GUIDES_INDEX_PATH = '/guides/'
 
 export function guidePath(slug: string): string {

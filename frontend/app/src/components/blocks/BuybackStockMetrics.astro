@@ -50,12 +50,14 @@ function isk_tip(value: number | null | undefined): string | undefined {
             <span slot="value" data-tippy-content={isk_tip(stats.remaining_isk)}>
                 {isk_display(stats.remaining_isk)}
             </span>
+            <span slot="hint">{t('buyback.stocks.metrics.remaining_isk_hint')}</span>
         </StatCard>
 
         <StatCard label={t('buyback.stocks.metrics.turnover')}>
             <span slot="value" data-tippy-content={isk_tip(stats.turnover_value)}>
                 {isk_display(stats.turnover_value)}
             </span>
+            <span slot="hint">{t('buyback.stocks.metrics.turnover_hint')}</span>
         </StatCard>
     </Grid>
 </section>

@@ -5,7 +5,7 @@ const { t, lang } = i18n(Astro.url)
 import type { TribeAbout } from '@dtypes/api.minmatar.org'
 import { number_thousand_separator } from '@helpers/numbers'
 import { fill_template } from '@helpers/tribe_activity'
-import { month_short, trim_leading_zeros } from '@helpers/tribe_about'
+import { month_bar_year, month_long, month_short, trim_leading_zeros } from '@helpers/tribe_about'
 
 interface Props {
     about: Pick<TribeAbout, 'growth' | 'corporations'>
@@ -23,8 +23,10 @@ const months = about.growth.months.map((month, index) => ({
     month: month.month,
     people: about.growth.counts[index] ?? 0,
 }))
-const bars = trim_leading_zeros(months, (row) => row.people).map((row) => ({
+const shown = trim_leading_zeros(months, (row) => row.people)
+const bars = shown.map((row, index) => ({
     label: month_short(row.month, lang),
+    year: month_bar_year(row.month, index),
     value: row.people,
     title: fill_template(t('tribes.about.growth.month_people'), {
         month: month_short(row.month, lang),
@@ -33,13 +35,17 @@ const bars = trim_leading_zeros(months, (row) => row.people).map((row) => ({
 }))
 const first = bars[0]
 const last = bars[bars.length - 1]
+// The chart starts at the first month with anyone in it, so the note says which.
+const first_month = shown[0] ? month_long(shown[0].month, lang) : ''
 const growth_note = first && last && last.value > first.value
     ? fill_template(t('tribes.about.growth.note'), {
         from: number_thousand_separator(first.value),
         to: number_thousand_separator(last.value),
-        month: first.label,
+        month: first_month,
     })
-    : undefined
+    : shown.length < months.length && first_month
+        ? fill_template(t('tribes.about.growth.since'), { month: first_month })
+        : undefined
 
 import TribeAboutSection from '@components/blocks/tribe_about/TribeAboutSection.astro'
 import TribeMonthBars from '@components/blocks/tribe_about/TribeMonthBars.astro'

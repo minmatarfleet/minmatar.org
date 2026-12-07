@@ -110,6 +110,15 @@ class EveStructureTimerResponse(BaseModel):
     fitting: str | None = None
 
 
+class EveStructureTimerAlreadyReportedResponse(BaseModel):
+    """409 from POST /timers: the timer is already on the board. `timer` is
+    null when the caller may not see it (a campaign-only pilot whose
+    campaign doesn't hold it)."""
+
+    detail: str
+    timer: EveStructureTimerResponse | None = None
+
+
 @router.get(
     "", auth=AuthBearer(), response={200: List[StructureResponse], 403: None}
 )
@@ -171,11 +180,18 @@ def get_structure_timers(request, active: bool = True):
 @router.post(
     "/timers",
     auth=AuthBearer(),
-    description="If structure_name is not provided, selected_item_window will be parsed for values.",
+    description=(
+        "If structure_name is not provided, selected_item_window will be "
+        "parsed for values. A timer is already reported when a timer that "
+        "hasn't passed has the same structure name and system and comes out "
+        "within 15 minutes of it: the API adds nothing and answers 409 with "
+        "that timer."
+    ),
     response={
         200: EveStructureTimerResponse,
         403: ErrorResponse,
         400: ErrorResponse,
+        409: EveStructureTimerAlreadyReportedResponse,
     },
 )
 def create_structure_timer(request, payload: EveStructureTimerRequest):
@@ -220,6 +236,17 @@ def create_structure_timer(request, payload: EveStructureTimerRequest):
     if invalid:
         return 400, ErrorResponse(detail=invalid)
 
+    existing = _already_reported_timer(structure_response)
+    if existing:
+        visible = can_use_feature(request.user, "structures.timers.view") or (
+            payload.campaign_id is not None
+            and existing.campaign_id == payload.campaign_id
+        )
+        return 409, EveStructureTimerAlreadyReportedResponse(
+            detail="Already reported",
+            timer=_timer_response(existing) if visible else None,
+        )
+
     # Create the structure timer. A campaign that cannot take it (a system
     # name nobody knows) refuses the whole timer, so none is left unlinked.
     try:
@@ -244,21 +271,34 @@ def create_structure_timer(request, payload: EveStructureTimerRequest):
 
     logger.info("Timer %d submitted by %s", timer.id, request.user.username)
 
-    response = {
-        "id": timer.id,
-        "state": timer.state,
-        "type": timer.type,
-        "timer": timer.timer,
-        "created_at": timer.created_at,
-        "created_by": timer.created_by.id,
-        "system_name": timer.system_name,
-        "corporation_name": timer.corporation_name,
-        "name": timer.name,
-        "campaign_id": timer.campaign_id,
-        "fitting": timer.fitting,
-    }
+    return _timer_response(timer)
 
-    return response
+
+# Two reports of one structure's timer differ by how the pilot read or typed
+# the time, so a timer this close to an existing one is the same timer.
+DUPLICATE_TIMER_WINDOW = timedelta(minutes=15)
+
+
+def _already_reported_timer(structure_response):
+    """The timer on the board that this report duplicates, or None: same
+    structure name and system (any case), not yet passed, and coming out
+    within DUPLICATE_TIMER_WINDOW of the reported time. Best effort: two
+    reports in the same instant can both get in, which is rare and harmless
+    (the board already shows both), so there is no lock or constraint."""
+    when = structure_response.timer
+    if timezone.is_naive(when):
+        when = timezone.make_aware(when, dt_timezone.utc)
+    earliest = max(when - DUPLICATE_TIMER_WINDOW, timezone.now())
+    return (
+        EveStructureTimer.objects.filter(
+            name__iexact=structure_response.structure_name or "",
+            system_name__iexact=structure_response.location or "",
+            timer__gte=earliest,
+            timer__lte=when + DUPLICATE_TIMER_WINDOW,
+        )
+        .order_by("timer")
+        .first()
+    )
 
 
 # A timer this far in the past is a typo (wrong year or day), not a live

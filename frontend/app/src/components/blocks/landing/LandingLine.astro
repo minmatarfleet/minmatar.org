@@ -4,6 +4,7 @@ const { t } = i18n(Astro.url)
 
 import type { LandingEvent } from '@dtypes/api.minmatar.org'
 import { character_portrait, event_who, subject_icon } from '@helpers/landing'
+import { DEFAULT_PORTRAIT_ID, fallback_image_url } from '@helpers/eve_image'
 
 /**
  * One feed line on one row: portrait, "<pilot> <verb> [icon] <subject> <tail>".
@@ -18,18 +19,28 @@ interface Props {
     size?:          'sm' | 'md';
     /** Let the line wrap instead of cutting it off (the week table). */
     wrap?:          boolean;
+    /**
+     * How the portrait and icon load. `eager` for lines that wait hidden
+     * (`display: none`) and appear later: a lazy image there only starts
+     * downloading when its line shows, so it shows an empty square first.
+     */
+    loading?:       'lazy' | 'eager';
     [propName: string]: any;
 }
 
-const { event, size = 'sm', wrap = false, ...attributes } = Astro.props
+const { event, size = 'sm', wrap = false, loading = 'lazy', ...attributes } = Astro.props
 
 delete attributes.class
 
-// The image server's portrait for a character that doesn't exist is EVE's
-// default silhouette.
-const DEFAULT_PORTRAIT_ID = 1
+// An image that fails to load swaps in the image server's stand-in, so the
+// line never keeps an empty square.
+const swap_on_error = (src:string | undefined) => {
+    const fallback = src ? fallback_image_url(src) : undefined
+    return fallback ? `this.onerror=null;this.src='${fallback}'` : undefined
+}
 
 const icon = subject_icon(event, 32)
+const portrait = character_portrait(event.undisclosed ? DEFAULT_PORTRAIT_ID : event.character_id, 64)
 const who = event.undisclosed
     ? t('landing_new.undisclosed_character')
     : event_who(event, t('landing_new.and_others'), t('landing_new.and_other'))
@@ -38,9 +49,10 @@ const who = event.undisclosed
 <span class:list={['[ landing-line ]', `landing-line--${size}`, { 'landing-line--wrap': wrap }, Astro.props.class]} {...attributes}>
     <img
         class="[ landing-line__portrait ]"
-        src={character_portrait(event.undisclosed ? DEFAULT_PORTRAIT_ID : event.character_id, 64)}
+        src={portrait}
         alt=""
-        loading="lazy"
+        loading={loading}
+        onerror={swap_on_error(portrait)}
     />
     <span class="[ landing-line__text ]">
         {event.on_alt
@@ -55,7 +67,8 @@ const who = event.undisclosed
                         class:list={['[ landing-line__icon ]', { 'landing-line__icon--round': event.subject_type !== 'type' }]}
                         src={icon}
                         alt=""
-                        loading="lazy"
+                        loading={loading}
+                        onerror={swap_on_error(icon)}
                     />
                 }
                 {event.detail

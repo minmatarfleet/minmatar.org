@@ -43,6 +43,7 @@
         "path": "/learning-center/",
         "icon": "/images/icons/48px-Skills.png",
         "publish": true,
+        "sitemap": false,
         "description": "page_finder.learning_center.description",
         "keywords": [
             "learning",

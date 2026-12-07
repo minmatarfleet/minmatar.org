@@ -47,6 +47,31 @@ describe('onboarding guides', () => {
         }
     })
 
+    // #3447: facts that change monthly link to the live page instead.
+    it('does not hard-code monthly facts', () => {
+        for (const slug of ONBOARDING_ORDER) {
+            const markdown = getGuideBySlug(slug)!.module.rawContent()
+            expect(markdown, `${slug}: ISK/LP rate`).not.toMatch(/\d+ ISK per LP|ISK at \d+\/LP/)
+            expect(markdown, `${slug}: town hall schedule`).not.toMatch(/mid-month on a Saturday/)
+            expect(markdown, `${slug}: one voice server`).not.toMatch(/voice is on Discord/)
+        }
+    })
+
+    it('says SRP covers listed hulls and never DPS ships', () => {
+        const markdown = getGuideBySlug('onboarding-trial-srp-help')!.module.rawContent()
+        expect(markdown).toContain('](/ships/srp/)')
+        expect(markdown).toMatch(/DPS ships.*\*\*Never\*\*/)
+        expect(markdown).not.toContain('fly the doctrine from the MOTD')
+    })
+
+    it('opens Home Base with the day-one checklist', () => {
+        const markdown = getGuideBySlug('onboarding-home-base')!.module.rawContent()
+        const first_heading = markdown.match(/^## (.+)$/m)?.[1]
+        expect(first_heading).toBe('Day one checklist')
+        for (const step of ['](/account/)', '?auth', '#questions', '](/voice/)', 'Training', '#pings'])
+            expect(markdown, step).toContain(step)
+    })
+
     it('links only to guides that exist', () => {
         const known = new Set(guides.filter((guide) => !guide.comingSoon).map((guide) => guide.slug))
         for (const slug of ONBOARDING_ORDER) {

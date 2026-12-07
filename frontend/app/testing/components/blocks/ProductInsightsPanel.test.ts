@@ -14,6 +14,7 @@ test("a fight that took most losses leads the verdict, and stock is measured aga
     expect(result).toContain("Losses are outpacing builds");
     expect(result).toContain("35 lost, 30 of them in one Amamake fight");
     expect(result).toContain("8 hulls short of reshipping a fight that size");
+    expect(result).toContain("in hangars, 30 lost that day");
     expect(result).toContain("2 ordered units have no builder.");
     expect(result).toContain('href="/industry/products/174/build/"');
     expect(result).toContain("+ 10 more in small fights across 7 systems.");

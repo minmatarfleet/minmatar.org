@@ -4,6 +4,7 @@ import logging
 from datetime import datetime
 from typing import List, Optional
 
+from django.db import transaction
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from ninja import Router, Schema
@@ -1096,6 +1097,7 @@ def _patch_campaign(location, user, sent: dict):
         400: ErrorResponse,
         403: ErrorResponse,
         404: ErrorResponse,
+        409: ErrorResponse,
     },
 )
 def patch_location(request, location_id: int, payload: LocationPatch):
@@ -1111,12 +1113,17 @@ def patch_location(request, location_id: int, payload: LocationPatch):
     error = _patch_error(location, sent)
     if error:
         return 400, {"detail": error}
-    _patch_flags(location, request.user, sent)
-    _patch_details(location, request.user, sent)
-    _patch_audience(location, request.user, sent)
-    _patch_dock_access(location, request.user, sent)
-    _patch_campaign(location, request.user, sent)
-    location.save()
+    with transaction.atomic():
+        if sent.get("deployment_active") and not location.deployment_active:
+            active = svc.other_active_deployment(location)
+            if active is not None:
+                return 409, {"detail": svc.deployment_conflict_detail(active)}
+        _patch_flags(location, request.user, sent)
+        _patch_details(location, request.user, sent)
+        _patch_audience(location, request.user, sent)
+        _patch_dock_access(location, request.user, sent)
+        _patch_campaign(location, request.user, sent)
+        location.save()
     return get_location(request, location_id)
 
 

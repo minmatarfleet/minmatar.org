@@ -90,12 +90,12 @@ import MentorsSection from '@components/blocks/mentors/MentorsSection.astro'
                 <EmptyState title={t('mentors.metrics.empty')} />
                 :
                 <>
-                    <Grid class="[ w-full grid-fill ]" row_gap="var(--space-xs)" column_gap="var(--space-xs)" min_item_width="200px">
+                    <Grid class="[ w-full ]" row_gap="var(--space-xs)" column_gap="var(--space-xs)" min_item_width="200px">
                         {tiles.map(tile => <StatCard label={tile.label} value={tile.value} hint={tile.hint || undefined} />)}
                     </Grid>
 
                     <MentorsSection title={t('mentors.metrics.mentors')}>
-                        <DataTable class="[ mentors-table ]" density="dense" columns={[{ key: 'c0', label: t('mentors.metrics.col.mentor') }, { key: 'c1', label: t('mentors.metrics.col.timezones') }, { key: 'c2', label: t('mentors.metrics.col.classes') }, { key: 'c3', label: t('mentors.metrics.col.pilots') }, { key: 'c4', label: t('mentors.metrics.col.answers') }, { key: 'c5', label: t('mentors.metrics.col.passed') }]}>
+                        <DataTable class="[ mentors-table ]" density="dense" columns={[{ key: 'c0', label: t('mentors.metrics.col.mentor') }, { key: 'c1', label: t('mentors.metrics.col.timezones') }, { key: 'c2', label: t('mentors.metrics.col.classes') }, { key: 'c3', label: t('mentors.metrics.col.pilots') }, { key: 'c4', label: t('mentors.metrics.col.answers') }, { key: 'c5', label: t('mentors.metrics.col.passed'), title: t('mentors.metrics.col.passed_hint') }]}>
                                     {metrics.mentors.map(row =>
                                         <tr>
                                             <th scope="row">

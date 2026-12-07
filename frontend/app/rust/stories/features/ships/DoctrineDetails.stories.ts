@@ -30,7 +30,7 @@ export const EveryTier = {
         const headings = canvas.getAllByRole('heading', { level: 2 }).map(h => h.textContent)
         // The secondary tier is labelled "Academy" (src/i18n/ui.ts: secondary_fitting).
         await expect(headings).toEqual([
-            'Primary fittings', 'Support fittings', 'Utility fitting', 'Alts fitting', 'Capital fitting', 'Academy fitting', 'Used recently on',
+            'Primary fittings', 'Support fittings', 'Utility fitting', 'Alts fitting', 'Capital fitting', 'Academy fitting', 'Recent fleets',
         ])
         await expect(canvas.getByText(/Our standing strategic doctrine/)).toBeVisible()
         await expect(canvasElement.querySelectorAll('a[href^="/ships/fittings/normal/"]')).toHaveLength(8)

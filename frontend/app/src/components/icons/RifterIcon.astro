@@ -1,3 +1,8 @@
+---
+// Every page draws this icon several times: each copy needs its own gradient ids, or the
+// duplicate id="grad" makes the page invalid and a star can paint with another copy's gradient.
+const grad_id = `rifter-grad-${Math.random().toString(36).slice(2, 8)}`
+---
 <div class:list={['[ relative ]', Astro.props.class ]} {...Astro.props}>
     <div class="fug">
                     
@@ -20,12 +25,12 @@
                 xmlns="http://www.w3.org/2000/svg"
             >
                 <defs>
-                    <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <linearGradient id={`${grad_id}-1`} x1="0%" y1="0%" x2="100%" y2="0%">
                         <stop offset="0%" style="stop-color:#f1d9a042; stop-opacity:0" />
                         <stop offset="100%" style="stop-color:#F1D9A0; stop-opacity:1" />
                     </linearGradient>
                 </defs>
-                <rect width="100%" height="100%" fill="url(#grad)" />
+                <rect width="100%" height="100%" fill={`url(#${grad_id}-1)`} />
             </svg>
             <svg
                 class="star bi bi-star-fill"
@@ -34,12 +39,12 @@
                 xmlns="http://www.w3.org/2000/svg"
             >
                 <defs>
-                    <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <linearGradient id={`${grad_id}-2`} x1="0%" y1="0%" x2="100%" y2="0%">
                         <stop offset="0%" style="stop-color:#f1d9a042; stop-opacity:0" />
                         <stop offset="100%" style="stop-color:#F1D9A0; stop-opacity:1" />
                     </linearGradient>
                 </defs>
-                <rect width="100%" height="100%" fill="url(#grad)" />
+                <rect width="100%" height="100%" fill={`url(#${grad_id}-2)`} />
             </svg>
             <svg
                 class="star bi bi-star-fill"
@@ -48,12 +53,12 @@
                 xmlns="http://www.w3.org/2000/svg"
             >
                 <defs>
-                    <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <linearGradient id={`${grad_id}-3`} x1="0%" y1="0%" x2="100%" y2="0%">
                         <stop offset="0%" style="stop-color:#f1d9a042; stop-opacity:0" />
                         <stop offset="100%" style="stop-color:#F1D9A0; stop-opacity:1" />
                     </linearGradient>
                 </defs>
-                <rect width="100%" height="100%" fill="url(#grad)" />
+                <rect width="100%" height="100%" fill={`url(#${grad_id}-3)`} />
             </svg>
         </div>
     </div>

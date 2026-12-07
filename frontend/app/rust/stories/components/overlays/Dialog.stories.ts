@@ -66,6 +66,15 @@ export const Default = {
     },
 }
 
+export const CloseButtonHasAccessibleName = {
+    name: 'Close button has an accessible name',
+    play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+        // The corner button is an icon only: its name comes from aria-label.
+        const close = canvasElement.querySelector('.dialog-close') as HTMLElement
+        await expect(close).toHaveAttribute('aria-label', 'Close')
+    },
+}
+
 export const WithoutCloseButton = {
     args: { close_button: false },
     play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
@@ -142,7 +151,9 @@ export const ThinKeepsHeaderAndFooter = {
         const dialog = within(canvasElement).getByRole('dialog')
         await waitFor(() => expect(within(dialog).getByRole('heading', { name: 'Fleet history' })).toBeVisible())
         await expect(within(dialog).getByText(/Compact content/)).toBeVisible()
-        await expect(within(dialog).getByRole('button', { name: 'Close' })).toBeVisible()
+        // The footer's Close button, next to the corner one (also named Close).
+        const footer_close = within(dialog).getAllByRole('button', { name: 'Close' }).find((button) => !button.classList.contains('dialog-close'))
+        await expect(footer_close).toBeVisible()
         await expect(dialog.querySelector('.cover-body')).toBeNull()
     },
 }

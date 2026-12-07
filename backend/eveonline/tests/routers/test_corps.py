@@ -88,6 +88,16 @@ class CorporationRouterTestCase(TestCase):
         self.assertEqual(1, len(corps))
         self.assertEqual("TestCorp", corps[0]["corporation_name"])
         self.assertFalse(corps[0]["trial"])
+        self.assertIsNone(corps[0]["member_count"])
+
+        EveCorporation.objects.filter(corporation_id=12345).update(
+            member_count=42
+        )
+        response = self.client.get(
+            BASE_URL + "corporations",
+            HTTP_AUTHORIZATION=f"Bearer {self.token}",
+        )
+        self.assertEqual(42, response.json()[0]["member_count"])
 
         self.create_corp(23456, "TestCorp 2")
 

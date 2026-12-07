@@ -1,4 +1,4 @@
-"""GET "/mentoring" - My mentees: requests, booked classes, record."""
+"""GET "/mentoring" - Class requests: requests, booked classes, record."""
 
 from authentication import AuthBearer
 from learning.endpoints.mentors.common import ERRORS, handles_errors

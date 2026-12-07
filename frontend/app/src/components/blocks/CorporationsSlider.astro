@@ -61,10 +61,45 @@ CORPORATIONS_WITH_SLIDE.forEach(corp_name => {
 const MINMATAR_FLEET_ASSOCIATES_ID = 99012009
 
 import { slugify } from '@helpers/string'
+import { get_alliance_logo, get_corporation_logo } from '@helpers/eve_image'
+
+// One entry per slide, in slide order: the jump list under the carousel and
+// the "3 of 13" position both read it.
+const NEW_CORPORATIONS_HASH = 'Minmatar_Fleet_New_Corporations'
+const ASSOCIATES_HASH = 'Minmatar_Fleet_Associates'
+const slide_links = [
+    ...corporations_sorted.map((corporation) => ({
+        hash: slugify(corporation.corporation_name),
+        label: corporation.corporation_name,
+        logo: get_corporation_logo(corporation.corporation_id, 32),
+    })),
+    ...(corporations_with_no_slide.length > 0
+        ? [{ hash: NEW_CORPORATIONS_HASH, label: t('corporations.list.new_corporations'), logo: null }]
+        : []),
+    { hash: ASSOCIATES_HASH, label: t('corporations.list.associates'), logo: get_alliance_logo(MINMATAR_FLEET_ASSOCIATES_ID, 32) },
+]
+const position_text = (index: number) => t('corporations.list.position')
+    .replace('~INDEX', String(index + 1))
+    .replace('~TOTAL', String(slide_links.length))
+// Swiper writes the active slide's data-hash to the URL; the jump list follows it.
+const slider_state = `{
+    hashes: ${JSON.stringify(slide_links.map((link) => link.hash))},
+    active: 0,
+    sync_active() {
+        const index = this.hashes.indexOf(decodeURIComponent(window.location.hash.slice(1)))
+        this.active = index >= 0 ? index : 0
+    },
+    go(index) {
+        this.active = index
+        this.$dispatch('carousel:go', { id: 'corporations', index })
+    },
+}`
 
 import Wrapper from '@components/compositions/Wrapper.astro';
 
 import Carousel from '@components/blocks/Carousel.astro';
+import ChipGroup from '@components/blocks/ChipGroup.astro';
+import FilterChip from '@components/blocks/FilterChip.astro';
 import RattiniSlide from '@components/blocks/RattiniSlide.astro';
 import L34RnSlide from '@components/blocks/L34rnSlide.astro';
 import SoltechArmadaSlide from '@components/blocks/SoltechArmadaSlide.astro';
@@ -81,19 +116,27 @@ import FleetCorporationsSlide from '@components/blocks/FleetCorporationsSlide.as
 ---
 
 <div
-    class="[ swiper ][ w-full ]"
+    class="[ corporations-slider ][ w-full ]"
+    x-data={slider_state}
+    x-init="sync_active()"
+    x-on:hashchange.window="sync_active()"
+>
+<div class="[ corporations-reel ]">
+<div
     class:list={[ 'w-full', { swiper: corporations.length > 0 } ]}
-    id="corporations-list"
+    id="corporations-slider"
 >
     {corporations_sorted.length > 0 &&
         <Carousel
-            selector='#corporations-list'
+            selector='#corporations-slider'
             effect='fade'
             hash_navigation={true}
+            rewind={true}
             align='center'
             navigation={false}
-            prev_el='#corporations-list-swiper-button-prev'
-            next_el='#corporations-list-swiper-button-next'
+            control_id='corporations'
+            prev_el='#corporations-slider-swiper-button-prev'
+            next_el='#corporations-slider-swiper-button-next'
         >
             {corporations_sorted.map((corporation, index) =>
                 <div class="swiper-slide" data-hash={slugify(corporation.corporation_name)}>
@@ -166,7 +209,7 @@ import FleetCorporationsSlide from '@components/blocks/FleetCorporationsSlide.as
                 </div>
             )}
             {corporations_with_no_slide.length > 0 &&
-                <div class="swiper-slide" data-hash="Minmatar_Fleet_New_Corporations">
+                <div class="swiper-slide" data-hash={NEW_CORPORATIONS_HASH}>
                     <FleetCorporationsSlide
                         id="slideless-alliance-corps"
                         picture_placement={corporations.length%2 == 0 ? 'left' : 'right'}
@@ -175,7 +218,7 @@ import FleetCorporationsSlide from '@components/blocks/FleetCorporationsSlide.as
                     />
                 </div>
             }
-            <div class="swiper-slide" data-hash="Minmatar_Fleet_Associates">
+            <div class="swiper-slide" data-hash={ASSOCIATES_HASH}>
                 <AssociatesSlide
                     id="associates-alliance"
                     picture_placement={(corporations.length + (corporations_with_no_slide.length > 0 ? 1 : 0))%2 == 0 ? 'right' : 'left'}
@@ -192,8 +235,43 @@ import FleetCorporationsSlide from '@components/blocks/FleetCorporationsSlide.as
     }
 </div>
 
-<div id="corporations-list-swiper-button-prev" class="[ swiper-button-prev ]"></div>
-<div id="corporations-list-swiper-button-next" class="[ swiper-button-next ]"></div>
+<div
+    id="corporations-slider-swiper-button-prev"
+    class="[ swiper-button-prev ]"
+    role="button"
+    tabindex="0"
+    aria-label={t('carousel.previous')}
+></div>
+<div
+    id="corporations-slider-swiper-button-next"
+    class="[ swiper-button-next ]"
+    role="button"
+    tabindex="0"
+    aria-label={t('carousel.next')}
+></div>
+</div>
+
+{corporations_sorted.length > 0 &&
+    <div class="[ corporations-jump ]">
+        <p class="[ corporations-position ]" aria-live="polite">
+            <span x-text={`${JSON.stringify(t('corporations.list.position'))}.replace('~INDEX', active + 1).replace('~TOTAL', hashes.length)`}>{position_text(0)}</span>
+        </p>
+        <ChipGroup aria_label={t('corporations.list.jump_label')} wrap={true} class="[ justify-center ]">
+            {slide_links.map((link, index) =>
+                <FilterChip
+                    active={index === 0}
+                    x-on:click={`go(${index})`}
+                    x-bind:class={`{ 'is-active': active === ${index} }`}
+                    x-bind:aria-pressed={`active === ${index} ? 'true' : 'false'`}
+                >
+                    {link.logo && <img class="[ corporations-jump-logo ]" src={link.logo} alt="" width="24" height="24" loading="lazy" />}
+                    {link.label}
+                </FilterChip>
+            )}
+        </ChipGroup>
+    </div>
+}
+</div>
 
 <style lang="scss">
     .swiper {
@@ -204,7 +282,7 @@ import FleetCorporationsSlide from '@components/blocks/FleetCorporationsSlide.as
         pointer-events: none;
     }
 
-    :global(#corporations-list .swiper-slide) {
+    :global(#corporations-slider .swiper-slide) {
         overflow: visible !important;
     }
 
@@ -212,6 +290,11 @@ import FleetCorporationsSlide from '@components/blocks/FleetCorporationsSlide.as
     .swiper-button-next {
         --swiper-navigation-color: var(--highlight);
         --swiper-navigation-sides-offset: calc(-1 * var(--space-m-l));
+
+        // The page hides horizontal overflow: on phones an arrow outside the slide was cut off.
+        @media (max-width: 48rem) {
+            --swiper-navigation-sides-offset: 0px;
+        }
 
         position: absolute;
         top: 50%;
@@ -241,5 +324,32 @@ import FleetCorporationsSlide from '@components/blocks/FleetCorporationsSlide.as
     .swiper-button-prev.swiper-button-disabled {
         --swiper-navigation-color: var(--fleet-yellow);
         opacity: 1;
+    }
+
+    // The arrows centre on the slides, not on the jump list below them.
+    .corporations-reel {
+        position: relative;
+    }
+
+    .corporations-jump {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: var(--space-xs);
+        margin-block-start: var(--space-l);
+    }
+
+    .corporations-position {
+        margin: 0;
+        font-size: var(--step--1);
+        color: var(--faded);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .corporations-jump-logo {
+        width: var(--space-s);
+        height: var(--space-s);
+        margin-inline-end: var(--space-3xs);
+        vertical-align: middle;
     }
 </style>

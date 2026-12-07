@@ -33,7 +33,7 @@ export const Typical = {
         await expect(strategic).toEqual([FCS.keldar.name, FCS.brakka.name])
         await expect(canvas.getByText(/112 fleets/)).toBeVisible()
         await expect(canvas.getByText(/1 fleet(?!s)/)).toBeVisible()
-        await expect(canvas.getByText(/last Today/)).toBeVisible()
+        await expect(canvas.getByText(/last fleet today/)).toBeVisible()
     },
 }
 

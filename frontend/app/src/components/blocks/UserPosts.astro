@@ -5,6 +5,7 @@ const { lang, t, translatePath } = i18n(Astro.url)
 import { format_date } from '@helpers/date'
 import { semantic_list } from '@helpers/array'
 import { query_string } from '@helpers/string';
+import { post_page_path } from '@helpers/content_viewer'
 import type { PostListUI } from '@dtypes/layout_components'
 
 interface Props {
@@ -34,7 +35,7 @@ import VisibilityTag from '@components/blocks/tribes/VisibilityTag.astro';
 <div id="user-post-list">
     <BlockList gap='var(--space-3xs)'>
         {posts.map(post =>
-            <ComponentBlock x-show="show_item($el)" width='narrow'>
+            <ComponentBlock x-show="show_item($el)">
                 <Flexblock gap='var(--space-m)'>
                     <FluidFixed class="[ !items-center ]" width={post.state === 'draft' ? '110px' : '164px'} gap='var(--space-l)'>
                         <Flexblock gap='var(--space-3xs)'>
@@ -77,6 +78,7 @@ import VisibilityTag from '@components/blocks/tribes/VisibilityTag.astro';
                                 <Button
                                     type="button"
                                     size='sm'
+                                    outline={true}
                                     x-data={`{
                                         show_unpublish_post_confirm() {
                                             show_confirm_dialog({
@@ -108,6 +110,7 @@ import VisibilityTag from '@components/blocks/tribes/VisibilityTag.astro';
                                 </TextGroup>
                             }
                         </FlexInline>
+                        {/* Edit (or, in the trash, Switch to draft) is the one solid action; the rest are outlined (#3417). */}
                         <FlexInline>
                             {!trash ?
                                 <Button
@@ -120,6 +123,7 @@ import VisibilityTag from '@components/blocks/tribes/VisibilityTag.astro';
                                 <Button
                                     type="button"
                                     size='sm'
+                                    outline={true}
                                     x-data={`{
                                         show_trash_post_confirm() {
                                             show_confirm_dialog({
@@ -139,9 +143,10 @@ import VisibilityTag from '@components/blocks/tribes/VisibilityTag.astro';
                                     {t('trash')}
                                 </Button>
                                 <Button
-                                    href={translatePath(`/alliance/propaganda/${post.slug}-${post.post_id}`)}
+                                    href={translatePath(post_page_path(post))}
                                     type="button"
                                     size='sm'
+                                    outline={true}
                                 >
                                     {t('view')}
                                 </Button>
@@ -170,6 +175,7 @@ import VisibilityTag from '@components/blocks/tribes/VisibilityTag.astro';
                                 <Button
                                     type="button"
                                     size='sm'
+                                    outline={true}
                                     x-data={`{
                                         show_remove_post_confirm() {
                                             show_confirm_dialog({

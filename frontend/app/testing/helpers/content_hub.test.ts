@@ -3,10 +3,12 @@ import { describe, expect, it } from 'vitest'
 
 import {
     CONTENT_HUB_TABS,
+    HIDE_WHEN_EMPTY_TAGS,
     PROPAGANDA_META,
     content_hub_redirect,
     find_content_tag,
     propaganda_meta,
+    visible_content_hub_tabs,
 } from '@helpers/content_hub'
 
 const TAGS = [
@@ -44,6 +46,17 @@ describe('content hub tabs', () => {
         expect(content_hub_redirect('Metropolis')).toBeNull()
         expect(content_hub_redirect('Dispatches')).toBeNull()
         expect(content_hub_redirect(undefined)).toBeNull()
+    })
+})
+
+describe('visible_content_hub_tabs', () => {
+    it('leaves Dispatches out until the tag has a published post', () => {
+        expect(HIDE_WHEN_EMPTY_TAGS).toEqual(['Dispatches'])
+        expect(visible_content_hub_tabs(new Set()).map(tab => tab.id)).toEqual(['Metropolis', 'Frontlines', 'Campaigns', 'Warzone Reports', 'Our guides'])
+    })
+
+    it('shows Dispatches in its place once the tag has a published post', () => {
+        expect(visible_content_hub_tabs(new Set(['Dispatches'])).map(tab => tab.id)).toEqual(CONTENT_HUB_TABS.map(tab => tab.id))
     })
 })
 

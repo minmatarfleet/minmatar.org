@@ -28,7 +28,7 @@ import LazyPartial from '@components/blocks/LazyPartial.astro'
 const page_title = t('fitting_buy.order_id').replace('{id}', String(order_id))
 const PARTIAL = translatePath(`/partials/fitting_buy_order_component?order_id=${order_id}`)
 const breadcrumbs = [
-    { page_title: t('intel.page_title'), accumulated_path: '/intel/' },
+    { page_title: t('market.page_title'), accumulated_path: '/market/' },
     { page_title: t('fitting_buy.page_title'), accumulated_path: '/market/fitting_orders/' },
     { page_title: `#${order_id}`, accumulated_path: Astro.url.pathname },
 ]

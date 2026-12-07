@@ -92,3 +92,17 @@ describe("freight presets", () => {
     expect(vi.mocked(get_freight_destinations)).toHaveBeenCalledWith(30002537, "token");
   });
 });
+
+describe("freight route rows", () => {
+  // Safari keeps a <legend> out of its fieldset's grid, which pushed the
+  // system field into the narrow label column.
+  test("a row is a labelled group, so Safari keeps its label in the grid", async () => {
+    const html = await render(
+      RoutePartial,
+      `http://localhost/partials/freight_route_component/?side=to&to_system=${AMAMAKE}&to_system_name=Amamake&to_location=${AMAMAKE_KEEPSTAR}`,
+    );
+    expect(html).not.toMatch(/<(fieldset|legend)[\s>]/);
+    expect(html).toMatch(/id="freight-to-end"[^>]*role="group"[^>]*aria-labelledby="freight-to-label"/);
+    expect(html).toMatch(/<span[^>]*id="freight-to-label"[^>]*>\s*To\s*<\/span>/);
+  });
+});
