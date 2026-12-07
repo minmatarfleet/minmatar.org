@@ -502,6 +502,7 @@ export const ui = {
         'structures.retire_blocked_market': "This is a market hub. Someone who manages market hubs has to retire it.",
         'structures.retired': "Retired ~NAME.",
         'neocom.fleet_logo_alt': 'Minmatar Fleet',
+        'neocom.toggle': 'Site menu',
         'neocom.fitting': 'Fitting',
         'neocom.alliance': 'Alliance',
         'neocom.corporation': 'Your corporation',
@@ -841,6 +842,7 @@ export const ui = {
         'guides.seo.index.keywords': 'EVE Online guides, faction warfare guide, FW plexing, FW advantage, navy destroyer, navy frigate, navy cruiser, abyssal deadspace, militia fleet, Minmatar Fleet',
 
         'learning.page_title': 'Learning',
+        'learning.open_hub': 'Open Learning',
         'learning.tabs.label': 'Learning Center sections',
         'learning.tabs.certificates': 'Fleet roles',
         'learning.tabs.mentors': 'Mentors',
@@ -872,6 +874,7 @@ export const ui = {
         'mentors.history': 'History',
         'mentors.teaches': 'Teaches',
         'mentors.pilots_mentored': '{count} pilots mentored',
+        'mentors.pilots_mentored_one': '{count} pilot mentored',
         'mentors.classes_label': 'Classes taught',
         'mentors.more_classes': '+{count} more',
         'mentors.see_all_classes': 'See all classes',
@@ -950,6 +953,7 @@ export const ui = {
         'mentors.to_close': 'Did these happen?',
         'mentors.to_close_hint': 'Your answer goes to alliance leadership, not to the pilot.',
         'mentors.past_mentees': '{count} classes done',
+        'mentors.past_mentees_one': '{count} class done',
         'mentors.not_mentor': 'You aren’t a mentor',
         'mentors.not_mentor_hint': 'Ask to mentor from Find a mentor.',
         'mentors.applied': 'You asked to mentor',
@@ -1075,6 +1079,7 @@ export const ui = {
         'mentors.admin.full': 'Full this week',
         'mentors.admin.requests_90d': '{count} requests in 90 days',
         'mentors.admin.classes_count': '{count} classes',
+        'mentors.admin.classes_count_one': '{count} class',
         'mentors.metrics.period': 'Period',
         'mentors.metrics.days': '{count} days',
         'mentors.metrics.year': '12 months',
@@ -2266,7 +2271,7 @@ export const ui = {
         'market.cover_alt': 'Closeup picture of Jita station entrance',
         'market.description': 'Freight, buyback, loyalty points, market ops, and fitting orders.',
 
-        'staging_supply.ops.page_title': 'Market',
+        'staging_supply.ops.page_title': 'Market ops',
         'staging_supply.ops.leading_text': 'We don\'t hide our trillion-ISK market behind leadership teams. View the contracts and sell orders necessary to keep our alliance afloat so you can participate.',
         'staging_supply.ops.meta_description': 'Market tribe operations monitor for Minmatar Fleet staging supply health.',
         'staging_supply.ops.tile_title': 'Market',
@@ -3432,6 +3437,7 @@ export const ui = {
         'industry.loyalty.desk.kpi.clear': 'Queue is clear',
         'industry.loyalty.desk.kpi.stalled': '{count} past the 48h cancel window',
         'industry.loyalty.desk.kpi.orders': '{count} orders',
+        'industry.loyalty.desk.kpi.orders_one': '{count} order',
         'industry.loyalty.desk.kpi.week': '7 days',
         'industry.loyalty.desk.kpi.claim_wait_note': '{time} over {days} days. Claim to paid: {settle}.',
         'industry.loyalty.desk.queue': 'Queue',
@@ -3844,10 +3850,10 @@ export const ui = {
         'groups.cover_alt': 'Close up into an Avatar Titan front hull',
 
         'groups.members.page_title': 'SIGs members',
-        'groups.members.leading_text': 'Here a list of all members for your managed group(s). You may use the filters to look up for your members faster.',
+        'groups.members.leading_text': 'Here is a list of all members for your managed group(s). You may use the filters to look up for your members faster.',
 
         'teams.members.page_title': 'Teams members',
-        'teams.members.leading_text': 'Here a list of all members for your managed team(s). You may use the filters to look up for your members faster.',
+        'teams.members.leading_text': 'Here is a list of all members for your managed team(s). You may use the filters to look up for your members faster.',
 
         'skillsets.cover_alt': 'First person sight of a capusuleer awakening with the AIR logo in front',
 
@@ -4946,10 +4952,10 @@ export const ui = {
         'page_finder.groups.freighters.description': 'Freighters description and join request.',
 
         'groups.requests.page_title': 'SIGs requests',
-        'groups.requests.leading_text': 'Here a list of all the joining requests for your managed group(s).',
+        'groups.requests.leading_text': 'Here is a list of all the joining requests for your managed group(s).',
 
         'teams.requests.page_title': 'Team requests',
-        'teams.requests.leading_text': 'Here a list of all the joining requests for your managed team(s).',
+        'teams.requests.leading_text': 'Here is a list of all the joining requests for your managed team(s).',
 
         'groups.management.page_title': 'Groups management',
 
@@ -5615,12 +5621,15 @@ export const ui = {
         'corporations.graduation.verdict_early': 'In training',
         'corporations.graduation.bar_label': 'Last 90 days against the graduation bar',
         'corporations.graduation.check_fleets': '{count} fleets',
+        'corporations.graduation.check_fleets_one': '{count} fleet',
         'corporations.graduation.check_kills': '{count} kills',
         'corporations.graduation.check_voice': '{count}h on voice',
         'corporations.graduation.needs': 'needs {count}',
         'corporations.graduation.check_active': 'Still active',
         'corporations.graduation.active_hint': '{count} kills in 30 days',
+        'corporations.graduation.active_hint_one': '{count} kill in 30 days',
         'corporations.graduation.active_fleets_hint': '{count} fleets in 30 days',
+        'corporations.graduation.active_fleets_hint_one': '{count} fleet in 30 days',
         'corporations.graduation.check_inactive': 'Inactive',
         'corporations.graduation.inactive_hint': 'No fleets or kills in 30 days',
         'corporations.graduation.best_fit': '{ticker} is the best fit.',
@@ -6055,11 +6064,11 @@ export const ui = {
         'corporations.associates.page_title': 'Minmatar Fleet Associates Corporations',
         'corporations.associates.leading_text': 'Minmatar Fleet Associates is a collection of small, medium, and large corporations focused on supplying the relentless war machine of the Minmatar Fleet. These organizations typically specialize in industry, resource collection, and logistics.',
 
-        'corporations.applications.page_title': 'Corporations applications',
-        'corporations.applications.leading_text': 'Here a list of all the applications to join alliance corporations.',
+        'corporations.applications.page_title': 'Corporation applications',
+        'corporations.applications.leading_text': 'Here is a list of all the applications to join alliance corporations.',
 
         'corporations.members.page_title': 'Alliance members',
-        'corporations.members.leading_text': 'Here a list of all the members in the alliance.',
+        'corporations.members.leading_text': 'Here is a list of all the members in the alliance.',
 
         'alliance.affiliation_types.page_title': 'Affiliation types',
         'page_finder.alliance.affiliation_types.description': 'Which corporations count as each affiliation type.',
@@ -6107,13 +6116,13 @@ export const ui = {
 
 
         'corporations.members.unregistered.page_title': 'Unregistered Alliance members',
-        'corporations.members.unregistered.leading_text': 'Here a list of all the unregistered members in the alliance.',
+        'corporations.members.unregistered.leading_text': 'Here is a list of all the unregistered members in the alliance.',
 
         'corporations.members.mains.page_title': 'Alliance main characters',
-        'corporations.members.mains.leading_text': 'Here a list of all the main characters in the alliance.',
+        'corporations.members.mains.leading_text': 'Here is a list of all the main characters in the alliance.',
 
-        'corporations.applications.records.page_title': 'Corporations applications records',
-        'corporations.applications.records.leading_text': 'Here a list of all the processed applications.',
+        'corporations.applications.records.page_title': 'Application records',
+        'corporations.applications.records.leading_text': 'Here is a list of all the processed applications.',
 
         'corporations.application.leading_text': 'Review the following application.',
 

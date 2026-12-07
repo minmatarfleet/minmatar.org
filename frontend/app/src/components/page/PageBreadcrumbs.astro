@@ -121,11 +121,17 @@ const generated_breadcrumbs = segments.map((_, index) => {
 
 // Intermediate segments such as /surveys/1/ or /character/ have no page of their own:
 // never link them, and drop them unless they open a hub of child pages.
-const breadcrumbs:(BreadcrumbLinkProps & { exists?: boolean })[] = manual_breadcrumbs ?? generated_breadcrumbs.map(
+const trail:(BreadcrumbLinkProps & { exists?: boolean })[] = manual_breadcrumbs ?? generated_breadcrumbs.map(
     (breadcrumb, index) => ({
         ...breadcrumb,
         exists: index === generated_breadcrumbs.length - 1 || route_exists(breadcrumb.accumulated_path),
     })
+)
+
+// A parent named like the crumb after it ("Active structure timers > Active structure timers") says the
+// same thing twice: keep the deeper one, so the current page is never repeated.
+const breadcrumbs = trail.filter((crumb, index) =>
+    index === trail.length - 1 || crumb.page_title?.trim() !== trail[index + 1].page_title?.trim()
 )
 
 import BreadcrumbHub from '@components/page/BreadcrumbHub.astro';
@@ -245,6 +251,9 @@ import SystemsEvEIcon from '@components/icons/SystemsEvEIcon.astro';
 
         li {
             display: flex;
+            /* Crumbs keep their width and scroll in the XFadeScroll; they never wrap a word per line. */
+            flex-shrink: 0;
+            white-space: nowrap;
             /* Beat the global \`.component li\` step: the crumb text sizes from the page, as it did before the list. */
             font-size: inherit;
         }
@@ -257,7 +266,7 @@ import SystemsEvEIcon from '@components/icons/SystemsEvEIcon.astro';
         color: var(--button-color);
         text-decoration: none;
         padding: 2px 20px 2px 20px;
-        text-wrap: nowrap;
+        white-space: nowrap;
 
         clip-path: polygon(0 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,0 100%,10px 50%);
     }

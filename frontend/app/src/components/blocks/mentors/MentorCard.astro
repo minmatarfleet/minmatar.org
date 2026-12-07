@@ -114,7 +114,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
         </div>
         <div>
             <dt>{t('mentors.history')}</dt>
-            <dd>{t('mentors.pilots_mentored').replace('{count}', card.pilots_mentored.toString())}</dd>
+            <dd>{t(card.pilots_mentored === 1 ? 'mentors.pilots_mentored_one' : 'mentors.pilots_mentored').replace('{count}', card.pilots_mentored.toString())}</dd>
         </div>
     </dl>
 

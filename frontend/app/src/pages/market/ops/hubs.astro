@@ -53,6 +53,7 @@ const stock_summary = (row: MarketHub) =>
 const tracked_total = hub ? hub.contract_expectations + hub.fitting_expectations + hub.item_expectations : 0
 
 const breadcrumbs = [
+    { page_title: t('market.page_title'), accumulated_path: translatePath('/market/') },
     { page_title: t('staging_supply.ops.page_title'), accumulated_path: translatePath('/market/ops/') },
     { page_title: t('market.hubs.page_title'), accumulated_path: PAGE_URL },
     ...(hub ? [{ page_title: hub_title(hub), accumulated_path: hub_url(hub.location_id) }] : []),

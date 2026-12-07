@@ -88,6 +88,7 @@ import Tag from '@components/blocks/Tag.astro';
         {application.character_id === 0 &&
             <Button
                 size='sm'
+                outline={true}
                 x-data={`{
                     show_deny_application_dialog() {
                         show_confirm_dialog({

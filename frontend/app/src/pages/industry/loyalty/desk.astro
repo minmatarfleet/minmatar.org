@@ -114,7 +114,7 @@ import DataTable from '@components/blocks/DataTable.astro'
 
 const page_title = t('industry.loyalty.desk.page_title')
 const breadcrumbs = [
-    { page_title: t('market.page_title'), accumulated_path: '/market/' },
+    { page_title: t('industry.page_title'), accumulated_path: '/industry/' },
     { page_title: t('industry.loyalty.page_title'), accumulated_path: translatePath('/industry/loyalty/') },
     { page_title: page_title, accumulated_path: Astro.url.pathname },
 ]
@@ -190,7 +190,7 @@ const rates_label = currency
                         <span>
                             {lanes.claim.length === 0
                                 ? t('industry.loyalty.desk.kpi.clear')
-                                : t('industry.loyalty.desk.kpi.orders').replace('{count}', String(lanes.claim.length))}
+                                : t(lanes.claim.length === 1 ? 'industry.loyalty.desk.kpi.orders_one' : 'industry.loyalty.desk.kpi.orders').replace('{count}', String(lanes.claim.length))}
                         </span>
                     </div>
                     <div>
@@ -199,13 +199,13 @@ const rates_label = currency
                         <span class:list={{ 'is-late': stalled > 0 }}>
                             {stalled > 0
                                 ? t('industry.loyalty.desk.kpi.stalled').replace('{count}', String(stalled))
-                                : t('industry.loyalty.desk.kpi.orders').replace('{count}', String(lanes.send_lp.length))}
+                                : t(lanes.send_lp.length === 1 ? 'industry.loyalty.desk.kpi.orders_one' : 'industry.loyalty.desk.kpi.orders').replace('{count}', String(lanes.send_lp.length))}
                         </span>
                     </div>
                     <div>
                         <dt>{t('industry.loyalty.desk.kpi.pay_isk')}</dt>
                         <dd class="[ tabular-nums ]">{format_number(isk_owed)} <small>ISK</small></dd>
-                        <span>{t('industry.loyalty.desk.kpi.orders').replace('{count}', String(lanes.pay_isk.length))}</span>
+                        <span>{t(lanes.pay_isk.length === 1 ? 'industry.loyalty.desk.kpi.orders_one' : 'industry.loyalty.desk.kpi.orders').replace('{count}', String(lanes.pay_isk.length))}</span>
                     </div>
                     <div>
                         <dt>{t('industry.loyalty.desk.kpi.claim_wait')} · {t('industry.loyalty.desk.kpi.week')}</dt>

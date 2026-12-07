@@ -168,7 +168,7 @@ const PRODUCT_SEARCH_URL = translatePath(`/partials/planner_product_search_compo
 
 const order_code = order?.public_short_code ?? (order_id > 0 ? String(order_id) : null)
 const breadcrumbs = [
-    { page_title: t('market.page_title'), accumulated_path: '/market/' },
+    { page_title: t('industry.page_title'), accumulated_path: '/industry/' },
     { page_title: t('industry.orders.page_title'), accumulated_path: '/industry/orders/' },
     ...(order_code
         ? [{ page_title: order_code, accumulated_path: `/industry/orders/${order_id}/` }]

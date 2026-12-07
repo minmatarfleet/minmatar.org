@@ -110,7 +110,7 @@ import type { SettingsNavGroup } from '@components/blocks/SettingsLayout.astro'
                                             <Button
                                                 type="button"
                                                 size="sm"
-                                                color="transparent"
+                                                outline={true}
                                                 hx-post={post_url('mentor_status', { mentor_id: row.mentor_id })}
                                                 hx-vals='{"status": "declined"}'
                                                 hx-target="#mentors-admin"
@@ -147,7 +147,7 @@ import type { SettingsNavGroup } from '@components/blocks/SettingsLayout.astro'
                                                 <small>
                                                     {t('mentors.weekdays')}: {brackets_text(row.availability.weekday_brackets)}
                                                     {' · '}{t('mentors.weekends')}: {brackets_text(row.availability.weekend_brackets)}
-                                                    {' · '}{t('mentors.admin.classes_count').replace('{count}', row.classes.toString())}
+                                                    {' · '}{t(row.classes === 1 ? 'mentors.admin.classes_count_one' : 'mentors.admin.classes_count').replace('{count}', row.classes.toString())}
                                                 </small>
                                             </div>
                                             <Tag

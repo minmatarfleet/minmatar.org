@@ -161,6 +161,7 @@ import ApplicationAllianceHistory from '@components/blocks/ApplicationAllianceHi
                 
                 <Button
                     size='sm'
+                    outline={true}
                     x-data={`{
                         show_deny_application_dialog() {
                             show_confirm_dialog({
@@ -193,6 +194,7 @@ import ApplicationAllianceHistory from '@components/blocks/ApplicationAllianceHi
                 <Button
                     size='sm'
                     type="button"
+                    outline={true}
                     x-on:click="show_transfer_application_dialog()"
                 >
                     {t('transfer_to_corporation')}

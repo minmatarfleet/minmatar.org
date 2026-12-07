@@ -36,6 +36,15 @@ function has_translation(key: string): key is TranslationKey {
     return Object.prototype.hasOwnProperty.call(ui[defaultLang], key)
 }
 
+// Every tab reads "<page> | Minmatar Fleet". Titles that already end in the site name
+// (SEO titles, the home page) are left as they are.
+export function site_title(title: string | undefined, site_name: string): string {
+    const page = (title ?? '').trim()
+    if (!page) return site_name
+    if (page.endsWith(site_name)) return page
+    return `${page} | ${site_name}`
+}
+
 export function normalize_pathname(pathname: string): string {
     const path = pathname.split('?')[0].split('#')[0]
     if (path === '' || path === '/') return '/'
