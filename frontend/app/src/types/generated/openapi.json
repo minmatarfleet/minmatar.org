@@ -27678,6 +27678,17 @@
             ],
             "title": "Issuer Id"
           },
+          "issuer_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issuer Name"
+          },
           "kind": {
             "default": "standard",
             "title": "Kind",

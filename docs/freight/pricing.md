@@ -88,6 +88,25 @@ Freighters group, `freight.manage` holders and superusers,
 `can_view_reward_check`); for anyone else both fields are null and the
 website leaves out the Quote check column.
 
+### Issuer names
+
+Many issuers have no character on the site. Every freight contract sync
+(`eveonline.tasks.corporations.sync_freight_contracts`, every 10 minutes)
+runs `freight/helpers/issuer_names.py`, which stores the issuer's EVE name
+in `EveCorporationContract.issuer_name`: from our character table when we
+have it, otherwise from ESI `POST /universe/names/` (public, one call per
+1,000 distinct issuers). It names every freight contract still without
+one, so the first run filled the contracts synced before names were stored;
+after that a run with nothing new makes no ESI call. It skips ESI while the
+error budget is low and stops at the first error other than a 404. One id
+ESI doesn't know fails a whole call with a 404, so that batch is split in
+half until the id is alone; it is stored as `""` and never asked again.
+
+`GET /api/freight/contracts` returns it as `issuer_name` and never calls
+ESI. The website keeps the pilot badge for issuers on the site
+(`issuer_character_name`); for anyone else it shows `issuer_name` linking
+to their EVE Who page, and "Unknown pilot" until the next sync names them.
+
 ## Quote
 
 `GET /api/freight/quote?origin_location_id=&destination_location_id=&m3=&collateral=&corporation_id=&express=&urgent=`
