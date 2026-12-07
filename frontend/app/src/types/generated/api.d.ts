@@ -5714,6 +5714,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/freight/discount-quotes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Log a quote taken with a discount code */
+        post: operations["freight_endpoints_post_freight_discount_quote_post_freight_discount_quote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/freight/manage/blocked-station-types": {
         parameters: {
             query?: never;
@@ -5747,6 +5764,42 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/freight/manage/discount-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Freight discount codes */
+        get: operations["freight_endpoints_manage_get_manage_discount_codes_get_manage_discount_codes"];
+        put?: never;
+        /** Make a freight discount code */
+        post: operations["freight_endpoints_manage_post_manage_discount_code_post_manage_discount_code"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/freight/manage/discount-codes/{code_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A discount code's contracts, totals and history */
+        get: operations["freight_endpoints_manage_get_manage_discount_code_get_manage_discount_code"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Switch a discount code on or off, or move its last day */
+        patch: operations["freight_endpoints_manage_patch_manage_discount_code_patch_manage_discount_code"];
         trace?: never;
     };
     "/api/freight/manage/pricing": {
@@ -19744,6 +19797,180 @@ export interface components {
             /** Nickname */
             nickname: string | null;
         };
+        /** DiscountCode */
+        DiscountCode: {
+            /** Active */
+            active: boolean;
+            /** All Routes */
+            all_routes: boolean;
+            /** Code */
+            code: string;
+            /** Code Id */
+            code_id: number;
+            /** Contracts */
+            contracts: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by?: string | null;
+            /**
+             * Last Day
+             * Format: date
+             */
+            last_day: string;
+            /** Percent */
+            percent: number;
+            /** Quotes */
+            quotes: number;
+            /** Routes */
+            routes: components["schemas"]["DiscountCodeRoute"][];
+            /** Status */
+            status: string;
+        };
+        /** DiscountCodeCreate */
+        DiscountCodeCreate: {
+            /**
+             * All Routes
+             * @default true
+             */
+            all_routes?: boolean;
+            /** Code */
+            code: string;
+            /**
+             * Last Day
+             * Format: date
+             */
+            last_day: string;
+            /** Percent */
+            percent: number;
+            /** Route Ids */
+            route_ids?: number[];
+        };
+        /** DiscountCodeDetail */
+        DiscountCodeDetail: {
+            code: components["schemas"]["DiscountCode"];
+            /** Contracts */
+            contracts: components["schemas"]["DiscountContract"][];
+            /** Delivered Discount */
+            delivered_discount: number;
+            /** History */
+            history: components["schemas"]["DiscountCodeEvent"][];
+        };
+        /** DiscountCodeEvent */
+        DiscountCodeEvent: {
+            /** Action */
+            action: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** New Last Day */
+            new_last_day?: string | null;
+            /** Old Last Day */
+            old_last_day?: string | null;
+            /** User */
+            user?: string | null;
+        };
+        /**
+         * DiscountCodePatch
+         * @description Only these two change; the code, percentage and routes are fixed.
+         */
+        DiscountCodePatch: {
+            /** Active */
+            active?: boolean | null;
+            /** Last Day */
+            last_day?: string | null;
+        };
+        /** DiscountCodeRoute */
+        DiscountCodeRoute: {
+            /** Destination */
+            destination: string;
+            /** Origin */
+            origin: string;
+            /** Route Id */
+            route_id: number;
+        };
+        /** DiscountContract */
+        DiscountContract: {
+            /** Collateral */
+            collateral: number;
+            /** Completed By Character Name */
+            completed_by_character_name?: string | null;
+            /** Completed By Id */
+            completed_by_id?: number | null;
+            /** Contract Id */
+            contract_id: number;
+            /** Date Completed */
+            date_completed?: string | null;
+            /** Date Expired */
+            date_expired?: string | null;
+            /** Date Issued */
+            date_issued: string;
+            /**
+             * Discount
+             * @default 0
+             */
+            discount?: number;
+            /** End Location Name */
+            end_location_name: string;
+            /** Expected Reward */
+            expected_reward?: number | null;
+            /** Issuer Character Name */
+            issuer_character_name?: string | null;
+            /** Issuer Id */
+            issuer_id?: number | null;
+            /** Issuer Name */
+            issuer_name?: string | null;
+            /**
+             * Kind
+             * @default standard
+             */
+            kind?: string;
+            /** Reward */
+            reward: number;
+            /** Reward Check */
+            reward_check?: string | null;
+            /** Start Location Name */
+            start_location_name: string;
+            /** Status */
+            status: string;
+            /** Updated At */
+            updated_at?: string | null;
+            /** Volume */
+            volume: number;
+        };
+        /** DiscountQuoteRequest */
+        DiscountQuoteRequest: {
+            /**
+             * Collateral
+             * @default 0
+             */
+            collateral?: number;
+            /** Corporation Id */
+            corporation_id?: number | null;
+            /** Destination Location Id */
+            destination_location_id: number;
+            /** Discount Code */
+            discount_code: string;
+            /**
+             * Express
+             * @default false
+             */
+            express?: boolean;
+            /** M3 */
+            m3: number;
+            /** Origin Location Id */
+            origin_location_id: number;
+            /**
+             * Urgent
+             * @default false
+             */
+            urgent?: boolean;
+        };
         /** DockAccessEntry */
         DockAccessEntry: {
             /** Id */
@@ -24267,6 +24494,31 @@ export interface components {
             /** Ticker */
             ticker: string;
         };
+        /**
+         * FreightQuoteDiscount
+         * @description What the typed discount code does to this haul.
+         */
+        FreightQuoteDiscount: {
+            /**
+             * Amount
+             * @default 0
+             */
+            amount?: number;
+            /** Code */
+            code: string;
+            /**
+             * Error
+             * @default
+             */
+            error?: string;
+            /** Last Day */
+            last_day?: string | null;
+            /**
+             * Percent
+             * @default 0
+             */
+            percent?: number;
+        };
         /** FreightQuoteErrorResponse */
         FreightQuoteErrorResponse: {
             /** Code */
@@ -24338,6 +24590,7 @@ export interface components {
             /** Days To Complete */
             days_to_complete: number;
             destination: components["schemas"]["FreightQuotePlace"];
+            discount?: components["schemas"]["FreightQuoteDiscount"] | null;
             /** Expiration Days */
             expiration_days: number;
             /**
@@ -51128,6 +51381,37 @@ export interface operations {
             };
         };
     };
+    freight_endpoints_post_freight_discount_quote_post_freight_discount_quote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DiscountQuoteRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     freight_endpoints_manage_get_manage_blocked_station_types_get_manage_blocked_station_types: {
         parameters: {
             query?: never;
@@ -51217,6 +51501,170 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BlockedStationType"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    freight_endpoints_manage_get_manage_discount_codes_get_manage_discount_codes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiscountCode"][];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    freight_endpoints_manage_post_manage_discount_code_post_manage_discount_code: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DiscountCodeCreate"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiscountCode"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    freight_endpoints_manage_get_manage_discount_code_get_manage_discount_code: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiscountCodeDetail"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    freight_endpoints_manage_patch_manage_discount_code_patch_manage_discount_code: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DiscountCodePatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiscountCode"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Forbidden */
@@ -51766,6 +52214,7 @@ export interface operations {
                 corporation_id?: number | null;
                 express?: boolean;
                 urgent?: boolean;
+                discount_code?: string;
             };
             header?: never;
             path?: never;

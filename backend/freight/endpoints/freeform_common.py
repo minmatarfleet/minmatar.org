@@ -3,6 +3,7 @@
 from freight.endpoints.schemas import (
     FreightQuoteCorporation,
     FreightQuoteBreakdown,
+    FreightQuoteDiscount,
     FreightQuoteLeg,
     FreightQuotePlace,
     FreightQuoteResponse,
@@ -76,6 +77,17 @@ def quote_schema(result: FreightQuote) -> FreightQuoteResponse:
         express=result.express,
         urgent=result.urgent,
         contract_title=result.contract_title,
+        discount=(
+            FreightQuoteDiscount(
+                code=result.discount.code,
+                error=result.discount.error,
+                percent=result.discount.percent,
+                amount=result.discount.amount,
+                last_day=result.discount.last_day,
+            )
+            if result.discount is not None
+            else None
+        ),
         route_id=result.route_id,
         origin=place(result.origin),
         destination=place(result.destination),

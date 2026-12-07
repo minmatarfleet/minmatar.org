@@ -12,10 +12,11 @@
  * Query (the checkout form): from_location, to_location, m3 (empty on a
  * locked full load: priced as one), collateral, volume_locked (the field's
  * current lock), from_system, to_system, and optional corporation_id,
- * express, urgent. Amounts take "100k", "3b" or "3,000,000,000".
+ * express, urgent, discount_code. Amounts take "100k", "3b" or "3,000,000,000".
  */
 import type { FreightPreset, FreightQuoteError, FreightStandardRoute } from '@dtypes/api.minmatar.org'
 import { get_freight_presets, get_freight_quote, get_freight_standard_routes, type FreightQuoteResult as QuoteResult } from '@helpers/api.minmatar.org/freights'
+import { forwarded_for } from '@helpers/forwarded_for'
 import { parse_isk } from '@helpers/market_settings'
 import {
     FREIGHT_QUOTE_ERROR_CODES,
@@ -56,7 +57,7 @@ let presets: FreightPreset[] = []
 let fetch_error: Error | false = false
 const [quote_outcome, routes_outcome, presets_outcome] = await Promise.allSettled([
     ready
-        ? get_freight_quote(origin, destination, m3 ?? 0, collateral, auth_token, freight_quote_choices((name) => params.get(name)))
+        ? get_freight_quote(origin, destination, m3 ?? 0, collateral, auth_token, freight_quote_choices((name) => params.get(name)), forwarded_for(Astro.request))
         : Promise.resolve(null),
     from_system || to_system
         ? get_freight_standard_routes(from_system, to_system, auth_token)
@@ -83,7 +84,7 @@ else
 let capped_m3: number | null = null
 if (result) {
     const choices = freight_quote_choices((name) => params.get(name))
-    const capped = await capped_freight_quote(result, m3, (volume) => get_freight_quote(origin, destination, volume, collateral, auth_token, choices))
+    const capped = await capped_freight_quote(result, m3, (volume) => get_freight_quote(origin, destination, volume, collateral, auth_token, choices, forwarded_for(Astro.request)))
     result = capped.result
     capped_m3 = capped.capped_m3
 }
@@ -134,6 +135,8 @@ const suggest_routes = !(quote && (quote.kind === 'core' || quote.service === 'c
     ? routes
     : []
 
+const typed_code = freight_quote_choices((name) => params.get(name)).discount_code ?? null
+
 const SELF_URL = `${translatePath('/partials/freight_quote_component')}?${params.toString()}`
 
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
@@ -142,6 +145,7 @@ import FreightVolumeField from '@components/blocks/freight/FreightVolumeField.as
 import FreightFieldHint from '@components/blocks/freight/FreightFieldHint.astro'
 import FreightFieldError from '@components/blocks/freight/FreightFieldError.astro'
 import FreightStandardRoutes from '@components/blocks/freight/FreightStandardRoutes.astro'
+import FreightDiscountStatus from '@components/blocks/freight/FreightDiscountStatus.astro'
 import FreightPresets from '@components/blocks/freight/FreightPresets.astro'
 ---
 
@@ -166,6 +170,7 @@ import FreightPresets from '@components/blocks/freight/FreightPresets.astro'
             <FreightFieldError id="freight-error-to" oob={true} title={field_errors.to?.title ?? null} />
             <FreightFieldError id="freight-error-addons" oob={true} title={field_errors.addons?.title ?? null} />
             <FreightStandardRoutes oob={true} routes={suggest_routes} />
+            <FreightDiscountStatus oob={true} discount={quote?.discount ?? null} pending={!!typed_code && !quote} />
             <FreightPresets oob={true} side="from" presets={presets} other_system_id={to_system} selected={origin || null} />
             <FreightPresets oob={true} side="to" presets={presets} other_system_id={from_system} selected={destination || null} />
         </Fragment>

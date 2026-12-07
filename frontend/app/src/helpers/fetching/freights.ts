@@ -58,13 +58,15 @@ export interface FreightCalculatorData {
 }
 
 /**
- * The calculator's Hauling for / Express / Urgent fields, from its query
- * string or posted form (`corporation_id`, `express`, `urgent`).
+ * The calculator's Hauling for / Express / Urgent / Discount code fields, from
+ * its query string or posted form (`corporation_id`, `express`, `urgent`,
+ * `discount_code`).
  */
 export function freight_quote_choices(get: (name: string) => unknown): FreightQuoteChoices {
     const corporation_id = parseInt(String(get('corporation_id') ?? '')) || null
     const checked = (name: string) => ['true', 'on', '1'].includes(String(get(name) ?? '').toLowerCase())
-    return { corporation_id, express: checked('express'), urgent: checked('urgent') }
+    const discount_code = String(get('discount_code') ?? '').trim().toUpperCase().slice(0, 64)
+    return { corporation_id, express: checked('express'), urgent: checked('urgent'), ...(discount_code ? { discount_code } : {}) }
 }
 
 /** The first station or structure a jump freighter can dock at. */

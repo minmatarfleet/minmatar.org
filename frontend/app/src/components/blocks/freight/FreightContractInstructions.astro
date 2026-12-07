@@ -4,7 +4,8 @@
  * EVE client asks for them, each with a Copy button where there is something
  * to type, plus Copy all. The issue-for-corporation row shows only for
  * alliance logistics, the description only when the quote has a contract
- * title (URGENT / EXPRESS: the contract sync reads it back). The body of the
+ * title (URGENT / EXPRESS / a discount code: the contract sync reads it
+ * back). The body of the
  * dialog the summary's "Get contract instructions" opens.
  */
 import type { FreightQuote } from '@dtypes/api.minmatar.org'
@@ -55,6 +56,7 @@ const note = quote.urgent
     : quote.express
     ? t('freight.quote.instructions_express_note')
     : null
+const code = quote.discount && !quote.discount.error ? quote.discount.code : null
 ---
 
 <div class="[ freight-instructions ]">
@@ -72,6 +74,7 @@ const note = quote.urgent
         )}
     </ol>
     {note && <p class="[ freight-instructions__note ]">{note}</p>}
+    {code && <p class="[ freight-instructions__note ]">{t('freight.quote.instructions_discount_note').replace('~CODE', code)}</p>}
     <ClipboardButton id="freight-instructions-all" size="lg" color="fleet-red" text={t('freight.quote.instructions_copy_all')} class="[ freight-instructions__all ]">{all_text}</ClipboardButton>
 </div>
 

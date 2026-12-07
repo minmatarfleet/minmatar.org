@@ -1,0 +1,200 @@
+---
+/**
+ * One discount code: switch it, move its last day, the contracts issued with
+ * it and who changed it when.
+ */
+import type { FreightDiscountCodeDetail } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    detail:     FreightDiscountCodeDetail;
+    /** The settings partial's URL for this section. */
+    url:        string;
+    error?:     string;
+    /** Earliest last day, "YYYY-MM-DD" in EVE time. */
+    today:      string;
+}
+
+const { detail, url, error, today } = Astro.props
+const code = detail.code
+
+import { i18n, t_key } from '@helpers/i18n'
+const { t, lang } = i18n(Astro.url)
+
+import { eve_day_short } from '@helpers/date'
+import { number_thousand_separator } from '@helpers/numbers'
+import { FREIGHT_DISCOUNT_CONTRACT_STATUSES } from '@helpers/freight_discounts'
+
+import FlexInline from '@components/compositions/FlexInline.astro'
+import Flexblock from '@components/compositions/Flexblock.astro'
+import Button from '@components/blocks/Button.astro'
+import ComponentBlock from '@components/blocks/ComponentBlock.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import Input from '@components/blocks/Input.astro'
+import StatCard from '@components/blocks/StatCard.astro'
+import ManageField from '@components/blocks/manage/ManageField.astro'
+import ManageTable from '@components/blocks/manage/ManageTable.astro'
+
+const swap = { 'hx-target': '#freight-discounts', 'hx-select': '#freight-discounts', 'hx-swap': 'outerHTML' }
+const self_url = `${url}${url.includes('?') ? '&' : '?'}code=${code.code_id}`
+const routes = code.all_routes
+    ? t('manage.freight.discount_all_routes')
+    : code.routes.map((route) => `${route.origin} → ${route.destination}`).join(', ')
+const switch_label = code.active ? t('manage.freight.discount_switch_off') : t('manage.freight.discount_switch_on')
+const contract_status = (status: string) => (FREIGHT_DISCOUNT_CONTRACT_STATUSES as readonly string[]).includes(status)
+    ? t(t_key('freight.discount.contract_', status))
+    : status
+const check = (value: string | null | undefined) => value ? t(t_key('freight.contracts.reward_check_', value)) : ''
+const when = (value: string) => `${eve_day_short(lang, value)} ${new Date(value).toISOString().slice(11, 16)} EVE`
+const event_text = (event: FreightDiscountCodeDetail['history'][number]) => t(t_key('manage.freight.discount_event_', event.action))
+    .replace('~USER', event.user ?? t('manage.freight.discount_someone'))
+    .replace('~OLD', event.old_last_day ? eve_day_short(lang, event.old_last_day) : '')
+    .replace('~NEW', event.new_last_day ? eve_day_short(lang, event.new_last_day) : '')
+---
+
+<Flexblock id="freight-discounts" gap="var(--space-m)" class="[ freight-discount-detail ]">
+    <div>
+        <Button type="button" size="sm" color="transparent" hx-get={url} {...swap}>{`← ${t('manage.freight.discount_back')}`}</Button>
+    </div>
+    <FlexInline justification="space-between">
+        <div class="[ freight-discount-detail__title ]">
+            <h2>{code.code}</h2>
+            <p class="[ manage-muted ]">
+                {[
+                    t('manage.freight.discount_off_percent').replace('~PCT', String(code.percent)),
+                    routes,
+                    t(t_key('manage.freight.discount_status_', code.status)),
+                ].join(' · ')}
+            </p>
+        </div>
+        {code.status !== 'expired' &&
+            <Button
+                type="button"
+                size="sm"
+                color="transparent"
+                hx-post={self_url}
+                hx-vals={JSON.stringify({ action: 'switch', id: code.code_id, active: code.active ? 'false' : 'true' })}
+                {...swap}
+            >{switch_label}</Button>
+        }
+    </FlexInline>
+
+    <form class="[ freight-discount-detail__day ]" hx-post={self_url} {...swap}>
+        <input type="hidden" name="action" value="last_day" />
+        <input type="hidden" name="id" value={code.code_id} />
+        <ManageField label={t('manage.freight.discount_last_day')} for="freight-code-last-day">
+            <Input id="freight-code-last-day" name="last_day" type="date" size="sm" value={code.last_day} min={today} required />
+        </ManageField>
+        <Button type="submit" size="sm" color="transparent">{t('manage.freight.discount_save_day')}</Button>
+    </form>
+    {error && <p class="[ manage-field__error ]" role="alert">{error}</p>}
+
+    <div class="[ freight-discount-detail__stats ]">
+        <StatCard variant="compact" label={t('manage.freight.discount_quotes')} value={code.quotes} />
+        <StatCard variant="compact" label={t('manage.freight.discount_contracts')} value={code.contracts} />
+        <StatCard variant="compact" label={t('manage.freight.discount_given')} value={number_thousand_separator(detail.delivered_discount)} />
+    </div>
+
+    <h3 class="[ manage-eyebrow ]">{t('manage.freight.discount_contracts')}</h3>
+    {detail.contracts.length > 0 && code.contracts > detail.contracts.length &&
+        <p class="[ manage-field__hint ]">{t('manage.freight.discount_newest').replace('~COUNT', String(detail.contracts.length))}</p>
+    }
+    {detail.contracts.length === 0
+        ? <EmptyState title={t('manage.freight.discount_contracts_empty')} />
+        : (
+            <ManageTable
+                caption={t('manage.freight.discount_contracts')}
+                expandable={false}
+                min_width="40rem"
+                columns={[
+                    { label: t('manage.freight.discount_pilot') },
+                    { label: t('reward'), align: 'num' },
+                    { label: t('manage.freight.discount_off_column'), align: 'num', phone: false },
+                    { label: t('status'), phone: false },
+                    { label: t('freight.contracts.reward_check') },
+                ]}
+            >
+                <tbody>
+                    {detail.contracts.map((contract) =>
+                        <tr class="[ manage-row ]">
+                            <td>
+                                {contract.issuer_character_name ?? contract.issuer_name ?? t('unknown')}
+                                <span class="[ freight-discount-detail__haul manage-muted ]">{[contract.date_issued && eve_day_short(lang, contract.date_issued), `${contract.start_location_name} → ${contract.end_location_name}`].filter(Boolean).join(' · ')}</span>
+                            </td>
+                            <td class="[ num ]">{number_thousand_separator(contract.reward)}</td>
+                            <td class="[ num is-wide ]">{number_thousand_separator(contract.discount)}</td>
+                            <td class="[ is-wide ]">{contract_status(contract.status)}</td>
+                            <td class:list={[{ 'freight-discount-detail__short': contract.reward_check === 'underpaid' }]}>{check(contract.reward_check)}</td>
+                        </tr>
+                    )}
+                </tbody>
+            </ManageTable>
+        )
+    }
+
+    <h3 class="[ manage-eyebrow ]">{t('manage.freight.discount_history')}</h3>
+    <ComponentBlock>
+        <ul class="[ freight-discount-detail__history ]">
+            {detail.history.map((event) =>
+                <li>
+                    <time class="[ manage-muted ]" datetime={event.created_at}>{when(event.created_at)}</time>
+                    <span>{event_text(event)}</span>
+                </li>
+            )}
+        </ul>
+    </ComponentBlock>
+</Flexblock>
+
+<style lang="scss">
+    // `:global`: the class sits on a composition component.
+    :global(.freight-discount-detail) {
+        min-width: 0;
+    }
+
+    // Date and route sit under the pilot: as columns of their own they pushed
+    // the quote check out of the table.
+    .freight-discount-detail__haul {
+        display: block;
+        font-size: var(--step--1);
+    }
+
+    // Flexblock spaces its children with margins: only reset the head's own.
+    .freight-discount-detail__title {
+        h2,
+        p {
+            margin: 0;
+        }
+    }
+
+    // A <form>, so not a composition: the date box and its button on a line.
+    .freight-discount-detail__day {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        gap: var(--space-s);
+    }
+
+    .freight-discount-detail__stats {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+        gap: var(--space-2xs);
+    }
+
+    .freight-discount-detail__short {
+        color: var(--fleet-red-text);
+    }
+
+    .freight-discount-detail__history {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        li {
+            display: flex;
+            flex-wrap: wrap;
+            gap: var(--space-3xs) var(--space-s);
+        }
+    }
+</style>

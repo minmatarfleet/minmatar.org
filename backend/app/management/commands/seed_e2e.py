@@ -218,6 +218,7 @@ class Command(BaseCommand):
 
         seed_tribe_group()
         seed_industry_product()
+        seed_freight_route()
 
         seed_affiliations(EveAlliance.objects.get(alliance_id=ALLIANCE_ID))
         for user in (admin, member, outsider, coordinator):
@@ -236,6 +237,47 @@ class Command(BaseCommand):
                 ("coordinator", coordinator),
             )
         }
+
+
+def seed_freight_route():
+    """A standard route Jita → Amamake, so the freight calculator has its two
+    preset stations and can price a haul. The systems come from migrations."""
+    # pylint: disable=import-outside-toplevel
+    from eveonline.models import EveLocation
+    from freight.models import EveFreightRoute
+
+    ends = [
+        EveLocation.objects.create(
+            location_id=location_id,
+            location_name=name,
+            short_name=short_name,
+            solar_system_id=system_id,
+            solar_system_name=system_name,
+            is_structure=True,
+            freight_active=True,
+        )
+        for location_id, name, short_name, system_id, system_name in (
+            (
+                1035000000001,
+                "Jita - E2E Depot",
+                "Jita Depot",
+                30000142,
+                "Jita",
+            ),
+            (
+                1035000000002,
+                "Amamake - E2E Freeport",
+                "Amamake Freeport",
+                30002537,
+                "Amamake",
+            ),
+        )
+    ]
+    EveFreightRoute.objects.create(
+        origin_location=ends[0],
+        destination_location=ends[1],
+        isk_per_m3=500,
+    )
 
 
 def seed_industry_product():

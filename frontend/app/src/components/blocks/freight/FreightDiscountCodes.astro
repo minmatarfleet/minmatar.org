@@ -1,0 +1,209 @@
+---
+/**
+ * Freight settings, Discount codes: the new-code form and every code with its
+ * usage. A code's name opens its usage and history (FreightDiscountCodeDetail).
+ */
+import type { FreightDiscountCode, FreightManageRoute } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    codes:      FreightDiscountCode[];
+    /** The live standard routes a code can be limited to. */
+    routes:     FreightManageRoute[];
+    /** The settings partial's URL for this section. */
+    url:        string;
+    /** What was typed, kept when the code couldn't be made. */
+    values?:    { code: string, percent: string, last_day: string, scope: string, route_ids: number[] };
+    error?:     string;
+    /** The code just made. */
+    created?:   string | null;
+    /** Earliest last day, "YYYY-MM-DD" in EVE time. */
+    today:      string;
+}
+
+const {
+    codes,
+    routes,
+    url,
+    values = { code: '', percent: '', last_day: '', scope: 'all', route_ids: [] },
+    error,
+    created = null,
+    today,
+} = Astro.props
+
+import { i18n, t_key } from '@helpers/i18n'
+const { t, lang } = i18n(Astro.url)
+
+import { eve_day_short } from '@helpers/date'
+
+import FlexInline from '@components/compositions/FlexInline.astro'
+import Flexblock from '@components/compositions/Flexblock.astro'
+import Button from '@components/blocks/Button.astro'
+import ComponentBlock from '@components/blocks/ComponentBlock.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import Input from '@components/blocks/Input.astro'
+import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+import Tag from '@components/blocks/Tag.astro'
+import ManageField from '@components/blocks/manage/ManageField.astro'
+import ManageTable from '@components/blocks/manage/ManageTable.astro'
+
+const swap = { 'hx-target': '#freight-discounts', 'hx-select': '#freight-discounts', 'hx-swap': 'outerHTML' }
+const with_query = (query: string) => `${url}${url.includes('?') ? '&' : '?'}${query}`
+const STATUS_COLORS = { active: 'green', off: undefined, expired: undefined } as const
+const scope_text = (code: FreightDiscountCode) => code.all_routes
+    ? t('manage.freight.discount_all')
+    : code.routes.length === 1
+    ? t('manage.freight.discount_one_route')
+    : t('manage.freight.discount_route_count').replace('~COUNT', String(code.routes.length))
+const switch_label = (code: FreightDiscountCode) => code.active ? t('manage.freight.discount_switch_off') : t('manage.freight.discount_switch_on')
+---
+
+<Flexblock id="freight-discounts" gap="var(--space-m)" class="[ freight-discounts ]">
+    <div>
+        <h2>{t('manage.freight.section_discounts')}</h2>
+        <p class="[ manage-muted ]">{t('manage.freight.discounts_lead')}</p>
+    </div>
+
+    <ComponentBlock>
+        <form class="[ freight-discounts__form ]" hx-post={url} {...swap} x-data={JSON.stringify({ scope: values.scope })}>
+            <input type="hidden" name="action" value="create" />
+            <h3 class="[ manage-eyebrow ]">{t('manage.freight.discount_new')}</h3>
+            <div class="[ manage-fields ]">
+                <ManageField label={t('manage.freight.discount_code')} for="freight-new-code" hint={t('manage.freight.discount_code_hint')}>
+                    <Input id="freight-new-code" name="code" size="sm" value={values.code} autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" required />
+                </ManageField>
+                <ManageField label={t('manage.freight.discount_percent')} for="freight-new-percent">
+                    <Input id="freight-new-percent" name="percent" size="sm" value={values.percent} inputmode="numeric" required />
+                </ManageField>
+                <ManageField label={t('manage.freight.discount_last_day')} for="freight-new-last-day">
+                    <Input id="freight-new-last-day" name="last_day" type="date" size="sm" value={values.last_day} min={today} required />
+                </ManageField>
+            </div>
+            <fieldset class="[ freight-discounts__scope ]">
+                <legend>{t('manage.freight.discount_applies_to')}</legend>
+                <FlexInline gap="var(--space-m)">
+                    <RadioCheckInput type="radio" name="scope" value="all" label={t('manage.freight.discount_all_routes')} checked={values.scope !== 'some'} x-model="scope" />
+                    <RadioCheckInput type="radio" name="scope" value="some" label={t('manage.freight.discount_some_routes')} checked={values.scope === 'some'} x-model="scope" />
+                </FlexInline>
+                <div class="[ freight-discounts__routes ]" x-show="scope === 'some'" style={values.scope === 'some' ? undefined : 'display: none'}>
+                    {routes.length === 0
+                        ? <p class="[ manage-muted ]">{t('manage.freight.discount_no_routes')}</p>
+                        : routes.map((route) =>
+                            <RadioCheckInput type="checkbox" name="route_ids" value={String(route.route_id)} label={`${route.origin?.short_name ?? '?'} → ${route.destination?.short_name ?? '?'}`} checked={values.route_ids.includes(route.route_id)} />
+                        )
+                    }
+                </div>
+            </fieldset>
+            <p class="[ manage-field__hint ]">{t('manage.freight.discount_fixed')}</p>
+            {created && <p class="[ manage-saved ]" role="status">{t('manage.freight.discount_created').replace('~CODE', created)}</p>}
+            {error && <p class="[ manage-field__error ]" role="alert">{error}</p>}
+            <div>
+                <Button type="submit" size="sm">{t('manage.freight.discount_create')}</Button>
+            </div>
+        </form>
+    </ComponentBlock>
+
+    {codes.length === 0
+        ? <EmptyState title={t('manage.freight.discounts_empty')} />
+        : (
+            <ManageTable
+                caption={t('manage.freight.section_discounts')}
+                expandable={false}
+                min_width="40rem"
+                columns={[
+                    { label: t('manage.freight.discount_code') },
+                    { label: t('manage.freight.discount_last_day_column'), phone: false },
+                    { label: t('manage.freight.discount_status') },
+                    { label: t('manage.freight.discount_quotes'), align: 'num', phone: false },
+                    { label: t('manage.freight.discount_contracts'), align: 'num', phone: false },
+                    { label: t('manage.freight.discount_created_by'), phone: false },
+                    { label: t('manage.freight.discount_actions'), align: 'act', hidden: true },
+                ]}
+            >
+                <tbody>
+                    {codes.map((code) =>
+                        <tr class="[ manage-row ]">
+                            <td>
+                                <StylessButton type="button" class="[ freight-discounts__open ]" hx-get={with_query(`code=${code.code_id}`)} {...swap}>{code.code}</StylessButton>
+                                <span class="[ freight-discounts__terms manage-muted ]">{t('manage.freight.discount_off_percent').replace('~PCT', String(code.percent))}</span>
+                                <span class="[ freight-discounts__terms manage-muted ]">{scope_text(code)}</span>
+                            </td>
+                            <td class="[ is-wide freight-discounts__nowrap ]">{eve_day_short(lang, code.last_day)}</td>
+                            <td><Tag variant="outline" color={STATUS_COLORS[code.status as keyof typeof STATUS_COLORS]} text={t(t_key('manage.freight.discount_status_', code.status))} /></td>
+                            <td class="[ num is-wide ]">{code.quotes}</td>
+                            <td class="[ num is-wide ]">{code.contracts}</td>
+                            <td class="[ is-wide ]">{code.created_by ?? t('manage.freight.discount_someone')}</td>
+                            <td class="[ act ]">
+                                {code.status !== 'expired' &&
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        color="transparent"
+                                        aria-label={t('manage.freight.discount_switch_for').replace('~ACTION', switch_label(code)).replace('~CODE', code.code)}
+                                        hx-post={url}
+                                        hx-vals={JSON.stringify({ action: 'switch', id: code.code_id, active: code.active ? 'false' : 'true' })}
+                                        {...swap}
+                                    >{switch_label(code)}</Button>
+                                }
+                            </td>
+                        </tr>
+                    )}
+                </tbody>
+            </ManageTable>
+        )
+    }
+</Flexblock>
+
+<style lang="scss">
+    // `:global`: the classes sit on composition components.
+    :global(.freight-discounts) {
+        min-width: 0;
+    }
+
+    .freight-discounts__form > * + * {
+        margin-block-start: var(--space-s);
+    }
+
+    .freight-discounts__scope {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+        margin: 0;
+        padding: 0;
+        border: 0;
+        min-width: 0;
+    }
+
+    .freight-discounts__routes {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+        gap: var(--space-2xs) var(--space-s);
+        padding: var(--space-xs);
+        border: 1px solid var(--border-color-hover);
+    }
+
+    .freight-discounts__open {
+        color: var(--fleet-yellow);
+        font-weight: 600;
+        text-decoration: underline;
+        text-underline-offset: 0.3em;
+        padding-block: var(--space-2xs);
+        cursor: pointer;
+        // A 20-character code wraps, but never squeezes the column below this.
+        overflow-wrap: anywhere;
+        min-width: 10ch;
+        text-align: start;
+    }
+
+    .freight-discounts__nowrap {
+        white-space: nowrap;
+    }
+
+    // The discount and its routes sit under the code: as columns of their own
+    // they pushed the switch out of the table.
+    .freight-discounts__terms {
+        display: block;
+        white-space: nowrap;
+        font-size: var(--step--1);
+    }
+</style>

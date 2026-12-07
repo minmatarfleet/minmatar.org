@@ -1,0 +1,75 @@
+---
+/**
+ * Under the checkout's discount code box: what the typed code does to this
+ * haul, or why it takes nothing off, with Remove. Re-rendered out of band by
+ * the quote partial.
+ */
+import type { FreightQuoteDiscount } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    discount?:  FreightQuoteDiscount | null;
+    /** A code is typed but nothing is priced yet. */
+    pending?:   boolean;
+    oob?:       boolean;
+}
+
+const {
+    discount = null,
+    pending = false,
+    oob = false,
+} = Astro.props
+
+import { i18n, t_key } from '@helpers/i18n'
+const { t, lang } = i18n(Astro.url)
+
+import { eve_day_short } from '@helpers/date'
+import { FREIGHT_DISCOUNT_ERRORS } from '@helpers/freight_discounts'
+
+import Button from '@components/blocks/Button.astro'
+
+const day = discount?.last_day ? eve_day_short(lang, discount.last_day) : ''
+const known_error = (FREIGHT_DISCOUNT_ERRORS as readonly string[]).includes(discount?.error ?? '')
+const text = !discount
+    ? (pending ? t('freight.discount.pending') : null)
+    : !discount.error
+    ? t('freight.discount.applied').replace('~PCT', String(discount.percent)).replace('~DATE', day)
+    : t(t_key('freight.discount.error_', known_error ? discount.error : 'unknown')).replace('~CODE', discount.code).replace('~DATE', day)
+const tone = !discount ? 'pending' : discount.error ? 'error' : 'applied'
+const clear = `const input = document.getElementById('freight-discount-code'); input.value = ''; input.dispatchEvent(new Event('change', { bubbles: true })); input.focus()`
+---
+
+<div id="freight-discount-status" class="[ freight-discount-status ]" hx-swap-oob={oob ? 'true' : undefined} role="status">
+    {text &&
+        <p class:list={['[ freight-discount-status__text ]', `freight-discount-status__text--${tone}`]}>{text}</p>
+    }
+    {discount &&
+        <Button type="button" size="sm" color="transparent" x-data x-on:click={clear}>{t('freight.discount.remove')}</Button>
+    }
+</div>
+
+<style lang="scss">
+    .freight-discount-status {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-2xs);
+    }
+
+    .freight-discount-status__text {
+        margin: 0;
+        font-size: var(--step--1);
+    }
+
+    .freight-discount-status__text--pending {
+        color: var(--faded);
+    }
+
+    .freight-discount-status__text--applied {
+        color: var(--green-text);
+    }
+
+    .freight-discount-status__text--error {
+        color: var(--fleet-red-text);
+    }
+</style>
