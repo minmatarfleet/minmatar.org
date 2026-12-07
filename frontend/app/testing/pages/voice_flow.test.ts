@@ -82,7 +82,7 @@ describe('the voice flow partial', () => {
         // Worded after the dialog Mumble shows when it refuses the certificate.
         expect(html.indexOf('Wrong certificate or password')).toBeGreaterThan(-1)
         expect(html.indexOf('Wrong certificate or password')).toBeLessThan(html.indexOf('Nothing happened at all'))
-        expect(html).toContain('server list only works on a computer that has used Connect once')
+        expect(html).toContain('server list only works after one Connect on this computer')
         expect(html).toContain('Certificate Wizard')
     })
 
