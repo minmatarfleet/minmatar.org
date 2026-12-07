@@ -137,7 +137,8 @@ class FreightQuoteDiscount(BaseModel):
     """What the typed discount code does to this haul."""
 
     code: str
-    # unknown | alliance | disabled | expired | wrong_route; "" applied.
+    # unknown | alliance | disabled | expired | wrong_route | rate_limited;
+    # "" applied.
     error: str = ""
     percent: int = 0
     # ISK taken off the reward.

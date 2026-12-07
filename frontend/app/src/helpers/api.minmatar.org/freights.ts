@@ -118,6 +118,7 @@ export async function get_freight_quote(
     collateral: number,
     token?: ApiToken,
     choices: FreightQuoteChoices = {},
+    headers?: Record<string, string>,
 ): Promise<FreightQuoteResult> {
     const params = new URLSearchParams({
         origin_location_id: String(origin_location_id),
@@ -135,6 +136,7 @@ export async function get_freight_quote(
         params.set('discount_code', choices.discount_code)
     const response = await api_response(`${API_ENDPOINT}/quote?${params}`, {
         token,
+        headers,
         allow: [400],
         error: 'Error fetching freight quote',
     })
@@ -144,11 +146,12 @@ export async function get_freight_quote(
 }
 
 /** Log a quote taken with a discount code (the pilot opened the contract instructions). */
-export async function record_freight_discount_quote(payload: FreightDiscountQuoteRequest, token?: ApiToken) {
+export async function record_freight_discount_quote(payload: FreightDiscountQuoteRequest, token?: ApiToken, headers?: Record<string, string>) {
     await api_response(`${API_ENDPOINT}/discount-quotes`, {
         method: 'POST',
         token,
         body: payload,
+        headers,
         error: 'Error logging the discounted quote',
     })
 }

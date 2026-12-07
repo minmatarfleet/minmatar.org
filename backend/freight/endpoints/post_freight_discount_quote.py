@@ -11,7 +11,9 @@ from django.utils import timezone
 from ninja import Router
 from pydantic import BaseModel, Field
 
+from app.errors import ErrorResponse
 from authentication import AuthLenient
+from freight.helpers.discount_rate_limit import may_log_quote
 from freight.helpers.freeform import (
     FreightQuoteError,
     quote,
@@ -42,10 +44,12 @@ class DiscountQuoteRequest(BaseModel):
 @router.post(
     "/discount-quotes",
     auth=AuthLenient(),
-    response={204: None},
+    response={204: None, 429: ErrorResponse},
     summary="Log a quote taken with a discount code",
 )
 def post_freight_discount_quote(request, payload: DiscountQuoteRequest):
+    if not may_log_quote(request):
+        return 429, ErrorResponse.new("Too many quotes, try again shortly")
     try:
         result = quote(
             payload.origin_location_id,

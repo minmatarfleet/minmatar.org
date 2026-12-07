@@ -16,6 +16,7 @@
  */
 import type { FreightPreset, FreightQuoteError, FreightStandardRoute } from '@dtypes/api.minmatar.org'
 import { get_freight_presets, get_freight_quote, get_freight_standard_routes, type FreightQuoteResult as QuoteResult } from '@helpers/api.minmatar.org/freights'
+import { forwarded_for } from '@helpers/forwarded_for'
 import { parse_isk } from '@helpers/market_settings'
 import {
     FREIGHT_QUOTE_ERROR_CODES,
@@ -56,7 +57,7 @@ let presets: FreightPreset[] = []
 let fetch_error: Error | false = false
 const [quote_outcome, routes_outcome, presets_outcome] = await Promise.allSettled([
     ready
-        ? get_freight_quote(origin, destination, m3 ?? 0, collateral, auth_token, freight_quote_choices((name) => params.get(name)))
+        ? get_freight_quote(origin, destination, m3 ?? 0, collateral, auth_token, freight_quote_choices((name) => params.get(name)), forwarded_for(Astro.request))
         : Promise.resolve(null),
     from_system || to_system
         ? get_freight_standard_routes(from_system, to_system, auth_token)
@@ -83,7 +84,7 @@ else
 let capped_m3: number | null = null
 if (result) {
     const choices = freight_quote_choices((name) => params.get(name))
-    const capped = await capped_freight_quote(result, m3, (volume) => get_freight_quote(origin, destination, volume, collateral, auth_token, choices))
+    const capped = await capped_freight_quote(result, m3, (volume) => get_freight_quote(origin, destination, volume, collateral, auth_token, choices, forwarded_for(Astro.request)))
     result = capped.result
     capped_m3 = capped.capped_m3
 }

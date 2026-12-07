@@ -51022,6 +51022,15 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     freight_endpoints_manage_get_manage_blocked_station_types_get_manage_blocked_station_types: {

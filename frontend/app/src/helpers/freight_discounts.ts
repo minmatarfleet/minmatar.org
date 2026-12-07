@@ -3,7 +3,7 @@ import type { FreightDiscountCodeCreate } from '@dtypes/api.minmatar.org'
 import { form_text } from '@helpers/manage_forms'
 
 /** The reasons the quote gives for a code that takes nothing off. */
-export const FREIGHT_DISCOUNT_ERRORS = ['unknown', 'disabled', 'expired', 'wrong_route', 'alliance'] as const
+export const FREIGHT_DISCOUNT_ERRORS = ['unknown', 'disabled', 'expired', 'wrong_route', 'alliance', 'rate_limited'] as const
 
 /** Contract statuses the usage table has words for; others show as sent. */
 export const FREIGHT_DISCOUNT_CONTRACT_STATUSES = ['outstanding', 'in_progress', 'finished'] as const

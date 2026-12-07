@@ -52,6 +52,23 @@ beforeEach(() => {
 });
 
 describe("freight discount codes", () => {
+  test("the visitor's address goes with the quote and the log", async () => {
+    const headers = { "x-forwarded-for": "203.0.113.9, 10.0.0.2" };
+    vi.stubEnv("EDGE_PROXY_HOPS", "1");
+    await respond(QuotePartial, new Request(quote_url, { headers }));
+    const body = new URLSearchParams({ from_location: "60003760", to_location: "1022167642188", discount_code: "winter20" });
+    await respond(UsePartial, new Request("http://localhost/partials/freight_discount_use_component/", { method: "POST", body, headers }));
+    vi.unstubAllEnvs();
+    expect(quote.mock.calls[0][6]).toEqual({ "X-Forwarded-For": "203.0.113.9" });
+    expect(record.mock.calls[0][2]).toEqual({ "X-Forwarded-For": "203.0.113.9" });
+  });
+
+  test("a code tried too often says so", async () => {
+    quote.mockResolvedValue({ quote: { ...discounted_freight_quote, discount: { code: "WINTER20", error: "rate_limited", percent: 0, amount: 0, last_day: null } } });
+    const html = await (await respond(QuotePartial, new Request(quote_url))).text();
+    expect(html).toContain("Too many codes tried. Try again in a minute.");
+  });
+
   test("the quote is asked with the code and refreshes its status", async () => {
     const html = await (await respond(QuotePartial, new Request(quote_url))).text();
     expect(quote.mock.calls[0][5]).toMatchObject({ discount_code: "WINTER20" });
@@ -63,7 +80,7 @@ describe("freight discount codes", () => {
   test("opening the instructions logs the haul", async () => {
     const response = await respond(UsePartial, use({ from_location: "60003760", to_location: "1022167642188", m3: "20000", collateral: "1000000000", express: "true", discount_code: "WINTER20" }));
     expect(response.status).toBe(204);
-    expect(record).toHaveBeenCalledWith(expect.objectContaining({ origin_location_id: 60003760, destination_location_id: 1022167642188, m3: 20000, express: true, discount_code: "WINTER20" }), "token");
+    expect(record).toHaveBeenCalledWith(expect.objectContaining({ origin_location_id: 60003760, destination_location_id: 1022167642188, m3: 20000, express: true, discount_code: "WINTER20" }), "token", {});
   });
 
   test("a failed log still answers, and no code logs nothing", async () => {

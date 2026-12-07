@@ -107,7 +107,18 @@ scope: every haul, freeform included, or chosen one-way standard routes
   Express fee. It is applied after the standard-route-or-freeform choice.
 - **A code that can't be used leaves the price alone** and the quote says why
   (`discount.error`: `unknown`, `disabled`, `expired`, `wrong_route`,
-  `alliance`). Alliance logistics is at cost, so codes never apply to it.
+  `alliance`, `rate_limited`). Alliance logistics is at cost, so codes never
+  apply to it.
+- **Rate limits**, per client address and per user too when signed in. A quote
+  takes 10 new codes at once, then one a minute; a code already tried costs
+  nothing again for an hour, so recalculating is free. Over the limit the haul
+  is priced without the code (`rate_limited`). The quote log takes 10 posts at
+  once, then one every 10 seconds, then answers 429. The website passes the
+  visitor's address on in `X-Forwarded-For`
+  (`frontend/app/src/helpers/forwarded_for.ts`), counting proxies as
+  `app/client_ip.py` does (`TRUSTED_PROXY_COUNT`, `EDGE_PROXY_HOPS`): set both
+  the same for `app` and `frontend`. Limits:
+  `backend/freight/helpers/discount_rate_limit.py`.
 - **The contract carries it.** The instructions put the code in the
   description. The reward check reads it back, judges it as the code stood at
   the contract's issue time (switching it off later changes nothing), and

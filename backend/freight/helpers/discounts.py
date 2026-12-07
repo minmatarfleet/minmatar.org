@@ -27,6 +27,8 @@ ALLIANCE = "alliance"
 DISABLED = "disabled"
 EXPIRED = "expired"
 WRONG_ROUTE = "wrong_route"
+# Not looked up: the caller has tried too many codes (discount_rate_limit).
+RATE_LIMITED = "rate_limited"
 
 Action = FreightDiscountCodeEvent.Action
 

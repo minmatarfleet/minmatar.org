@@ -6148,6 +6148,7 @@ export const ui = {
         'freight.discount.error_expired': '~CODE expired on ~DATE.',
         'freight.discount.error_wrong_route': '~CODE doesn’t apply to this route.',
         'freight.discount.error_alliance': 'Alliance logistics is already at cost, so codes don’t apply.',
+        'freight.discount.error_rate_limited': 'Too many codes tried. Try again in a minute.',
         'freight.discount.contract_outstanding': 'Outstanding',
         'freight.discount.contract_in_progress': 'In progress',
         'freight.discount.contract_finished': 'Delivered',

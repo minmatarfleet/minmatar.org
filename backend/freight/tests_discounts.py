@@ -6,6 +6,7 @@ from importlib import import_module
 from unittest.mock import patch
 
 from django.contrib.auth.models import Permission, User
+from django.core.cache import cache
 from django.db import connection
 from django.test import Client
 from django.test.utils import CaptureQueriesContext
@@ -14,6 +15,7 @@ from django.utils import timezone
 from app.testing import auth_headers
 from audit.models import AuditEntry
 from freight.helpers.contract_kind import contract_kind, kind_context
+from freight.helpers.discount_rate_limit import CODE_BURST, LOG_BURST
 from freight.helpers.freeform import ALL_ROUTES, QuoteOptions, quote
 from freight.helpers.pricing import millions_to_isk
 from freight.helpers.reward_check import (
@@ -41,6 +43,8 @@ USE = "/api/freight/discount-quotes"
 class DiscountBase(RewardCheckBase):
     def setUp(self):
         super().setUp()
+        # The rate limits live in the cache, which outlasts a test.
+        cache.clear()
         self.client = Client()
         self.today = timezone.now().date()
         self.manager = User.objects.create(username="freight_manager")
@@ -350,6 +354,90 @@ class DiscountQuoteLogTests(DiscountBase):
         self.assertEqual(self.use().status_code, 204)
         self.assertEqual(self.use("NOPE").status_code, 204)
         self.assertEqual(FreightDiscountQuote.objects.count(), 0)
+
+
+class DiscountRateLimitTests(DiscountBase):
+    def ask(self, code, ip="203.0.113.1", user=None):
+        response = self.client.get(
+            QUOTE,
+            {
+                "origin_location_id": self.huola.location_id,
+                "destination_location_id": self.assah.location_id,
+                "m3": 100_000,
+                "collateral": B,
+                "discount_code": code,
+            },
+            HTTP_X_FORWARDED_FOR=ip,
+            **(auth_headers(user) if user else {}),
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        return response.json()
+
+    def post(self, ip="203.0.113.1", user=None):
+        return self.client.post(
+            USE,
+            data={
+                "origin_location_id": self.huola.location_id,
+                "destination_location_id": self.assah.location_id,
+                "m3": 100_000,
+                "discount_code": "WINTER20",
+            },
+            content_type="application/json",
+            HTTP_X_FORWARDED_FOR=ip,
+            **(auth_headers(user) if user else {}),
+        ).status_code
+
+    def guess(self, **kw):
+        """Use up the allowance of new codes."""
+        for number in range(CODE_BURST):
+            self.assertEqual(
+                self.ask(f"GUESS{number}", **kw)["discount"]["error"],
+                "unknown",
+            )
+
+    def test_too_many_codes_from_one_address(self):
+        self.code()
+        full = self.ask("")
+        self.guess()
+        limited = self.ask("WINTER20")
+        self.assertEqual(
+            limited["discount"],
+            {
+                "code": "WINTER20",
+                "error": "rate_limited",
+                "percent": 0,
+                "amount": 0,
+                "last_day": None,
+            },
+        )
+        self.assertEqual(limited["reward"], full["reward"])
+        self.assertNotIn("WINTER20", limited["contract_title"])
+        # Another address has its own allowance.
+        other = self.ask("WINTER20", ip="203.0.113.2")
+        self.assertEqual(other["discount"]["percent"], 20)
+
+    def test_too_many_codes_by_one_pilot_across_addresses(self):
+        self.guess(user=self.member)
+        moved = self.ask("ANOTHER", ip="203.0.113.2", user=self.member)
+        self.assertEqual(moved["discount"]["error"], "rate_limited")
+
+    def test_a_code_already_tried_costs_nothing_again(self):
+        self.code()
+        for _ in range(CODE_BURST * 2):
+            self.assertEqual(self.ask("winter20")["discount"]["percent"], 20)
+
+    def test_too_many_quote_logs_from_one_address(self):
+        self.code()
+        for _ in range(LOG_BURST):
+            self.assertEqual(self.post(), 204)
+        self.assertEqual(self.post(), 429)
+        self.assertEqual(self.post(ip="203.0.113.2"), 204)
+
+    def test_too_many_quote_logs_by_one_pilot_across_addresses(self):
+        self.code()
+        for _ in range(LOG_BURST):
+            self.assertEqual(self.post(user=self.member), 204)
+        self.assertEqual(self.post(ip="203.0.113.2", user=self.member), 429)
 
 
 class DiscountContractTests(DiscountBase):
