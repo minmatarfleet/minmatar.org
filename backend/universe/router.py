@@ -36,6 +36,7 @@ from eveonline.helpers.characters.identity import primary_refs_for_users
 from eveonline.models import EveAlliance
 from groups.helpers.feature_access import can_use_feature
 from intel.affiliations.resolve import bloc_for, bloc_map
+from moons.metenox import METENOX_TYPE_ID
 from moons.models import (
     EveMoon,
     EveMoonDistribution,
@@ -47,7 +48,6 @@ from moons.profit import profit_breakdown
 from moons.tasks import get_prices
 from structures.models import EveStructure, EveStructureTimer
 from structures.reported import (
-    METENOX_MOON_DRILL,
     REPORTABLE_TYPES,
     ReportDetails,
     ReportError,
@@ -57,6 +57,7 @@ from structures.reported import (
     solar_system_id,
 )
 from universe.access import (
+    MOONS_FEATURE,
     can_change_visibility,
     can_see_moon_contents,
     can_see_structure,
@@ -67,7 +68,6 @@ router = Router(tags=["Universe"])
 
 STRUCTURES_FEATURE = "structures.view"
 TIMERS_FEATURE = "structures.timers.view"
-MOONS_FEATURE = "moons.view"
 MOONS_PAGE_SIZE = 50
 MOONS_MAX_PAGE_SIZE = 200
 # The rarity chips: the moons worth fighting over.
@@ -778,7 +778,7 @@ def list_moons(
     offset = (page - 1) * page_size
     moons = list(
         moons[offset : offset + page_size].prefetch_related(
-            *_moon_prefetches(contents)
+            *_moon_prefetches()
         )
     )
     user_ids = {m.reported_by_id for m in moons if m.reported_by_id}
@@ -796,6 +796,10 @@ def list_moons(
         for moon in moons
     ):
         prices = get_prices()
+    # The drill owner is named only when the viewer can see that structure.
+    owner_visible = (
+        _visible_drill_ids(request.user, moons) if contents else set()
+    )
     rows = []
     for moon in moons:
         latest = moon.scan_rows[0] if moon.scan_rows else None
@@ -810,7 +814,7 @@ def list_moons(
         _fill_list_moon_row_contents(
             row, moon, latest, contents, request.user.id, refs, prices
         )
-        _fill_list_moon_drill_state(row, moon, contents)
+        _fill_list_moon_drill_state(row, moon, owner_visible)
         rows.append(row)
     return UniverseMoonList(
         moons=rows,
@@ -892,9 +896,8 @@ def _fill_list_moon_row_contents(
         ]
 
 
-def _moon_prefetches(contents: bool):
+def _moon_prefetches():
     """Ores, scans, drills and kills for one page (kills for drill state)."""
-    del contents  # drill and kill prefetches are the same for every caller
     return [
         Prefetch(
             "evemoondistribution_set",
@@ -921,7 +924,7 @@ def _drill_prefetch():
     """Metenox drills on a moon, most recently confirmed first."""
     return Prefetch(
         "drills",
-        queryset=EveStructure.objects.filter(type_id=METENOX_MOON_DRILL)
+        queryset=EveStructure.objects.filter(type_id=METENOX_TYPE_ID)
         .select_related("corporation", "corporation__alliance")
         .order_by(
             F("last_confirmed_at").desc(nulls_last=True),
@@ -942,7 +945,19 @@ def _drill_is_current(drill, kill_rows) -> bool:
     return True
 
 
-def _fill_list_moon_drill_state(row, moon, contents: bool) -> None:
+def _visible_drill_ids(user, moons) -> set[int]:
+    """Ids of the page's current drills that this viewer may see."""
+    drill_ids = [m.drill_rows[0].pk for m in moons if m.drill_rows]
+    if not drill_ids:
+        return set()
+    return set(
+        visible_structures(
+            user, EveStructure.objects.filter(pk__in=drill_ids)
+        ).values_list("pk", flat=True)
+    )
+
+
+def _fill_list_moon_drill_state(row, moon, owner_visible: set[int]) -> None:
     rows = getattr(moon, "drill_rows", None) or []
     kills = getattr(moon, "kill_rows", None) or []
     if not rows:
@@ -953,7 +968,7 @@ def _fill_list_moon_drill_state(row, moon, contents: bool) -> None:
     drill = rows[0]
     row.has_drill = True
     row.has_current_drill = _drill_is_current(drill, kills)
-    if contents:
+    if drill.pk in owner_visible:
         row.drill = MoonDrill(
             corporation_name=drill.owner_name or "",
             alliance_name=_alliance_name(drill),
@@ -979,7 +994,7 @@ def _current_drill_exists():
     return Exists(
         EveStructure.objects.filter(
             moon_id=OuterRef("pk"),
-            type_id=METENOX_MOON_DRILL,
+            type_id=METENOX_TYPE_ID,
             deleted__isnull=True,
         ).filter(~Exists(kill_after_drill))
     )
@@ -1029,7 +1044,7 @@ def clear_moon_drill_endpoint(request, moon_id: int):
     the moon. Only callers who may see moon contents (Strategic FCs,
     the alliance's structure managers, and superusers) can remove a
     drill; reporting and updating stay open to anyone who can report
-    structures."""
+    structures. A drill the caller cannot see counts as no drill."""
     if not can_use_feature(request.user, STRUCTURES_FEATURE):
         return 403, ErrorResponse(detail="You cannot report structures")
     if not can_see_moon_contents(request.user):
@@ -1037,7 +1052,7 @@ def clear_moon_drill_endpoint(request, moon_id: int):
     moon = EveMoon.objects.filter(pk=moon_id).first()
     if moon is None:
         return 404, ErrorResponse(detail="Moon not found")
-    if not clear_moon_drill(moon):
+    if not clear_moon_drill(moon, visible_structures(request.user)):
         return 400, ErrorResponse(detail="No drill is reported on this moon")
     return MoonDrillClearResponse(status="cleared")
 

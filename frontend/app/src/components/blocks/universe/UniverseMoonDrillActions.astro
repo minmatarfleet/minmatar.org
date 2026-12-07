@@ -4,18 +4,15 @@
  * list map does not assign JSX to a const (Astro compile limit).
  * `column` sits under the Metenox state on wide layouts; `phone` is the
  * same dialog's trigger, shown in the moon cell when that column is hidden.
- * `cell` is unused by the moons list (kept for a single always-visible control).
  */
 import type { UniverseMoon } from '@dtypes/api.minmatar.org'
-import { i18n } from '@helpers/i18n'
+import { get_structure_id } from '@helpers/eve'
 import { moon_choice_label } from '@helpers/universe_moon_label'
 import { moon_row_can_clear_drill } from '@helpers/universe_moon_drill'
 import StructureReportDialog from '@components/blocks/structures/StructureReportDialog.astro'
 import StylessButton from '@components/blocks/StylessButton.astro'
 
-const { t } = i18n(Astro.url)
-
-const METENOX_MOON_DRILL = 81826
+const METENOX_MOON_DRILL = get_structure_id('metenox_moon_drill')
 
 interface Props {
     moon: UniverseMoon
@@ -23,11 +20,11 @@ interface Props {
     moons_list_url: string
     /** Contents viewers may remove a drill; members may only report or update. */
     can_view_contents?: boolean
-    placement?: 'column' | 'phone' | 'cell'
+    placement?: 'column' | 'phone'
     [propName: string]: any
 }
 
-const { moon, label, moons_list_url, can_view_contents = false, placement = 'cell', ...attributes } = Astro.props
+const { moon, label, moons_list_url, can_view_contents = false, placement = 'column', ...attributes } = Astro.props
 delete attributes.class
 
 const actions_id = `moon-drill-actions-${moon.id}`
@@ -44,7 +41,7 @@ const actions_id = `moon-drill-actions-${moon.id}`
     </div>
 ) : (
     <div
-        class:list={['[ universe-drill-actions ]', { 'universe-drill-actions--column': placement === 'column' }]}
+        class="[ universe-drill-actions universe-drill-actions--column ]"
         id={actions_id}
         {...attributes}
     >

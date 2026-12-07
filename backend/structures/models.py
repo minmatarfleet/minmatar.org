@@ -4,6 +4,7 @@ from django.db.models import Q
 
 from app.models import MinmatarSoftDeleteModel
 from eveonline.models import EveCorporation, EveCharacter
+from moons.metenox import METENOX_TYPE_ID
 from safedelete.config import SOFT_DELETE
 
 
@@ -121,7 +122,7 @@ class EveStructure(MinmatarSoftDeleteModel):
             models.UniqueConstraint(
                 fields=["moon"],
                 condition=Q(
-                    type_id=81826,
+                    type_id=METENOX_TYPE_ID,
                     moon__isnull=False,
                     deleted__isnull=True,
                 ),

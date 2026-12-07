@@ -26,6 +26,9 @@ from eveonline.models import EveCharacter, EveCorporation
 from groups.helpers.feature_access import can_use_feature, user_affiliation
 from structures.models import EveStructure
 
+# The feature that opens Universe > Moons. Moon contents and drill owners
+# need more than this (see the moons router).
+MOONS_FEATURE = "moons.view"
 ALLIANCE_AFFILIATION = "Alliance"
 # Affiliations that see alliance-wide structures.
 ALLIANCE_STRUCTURE_AFFILIATIONS = frozenset({"Alliance", "Associate"})

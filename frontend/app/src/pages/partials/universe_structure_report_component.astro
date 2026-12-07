@@ -18,7 +18,7 @@ import { HTTP_403_Forbidden } from '@helpers/http_responses'
 import type { CampaignStructureOwnerCheck } from '@dtypes/api.minmatar.org'
 import { clear_universe_moon_drill, get_universe_moon_choices, match_universe_structures, report_universe_structure } from '@helpers/api.minmatar.org/universe'
 import { attach_campaign_structure, check_campaign_structure_owner } from '@helpers/api.minmatar.org/campaigns'
-import { get_structure_type } from '@helpers/eve'
+import { get_structure_id, get_structure_type } from '@helpers/eve'
 import { parse_selected_item_timer } from '@helpers/selected_item_timer'
 import { moon_choice_label } from '@helpers/universe_moon_label'
 import { drill_move_needed, drill_move_warning, moon_row_skips_match } from '@helpers/universe_moon_drill'
@@ -68,7 +68,7 @@ let candidates: UniverseStructure[] = []
 let picked: UniverseStructure | null = null
 let moon_choices: UniverseMoonChoice[] | null = null
 let error: string | null = null
-const METENOX_MOON_DRILL = 81826
+const METENOX_MOON_DRILL = get_structure_id('metenox_moon_drill')
 let owner_check: CampaignStructureOwnerCheck | null = null
 let sent_to_campaign = false
 const go = text('go') || 'find'

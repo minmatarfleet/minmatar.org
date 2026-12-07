@@ -24,16 +24,12 @@ from django.utils import timezone
 from campaigns.constants import FACTION_HULLS, hull_type_id
 from eveonline.models import EveCorporation
 from groups.helpers.feature_access import can_use_feature
+from moons.metenox import METENOX_TYPE_ID
 from moons.models import EveMoon
 from structures.models import EveStructure, EveStructureTimer
-
-MOONS_FEATURE = "moons.view"
+from universe.access import MOONS_FEATURE
 
 logger = logging.getLogger(__name__)
-
-# Metenox Moon Drill. A report opened from a moon row links this type to
-# that moon; every other type ignores the moon.
-METENOX_MOON_DRILL = 81826
 
 # Types a pilot can report, by type id.
 REPORTABLE_TYPES = {
@@ -48,7 +44,7 @@ REPORTABLE_TYPES = {
     35841: "Ansiblex Jump Gate",
     35840: "Pharolux Cyno Beacon",
     37534: "Tenebrex Cyno Jammer",
-    METENOX_MOON_DRILL: "Metenox Moon Drill",
+    METENOX_TYPE_ID: "Metenox Moon Drill",
     # Faction variants: the same hull with a different look and bonuses.
     47512: "'Moreau' Fortizar",
     47513: "'Draccous' Fortizar",
@@ -564,7 +560,7 @@ def _active_metenox_on_moon(moon_id: int) -> Optional[EveStructure]:
     return (
         EveStructure.objects.filter(
             moon_id=moon_id,
-            type_id=METENOX_MOON_DRILL,
+            type_id=METENOX_TYPE_ID,
         )
         .order_by(
             F("last_confirmed_at").desc(nulls_last=True),
@@ -582,10 +578,12 @@ def _attach_moon(structure: EveStructure, moon: EveMoon) -> EveStructure:
     return structure
 
 
-def clear_moon_drill(moon: EveMoon) -> bool:
-    """Remove this moon's drill entry. ESI rows are unlinked, not deleted."""
+def clear_moon_drill(moon: EveMoon, visible) -> bool:
+    """Remove this moon's drill entry. ESI rows are unlinked, not deleted.
+    `visible` is the caller's visible structures: a drill outside it is
+    left alone and reads as no drill, so its existence is not confirmed."""
     drill = _active_metenox_on_moon(moon.id)
-    if drill is None:
+    if drill is None or not visible.filter(pk=drill.pk).exists():
         return False
     if drill.source == EveStructure.SOURCE_ESI:
         drill.moon = None
@@ -694,7 +692,7 @@ def record_report(
     system_id = solar_system_id(details.system_name)
     if system_id is None:
         raise ReportError("We do not know that system. Check its spelling.")
-    names_a_moon = details.type_id == METENOX_MOON_DRILL and (
+    names_a_moon = details.type_id == METENOX_TYPE_ID and (
         moon_id is not None
         or moon_planet is not None
         or moon_number is not None
@@ -854,10 +852,13 @@ def absorb_reported_structure(esi_structure: EveStructure) -> int:
             esi_structure.affiliated_alliance_name = (
                 row.affiliated_alliance_name
             )
-        if row.moon_id:
-            esi_structure.moon_id = row.moon_id
-        esi_structure.save()
+        moon_id = row.moon_id
+        # Delete the reported row first: while it is active, a Metenox on
+        # the same moon would break the one-drill-per-moon constraint.
         row.delete()
+        if moon_id:
+            esi_structure.moon_id = moon_id
+        esi_structure.save()
     logger.info(
         "Folded reported structure %s into ESI structure %s",
         row.id,

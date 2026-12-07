@@ -13,6 +13,7 @@ const { t, translatePath } = i18n(Astro.url)
 
 import type { CampaignStructureOwnerCheck, UniverseMoonChoice, UniverseStructure } from '@dtypes/api.minmatar.org'
 import { get_item_icon } from '@helpers/eve_image'
+import { get_structure_id } from '@helpers/eve'
 import { moon_choice_label } from '@helpers/universe_moon_label'
 import { drill_move_needed, drill_move_warning, moon_row_skips_match } from '@helpers/universe_moon_drill'
 
@@ -84,7 +85,7 @@ const state: UniverseReportState = {
     moon_add_mode: false, has_drill: false, can_clear_drill: false, moons_list_url: '',
     ...(Astro.props.state ?? {}),
 }
-const METENOX_MOON_DRILL = 81826
+const METENOX_MOON_DRILL = get_structure_id('metenox_moon_drill')
 const picker_moons = step === 'match' && state.type_id === METENOX_MOON_DRILL && !state.moon_locked ? moon_choices : null
 
 // Types a pilot can report; the backend holds the same list.
@@ -96,7 +97,7 @@ const REPORTABLE_TYPES: [number, string][] = [
     [35825, 'Raitaru'], [35826, 'Azbel'], [35827, 'Sotiyo'],
     [35835, 'Athanor'], [35836, 'Tatara'],
     [35841, 'Ansiblex Jump Gate'], [35840, 'Pharolux Cyno Beacon'],
-    [37534, 'Tenebrex Cyno Jammer'], [81826, 'Metenox Moon Drill'],
+    [37534, 'Tenebrex Cyno Jammer'], [METENOX_MOON_DRILL, 'Metenox Moon Drill'],
 ]
 const type_name = REPORTABLE_TYPES.find(([id]) => id === state.type_id)?.[1] ?? ''
 

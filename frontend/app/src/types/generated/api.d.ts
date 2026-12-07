@@ -12216,7 +12216,7 @@ export interface paths {
          *     the moon. Only callers who may see moon contents (Strategic FCs,
          *     the alliance's structure managers, and superusers) can remove a
          *     drill; reporting and updating stay open to anyone who can report
-         *     structures.
+         *     structures. A drill the caller cannot see counts as no drill.
          */
         post: operations["universe_router_clear_moon_drill_endpoint"];
         delete?: never;
