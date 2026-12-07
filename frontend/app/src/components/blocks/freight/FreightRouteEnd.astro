@@ -6,6 +6,9 @@
  * which then re-quotes. The row is `#freight-from-end` or `#freight-to-end`:
  * picking a preset station re-renders it alone
  * (`/partials/freight_route_component?side=…`, with `refresh_quote`).
+ *
+ * A labelled group, not a fieldset: Safari keeps a legend out of its
+ * fieldset's grid, which shifts both fields one column left.
  */
 import type { FreightCalculatorEnd } from '@helpers/fetching/freights'
 
@@ -39,8 +42,8 @@ const security_state = JSON.stringify({
 })
 ---
 
-<fieldset id={`freight-${side}-end`} class="[ freight-route-ends__row ]">
-    <legend class="[ freight-route-ends__legend ]">{side === 'from' ? t('freight.calculator.from') : t('freight.calculator.to')}</legend>
+<div id={`freight-${side}-end`} class="[ freight-route-ends__row ]" role="group" aria-labelledby={`freight-${side}-label`}>
+    <span id={`freight-${side}-label`} class="[ freight-route-ends__label ]">{side === 'from' ? t('freight.calculator.from') : t('freight.calculator.to')}</span>
     <div
         hx-get={stations_url}
         hx-trigger="combobox:select"
@@ -83,7 +86,7 @@ const security_state = JSON.stringify({
             hx-swap="innerHTML"
         ></div>
     }
-</fieldset>
+</div>
 
 <style lang="scss">
     // From / To | system | station, as one row; stacked on a phone.
@@ -94,18 +97,13 @@ const security_state = JSON.stringify({
 
         align-items: start;
         gap: var(--space-2xs) var(--space-xs);
-        border: 0;
-        margin: 0;
-        padding: 0;
         min-width: 0;
     }
 
-    .freight-route-ends__legend {
-        float: left;
+    .freight-route-ends__label {
         display: flex;
         align-items: center;
         block-size: var(--freight-route-field-height);
-        padding: 0;
         color: var(--faded);
         font-size: var(--step--1);
     }
@@ -140,7 +138,7 @@ const security_state = JSON.stringify({
             grid-template-columns: minmax(0, 1fr);
         }
 
-        .freight-route-ends__legend {
+        .freight-route-ends__label {
             block-size: auto;
         }
     }

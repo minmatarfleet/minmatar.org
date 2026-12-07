@@ -6,6 +6,7 @@ import type { FreightContract, FreightContractStatus } from '@dtypes/api.minmata
 import type { TagColors } from '@dtypes/layout_components'
 import { freight_contract_expiry, freight_route_label } from '@helpers/fetching/freights'
 import { number_name } from '@helpers/numbers.ts'
+import { get_evewho_character_link } from '@helpers/eve'
 import { format_date_short, format_date_time, humanize_date_diff_single } from '@helpers/date'
 
 interface Props {
@@ -77,6 +78,11 @@ const reward_check_tooltip = contract.expected_reward == null
     )
         .replace('{quote}', quote_isk)
         .replace('{difference}', reward_difference)
+// An issuer not on the site has no profile here: their EVE name (stored
+// when contracts sync) links to EVE Who instead.
+const evewho_href = !contract.issuer_character_name && contract.issuer_id && contract.issuer_name
+    ? get_evewho_character_link(contract.issuer_id)
+    : null
 const status_color = STATUS_COLORS[contract.status]
 const status_text_color = STATUS_TEXT_COLORS[contract.status]
 
@@ -85,6 +91,9 @@ import FlexInline from "@components/compositions/FlexInline.astro";
 import PilotBadge from "@components/blocks/PilotBadge.astro";
 import CharacterPicture from "@components/blocks/CharacterPicture.astro";
 import Tag from '@components/blocks/Tag.astro';
+import ExternalLink from '@components/blocks/ExternalLink.astro';
+import FixedFluid from '@components/compositions/FixedFluid.astro';
+import VerticalCenter from '@components/blocks/VerticalCenter.astro';
 ---
 
 <div class="[ data-grid-row freight-contract-item ]" data-kind={kind ?? undefined} data-expiry={expiry ?? undefined} data-reward-check={show_reward_check ? reward_check : undefined} role="row">
@@ -98,12 +107,30 @@ import Tag from '@components/blocks/Tag.astro';
     </div>
 
     <div class="[ freight-contract-item__creator ]" role="cell">
-        <PilotBadge
-            character_id={contract.issuer_id ?? 0}
-            character_name={contract.issuer_character_name ?? t('unknown_pilot')}
-            size={32}
-            icon_quality={64}
-        />
+        {evewho_href ?
+            <FixedFluid width="32px" gap="var(--space-2xs)" breakpoint="30%">
+                <CharacterPicture
+                    character_id={contract.issuer_id!}
+                    character_name={contract.issuer_name!}
+                    size={32}
+                    icon_quality={64}
+                    inert={true}
+                />
+                <VerticalCenter>
+                    <ExternalLink
+                        href={evewho_href}
+                        class="[ text-highlight ]"
+                        data-tippy-content={t('freight.contracts.issuer_evewho')}
+                    >{contract.issuer_name}</ExternalLink>
+                </VerticalCenter>
+            </FixedFluid> :
+            <PilotBadge
+                character_id={contract.issuer_id ?? 0}
+                character_name={contract.issuer_character_name ?? t('unknown_pilot')}
+                size={32}
+                icon_quality={64}
+            />
+        }
     </div>
 
     <div class="[ freight-contract-item__route ]" role="cell">

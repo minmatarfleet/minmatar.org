@@ -233,6 +233,10 @@ linked server; elsewhere the API answers that the server runs no campaign.
   for a disclosed campaign the `campaigns.view` feature and its allies)
   gates `POST /api/structures/timers` with a `campaign_id`. The campaign
   detail's `can_add_timer` shows them the Add timer button.
+- A timer already on the board (same structure name and system, coming out
+  within 15 minutes of one that hasn't passed) is not added again: the API
+  answers 409 "Already reported", with that timer when the pilot may see
+  it, and the Add timer dialog and the bot's `/timer` say so.
 
 Doctrines attach with `CampaignDoctrine` and bring their fittings in as
 `CampaignFitting` rows; `CampaignFitting.enabled` hides one from the page.

@@ -40,7 +40,7 @@ When it is a real fleet, make sure it shows on `#schedule` so people can plan ar
 
 ## Cheap ships, your own risk
 
-Practice roams and soft forms should be in ships you can afford to lose. Ship replacement covers specific fleet types, and your soft form probably is not one of them. See [Trial, SRP, and Getting Help](/learning/guides/onboarding-trial-srp-help/).
+Practice roams and soft forms should be in ships you can afford to lose. Ship replacement covers specific hulls, mostly support and never DPS, and your soft form ships are probably not on the list. See [Trial, SRP, and Getting Help](/learning/guides/onboarding-trial-srp-help/).
 
 ## Go deeper
 

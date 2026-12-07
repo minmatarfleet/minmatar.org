@@ -236,11 +236,11 @@ The "nothing here" message for a list, table or panel with no rows.
 
 ### ErrorRefetch
 
-What a server-rendered partial shows when its API call failed: the error message plus a self-retrying loader that re-requests the partial (`hx-get`) and swaps the result in place of itself.
+What a server-rendered partial shows when its API call failed: the error message (after a red, `aria-hidden` refresh icon) plus a self-retrying loader that re-requests the partial (`hx-get`) and swaps the result in place of itself.
 
 - Import: `import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'`
 - Props: `args: ErrorRefetchParams`, `animation?: boolean = true`
-- Stories (7): `frontend/app/rust/stories/components/feedback/ErrorRefetch.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-feedback-errorrefetch--docs: Retry immediately (delay 0), Retry after a delay, Swap into a target, Swaps itself by default, HTTP error (no automatic retry), Retry succeeds and swaps in the partial, Retry fails again
+- Stories (9): `frontend/app/rust/stories/components/feedback/ErrorRefetch.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-feedback-errorrefetch--docs: Retry immediately (delay 0), Retry after a delay, Swap into a target, Swaps itself by default, HTTP error (no automatic retry), Icon, not an emoji (retrying), Icon, not an emoji (HTTP error), Retry succeeds and swaps in the partial, Retry fails again
 
 ### ShowAlert
 
@@ -571,7 +571,7 @@ Page-section tabs: a `tablist` of buttons plus `SectionTabPanel` children (one p
 - Import: `import SectionTabs from '@components/blocks/SectionTabs.astro'`
 - Props: `tabs: SectionTab[]`, `aria_label: string`, `id_prefix: string`, `hash_aliases?: Record<string, string> = {}`, `default_tab?: string = requested_default && tab_ids.includes(requested_default) ? requested_default : (tab_ids[0] ?? '')`, `variant?: 'tabs' | 'pills' | 'compact' = 'tabs'`, `active_tab?: string`, `sync_hash?: boolean = true`
 - Slots: `default`
-- Stories (13): `frontend/app/rust/stories/components/navigation/SectionTabs.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-navigation-sectiontabs--docs: Default, Click through three tabs, Keyboard Navigation, aria-selected and roving tabindex follow the tab, Counts, flags and icon tab, Non-first default tab, Pills, Tab and panel ids are wired, Compact (in-card toggle), sync_hash off: the URL stays clean, Link mode: active by path prefix, Link mode: active_tab wins, Link mode: compact
+- Stories (17): `frontend/app/rust/stories/components/navigation/SectionTabs.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-navigation-sectiontabs--docs: Default, Click through three tabs, Keyboard Navigation, aria-selected and roving tabindex follow the tab, Counts, flags and icon tab, Non-first default tab, Pills, Tab and panel ids are wired, Compact (in-card toggle), sync_hash off: the URL stays clean, Link mode: active by path prefix, Link mode: active_tab wins, Link mode: compact, Narrow: the rest go into More, Narrow: the active tab stays in the row, Wide: every tab fits, no More, Link mode: narrow, the rest go into More
 
 ### SectionTabPanel
 
@@ -636,7 +636,7 @@ The dialog surface: panel, padding, close button and header/body/footer slots.
 - Import: `import Dialog from '@components/blocks/Dialog.astro'`
 - Props: `breakout?: boolean = false`, `fixed?: boolean = true`, `thin?: boolean = false`, `non_centered?: boolean = true`, `body_full_h?: boolean = false`, `full_screen?: boolean = false`, `close_button?: boolean = true`, `transparent?: boolean = false`
 - Slots: `header`, `default`, `footer`
-- Stories (9): `frontend/app/rust/stories/components/overlays/Dialog.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-overlays-dialog--docs: Default, Without Close Button, Thin, Fixed, Transparent, Full Screen, Centered, Announced as a modal, Thin keeps header and footer
+- Stories (10): `frontend/app/rust/stories/components/overlays/Dialog.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-overlays-dialog--docs: Default, Close button has an accessible name, Without Close Button, Thin, Fixed, Transparent, Full Screen, Centered, Announced as a modal, Thin keeps header and footer
 
 ### DialogBase
 
@@ -668,7 +668,7 @@ The site-wide alert: one instance lives in the page layout and is driven from an
 The site-wide yes/no question: one instance in the page layout, driven by `show_confirm_dialog({ title, content, partial, accept_disabled, hx })` on the body's Alpine scope.
 
 - Import: `import ConfirmDialog from '@components/blocks/ConfirmDialog.astro'`
-- Stories (6): `frontend/app/rust/stories/components/overlays/ConfirmDialog.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-overlays-confirmdialog--docs: Default, Yes resolves true, No resolves false, Backdrop click cancels, Escape cancels, Yes disabled until ready
+- Stories (7): `frontend/app/rust/stories/components/overlays/ConfirmDialog.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-overlays-confirmdialog--docs: Default, Yes resolves true, No resolves false, Backdrop click cancels, Escape cancels, Yes disabled until ready, Yes is green, No is red
 
 ### Modal
 
@@ -726,8 +726,8 @@ A tooltip trigger.
 A generic lazy-loaded `<picture>` + `<img>` for any image URL (posts, doctrine renders, thumbnails).
 
 - Import: `import Picture from '@components/blocks/Picture.astro'`
-- Props: `src: string = '${placeholder}';`, `alt?: string`, `size?: ImageSize = 64`, `narrow?: boolean = false`, `height?: number = 412`, `mask?: boolean = false`, `zoomable?: boolean = false`, `placeholder?: string`, `thumbnail?: boolean = false`, `astro_image?: AstroImageOptions`, `quantity?: number`, `tag_color?: BadgeColors`, `animated?: boolean = true`, `brighten?: boolean = false`, `target?: PictureTarget`, `img_attrs?: Record<string, any> = {}`
-- Stories (11): `frontend/app/rust/stories/eve/Picture.stories.ts`, https://my.minmatar.org/rust/?path=/docs/eve-picture--docs: Default, Large, Narrow, Masked, Thumbnail, Placeholder, Decorative, Zoomable, With Quantity, No Badge Without Quantity, Wrapped in a link target
+- Props: `src: string = '${fallback}';`, `alt?: string`, `size?: ImageSize = 64`, `narrow?: boolean = false`, `height?: number = 412`, `mask?: boolean = false`, `zoomable?: boolean = false`, `placeholder?: string`, `thumbnail?: boolean = false`, `astro_image?: AstroImageOptions`, `quantity?: number`, `tag_color?: BadgeColors`, `animated?: boolean = true`, `brighten?: boolean = false`, `target?: PictureTarget`, `img_attrs?: Record<string, any> = {}`
+- Stories (12): `frontend/app/rust/stories/eve/Picture.stories.ts`, https://my.minmatar.org/rust/?path=/docs/eve-picture--docs: Default, Large, Narrow, Masked, Thumbnail, Placeholder, Image Server Stand In, Decorative, Zoomable, With Quantity, No Badge Without Quantity, Wrapped in a link target
 
 ### CharacterPicture
 
@@ -921,7 +921,7 @@ The breadcrumb bar under the site header: a quick-navigation button (opens the p
 
 - Import: `import PageBreadcrumbs from '@components/page/PageBreadcrumbs.astro'`
 - Props: `breadcrumbs?: BreadcrumbLinkProps[]`, `breadcrumb_page_title?: string`, `path?: string`, `is_landing_page?: boolean = false`, `links_only?: boolean = false`
-- Stories (8): `frontend/app/rust/stories/page/PageBreadcrumbs.stories.ts`, https://my.minmatar.org/rust/?path=/docs/page-pagebreadcrumbs--docs: Default, Order Is Preserved, Quick Navigation Button, Quick navigation button has an accessible name, Single Level, Landing Page, Deep Trail, Nav landmark, ordered list, current page
+- Stories (9): `frontend/app/rust/stories/page/PageBreadcrumbs.stories.ts`, https://my.minmatar.org/rust/?path=/docs/page-pagebreadcrumbs--docs: Default, Order Is Preserved, Quick Navigation Button, Quick navigation button has an accessible name, Single Level, Landing Page, Deep Trail, Nav landmark, ordered list, current page, A parent named like the current page is dropped
 
 ### TextBox
 
@@ -979,10 +979,12 @@ Not reusable components: the site's feature blocks rendered from typed fixtures,
 - **Corporations and tribes/AffiliationTypeSection**: `frontend/app/rust/stories/features/corporations-and-tribes/AffiliationTypeSection.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporations-and-tribes`. Scenarios: With Corporations, Empty, Change Failed
 - **Corporations and tribes/ApplicationAllianceHistory**: `frontend/app/rust/stories/features/corporations-and-tribes/ApplicationAllianceHistory.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporations-and-tribes`. Scenarios: Flagged, Inactive Kick Only, Left on their own (no note)
 - **Corporations and tribes/ButtonCorpApply**: `frontend/app/rust/stories/features/corporations-and-tribes/ButtonCorpApply.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporations-and-tribes`. Scenarios: Default, Requirements Blocked
-- **Corporations and tribes/CorporationApplicationItem**: `frontend/app/rust/stories/features/corporations-and-tribes/CorporationApplicationItem.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporations-and-tribes`. Scenarios: Pending Application, From Npc University, Pilot Gone Deny Only
+- **Corporations and tribes/CorporationApplicationItem**: `frontend/app/rust/stories/features/corporations-and-tribes/CorporationApplicationItem.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporations-and-tribes`. Scenarios: Pending Application, From Npc University, Pilot gone: named by id, View and Deny, Decided: outcome and date, no Deny, Rejected, pilot gone: no Deny
 - **Corporations and tribes/CorporationDepartures**: `frontend/app/rust/stories/features/corporations-and-tribes/CorporationDepartures.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporations-and-tribes`. Scenarios: Open, Answered, All Answered, With Alts, No Departures, A flagged pilot joined
 - **Corporations and tribes/CorporationItem**: `frontend/app/rust/stories/features/corporations-and-tribes/CorporationItem.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporations-and-tribes`. Scenarios: Open For Applications, Joined, Linked To Page, Trial Corporation, No Alliance Long Name, Applications Disabled
 - **Corporations and tribes/CorporationLeadershipSummary**: `frontend/app/rust/stories/features/corporations-and-tribes/CorporationLeadershipSummary.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporations-and-tribes`. Scenarios: Full Team, Ceo Only, Directors Only, No Leadership
+- **Corporations and tribes/CorporationMemberBulkActions**: `frontend/app/rust/stories/features/corporations-and-tribes/CorporationMemberBulkActions.stories.ts`. Scenarios: CEO, Director, A successful change clears the pick; a failed one keeps it
+- **Corporations and tribes/CorporationMemberBulkResult**: `frontend/app/rust/stories/features/corporations-and-tribes/CorporationMemberBulkResult.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporations-and-tribes`. Scenarios: All Queued, Some Refused, Failed
 - **Corporations and tribes/CorporationsList**: `frontend/app/rust/stories/features/corporations-and-tribes/CorporationsList.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporations-and-tribes`. Scenarios: Typical, Busy, Member Of One, Empty
 - **Corporations and tribes/ExitSurveyForm**: `frontend/app/rust/stories/features/corporations-and-tribes/ExitSurveyForm.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporations-and-tribes`. Scenarios: Exit, Alliance Move, Answers refused (a rating missing)
 - **Corporations and tribes/ExitSurveyGone**: `frontend/app/rust/stories/features/corporations-and-tribes/ExitSurveyGone.stories.ts`. Scenarios: Expired, Load Error, Sits in a bordered panel
@@ -990,6 +992,8 @@ Not reusable components: the site's feature blocks rendered from typed fixtures,
 - **Corporations and tribes/TrialProgressBar**: `frontend/app/rust/stories/features/corporations-and-tribes/TrialProgressBar.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporations-and-tribes`. Scenarios: On Pace, Behind Pace, Past The Scale, Alliance Average, No Average Yet, Average Below Review, Compact
 - **Corporations and tribes/TribeEventRow**: `frontend/app/rust/stories/features/corporations-and-tribes/TribeEventRow.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporations-and-tribes`. Scenarios: Scheduled, Editable By Leader, Cancelled, Completed, No Date Not On Discord
 - **Corporations and tribes/TribeGroupChip**: `frontend/app/rust/stories/features/corporations-and-tribes/TribeGroupChip.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporations-and-tribes`. Scenarios: Linked, With Tribe Name, Inside Linked Row, Long Name Truncated
+- **Corporations and tribes/TribeGroupExternalGuildPickers**: `frontend/app/rust/stories/features/corporations-and-tribes/TribeGroupExternalGuildPickers.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporations-and-tribes`. Scenarios: A server just picked, Selected, Roles could not be read
+- **Corporations and tribes/TribeGroupExternalGuildSettings**: `frontend/app/rust/stories/features/corporations-and-tribes/TribeGroupExternalGuildSettings.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporations-and-tribes`. Scenarios: A chief (read-only), Not Bound, The People Team, The bot has left the bound server, The People Team, no server to bind
 - **Corporations and tribes/TribeGroupMembersGallery**: `frontend/app/rust/stories/features/corporations-and-tribes/TribeGroupMembersGallery.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporations-and-tribes`. Scenarios: A member, A chief changing ranks, The People Team, A change the API refused
 - **Corporations and tribes/TribeGroupRanksEditor**: `frontend/app/rust/stories/features/corporations-and-tribes/TribeGroupRanksEditor.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporations-and-tribes`. Scenarios: A chief, The People Team, Empty, A change the API refused
 - **Corporations and tribes/TribeGroupRequirementsEditor**: `frontend/app/rust/stories/features/corporations-and-tribes/TribeGroupRequirementsEditor.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporations-and-tribes`. Scenarios: List, Last Requirement, Empty, Editing, A ship that names an inactive staging, The list names an inactive staging, A save the API refused
@@ -1025,7 +1029,7 @@ Not reusable components: the site's feature blocks rendered from typed fixtures,
 - **Freight/FreightStationPicker**: `frontend/app/rust/stories/features/freight/FreightStationPicker.stories.ts`, fixtures `frontend/app/rust/fixtures/features/freight`. Scenarios: Stations, Pick Another, Busy System, Not Served
 - **Industry/BuybackContractsTable**: `frontend/app/rust/stories/features/industry/BuybackContractsTable.stories.ts`, fixtures `frontend/app/rust/fixtures/features/industry`. Scenarios: Mixed Statuses, Description Link And Blank, Empty, History
 - **Industry/CargoHold**: `frontend/app/rust/stories/features/industry/CargoHold.stories.ts`, fixtures `frontend/app/rust/fixtures/features/industry`. Scenarios: Fleet Fit Cargo, Expands On Click, Single Stack, Without Amounts
-- **Industry/FreightContractsTable**: `frontend/app/rust/stories/features/industry/FreightContractsTable.stories.ts`, fixtures `frontend/app/rust/fixtures/features/industry`. Scenarios: Mixed Statuses, Haul Kinds, Expiring Soon, Reward Checks, No Reward Check For Requesters, Not Taken Until Accepted, Issuer Not On Site, Empty, History
+- **Industry/FreightContractsTable**: `frontend/app/rust/stories/features/industry/FreightContractsTable.stories.ts`, fixtures `frontend/app/rust/fixtures/features/industry`. Scenarios: Mixed Statuses, Haul Kinds, Expiring Soon, Reward Checks, No Reward Check For Requesters, Not Taken Until Accepted, Issuer Not On Site, Issuer Name Not Looked Up Yet, Issuer On Site Keeps Profile, Empty, History
 - **Industry/OrderItem**: `frontend/app/rust/stories/features/industry/OrderItem.stories.ts`, fixtures `frontend/app/rust/fixtures/features/industry`. Scenarios: Unclaimed, In Progress, Overdue, Fulfilled, Long Names And Many Items
 - **Industry/OrdersTable**: `frontend/app/rust/stories/features/industry/OrdersTable.stories.ts`, fixtures `frontend/app/rust/fixtures/features/industry`. Scenarios: Busy Station, Single Order, Empty Station, Station Links, History
 - **Industry/ProductBuildCost**: `frontend/app/rust/stories/features/industry/ProductBuildCost.stories.ts`, fixtures `frontend/app/rust/fixtures/features/industry`. Scenarios: Profitable, Single Hull, Loss Making, Missing Prices, With Invention, Batch Product
@@ -1044,6 +1048,7 @@ Not reusable components: the site's feature blocks rendered from typed fixtures,
 - **Intel and combat/MoonProfitTable**: `frontend/app/rust/stories/features/intel-and-combat/MoonProfitTable.stories.ts`, fixtures `frontend/app/rust/fixtures/features/intel-and-combat`. Scenarios: Profitable, Fuel costs more than it makes, Not priced yet
 - **Intel and combat/RepairBadge**: `frontend/app/rust/stories/features/intel-and-combat/RepairBadge.stories.ts`, fixtures `frontend/app/rust/fixtures/features/intel-and-combat`. Scenarios: Armor Repairer, Shield Booster Overheal, Fully Effective Remote, All Wasted, Rep Type Icon
 - **Intel and combat/StructurePingsPanel**: `frontend/app/rust/stories/features/intel-and-combat/StructurePingsPanel.stories.ts`, fixtures `frontend/app/rust/fixtures/features/intel-and-combat`. Scenarios: All Pings, Failed View, Nothing Failed, No Pings, Busy History
+- **Intel and combat/StructureTimerHistoryGrid**: `frontend/app/rust/stories/features/intel-and-combat/StructureTimerHistoryGrid.stories.ts`, fixtures `frontend/app/rust/fixtures/features/intel-and-combat`. Scenarios: Typical, Empty
 - **Intel and combat/StructureTimerList**: `frontend/app/rust/stories/features/intel-and-combat/StructureTimerList.stories.ts`, fixtures `frontend/app/rust/fixtures/features/intel-and-combat`. Scenarios: Typical, Expired Timer, Verifier View, Unknown Owner, Long Name, Busy, Empty
 - **Ships/DamageBadge**: `frontend/app/rust/stories/features/ships/DamageBadge.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Dealt And Taken, Only Dealt, Only Taken, No Damage, Capital Scale
 - **Ships/DoctrineBadge**: `frontend/app/rust/stories/features/ships/DoctrineBadge.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Default, Long Name

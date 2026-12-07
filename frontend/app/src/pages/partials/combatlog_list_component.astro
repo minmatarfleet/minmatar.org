@@ -46,11 +46,11 @@ try {
 const COMBATLOG_LIST_PARTIAL_URL = translatePath('/partials/combatlog_list_component/')
 const delay = parseInt(Astro.url.searchParams.get('delay') ?? '0')
 
-import Flexblock from '@components/compositions/Flexblock.astro';
 import Grid from '@components/compositions/Grid.astro';
 
 import CombatLogItem from '@components/blocks/CombatLogItem.astro';
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
+import EmptyState from '@components/blocks/EmptyState.astro';
 import ShowAlert from '@components/blocks/ShowAlert.astro';
 ---
 
@@ -88,18 +88,7 @@ import ShowAlert from '@components/blocks/ShowAlert.astro';
                 )}
             </Grid>
             :
-            <Flexblock
-                centered={true}
-                x-data={`{
-                    expanded: false,
-                    toggle_collapse() {
-                        this.expanded = !this.expanded
-                    }
-                }`}
-                gap='var(--space-3xs)'
-            >
-                <p class="[ text-center ]">{t('no_combatlog')}</p>
-            </Flexblock>
+            <EmptyState title={t('no_combatlog')} hint={t('no_combatlog_hint')} />
         
     }
 </div>

@@ -7,7 +7,7 @@ import type {
     TribeEventRowUI,
     TribeGroupRefUI,
 } from '@dtypes/layout_components'
-import type { CorporationLeadershipMember, DepartureGroup, ExitSurveyForm, FlaggedJoin, HistoryEntry, TrialProgress, TribeMembership, TribeGroupRequirements, AffiliationImpact, AffiliationTypeDetail, TribeGroupRanks, TribeGroupRosterEntry } from '@dtypes/api.minmatar.org'
+import type { CorporationLeadershipMember, DepartureGroup, ExitSurveyForm, FlaggedJoin, HistoryEntry, TrialProgress, TribeMembership, TribeGroupRequirements, AffiliationImpact, AffiliationTypeDetail, TribeGroupRanks, TribeGroupRosterEntry, TribeGroupExternalGuild, TribeGroupExternalGuildOptions } from '@dtypes/api.minmatar.org'
 import { EVE } from '../../stories/_controls'
 
 // Corporations -----------------------------------------------------------------------------
@@ -91,7 +91,8 @@ export const application_second: ApplicationBasic = {
     status: 'pending',
 }
 
-// A character with no id (id 0) is an application whose pilot is gone: only Deny is offered.
+// A character with no id (id 0) is an application whose pilot didn't resolve: the row names the
+// application by id, and offers View and Deny.
 export const application_orphan: ApplicationBasic = {
     id: 4414,
     applied_corporation: EVE.corporation_id,
@@ -100,6 +101,23 @@ export const application_orphan: ApplicationBasic = {
     corporation_id: 1000115,
     corporation_name: 'University of Caille',
     status: 'pending',
+}
+
+// Decided applications, as the records page lists them: outcome and date, no actions but View.
+export const application_accepted: ApplicationBasic = {
+    ...application_second,
+    id: 4380,
+    status: 'accepted',
+    created_at: '2026-11-02T18:20:00Z',
+    updated_at: '2026-11-04T09:15:00Z',
+}
+
+export const application_rejected_orphan: ApplicationBasic = {
+    ...application_orphan,
+    id: 4371,
+    status: 'rejected',
+    created_at: '2026-10-28T21:00:00Z',
+    updated_at: '2026-10-30T12:00:00Z',
 }
 
 // Tribe groups and events ------------------------------------------------------------------
@@ -438,6 +456,36 @@ export const tribe_group_ranks: TribeGroupRanks = {
     can_link_roles: false,
 }
 
+// Tribe group secondary Discord server (#3001) ----------------------------------------------
+
+export const tribe_group_external_guild: TribeGroupExternalGuild = {
+    binding: {
+        guild_id: '834087499658952735',
+        guild_name: 'Fishermen',
+        member_role_id: '1543301902375329922', member_role_name: 'Fisherman',
+        alert_channel_id: '1543302547157286972',
+        alert_channel_name: 'info-fl33t',
+        is_active: true,
+        live_seats: 12,
+        stuck_seats: 1,
+    },
+    guilds: [],
+    can_edit: false,
+}
+
+export const tribe_group_external_guild_options: TribeGroupExternalGuildOptions = {
+    roles: [
+        { id: '1543301902375329922', name: 'Minmatar Fleet Alliance' },
+        { id: '1543301902375329923', name: 'Guests' },
+    ],
+    channels: [
+        { id: '1543302547157286972', name: 'info-fl33t' },
+        { id: '1543302547157286973', name: 'general' },
+    ],
+}
+
+/** A bulk status answer's members that won't change (#3000). */
+export const bulk_status_refused = [{ name: 'Bravo', detail: 'Already on leave' }]
 
 // Tribe group members with rank pickers (#3317) ---------------------------------------------
 

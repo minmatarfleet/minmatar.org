@@ -4,7 +4,7 @@ import { get_request_user } from '@helpers/request_user'
 const { t, translatePath, lang } = i18n(Astro.url)
 
 import { HTTP_403_Forbidden, HTTP_500_Server_Error } from '@helpers/http_responses'
-import { get_corporation_members } from '@helpers/api.minmatar.org/corporations'
+import { get_corporation_member_access, get_corporation_members } from '@helpers/api.minmatar.org/corporations'
 import { get_player_icon } from '@helpers/eve_image'
 import {
     MEMBER_ATTENTION_VIEWS,
@@ -53,12 +53,14 @@ import TimezoneTags from '@components/blocks/TimezoneTags.astro'
 import Tag from '@components/blocks/Tag.astro'
 import LazyPartial from '@components/blocks/LazyPartial.astro'
 import DialogButton from '@components/blocks/DialogButton.astro'
+import CorporationMemberBulkActions from '@components/blocks/CorporationMemberBulkActions.astro'
 import XFadeScroll from '@components/compositions/XFadeScroll.astro'
 
 const BODY_ID = 'corporation-members-body'
 const SEARCH_ID = 'corporation-member-search'
 const FORM_ID = 'corporation-member-filters'
 const VISIBLE_ALT_NAMES = 6
+const BULK_RESULT_ID = 'corporation-members-bulk-result'
 
 const { auth_token } = get_request_user(Astro)
 if (!auth_token) return HTTP_403_Forbidden()
@@ -100,6 +102,12 @@ function partial_url(overrides: Record<string, string> = {}) {
         ...overrides,
     })}`)
 }
+
+// Which status buttons the bulk bar offers; none when this can't be read.
+const access = await get_corporation_member_access(auth_token, corporation_id).catch(() => null)
+const bulk_status_url = translatePath(`/partials/corporation_members_bulk_status_component/?${query_string({
+    corporation_id: String(corporation_id),
+})}`)
 
 const export_url = translatePath(`/api/corporations/members.csv?${query_string({
     corporation_id: String(corporation_id),
@@ -391,6 +399,9 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
         </div>
     </form>
 
+{/* Outside the body, so a reload of the list keeps the answer. */}
+<div id={BULK_RESULT_ID} aria-live="polite"></div>
+
 <div
     id={BODY_ID}
     class="cm-body"
@@ -467,6 +478,13 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
                                 <span class="cm-bulk-row">
                                     <span x-text={`${JSON.stringify(selected_template)}.replace('~COUNT', picked.length)`}></span>
                                     <span class="cm-bulk-actions">
+                                        <CorporationMemberBulkActions
+                                            post_url={bulk_status_url}
+                                            target={`#${BULK_RESULT_ID}`}
+                                            can_promote={access?.can_promote_trials ?? false}
+                                            can_leave={access?.can_put_on_leave ?? false}
+                                            can_restore={access?.can_restore_members ?? false}
+                                        />
                                         <Button type="button" size="sm" color="transparent" x-on:click="copy_names()">
                                             <span x-show="!copied">{t('corporations.members.copy_names')}</span>
                                             <span x-show="copied" x-cloak>{t('corporations.members.copied')}</span>

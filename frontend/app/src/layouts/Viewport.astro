@@ -55,7 +55,7 @@ import {
 } from '@components/partials/AlpineScripts.astro';
 
 import type { ViewportComponents } from '@dtypes/layout_components'
-import { get_site_origin } from '@helpers/seo'
+import { get_site_origin, normalize_pathname, site_title } from '@helpers/seo'
 
 interface Props {
 	title: 					string;
@@ -85,7 +85,8 @@ const {
 	components = {},
 } = Astro.props
 
-const resolved_canonical_url = canonical_url ?? new URL(Astro.url.pathname, site_origin).href
+// /market/freight/calculator and /market/freight/calculator/ both render: they name one canonical URL.
+const resolved_canonical_url = canonical_url ?? new URL(normalize_pathname(Astro.url.pathname), site_origin).href
 const use_large_image_card = meta_image !== default_meta_image
 
 components.modal = components.modal ?? true
@@ -114,7 +115,7 @@ import LazyPartial from '@components/blocks/LazyPartial.astro';
 		<meta name="viewport" content="width=device-width" />
 		<link rel="icon" type="image/svg+xml" href="/images/fleet-logo.png" />
 		<meta name="generator" content={Astro.generator} />
-		<title>{title}</title>
+		<title>{site_title(title, t('index.page_title'))}</title>
 		<ClientRouter />
 
 		<link rel="canonical" href={resolved_canonical_url} />

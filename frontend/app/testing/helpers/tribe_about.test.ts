@@ -4,7 +4,9 @@ import {
     SUPPLY_FLOW,
     TRIBE_ABOUT_STAGES,
     group_about_vitals,
+    format_updated,
     group_has_year,
+    month_bar_year,
     month_long,
     order_groups,
     trim_leading_zeros,
@@ -110,5 +112,23 @@ describe('group About vitals', () => {
 
     it('writes a best month out in full', () => {
         expect(month_long('2026-03', 'en')).toBe('March 2026')
+    })
+})
+
+describe('month_bar_year', () => {
+    it('marks the first bar and each January', () => {
+        const months = ['2025-11', '2025-12', '2026-01', '2026-02']
+        expect(months.map((month, index) => month_bar_year(month, index))).toEqual(['2025', undefined, '2026', undefined])
+    })
+})
+
+describe('format_updated', () => {
+    it('uses a 24h clock in EVE time', () => {
+        expect(format_updated('2026-12-05T15:07:00Z', 'en')).toContain('15:07')
+        expect(format_updated('2026-12-05T15:07:00Z', 'en')).not.toMatch(/PM/)
+    })
+
+    it('is empty before the rollup exists', () => {
+        expect(format_updated(null, 'en')).toBe('')
     })
 })

@@ -725,6 +725,8 @@ class CharacterReadiness(Schema):
     character_id: int
     character_name: str
     corporation_id: int | None = None
+    # Empty when the corporation isn't in our database yet.
+    corporation_name: str = ""
     is_primary: bool = False
     token_type: str = ""
     counts_for: str = ""

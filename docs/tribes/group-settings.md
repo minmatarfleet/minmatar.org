@@ -61,6 +61,32 @@ The member's role follows through the membership save (`tribes.signals` → `syn
 
 On the website the tab is `TribeGroupMembersGallery`; each picker is an htmx form posting to `tribe_group_members_component?membership=<id>`, which renders the tab again with a saved / error line (`helpers/fetching/tribe_group_members_section.ts`, options from `helpers/tribe_member_ranks.ts`). Opening and closing the pickers is Alpine state on the tab.
 
+## External Discord server
+
+A group can have a second Discord server (`TribeExternalGuild`, e.g. Pulse / Fishermen): its active members can join it from the site and get its member role there (`tribes/helpers/external_guild.py`).
+
+**The bot never mass-kicks.** A member who leaves the group is kicked only if the binding itself added them to that server (`TribeExternalGuildSeat.invited`, set when joining through the site adds them). Anyone who was already there, or joined on their own, only loses the member role. Seats from before this field count as not invited. Nothing is ever removed from the alliance server.
+
+The binding can hand out a role on another server, so **the People Team** (`tribes.structure.manage`) sets it, without having to lead the group (`load_managed_group(..., allow_structure=True)`); chiefs see it read-only (server, member role, alerts channel, on or off, live seats, and seats the bot couldn't remove, which are also the chiefs' task). Seats (`TribeExternalGuildSeat`) are sync state and stay admin-only.
+
+- The server is one the bot is in (`DiscordGuild.is_active`), not the alliance's own, not bound to another group, and not a corporation's or tribe's own server (binding one would stop its role sync, `discord.guild_roles._protected`).
+- The member role is one the bot may give, read live from Discord (`discord.guild_roles.assignable_roles`): below the bot's top role, not `@everyone` or managed, and granting no moderation right, since every member gets it (Administrator, Manage Server, Manage Roles, Manage Channels, Manage Messages, Manage Webhooks, Manage Nicknames, Mention Everyone, Ban, Kick or Moderate Members).
+- The alerts channel, optional, is one of that server's text channels, read live; without one the bot DMs the chief.
+- A binding is switched off, never deleted. **Off pauses**: nothing is synced and nobody is removed. It can be switched off even after the bot has left the server.
+- After a server or role change, people who already joined keep what they have: the old role stays and nobody is removed (the owner's decision on #3281). Moving a binding to another server leaves everyone on the old one as they are (the old seats are closed without a call to Discord). Changing the member role gives seated members the new role and leaves the old one on them.
+- Switched on, members without a seat are invited by DM at most 20 per reconcile (every 15 minutes), so a group of 200 takes about two and a half hours.
+- Each save writes an audit entry (who, server, role, on or off). A seat the bot couldn't remove is a chiefs' task even if the binding is off.
+
+| Method | Path | Does |
+| --- | --- | --- |
+| GET | `/api/tribes/groups/{id}/external-guild` | the binding, the servers it could use (People Team), `can_edit` |
+| GET | `/api/tribes/groups/{id}/external-guild/options?guild_id=` | a server's roles and text channels (People Team) |
+| PUT | `/api/tribes/groups/{id}/external-guild` | `{guild_id, member_role_id, alert_channel_id?, is_active}` (People Team) |
+
+Snowflakes travel as strings. Code: `tribes/helpers/external_guild_edit.py`, `tribes/endpoints/group_external_guild/`. On the website it is the `external_guild` section of `tribe_group_settings_component` (`helpers/fetching/tribe_group_external_guild_section.ts`).
+
+The Fishermen binding is still seeded by `seed_fishermen_external_guild` (`FISHERMEN_*` in `external_guild.py`): it creates the binding only when the group has none and never changes one, so site edits stand. It can be removed once production's binding is confirmed.
+
 ## Shared by every Chiefs-tab section
 
 Each section of the tab is a `section=` of `tribe_group_settings_component`, with the shared saved/error line (`tribe-settings-section__status`). The partial takes only htmx POSTs. The endpoints load the group with `tribes.helpers.permissions.load_managed_group` (404 unknown, 403 for anyone `user_can_manage_group` refuses), raise `StructureError` for a refused change and turn it into a response with `tribes/endpoints/structure_errors.run`.

@@ -99,7 +99,7 @@ Each trigger only moves `next_due_at` earlier:
 
 ### Freight and buyback
 Both read corporation data, so they have their own tasks every 10 minutes:
-- **`eveonline.tasks.corporations.sync_freight_contracts`:** the freight corporation's contracts. Before, they refreshed hourly inside the rate-limited `update_corporation`.
+- **`eveonline.tasks.corporations.sync_freight_contracts`:** the freight corporation's contracts. Before, they refreshed hourly inside the rate-limited `update_corporation`. Each run also stores the issuers' EVE names (`freight/helpers/issuer_names.py`, one `/universe/names/` call per 1,000 unnamed issuers, none when all are named).
 - **`buyback.tasks.sync_buyback_contracts_task`:** M-EXC's contracts and the contract ledger.
 - **Buyback hangar:** the snapshot stays in the hourly `sync_buyback_ledger_task`, because ESI caches corporation assets for an hour.
 

@@ -255,6 +255,12 @@ export const timers_busy: StructureTimerUI[] = Array.from({ length: 12 }, (_, i)
         timer: i % 5 === 4 ? hours_ago(i) : hours_from_now(2 + i * 5),
         verified: i % 3 !== 0,
     }))
+// Past timers, newest first, as /intel/timers/history/ lists them.
+export const timers_history: StructureTimerUI[] = [
+    timer_expired,
+    timer(701, { name: 'Forward Docking', structure_type: 'Astrahus', structure_type_id: 35832, system_name: 'Auga', state: 'hull', timer: hours_ago(20), verified: true }),
+    timer(702, { name: 'Unscanned Citadel', structure_type: 'Raitaru', structure_type_id: 35825, system_name: 'Old Man Star', corporation_name: null, state: 'armor', timer: hours_ago(50), verified: false }),
+]
 
 const ping = (id: number, minutes: number, notification_type: string, summary: string, discord_success = true): StructurePing => ({
     id, created_at: minutes_ago(minutes), event_time: minutes_ago(minutes), notification_type, summary, discord_success, structure_id: 1042400000501,

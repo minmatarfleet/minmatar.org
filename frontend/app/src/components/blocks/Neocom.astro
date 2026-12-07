@@ -1,6 +1,6 @@
 ---
 import { i18n } from '@helpers/i18n'
-const { translatePath } = i18n(Astro.url)
+const { t, translatePath } = i18n(Astro.url)
 
 import { can, type GateContext } from '@helpers/gates'
 
@@ -86,8 +86,10 @@ const on_led_corporation = led_corporation_paths.some((path) => page.startsWith(
             x-bind:class="{ 'toggle-hidden': toggle_hidden && !open }"
             x-on:click="open = !open"
             @click.outside="open = false"
+            aria-label={t('neocom.toggle')}
+            x-bind:aria-expanded="open.toString()"
         >
-            <img src="/images/neocom.jpg" height="48" width="48" />
+            <img src="/images/neocom.jpg" height="48" width="48" alt="" />
         </StylessButton>
 
         <Flexblock class="[ justify-between! h-full overflow-y-auto ]" gap='0'>

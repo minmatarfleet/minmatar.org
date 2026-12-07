@@ -179,6 +179,9 @@ class VoiceAuditEvent(models.Model):
     KIND_LEASE = "lease"
     KIND_RELEASE = "release"
     KIND_WINGS = "wings"
+    # A Mumble login spent a connect token, or tried to (voice.join_events).
+    KIND_CONNECTED = "connected"
+    KIND_CONNECT_FAILED = "connect_failed"
 
     kind = models.CharField(max_length=32, db_index=True)
     character_id = models.BigIntegerField(null=True, blank=True, db_index=True)

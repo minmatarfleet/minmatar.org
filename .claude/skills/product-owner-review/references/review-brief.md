@@ -44,7 +44,7 @@ Read whole functions and their callers, not just changed lines. Search `main` fo
    endpoint, `AppTask`, cached rollups, Rust components, generated API types, feature gates)? Is it a pattern the
    repo should copy? Name the existing thing it should have used.
 6. **Process.** The description follows `.github/pull_request_template.md`. The review results it pastes match
-   the final head (not an older SHA). A shared Rust component or token change carries a human's justification.
+   the final head (not an older SHA). A shared Rust component or token change carries a human's justification (a bug fix names its bug instead).
    Docs that describe the changed files were updated. The Test plan names a test for each behaviour and edge case,
    and the Test plan check shows at least one new test failing on the base branch (`docs/testing/verification.md`). Generated files (`openapi.json`, `api.d.ts`, `.cursor/`,
    contracts, `CATALOG.md`) were regenerated, not edited by hand.

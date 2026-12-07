@@ -35,6 +35,7 @@ import LazyPartial from '@components/blocks/LazyPartial.astro'
 
 const page_title = t('freight_contracts.page_title');
 const breadcrumbs = [
+    { page_title: t('market.page_title'), accumulated_path: '/market/' },
     { page_title: t('freight.calculator.page_title'), accumulated_path: '/market/freight/calculator/' },
     { page_title: t('freight_contracts.page_title'), accumulated_path: Astro.url.pathname },
 ]
@@ -94,7 +95,7 @@ const contracts_count_text = t('showing_contracts_plural').replace('{count}', '0
                 </Flexblock>
             </Flexblock>
             {can_manage_routes &&
-                <Button href={translatePath('/market/freight/routes/')} color="transparent">
+                <Button href={translatePath('/market/freight/routes/')} outline={true}>
                     {t('freight.routes.link')}
                 </Button>
             }

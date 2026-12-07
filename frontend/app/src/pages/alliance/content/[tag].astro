@@ -16,10 +16,10 @@ const user_can_manage_content = await can_manage_content(gates, auth_token)
 const post_editor = user_can_manage_content ? (user as User).user_id : false
 
 import type { Alert, PostListUI } from '@dtypes/layout_components'
-import { fetch_posts_by_tags, fetch_posts } from '@helpers/fetching/posts'
+import { fetch_posts_by_tags, tags_with_published_posts } from '@helpers/fetching/posts'
 import { get_posts_tags } from '@helpers/api.minmatar.org/posts'
 import type { PostTag } from '@dtypes/api.minmatar.org'
-import { CONTENT_HUB_TABS, content_hub_redirect, find_content_tag, propaganda_meta } from '@helpers/content_hub'
+import { HIDE_WHEN_EMPTY_TAGS, visible_content_hub_tabs, content_hub_redirect, find_content_tag, propaganda_meta } from '@helpers/content_hub'
 import { HTTP_404_Not_Found } from '@helpers/http_responses'
 
 let posts:PostListUI[] = []
@@ -47,6 +47,9 @@ try {
 if (!post_fetching_error && !current_tag) return HTTP_404_Not_Found()
 
 const current_meta = current_tag ? propaganda_meta(current_tag.tag) : null
+
+// Dispatches stays out of the tab bar until it has a published post.
+const hub_tabs = visible_content_hub_tabs(await tags_with_published_posts(posts_tags, HIDE_WHEN_EMPTY_TAGS, auth_token))
 
 const CONTENT_SECTIONS_PARTIAL_URL = `${translatePath('/partials/content_sections_component2')}?state=published${tag ? `&tag=${encodeURIComponent(tag)}` : ''}`
 
@@ -137,7 +140,7 @@ const page_title = current_tag?.tag ?? t('content.page_title')
                     <Flexblock gap='var(--space-2xl)'>
                         <XFadeScroll>
                             <FlexInline class="[ flex-nowrap! ]">
-                                {CONTENT_HUB_TABS.map(tab =>
+                                {hub_tabs.map(tab =>
                                     <StylessButton
                                         href={translatePath(tab.path)}
                                         class:list={[

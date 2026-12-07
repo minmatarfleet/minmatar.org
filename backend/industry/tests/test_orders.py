@@ -982,6 +982,80 @@ class OrderMutationApiTests(OrdersEndpointTestCase):
         )
         self.assertEqual(response.status_code, 400, response.content)
 
+    def test_post_create_same_idempotency_key_twice_makes_one_order(self):
+        """IND-3 follow-up: a double tap, two tabs or a retried POST of the
+        same order (same key) makes one order and answers with it."""
+        body = self._create_body()
+        body["idempotency_key"] = "a" * 64
+        first = self._post_create(body)
+        second = self._post_create(body)
+        self.assertEqual(first.status_code, 201, first.content)
+        self.assertEqual(second.status_code, 200, second.content)
+        self.assertEqual(second.json(), first.json())
+        self.assertEqual(IndustryOrder.objects.count(), 1)
+        order = IndustryOrder.objects.get()
+        self.assertEqual(order.created_by, self.user)
+        self.assertEqual(order.idempotency_key, "a" * 64)
+        self.assertEqual(order.items.count(), 1)
+
+    def test_post_create_same_items_with_new_key_makes_second_order(self):
+        """Ordering the same items again later (a new key) still works."""
+        body = self._create_body()
+        body["idempotency_key"] = "first-submit"
+        first = self._post_create(body)
+        body["idempotency_key"] = "later-submit"
+        second = self._post_create(body)
+        self.assertEqual(first.status_code, 201, first.content)
+        self.assertEqual(second.status_code, 201, second.content)
+        self.assertNotEqual(
+            first.json()["order_id"], second.json()["order_id"]
+        )
+        self.assertEqual(IndustryOrder.objects.count(), 2)
+
+    def test_post_create_without_idempotency_key_makes_an_order_each_time(
+        self,
+    ):
+        """Old clients send no key and keep today's behaviour."""
+        first = self._post_create(self._create_body())
+        second = self._post_create(self._create_body())
+        self.assertEqual(first.status_code, 201, first.content)
+        self.assertEqual(second.status_code, 201, second.content)
+        self.assertEqual(IndustryOrder.objects.count(), 2)
+        self.assertEqual(
+            set(
+                IndustryOrder.objects.values_list("idempotency_key", flat=True)
+            ),
+            {None},
+        )
+
+    def test_post_create_idempotency_key_race_returns_first_order(self):
+        """Two requests with one key that both pass the early check: the
+        unique constraint inside the create transaction keeps one order."""
+        body = self._create_body()
+        body["idempotency_key"] = "race"
+        first = self._post_create(body)
+        self.assertEqual(first.status_code, 201, first.content)
+        calls = []
+
+        def miss_first_lookup(user, key):
+            calls.append(key)
+            if len(calls) == 1:
+                return None
+            return IndustryOrder.objects.filter(
+                created_by=user, idempotency_key=key
+            ).first()
+
+        with patch.object(
+            POST_ORDER_MODULE,
+            "_existing_order_for_key",
+            side_effect=miss_first_lookup,
+        ):
+            second = self._post_create(body)
+        self.assertEqual(second.status_code, 200, second.content)
+        self.assertEqual(second.json()["order_id"], first.json()["order_id"])
+        self.assertEqual(IndustryOrder.objects.count(), 1)
+        self.assertEqual(IndustryOrderItem.objects.count(), 1)
+
 
 class MarketOrderSubmitApiTests(OrdersEndpointTestCase):
     """Active supply.market members may create produced-only orders."""

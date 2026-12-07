@@ -24,7 +24,8 @@ from django.db.models.functions import TruncMinute
 from django.utils import timezone
 
 from app.cache import CachedRollup
-from campaigns.models import CampaignSiteCompletion
+from campaigns.models import SiteKind
+from campaigns.services.sites import payout_site_kind
 from discord.models import DiscordChannelActivityRecord
 from eveonline.client import live_esi_allowed
 from eveonline.constants import (
@@ -46,6 +47,8 @@ from eveonline.models import (
     EveCharacterMiningDelta,
     EveCorporation,
     EveCorporationContract,
+    EveCharacterFwLpPayout,
+    FwPayoutEventCode,
 )
 from eveuniverse.models import EveSolarSystem, EveType
 from feed.helpers.eve_names import resolve_entity_names
@@ -309,13 +312,43 @@ def _industry_jobs(start, end) -> int:
     ).count()
 
 
-def _sites(start, end):
-    rows = CampaignSiteCompletion.objects.filter(
-        occurred_at__gte=start, occurred_at__lt=end
+def _site_payouts(start, end) -> list[tuple]:
+    """``(when, character id, site kind, system id, LP)`` for every warzone
+    site a pilot was paid for in the window.
+
+    Read from the LP payout notifications themselves, not from campaign
+    completions: those exist only for pilots enlisted in a live campaign, so
+    with no campaign running the warzone read as empty.
+    """
+    kinds = dict(
+        FwPayoutEventCode.objects.values_list("event_code", "site_kind")
     )
-    total = rows.count()
-    complexes = rows.filter(site_kind="complex").count()
-    return total, complexes
+    rows = (
+        EveCharacterFwLpPayout.objects.filter(
+            occurred_at__gte=start, occurred_at__lt=end
+        )
+        .exclude(notification_type__endswith="Kill")
+        .values_list(
+            "occurred_at",
+            "character__character_id",
+            "event_code",
+            "location_id",
+            "amount_lp",
+        )
+    )
+    sites = []
+    for when, character_id, code, system_id, amount in rows:
+        kind = payout_site_kind(kinds.get(code, SiteKind.UNKNOWN), amount)
+        if kind == SiteKind.KILL:
+            continue
+        sites.append((when, character_id, kind, system_id, amount))
+    return sites
+
+
+def _sites(start, end):
+    rows = _site_payouts(start, end)
+    complexes = sum(1 for row in rows if row[2] == SiteKind.COMPLEX)
+    return len(rows), complexes
 
 
 def _mined_volume(start, end) -> float:
@@ -422,15 +455,8 @@ def _moments(end) -> list[dict]:
             }
         )
 
-    site_days = Counter(
-        CampaignSiteCompletion.objects.filter(
-            occurred_at__gte=start, occurred_at__lt=end
-        ).values_list("occurred_at", flat=True)
-    )
-    if site_days:
-        by_day = Counter()
-        for when, count in site_days.items():
-            by_day[when.date()] += count
+    by_day = Counter(row[0].date() for row in _site_payouts(start, end))
+    if by_day:
         day, count = by_day.most_common(1)[0]
         moments.append(
             {
@@ -757,16 +783,7 @@ def _combat_events(start, end) -> list[Event]:
 
 
 def _site_events(start, end) -> list[Event]:
-    rows = CampaignSiteCompletion.objects.filter(
-        occurred_at__gte=start, occurred_at__lt=end, character_id__isnull=False
-    ).values_list(
-        "occurred_at",
-        "character_id",
-        "site_kind",
-        "campaign_system__eve_solar_system_id",
-        "amount_lp",
-    )
-    rows = list(rows)
+    rows = _site_payouts(start, end)
     regions = _region_names_for_systems(r[3] for r in rows)
     return [
         Event(

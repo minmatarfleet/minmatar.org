@@ -40,6 +40,16 @@ def _partner_rows(found, kills: int, blocs: dict) -> list[dict]:
     ]
 
 
+def _alliance_history(entity) -> list[dict]:
+    """ESI's corporation history carries alliance ids only; add the names."""
+    rows = (entity.alliance_history or []) if entity else []
+    names = names_for(row.get("alliance_id") for row in rows)
+    return [
+        {**row, "alliance_name": names.get(row.get("alliance_id") or 0)}
+        for row in rows
+    ]
+
+
 def _group_partners(entity, months) -> list[dict]:
     return [
         {
@@ -175,7 +185,7 @@ def get_entity(request, kind: str, eve_id: int):
         bloc=resolve.public_entry(
             resolve.bloc_for_group(kind, eve_id, blocs=blocs)
         ),
-        alliance_history=(entity.alliance_history or []) if entity else [],
+        alliance_history=_alliance_history(entity),
         partners=_partner_rows(partner_rows, share_of, blocs),
         characters=_partner_rows(character_rows, share_of, blocs),
         affiliations=[affiliation_out(row) for row in rows],

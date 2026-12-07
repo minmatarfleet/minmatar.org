@@ -1,0 +1,77 @@
+// @vitest-environment node
+// (happy-dom drops the Cookie header from Request, and the partials read auth_token from it.)
+import { experimental_AstroContainer as AstroContainer } from 'astro/container'
+import { beforeEach, describe, expect, test, vi } from 'vitest'
+import * as jose from 'jose'
+
+const api = vi.hoisted(() => ({ bulk: vi.fn() }))
+vi.mock('@helpers/api.minmatar.org/corporations', async (original) => ({
+    ...(await original<typeof import('@helpers/api.minmatar.org/corporations')>()),
+    set_corporation_member_status_bulk: api.bulk,
+}))
+
+import BulkPartial from '@/pages/partials/corporation_members_bulk_status_component.astro'
+import BulkActions from '@components/blocks/CorporationMemberBulkActions.astro'
+
+const AUTH_TOKEN = new jose.UnsecuredJWT({ user_id: 1, username: 'ceo' }).encode()
+const BODY = { character_ids: '101,102', names: JSON.stringify(['Alpha', 'Bravo']) }
+
+async function post(action: string, init: { method?: string, htmx?: boolean } = {}) {
+    const container = await AstroContainer.create()
+    const headers: Record<string, string> = {
+        cookie: `auth_token=${AUTH_TOKEN}`,
+        'content-type': 'application/x-www-form-urlencoded',
+    }
+    if (init.htmx ?? true) headers['hx-request'] = 'true'
+    const method = init.method ?? 'POST'
+    const url = `http://localhost:4321/partials/corporation_members_bulk_status_component/?corporation_id=98000001&action=${action}`
+    const body = method === 'POST' ? new URLSearchParams(BODY).toString() : undefined
+    const response = await container.renderToResponse(BulkPartial, { request: new Request(url, { method, headers, body }) })
+    return { status: response.status, html: await response.text() }
+}
+
+beforeEach(() => {
+    api.bulk.mockReset().mockResolvedValue({
+        queued: 1,
+        results: [
+            { character_id: 101, outcome: 'queued', detail: null },
+            { character_id: 102, outcome: 'skipped', detail: 'Already on leave' },
+        ],
+    })
+})
+
+describe('corp Members tab bulk status', () => {
+    test('queues the picked members and names the ones that will not change', async () => {
+        const { status, html } = await post('leave')
+        expect(status).toBe(200)
+        expect(api.bulk).toHaveBeenCalledWith(AUTH_TOKEN, 98000001, 'leave', [101, 102])
+        expect(html).toContain('1 queued')
+        expect(html).toMatch(/Bravo<\/strong>: Already on leave/)
+        expect(html).not.toContain('Alpha')
+    })
+
+    test('says it could not confirm when the request fails', async () => {
+        api.bulk.mockRejectedValue(new Error('Error changing community status'))
+        const { html } = await post('restore')
+        expect(html).toContain('Refresh before trying again')
+        expect(html).not.toContain('queued')
+    })
+
+    test('changes nothing without an htmx POST of a known action', async () => {
+        expect((await post('leave', { method: 'GET' })).status).toBe(403)
+        expect((await post('leave', { htmx: false })).status).toBe(403)
+        expect((await post('alumni')).status).toBe(403)
+        expect(api.bulk).not.toHaveBeenCalled()
+    })
+
+    test('offers only the buttons the viewer may use, each behind a confirm', async () => {
+        const container = await AstroContainer.create()
+        const html = await container.renderToString(BulkActions, {
+            props: { post_url: '/partials/x/?corporation_id=1', target: '#r', can_promote: true, can_leave: false, can_restore: true },
+        })
+        expect(html).toContain('action=promote')
+        expect(html).toContain('action=restore')
+        expect(html).not.toContain('action=leave')
+        expect(html).toContain('Promote ~COUNT members?')
+    })
+})

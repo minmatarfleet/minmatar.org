@@ -76,3 +76,14 @@ export function post_source_url(content: string): string | null {
 export function post_page_path(post: { post_id: number, slug?: string | null }): string {
     return post.slug ? `/alliance/propaganda/${post.slug}-${post.post_id}` : `/alliance/propaganda/${post.post_id}`
 }
+
+/** Plain words for comparing a title and an excerpt: no markdown marks, case or end punctuation. */
+function plain_words(text: string): string {
+    return text.replace(/[*_`#>[\]]/g, '').replace(/\s+/g, ' ').trim().replace(/[.!?…:]+$/, '').toLowerCase()
+}
+
+/** True when a post's excerpt only repeats its title, so the page can leave the lede out. */
+export function excerpt_repeats_title(title: string, excerpt?: string | null): boolean {
+    if (!excerpt) return false
+    return plain_words(excerpt) === plain_words(title)
+}

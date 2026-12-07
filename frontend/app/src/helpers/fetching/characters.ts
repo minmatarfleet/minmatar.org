@@ -93,7 +93,18 @@ export async function get_skillsets(access_token:string, character_id: number) {
     } as SkillsetsUI
 }
 
-export async function get_assets(access_token:string, character_id: number) {
+// The backend names a location it can't resolve (a structure the character
+// has no docking access to) "Unknown Location - <id>".
+const UNKNOWN_LOCATION = /^Unknown Location - \d+$/
+
+export function asset_location_label(location_name:string, lang:'en' = 'en') {
+    if (!UNKNOWN_LOCATION.test(location_name))
+        return location_name
+
+    return useTranslations(lang)('private_structure_no_access')
+}
+
+export async function get_assets(access_token:string, character_id: number, lang:'en' = 'en') {
     const assets_locations_names:string[] = []
     let assets_locations_icons:AssetsLocationIcons[] = []
     let assets_locations:AssetsLocation[] = []
@@ -102,7 +113,10 @@ export async function get_assets(access_token:string, character_id: number) {
 
     character = await get_character_by_id(access_token, character_id)
 
-    assets = await get_character_assets(access_token, character_id)
+    assets = (await get_character_assets(access_token, character_id)).map((asset) => ({
+        ...asset,
+        location_name: asset_location_label(asset.location_name, lang),
+    }))
 
     assets.forEach( (i) => {
         if (!assets_locations_names.includes(i.location_name))

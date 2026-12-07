@@ -75,7 +75,7 @@ import TimezoneTags from '@components/blocks/TimezoneTags.astro'
                     {tier.title}
                     <small>{tier.commanders.length}</small>
                 </h2>
-                <Grid min_item_width="18rem" row_gap="var(--space-m)" column_gap="var(--space-m)">
+                <Grid min_item_width="18rem" row_gap="var(--space-m)" column_gap="var(--space-m)" class="[ fleet-commanders__grid ]">
                     {tier.commanders.map(commander =>
                         <article class:list={['[ fleet-commanders__card ]', { 'is-idle': !commander.last_led }]}>
                             {commander.primary_character_id ?
@@ -90,7 +90,7 @@ import TimezoneTags from '@components/blocks/TimezoneTags.astro'
                                 <span class="[ fleet-commanders__no-portrait ]"></span>
                             }
                             <div class="[ fleet-commanders__details ]">
-                                <strong>{commander.primary_character_name ?? '—'}</strong>
+                                <strong title={commander.primary_character_name ?? undefined}>{commander.primary_character_name ?? '—'}</strong>
                                 {commander.corporation_name &&
                                     <small>{commander.corporation_name}</small>
                                 }
@@ -129,6 +129,12 @@ import TimezoneTags from '@components/blocks/TimezoneTags.astro'
         }
     }
 
+    /* Every row as tall as the tallest card, so a card without a corporation
+       or timezone lines up with the rest. */
+    .fleet-commanders__tier :global(.fleet-commanders__grid) {
+        grid-auto-rows: 1fr;
+    }
+
     .fleet-commanders__card {
         display: flex;
         gap: var(--space-s);
@@ -153,10 +159,15 @@ import TimezoneTags from '@components/blocks/TimezoneTags.astro'
         gap: var(--space-3xs);
         min-width: 0;
 
+        /* One line, so a long name doesn't make its card taller than the
+           others; the full name is the tooltip. */
         strong {
+            max-width: 100%;
             font-size: var(--step-0);
             color: var(--highlight);
-            overflow-wrap: anywhere;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
 
         small {

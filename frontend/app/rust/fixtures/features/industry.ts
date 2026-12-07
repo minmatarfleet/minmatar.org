@@ -530,6 +530,7 @@ const freight = (id: number, over: Partial<FreightContract>): FreightContract =>
     date_expired: null,
     issuer_id: kel.id,
     issuer_character_name: kel.name,
+    issuer_name: kel.name,
     completed_by_id: null,
     completed_by_character_name: null,
     updated_at: iso_from_now(-HOUR),

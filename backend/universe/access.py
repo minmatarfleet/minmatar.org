@@ -26,6 +26,9 @@ from eveonline.models import EveCharacter, EveCorporation
 from groups.helpers.feature_access import can_use_feature, user_affiliation
 from structures.models import EveStructure
 
+# The feature that opens Universe > Moons. Moon contents and drill owners
+# need more than this (see the moons router).
+MOONS_FEATURE = "moons.view"
 ALLIANCE_AFFILIATION = "Alliance"
 # Affiliations that see alliance-wide structures.
 ALLIANCE_STRUCTURE_AFFILIATIONS = frozenset({"Alliance", "Associate"})
@@ -145,8 +148,9 @@ def manages_alliance_structures(user) -> bool:
 
 
 def can_see_moon_contents(user) -> bool:
-    """Ores, scans and ISK a month: Strategic FCs, the alliance's structure
-    managers and superusers. Everyone else sees only which moons exist."""
+    """Ores, scans, ISK a month and the reported Metenox drill: Strategic
+    FCs, the alliance's structure managers and superusers. Everyone else
+    sees only which moons exist."""
     if not _signed_in(user):
         return False
     if user.is_superuser:

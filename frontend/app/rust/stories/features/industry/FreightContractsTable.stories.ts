@@ -98,12 +98,34 @@ export const NotTakenUntilAccepted = {
 }
 
 export const IssuerNotOnSite = {
-    args: { contracts: [{ ...freight_mixed[0], issuer_id: 77777, issuer_character_name: null }] },
+    args: { contracts: [{ ...freight_mixed[0], issuer_id: 77777, issuer_character_name: null, issuer_name: 'Hauling Customer' }] },
     play: async ({ canvasElement }: Ctx) => {
         const canvas = within(canvasElement)
-        // A customer with no character on the site still gets a row, named "Unknown pilot".
+        // A customer with no character on the site still gets a row, with
+        // their EVE name (stored when contracts sync) linking to EVE Who.
         await expect(canvas.getAllByRole('row')).toHaveLength(2)
+        const link = canvas.getByRole('link', { name: 'Hauling Customer' })
+        await expect(link).toHaveAttribute('href', 'https://evewho.com/character/77777')
+        await expect(link).toHaveAttribute('target', '_blank')
+        await expect(canvas.queryByText('Unknown pilot')).toBeNull()
+    },
+}
+
+export const IssuerNameNotLookedUpYet = {
+    args: { contracts: [{ ...freight_mixed[0], issuer_id: 77777, issuer_character_name: null, issuer_name: null }] },
+    play: async ({ canvasElement }: Ctx) => {
+        const canvas = within(canvasElement)
+        // Until the next sync names the issuer, the row reads "Unknown pilot".
         await expect(canvas.getByText('Unknown pilot')).toBeVisible()
+        await expect(canvas.queryByRole('link', { name: /evewho/i })).toBeNull()
+    },
+}
+
+export const IssuerOnSiteKeepsProfile = {
+    args: { contracts: [freight_mixed[0]] },
+    play: async ({ canvasElement }: Ctx) => {
+        // A pilot on the site keeps the badge that opens their profile, not EVE Who.
+        await expect(canvasElement.querySelector('a[href^="https://evewho.com"]')).toBeNull()
     },
 }
 

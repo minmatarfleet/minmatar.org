@@ -46,7 +46,7 @@ import LoyaltyOrderTracker from '@components/blocks/LoyaltyOrderTracker.astro'
 
 const page_title = t('industry.loyalty.tracker.page_title').replace('{id}', String(order.id))
 const breadcrumbs = [
-    { page_title: t('market.page_title'), accumulated_path: '/market/' },
+    { page_title: t('industry.page_title'), accumulated_path: '/industry/' },
     { page_title: t('industry.loyalty.page_title'), accumulated_path: translatePath('/industry/loyalty/') },
     { page_title: page_title, accumulated_path: Astro.url.pathname },
 ]

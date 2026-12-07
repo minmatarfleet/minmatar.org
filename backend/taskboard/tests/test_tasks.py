@@ -737,9 +737,8 @@ class TasksApiTestCase(TestCase):
         self.assertEqual(response.status_code, 201)
         self.assertEqual(response.json()["detail"], "")
         self.assertNotIn("root", Task.objects.get().detail)
-        handed = self.post(
-            f"/{response.json()['id']}/actions/hand_back", self.pilot
-        )
+        task_id = response.json()["id"]
+        handed = self.post(f"/{task_id}/actions/hand_back", self.pilot)
         self.assertEqual(handed.status_code, 200)
         self.assertEqual(Task.objects.get().detail, "Teysha handed it back")
 
@@ -884,8 +883,8 @@ class ExternalGuildCleanupRuleTestCase(TestCase):
         task = Task.objects.get(rule="external_guild_cleanup")
         self.assertEqual(task.status, Task.STATUS_DONE)
 
-    def test_an_inactive_binding_opens_nothing(self):
+    def test_a_switched_off_binding_still_shows_its_stuck_seats(self):
         self.binding.is_active = False
         self.binding.save()
         sync.sync_rule(RULES["external_guild_cleanup"])
-        self.assertFalse(Task.objects.filter(rule="external_guild_cleanup"))
+        self.assertTrue(Task.objects.filter(rule="external_guild_cleanup"))

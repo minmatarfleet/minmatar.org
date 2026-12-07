@@ -8750,6 +8750,11 @@
             ],
             "title": "Corporation Id"
           },
+          "corporation_name": {
+            "default": "",
+            "title": "Corporation Name",
+            "type": "string"
+          },
           "counts_for": {
             "default": "",
             "title": "Counts For",
@@ -10137,6 +10142,46 @@
           "discord_thread"
         ],
         "title": "CorporationApplicationDetailResponse",
+        "type": "object"
+      },
+      "CorporationApplicationListResponse": {
+        "properties": {
+          "application_id": {
+            "title": "Application Id",
+            "type": "integer"
+          },
+          "corporation_id": {
+            "title": "Corporation Id",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "user_id": {
+            "title": "User Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status",
+          "application_id",
+          "user_id",
+          "corporation_id",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "CorporationApplicationListResponse",
         "type": "object"
       },
       "CorporationApplicationProcess": {
@@ -14131,6 +14176,18 @@
             "default": "",
             "title": "Contract To",
             "type": "string"
+          },
+          "idempotency_key": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Idempotency Key"
           },
           "items": {
             "items": {
@@ -20364,6 +20421,30 @@
         "title": "EveStructureState",
         "type": "string"
       },
+      "EveStructureTimerAlreadyReportedResponse": {
+        "description": "409 from POST /timers: the timer is already on the board. `timer` is\nnull when the caller may not see it (a campaign-only pilot whose\ncampaign doesn't hold it).",
+        "properties": {
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "timer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EveStructureTimerResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "detail"
+        ],
+        "title": "EveStructureTimerAlreadyReportedResponse",
+        "type": "object"
+      },
       "EveStructureTimerPatch": {
         "description": "Fix a wrong timer: only the fields sent change.",
         "properties": {
@@ -20964,6 +21045,111 @@
           "ok"
         ],
         "title": "ExitSurveySubmitResponse",
+        "type": "object"
+      },
+      "ExternalGuildBindingIn": {
+        "properties": {
+          "alert_channel_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alert Channel Id"
+          },
+          "guild_id": {
+            "title": "Guild Id",
+            "type": "string"
+          },
+          "is_active": {
+            "default": true,
+            "title": "Is Active",
+            "type": "boolean"
+          },
+          "member_role_id": {
+            "title": "Member Role Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "guild_id",
+          "member_role_id"
+        ],
+        "title": "ExternalGuildBindingIn",
+        "type": "object"
+      },
+      "ExternalGuildBindingOut": {
+        "properties": {
+          "alert_channel_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alert Channel Id"
+          },
+          "alert_channel_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alert Channel Name"
+          },
+          "guild_id": {
+            "title": "Guild Id",
+            "type": "string"
+          },
+          "guild_name": {
+            "title": "Guild Name",
+            "type": "string"
+          },
+          "is_active": {
+            "title": "Is Active",
+            "type": "boolean"
+          },
+          "live_seats": {
+            "title": "Live Seats",
+            "type": "integer"
+          },
+          "member_role_id": {
+            "title": "Member Role Id",
+            "type": "string"
+          },
+          "member_role_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Member Role Name"
+          },
+          "stuck_seats": {
+            "default": 0,
+            "title": "Stuck Seats",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "guild_id",
+          "guild_name",
+          "member_role_id",
+          "is_active",
+          "live_seats"
+        ],
+        "title": "ExternalGuildBindingOut",
         "type": "object"
       },
       "ExternalGuildJoinErrorSchema": {
@@ -27597,6 +27783,17 @@
             ],
             "title": "Issuer Id"
           },
+          "issuer_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issuer Name"
+          },
           "kind": {
             "default": "standard",
             "title": "Kind",
@@ -28596,6 +28793,37 @@
         "title": "GroupCorporationFollowSchema",
         "type": "object"
       },
+      "GroupExternalGuildResponse": {
+        "properties": {
+          "binding": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExternalGuildBindingOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "can_edit": {
+            "title": "Can Edit",
+            "type": "boolean"
+          },
+          "guilds": {
+            "items": {
+              "$ref": "#/components/schemas/NamedDiscordId"
+            },
+            "title": "Guilds",
+            "type": "array"
+          }
+        },
+        "required": [
+          "guilds",
+          "can_edit"
+        ],
+        "title": "GroupExternalGuildResponse",
+        "type": "object"
+      },
       "GroupStat": {
         "properties": {
           "approved": {
@@ -28627,6 +28855,30 @@
           "rejected"
         ],
         "title": "GroupStat",
+        "type": "object"
+      },
+      "GuildOptionsResponse": {
+        "properties": {
+          "channels": {
+            "items": {
+              "$ref": "#/components/schemas/NamedDiscordId"
+            },
+            "title": "Channels",
+            "type": "array"
+          },
+          "roles": {
+            "items": {
+              "$ref": "#/components/schemas/NamedDiscordId"
+            },
+            "title": "Roles",
+            "type": "array"
+          }
+        },
+        "required": [
+          "roles",
+          "channels"
+        ],
+        "title": "GuildOptionsResponse",
         "type": "object"
       },
       "HarvestDrillDownItem": {
@@ -37410,6 +37662,17 @@
             "title": "On Trial",
             "type": "boolean"
           },
+          "restore_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Restore Status"
+          },
           "ships": {
             "$ref": "#/components/schemas/TrialShipsResponse"
           },
@@ -39627,6 +39890,51 @@
         "title": "ModerationStatusRequest",
         "type": "object"
       },
+      "MoonChoice": {
+        "description": "One known moon a Metenox report can be tied to.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "moon": {
+            "title": "Moon",
+            "type": "integer"
+          },
+          "planet": {
+            "title": "Planet",
+            "type": "string"
+          },
+          "system": {
+            "title": "System",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "system",
+          "planet",
+          "moon"
+        ],
+        "title": "MoonChoice",
+        "type": "object"
+      },
+      "MoonChoiceList": {
+        "properties": {
+          "moons": {
+            "items": {
+              "$ref": "#/components/schemas/MoonChoice"
+            },
+            "title": "Moons",
+            "type": "array"
+          }
+        },
+        "required": [
+          "moons"
+        ],
+        "title": "MoonChoiceList",
+        "type": "object"
+      },
       "MoonDetailResponse": {
         "properties": {
           "monthly_revenue": {
@@ -39650,6 +39958,61 @@
           "reported_by"
         ],
         "title": "MoonDetailResponse",
+        "type": "object"
+      },
+      "MoonDrill": {
+        "description": "A Metenox Moon Drill a pilot reported on this moon.",
+        "properties": {
+          "alliance_name": {
+            "default": "",
+            "title": "Alliance Name",
+            "type": "string"
+          },
+          "corporation_name": {
+            "default": "",
+            "title": "Corporation Name",
+            "type": "string"
+          },
+          "last_confirmed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Confirmed At"
+          },
+          "reported_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reported At"
+          }
+        },
+        "title": "MoonDrill",
+        "type": "object"
+      },
+      "MoonDrillClearResponse": {
+        "properties": {
+          "status": {
+            "const": "cleared",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "MoonDrillClearResponse",
         "type": "object"
       },
       "MoonMetenoxKill": {
@@ -40577,6 +40940,24 @@
           "stopped"
         ],
         "title": "MyTasksResponse",
+        "type": "object"
+      },
+      "NamedDiscordId": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "NamedDiscordId",
         "type": "object"
       },
       "NestedBreakdownNode": {
@@ -49859,6 +50240,11 @@
             },
             "title": "Suggestions",
             "type": "array"
+          },
+          "total": {
+            "default": 0,
+            "title": "Total",
+            "type": "integer"
           }
         },
         "required": [
@@ -53283,6 +53669,18 @@
             ],
             "title": "Fleet Id"
           },
+          "fleet_start_time": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fleet Start Time"
+          },
           "id": {
             "title": "Id",
             "type": "integer"
@@ -53732,6 +54130,17 @@
       },
       "StructureMatchRequest": {
         "properties": {
+          "moon_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Moon Id"
+          },
           "name": {
             "default": "",
             "title": "Name",
@@ -53944,6 +54353,44 @@
             "default": "",
             "title": "Fitting",
             "type": "string"
+          },
+          "moon_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Moon Id"
+          },
+          "moon_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Moon Number"
+          },
+          "moon_planet": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Moon Planet"
+          },
+          "move_confirmed": {
+            "default": false,
+            "title": "Move Confirmed",
+            "type": "boolean"
           },
           "name": {
             "default": "",
@@ -58636,6 +59083,26 @@
       },
       "UniverseMoon": {
         "properties": {
+          "drill": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoonDrill"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "has_current_drill": {
+            "default": false,
+            "title": "Has Current Drill",
+            "type": "boolean"
+          },
+          "has_drill": {
+            "default": false,
+            "title": "Has Drill",
+            "type": "boolean"
+          },
           "id": {
             "title": "Id",
             "type": "integer"
@@ -58903,6 +59370,28 @@
                 "type": "null"
               }
             ]
+          },
+          "moon_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Moon Id"
+          },
+          "moon_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Moon Label"
           },
           "name": {
             "title": "Name",
@@ -59645,6 +60134,18 @@
       },
       "UpdateSrpRequest": {
         "properties": {
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
           "status": {
             "enum": [
               "pending",
@@ -61395,7 +61896,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/CorporationApplicationResponse"
+                    "$ref": "#/components/schemas/CorporationApplicationListResponse"
                   },
                   "title": "Response",
                   "type": "array"
@@ -80091,7 +80592,7 @@
     },
     "/api/fleets/{fleet_id}/public-kills": {
       "get": {
-        "description": "What a finished fleet killed and lost, for a public page; no login needed. 404 until every tracked instance has ended, and always for cancelled fleets, members-only tribe group fleets and fleets for a hidden audience. Only what the killmails already show publicly: the roster, doctrine, staging and description are never included. Killmails are newest first; totals count capsules towards ISK but not ships. our_pilots counts the distinct characters tracked in the fleet and hostile_pilots the hostile characters on its killmails; both are null until there is something to count.",
+        "description": "What a finished fleet killed and lost, for a public page; no login needed. 404 until every tracked instance has ended, and always for cancelled fleets, members-only tribe group fleets and fleets for a hidden audience. Only what the killmails already show publicly: the roster, doctrine, staging and description are never included. Killmails are newest first; totals count capsules towards ISK but not ships. our_pilots counts the distinct characters tracked in the fleet, leaving out capital and cyno pilots, and hostile_pilots the hostile characters on its killmails; both are null until there is something to count.",
         "operationId": "fleets_endpoints_fleet_get_fleet_public_kills_get_fleet_public_kills",
         "parameters": [
           {
@@ -84876,6 +85377,7 @@
         ]
       },
       "post": {
+        "description": "Send `idempotency_key` to make the create safe to repeat: a second create with the same key from the same user makes no new order and answers 200 with the first one. Without a key every create makes an order (201).",
         "operationId": "industry_endpoints_orders_post_order_post_order",
         "parameters": [],
         "requestBody": {
@@ -84889,6 +85391,16 @@
           "required": true
         },
         "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateOrderResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
           "201": {
             "content": {
               "application/json": {
@@ -92083,6 +92595,7 @@
         ]
       },
       "post": {
+        "description": "Alliance and associate members only (market.fitting_buy_orders.create); anyone else gets 403.",
         "operationId": "market_endpoints_fitting_buy_orders_post_order_post_fitting_buy_order",
         "parameters": [],
         "requestBody": {
@@ -92125,6 +92638,16 @@
               }
             },
             "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
           },
           "404": {
             "content": {
@@ -97078,7 +97601,7 @@
         ]
       },
       "patch": {
-        "description": "Update an SRP request. Owners may withdraw a pending request; srp.change_evefleetshipreimbursement may set any status.",
+        "description": "Update an SRP request. Owners may withdraw a pending request; srp.change_evefleetshipreimbursement may set any status. A rejection needs a reason (400 without one), which goes in the pilot's rejection mail.",
         "operationId": "srp_endpoints_requests_patch_request_patch_srp_request",
         "parameters": [
           {
@@ -97111,6 +97634,16 @@
               }
             },
             "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
           },
           "403": {
             "content": {
@@ -97181,6 +97714,16 @@
               }
             },
             "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
           },
           "403": {
             "content": {
@@ -97752,6 +98295,16 @@
               }
             },
             "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
           }
         },
         "security": [
@@ -98155,7 +98708,7 @@
         ]
       },
       "post": {
-        "description": "If structure_name is not provided, selected_item_window will be parsed for values.",
+        "description": "If structure_name is not provided, selected_item_window will be parsed for values. A timer is already reported when a timer that hasn't passed has the same structure name and system and comes out within 15 minutes of it: the API adds nothing and answers 409 with that timer.",
         "operationId": "structures_router_create_structure_timer",
         "parameters": [],
         "requestBody": {
@@ -98198,6 +98751,16 @@
               }
             },
             "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EveStructureTimerAlreadyReportedResponse"
+                }
+              }
+            },
+            "description": "Conflict"
           }
         },
         "security": [
@@ -103572,6 +104135,227 @@
         ]
       }
     },
+    "/api/tribes/groups/{group_id}/external-guild": {
+      "get": {
+        "operationId": "tribes_endpoints_group_external_guild_get_group_external_guild_get_group_external_guild",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "title": "Group Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupExternalGuildResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "The group's secondary Discord server (chiefs see it; the People Team changes it)",
+        "tags": [
+          "Tribes",
+          "Tribes"
+        ]
+      },
+      "put": {
+        "operationId": "tribes_endpoints_group_external_guild_put_group_external_guild_put_group_external_guild",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "title": "Group Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExternalGuildBindingIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupExternalGuildResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Bind the group to a secondary Discord server, or change it (People Team)",
+        "tags": [
+          "Tribes",
+          "Tribes"
+        ]
+      }
+    },
+    "/api/tribes/groups/{group_id}/external-guild/options": {
+      "get": {
+        "operationId": "tribes_endpoints_group_external_guild_get_group_external_guild_options_get_group_external_guild_options",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "title": "Group Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "guild_id",
+            "required": true,
+            "schema": {
+              "title": "Guild Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GuildOptionsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "A server's roles and text channels, to bind the group (People Team)",
+        "tags": [
+          "Tribes",
+          "Tribes"
+        ]
+      }
+    },
     "/api/tribes/groups/{group_id}/memberships/{membership_id}/rank": {
       "patch": {
         "operationId": "tribes_endpoints_ranks_patch_membership_rank_patch_membership_rank",
@@ -107715,7 +108499,7 @@
     },
     "/api/universe/moons": {
       "get": {
-        "description": "One page of the moons we know about, searched by system, planet,\nmoon number and (for those who see contents) ore. Contents (ores,\nscans, ISK a month, Metenox kills) are null unless the caller may see\nthem, so the shape never changes; only they can filter by rarity and\nhide moons whose fuel costs more than they earn.",
+        "description": "One page of the moons we know about, searched by system, planet,\nmoon number and (for those who see contents) ore. Contents (ores,\nscans, ISK a month, Metenox kills, the reported drill) are null unless\nthe caller may see them, so the shape never changes; only they can\nfilter by rarity and hide moons whose fuel costs more than they earn.",
         "operationId": "universe_router_list_moons",
         "parameters": [
           {
@@ -107802,6 +108586,55 @@
         ]
       }
     },
+    "/api/universe/moons/choices": {
+      "get": {
+        "description": "Moons we have scanned in one system, for the Metenox report picker.\n\nOnly pilots who can see moons get the list. An unknown system, or one\nwith no scans, is an empty list so the report can still be saved.",
+        "operationId": "universe_router_moon_choices",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "system_name",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "System Name",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoonChoiceList"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Moon Choices",
+        "tags": [
+          "Universe"
+        ]
+      }
+    },
     "/api/universe/moons/report": {
       "post": {
         "description": "Paste from the moon survey scanner. Any pilot who sees moons can\nreport them; each moon's scan is kept.",
@@ -107845,6 +108678,74 @@
           }
         ],
         "summary": "Report Moons",
+        "tags": [
+          "Universe"
+        ]
+      }
+    },
+    "/api/universe/moons/{moon_id}/clear-drill": {
+      "post": {
+        "description": "Clear a reported drill or unlink an ESI row when nothing is on\nthe moon. Only callers who may see moon contents (Strategic FCs,\nthe alliance's structure managers, and superusers) can remove a\ndrill; reporting and updating stay open to anyone who can report\nstructures. A drill the caller cannot see counts as no drill.",
+        "operationId": "universe_router_clear_moon_drill_endpoint",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "moon_id",
+            "required": true,
+            "schema": {
+              "title": "Moon Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoonDrillClearResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Clear Moon Drill Endpoint",
         "tags": [
           "Universe"
         ]

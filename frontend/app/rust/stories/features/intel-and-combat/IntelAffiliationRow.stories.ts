@@ -36,7 +36,7 @@ export const SuggestedInferred = {
         await expect(canvas.getByText('Goonswarm Federation')).toBeVisible()
         await expect(canvas.getByText('Pet', { selector: '.intel-affiliation__relation' })).toBeVisible()
         await expect(canvas.getByText('82% confidence')).toBeVisible()
-        await expect(canvas.getByText(/Goonswarm Federation on 20% of its kills/)).toBeVisible()
+        await expect(canvas.getByText(/20% of its kills with Goonswarm Federation/)).toBeVisible()
         await expect(canvas.getByText(/429 kills together/)).toBeVisible()
         await expect(canvas.getByRole('button', { name: 'Confirm' })).toBeVisible()
         await expect(canvas.getByRole('button', { name: 'Reject' })).toBeVisible()
@@ -93,7 +93,7 @@ export const PilotAssociateLikelyBloc = {
     play: async ({ canvasElement }: Ctx) => {
         const canvas = within(canvasElement)
         await expect(canvas.getByRole('link', { name: 'Dead Drop Scout' })).toHaveAttribute('href', '/intel/affiliations/character/2119873420/')
-        await expect(canvas.getByText(/on 57 kills with Snuffed Out across 5 months/)).toBeVisible()
+        await expect(canvas.getByText(/On 57 kills with Snuffed Out across 5 months/)).toBeVisible()
         await expect(canvas.getByText('flies from an NPC corporation', { exact: false })).toBeVisible()
         await expect(canvasElement.querySelector('.intel-bloc-tag--likely')).not.toBeNull()
     },

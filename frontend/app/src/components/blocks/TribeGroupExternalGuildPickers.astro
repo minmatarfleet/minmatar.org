@@ -1,0 +1,60 @@
+---
+/**
+ * The member role and alert channel pickers for one Discord server (#3001),
+ * inside TribeGroupExternalGuildSettings; the partial's `view=options`
+ * returns this alone when the server changes. The bound server's choices
+ * are kept when Discord can't be read (the bot left), so it can still be
+ * switched off.
+ */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { TribeGroupExternalGuildOptions } from '@dtypes/api.minmatar.org'
+
+import SettingRow from '@components/blocks/SettingRow.astro'
+import Select from '@components/blocks/Select.astro'
+
+interface Props {
+    /** null when the server's roles couldn't be read. */
+    options:            TribeGroupExternalGuildOptions | null;
+    role_id?:           string | null;
+    channel_id?:        string | null;
+    /** The bound role's name, offered even if the bot can no longer give it. */
+    role_name?:         string | null;
+    [propName: string]: any;
+}
+
+const { options, role_id = null, channel_id = null, role_name = null } = Astro.props
+
+const kept_role = options && role_id && !options.roles.some((role) => role.id === role_id)
+---
+
+{options === null ? (
+    <>
+        <p class="[ tribe-external-guild-options__error ]" role="alert">{t('tribes.external_guild_edit.roles_failed')}</p>
+        {role_id && <input type="hidden" name="member_role_id" value={role_id} />}
+        {channel_id && <input type="hidden" name="alert_channel_id" value={channel_id} />}
+    </>
+) : (
+    <>
+        <SettingRow title={t('tribes.external_guild_edit.role')} description={t('tribes.external_guild_edit.role_hint')} for="external-guild-role">
+            <Select id="external-guild-role" name="member_role_id" size="sm" required>
+                <option value="">{t('tribes.external_guild_edit.pick')}</option>
+                {kept_role && <option value={role_id} selected>{role_name ?? role_id}</option>}
+                {options.roles.map((role) => <option value={role.id} selected={role.id === role_id}>{role.name}</option>)}
+            </Select>
+        </SettingRow>
+        <SettingRow title={t('tribes.external_guild_edit.alerts')} description={t('tribes.external_guild_edit.alerts_hint')} for="external-guild-channel">
+            <Select id="external-guild-channel" name="alert_channel_id" size="sm">
+                <option value="">{t('tribes.external_guild_edit.alerts_dm')}</option>
+                {options.channels.map((channel) => <option value={channel.id} selected={channel.id === channel_id}>#{channel.name}</option>)}
+            </Select>
+        </SettingRow>
+    </>
+)}
+
+<style lang="scss">
+    .tribe-external-guild-options__error {
+        color: var(--fleet-red);
+    }
+</style>

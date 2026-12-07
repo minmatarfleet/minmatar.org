@@ -2,6 +2,7 @@ from django.contrib import admin
 
 from applications.models import (
     AcademyGraduationReview,
+    ApplicationNudge,
     CorporationRequirement,
     EveCorporationApplication,
 )
@@ -17,6 +18,7 @@ class CorpApplicationAdmin(admin.ModelAdmin):
         "user__username",
         "corporation_id",
         "status",
+        "nudges_paused_until",
     ]
     list_filter = ["status"]
     search_fields = ["user__username", "corporation_id"]
@@ -46,3 +48,17 @@ class AcademyGraduationReviewAdmin(admin.ModelAdmin):
     list_filter = ("decision",)
     search_fields = ("user__username", "character_id")
     raw_id_fields = ("user", "reviewed_by")
+
+
+@admin.register(ApplicationNudge)
+class ApplicationNudgeAdmin(admin.ModelAdmin):
+    date_hierarchy = "created_at"
+    list_display = (
+        "application",
+        "step",
+        "quiet_since",
+        "corporation_id",
+        "created_at",
+    )
+    list_filter = ("step",)
+    raw_id_fields = ("application",)

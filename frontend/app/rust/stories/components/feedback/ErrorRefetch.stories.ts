@@ -7,6 +7,16 @@ const error = (message: string, cause?: number) => ({ message, ...(cause !== und
 
 const loading = (canvasElement: HTMLElement) => canvasElement.querySelector('.loading') as HTMLElement
 
+// The message is marked by an SVG icon hidden from screen readers, not an emoji (a missing-glyph box without an
+// emoji font).
+const expect_icon = async (canvasElement: HTMLElement) => {
+    const icon = canvasElement.querySelector('.error-refetch-icon') as HTMLElement
+    await expect(icon).not.toBeNull()
+    await expect(icon).toHaveAttribute('aria-hidden', 'true')
+    await expect(icon.querySelector('svg')).not.toBeNull()
+    await expect(canvasElement.textContent).not.toMatch(/\p{Extended_Pictographic}/u)
+}
+
 export default {
     title: 'Components/Feedback/ErrorRefetch',
     component: ErrorRefetch,
@@ -14,7 +24,7 @@ export default {
         docs: {
             description: {
                 component: [
-                    'What a server-rendered partial shows when its API call failed: the error message plus a self-retrying loader that re-requests the partial (`hx-get`) and swaps the result in place of itself.',
+                    'What a server-rendered partial shows when its API call failed: the error message (after a red, `aria-hidden` refresh icon) plus a self-retrying loader that re-requests the partial (`hx-get`) and swaps the result in place of itself.',
                     '`args.delay` is the wait before this attempt (0 = retry as soon as the block is visible, `intersect once`); each retry asks for `delay + RETRYING_TIME_INCREMENT_SECONDS`, and past `MAX_RETRYING_TIME_SECONDS` it gives up with "too many tries". An HTTP-status `cause` is treated as a real error, so no retry is scheduled.',
                     'Use `target` to swap into a specific element instead of the block itself. Empty (successful) lists use `EmptyState`, not this.',
                 ].join('\n\n'),
@@ -102,6 +112,25 @@ export const ServerError = {
         await expect(within(canvasElement).getByText(/Fleet service returned an error/)).toBeVisible()
         await expect(canvasElement.querySelector('[hx-get]')).toBeNull()
         await expect(canvasElement.querySelector('.loading')).toBeNull()
+    },
+}
+
+export const IconRetrying = {
+    name: 'Icon, not an emoji (retrying)',
+    play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+        await expect(within(canvasElement).getByText('Could not load the fleet schedule.')).toBeVisible()
+        await expect_icon(canvasElement)
+    },
+}
+
+export const IconGivenUp = {
+    name: 'Icon, not an emoji (HTTP error)',
+    args: {
+        args: { partial: '/partials/fleet_schedule_component', error: error('Fleet service returned an error.', 502), delay: 0 },
+    },
+    play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+        await expect(within(canvasElement).getByText('Fleet service returned an error.')).toBeVisible()
+        await expect_icon(canvasElement)
     },
 }
 
