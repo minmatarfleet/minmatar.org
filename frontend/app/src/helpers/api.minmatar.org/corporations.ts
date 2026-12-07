@@ -1,4 +1,4 @@
-import type { Corporation, CorporationType, CorporationInfo, CorporationMemberDetails, CorporationOpenApplication, CorporationProjects, AcademyGraduationPipeline, AcademyGraduationReviewRequest, CorporationDiscordSettings, CorporationDiscordInvitePreview, CorporationMemberPromote, CorporationMemberStatus, CorporationMemberStatusAction, MemberInsights, CorporationPageText, CorporationPageTextUpdate, DiscordRoleMappingUpdate, DiscordMemberAccessUpdate, CorporationFleetFollows, CorporationFleetFollowUpdate, CorporationMemberAccess, CorporationActivityFocus, CorporationActivityFocusUpdate, CorporationRefresh, CorporationRefreshStatus, CorporationAffiliations } from '@dtypes/api.minmatar.org' // pragma: allowlist secret
+import type { Corporation, CorporationType, CorporationInfo, CorporationMemberDetails, CorporationOpenApplication, CorporationProjects, AcademyGraduationPipeline, AcademyGraduationReviewRequest, CorporationDiscordSettings, CorporationDiscordInvitePreview, CorporationMemberPromote, CorporationMemberStatus, CorporationMemberStatusAction, MemberInsights, CorporationPageText, CorporationPageTextUpdate, DiscordRoleMappingUpdate, DiscordMemberAccessUpdate, CorporationFleetFollows, CorporationFleetFollowUpdate, CorporationMemberAccess, CorporationMemberStatusBulk, CorporationMemberStatusBulkAction, CorporationActivityFocus, CorporationActivityFocusUpdate, CorporationRefresh, CorporationRefreshStatus, CorporationAffiliations } from '@dtypes/api.minmatar.org' // pragma: allowlist secret
 import { api_request, api_response, type ApiToken } from '@helpers/api.minmatar.org/client'
 
 const API_ENDPOINT =  `${import.meta.env.API_URL}/api/eveonline/corporations`
@@ -60,6 +60,17 @@ export async function set_corporation_member_status(access_token: string, id: nu
         method: 'POST',
         token: access_token,
         body: { action, reason },
+        error: 'Error changing community status',
+    })
+}
+
+/** The same changes for up to 50 members picked on the Members tab; each
+ * permitted one is queued. */
+export async function set_corporation_member_status_bulk(access_token: string, id: number, action: CorporationMemberStatusBulkAction, character_ids: number[]) {
+    return await api_request<CorporationMemberStatusBulk>(`${API_ENDPOINT}/corporations/${id}/members/status/bulk`, {
+        method: 'POST',
+        token: access_token,
+        body: { action, character_ids },
         error: 'Error changing community status',
     })
 }
