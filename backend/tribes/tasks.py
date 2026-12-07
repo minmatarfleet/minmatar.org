@@ -531,7 +531,27 @@ def post_group_fleet_roundups() -> int:
     return sent
 
 
-@app.task(ignore_result=True)
-def sync_rank_role(group_id: int, user_ids: list[int]):
-    """Queued after a rank gains or loses its Discord role (#3001)."""
-    sync_rank_role_for_users(group_id, user_ids)
+SYNC_RANK_ROLE_MAX_RETRIES = 6
+
+
+@app.task(
+    bind=True, ignore_result=True, max_retries=SYNC_RANK_ROLE_MAX_RETRIES
+)
+def sync_rank_role(self, group_id: int, user_ids: list[int]):
+    """Queued after a rank gains or loses its Discord role (#3001).
+
+    Pilots Discord refuses are retried on their own with backoff (1, 2, 4
+    ... 32 minutes, about an hour in all). Until a removal succeeds the
+    pilot keeps the auth group (fail-closed), so the retry is what takes a
+    removed rank's role and permissions off them."""
+    failed = sync_rank_role_for_users(group_id, user_ids)
+    if not failed:
+        return
+    if self.request.retries >= SYNC_RANK_ROLE_MAX_RETRIES:
+        logger.error(
+            "Gave up syncing rank role %s for users %s", group_id, failed
+        )
+        return
+    raise self.retry(
+        args=(group_id, failed), countdown=60 * 2**self.request.retries
+    )

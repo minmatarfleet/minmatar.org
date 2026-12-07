@@ -41,6 +41,7 @@ Writing a **source** (tribe membership inactive, affiliation change, community s
 | Timezone roles (`USTZ`, `EUTZ+`, ...) | Desired-state reconciler `timezones.discord_roles.apply_roles`, run by `assess_timezones` (~6h); see [timezones.md](../timezones.md) |
 | Tribe membership | `TribeGroupMembership.save` is `atomic()` so Discord failure rolls back status; inactive sweep also retries (~2h) |
 | Affiliation / community | `UserAffiliation` / `UserCommunityStatus` saves are `atomic()`; beats `update_affiliations` + `sync_community_groups` re-run `sync_user_community_groups` |
+| Tribe rank roles | `tribes.tasks.sync_rank_role` runs after the rank change commits and retries the pilots Discord refused with backoff (6 retries, about an hour), then logs an error |
 
 **When adding a new group source**, pick one:
 
