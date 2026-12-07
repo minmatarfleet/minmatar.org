@@ -165,7 +165,7 @@ import FilterChip from '@components/blocks/FilterChip.astro'
             <Button size="sm" type="button" color="transparent" hx-get={PARTIAL_URL} hx-target="#fleet-ship-targets" hx-swap="outerHTML">
                 {t('fleets.targets.cancel')}
             </Button>
-            <Button size="sm" type="submit" color="green" x-bind:disabled="picked.length === 0">{t('fleets.targets.save')}</Button>
+            <Button variant="primary" size="sm" type="submit" x-bind:disabled="picked.length === 0">{t('fleets.targets.save')}</Button>
         </footer>
     </form>
 </section>

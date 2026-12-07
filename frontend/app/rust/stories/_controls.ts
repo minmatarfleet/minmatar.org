@@ -1,6 +1,6 @@
 // Shared Storybook controls for the design tokens components take as props.
 // Option lists mirror the types in src/types/layout_components.ts.
-import type { ButtonColors, ButtonSizes, BadgeColors, TagColors, FlexInlineJustify, spaces } from '@dtypes/layout_components'
+import type { ButtonColors, ButtonSizes, ButtonVariants, BadgeColors, TagColors, FlexInlineJustify, spaces } from '@dtypes/layout_components'
 
 export const SPACES: spaces[] = [
     '0', 'var(--space-3xs)', 'var(--space-2xs)', 'var(--space-xs)', 'var(--space-s)', 'var(--space-m)',
@@ -12,6 +12,7 @@ export const SPACES: spaces[] = [
 
 export const BUTTON_COLORS: ButtonColors[] = ['fleet-red', 'alliance-blue', 'militia-purple', 'green', 'transparent']
 export const BUTTON_SIZES: ButtonSizes[] = ['lg', 'sm']
+export const BUTTON_VARIANTS: ButtonVariants[] = ['primary', 'secondary', 'tertiary', 'danger']
 export const BADGE_COLORS: BadgeColors[] = ['fleet-red', 'alliance-blue', 'militia-purple', 'green', 'fleet-yellow']
 export const TAG_COLORS: TagColors[] = [
     'fleet-red', 'alliance-blue', 'militia-purple', 'green', 'fleet-yellow',

@@ -77,7 +77,7 @@ const fc = result.fleet.fc_name
 
         <div class="[ fleet-rsvp__actions ]">
             <div>
-                <Button href={DISCORD_DMS_URL}>{t('fleets.rsvp.back_to_discord')}</Button>
+                <Button variant="primary" href={DISCORD_DMS_URL}>{t('fleets.rsvp.back_to_discord')}</Button>
                 <a class="[ fleet-rsvp__text-button ]" href={form_href} data-astro-reload>
                     {signed_up ? t('fleets.rsvp.change_ships') : t('fleets.rsvp.change_answer')}
                 </a>

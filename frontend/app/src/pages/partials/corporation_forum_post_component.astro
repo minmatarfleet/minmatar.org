@@ -131,11 +131,11 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
                     }
                     {post.exists &&
                         <Button
+                            variant="danger"
                             type="submit"
                             name="action"
                             value="remove"
                             formnovalidate
-                            color="transparent"
                             size="sm"
                             narrow={true}
                             off_disable={true}

@@ -49,7 +49,7 @@ const breadcrumbs = [
             <ManageHero title={page_title} role={t('manage.lp.role')} fact={t('manage.lp.fact')}>
                 <Fragment slot="actions">
                     <Button color="transparent" href={translatePath('/industry/loyalty/desk/')}>{t('industry.loyalty.settings.back')}</Button>
-                    <DialogButton color="fleet-red" max_width="34rem">
+                    <DialogButton variant="secondary" max_width="34rem">
                         {t('manage.lp.add_corporation')}
                         <form
                             slot="dialog"
@@ -93,7 +93,7 @@ const breadcrumbs = [
                             <p class="[ manage-field__error ]" role="alert" x-ref="error"></p>
                             <FlexInline justification="flex-end">
                                 <Button type="button" size="sm" color="transparent" x-on:click="close_dialog()">{t('cancel')}</Button>
-                                <Button type="submit" size="sm" color="fleet-red" x-bind:disabled="submitting">{t('industry.loyalty.settings.add')}</Button>
+                                <Button variant="primary" type="submit" size="sm" x-bind:disabled="submitting">{t('industry.loyalty.settings.add')}</Button>
                             </FlexInline>
                         </form>
                     </DialogButton>

@@ -23,9 +23,9 @@ import FlexInline from '@components/compositions/FlexInline.astro'
 
 <FlexInline justification={justification}>
     <Button
+        variant="primary"
         size='sm'
         type="button"
-        color='green'
         hx-get={SRP_INITIAL_FORM_PARTIAL_URL}
         hx-target={`#${program}-main-content`}
         hx-indicator=".loader"

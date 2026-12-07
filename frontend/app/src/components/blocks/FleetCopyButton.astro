@@ -119,9 +119,9 @@ import Input from '@components/blocks/Input.astro'
                     {t('cancel')}
                 </Button>
                 <Button
+                    variant="primary"
                     type="submit"
                     size="sm"
-                    color="fleet-red"
                     x-bind:disabled="!start || past || submitting"
                 >
                     <span x-show="!submitting">{t('fleets.copy.submit')}</span>

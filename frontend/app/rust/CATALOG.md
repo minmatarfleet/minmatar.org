@@ -93,12 +93,12 @@ A horizontal scroll container that fades its left and right edges when there is 
 
 ### Button
 
-The primary call to action.
+Every action on the site.
 
 - Import: `import Button from '@components/blocks/Button.astro'`
-- Props: `color?: ButtonColors = 'fleet-red'`, `new_tab?: boolean = false`, `external?: boolean = false`, `href?: string`, `size?: ButtonSizes = 'lg'`, `narrow?: boolean = false`, `outline?: boolean = false`, `centered?: boolean = true`, `off_disable?: boolean = false`, `disabled?: boolean = false`
+- Props: `variant?: ButtonVariants`, `color?: ButtonColors`, `new_tab?: boolean = false`, `external?: boolean = false`, `href?: string`, `size?: ButtonSizes = 'lg'`, `narrow?: boolean = false`, `outline?: boolean = false`, `centered?: boolean = true`, `off_disable?: boolean = false`, `disabled?: boolean = false`
 - Slots: `icon`, `default`
-- Stories (13): `frontend/app/rust/stories/components/forms/Button.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-forms-button--docs: Default, Colors, Transparent, Small, Narrow, With Icon, Link, New Tab, External, Disabled, Enabled without Alpine (off_disable), Keyboard focus ring, Outline (secondary)
+- Stories (21): `frontend/app/rust/stories/components/forms/Button.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-forms-button--docs: Default (secondary), Primary, Secondary, Tertiary, Danger, Danger never shares the primary fill, Variant wins over color, Legacy color keeps its fill, Legacy transparent (tertiary), Small, Narrow, With Icon, Link, New Tab, External, Disabled, Enabled without Alpine (off_disable), Keyboard focus ring, Legacy outline (secondary), Disabled danger, Primary link
 
 ### StylessButton
 

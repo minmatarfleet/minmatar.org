@@ -156,7 +156,7 @@ const confirm = JSON.stringify({
                                                 <small>{t('corporations.departures.join_keep_note')}</small>
                                                 <Textarea name="note" rows="1" required />
                                             </label>
-                                            <Button type="submit" size="sm" color="green">{t('corporations.departures.join_keep')}</Button>
+                                            <Button type="submit" size="sm">{t('corporations.departures.join_keep')}</Button>
                                         </form>
                                         <form
                                             method="post"
@@ -345,7 +345,7 @@ const confirm = JSON.stringify({
                                     <small id={`${root_id}-note-hint`} class="[ corporation-departures__muted ]">{t('corporations.departures.note_hint')}</small>
                                 </label>
                                 <div>
-                                    <Button type="submit" color="fleet-red" size="sm">{t('corporations.departures.save')}</Button>
+                                    <Button variant="primary" type="submit" size="sm">{t('corporations.departures.save')}</Button>
                                 </div>
                             </Flexblock>
                         </fieldset>

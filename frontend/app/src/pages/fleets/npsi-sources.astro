@@ -49,6 +49,7 @@ import NpsiSourcesManager from '@components/blocks/NpsiSourcesManager.astro'
                 <Fragment slot="actions">
                     {!data_fetching_error &&
                         <Button
+                            variant="primary"
                             type="button"
                             hx-get={list_url}
                             hx-include="#npsi-filters"

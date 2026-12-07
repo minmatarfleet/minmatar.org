@@ -79,7 +79,7 @@ import Textarea from '@components/blocks/Textarea.astro'
                         aria-label={t('fitting_buy.stock_paste')}
                     >{order.stock_paste}</Textarea>
                     <FlexInline gap="var(--space-xs)" class="[ flex-wrap items-center ]">
-                        <Button type="submit" size="sm">
+                        <Button variant="primary" type="submit" size="sm">
                             {on_stock_progress
                                 ? t('fitting_buy.stock_continue')
                                 : t('fitting_buy.stock_update')}

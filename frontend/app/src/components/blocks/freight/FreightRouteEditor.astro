@@ -147,7 +147,7 @@ const ends = [lane.from, lane.to]
         {error && <span class="[ manage-field__error ]" role="alert">{error}</span>}
         <span class="[ manage-actions__end ]"></span>
         <Button type="button" size="sm" color="transparent" modal-action="cancel" x-ref="close">{t('cancel')}</Button>
-        <Button type="submit" size="sm">{both ? t('manage.freight.save_both') : t('manage.freight.save_route')}</Button>
+        <Button variant="primary" type="submit" size="sm">{both ? t('manage.freight.save_both') : t('manage.freight.save_route')}</Button>
     </div>
 </form>
 

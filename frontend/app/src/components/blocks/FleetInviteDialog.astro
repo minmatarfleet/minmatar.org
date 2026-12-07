@@ -84,8 +84,8 @@ import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
 ---
 
 <DialogButton
+    variant="secondary"
     size="sm"
-    color="fleet-red"
     max_width="60rem"
 >
     {title}
@@ -357,9 +357,9 @@ import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
                     {t('cancel')}
                 </Button>
                 <Button
+                    variant="primary"
                     type="submit"
                     size="sm"
-                    color="fleet-red"
                     disabled
                     off_disable={true}
                     x-bind:disabled="(picks.length === 0 && onboarding.length === 0) || reach === 0"

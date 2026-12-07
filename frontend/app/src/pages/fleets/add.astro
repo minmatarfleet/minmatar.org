@@ -330,7 +330,7 @@ const eve_time = posted?.eve_time || eve_clock(eve_datetime)
                     title={t('no_main_character.title')}
                     hint={t('no_main_character.hint')}
                 >
-                    <Button slot="action" href={translatePath('/account/')}>
+                    <Button variant="primary" slot="action" href={translatePath('/account/')}>
                         {t('no_main_character.action')}
                     </Button>
                 </EmptyState>

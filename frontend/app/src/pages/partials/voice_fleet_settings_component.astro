@@ -95,7 +95,7 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
                                             <span>{co_fc.character_name}</span>
                                             <input type="hidden" name="action" value="remove_co_fc" />
                                             <input type="hidden" name="character_id" value={co_fc.character_id} />
-                                            <Button type="submit" size="sm" color="transparent">{t('fleets.voice.remove')}</Button>
+                                            <Button variant="danger" type="submit" size="sm">{t('fleets.voice.remove')}</Button>
                                         </FlexInline>
                                     </form>
                                 )
@@ -118,7 +118,7 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
                                     <Textarea name="wings" rows="3" aria-label={t('fleets.voice.wings')}>{wings_text}</Textarea>
                                     <small>{voice.channel_choices.join(', ')}</small>
                                     <FlexInline>
-                                        <Button type="submit" size="sm">{t('fleets.voice.save_wings')}</Button>
+                                        <Button variant="primary" type="submit" size="sm">{t('fleets.voice.save_wings')}</Button>
                                     </FlexInline>
                                 </Flexblock>
                             </form>
@@ -130,7 +130,7 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
                             <FlexInline>
                                 <input type="hidden" name="action" value="kick" />
                                 <Input name="character_id" inputmode="numeric" size="sm" width="12rem" placeholder={t('fleets.voice.character_id')} aria-label={t('fleets.voice.character_id')} required />
-                                <Button type="submit" size="sm" color="fleet-red">{t('fleets.voice.kick_button')}</Button>
+                                <Button variant="danger" type="submit" size="sm">{t('fleets.voice.kick_button')}</Button>
                             </FlexInline>
                         </form>
                     </SettingRow>
@@ -142,7 +142,7 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
                                     <input type="hidden" name="action" value="ban" />
                                     <Input name="character_id" inputmode="numeric" size="sm" width="12rem" placeholder={t('fleets.voice.character_id')} aria-label={t('fleets.voice.character_id')} required />
                                     <Input name="reason" size="sm" width="16rem" placeholder={t('fleets.voice.ban_reason')} aria-label={t('fleets.voice.ban_reason')} />
-                                    <Button type="submit" size="sm" color="fleet-red">{t('fleets.voice.ban_button')}</Button>
+                                    <Button variant="danger" type="submit" size="sm">{t('fleets.voice.ban_button')}</Button>
                                 </FlexInline>
                             </form>
                         </SettingRow>

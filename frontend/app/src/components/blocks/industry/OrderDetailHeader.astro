@@ -88,8 +88,8 @@ const show_delivery = Boolean(location && (!location.staging || dock_tickers.len
         )}
         <FlexInline gap="var(--space-s)" class="[ order-detail-meta__actions ]">
             <DialogButton
+                variant="secondary"
                 size="sm"
-                color="fleet-red"
                 narrow={false}
                 max_width="640px"
             >
@@ -125,8 +125,8 @@ const show_delivery = Boolean(location && (!location.staging || dock_tickers.len
                 </FlexInline>
             </DialogButton>
             <DialogButton
+                variant="secondary"
                 size="sm"
-                color="fleet-red"
                 narrow={false}
                 max_width="720px"
             >
@@ -178,8 +178,8 @@ const show_delivery = Boolean(location && (!location.staging || dock_tickers.len
         {manage && (
             <div class="[ order-detail-meta__manage ]">
                 <DialogButton
+                    variant="secondary"
                     size="sm"
-                    color="fleet-red"
                     narrow={false}
                     max_width="560px"
                 >
@@ -250,7 +250,7 @@ const show_delivery = Boolean(location && (!location.staging || dock_tickers.len
                         justification="flex-start"
                         gap="var(--space-xs)"
                     >
-                        <Button type="submit" form={manage_form_id} size="sm" color="fleet-red">
+                        <Button variant="primary" type="submit" form={manage_form_id} size="sm">
                             {t('save')}
                         </Button>
                         <Button

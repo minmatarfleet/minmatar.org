@@ -82,9 +82,9 @@ import Tag from '@components/blocks/Tag.astro';
 ---
 
 <DialogButton
+    variant="primary"
     id={id ? id : undefined}
     size='sm'
-    color='green'
     narrow={false}
     hidden={hidden}
     styless={styless}
@@ -151,7 +151,6 @@ import Tag from '@components/blocks/Tag.astro';
                                                 >
                                                     <div slot="visible-actions">
                                                         <Button
-                                                            color='green'
                                                             size='sm'
                                                             href={`${FIX_CHARACTER_URL}&token_type=${required_token_type}&character_id=${pilot.character_id}`}
                                                         >
@@ -229,7 +228,6 @@ import Tag from '@components/blocks/Tag.astro';
                 >
                     <Button
                         type="submit"
-                        color='green'
                         size='sm'
                         x-bind:disabled="character_ids === '[]'"
                         off_disable={true}

@@ -106,7 +106,7 @@ const page_description = t('page_finder.fleets.history.description');
             </FlexInline>
             <PageActions>
                 {can_add_fleets &&
-                    <Button color={'green'} href={translatePath('/fleets/add/')}>
+                    <Button variant="primary" href={translatePath('/fleets/add/')}>
                         <AddIcon slot="icon" />
                         {t('schedule_fleet')}
                     </Button>

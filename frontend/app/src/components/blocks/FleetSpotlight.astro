@@ -88,10 +88,10 @@ import FleetHostTags from '@components/blocks/FleetHostTags.astro'
 
     <div class="[ fleet-spotlight__action ]">
         {live ?
-            <Button href={href}>{t('fleets.spotlight.open_fleet')}</Button> :
+            <Button variant="primary" href={href}>{t('fleets.spotlight.open_fleet')}</Button> :
             signups > 0 ?
                 <Button href={`${href}#ships`} color="transparent">{t('fleets.spotlight.change_ships')}</Button> :
-                <Button href={href} color="green">{t('fleets.spotlight.open_fleet')}</Button>
+                <Button href={href}>{t('fleets.spotlight.open_fleet')}</Button>
         }
     </div>
 </section>

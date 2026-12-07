@@ -74,7 +74,7 @@ import Textarea from '@components/blocks/Textarea.astro'
                     aria-label={t('fitting_buy.landed_prices')}
                 >{paste_value}</Textarea>
                 <FlexInline gap="var(--space-xs)" class="[ flex-wrap items-center ]">
-                    <Button type="submit" size="sm">
+                    <Button variant="primary" type="submit" size="sm">
                         {shopping_landed_complete
                             ? t('fitting_buy.apply_prices')
                             : t('fitting_buy.landed_continue')}

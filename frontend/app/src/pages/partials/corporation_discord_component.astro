@@ -271,7 +271,7 @@ const bot_server_name = bot.guild_name ?? t('corporations.discord.unknown_server
                                 {t('corporations.discord.bot_add_again')}
                             </Button>
                         }
-                        <Button type="submit" name="action" value="disconnect_bot" formnovalidate color="transparent" size="sm" narrow={true} off_disable={true}>
+                        <Button variant="danger" type="submit" name="action" value="disconnect_bot" formnovalidate size="sm" narrow={true} off_disable={true}>
                             {t('corporations.discord.bot_disconnect')}
                         </Button>
                     </FlexInline>
@@ -357,7 +357,7 @@ const bot_server_name = bot.guild_name ?? t('corporations.discord.unknown_server
                                 {t('corporations.discord.replace')}
                             </Button>
                         }
-                        <Button type="submit" name="action" value="remove" formnovalidate color="transparent" size="sm" narrow={true} off_disable={true}>
+                        <Button variant="danger" type="submit" name="action" value="remove" formnovalidate size="sm" narrow={true} off_disable={true}>
                             {t('corporations.discord.remove')}
                         </Button>
                     </FlexInline>
@@ -421,7 +421,7 @@ const bot_server_name = bot.guild_name ?? t('corporations.discord.unknown_server
             {(preview || can_cancel) &&
                 <FlexInline gap="var(--space-m)">
                     {preview &&
-                        <Button type="submit" name="action" value="save" color="fleet-red" size="sm" off_disable={true}>
+                        <Button variant="primary" type="submit" name="action" value="save" size="sm" off_disable={true}>
                             {t('corporations.discord.save')}
                         </Button>
                     }

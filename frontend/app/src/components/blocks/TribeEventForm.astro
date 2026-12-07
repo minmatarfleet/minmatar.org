@@ -260,7 +260,7 @@ import Textarea from '@components/blocks/Textarea.astro'
         }
 
         <FlexInline gap="var(--space-s)">
-            <Button type="submit" size="sm" x-bind:disabled="submitting">
+            <Button variant="primary" type="submit" size="sm" x-bind:disabled="submitting">
                 {mode === 'create' ? t('tribes.event_form.create') : t('tribes.event_form.save')}
             </Button>
             <Button href={`${group_href}#events`} size="sm" color="transparent">

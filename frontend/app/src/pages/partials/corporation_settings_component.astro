@@ -418,15 +418,15 @@ const status_text = (() => {
                                             <span class="[ corp-settings__muted ]">{t('corporations.settings.reddit_not_linked')}</span>
                                         }
                                         {settings.can_link_account && (!account || account.token_invalid) &&
-                                            <Button href={CONNECT_URL} size="sm" color="fleet-red" narrow={true}>
+                                            <Button variant="primary" href={CONNECT_URL} size="sm" narrow={true}>
                                                 {account ? t('corporations.settings.reconnect') : t('corporations.settings.connect')}
                                             </Button>
                                         }
                                         {settings.can_link_account && account &&
                                             <Button
+                                                variant="danger"
                                                 type="button"
                                                 size="sm"
-                                                color="transparent"
                                                 narrow={true}
                                                 off_disable={true}
                                                 hx-post={PARTIAL_URL}

@@ -71,7 +71,7 @@ import Button from '@components/blocks/Button.astro'
                 user_on_trial={user_on_trial}
             />
             :
-            <Button href={translatePath(tribe_group_path(host_group))} color="green">
+            <Button variant="primary" href={translatePath(tribe_group_path(host_group))}>
                 {t('fleets.host.apply_on_group_page').replace('{group}', host_group.name)}
             </Button>
         }
