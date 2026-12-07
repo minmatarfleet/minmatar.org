@@ -1,7 +1,7 @@
 from enum import Enum
 from typing import List, Literal, Optional
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class SrpCategory(str, Enum):
@@ -20,8 +20,16 @@ class CreateSrpRequest(BaseModel):
     combat_log_id: Optional[int] = None
 
 
+REJECTION_REASON_MAX_LENGTH = 500
+
+
 class UpdateSrpRequest(BaseModel):
     status: Literal["pending", "approved", "rejected", "withdrawn"]
+    # Required to reject: why, in the reviewer's words. It goes in the
+    # pilot's rejection mail; ignored for every other status.
+    reason: Optional[str] = Field(
+        default=None, max_length=REJECTION_REASON_MAX_LENGTH
+    )
 
 
 class SrpPatchResult(BaseModel):

@@ -23,6 +23,7 @@ import RowList from '@components/blocks/RowList.astro';
 {memberships.length > 0 &&
     <Flexblock gap='var(--space-l)'>
         <h4 class="[ group-title ]">{t('group_membership')}</h4>
+        <p class="[ membership-legend ]">{t('tribes.members.legend')}</p>
         
         <RowList>
             {memberships.map(membership =>
@@ -39,6 +40,12 @@ import RowList from '@components/blocks/RowList.astro';
 }
 
 <style lang="scss">
+    .membership-legend {
+        margin: 0;
+        font-size: var(--step--1);
+        color: var(--faded);
+    }
+
     :not([style="display: none;"]) ~ .no-result-text {
         display: none;
     }

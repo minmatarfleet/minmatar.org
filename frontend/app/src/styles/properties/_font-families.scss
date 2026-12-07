@@ -1,6 +1,9 @@
 :root {
-    --minmatar: 'Norwester', sans-serif;
-    --montserrat: 'Montserrat Variable', sans-serif;
+    /* Emoji fallbacks: none of the web fonts has emoji, and a Linux browser with no emoji font in its
+       default stack draws a missing-glyph box. Naming one per platform lets post and application text
+       render them. They come after the web font, so only emoji fall through to them. */
+    --minmatar: 'Norwester', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji';
+    --montserrat: 'Montserrat Variable', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji';
     --qahiri: 'Qahiri', sans-serif;
 
     /* Feature fonts, self-hosted with @fontsource where they are used:

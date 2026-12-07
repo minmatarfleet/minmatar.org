@@ -56,6 +56,8 @@ export async function get_all_corporations_applications(access_token:string, rec
                 corporation_id: character?.corporation_id ?? 0,
                 corporation_name: character?.corporation_name ?? t('unknown_corporation'),
                 status: application.status,
+                created_at: application.created_at ?? null,
+                updated_at: application.updated_at ?? null,
             } as ApplicationBasic
         })
 

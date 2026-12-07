@@ -91,7 +91,8 @@ export const application_second: ApplicationBasic = {
     status: 'pending',
 }
 
-// A character with no id (id 0) is an application whose pilot is gone: only Deny is offered.
+// A character with no id (id 0) is an application whose pilot didn't resolve: the row names the
+// application by id, and offers View and Deny.
 export const application_orphan: ApplicationBasic = {
     id: 4414,
     applied_corporation: EVE.corporation_id,
@@ -100,6 +101,23 @@ export const application_orphan: ApplicationBasic = {
     corporation_id: 1000115,
     corporation_name: 'University of Caille',
     status: 'pending',
+}
+
+// Decided applications, as the records page lists them: outcome and date, no actions but View.
+export const application_accepted: ApplicationBasic = {
+    ...application_second,
+    id: 4380,
+    status: 'accepted',
+    created_at: '2026-11-02T18:20:00Z',
+    updated_at: '2026-11-04T09:15:00Z',
+}
+
+export const application_rejected_orphan: ApplicationBasic = {
+    ...application_orphan,
+    id: 4371,
+    status: 'rejected',
+    created_at: '2026-10-28T21:00:00Z',
+    updated_at: '2026-10-30T12:00:00Z',
 }
 
 // Tribe groups and events ------------------------------------------------------------------

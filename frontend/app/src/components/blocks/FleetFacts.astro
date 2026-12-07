@@ -19,9 +19,7 @@ interface Props {
     corporation_id?:        number;
     corporation_name?:      string;
     fleet_count?:           number;
-    /** Pilots: one per account (the Participants tab's count). */
-    members_count?:         number;
-    /** Characters tracked in the fleet; shown when pilots are unknown. */
+    /** Characters in the fleet: a pilot on two accounts counts twice. */
     characters_count?:      number;
     masthead?:              boolean;
 }
@@ -32,7 +30,6 @@ const {
     corporation_id = 0,
     corporation_name = '',
     fleet_count,
-    members_count,
     characters_count,
     masthead = false,
 } = Astro.props
@@ -82,11 +79,7 @@ import FleetIcon from '@components/icons/FleetIcon.astro'
                     <b style="color: var(--fleet-red)">{t('cancelled')}</b> :
                     <Countdown date={counted_from} id={fleet.id} tag='countdown-facts' expired_text={live ? undefined : late_text} />
             }
-            {history && members_count !== undefined ?
-                <small
-                    title={characters_count !== undefined ? t('fleets.facts.pilots_explain').replace('{characters}', characters_count.toString()) : undefined}
-                >{t('fleets.facts.pilots').replace('{count}', members_count.toString())}</small> :
-            history && characters_count !== undefined &&
+            {history && characters_count !== undefined &&
                 <small>{t('fleets.facts.characters').replace('{count}', characters_count.toString())}</small>
             }
             {live && fleet.tracking?.start_time &&

@@ -21,6 +21,8 @@ import type { PageProgressProps } from '@helpers/pageProgress'
 
 interface Props extends PageProgressProps {
     require_ack?: boolean
+    /** Says what the percentage counts, e.g. a whole multi-chapter story. Defaults to "Read". */
+    progress_label?: string
 }
 
 const {
@@ -29,6 +31,7 @@ const {
     version,
     section_ids,
     require_ack = true,
+    progress_label,
 } = Astro.props
 
 import { i18n } from '@helpers/i18n'
@@ -51,6 +54,6 @@ const show = section_ids.length > 0
         auth_token={auth_token}
         require_ack={require_ack}
         mark_read_label={t('page_progress.mark_as_read')}
-        progress_label={t('page_progress.progress')}
+        progress_label={progress_label ?? t('page_progress.progress')}
     />
 )}

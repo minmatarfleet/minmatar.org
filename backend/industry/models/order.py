@@ -68,9 +68,34 @@ class IndustryOrder(models.Model):
         blank=True,
         help_text="When profit_breakdown was last computed and stored.",
     )
+    created_by = models.ForeignKey(
+        "auth.User",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="industry_orders_created",
+        help_text="The user who submitted the order.",
+    )
+    idempotency_key = models.CharField(
+        max_length=64,
+        null=True,
+        blank=True,
+        help_text=(
+            "Key the order form sent with the create request. A second "
+            "create with the same key from the same user returns this order."
+        ),
+    )
 
     class Meta:
         ordering = ["-created_at"]
+        constraints = [
+            # NULL keys never collide, so orders from clients that send no
+            # key (and every order made before the key) are unaffected.
+            models.UniqueConstraint(
+                fields=["created_by", "idempotency_key"],
+                name="industry_order_unique_idempotency_key_per_user",
+            ),
+        ]
 
     def __str__(self):
         return f"Order #{self.pk} ({self.character.character_name}, needed by {self.needed_by})"

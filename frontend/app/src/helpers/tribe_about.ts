@@ -260,6 +260,29 @@ export function month_short(month: string, lang: string): string {
     })
 }
 
+/**
+ * The year printed under a month bar: on the first bar and on each January,
+ * so a rolling window shows where one year ends and the next begins.
+ */
+export function month_bar_year(month: string, index: number): string | undefined {
+    const [year, mm] = month.split('-')
+    return index === 0 || mm === '01' ? year : undefined
+}
+
+/** When a tribe About rollup was built, in 24h EVE time like the rest of the site. */
+export function format_updated(generated_at: string | null | undefined, lang: string): string {
+    if (!generated_at)
+        return ''
+    return new Date(generated_at).toLocaleString(lang, {
+        day: 'numeric',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23',
+        timeZone: 'UTC',
+    })
+}
+
 export function month_long(month: string, lang: string): string {
     const [year, mm] = month.split('-').map(Number)
     return new Date(Date.UTC(year, mm - 1, 1)).toLocaleDateString(lang, {

@@ -4,6 +4,8 @@ interface Bar {
     value: number
     /** Read by screen readers and shown on hover. */
     title: string
+    /** Printed under the label on the first bar and each January (`month_bar_year`). */
+    year?: string
 }
 
 interface Props {
@@ -33,6 +35,7 @@ const best = Math.max(0, ...bars.map((bar) => bar.value))
                     <span class="[ month-bars__bar ]" style={`block-size: ${Math.max(2, (bar.value / peak) * 100)}%`}></span>
                 </span>
                 <span class="[ month-bars__label ]" aria-hidden="true">{bar.label}</span>
+                {bar.year && <span class="[ month-bars__year ]" aria-hidden="true">{bar.year}</span>}
                 <span class="[ visually-hidden ]">{bar.title}</span>
             </li>
         ))}
@@ -48,6 +51,7 @@ const best = Math.max(0, ...bars.map((bar) => bar.value))
     }
 
     .month-bars__chart {
+        container-type: inline-size;
         display: flex;
         gap: var(--space-3xs);
         margin: 0;
@@ -56,11 +60,21 @@ const best = Math.max(0, ...bars.map((bar) => bar.value))
     }
 
     .month-bars__col {
+        position: relative;
         flex: 1;
         min-inline-size: 0;
         display: flex;
         flex-direction: column;
         gap: var(--space-3xs);
+    }
+
+    // A new year starts at this bar: a hairline down its left edge.
+    .month-bars__col:has(.month-bars__year):not(:first-child)::before {
+        content: '';
+        position: absolute;
+        inset-block: 0;
+        inset-inline-start: calc(var(--space-3xs) / -2);
+        border-inline-start: 1px solid var(--border-color-hover);
     }
 
     .month-bars__track {
@@ -84,6 +98,20 @@ const best = Math.max(0, ...bars.map((bar) => bar.value))
         text-align: center;
         color: var(--faded);
         white-space: nowrap;
+    }
+
+    .month-bars__year {
+        font-size: var(--step--2);
+        text-align: center;
+        color: var(--faded);
+        font-variant-numeric: tabular-nums;
+    }
+
+    // Too narrow for every month name: label every other month (the years stay).
+    @container (max-inline-size: 24rem) {
+        .month-bars__col:nth-child(even) .month-bars__label {
+            visibility: hidden;
+        }
     }
 
     .month-bars__note {

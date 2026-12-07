@@ -1,6 +1,6 @@
 import { useTranslations } from '@i18n/utils';
 import type { PostListUI, PostUI, Posts } from '@dtypes/layout_components'
-import type { Post, PostRequest, PostStates, RestrictedResponse } from '@dtypes/api.minmatar.org'
+import type { Post, PostRequest, PostStates, PostTag, RestrictedResponse } from '@dtypes/api.minmatar.org'
 import { get_posts, get_post, get_post_access, get_posts_tags } from '@helpers/api.minmatar.org/posts'
 import { host_group_ref_ui } from '@helpers/post_publishing'
 import { create_memo_cache, ttl_ms_from_env } from '@helpers/memo_cache'
@@ -218,6 +218,29 @@ export async function fetch_posts_grouped_by_tags(post_request:PostRequest, filt
         posts_by_tag: posts_by_tag,
         post_count: total_post_count,
     }
+}
+
+/**
+ * Which of `tag_names` have at least one published post this viewer can see.
+ * Asks for one post per tag. A tag that is missing or fails to load counts
+ * as having none.
+ */
+export async function tags_with_published_posts(posts_tags:PostTag[], tag_names:string[], access_token?:string | false | null): Promise<Set<string>> {
+    const published = new Set<string>()
+
+    await Promise.all(tag_names.map(async (tag_name) => {
+        const post_tag = posts_tags.find(post_tag => post_tag.tag === tag_name)
+        if (!post_tag) return
+
+        try {
+            const { posts } = await get_posts({ tag_id: post_tag.tag_id, status: 'published', page_size: 1, page_num: 1 }, access_token)
+            if (posts.length > 0) published.add(tag_name)
+        } catch (error) {
+            console.log(error)
+        }
+    }))
+
+    return published
 }
 
 export async function fetch_posts_by_tags(tag_id:number, filter_trash:boolean = false) {

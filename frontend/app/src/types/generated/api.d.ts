@@ -5230,7 +5230,7 @@ export interface paths {
         };
         /**
          * Get Fleet Public Kills
-         * @description What a finished fleet killed and lost, for a public page; no login needed. 404 until every tracked instance has ended, and always for cancelled fleets, members-only tribe group fleets and fleets for a hidden audience. Only what the killmails already show publicly: the roster, doctrine, staging and description are never included. Killmails are newest first; totals count capsules towards ISK but not ships. our_pilots counts the distinct characters tracked in the fleet and hostile_pilots the hostile characters on its killmails; both are null until there is something to count.
+         * @description What a finished fleet killed and lost, for a public page; no login needed. 404 until every tracked instance has ended, and always for cancelled fleets, members-only tribe group fleets and fleets for a hidden audience. Only what the killmails already show publicly: the roster, doctrine, staging and description are never included. Killmails are newest first; totals count capsules towards ISK but not ships. our_pilots counts the distinct characters tracked in the fleet, leaving out capital and cyno pilots, and hostile_pilots the hostile characters on its killmails; both are null until there is something to count.
          */
         get: operations["fleets_endpoints_fleet_get_fleet_public_kills_get_fleet_public_kills"];
         put?: never;
@@ -6580,7 +6580,10 @@ export interface paths {
         /** List all industry orders with location, items and assignees */
         get: operations["industry_endpoints_orders_get_orders_get_orders"];
         put?: never;
-        /** Create a new industry order for the authenticated user's character */
+        /**
+         * Create a new industry order for the authenticated user's character
+         * @description Send `idempotency_key` to make the create safe to repeat: a second create with the same key from the same user makes no new order and answers 200 with the first one. Without a key every create makes an order (201).
+         */
         post: operations["industry_endpoints_orders_post_order_post_order"];
         delete?: never;
         options?: never;
@@ -8477,7 +8480,10 @@ export interface paths {
         /** List fitting buy orders (global) */
         get: operations["market_endpoints_fitting_buy_orders_get_orders_get_fitting_buy_orders"];
         put?: never;
-        /** Create a fitting buy order */
+        /**
+         * Create a fitting buy order
+         * @description Alliance and associate members only (market.fitting_buy_orders.create); anyone else gets 403.
+         */
         post: operations["market_endpoints_fitting_buy_orders_post_order_post_fitting_buy_order"];
         delete?: never;
         options?: never;
@@ -9725,7 +9731,7 @@ export interface paths {
         head?: never;
         /**
          * Patch Srp Request
-         * @description Update an SRP request. Owners may withdraw a pending request; srp.change_evefleetshipreimbursement may set any status.
+         * @description Update an SRP request. Owners may withdraw a pending request; srp.change_evefleetshipreimbursement may set any status. A rejection needs a reason (400 without one), which goes in the pilot's rejection mail.
          */
         patch: operations["srp_endpoints_requests_patch_request_patch_srp_request"];
         trace?: never;
@@ -10049,7 +10055,7 @@ export interface paths {
         put?: never;
         /**
          * Create Structure Timer
-         * @description If structure_name is not provided, selected_item_window will be parsed for values.
+         * @description If structure_name is not provided, selected_item_window will be parsed for values. A timer is already reported when a timer that hasn't passed has the same structure name and system and comes out within 15 minutes of it: the API adds nothing and answers 409 with that timer.
          */
         post: operations["structures_router_create_structure_timer"];
         delete?: never;
@@ -16520,6 +16526,11 @@ export interface components {
             /** Corporation Id */
             corporation_id?: number | null;
             /**
+             * Corporation Name
+             * @default
+             */
+            corporation_name?: string;
+            /**
              * Counts For
              * @default
              */
@@ -17060,6 +17071,27 @@ export interface components {
             description: string;
             /** Discord Thread */
             discord_thread: number | null;
+            /** Status */
+            status: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** User Id */
+            user_id: number;
+        };
+        /** CorporationApplicationListResponse */
+        CorporationApplicationListResponse: {
+            /** Application Id */
+            application_id: number;
+            /** Corporation Id */
+            corporation_id: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
             /** Status */
             status: string;
             /**
@@ -18610,6 +18642,8 @@ export interface components {
              * @default
              */
             contract_to?: string;
+            /** Idempotency Key */
+            idempotency_key?: string | null;
             /** Items */
             items: components["schemas"]["OrderItemInput"][];
             /** Location Id */
@@ -21096,6 +21130,17 @@ export interface components {
          * @enum {string}
          */
         EveStructureState: "anchoring" | "armor" | "hull" | "unanchoring";
+        /**
+         * EveStructureTimerAlreadyReportedResponse
+         * @description 409 from POST /timers: the timer is already on the board. `timer` is
+         *     null when the caller may not see it (a campaign-only pilot whose
+         *     campaign doesn't hold it).
+         */
+        EveStructureTimerAlreadyReportedResponse: {
+            /** Detail */
+            detail: string;
+            timer?: components["schemas"]["EveStructureTimerResponse"] | null;
+        };
         /**
          * EveStructureTimerPatch
          * @description Fix a wrong timer: only the fields sent change.
@@ -36554,6 +36599,8 @@ export interface components {
         };
         /** UpdateSrpRequest */
         UpdateSrpRequest: {
+            /** Reason */
+            reason?: string | null;
             /**
              * Status
              * @enum {string}
@@ -37284,7 +37331,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CorporationApplicationResponse"][];
+                    "application/json": components["schemas"]["CorporationApplicationListResponse"][];
                 };
             };
             /** @description Forbidden */
@@ -52854,6 +52901,15 @@ export interface operations {
             };
         };
         responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreateOrderResponse"];
+                };
+            };
             /** @description Created */
             201: {
                 headers: {
@@ -57815,6 +57871,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Not Found */
             404: {
                 headers: {
@@ -61024,6 +61089,15 @@ export interface operations {
                     "application/json": components["schemas"]["SrpPatchResult"];
                 };
             };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Forbidden */
             403: {
                 headers: {
@@ -61066,6 +61140,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SrpPatchResult"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Forbidden */
@@ -61472,6 +61555,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     structures_location_router_post_fitting: {
@@ -61751,6 +61843,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EveStructureTimerAlreadyReportedResponse"];
                 };
             };
         };

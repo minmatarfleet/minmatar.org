@@ -23,6 +23,7 @@ export default {
                 component: [
                     'The site-wide yes/no question: one instance in the page layout, driven by `show_confirm_dialog({ title, content, partial, accept_disabled, hx })` on the body\'s Alpine scope. The returned promise resolves `true` on Yes and `false` on No, the backdrop or Escape.',
                     'Use it for destructive or irreversible actions where the caller wants the answer back; use `AlertDialog` for a notice and `DialogButton` for a form. With `hx` the Yes button performs the htmx request itself; with `partial` the body is loaded from that URL.',
+                    'Yes is the success action (`green`) and No the destructive one (`fleet-red`), so the two never look alike.',
                     'It has no props: it needs the `confirm_dialog_*` state (`ConfirmDialogXData`). The stories use the `PageScope` decorator, which provides the same state the page layout does.',
                 ].join('\n\n'),
             },
@@ -102,5 +103,19 @@ export const AcceptDisabled = {
         const open = await canvas.findByRole('dialog', { name: /Remove Sneak/ })
         await expect(within(open).getByRole('button', { name: 'Yes' })).toBeDisabled()
         await expect(within(open).getByRole('button', { name: 'No' })).toBeEnabled()
+    },
+}
+
+export const ButtonColors = {
+    name: 'Yes is green, No is red',
+    play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+        const canvas = within(canvasElement)
+        show(canvasElement, DOCTRINE)
+        const open = await canvas.findByRole('dialog', { name: DOCTRINE.title })
+        const yes = within(open).getByRole('button', { name: 'Yes' })
+        const no = within(open).getByRole('button', { name: 'No' })
+        await expect(yes.getAttribute('style')).toContain('--button_background_color: var(--green)')
+        await expect(no.getAttribute('style')).toContain('--button_background_color: var(--fleet-red)')
+        await expect(yes.getAttribute('style')).not.toBe(no.getAttribute('style'))
     },
 }

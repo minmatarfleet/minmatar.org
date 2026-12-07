@@ -1,5 +1,6 @@
 ---
 import { i18n } from '@helpers/i18n'
+import { tooltip_after_request } from '@helpers/tooltip_request'
 const { t, translatePath } = i18n(Astro.url)
 
 interface Props {
@@ -27,12 +28,7 @@ const Element = element
     :
     <Element
         data-tippy-content={`
-            <div hx-on--after-request="
-                const popper = this.closest('[data-tippy-root]')
-                const instance = popper._tippy
-                instance.popperInstance.update()
-                popper.classList.remove('visually-hidden')
-            ">
+            <div hx-on--after-request="${tooltip_after_request}">
                 <span
                     hx-on--before-request="this.closest('[data-tippy-root]').classList.add('visually-hidden')"
                     hx-trigger="intersect"

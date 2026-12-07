@@ -236,11 +236,11 @@ The "nothing here" message for a list, table or panel with no rows.
 
 ### ErrorRefetch
 
-What a server-rendered partial shows when its API call failed: the error message plus a self-retrying loader that re-requests the partial (`hx-get`) and swaps the result in place of itself.
+What a server-rendered partial shows when its API call failed: the error message (after a red, `aria-hidden` refresh icon) plus a self-retrying loader that re-requests the partial (`hx-get`) and swaps the result in place of itself.
 
 - Import: `import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'`
 - Props: `args: ErrorRefetchParams`, `animation?: boolean = true`
-- Stories (7): `frontend/app/rust/stories/components/feedback/ErrorRefetch.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-feedback-errorrefetch--docs: Retry immediately (delay 0), Retry after a delay, Swap into a target, Swaps itself by default, HTTP error (no automatic retry), Retry succeeds and swaps in the partial, Retry fails again
+- Stories (9): `frontend/app/rust/stories/components/feedback/ErrorRefetch.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-feedback-errorrefetch--docs: Retry immediately (delay 0), Retry after a delay, Swap into a target, Swaps itself by default, HTTP error (no automatic retry), Icon, not an emoji (retrying), Icon, not an emoji (HTTP error), Retry succeeds and swaps in the partial, Retry fails again
 
 ### ShowAlert
 
@@ -571,7 +571,7 @@ Page-section tabs: a `tablist` of buttons plus `SectionTabPanel` children (one p
 - Import: `import SectionTabs from '@components/blocks/SectionTabs.astro'`
 - Props: `tabs: SectionTab[]`, `aria_label: string`, `id_prefix: string`, `hash_aliases?: Record<string, string> = {}`, `default_tab?: string = requested_default && tab_ids.includes(requested_default) ? requested_default : (tab_ids[0] ?? '')`, `variant?: 'tabs' | 'pills' | 'compact' = 'tabs'`, `active_tab?: string`, `sync_hash?: boolean = true`
 - Slots: `default`
-- Stories (13): `frontend/app/rust/stories/components/navigation/SectionTabs.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-navigation-sectiontabs--docs: Default, Click through three tabs, Keyboard Navigation, aria-selected and roving tabindex follow the tab, Counts, flags and icon tab, Non-first default tab, Pills, Tab and panel ids are wired, Compact (in-card toggle), sync_hash off: the URL stays clean, Link mode: active by path prefix, Link mode: active_tab wins, Link mode: compact
+- Stories (17): `frontend/app/rust/stories/components/navigation/SectionTabs.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-navigation-sectiontabs--docs: Default, Click through three tabs, Keyboard Navigation, aria-selected and roving tabindex follow the tab, Counts, flags and icon tab, Non-first default tab, Pills, Tab and panel ids are wired, Compact (in-card toggle), sync_hash off: the URL stays clean, Link mode: active by path prefix, Link mode: active_tab wins, Link mode: compact, Narrow: the rest go into More, Narrow: the active tab stays in the row, Wide: every tab fits, no More, Link mode: narrow, the rest go into More
 
 ### SectionTabPanel
 
@@ -668,7 +668,7 @@ The site-wide alert: one instance lives in the page layout and is driven from an
 The site-wide yes/no question: one instance in the page layout, driven by `show_confirm_dialog({ title, content, partial, accept_disabled, hx })` on the body's Alpine scope.
 
 - Import: `import ConfirmDialog from '@components/blocks/ConfirmDialog.astro'`
-- Stories (6): `frontend/app/rust/stories/components/overlays/ConfirmDialog.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-overlays-confirmdialog--docs: Default, Yes resolves true, No resolves false, Backdrop click cancels, Escape cancels, Yes disabled until ready
+- Stories (7): `frontend/app/rust/stories/components/overlays/ConfirmDialog.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-overlays-confirmdialog--docs: Default, Yes resolves true, No resolves false, Backdrop click cancels, Escape cancels, Yes disabled until ready, Yes is green, No is red
 
 ### Modal
 
@@ -979,7 +979,7 @@ Not reusable components: the site's feature blocks rendered from typed fixtures,
 - **Corporations and tribes/AffiliationTypeSection**: `frontend/app/rust/stories/features/corporations-and-tribes/AffiliationTypeSection.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporations-and-tribes`. Scenarios: With Corporations, Empty, Change Failed
 - **Corporations and tribes/ApplicationAllianceHistory**: `frontend/app/rust/stories/features/corporations-and-tribes/ApplicationAllianceHistory.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporations-and-tribes`. Scenarios: Flagged, Inactive Kick Only, Left on their own (no note)
 - **Corporations and tribes/ButtonCorpApply**: `frontend/app/rust/stories/features/corporations-and-tribes/ButtonCorpApply.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporations-and-tribes`. Scenarios: Default, Requirements Blocked
-- **Corporations and tribes/CorporationApplicationItem**: `frontend/app/rust/stories/features/corporations-and-tribes/CorporationApplicationItem.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporations-and-tribes`. Scenarios: Pending Application, From Npc University, Pilot Gone Deny Only
+- **Corporations and tribes/CorporationApplicationItem**: `frontend/app/rust/stories/features/corporations-and-tribes/CorporationApplicationItem.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporations-and-tribes`. Scenarios: Pending Application, From Npc University, Pilot gone: named by id, View and Deny, Decided: outcome and date, no Deny, Rejected, pilot gone: no Deny
 - **Corporations and tribes/CorporationDepartures**: `frontend/app/rust/stories/features/corporations-and-tribes/CorporationDepartures.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporations-and-tribes`. Scenarios: Open, Answered, All Answered, With Alts, No Departures, A flagged pilot joined
 - **Corporations and tribes/CorporationItem**: `frontend/app/rust/stories/features/corporations-and-tribes/CorporationItem.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporations-and-tribes`. Scenarios: Open For Applications, Joined, Linked To Page, Trial Corporation, No Alliance Long Name, Applications Disabled
 - **Corporations and tribes/CorporationLeadershipSummary**: `frontend/app/rust/stories/features/corporations-and-tribes/CorporationLeadershipSummary.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporations-and-tribes`. Scenarios: Full Team, Ceo Only, Directors Only, No Leadership

@@ -48,7 +48,36 @@ def fleet_schedule_dirty_on_save(sender, instance, **kwargs):
         )
         if old is not None:
             before = fleet_on_schedule_message(old)
+            # Read by fleet_cancelled_notify_pilots after the save.
+            instance.status_before_save = old.status
     instance.schedule_refresh_needed = before or after
+
+
+@receiver(
+    signals.post_save,
+    sender=EveFleet,
+    dispatch_uid="fleet_cancelled_notify_pilots",
+)
+def fleet_cancelled_notify_pilots(sender, instance, created, **kwargs):
+    """When a fleet becomes cancelled, DM the pilots who picked a ship for
+    it, from a worker once the save commits (fleets.helpers.cancel_notice).
+    Only on the change to cancelled: saving a cancelled fleet again sends
+    nothing, and the notification's idempotency key covers the rest."""
+    if created or instance.status != "cancelled":
+        return
+    before = getattr(instance, "status_before_save", None)
+    if before is None or before == "cancelled":
+        return
+    instance.status_before_save = instance.status
+    # pylint: disable=import-outside-toplevel
+    from discord.outbox import on_commit_enqueue
+    from fleets.tasks import notify_cancelled_fleet_pilots
+
+    on_commit_enqueue(
+        notify_cancelled_fleet_pilots,
+        (instance.id,),
+        context=f"fleet {instance.id} cancelled: ship pickers",
+    )
 
 
 @receiver(

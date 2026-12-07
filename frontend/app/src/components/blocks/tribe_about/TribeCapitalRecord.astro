@@ -6,7 +6,7 @@ import type { TribeAboutCapitals } from '@dtypes/api.minmatar.org'
 import { number_thousand_separator } from '@helpers/numbers'
 import { format_date_short } from '@helpers/date'
 import { fill_template } from '@helpers/tribe_activity'
-import { month_short, trim_leading_zeros } from '@helpers/tribe_about'
+import { month_bar_year, month_short, trim_leading_zeros } from '@helpers/tribe_about'
 
 interface Props {
     /** A tribe's whole capital line, or one group's slice of it. */
@@ -25,8 +25,9 @@ const {
 
 const count = (value: number) => number_thousand_separator(Math.round(value))
 
-const month_bars = trim_leading_zeros(capitals.kills_by_month, (row) => row.kills).map((row) => ({
+const month_bars = trim_leading_zeros(capitals.kills_by_month, (row) => row.kills).map((row, index) => ({
     label: month_short(row.month, lang),
+    year: month_bar_year(row.month, index),
     value: row.kills,
     title: fill_template(t('tribes.about.capitals.month_kills'), {
         month: month_short(row.month, lang),

@@ -150,11 +150,11 @@ import DataGrid from '@components/blocks/DataGrid.astro'
         <small>{t('campaigns.readiness.none')}</small>
         :
         <DataGrid
-            min_width={show_inclusion ? '42rem' : '36rem'}
+            min_width={show_inclusion ? '48rem' : '42rem'}
             stack={true}
             template={show_inclusion
-                ? 'minmax(12rem, 1fr) 7rem 9rem 8rem 8rem'
-                : 'minmax(12rem, 1fr) 7.5rem 9rem 10rem'}
+                ? 'minmax(12rem, 1fr) minmax(8rem, 12rem) 9rem 8rem 8rem'
+                : 'minmax(12rem, 1fr) minmax(8rem, 12rem) 9rem 10rem'}
             columns={[
                 t('campaigns.readiness.character'),
                 t('campaigns.readiness.corporation'),
@@ -182,14 +182,21 @@ import DataGrid from '@components/blocks/DataGrid.astro'
                         </Flexblock>
                     </div>
                     {character.corporation_id ?
-                        <span role="cell" class="[ data-grid-cell ]">
+                        <span
+                            role="cell"
+                            class="[ data-grid-media campaign-readiness-corporation ]"
+                            data-tippy-content={character.corporation_name || undefined}
+                        >
                             <img
                                 loading='lazy'
                                 width='32'
                                 height='32'
                                 src={get_corporation_logo(character.corporation_id, 32)}
-                                alt={t('campaigns.readiness.corporation')}
+                                alt={character.corporation_name ? '' : t('campaigns.readiness.corporation')}
                             />
+                            {character.corporation_name &&
+                                <span class="[ campaign-readiness-corporation__name ]">{character.corporation_name}</span>
+                            }
                         </span>
                         :
                         <span role="cell" class="[ data-grid-muted ]">—</span>
@@ -199,7 +206,6 @@ import DataGrid from '@components/blocks/DataGrid.astro'
                         text={status.label}
                         color={status.color}
                         text_color={status.text_color}
-                        narrow={true}
                     />
                     {show_inclusion && (campaign_slug ?
                         <span role="cell" class="[ data-grid-cell ]" data-label={t('campaigns.readiness.in_campaign')}>
@@ -244,7 +250,7 @@ import DataGrid from '@components/blocks/DataGrid.astro'
                     ) : (
                         character.action_url ?
                             <span role="cell" class="[ data-grid-cell ]">
-                                <Button size='sm' color='fleet-red' href={build_action_url(character.action_url, RETURN_URL)}>
+                                <Button size='sm' color='green' href={build_action_url(character.action_url, RETURN_URL)}>
                                     {t('campaigns.readiness.update')}
                                 </Button>
                             </span>
@@ -273,6 +279,14 @@ import DataGrid from '@components/blocks/DataGrid.astro'
     img {
         width: var(--space-m);
         height: var(--space-m);
+    }
+
+    /* Long corporation names end in an ellipsis; the tooltip has the full name. */
+    .campaign-readiness-corporation__name {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
 
     .campaign-readiness-action :global(.button) {
