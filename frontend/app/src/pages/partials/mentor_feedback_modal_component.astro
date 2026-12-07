@@ -77,6 +77,7 @@ import MentorModalStyles from '@components/blocks/mentors/MentorModalStyles.astr
         hx-post={post_url}
         hx-target={as_mentor ? '#mentors-mentees' : '#mentors-home'}
         hx-swap="outerHTML"
+        hx-on--after-request="if (event.detail.successful) close_modal()"
     >
         <header class="[ mentor-modal__head ]">
             <img src={get_player_icon(other.character_id ?? 1, 64)} alt="" width="48" height="48" />
@@ -89,8 +90,9 @@ import MentorModalStyles from '@components/blocks/mentors/MentorModalStyles.astr
         <p class="[ mentor-modal__muted ]">{privacy}</p>
 
         <fieldset>
-            {answers.map((answer, index) =>
-                <OptionCard name="answer" value={answer.value} checked={index === 0} input_attributes={{ required: true }}>
+            {/* No answer is picked for them: one tap on Send must not record the top one (#3458). */}
+            {answers.map(answer =>
+                <OptionCard name="answer" value={answer.value} input_attributes={{ required: true }}>
                     <strong>{answer.label}</strong>
                 </OptionCard>
             )}
@@ -102,7 +104,8 @@ import MentorModalStyles from '@components/blocks/mentors/MentorModalStyles.astr
 
         <div class="[ mentor-modal__actions ]">
             <Button type="button" size="sm" color="transparent" modal-action="cancel">{t('cancel')}</Button>
-            <Button type="submit" size="sm" modal-action="accept">{t('mentors.feedback.send')}</Button>
+            {/* Closing on click would skip the required answer; close once it is sent. */}
+            <Button type="submit" size="sm" hx-disabled-elt="this">{t('mentors.feedback.send')}</Button>
         </div>
     </form>
 }

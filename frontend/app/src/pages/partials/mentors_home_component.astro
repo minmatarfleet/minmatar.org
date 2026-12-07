@@ -88,7 +88,7 @@ import MentorsSection from '@components/blocks/mentors/MentorsSection.astro'
                 {is_guest && home.mentors.length > 0 &&
                     <p class="[ mentors-muted ]"><a href={login_href}>{t('mentors.guest_lead')}</a></p>
                 }
-                <MentorsNotice result={result?.mentor_name ? { ok: true, message: t('mentors.request.sent').replace('{name}', result.mentor_name) } : result} />
+                <MentorsNotice result={result} />
 
                 {(home.classes.length > 0 || home.past_count > 0) &&
                     <MentorsSection title={t('mentors.your_classes')}>

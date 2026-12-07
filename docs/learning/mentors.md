@@ -34,10 +34,10 @@ Each card shows the mentor's weekday and weekend brackets as `TimezoneTags` (hov
 2. **passed** / **expired**: if the mentor passes, or doesn't answer in 2 days, the request moves to the next mentor who teaches the class and shares the most hours with the pilot. The new request keeps `passed_from`. When nobody fits, it expires and the pilot gets a DM.
 3. **booked**: the mentor picks a suggested slot (the first hour of each shared evening in the next two weeks) or types a time. A typed time can be as soon as 5 minutes from now, for classes agreed at short notice on Discord, and at most 30 days out. Both get a DM with the time, the other's `@handle`, a Message link and **Add to calendar** links (below). The mentor's DM links to My mentees, where **Change time** picks a new slot or a typed date and time. Both get a DM with the new time. A different time clears the 24-hour reminder, the "I'll be there" answers and any pilot rating, so they apply to the new time. Saving the same time and the same bring does nothing.
 4. **24 hours before**: both get a reminder with "I'll be there" and "Cancel the class".
-5. **48 hours after**: the pilot is asked how it went (Really helped / Helped a bit / Didn't help / It didn't happen) and the mentor is asked whether it happened (Yes, done / Yes, needs another class / No-show / We moved it). Both answers go to learning managers under Class reports. "We moved it" puts the request back to asked.
+5. **48 hours after**: the pilot is asked how it went (Really helped / Helped a bit / Didn't help / It didn't happen) and the mentor is asked whether it happened (Yes, done / Yes, needs another class / No-show / We moved it). Both answers go to learning managers under Class reports. Neither form starts with an answer picked, and each side answers once, while the class is still booked. "We moved it" puts the request back to asked.
 6. **done** / **no_show** / **unconfirmed**: a mentor's done marks the class's Learning complete for the pilot. With no mentor answer 7 days after the follow-up, the class closes as unconfirmed.
 
-Either side can cancel an asked or booked class. A pilot has at most one open request per class.
+Either side can cancel an asked or booked class. A pilot has at most one open request per class. A refused request (no timezone picked, the mentor is full, a requirement missing) shows its reason in the request modal, which keeps what the pilot typed.
 
 The schedule runs every 15 minutes in `learning.tasks.run_mentor_schedule` on the `community` queue.
 

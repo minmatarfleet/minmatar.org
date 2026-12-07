@@ -64,7 +64,9 @@ Find bugs before style. For each changed file:
   - **the pull request records a human's justification** in its "Rust component library" section. You never
     write that justification. Ask the person why the existing library could not be used as is, or why the shared
     component has to change, and record their words and GitHub handle. If nobody has given one, the review
-    result says so and the pull request is not ready.
+    result says so and the pull request is not ready. A bug fix (no new component, prop, variant, token or look)
+    needs no justification: check the bug-fix box is ticked, the bug is named under "Bug:", and the diff really
+    only fixes it. A fix that changes the look or behaviour for callers that weren't broken is a change.
   - A feature block (renders one feature, not in `library.ts`) needs a `Features/<Area>` story with fixtures
     when it renders from props, but no justification.
 - **Layout** from compositions (`Wrapper`, `Grid`, `FlexInline`, `Flexblock`, `XFadeScroll`, ...), not

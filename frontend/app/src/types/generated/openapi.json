@@ -35517,17 +35517,22 @@
             "title": "Certificate Slug",
             "type": "string"
           },
+          "character_name": {
+            "default": "",
+            "title": "Character Name",
+            "type": "string"
+          },
           "reason": {
             "title": "Reason",
             "type": "string"
           },
           "username": {
+            "default": "",
             "title": "Username",
             "type": "string"
           }
         },
         "required": [
-          "username",
           "certificate_slug",
           "reason"
         ],

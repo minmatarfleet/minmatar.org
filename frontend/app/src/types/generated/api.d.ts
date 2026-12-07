@@ -26999,10 +26999,18 @@ export interface components {
         ManageAwardRequest: {
             /** Certificate Slug */
             certificate_slug: string;
+            /**
+             * Character Name
+             * @default
+             */
+            character_name?: string;
             /** Reason */
             reason: string;
-            /** Username */
-            username: string;
+            /**
+             * Username
+             * @default
+             */
+            username?: string;
         };
         /** ManageAwardResponse */
         ManageAwardResponse: {
