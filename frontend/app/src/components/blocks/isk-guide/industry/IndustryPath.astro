@@ -18,28 +18,28 @@ const planner = (type_id: number) => `${translatePath('/industry/orders/planner/
     {path.rungs.map((rung) => (
         <li class="[ industry-path__rung ]">
             <img class="[ industry-path__render ]" src={type_render(rung.type_id)} alt="" width="512" height="512" loading="lazy" />
-            <div class="[ industry-path__body ]">
+            <div class="[ industry-path__head ]">
                 <span class="[ industry-path__level ]">{rung.level}</span>
                 <h3>{rung.name}</h3>
                 <span class="[ industry-path__class ]">{rung.class}</span>
-                <dl>
-                    <div><dt class="[ isk-label ]">{path.sells_label}</dt><dd><span class="[ isk-num ]">{rung.sells}</span><small>{rung.sells_note}</small></dd></div>
-                    <div><dt class="[ isk-label ]">{path.profit_label}</dt><dd><span class="[ isk-num ]">{rung.profit}</span><small>{rung.profit_note}</small></dd></div>
-                </dl>
-                <p>{rung.text}</p>
-                <div class="[ industry-path__actions ]">
-                    <Button href={planner(rung.type_id)} size="sm">{path.blueprint_button}</Button>
-                    <Button
-                        href="#skills"
-                        size="sm"
-                        color="transparent"
-                        outline={true}
-                        x-data
-                        x-on:click={`$dispatch('industry-skill-plan', '${rung.plan}')`}
-                    >
-                        {path.skills_button}
-                    </Button>
-                </div>
+            </div>
+            <dl>
+                <div><dt class="[ isk-label ]">{path.sells_label}</dt><dd><span class="[ isk-num ]">{rung.sells}</span><small>{rung.sells_note}</small></dd></div>
+                <div><dt class="[ isk-label ]">{path.profit_label}</dt><dd><span class="[ isk-num ]">{rung.profit}</span><small>{rung.profit_note}</small></dd></div>
+            </dl>
+            <p>{rung.text}</p>
+            <div class="[ industry-path__actions ]">
+                <Button href={planner(rung.type_id)} size="sm">{path.blueprint_button}</Button>
+                <Button
+                    href="#skills"
+                    size="sm"
+                    color="transparent"
+                    outline={true}
+                    x-data
+                    x-on:click={`$dispatch('industry-skill-plan', '${rung.plan}')`}
+                >
+                    {path.skills_button}
+                </Button>
             </div>
         </li>
     ))}
@@ -64,44 +64,25 @@ const planner = (type_id: number) => `${translatePath('/industry/orders/planner/
         list-style: none;
     }
 
+    // Side by side, each card's rows (picture, name, figures, note, buttons)
+    // line up across the cards whatever length the hull's name is.
     .industry-path__rung {
-        display: flex;
-        flex-direction: column;
+        display: grid;
+        grid-row: span 5;
+        grid-template-rows: subgrid;
+        row-gap: 0;
         overflow: hidden;
         background: var(--surface-sunken);
         border: 1px solid var(--border-color);
-    }
 
-    .industry-path__render {
-        width: 100%;
-        height: 11rem;
-        object-fit: cover;
-        mask-image: linear-gradient(black 60%, transparent);
-    }
-
-    .industry-path__body {
-        display: flex;
-        flex: 1;
-        flex-direction: column;
-        padding: var(--space-s) var(--space-m) var(--space-m);
-
-        h3 {
-            display: flex;
-            align-items: flex-end;
-            min-height: 2em;
-            margin: var(--space-3xs) 0 0;
-            font-family: var(--heading-font);
-            font-weight: 400;
-            font-size: var(--step-2);
-            line-height: 1;
-            text-transform: uppercase;
-            color: var(--highlight);
+        > :not(.industry-path__render) {
+            margin-inline: var(--space-m);
         }
 
         dl {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            margin: var(--space-s) 0 0;
+            margin: var(--space-s) var(--space-m) 0;
             border-block: 1px solid var(--border-color);
 
             div {
@@ -131,8 +112,31 @@ const planner = (type_id: number) => `${translatePath('/industry/orders/planner/
         }
 
         p {
-            margin: var(--space-s) 0 var(--space-s);
+            margin: var(--space-s) var(--space-m);
             font-size: var(--step--1);
+        }
+    }
+
+    .industry-path__render {
+        width: 100%;
+        height: 11rem;
+        object-fit: cover;
+        mask-image: linear-gradient(black 60%, transparent);
+    }
+
+    .industry-path__head {
+        display: flex;
+        flex-direction: column;
+        padding-top: var(--space-s);
+
+        h3 {
+            margin: var(--space-3xs) 0 0;
+            font-family: var(--heading-font);
+            font-weight: 400;
+            font-size: var(--step-2);
+            line-height: 1;
+            text-transform: uppercase;
+            color: var(--highlight);
         }
     }
 
@@ -149,8 +153,9 @@ const planner = (type_id: number) => `${translatePath('/industry/orders/planner/
 
     .industry-path__actions {
         display: grid;
+        align-self: end;
         gap: var(--space-2xs);
-        margin-top: auto;
+        margin-bottom: var(--space-m);
         padding-top: var(--space-s);
         border-top: 1px solid var(--border-color);
 

@@ -1,7 +1,7 @@
 ---
 /**
- * One Fleet Roles guide as an image-led tile: the role's ship render behind
- * its name and a few words. Used by the Fleet Roles landing page and the
+ * One guide as an image-led tile: its ship render behind its name and a few
+ * words. Used by the Fleet Roles and ISK Generation landing pages and the
  * Learning Center.
  */
 import { i18n } from '@helpers/i18n'
@@ -11,8 +11,11 @@ import type { FleetRoleGuide } from '@/data/fleet-roles'
 import { guidePath } from '@/data/guides/urls'
 import { get_item_icon } from '@helpers/eve_image'
 
+/** The fields a tile reads: a Fleet Roles guide or an ISK Generation guide card. */
+export type RoleTileGuide = Pick<FleetRoleGuide, 'guide_slug' | 'hero_type_id' | 'name' | 'tagline'>
+
 interface Props {
-    guide: FleetRoleGuide
+    guide: RoleTileGuide
     [propName: string]: any
 }
 

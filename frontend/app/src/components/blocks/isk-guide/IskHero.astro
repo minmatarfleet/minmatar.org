@@ -1,7 +1,6 @@
 ---
 /**
- * The top of an ISK Generation guide: what kind of guide this is, the lede,
- * three headline figures and numbered chips that jump to each section.
+ * The top of an ISK Generation guide: the lede, three headline figures and numbered chips that jump to each section.
  */
 import { i18n } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
@@ -27,7 +26,6 @@ const { lede, stats, sections } = Astro.props
 ---
 
 <header class="[ isk-hero ]">
-    <p class="[ isk-hero__kind ]">{t('isk_guides.kind')}</p>
     <p class="[ isk-hero__lede ]">{lede}</p>
     <ul class="[ isk-hero__stats ]">
         {stats.map((stat) => (
@@ -56,17 +54,9 @@ const { lede, stats, sections } = Astro.props
 </header>
 
 <style lang="scss">
-    .isk-hero__kind {
-        margin: 0;
-        font-family: var(--heading-font);
-        font-size: var(--step-2);
-        text-transform: uppercase;
-        color: var(--fleet-yellow);
-    }
-
     .isk-hero__lede {
         max-width: 44ch;
-        margin: var(--space-s) 0 0;
+        margin: 0;
         font-size: var(--step-1);
         line-height: 1.4;
         color: var(--highlight);
