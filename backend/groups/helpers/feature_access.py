@@ -240,8 +240,12 @@ def _executor_user_id(user):
     return _memoized(user, "executor_user_id", executor_user_id)
 
 
-def _leads_chiefless_tribe(user, tribe) -> bool:
-    """Interim chief: a tribe without a chief is led by the executor."""
+def leads_chiefless_tribe(user, tribe) -> bool:
+    """Interim chief: a tribe without a chief is led by the executor.
+
+    Inside a ``feature_batch`` the executor is looked up once, however
+    many tribes are checked.
+    """
     if tribe.chief_id:
         return False
     executor_id = _executor_user_id(user)
@@ -255,7 +259,7 @@ def _leads_group(user, tribe_group) -> bool:
         return True
     if tribe_group.tribe.chief_id == user.pk:
         return True
-    return _leads_chiefless_tribe(user, tribe_group.tribe)
+    return leads_chiefless_tribe(user, tribe_group.tribe)
 
 
 def _chief_tribe_group_ids(user) -> frozenset[int]:
@@ -312,7 +316,7 @@ def _evaluate_tribe_chief(
     if tribe is not None:
         if tribe.chief_id == user.pk:
             return True
-        return _leads_chiefless_tribe(user, tribe)
+        return leads_chiefless_tribe(user, tribe)
     if not feature.tribe_group_ids:
         return False
     if _batch_memo.get() is not None:

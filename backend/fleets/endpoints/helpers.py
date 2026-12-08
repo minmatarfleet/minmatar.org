@@ -102,9 +102,30 @@ def fleet_voice_fields(fleet: EveFleet) -> dict:
     return fields(fleet)
 
 
-def make_fleet_response(fleet: EveFleet) -> EveFleetResponse:
+def first_fleet_instances(fleets) -> dict[int, EveFleetInstance]:
+    """{fleet id: its first instance} in one query, for a list endpoint to
+    hand to ``make_fleet_response`` instead of a lookup per fleet."""
+    instances: dict[int, EveFleetInstance] = {}
+    rows = EveFleetInstance.objects.filter(
+        eve_fleet_id__in=[fleet.id for fleet in fleets]
+    ).order_by("pk")
+    for instance in rows:
+        # The lowest id, as .first() picks for one fleet.
+        instances.setdefault(instance.eve_fleet_id, instance)
+    return instances
+
+
+# make_fleet_response looks the instance up itself unless a list endpoint
+# passes what first_fleet_instances found (None: the fleet has none).
+_LOOK_UP_INSTANCE = object()
+
+
+def make_fleet_response(
+    fleet: EveFleet, instance=_LOOK_UP_INSTANCE
+) -> EveFleetResponse:
     tracking = None
-    instance = EveFleetInstance.objects.filter(eve_fleet=fleet).first()
+    if instance is _LOOK_UP_INSTANCE:
+        instance = EveFleetInstance.objects.filter(eve_fleet=fleet).first()
     if instance:
         tracking = EveFleetTrackingResponse.model_validate(instance)
 

@@ -12,6 +12,7 @@ from groups.helpers.feature_access import fleet_audience_q, require_feature
 
 from fleets.endpoints.helpers import (
     FLEET_RESPONSE_RELATED,
+    first_fleet_instances,
     is_strategic_fc,
     make_fleet_response,
 )
@@ -135,9 +136,13 @@ def get_v3_fleets(
             fleets = fleets.filter(
                 audience_q | Q(created_by_id=request.user.pk)
             )
-    fleets = (
+    fleets = list(
         fleets.filter(visible_fleets_q(request.user))
         .exclude(type__in=CAMPAIGN_FLEET_TYPES)
         .select_related(*FLEET_RESPONSE_RELATED)
     )
-    return [make_fleet_response(fleet) for fleet in fleets]
+    # One query for every listed fleet's instance, not one per fleet.
+    instances = first_fleet_instances(fleets)
+    return [
+        make_fleet_response(fleet, instances.get(fleet.id)) for fleet in fleets
+    ]
