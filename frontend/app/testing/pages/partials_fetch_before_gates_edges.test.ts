@@ -11,7 +11,6 @@ import { clear_gates_cache } from '@helpers/gates'
 import RefreshPartial from '@/pages/partials/upcoming_fleets_component.astro'
 import InitialPartial from '@/pages/partials/upcoming_fleets_initial_component.astro'
 import FormUpSelectPartial from '@/pages/partials/fleet_form_up_select_component.astro'
-import CharacterErrorsPartial from '@/pages/partials/init_character_error_count_component.astro'
 import CampaignOrdersPartial from '@/pages/partials/campaign_orders_component.astro'
 
 const cookie_for = (claims: Record<string, unknown>) => `auth_token=${new jose.UnsecuredJWT(claims).encode()}`
@@ -31,7 +30,6 @@ const PARTIALS = 'http://localhost:4321/partials'
 const REFRESH_URL = `${PARTIALS}/upcoming_fleets_component/`
 const INITIAL_URL = `${PARTIALS}/upcoming_fleets_initial_component/`
 const FORM_UP_URL = `${PARTIALS}/fleet_form_up_select_component/`
-const CHARACTER_ERRORS_URL = `${PARTIALS}/init_character_error_count_component/`
 const ORDERS_URL = `${PARTIALS}/campaign_orders_component?slug=frontline`
 
 const fleet = {
@@ -54,7 +52,6 @@ let campaign: Record<string, unknown>
 /** When set, the gates request stays open until release_gates() is called. */
 let hold_gates = false
 let release_gates: () => void = () => {}
-let gates_answered = false
 /** Paths whose request never answers. */
 let hanging: Set<string>
 /** When set, the gates request answers with this status. */
@@ -67,7 +64,6 @@ beforeEach(() => {
     failing = new Set()
     campaign = { viewer_ally: false }
     hold_gates = false
-    gates_answered = false
     hanging = new Set()
     gates_status = 200
     clear_gates_cache()
@@ -80,7 +76,6 @@ beforeEach(() => {
         if (path === GATES_PATH) {
             if (hold_gates)
                 await new Promise<void>((resolve) => { release_gates = resolve })
-            gates_answered = true
             if (gates_status !== 200) return json({ detail: 'gates are down' }, gates_status)
             return json({ features: [], legacy: { permissions: [] }, gate_source: 'legacy', led_corporations: [] })
         }
@@ -106,22 +101,6 @@ async function render(component: any, url: string, cookie = ALLOWED) {
     return { response, html: await response.text() }
 }
 
-/**
- * Renders with the gates request held open, and resolves once `path` has
- * been requested. On the old order (gates, then data) it never is, and the
- * test fails here.
- */
-async function render_while_gates_load(component: any, url: string, path: string, cookie = ALLOWED) {
-    hold_gates = true
-    const rendering = render(component, url, cookie)
-    await vi.waitFor(() => expect(requested).toContain(path), { timeout: 2000 })
-    expect(requested).toContain(GATES_PATH)
-    expect(gates_answered).toBe(false)
-    release_gates()
-    return rendering
-}
-
-
 const count = (path: string) => requested.filter((p) => p === path).length
 
 /** Collects unhandled rejections while `run` executes (reported after the microtask queue drains). */
@@ -142,13 +121,13 @@ const SCHEDULE_PARTIALS: [string, any, string][] = [
     ['schedule refresh', RefreshPartial, REFRESH_URL],
     ['first schedule load', InitialPartial, INITIAL_URL],
 ]
-const GATED_ON_FLEET_DATA_ONLY_AFTER_GATES: [string, any, string, string][] = [
+const GATED_PARTIALS: [string, any, string, string][] = [
     ['schedule refresh', RefreshPartial, REFRESH_URL, FLEETS_PATH],
     ['first schedule load', InitialPartial, INITIAL_URL, FLEETS_PATH],
     ['form-up select', FormUpSelectPartial, FORM_UP_URL, LOCATIONS_PATH],
 ]
 
-test.each(GATED_ON_FLEET_DATA_ONLY_AFTER_GATES)('%s: a denied pilot still gets 403 when the gates request fails and the data succeeds', async (_name, component, url) => {
+test.each(GATED_PARTIALS)('%s: a denied pilot still gets 403 when the gates request fails and the data succeeds', async (_name, component, url) => {
     gates_status = 500
     const { result, rejections } = await without_unhandled_rejections(() => render(component, url, DENIED))
 
@@ -157,7 +136,7 @@ test.each(GATED_ON_FLEET_DATA_ONLY_AFTER_GATES)('%s: a denied pilot still gets 4
     expect(rejections).toEqual([])
 })
 
-test.each(GATED_ON_FLEET_DATA_ONLY_AFTER_GATES)('%s: a slow gates request and a failing data request leave a denied pilot with 403 and no unhandled rejection', async (_name, component, url, path) => {
+test.each(GATED_PARTIALS)('%s: a slow gates request and a failing data request leave a denied pilot with 403 and no unhandled rejection', async (_name, component, url, path) => {
     failing.add(path)
     hold_gates = true
     const { result, rejections } = await without_unhandled_rejections(async () => {

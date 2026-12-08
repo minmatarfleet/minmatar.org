@@ -86,11 +86,11 @@ const schedule = await schedule_promise  // throws as the fetch would: keep the 
 ```
 
 - Start it only after the signed-in check, and only with values that are safe to put in an API path (`campaign_orders_component` requests early only when the slug is shaped like one).
-- Never render or read the data before the gate passes. The API checks the pilot's access itself, so a denied pilot's fetch is refused there too; its answer is discarded and the partial returns the same 403.
-- The one difference from gates-first: a denied pilot costs one API call that used to be skipped.
+- Never render or read the data before the gate passes. A denied pilot's answer is discarded and the partial returns the same 403.
+- The one difference from gates-first: a signed-in pilot the gate denies costs the API calls that used to be skipped. That is three for the schedule partials (`/api/fleets/v3`, `/api/fleets/metrics`, `/api/fleets/commander-metrics`), one more for campaign orders (`/week`) and one for the form-up select. The API applies its own rules to each: `/api/fleets/v3` and `/week` refuse the pilot, but the two metrics endpoints answer any signed-in pilot, as they do when called directly. Don't start early a fetch whose endpoint is expensive and open to pilots the gate keeps out often.
 - The fetch must not be made a second time after the gate: await the promise you started.
 
-`upcoming_fleets_component`, `upcoming_fleets_initial_component`, `fleet_form_up_select_component`, `init_character_error_count_component` and `campaign_orders_component` work this way; `testing/pages/partials_fetch_before_gates.test.ts` checks the order, the 403 and that each API call is made once. Pages and other partials can stay gates-first: with a warm gates cache the gates answer at once, so this only pays where a cold gates call was holding up a slow fetch.
+`upcoming_fleets_component`, `upcoming_fleets_initial_component`, `fleet_form_up_select_component`, `init_character_error_count_component` and `campaign_orders_component` work this way; `testing/pages/partials_fetch_before_gates.test.ts` checks the order, the 403 and that each API call is made once, `partials_fetch_before_gates_edges.test.ts` the slow, failing and hanging cases, and `testing/e2e/specs/polled_partials.e2e.mjs` the two polled ones in the browser. Pages and other partials can stay gates-first: with a warm gates cache the gates answer at once, so this only pays where a cold gates call was holding up a slow fetch.
 
 The session itself comes from `get_request_user(Astro)` (`helpers/request_user.ts`), decoded once per request; `get_gates` builds on it. A page that needs a login returns `login_redirect(Astro)` (`helpers/http_responses.ts`), which keeps the full return URL, query string included.
 

@@ -138,7 +138,7 @@ test('the schedule refresh still refuses a pilot without fleets.view, and render
 
     expect(response.status).toBe(403)
     expect(html).toBe('')
-    // The allowed difference: the schedule was already requested, once.
+    // The allowed difference: the schedule (and its two metrics calls) was already requested, once.
     expect(count(FLEETS_PATH)).toBe(1)
 })
 

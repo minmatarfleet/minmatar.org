@@ -14,8 +14,9 @@
  * fails and nothing awaits it.
  *
  * Start it only after the signed-in check, and never render the result
- * before the gate passes. The API checks the pilot's access on its own; a
- * denied pilot costs one extra API call whose answer is discarded.
+ * before the gate passes. A denied pilot's requests have already been made
+ * by then (up to three for the fleet schedule) and their answers are
+ * discarded; the API applies its own access rules to each.
  * docs/auth/frontend-feature-gating.md.
  */
 export function start_early<T>(promise:Promise<T>):Promise<T> {
