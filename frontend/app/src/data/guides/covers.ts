@@ -50,7 +50,6 @@ const GUIDE_COVERS: Record<string, string> = {
     'faction-warfare-isk-guide': '/images/warzone-cover.jpg',
     'abyss-isk-guide': '/images/fitting-cover-wormhole.jpg',
     'industry-isk-guide': '/images/industry-cover.jpg',
-    'fleet-roles': '/images/fleets-cover.jpg',
     'damage-guide': '/images/dps-card.jpg',
     'remote-repair-guide': '/images/logistics-card.jpg',
     'capacitor-warfare-guide': '/images/support-card.jpg',

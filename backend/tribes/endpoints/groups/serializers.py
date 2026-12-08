@@ -79,17 +79,36 @@ def serialize_chief_seats(
 
 def effective_allowed_affiliations(
     tribe_group: TribeGroup,
+    names: dict[int, str | None] | None = None,
 ) -> list[AffiliationRefSchema]:
+    """``names``: affiliation id -> name (None: no such row), shared across
+    a list request so groups that inherit the same feature allowlist look
+    it up once."""
     affiliation_ids = tribe_group_effective_affiliation_ids(
         tribe_group,
         feature_code="tribes.apply",
     )
     if not affiliation_ids:
         return []
-    rows = AffiliationType.objects.filter(pk__in=affiliation_ids).order_by(
-        "name"
+    if names is None:
+        names = {}
+    missing = [pk for pk in affiliation_ids if pk not in names]
+    if missing:
+        names.update(dict.fromkeys(missing))
+        names.update(
+            AffiliationType.objects.filter(pk__in=missing).values_list(
+                "pk", "name"
+            )
+        )
+    rows = sorted(
+        (
+            (pk, names[pk])
+            for pk in affiliation_ids
+            if names.get(pk) is not None
+        ),
+        key=lambda row: (row[1], row[0]),
     )
-    return [AffiliationRefSchema(id=a.pk, name=a.name) for a in rows]
+    return [AffiliationRefSchema(id=pk, name=name) for pk, name in rows]
 
 
 def _viewer_flags(
@@ -167,9 +186,11 @@ def serialize_tribe_group(
     member_count: int | None = None,
     member_group_ids=None,
     resolver: ChiefResolver | None = None,
+    affiliation_names: dict[int, str | None] | None = None,
 ) -> TribeGroupSchema:
     """``member_group_ids``: the viewer's active group ids, when a list
-    endpoint already loaded them."""
+    endpoint already loaded them. ``affiliation_names``: a dict the list
+    endpoint shares across its groups (see effective_allowed_affiliations)."""
     if member_count is None:
         member_count = TribeGroupMembership.objects.filter(
             tribe_group=tg, status=TribeGroupMembership.STATUS_ACTIVE
@@ -232,7 +253,9 @@ def serialize_tribe_group(
         ranks=serialize_tribe_group_ranks(tg),
         required_token_type=tg.required_token_type or None,
         require_off_trial=bool(tg.require_off_trial),
-        allowed_affiliations=effective_allowed_affiliations(tg),
+        allowed_affiliations=effective_allowed_affiliations(
+            tg, affiliation_names
+        ),
         can_apply=can_apply,
         can_manage=can_manage,
         roster_hidden=bool(tg.roster_hidden),

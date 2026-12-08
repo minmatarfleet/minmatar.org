@@ -1,20 +1,22 @@
 ---
 /**
- * The ISK Generation landing page: who should start where, then every guide
- * on one ISK-an-hour axis so the ranges compare at a glance.
+ * The ISK Generation landing page, laid out like the Fleet Roles one: where to
+ * start, how each guide works, the three guides as tiles, then every guide on
+ * one ISK-an-hour axis so the ranges compare at a glance.
  */
-import { i18n } from '@helpers/i18n'
+import { i18n, t_key } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
 import { get_site_origin } from '@helpers/seo'
-import { get_type_render } from '@helpers/eve_image'
 import { pageProgressFromSections } from '@helpers/pageProgress'
 import { guides } from '@/data/guides'
 import { getGuideCoverImage, getGuideSeoImage } from '@/data/guides/covers'
 import { buildGuideJsonLd, getGuidePageSeo } from '@/data/guides/seo'
 import { guidePath } from '@/data/guides/urls'
-import { ISK_AXIS_MAX, ISK_HUB_SLUG, isk_guides } from '@/data/isk-guides'
+import { ISK_AXIS_MAX, ISK_HUB_SLUG, ISK_LADDER_SLUG, get_isk_guide, isk_guides } from '@/data/isk-guides'
 import CapitalGuidePage from '@components/blocks/capital-guide/CapitalGuidePage.astro'
+import Button from '@components/blocks/Button.astro'
+import RoleTile from '@components/blocks/role-guide/RoleTile.astro'
 import '@components/blocks/isk-guide/isk_guide.scss'
 
 const meta = guides.find((guide) => guide.slug === ISK_HUB_SLUG)!
@@ -31,8 +33,11 @@ const structured_data = buildGuideJsonLd({ guide: meta, siteName: t('index.page_
 const progress = pageProgressFromSections({
     page_key: `guides/${ISK_HUB_SLUG}`,
     page_title: meta.title,
-    sections: ['start', 'guides'],
+    sections: ['start', 'how', 'guides', 'compare'],
 })
+
+const STEPS = ['loop', 'ship', 'scale'] as const
+const faction_warfare = get_isk_guide('faction-warfare')!
 
 const pct = (value: number) => `${((value / ISK_AXIS_MAX) * 100).toFixed(1)}%`
 const TICKS = [0, 100, 200, 300, 400]
@@ -51,135 +56,202 @@ const TICKS = [0, 100, 200, 300, 400]
     robots={meta.unlisted ? 'noindex, nofollow' : undefined}
 >
     <div class="[ isk-hub ]">
-        <p class="[ isk-hub__lede ]">{t('isk_guides.hub_lede')}</p>
+        <section id="start" data-section-id="start" class="[ isk-hub__start ]" aria-labelledby="isk-hub-start">
+            <h2 id="isk-hub-start" class="[ isk-hub__headline ]">{t('isk_guides.hub_headline')}</h2>
+            <p class="[ isk-hub__lede ]">{t('isk_guides.hub_lede')}</p>
+            <div class="[ isk-hub__actions ]">
+                <Button variant="primary" href={translatePath(guidePath(faction_warfare.guide_slug))}>{t('isk_guides.hub_start_fw')}</Button>
+                <Button color="transparent" href={translatePath(guidePath(ISK_LADDER_SLUG))}>{t('isk_guides.hub_ladder')}</Button>
+            </div>
+            <p class="[ isk-hub__muted ]">{t('isk_guides.hub_start_note')}</p>
+        </section>
 
-        <section id="start" data-section-id="start" aria-labelledby="isk-hub-start">
-            <h2 id="isk-hub-start" class="[ isk-hub__kicker ]">{t('isk_guides.where_to_start')}</h2>
-            <ul class="[ isk-hub__picks ]">
+        <section id="how" data-section-id="how" class="[ isk-hub__section ]" aria-labelledby="isk-hub-how">
+            <h2 id="isk-hub-how" class="[ isk-hub__title ]">{t('isk_guides.hub_how_title')}</h2>
+            <ol class="[ isk-hub__steps ]">
+                {STEPS.map((step, index) => (
+                    <li>
+                        <span class="[ isk-hub__step-number ]" aria-hidden="true">{index + 1}</span>
+                        <strong>{t(t_key('isk_guides.hub_step.', step))}</strong>
+                        <span>{t(t_key('isk_guides.hub_step.', step, '_text'))}</span>
+                    </li>
+                ))}
+            </ol>
+        </section>
+
+        <section id="guides" data-section-id="guides" class="[ isk-hub__section ]" aria-labelledby="isk-hub-guides">
+            <h2 id="isk-hub-guides" class="[ isk-hub__title ]">{t('isk_guides.hub_pick_title')}</h2>
+            <ul class="[ isk-hub__tiles ]">
                 {isk_guides.map((guide) => (
                     <li>
-                        <a href={translatePath(guidePath(guide.guide_slug))}>
-                            <span>{guide.start_if}</span>
-                            <b>{guide.name}</b>
-                        </a>
+                        <span class="[ isk-hub__for ]">{guide.start_if}</span>
+                        <RoleTile guide={guide} />
                     </li>
                 ))}
             </ul>
         </section>
 
-        <section id="guides" data-section-id="guides" aria-label={meta.title}>
-            <div class="[ isk-hub__row isk-hub__head ]" aria-hidden="true">
-                <span />
-                <span>{t('isk_guides.col_guide')}</span>
-                <span>{t('isk_guides.col_first_ship')}</span>
-                <span>{t('isk_guides.col_isk')}</span>
-                <span />
-            </div>
-            <ul class="[ isk-hub__list ]">
-                {isk_guides.map((guide, index) => (
-                    <li class:list={['[ isk-hub__row ]', { 'is-first': index === 0 }]}>
-                        <img
-                            class="[ isk-hub__ship ]"
-                            src={get_type_render(guide.hero_type_id, 256)}
-                            alt=""
-                            width="200"
-                            height="112"
-                            loading="lazy"
-                        />
-                        <span>
-                            <h3><a href={translatePath(guidePath(guide.guide_slug))}>{guide.name}</a></h3>
-                            <span class="[ isk-hub__tag ]">{guide.tagline}</span>
-                        </span>
-                        <span>
-                            <b>{guide.first_ship}</b>
-                            <small>{guide.first_ship_note} · {guide.pilots}</small>
-                            <small>{guide.risk}</small>
-                        </span>
-                        {guide.isk_low !== null && guide.isk_high !== null ? (
-                            <span class="[ isk-hub__bar ]" aria-hidden="true">
-                                <i style={`left:${pct(guide.isk_low)};width:${pct(guide.isk_high - guide.isk_low)}`} />
+        <section id="compare" data-section-id="compare" class="[ isk-hub__section ]" aria-labelledby="isk-hub-compare">
+            <h2 id="isk-hub-compare" class="[ isk-hub__title ]">{t('isk_guides.hub_compare_title')}</h2>
+            <div>
+                <div class="[ isk-hub__row isk-hub__head ]" aria-hidden="true">
+                    <span>{t('isk_guides.col_guide')}</span>
+                    <span>{t('isk_guides.col_first_ship')}</span>
+                    <span>{t('isk_guides.col_isk')}</span>
+                    <span />
+                </div>
+                <ul class="[ isk-hub__list ]">
+                    {isk_guides.map((guide) => (
+                        <li class="[ isk-hub__row ]">
+                            <span>
+                                <h3><a href={translatePath(guidePath(guide.guide_slug))}>{guide.name}</a></h3>
+                                <small>{guide.pilots}</small>
                             </span>
-                        ) : (
-                            <small class="[ isk-hub__bar-note ]">{guide.isk_note}</small>
-                        )}
-                        <span class="[ isk-num isk-hub__value ]">{guide.isk_label}</span>
-                    </li>
-                ))}
-            </ul>
-            <div class="[ isk-hub__row isk-hub__axis ]" aria-hidden="true">
-                <span />
-                <span />
-                <span />
-                <span class="[ isk-hub__ticks ]">
-                    {TICKS.map((tick) => <span style={`left:${pct(tick)}`}>{tick}M</span>)}
-                </span>
-                <span />
+                            <span>
+                                <b>{guide.first_ship}</b>
+                                <small>{guide.first_ship_note}</small>
+                            </span>
+                            {guide.isk_low !== null && guide.isk_high !== null ? (
+                                <span class="[ isk-hub__bar ]" aria-hidden="true">
+                                    <i style={`left:${pct(guide.isk_low)};width:${pct(guide.isk_high - guide.isk_low)}`} />
+                                </span>
+                            ) : (
+                                <small class="[ isk-hub__bar-note ]">{guide.isk_note}</small>
+                            )}
+                            <span class="[ isk-num isk-hub__value ]">{guide.isk_label}</span>
+                            <small class="[ isk-hub__risk ]">{guide.risk}</small>
+                        </li>
+                    ))}
+                </ul>
+                <div class="[ isk-hub__row isk-hub__axis ]" aria-hidden="true">
+                    <span />
+                    <span />
+                    <span class="[ isk-hub__ticks ]">
+                        {TICKS.map((tick) => <span style={`left:${pct(tick)}`}>{tick}M</span>)}
+                    </span>
+                    <span />
+                </div>
             </div>
-            <p class="[ isk-prose isk-muted isk-hub__foot ]">{t('isk_guides.hub_foot')}</p>
+            <p class="[ isk-hub__muted ]">{t('isk_guides.hub_foot')}</p>
         </section>
     </div>
 </CapitalGuidePage>
 
 <style lang="scss">
+    // Spacing, headings, steps and tiles follow the Fleet Roles landing page
+    // (learning/guides/fleet-roles) so the two hubs read as one family.
     .isk-hub {
         gap: var(--space-xl);
+        color: var(--foreground);
+    }
+
+    .isk-hub__start {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--space-s);
+    }
+
+    .isk-hub__headline {
+        margin: 0;
+        max-width: 24ch;
+        font-family: var(--heading-font);
+        font-size: var(--step-4);
+        line-height: 1.05;
+        color: var(--highlight);
     }
 
     .isk-hub__lede {
         margin: 0;
+        max-width: var(--max-text-width);
         font-size: var(--step-1);
-        color: var(--highlight);
+        color: var(--foreground);
     }
 
-    .isk-hub__kicker {
-        margin: 0 0 var(--space-2xs);
+    .isk-hub__actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-xs);
+    }
+
+    .isk-hub__section {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-m);
+    }
+
+    .isk-hub__title {
+        margin: 0;
         font-family: var(--heading-font);
-        font-weight: 400;
-        font-size: var(--step-0);
+        font-size: var(--step-2);
         letter-spacing: 0.04em;
-        text-transform: uppercase;
-        color: var(--isk-accent);
+        color: var(--fleet-yellow);
     }
 
-    .isk-hub__picks {
+    .isk-hub__steps {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
-        gap: var(--space-3xs);
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+        gap: var(--space-s);
         margin: 0;
         padding: 0;
         list-style: none;
 
-        a {
-            display: block;
-            height: 100%;
-            padding: var(--space-m);
-            text-decoration: none;
+        li {
+            display: grid;
+            grid-template-columns: auto minmax(0, 1fr);
+            align-content: start;
+            column-gap: var(--space-s);
+            row-gap: var(--space-3xs);
+            padding: var(--space-s);
+            border-top: 2px solid var(--fleet-yellow);
             background: var(--surface-sunken);
-            border: 1px solid var(--border-color);
-
-            &:hover,
-            &:focus-visible {
-                border-color: var(--border-color-hover);
-            }
-        }
-
-        span {
             font-size: var(--step--1);
-            color: var(--foreground);
+            color: var(--faded);
         }
 
-        b {
-            display: block;
-            margin-top: var(--space-2xs);
-            font-family: var(--heading-font);
-            font-weight: 400;
-            font-size: var(--step-2);
-            line-height: 1.05;
-            text-transform: uppercase;
+        strong {
+            font-size: var(--step-0);
             color: var(--highlight);
         }
     }
 
+    .isk-hub__step-number {
+        grid-row: span 2;
+        align-self: start;
+        font-family: var(--heading-font);
+        font-size: var(--step-2);
+        line-height: 1;
+        color: var(--fleet-yellow);
+    }
+
+    .isk-hub__tiles {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--space-s);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        @container (min-width: 48rem) {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+
+        li {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-2xs);
+        }
+    }
+
+    .isk-hub__for,
+    .isk-hub__muted {
+        margin: 0;
+        font-size: var(--step--1);
+        color: var(--faded);
+    }
+
+    // The comparison: guide, first ship, ISK-an-hour bar, figure. On a phone
+    // the bar and axis drop out and the figure sits beside the name.
     .isk-hub__list {
         margin: 0;
         padding: 0;
@@ -188,24 +260,38 @@ const TICKS = [0, 100, 200, 300, 400]
 
     .isk-hub__row {
         display: grid;
-        grid-template-columns: 1fr auto;
+        grid-template-areas: 'name value' 'ship ship' 'risk risk';
+        grid-template-columns: minmax(0, 1fr) auto;
         align-items: center;
-        gap: var(--space-xs) var(--space-m);
-        padding: var(--space-s) var(--space-s) var(--space-s) 0;
+        gap: var(--space-2xs) var(--space-m);
+        padding: var(--space-s) 0;
         font-size: var(--step--1);
         border-bottom: 1px solid var(--border-color);
 
-        &.is-first {
-            background: var(--isk-row-on);
+        > :nth-child(1) { grid-area: name; }
+        > :nth-child(2) { grid-area: ship; }
+        > :nth-child(3) { display: none; }
+        > :nth-child(4) { grid-area: value; }
+        > :nth-child(5) { grid-area: risk; }
+
+        @container (min-width: 60rem) {
+            grid-template-areas: 'name ship bar value' 'name risk bar value';
+            grid-template-columns: 13rem 15rem minmax(0, 1fr) 8rem;
+            row-gap: var(--space-3xs);
+
+            > :nth-child(3) {
+                display: block;
+                grid-area: bar;
+            }
         }
 
         h3 {
             margin: 0;
             font-family: var(--heading-font);
             font-weight: 400;
-            font-size: var(--step-2);
-            line-height: 1;
-            text-transform: uppercase;
+            font-size: var(--step-1);
+            line-height: 1.1;
+            letter-spacing: 0.03em;
 
             a {
                 color: var(--highlight);
@@ -220,52 +306,34 @@ const TICKS = [0, 100, 200, 300, 400]
         }
 
         b {
-            display: block;
             font-weight: 600;
             color: var(--highlight);
         }
 
         small {
             display: block;
-            color: var(--foreground);
+            color: var(--faded);
         }
 
-        // Wide: picture, guide, first ship, bar, figure. Narrow: name and
-        // figure on one line, the first ship under them; picture, bar and
-        // axis drop out.
-        @container (min-width: 60rem) {
-            grid-template-columns: 12rem 14rem 14rem minmax(0, 1fr) 8rem;
-        }
-
-        @container (max-width: 59.99rem) {
-            grid-template-areas: 'name value' 'ship ship';
-            padding-left: var(--space-s);
-
-            > :nth-child(1),
-            > :nth-child(4) {
-                display: none;
-            }
-
-            > :nth-child(2) {
-                grid-area: name;
-            }
-
-            > :nth-child(3) {
-                grid-area: ship;
-            }
-
-            > :nth-child(5) {
-                grid-area: value;
-            }
+        b + small,
+        h3 + small {
+            margin-top: var(--space-3xs);
         }
     }
 
+    // Header and axis rows share the wide columns, one cell each.
     .isk-hub__head,
     .isk-hub__axis {
         display: none;
 
         @container (min-width: 60rem) {
             display: grid;
+            grid-template-areas: none;
+
+            > :nth-child(n) {
+                display: block;
+                grid-area: auto;
+            }
         }
     }
 
@@ -274,29 +342,15 @@ const TICKS = [0, 100, 200, 300, 400]
         font-size: var(--step--2);
         letter-spacing: 0.1em;
         text-transform: uppercase;
-        color: var(--foreground);
+        color: var(--faded);
         border-bottom-color: var(--border-color-hover);
     }
 
     .isk-hub__axis {
         padding-top: var(--space-2xs);
         font-size: var(--step--2);
-        color: var(--foreground);
+        color: var(--faded);
         border-bottom: 0;
-    }
-
-    .isk-hub__ship {
-        width: 100%;
-        height: auto;
-        aspect-ratio: 16 / 9;
-        object-fit: cover;
-        mask-image: linear-gradient(90deg, black 70%, transparent);
-    }
-
-    .isk-hub__tag {
-        display: block;
-        margin-top: var(--space-3xs);
-        color: var(--fleet-yellow);
     }
 
     .isk-hub__bar {
@@ -312,8 +366,18 @@ const TICKS = [0, 100, 200, 300, 400]
         }
     }
 
-    .isk-hub__bar-note {
-        color: var(--foreground);
+    // Industry isn't paid by the hour: keep its note on a phone, under the row.
+    .isk-hub__row > .isk-hub__bar-note {
+        display: block;
+        grid-column: 1 / -1;
+
+        @container (min-width: 60rem) {
+            grid-area: bar;
+        }
+    }
+
+    .isk-hub__risk {
+        max-width: 48ch;
     }
 
     .isk-hub__value {
@@ -329,10 +393,5 @@ const TICKS = [0, 100, 200, 300, 400]
             position: absolute;
             transform: translateX(-50%);
         }
-    }
-
-    .isk-hub__foot {
-        margin-top: var(--space-m);
-        font-size: var(--step--1);
     }
 </style>

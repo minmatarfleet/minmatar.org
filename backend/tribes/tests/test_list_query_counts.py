@@ -100,7 +100,12 @@ class TribeGroupsRequirementsQueryCountTest(TestCase):
         from eveuniverse.models import EveCategory, EveGroup, EveType
 
         from eveonline.models import EveLocation
+        from groups.helpers.feature_access import clear_feature_cache
 
+        # The feature cache lives for the whole process: without this, a
+        # tribes.apply feature an earlier test cached leaks in here.
+        clear_feature_cache()
+        self.addCleanup(clear_feature_cache)
         self.client = Client()
         self.tribe = Tribe.objects.create(name="Capitals", slug="capitals")
         ships = EveGroup.objects.create(
@@ -191,3 +196,41 @@ class TribeGroupsRequirementsQueryCountTest(TestCase):
         self.assertEqual(
             requirement["qualifying_skills"][0]["minimum_level"], 4
         )
+
+    def test_inherited_affiliations_are_looked_up_once(self):
+        """Groups without their own allowlist inherit tribes.apply's: its
+        affiliations are looked up once per list, not once per group."""
+        # pylint: disable=import-outside-toplevel
+        from django.contrib.auth.models import Group
+
+        from discord.testing import without_discord_group_sync
+        from groups.helpers.feature_access import clear_feature_cache
+        from groups.features.types import FeatureScope
+        from groups.models import AffiliationType, PilotFeature
+
+        feature = PilotFeature.objects.create(
+            code="tribes.apply",
+            label="Apply",
+            scope=FeatureScope.AFFILIATION,
+        )
+        with without_discord_group_sync():
+            for priority, name in enumerate(("Associate", "Alliance")):
+                feature.affiliations.add(
+                    AffiliationType.objects.create(
+                        name=name,
+                        group=Group.objects.create(name=name),
+                        priority=priority,
+                    )
+                )
+        clear_feature_cache()
+        self.add_groups(1)
+        few, body = self.count_queries()
+        self.add_groups(3)
+        many, body = self.count_queries()
+        self.assertEqual(few, many)
+        self.assertEqual(len(body), 4)
+        for group in body:
+            self.assertEqual(
+                [a["name"] for a in group["allowed_affiliations"]],
+                ["Alliance", "Associate"],
+            )
