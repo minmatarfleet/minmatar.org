@@ -34,9 +34,10 @@ Each gunicorn worker keeps its database connection open between requests for `DB
 
 - **Web:** `backend/app-start.sh` runs 8 sync workers, so `app` holds up to 8 connections, idle or not. During a rollout two `app` containers run side by side, so up to 16 until the old one stops.
 - **Celery workers hold none between tasks.** Celery's Django fixup closes the connection when a task starts and when it ends unless `CELERY_DB_REUSE_MAX` is set, and we don't set it (`app.tests.test_database_connections` fails if someone does without redoing this arithmetic). The 58 worker processes in `docker-compose-prod.yml` connect per task, as before.
-- **Peak is unchanged.** A worker never had more than one connection at a time. What is new is that the web workers' connections stay open while idle.
+- **Beat holds one.** Its `DatabaseScheduler` closes only connections older than `DB_CONN_MAX_AGE` on each tick and ticks every few seconds, so its connection now stays open.
+- **Peak is unchanged.** A process never had more than one connection at a time. What is new is that the web workers' and beat's connections stay open while idle: 9, or 17 during a rollout.
 - Keep `DB_CONN_MAX_AGE` below MySQL's `wait_timeout`, so the server never closes a connection Django still counts on. `CONN_HEALTH_CHECKS` is on: a reused connection is pinged once per request, and one the server dropped (a database restart, a network blip) is replaced instead of failing the request.
-- `DB_CONN_MAX_AGE=0` in `.env` goes back to a connection per request, without a deploy of new code.
+- `DB_CONN_MAX_AGE=0` in `.env` goes back to a connection per request once the containers restart; no code change is needed.
 - The `production_readonly` alias (developer machines only) is not persistent.
 
 `edge` trusts `X-Forwarded-*` headers from private addresses (the host nginx reaches it through the Docker bridge) and appends one hop to `X-Forwarded-For`. Compose sets `EDGE_PROXY_HOPS=1` on `app`, which adds that hop to `TRUSTED_PROXY_COUNT` (`backend/app/client_ip.py`), so `.env` keeps its value.

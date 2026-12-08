@@ -58,10 +58,11 @@ DEFAULT_DB_CONN_MAX_AGE = 60
 def database_connection_options():
     """CONN_MAX_AGE and CONN_HEALTH_CHECKS for the default database.
 
-    Each gunicorn worker and Celery worker process keeps one connection
-    for DB_CONN_MAX_AGE seconds (default 60) instead of connecting, and
-    setting the session's isolation level, on every request. 0 closes it
-    after each request, as before #3529. The health check pings a reused
+    Each gunicorn worker (and beat) keeps one connection for
+    DB_CONN_MAX_AGE seconds (default 60) instead of connecting, and
+    setting the session's isolation level, on every request. Celery
+    workers still close theirs after each task. 0 closes it after each
+    request, as before #3529. The health check pings a reused
     connection once per request, so one the server dropped is replaced
     instead of failing the request. docs/architecture/deploys.md has the
     connection arithmetic.
