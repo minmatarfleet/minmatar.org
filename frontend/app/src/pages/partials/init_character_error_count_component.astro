@@ -14,8 +14,12 @@ let readiness_character_id:number = 0
 
 try {
     if (user) {
-        const gates = await get_gates(Astro)
-        const character_summary = await get_characters_summary_sorted(auth_token as string)
+        // The characters are requested while the gates load, not after them. This partial has no gate of
+        // its own: the gate only decides whether a missing readiness tag counts as an error.
+        const [ gates, character_summary ] = await Promise.all([
+            get_gates(Astro),
+            get_characters_summary_sorted(auth_token as string),
+        ])
         pilots = character_summary.characters ?? []
         let character_errors = get_character_error_ui(pilots)
         
