@@ -11,7 +11,7 @@ is declassified, except for the people who may see it
 (fleets.helpers.private_visibility).
 
 A pilot without fleets.view_alliance (associates) sees only the fleets of
-their own tribe groups, the ones they created and private fleets they were
+their own tribe groups, the ones they created and the ones they were
 invited to.
 """
 
@@ -68,7 +68,7 @@ def outside_own_groups(user, fleet) -> bool:
     """True when a limited user may not see this fleet."""
     if not limited_to_own_groups(user) or fleet.created_by_id == user.pk:
         return False
-    if fleet.invite_only and is_invited(user, fleet):
+    if is_invited(user, fleet):
         return False
     return not (
         fleet.host_group_id and can_view_group_items(user, fleet.host_group)
@@ -109,7 +109,9 @@ def visible_fleets_q(user) -> Q:
     if user.is_superuser or _is_strategic_fc(user):
         return Q()
     if limited_to_own_groups(user):
-        own = Q(host_group_id__in=visible_group_ids(user))
+        own = Q(host_group_id__in=visible_group_ids(user)) & ~(
+            private_hidden_q()
+        )
         return own | Q(created_by_id=user.pk) | listed_private_q(user)
     group_ids = visible_group_ids(user)
     if group_ids:

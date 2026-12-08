@@ -64,8 +64,10 @@ FEATURE_DEFINITIONS: dict[str, FeatureDefinition] = {
         scope=FeatureScope.AFFILIATION,
         description=(
             "See fleets beyond your own tribe groups. Without it, only "
-            "their fleets, your own and private invites."
+            "their fleets, your own and ones you're invited to."
         ),
+        # On leave and alumni keep what their affiliation sees.
+        deny_community_statuses=(),
         default_affiliation_names=_aff("Alliance", "Militia"),
     ),
     "fleets.create": FeatureDefinition(

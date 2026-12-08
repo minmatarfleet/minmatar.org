@@ -139,10 +139,9 @@ weekday as `starts_at` (e.g. 2nd Saturday).
   Alliance metrics use `alliance_fleets_q()` (no host_group, or open).
 - Limited viewers: an affiliated pilot without `fleets.view_alliance`
   (associates by default) sees only fleets hosted by a group in
-  `visible_group_ids`, fleets they created and private fleets they were
-  invited to. Everything else is a 404 on every fleet route, and is left out
-  of the lists, per-fleet metrics, the campaign Fleets tab and the fleet role
-  guides. Strategic FCs and superusers are never
+  `visible_group_ids`, fleets they created and fleets they were invited to. Everything else is a 404 on every fleet route, and is left out
+  of the lists, per-fleet metrics, the campaign Fleets tab, SRP candidate fleets
+  and the fleet role guides. Strategic FCs and superusers are never
   limited; nor is anyone while the feature isn't wired to an affiliation.
   Discord channels, public past-fleet links and alliance-wide counts aren't
   affected.

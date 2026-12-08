@@ -16,7 +16,7 @@ Unless noted, features deny community statuses `on_leave` and `alumni` on the sc
 | Code | Scope | Legacy permission | Default wiring |
 |------|-------|-------------------|----------------|
 | `fleets.view` | `resource_match` | `fleets.view_evefleet` | Alliance, Militia, Associate |
-| `fleets.view_alliance` | `affiliation` | — | Alliance, Militia |
+| `fleets.view_alliance` | `affiliation` | — | Alliance, Militia (no `on_leave` deny) |
 | `fleets.create` | `affiliation` | `fleets.add_evefleet` | Alliance |
 | `fleets.delete` | `staff` | `fleets.delete_evefleet` | staff permission |
 

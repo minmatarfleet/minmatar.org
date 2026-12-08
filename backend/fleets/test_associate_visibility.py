@@ -14,6 +14,8 @@ import factory
 from app.testing import make_token
 from campaigns.tests.helpers import make_campaign
 from capabilities.endpoints.get_roles import get_roles
+from eveonline.models import EvePlayer
+from fleets.helpers.visibility import limited_to_own_groups
 from fleets.models import EveFleetInvite, EveFleetInviteWave
 from fleets.test_group_fleets import GroupFleetTestBase
 from fleets.test_group_fleets import setUpModule, tearDownModule
@@ -22,6 +24,9 @@ from groups.management.commands.sync_pilot_features import (
     Command as SyncCommand,
 )
 from groups.models import AffiliationType, PilotFeature, UserAffiliation
+from srp.endpoints.resolve.post_resolve_killmail import (
+    resolve_killmail_for_srp,
+)
 from tribes.tests.publishing_fixtures import (
     add_member,
     make_tribe_group,
@@ -122,6 +127,51 @@ class AssociateVisibilityTests(GroupFleetTestBase):
             answered_at=timezone.now(),
         )
         self.assert_visible(self.associate, fleet)
+
+    def test_invite_to_a_normal_fleet_opens_it(self):
+        fleet = self.alliance_fleet()
+        wave = EveFleetInviteWave.objects.create(eve_fleet=fleet, number=1)
+        EveFleetInvite.objects.create(
+            eve_fleet=fleet, wave=wave, user=self.associate
+        )
+        self.assertEqual(self.status(self.associate, fleet), 200)
+
+    def test_uninvited_private_fleet_of_own_group_is_not_listed(self):
+        # The API refuses this combination; the list must not rely on that.
+        fleet = self.group_fleet(invite_only=True)
+        self.assertNotIn(fleet.id, self.listed(self.associate))
+
+    def test_alliance_pilot_on_leave_is_not_limited(self):
+        EvePlayer.objects.update_or_create(
+            user=self.line, defaults={"community_status": "on_leave"}
+        )
+        clear_feature_cache()
+        self.assertFalse(limited_to_own_groups(self.line))
+
+    def test_srp_candidates_leave_out_hidden_fleets(self):
+        own = self.group_fleet()
+        self.alliance_fleet()
+        details = SimpleNamespace(
+            timestamp=own.start_time,
+            killmail_id=1,
+            victim_character=SimpleNamespace(
+                character_id=1, character_name="Pilot"
+            ),
+            ship=SimpleNamespace(id=1, name="Rifter"),
+        )
+        module = "srp.endpoints.resolve.post_resolve_killmail"
+        with (
+            patch(f"{module}.require_feature", return_value=None),
+            patch(
+                f"{module}.require_current_srp_onboarding", return_value=None
+            ),
+            patch(f"{module}.killmail_details_or_error", return_value=details),
+        ):
+            response = resolve_killmail_for_srp(
+                SimpleNamespace(user=self.associate),
+                SimpleNamespace(external_killmail_link=""),
+            )
+        self.assertEqual([f.id for f in response.candidate_fleets], [own.id])
 
     def test_sign_up_routes_of_a_hidden_fleet_are_404(self):
         fleet = self.alliance_fleet()
