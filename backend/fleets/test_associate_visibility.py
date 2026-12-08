@@ -14,9 +14,18 @@ import factory
 from app.testing import make_token
 from campaigns.tests.helpers import make_campaign
 from capabilities.endpoints.get_roles import get_roles
-from eveonline.models import EvePlayer
-from fleets.helpers.visibility import limited_to_own_groups
-from fleets.models import EveFleetInvite, EveFleetInviteWave
+from eveonline.models import EveCharacter, EvePlayer
+from fleets.helpers.visibility import (
+    limited_to_own_groups,
+    visible_fleets_q,
+)
+from fleets.models import (
+    EveFleet,
+    EveFleetInstance,
+    EveFleetInstanceMember,
+    EveFleetInvite,
+    EveFleetInviteWave,
+)
 from fleets.test_group_fleets import GroupFleetTestBase
 from fleets.test_group_fleets import setUpModule, tearDownModule
 from groups.helpers.feature_access import clear_feature_cache
@@ -172,6 +181,34 @@ class AssociateVisibilityTests(GroupFleetTestBase):
                 SimpleNamespace(external_killmail_link=""),
             )
         self.assertEqual([f.id for f in response.candidate_fleets], [own.id])
+
+    def test_a_fleet_they_flew_in_stays_visible(self):
+        fleet = self.alliance_fleet()
+        with factory.django.mute_signals(signals.post_save):
+            character = EveCharacter.objects.create(
+                character_id=990001,
+                character_name="Flyer",
+                user=self.associate,
+            )
+        instance = EveFleetInstance.objects.create(id=1, eve_fleet=fleet)
+        EveFleetInstanceMember.objects.create(
+            eve_fleet_instance=instance,
+            character_id=character.character_id,
+            character_name=character.character_name,
+            role="squad_member",
+            role_name="Squad Member",
+            ship_type_id=587,
+            ship_name="Rifter",
+            solar_system_id=30002537,
+            solar_system_name="Amamake",
+            squad_id=1,
+            wing_id=1,
+        )
+        # The upcoming list leaves out started fleets: check the list filter.
+        listed = EveFleet.objects.filter(visible_fleets_q(self.associate))
+        self.assertIn(fleet, listed)
+        self.assertEqual(self.status(self.associate, fleet), 200)
+        self.assert_hidden(self.lone, fleet)
 
     def test_sign_up_routes_of_a_hidden_fleet_are_404(self):
         fleet = self.alliance_fleet()

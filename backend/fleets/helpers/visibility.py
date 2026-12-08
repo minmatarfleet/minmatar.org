@@ -11,14 +11,14 @@ is declassified, except for the people who may see it
 (fleets.helpers.private_visibility).
 
 A pilot without fleets.view_alliance (associates) sees only the fleets of
-their own tribe groups, the ones they created and the ones they were
-invited to.
+their own tribe groups, the ones they created, were invited to or flew in.
 """
 
 from __future__ import annotations
 
 from django.db.models import Q
 
+from eveonline.models import EveCharacter
 from fleets.helpers.private_visibility import (
     is_invited,
     listed_private_q,
@@ -68,7 +68,9 @@ def outside_own_groups(user, fleet) -> bool:
     """True when a limited user may not see this fleet."""
     if not limited_to_own_groups(user) or fleet.created_by_id == user.pk:
         return False
-    if is_invited(user, fleet):
+    if is_invited(user, fleet) or _flown_ids(user).filter(
+        eve_fleet_instance__eve_fleet_id=fleet.pk
+    ):
         return False
     return not (
         fleet.host_group_id and can_view_group_items(user, fleet.host_group)
@@ -94,6 +96,18 @@ def _invited_ids(user):
     return EveFleetInvite.objects.filter(user_id=user.pk).values(
         "eve_fleet_id"
     )
+
+
+def _flown_ids(user):
+    """Fleets any of the user's characters was tracked in."""
+    # pylint: disable-next=import-outside-toplevel
+    from fleets.models import EveFleetInstanceMember
+
+    return EveFleetInstanceMember.objects.filter(
+        character_id__in=EveCharacter.objects.filter(user=user).values(
+            "character_id"
+        )
+    ).values_list("eve_fleet_instance__eve_fleet_id", flat=True)
 
 
 def alliance_fleets_q() -> Q:
@@ -124,8 +138,13 @@ def visible_fleets_q(user) -> Q:
         # An invite to a normal fleet lists it before it is answered; a
         # private one is listed as for anyone else (listed_private_q).
         invited = Q(pk__in=_invited_ids(user)) & ~private_hidden_q()
+        flown = Q(pk__in=_flown_ids(user)) & alliance_fleets_q()
         return (
-            own | invited | Q(created_by_id=user.pk) | listed_private_q(user)
+            own
+            | invited
+            | flown
+            | Q(created_by_id=user.pk)
+            | listed_private_q(user)
         )
     group_ids = visible_group_ids(user)
     if group_ids:
