@@ -134,7 +134,7 @@ class AssociateVisibilityTests(GroupFleetTestBase):
         EveFleetInvite.objects.create(
             eve_fleet=fleet, wave=wave, user=self.associate
         )
-        self.assertEqual(self.status(self.associate, fleet), 200)
+        self.assert_visible(self.associate, fleet)
 
     def test_uninvited_private_fleet_of_own_group_is_not_listed(self):
         # The API refuses this combination; the list must not rely on that.

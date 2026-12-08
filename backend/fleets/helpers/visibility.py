@@ -87,6 +87,15 @@ def outside_own_groups_by_id(user, fleet_id) -> bool:
     return fleet is not None and outside_own_groups(user, fleet)
 
 
+def _invited_ids(user):
+    # pylint: disable-next=import-outside-toplevel
+    from fleets.models import EveFleetInvite
+
+    return EveFleetInvite.objects.filter(user_id=user.pk).values(
+        "eve_fleet_id"
+    )
+
+
 def alliance_fleets_q() -> Q:
     """Fleets that are not members-only group fleets or private fleets."""
     return (Q(host_group__isnull=True) | Q(open_to_alliance=True)) & ~(
@@ -112,7 +121,12 @@ def visible_fleets_q(user) -> Q:
         own = Q(host_group_id__in=visible_group_ids(user)) & ~(
             private_hidden_q()
         )
-        return own | Q(created_by_id=user.pk) | listed_private_q(user)
+        # An invite to a normal fleet lists it before it is answered; a
+        # private one is listed as for anyone else (listed_private_q).
+        invited = Q(pk__in=_invited_ids(user)) & ~private_hidden_q()
+        return (
+            own | invited | Q(created_by_id=user.pk) | listed_private_q(user)
+        )
     group_ids = visible_group_ids(user)
     if group_ids:
         q |= Q(host_group_id__in=group_ids)
