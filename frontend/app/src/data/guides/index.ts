@@ -356,18 +356,6 @@ export const guides: GuideMeta[] = [
         }],
     },
     {
-        slug: "fleet-roles",
-        title: "Fleet Roles",
-        excerpt: "Six jobs that decide fights: Damage, Remote Repair, Capacitor Warfare, Electronic Warfare, Fleet Support and Fleet Disruption. Guides, simulators and certificates.",
-        category: "Fleet Roles",
-        author: "Minmatar Fleet",
-        authors: [{
-            name: "Minmatar Fleet",
-            id: 99011978,
-            entity: 'alliance',
-        }],
-    },
-    {
         slug: "damage-guide",
         hiddenFromIndex: true,
         title: "Damage",

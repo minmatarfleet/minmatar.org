@@ -20,7 +20,6 @@ import LearningSkillsets from '@components/blocks/LearningSkillsets.astro'
 import CertificateCard from '@components/blocks/CertificateCard.astro'
 import RoleTile from '@components/blocks/role-guide/RoleTile.astro'
 import { fleet_role_guides } from '@/data/fleet-roles'
-import { guidePath } from '@/data/guides/urls'
 import CogIcon from '@components/icons/buttons/CogIcon.astro'
 import { LEARNING_HUB_PATH } from '@/data/guides/urls'
 import type { CharacterBasic, Skillset } from '@dtypes/layout_components'
@@ -211,12 +210,7 @@ const progress_label = t('learning_center.certificate.progress')
             }
 
             <Flexblock gap="var(--space-s)" class="[ w-full ]">
-                <FlexInline justification="space-between" class="[ w-full !items-center ]" gap="var(--space-s)">
-                    <h2>{t('learning_center.fleet_roles_heading')}</h2>
-                    <Button size="sm" color="transparent" href={translatePath(guidePath('fleet-roles'))}>
-                        {t('learning_center.fleet_roles_all')}
-                    </Button>
-                </FlexInline>
+                <h2>{t('learning_center.fleet_roles_heading')}</h2>
                 <p class="[ learning-hub__muted ]">{t('learning_center.fleet_roles_lead')}</p>
                 <ul class="[ learning-hub__roles ]">
                     {fleet_role_guides.map((guide) => (

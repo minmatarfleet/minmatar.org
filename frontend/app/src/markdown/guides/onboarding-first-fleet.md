@@ -84,6 +84,6 @@ Losing your ship on your first fleet is normal. That is why you brought a cheap 
 
 ## Go deeper
 
-The [New Player Fleet Guide](/learning/guides/new-player-fleet-guide/) covers all of this in more detail, with screenshots of the fleet window. [Damage](/learning/guides/damage-guide/), the first of the [Fleet Roles](/learning/guides/fleet-roles/), lets you practise a fleet fight in your browser. Questions after the fleet go in `#questions`.
+The [New Player Fleet Guide](/learning/guides/new-player-fleet-guide/) covers all of this in more detail, with screenshots of the fleet window. [Damage](/learning/guides/damage-guide/), the first of the [Fleet Roles](/learning/), lets you practise a fleet fight in your browser. Questions after the fleet go in `#questions`.
 
 Next, in your first week: [Fleet Types and Your Hangar](/learning/guides/onboarding-fleet-types-and-hangar/).
