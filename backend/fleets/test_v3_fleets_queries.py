@@ -4,12 +4,13 @@ and however many tribe groups there are (#3529)."""
 import json
 from datetime import timedelta
 
-from django.contrib.auth.models import Permission
+from django.contrib.auth.models import Permission, User
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 from ninja.responses import NinjaJSONEncoder
 
+from eveonline.models import EveCharacter
 from fleets.endpoints.helpers import make_fleet_response
 from fleets.endpoints.schemas import EveFleetResponse
 from fleets.models import EveFleet, EveFleetInstance
@@ -181,3 +182,163 @@ class V3FleetsQueryCountTests(GroupFleetTestBase):
 
         self.assertEqual(member_body, [])
         self.assertEqual([row["id"] for row in chief_body], [hidden.id])
+
+
+class V3FleetsEdgeTests(GroupFleetTestBase):
+    """Filters and odd fleets: the batched lookups answer as before."""
+
+    def _add_group(self):
+        # pylint: disable-next=protected-access
+        return V3FleetsQueryCountTests._add_group(self)
+
+    def setUp(self):
+        super().setUp()
+        clear_feature_cache()
+        SyncCommand().handle()
+        clear_feature_cache()
+        self.addCleanup(clear_feature_cache)
+        self._instance_id = 8000
+        self._group_number = 0
+
+    def _list(self, query, user=None):
+        user = user or self.member
+        self.call("get", query, user)
+        with CaptureQueriesContext(connection) as queries:
+            response = self.call("get", query, user)
+        self.assertEqual(response.status_code, 200, response.content)
+        return response.json(), queries
+
+    def _add_fleets(self, count, tracked=False, **fields):
+        """Open group fleets; tracked ones are live in game."""
+        fleets = []
+        for _ in range(count):
+            if tracked:
+                fields.setdefault("status", "active")
+                fields.setdefault(
+                    "start_time", timezone.now() - timedelta(minutes=5)
+                )
+            fleet = self.group_fleet(open_to_alliance=True, **fields)
+            if tracked:
+                self._instance_id += 1
+                EveFleetInstance.objects.create(
+                    id=self._instance_id,
+                    eve_fleet=fleet,
+                    boss_id=self.fc.eveplayer.primary_character.character_id,
+                )
+            fleets.append(fleet)
+        return fleets
+
+    def _assert_rows_match_single_lookup(self, body):
+        for row in body:
+            fleet = EveFleet.objects.get(id=row["id"])
+            with self.subTest(fleet=fleet.id):
+                self.assertEqual(row, _as_json(make_fleet_response(fleet)))
+
+    def test_zero_fleets_is_an_empty_list_for_every_filter(self):
+        for name in ("active", "upcoming", "recent"):
+            with self.subTest(fleet_filter=name):
+                body, _ = self._list(f"/v3?fleet_filter={name}")
+                self.assertEqual(body, [])
+
+    def test_upcoming_filter_runs_the_same_queries_for_two_and_six(self):
+        self._add_fleets(2)
+        few_body, few = self._list("/v3?fleet_filter=upcoming")
+        self._add_fleets(4)
+        many_body, many = self._list("/v3?fleet_filter=upcoming")
+
+        self.assertEqual((len(few_body), len(many_body)), (2, 6))
+        self.assertEqual(len(many), len(few))
+        self._assert_rows_match_single_lookup(many_body)
+
+    def test_recent_filter_runs_the_same_queries_for_two_and_six(self):
+        def finished(count):
+            for fleet in self._add_fleets(
+                count,
+                tracked=True,
+                status="complete",
+                start_time=timezone.now() - timedelta(hours=3),
+            ):
+                EveFleetInstance.objects.filter(eve_fleet=fleet).update(
+                    end_time=timezone.now() - timedelta(hours=1)
+                )
+
+        finished(2)
+        few_body, few = self._list("/v3?fleet_filter=recent")
+        finished(4)
+        many_body, many = self._list("/v3?fleet_filter=recent")
+
+        self.assertEqual((len(few_body), len(many_body)), (2, 6))
+        self.assertEqual(len(many), len(few))
+        self._assert_rows_match_single_lookup(many_body)
+        for row in many_body:
+            self.assertIsNotNone(row["tracking"])
+
+    def test_host_group_filter_lists_only_that_group(self):
+        self._add_fleets(3)
+        other = self._add_group()
+        self._add_fleets(2, host_group=other)
+        query = f"/v3?fleet_filter=upcoming&host_group_id={self.group.id}"
+        body, queries = self._list(query)
+        self.assertEqual(len(body), 3)
+        self.assertEqual(
+            {row["host_group"]["id"] for row in body}, {self.group.id}
+        )
+        self._add_fleets(3)
+        more, more_queries = self._list(query)
+        self.assertEqual(len(more), 6)
+        self.assertEqual(len(more_queries), len(queries))
+
+    def test_an_ended_instance_and_a_cancelled_fleet_list_as_before(self):
+        ended = self._add_fleets(1, tracked=True)[0]
+        EveFleetInstance.objects.filter(eve_fleet=ended).update(
+            end_time=timezone.now()
+        )
+        cancelled = self.group_fleet(open_to_alliance=True)
+        cancelled.status = "cancelled"
+        cancelled.save()
+        for name in ("active", "upcoming", "recent"):
+            body, _ = self._list(f"/v3?fleet_filter={name}")
+            with self.subTest(fleet_filter=name):
+                ids = [row["id"] for row in body]
+                self.assertEqual(len(ids), len(set(ids)))
+                self._assert_rows_match_single_lookup(body)
+                for row in body:
+                    if row["id"] == cancelled.id:
+                        self.assertEqual(row["status"], "cancelled")
+
+    def test_a_fleet_whose_creator_has_no_character_still_lists(self):
+        nobody = User.objects.create_user(username="no_character")
+        fleet = self.group_fleet(open_to_alliance=True, created_by=nobody)
+        body, _ = self._list("/v3?fleet_filter=upcoming")
+
+        rows = {row["id"]: row for row in body}
+        self.assertIn(fleet.id, rows)
+        self.assertEqual(rows[fleet.id], _as_json(make_fleet_response(fleet)))
+
+    def test_fleets_flown_on_an_alt_name_the_alt_without_extra_queries(self):
+        alt = EveCharacter.objects.create(
+            character_id=91999001, character_name="FC Alt", user=self.fc
+        )
+
+        def on_alt(count):
+            for fleet in self._add_fleets(count, tracked=True):
+                EveFleetInstance.objects.filter(eve_fleet=fleet).update(
+                    boss_id=alt.character_id
+                )
+
+        on_alt(2)
+        few_body, few = self._list(ACTIVE)
+        on_alt(4)
+        many_body, many = self._list(ACTIVE)
+
+        self.assertEqual((len(few_body), len(many_body)), (2, 6))
+        for row in many_body:
+            self.assertEqual(
+                row["fleet_commander_alt_character_id"], alt.character_id
+            )
+        self._assert_rows_match_single_lookup(many_body)
+        self.assertEqual(
+            len(many),
+            len(few),
+            [query["sql"][:140] for query in many[len(few) - 4 :]],
+        )

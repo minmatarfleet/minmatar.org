@@ -19,7 +19,7 @@ from fleets.models import (
     EveFleetInstance,
     close_fleet_cleanup,
 )
-from fleets.helpers.fleet_boss import alt_for_boss
+from fleets.helpers.fleet_boss import alt_for_boss, boss_characters
 from fleets.helpers.fleet_location import resolve_scheduled_fleet_location
 from fleets.helpers.fleet_doctrine import doctrine_choice_error
 from fleets.endpoints.schemas import EveFleetResponse, EveFleetTrackingResponse
@@ -82,13 +82,13 @@ def _primary_character(user):
 
 
 def fleet_commander_alt_fields(
-    fleet: EveFleet, boss_id: int | None, fc_character=None
+    fleet: EveFleet, boss_id: int | None, fc_character=None, bosses=None
 ) -> dict:
     """The FC's other character running the fleet in game (null on the
     main), for fleet responses. docs/fleets/fleet-on-alt.md."""
     if fc_character is None:
         fc_character = _primary_character(fleet.created_by)
-    alt = alt_for_boss(fleet, boss_id, fc_character)
+    alt = alt_for_boss(fleet, boss_id, fc_character, bosses)
     return {
         "fleet_commander_alt_character_id": alt.character_id if alt else None,
         "fleet_commander_alt_name": alt.character_name if alt else None,
@@ -115,13 +115,33 @@ def first_fleet_instances(fleets) -> dict[int, EveFleetInstance]:
     return instances
 
 
+def make_fleet_responses(fleets) -> list[EveFleetResponse]:
+    """``make_fleet_response`` for a list, with the instance and FC alt
+    lookups done once for the whole list instead of once per fleet. The
+    fleets come select_related with ``FLEET_RESPONSE_RELATED``."""
+    fleets = list(fleets)
+    instances = first_fleet_instances(fleets)
+    alt_boss_ids = set()
+    for fleet in fleets:
+        instance = instances.get(fleet.id)
+        main = _primary_character(fleet.created_by)
+        # A boss who is the FC's main needs no lookup (alt_for_boss).
+        if instance and not (main and main.character_id == instance.boss_id):
+            alt_boss_ids.add(instance.boss_id)
+    bosses = boss_characters(alt_boss_ids)
+    return [
+        make_fleet_response(fleet, instances.get(fleet.id), bosses)
+        for fleet in fleets
+    ]
+
+
 # make_fleet_response looks the instance up itself unless a list endpoint
 # passes what first_fleet_instances found (None: the fleet has none).
 _LOOK_UP_INSTANCE = object()
 
 
 def make_fleet_response(
-    fleet: EveFleet, instance=_LOOK_UP_INSTANCE
+    fleet: EveFleet, instance=_LOOK_UP_INSTANCE, bosses=None
 ) -> EveFleetResponse:
     tracking = None
     if instance is _LOOK_UP_INSTANCE:
@@ -144,7 +164,10 @@ def make_fleet_response(
             fc_character.character_name if fc_character else None
         ),
         **fleet_commander_alt_fields(
-            fleet, instance.boss_id if instance else None, fc_character
+            fleet,
+            instance.boss_id if instance else None,
+            fc_character,
+            bosses,
         ),
         "location": (
             fleet.formup_location.location_name
