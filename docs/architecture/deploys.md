@@ -28,6 +28,17 @@ When a step fails, the script writes one line saying what failed and whether the
 - **Healthchecks**: `backend/healthcheck.py` and `frontend/healthcheck.mjs`. A container is healthy once it answers an HTTP request; after that only its listening socket is checked, so a burst of slow requests can't mark the only container unhealthy. `/tmp/drain` fails the check, which is how a rollout drains the old container.
 - **The `web` network** holds `frontend` and `edge`, and `app` there resolves to `edge`. If the frontend is built with `API_URL="http://app:8000"` (the `standalone.env` default), its server-side calls go through `edge` too and never reach an `app` container that is still starting. Production builds with `https://api.minmatar.org`, which goes through nginx and `edge` anyway. `frontend` is not on the default network.
 
+### Database connections
+
+Each gunicorn worker keeps its database connection open between requests for `DB_CONN_MAX_AGE` seconds (default 60; `database_connection_options` in `backend/app/settings_env.py`, applied to the `default` database in `backend/app/settings.py.example`). Before #3529 every API request opened a connection and set the session's isolation level first, about 4 ms a request.
+
+- **Web:** `backend/app-start.sh` runs 8 sync workers, so `app` holds up to 8 connections, idle or not. During a rollout two `app` containers run side by side, so up to 16 until the old one stops.
+- **Celery workers hold none between tasks.** Celery's Django fixup closes the connection when a task starts and when it ends unless `CELERY_DB_REUSE_MAX` is set, and we don't set it (`app.tests.test_database_connections` fails if someone does without redoing this arithmetic). The 58 worker processes in `docker-compose-prod.yml` connect per task, as before.
+- **Peak is unchanged.** A worker never had more than one connection at a time. What is new is that the web workers' connections stay open while idle.
+- Keep `DB_CONN_MAX_AGE` below MySQL's `wait_timeout`, so the server never closes a connection Django still counts on. `CONN_HEALTH_CHECKS` is on: a reused connection is pinged once per request, and one the server dropped (a database restart, a network blip) is replaced instead of failing the request.
+- `DB_CONN_MAX_AGE=0` in `.env` goes back to a connection per request, without a deploy of new code.
+- The `production_readonly` alias (developer machines only) is not persistent.
+
 `edge` trusts `X-Forwarded-*` headers from private addresses (the host nginx reaches it through the Docker bridge) and appends one hop to `X-Forwarded-For`. Compose sets `EDGE_PROXY_HOPS=1` on `app`, which adds that hop to `TRUSTED_PROXY_COUNT` (`backend/app/client_ip.py`), so `.env` keeps its value.
 
 ## Rules for changes
