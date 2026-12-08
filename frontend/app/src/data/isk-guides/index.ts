@@ -7,6 +7,9 @@
 
 export const ISK_HUB_SLUG = 'isk-generation'
 
+/** Every income method ranked on one scale; the hub's second button. */
+export const ISK_LADDER_SLUG = 'isk-ladder'
+
 export type IskGuideSlug = 'faction-warfare' | 'abyss' | 'industry'
 
 /** Every LP figure in the guides is sold to our loyalty desk at this rate. */
@@ -17,7 +20,7 @@ export interface IskGuideCard {
     guide_slug: string
     name: string
     tagline: string
-    /** Who should start here, shown on the hub's "Where to start" strip. */
+    /** Who should start here, shown above the guide's tile on the hub. */
     start_if: string
     hero_type_id: number
     first_ship: string
@@ -69,7 +72,7 @@ export const isk_guides: IskGuideCard[] = [
         name: 'Industry',
         tagline: 'Build the ships the warzone burns',
         start_if: 'Want to help the alliance build',
-        hero_type_id: 16242,
+        hero_type_id: 24702,
         first_ship: 'Thrasher',
         first_ship_note: 'one blueprint, one skill',
         pilots: '1 pilot',

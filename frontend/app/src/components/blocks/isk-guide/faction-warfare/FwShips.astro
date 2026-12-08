@@ -21,7 +21,7 @@ import { get_item_icon, get_type_render } from '@helpers/eve_image'
         {ships.ships.map((ship) => (
             <li class="[ fw-ship ]">
                 <img class="[ fw-ship__render ]" src={get_type_render(ship.type_id, 512)} alt="" width="512" height="512" loading="lazy" />
-                <div class="[ fw-ship__body ]">
+                <div class="[ fw-ship__head ]">
                     <span class="[ fw-ship__level ]">{ship.level}</span>
                     <h3>{ship.name}</h3>
                     <span class="[ fw-ship__class ]">{ship.class_name}</span>
@@ -30,16 +30,16 @@ import { get_item_icon, get_type_render } from '@helpers/eve_image'
                             ? <Tag text={ships.labels.alpha} color="alliance-blue" narrow={true} />
                             : <Tag text={ships.labels.omega} color="fleet-yellow" variant="outline" narrow={true} />}
                     </span>
-                    <dl>
-                        <div><dt class="[ isk-label ]">{ships.labels.cost}</dt><dd class="[ isk-num ]">{ship.cost}</dd></div>
-                        <div><dt class="[ isk-label ]">{ships.labels.isk}</dt><dd class="[ isk-num ]">{ship.isk}</dd></div>
-                    </dl>
-                    <p>
-                        <span class="[ isk-label ]">{ships.labels.runs}</span>
-                        {ship.runs.map(([text, bold]) => (bold ? <b>{text}</b> : text))}
-                    </p>
-                    <RoleShipFitActions fit={ship.fit} subtitle={ship.name} />
                 </div>
+                <dl>
+                    <div><dt class="[ isk-label ]">{ships.labels.cost}</dt><dd class="[ isk-num ]">{ship.cost}</dd></div>
+                    <div><dt class="[ isk-label ]">{ships.labels.isk}</dt><dd class="[ isk-num ]">{ship.isk}</dd></div>
+                </dl>
+                <p>
+                    <span class="[ isk-label ]">{ships.labels.runs}</span>
+                    {ship.runs.map(([text, bold]) => (bold ? <b>{text}</b> : text))}
+                </p>
+                <RoleShipFitActions class="[ fw-ship__actions ]" fit={ship.fit} subtitle={ship.name} stacked={true} />
             </li>
         ))}
     </ol>
@@ -60,6 +60,8 @@ import { get_item_icon, get_type_render } from '@helpers/eve_image'
 </IskSection>
 
 <style lang="scss">
+    // Side by side, each card's rows (picture, name, figures, plex, buttons)
+    // line up across the cards whatever length the hull's name is.
     .fw-ships {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
@@ -70,26 +72,17 @@ import { get_item_icon, get_type_render } from '@helpers/eve_image'
     }
 
     .fw-ship {
-        display: flex;
-        flex-direction: column;
+        display: grid;
+        grid-row: span 5;
+        grid-template-rows: subgrid;
+        row-gap: 0;
         overflow: hidden;
         background: var(--surface-sunken);
         border: 1px solid var(--border-color);
-    }
 
-    .fw-ship__render {
-        width: 100%;
-        height: auto;
-        aspect-ratio: 16 / 9;
-        object-fit: cover;
-        mask-image: linear-gradient(to bottom, var(--background) 75%, transparent);
-    }
-
-    .fw-ship__body {
-        display: flex;
-        flex: 1;
-        flex-direction: column;
-        padding: var(--space-m) var(--space-l) var(--space-l);
+        > :not(.fw-ship__render) {
+            margin-inline: var(--space-l);
+        }
 
         h3 {
             margin: 0;
@@ -104,7 +97,7 @@ import { get_item_icon, get_type_render } from '@helpers/eve_image'
         dl {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            margin: var(--space-m) 0 0;
+            margin-block: var(--space-m) 0;
             border-block: 1px solid var(--border-color);
 
             div {
@@ -123,7 +116,7 @@ import { get_item_icon, get_type_render } from '@helpers/eve_image'
         }
 
         p {
-            margin: var(--space-m) 0 var(--space-m);
+            margin-block: var(--space-m);
             font-size: var(--step--1);
 
             .isk-label {
@@ -135,6 +128,25 @@ import { get_item_icon, get_type_render } from '@helpers/eve_image'
             font-weight: 600;
             color: var(--highlight);
         }
+    }
+
+    .fw-ship__render {
+        width: 100%;
+        height: auto;
+        aspect-ratio: 16 / 9;
+        object-fit: cover;
+        mask-image: linear-gradient(to bottom, var(--background) 75%, transparent);
+    }
+
+    .fw-ship__head {
+        display: flex;
+        flex-direction: column;
+        padding-top: var(--space-m);
+    }
+
+    .fw-ship :global(.fw-ship__actions) {
+        align-self: end;
+        margin: 0 var(--space-l) var(--space-l);
     }
 
     .fw-ship__level {

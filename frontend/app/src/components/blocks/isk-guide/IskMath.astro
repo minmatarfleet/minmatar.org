@@ -122,6 +122,9 @@ const rev_sorted = [...rev_rows].sort((a, b) => Number(!!b.on) - Number(!!a.on))
 
 
 <style lang="scss">
+    // The ledger reads as a sum: what the alt costs, less what its training
+    // and event logins pay back, leaves what the activity has to pay. Side by
+    // side, the − and = sit in the gaps between the cards.
     .isk-math__ledger {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
@@ -130,10 +133,36 @@ const rev_sorted = [...rev_rows].sort((a, b) => Number(!!b.on) - Number(!!a.on))
         padding: 0;
         list-style: none;
 
+        @container (min-width: 56rem) {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: var(--space-xl);
+        }
+
         li {
+            position: relative;
             padding: var(--space-l);
             background: var(--surface-sunken);
             border: 1px solid var(--border-color);
+
+            @container (min-width: 56rem) {
+                padding: var(--space-m);
+
+                & + li::before {
+                    position: absolute;
+                    top: 50%;
+                    left: calc(var(--space-xl) / -2);
+                    font-family: var(--heading-font);
+                    font-size: var(--step-2);
+                    line-height: 0;
+                    color: var(--foreground);
+                    content: '−';
+                    translate: -50% 0;
+                }
+
+                & + li.is-rest::before {
+                    content: '=';
+                }
+            }
         }
 
         .isk-num {
@@ -141,8 +170,8 @@ const rev_sorted = [...rev_rows].sort((a, b) => Number(!!b.on) - Number(!!a.on))
             margin-top: var(--space-2xs);
             font-size: var(--step-4);
 
-            // Four narrow cards on a laptop: a step smaller so "~780M" stays inside its card.
-            @container (min-width: 52rem) and (max-width: 69.99rem) {
+            // Four narrow cards: a step smaller so "~780M" stays inside its card.
+            @container (min-width: 56rem) and (max-width: 74.99rem) {
                 font-size: var(--step-3);
             }
         }
@@ -154,12 +183,8 @@ const rev_sorted = [...rev_rows].sort((a, b) => Number(!!b.on) - Number(!!a.on))
             color: var(--foreground);
         }
 
-        .is-pay {
-            border-color: color-mix(in srgb, var(--green) var(--tint-bold), transparent);
-
-            .isk-num {
-                color: var(--green);
-            }
+        .is-pay .isk-num {
+            color: var(--green);
         }
 
         .is-rest {
