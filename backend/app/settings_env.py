@@ -50,6 +50,30 @@ def env_bool(name, default=False):
     return value in _TRUE_VALUES
 
 
+# Seconds a process keeps its database connection open between requests
+# or tasks. Below MySQL's wait_timeout, so the server never drops it first.
+DEFAULT_DB_CONN_MAX_AGE = 60
+
+
+def database_connection_options():
+    """CONN_MAX_AGE and CONN_HEALTH_CHECKS for the default database.
+
+    Each gunicorn worker and Celery worker process keeps one connection
+    for DB_CONN_MAX_AGE seconds (default 60) instead of connecting, and
+    setting the session's isolation level, on every request. 0 closes it
+    after each request, as before #3529. The health check pings a reused
+    connection once per request, so one the server dropped is replaced
+    instead of failing the request. docs/architecture/deploys.md has the
+    connection arithmetic.
+    """
+    return {
+        "CONN_MAX_AGE": max(
+            env_int("DB_CONN_MAX_AGE", DEFAULT_DB_CONN_MAX_AGE), 0
+        ),
+        "CONN_HEALTH_CHECKS": True,
+    }
+
+
 def readonly_database_from_env():
     """The production_readonly alias, or None when it is not configured.
 
