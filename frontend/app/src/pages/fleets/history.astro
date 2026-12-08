@@ -13,7 +13,8 @@ if (!user) return login_redirect(Astro)
 import { get_gates, can } from '@helpers/gates'
 const gates = await get_gates(Astro)
 
-const can_add_fleets = can(gates, 'fleets.create')
+import { can_schedule_fleets } from '@helpers/fetching/fleet_scheduling'
+const can_schedule = await can_schedule_fleets(auth_token as string, gates)
 const can_view_fleets = can(gates, 'fleets.view')
 
 if (!can_view_fleets)
@@ -105,7 +106,7 @@ const page_description = t('page_finder.fleets.history.description');
                 </Flexblock>
             </FlexInline>
             <PageActions>
-                {can_add_fleets &&
+                {can_schedule &&
                     <Button variant="primary" href={translatePath('/fleets/add/')}>
                         <AddIcon slot="icon" />
                         {t('schedule_fleet')}

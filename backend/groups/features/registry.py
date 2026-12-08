@@ -58,6 +58,16 @@ FEATURE_DEFINITIONS: dict[str, FeatureDefinition] = {
         legacy_permission="fleets.view_evefleet",
         default_affiliation_names=_aff("Alliance", "Militia", "Associate"),
     ),
+    "fleets.view_alliance": FeatureDefinition(
+        code="fleets.view_alliance",
+        label="View alliance fleets",
+        scope=FeatureScope.AFFILIATION,
+        description=(
+            "See fleets beyond your own tribe groups. Without it, only "
+            "their fleets, your own and private invites."
+        ),
+        default_affiliation_names=_aff("Alliance", "Militia"),
+    ),
     "fleets.create": FeatureDefinition(
         code="fleets.create",
         label="Create fleets",

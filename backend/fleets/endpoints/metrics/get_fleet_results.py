@@ -10,6 +10,7 @@ from fleets.endpoints.helpers import _fleet_authorized
 from fleets.endpoints.schemas import EveFleetResultResponse
 from fleets.helpers.visibility import alliance_fleets_q
 from fleets.models import EveFleet, EveFleetInstance
+from groups.helpers.feature_access import feature_batch
 
 PATH = "/results"
 METHOD = "get"
@@ -36,16 +37,19 @@ def get_fleet_results(request, fleet_ids: str = ""):
     if not ids:
         return []
 
-    fleets = [
-        fleet
-        # Members-only tribe group fleets are left out.
-        for fleet in EveFleet.objects.filter(
-            alliance_fleets_q(), id__in=ids
-        ).select_related(
-            "audience", "host_group__tribe", "campaign__ally_fleet_audience"
-        )
-        if _fleet_authorized(request, fleet)
-    ]
+    with feature_batch(request.user):
+        fleets = [
+            fleet
+            # Members-only tribe group fleets are left out.
+            for fleet in EveFleet.objects.filter(
+                alliance_fleets_q(), id__in=ids
+            ).select_related(
+                "audience",
+                "host_group__tribe",
+                "campaign__ally_fleet_audience",
+            )
+            if _fleet_authorized(request, fleet)
+        ]
     fleet_of_instance = dict(
         EveFleetInstance.objects.filter(eve_fleet__in=fleets).values_list(
             "id", "eve_fleet_id"

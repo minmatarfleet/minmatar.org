@@ -118,6 +118,11 @@ def _get_feature(code: str) -> _FeatureSnapshot | None:
     return _load_feature_cache().get(code)
 
 
+def feature_configured(code: str) -> bool:
+    """True once the feature has an active row wired to an affiliation."""
+    return bool(_feature_affiliation_ids(code))
+
+
 def _feature_affiliation_ids(code: str) -> frozenset[int]:
     feature = _get_feature(code)
     if feature is None:
@@ -330,8 +335,8 @@ def _user_auth_group_ids(user) -> set[int]:
 
 
 def fleet_hidden_from(user, fleet) -> bool:
-    """True for a members-only tribe group fleet, or a private fleet, this
-    user may not see.
+    """True for a members-only tribe group fleet, a private fleet, or a fleet
+    outside a limited user's own groups, that this user may not see.
 
     Checked before any fleet-scoped feature (fleets.view, srp.submit), so
     neither the RESOURCE_MATCH scope nor a legacy permission can reveal it.
@@ -346,6 +351,13 @@ def fleet_hidden_from(user, fleet) -> bool:
 
         if not private_fleet_visible_to(user, fleet):
             return True
+    # Imported here: fleets helpers import this module.
+    from fleets.helpers.visibility import (  # pylint: disable=import-outside-toplevel
+        outside_own_groups,
+    )
+
+    if outside_own_groups(user, fleet):
+        return True
     if not getattr(fleet, "host_group_id", None):
         return False
     # Imported here: tribes.helpers imports this module.

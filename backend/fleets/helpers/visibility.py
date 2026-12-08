@@ -9,6 +9,10 @@ See docs/tribes/tribe-publishing.md.
 A private (invite-only) fleet is left out of every list and count until it
 is declassified, except for the people who may see it
 (fleets.helpers.private_visibility).
+
+A pilot without fleets.view_alliance (associates) sees only the fleets of
+their own tribe groups, the ones they created and private fleets they were
+invited to.
 """
 
 from __future__ import annotations
@@ -16,10 +20,13 @@ from __future__ import annotations
 from django.db.models import Q
 
 from fleets.helpers.private_visibility import (
+    is_invited,
     listed_private_q,
     private_hidden_q,
 )
-from tribes.helpers.publishing import visible_group_ids
+from tribes.helpers.publishing import can_view_group_items, visible_group_ids
+
+VIEW_ALLIANCE_FEATURE = "fleets.view_alliance"
 
 
 def _is_strategic_fc(user) -> bool:
@@ -30,6 +37,54 @@ def _is_strategic_fc(user) -> bool:
     )
 
     return can_use_feature(user, "fleets.manage_any")
+
+
+def limited_to_own_groups(user) -> bool:
+    """True when the user may only see their own tribe groups' fleets.
+
+    Only a pilot whose affiliation lacks fleets.view_alliance is limited:
+    one with no affiliation keeps the audience rules. Nobody is limited until
+    the feature is wired to an affiliation (sync_pilot_features).
+    """
+    # Imported here: the feature registry imports fleet models.
+    from groups.helpers.feature_access import (  # pylint: disable=import-outside-toplevel
+        can_use_feature,
+        feature_configured,
+        user_affiliation,
+    )
+
+    if not getattr(user, "is_authenticated", False) or not user.pk:
+        return False
+    if not feature_configured(VIEW_ALLIANCE_FEATURE):
+        return False
+    if user_affiliation(user) is None:
+        return False
+    return not (
+        can_use_feature(user, VIEW_ALLIANCE_FEATURE) or _is_strategic_fc(user)
+    )
+
+
+def outside_own_groups(user, fleet) -> bool:
+    """True when a limited user may not see this fleet."""
+    if not limited_to_own_groups(user) or fleet.created_by_id == user.pk:
+        return False
+    if fleet.invite_only and is_invited(user, fleet):
+        return False
+    return not (
+        fleet.host_group_id and can_view_group_items(user, fleet.host_group)
+    )
+
+
+def outside_own_groups_by_id(user, fleet_id) -> bool:
+    """``outside_own_groups`` for a route's fleet id. A missing fleet is
+    left to the view."""
+    if not limited_to_own_groups(user):
+        return False
+    # pylint: disable-next=import-outside-toplevel
+    from fleets.models import EveFleet
+
+    fleet = EveFleet.objects.filter(pk=fleet_id).first()
+    return fleet is not None and outside_own_groups(user, fleet)
 
 
 def alliance_fleets_q() -> Q:
@@ -53,6 +108,9 @@ def visible_fleets_q(user) -> Q:
         return q
     if user.is_superuser or _is_strategic_fc(user):
         return Q()
+    if limited_to_own_groups(user):
+        own = Q(host_group_id__in=visible_group_ids(user))
+        return own | Q(created_by_id=user.pk) | listed_private_q(user)
     group_ids = visible_group_ids(user)
     if group_ids:
         q |= Q(host_group_id__in=group_ids)

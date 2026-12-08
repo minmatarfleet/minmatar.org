@@ -27,8 +27,9 @@ from fleets.endpoints.reference import _ROUTES as reference_routes
 router = Router(tags=["Fleets"])
 
 
-def _hide_private_fleets(view_func):
-    """A private fleet the caller can't see is a 404 on every fleet route,
+def _hide_unseen_fleets(view_func):
+    """A private fleet the caller can't see, or one outside a limited
+    caller's own tribe groups, is a 404 on every fleet route,
     the same answer as a fleet that doesn't exist (a 403 would confirm it
     does). See docs/fleets/private-fleets.md."""
 
@@ -40,8 +41,11 @@ def _hide_private_fleets(view_func):
             from fleets.helpers.private_visibility import (
                 private_fleet_hidden_from,
             )
+            from fleets.helpers.visibility import outside_own_groups_by_id
 
-            if private_fleet_hidden_from(request.user, fleet_id):
+            if private_fleet_hidden_from(
+                request.user, fleet_id
+            ) or outside_own_groups_by_id(request.user, fleet_id):
                 raise Http404
         return view_func(request, *args, **kwargs)
 
@@ -73,6 +77,6 @@ for routes in (
     fleet_routes,
 ):
     for method, path, spec, view in routes:
-        getattr(router, method)(path, **spec)(_hide_private_fleets(view))
+        getattr(router, method)(path, **spec)(_hide_unseen_fleets(view))
 
 __all__ = ["router"]
