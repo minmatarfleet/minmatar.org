@@ -1,12 +1,15 @@
 """get_user_feature_codes must agree with can_use_feature for every code."""
 
 from django.contrib.auth.models import Group, Permission, User
+from django.db import connection
 from django.db.models import signals
+from django.test.utils import CaptureQueriesContext
 
 from app.test import TestCase
 from fleets.models import EveFleet
 from groups.features.registry import FEATURE_DEFINITIONS
 from groups.helpers.feature_access import (
+    _load_feature_cache,
     can_use_feature,
     clear_feature_cache,
     get_user_feature_codes,
@@ -262,3 +265,88 @@ class FeatureCodesTestCase(TestCase):
             affiliation=self.affiliations["Alliance"]
         )
         self.assertTrue(can_use_feature(user, "fleets.create"))
+
+    def _wire_extra_features(self, count: int) -> list[PilotFeature]:
+        """Active features, each wired to an affiliation, a tribe group and
+        an auth group, as the production registry is."""
+        features = []
+        first = PilotFeature.objects.filter(code__startswith="test.").count()
+        for index in range(first, first + count):
+            feature = PilotFeature.objects.create(
+                code=f"test.extra_{index}",
+                label=f"Extra {index}",
+                scope="affiliation",
+            )
+            feature.affiliations.add(self.affiliations["Alliance"])
+            feature.tribe_groups.add(self.mining)
+            feature.auth_groups.add(self.tech_team)
+            features.append(feature)
+        return features
+
+    def test_cold_feature_cache_loads_in_four_queries(self):
+        """The rebuild reads the prefetch: the features, then one query for
+        each of affiliations, tribe groups and auth groups (#3529: it ran
+        three more for every feature, 253 in production)."""
+        self._wire_extra_features(3)
+        clear_feature_cache()
+        with self.assertNumQueries(4):
+            _load_feature_cache()
+
+    def test_cold_cache_queries_do_not_grow_with_features(self):
+        self._wire_extra_features(1)
+        clear_feature_cache()
+        with CaptureQueriesContext(connection) as few:
+            _load_feature_cache()
+        self._wire_extra_features(8)[-1].tribe_groups.add(self.market)
+        clear_feature_cache()
+        with CaptureQueriesContext(connection) as many:
+            snapshots = _load_feature_cache()
+        self.assertIn("test.extra_8", snapshots)
+        self.assertEqual(len(many), len(few))
+
+    def test_snapshot_ids_match_relations(self):
+        wired = self._wire_extra_features(2)[0]
+        wired.tribe_groups.add(self.market)
+        PilotFeature.objects.create(
+            code="test.unwired", label="Unwired", scope="staff"
+        )
+        clear_feature_cache()
+        snapshots = _load_feature_cache()
+        features = PilotFeature.objects.filter(is_active=True)
+        self.assertEqual(set(snapshots), {f.code for f in features})
+        for feature in features:
+            snapshot = snapshots[feature.code]
+            with self.subTest(code=feature.code):
+                self.assertEqual(
+                    snapshot.affiliation_ids,
+                    frozenset(
+                        feature.affiliations.values_list("pk", flat=True)
+                    ),
+                )
+                self.assertEqual(
+                    snapshot.tribe_group_ids,
+                    frozenset(
+                        feature.tribe_groups.values_list("pk", flat=True)
+                    ),
+                )
+                self.assertEqual(
+                    snapshot.auth_group_ids,
+                    frozenset(
+                        feature.auth_groups.values_list("pk", flat=True)
+                    ),
+                )
+        self.assertEqual(
+            snapshots[wired.code].tribe_group_ids,
+            frozenset({self.mining.pk, self.market.pk}),
+        )
+        unwired = snapshots["test.unwired"]
+        self.assertEqual(unwired.affiliation_ids, frozenset())
+        self.assertEqual(unwired.tribe_group_ids, frozenset())
+        self.assertEqual(unwired.auth_group_ids, frozenset())
+
+    def test_inactive_feature_is_left_out_of_the_snapshot(self):
+        feature = self._wire_extra_features(1)[0]
+        feature.is_active = False
+        feature.save()
+        clear_feature_cache()
+        self.assertNotIn(feature.code, _load_feature_cache())

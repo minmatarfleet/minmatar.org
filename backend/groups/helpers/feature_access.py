@@ -91,6 +91,9 @@ def _load_feature_cache() -> dict[str, _FeatureSnapshot]:
     )
     snapshots: dict[str, _FeatureSnapshot] = {}
     for feature in features:
+        # .all() reads the prefetch; .values_list() or .filter() on the
+        # relation would run a query per feature (#3529), so a rebuild is
+        # four queries however many features there are.
         snapshots[feature.code] = _FeatureSnapshot(
             code=feature.code,
             scope=feature.scope,
@@ -100,13 +103,13 @@ def _load_feature_cache() -> dict[str, _FeatureSnapshot]:
                 feature.deny_community_statuses or []
             ),
             affiliation_ids=frozenset(
-                feature.affiliations.values_list("pk", flat=True)
+                row.pk for row in feature.affiliations.all()
             ),
             tribe_group_ids=frozenset(
-                feature.tribe_groups.values_list("pk", flat=True)
+                row.pk for row in feature.tribe_groups.all()
             ),
             auth_group_ids=frozenset(
-                feature.auth_groups.values_list("pk", flat=True)
+                row.pk for row in feature.auth_groups.all()
             ),
         )
     _feature_cache = snapshots

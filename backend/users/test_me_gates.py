@@ -1,7 +1,9 @@
 """GET /api/users/me/gates."""
 
 from django.contrib.auth.models import Permission, User
+from django.db import connection
 from django.test import Client, override_settings
+from django.test.utils import CaptureQueriesContext
 
 from app.test import TestCase
 from eveonline.constants import (
@@ -40,6 +42,22 @@ class MeGatesTestCase(TestCase):
 
     def test_requires_auth(self):
         self.assertEqual(self.client.get(URL).status_code, 401)
+
+    def test_cold_feature_cache_costs_a_fixed_number_of_queries(self):
+        """A request that rebuilds the feature snapshot (every 30 s in each
+        worker) is as cheap as one that doesn't, plus the rebuild's four
+        queries. Before #3529 the rebuild ran three more for every feature.
+        """
+        clear_feature_cache()
+        with CaptureQueriesContext(connection) as cold:
+            self.assertEqual(self._get().status_code, 200)
+        with CaptureQueriesContext(connection) as warm:
+            self.assertEqual(self._get().status_code, 200)
+        # Measured after the fix: 14 for the request (auth, the pilot's
+        # lookups, led corporations) and 4 for the rebuild. Before it, the
+        # rebuild added 3 for each of the registry's features.
+        self.assertEqual(len(warm), 14)
+        self.assertEqual(len(cold), 18)
 
     def test_returns_features_and_legacy_permissions(self):
         self.user.user_permissions.add(
