@@ -20,8 +20,9 @@ Only Damage and Remote Repair are tied to doctrines: their ship cards show the d
 reader's readiness. The other guides are about specialty ships, so each card says what the ship is for
 (`ship_jobs` in the guide data) instead.
 
-The landing page is `/learning/guides/fleet-roles/`: learn, practice, fly, then the six roles as image tiles in the
-pyramid. The Learning Center's first tab is **Fleet roles** and shows the same tiles (`RoleTile.astro`).
+The landing page is the Learning Center's first tab, **Fleet roles** (`/learning/`), which shows the six roles as
+image tiles (`RoleTile.astro`). Each guide's breadcrumb leads back to it. The old pyramid page at
+`/learning/guides/fleet-roles/` was removed and redirects there.
 
 ## The guide template
 
