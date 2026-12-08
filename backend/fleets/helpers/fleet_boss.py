@@ -138,20 +138,41 @@ def fleet_boss_alt(fleet) -> EveCharacter | None:
 
 
 def alt_for_boss(
-    fleet, boss_id: int | None, primary: EveCharacter | None
+    fleet,
+    boss_id: int | None,
+    primary: EveCharacter | None,
+    bosses: dict[int, EveCharacter] | None = None,
 ) -> EveCharacter | None:
     """``boss_id`` as one of the FC's other characters, or None.
 
     For callers that already hold the boss id and the FC's main: no query
-    when the boss is the main.
+    when the boss is the main. A list passes ``bosses`` (``boss_characters``)
+    so the other bosses are not looked up one fleet at a time.
     """
     if not boss_id or not fleet.created_by_id:
         return None
     if primary and primary.character_id == boss_id:
         return None
+    if bosses is not None:
+        boss = bosses.get(boss_id)
+        if boss is None or boss.user_id != fleet.created_by_id:
+            return None
+        return boss
     return EveCharacter.objects.filter(
         character_id=boss_id, user_id=fleet.created_by_id
     ).first()
+
+
+def boss_characters(boss_ids) -> dict[int, EveCharacter]:
+    """{character id: character} for in-game fleet bosses, in one query (none
+    when there are no ids), for ``alt_for_boss`` over a list of fleets."""
+    boss_ids = {boss_id for boss_id in boss_ids if boss_id}
+    if not boss_ids:
+        return {}
+    return {
+        character.character_id: character
+        for character in EveCharacter.objects.filter(character_id__in=boss_ids)
+    }
 
 
 def in_game_fleet_commander(fleet) -> EveCharacter | None:

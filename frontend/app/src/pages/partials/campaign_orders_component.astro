@@ -12,17 +12,28 @@ if (!user)
     return HTTP_403_Forbidden()
 
 import { get_gates } from '@helpers/gates'
-import { can_view_campaign } from '@helpers/campaign_access'
-const gates = await get_gates(Astro)
-
-if (!await can_view_campaign(gates, Astro.url.searchParams.get('slug'), auth_token as string))
-    return HTTP_403_Forbidden()
-
+import { start_early } from '@helpers/early_fetch'
+import { can_view_campaign, is_campaign_key } from '@helpers/campaign_access'
 import type { CampaignDetail, CampaignWeek } from '@dtypes/api.minmatar.org'
 import { get_campaign, get_campaign_week } from '@helpers/api.minmatar.org/campaigns'
 
 const slug = Astro.url.searchParams.get('slug') as string
 const delay = parseInt(Astro.url.searchParams.get('delay') ?? '0')
+
+// Requested while the gates load, not after them; a denied pilot's campaign is discarded. Only a
+// well-formed slug is requested early, so nothing else reaches the API before the gate is checked.
+const early = is_campaign_key(slug)
+const campaign_promise = early ? start_early(get_campaign(slug, auth_token as string)) : null
+const week_promise = early ? start_early(get_campaign_week(slug, auth_token as string)) : null
+
+const gates = await get_gates(Astro)
+
+// An ally reads a campaign through its viewer_ally: the campaign requested above answers that, so the
+// check doesn't fetch it a second time. A failed fetch (null) denies an ally, as the check's own does.
+const early_campaign = campaign_promise ? await campaign_promise.catch(() => null) : undefined
+
+if (!await can_view_campaign(gates, slug, auth_token as string, early_campaign))
+    return HTTP_403_Forbidden()
 
 let fetch_error:Error | false = false
 let campaign:CampaignDetail | null = null
@@ -31,8 +42,8 @@ let week:CampaignWeek | null = null
 /** The week gives the objectives and the campaign gives the systems; the table needs both. */
 try {
     const [ campaign_result, week_result ] = await Promise.all([
-        get_campaign(slug, auth_token as string),
-        get_campaign_week(slug, auth_token as string),
+        campaign_promise ?? get_campaign(slug, auth_token as string),
+        week_promise ?? get_campaign_week(slug, auth_token as string),
     ])
     campaign = campaign_result
     week = week_result
