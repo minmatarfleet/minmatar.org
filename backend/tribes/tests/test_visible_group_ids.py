@@ -52,6 +52,7 @@ class VisibleGroupIdsTests(TestCase):
     def test_anonymous_and_signed_out_see_nothing(self):
         self.assertEqual(visible_group_ids(AnonymousUser()), frozenset())
         self.assertEqual(visible_group_ids(None), frozenset())
+        self.assertFalse(user_can_manage_group(AnonymousUser(), self.dreads))
 
     def test_superuser_sees_every_group_and_manages_each(self):
         root = make_user("root")

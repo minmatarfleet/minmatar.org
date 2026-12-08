@@ -342,3 +342,31 @@ class V3FleetsEdgeTests(GroupFleetTestBase):
             len(few),
             [query["sql"][:140] for query in many[len(few) - 4 :]],
         )
+
+    def test_a_boss_who_is_another_pilots_character_is_not_named_as_the_alt(
+        self,
+    ):
+        """The list reads every boss in one query, so it must still check
+        the boss belongs to the FC: boss was passed to another pilot."""
+        other = EveCharacter.objects.create(
+            character_id=91999002,
+            character_name="Someone Else",
+            user=make_user("someone_else"),
+        )
+        nobody = EveCharacter.objects.create(
+            character_id=91999003, character_name="Unowned"
+        )
+        fleets = self._add_fleets(3, tracked=True)
+        for fleet, boss_id in zip(
+            fleets, (other.character_id, nobody.character_id, 91999999)
+        ):
+            EveFleetInstance.objects.filter(eve_fleet=fleet).update(
+                boss_id=boss_id
+            )
+
+        body, _ = self._list(ACTIVE)
+
+        self.assertEqual(len(body), 3)
+        for row in body:
+            self.assertIsNone(row["fleet_commander_alt_character_id"])
+        self._assert_rows_match_single_lookup(body)

@@ -50,8 +50,8 @@ def env_bool(name, default=False):
     return value in _TRUE_VALUES
 
 
-# Seconds a process keeps its database connection open between requests
-# or tasks. Below MySQL's wait_timeout, so the server never drops it first.
+# Seconds a web worker keeps its database connection open between requests.
+# Below MySQL's wait_timeout, so the server never drops it first.
 DEFAULT_DB_CONN_MAX_AGE = 60
 
 
