@@ -53,6 +53,10 @@ const accept_message = flagged.length > 0
 import { query_string } from '@helpers/string';
 const CORPORATION_APPLICATION_PARTIAL_URL = translatePath('/partials/corporation_application_component')
 const DIALOG_WITH_APPLICATION_URL = translatePath('/partials/dialog_with_application/')
+const ACTIVITY_PARTIAL_URL = `${translatePath('/partials/corporation_application_activity_component/')}?${query_string({
+    corporation_id: String(application.applied_corporation),
+    application_id: String(application.id),
+})}`
 
 import { format_date_time } from '@helpers/date'
 import { marked } from 'marked'
@@ -67,6 +71,7 @@ import PilotBadge from '@components/blocks/PilotBadge.astro';
 import Button from '@components/blocks/Button.astro';
 import Tag from '@components/blocks/Tag.astro';
 import ApplicationAllianceHistory from '@components/blocks/ApplicationAllianceHistory.astro';
+import LazyPartial from '@components/blocks/LazyPartial.astro';
 ---
 
 <Flexblock
@@ -212,23 +217,27 @@ import ApplicationAllianceHistory from '@components/blocks/ApplicationAllianceHi
     <FixedFluid
         width='350px'
     >
-        <Context>
-            <PilotBadge
-                character_id={application.character_id}
-                character_name={application.character_name}
-            >
-                <small class="truncate">{t('main_character')}</small>
-            </PilotBadge>
-
-            {application.alts.map( (alt) =>
+        <div>
+            {/* The activity partial swaps this column for one with each character's age and skill points. */}
+            <Context id="application-characters">
                 <PilotBadge
-                    character_id={alt.character_id}
-                    character_name={alt.character_name}
+                    character_id={application.character_id}
+                    character_name={application.character_name}
                 >
-                    <small class="truncate">{t('alt_character')}</small>
+                    <small class="truncate">{t('main_character')}</small>
                 </PilotBadge>
-            )}
-        </Context>
+
+                {application.alts.map( (alt) =>
+                    <PilotBadge
+                        character_id={alt.character_id}
+                        character_name={alt.character_name}
+                    >
+                        <small class="truncate">{t('alt_character')}</small>
+                    </PilotBadge>
+                )}
+            </Context>
+            <LazyPartial url={ACTIVITY_PARTIAL_URL} indicator={false} />
+        </div>
 
         <Flexblock gap='var(--space-l)'>
             {history && <ApplicationAllianceHistory entries={history} />}

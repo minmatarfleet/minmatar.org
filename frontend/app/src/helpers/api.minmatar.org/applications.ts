@@ -1,4 +1,5 @@
 import type {
+    ApplicationActivity,
     ApplicationRequirements,
     CorporationApplication,
     CorporationApplicationDetails,
@@ -161,5 +162,14 @@ export async function get_application_requirements(access_token: string, corpora
         token: access_token,
         allow: [403, 404],
         error: 'Error fetching application requirements',
+    })
+}
+
+/** The applicant's characters, kills and losses (the applicant and the corp's reviewers); null when refused. */
+export async function get_application_activity(access_token: string, corporation_id: number, application_id: number) {
+    return await api_request<ApplicationActivity | null>(`${API_ENDPOINT}/${corporation_id}/applications/${application_id}/activity`, {
+        token: access_token,
+        allow: [403, 404],
+        error: 'Error fetching application activity',
     })
 }

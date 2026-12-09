@@ -5885,6 +5885,12 @@ export const ui = {
         'corporations.applications.records.leading_text': 'Here is a list of all the processed applications.',
 
         'corporations.application.leading_text': 'Review the following application.',
+        'corporations.application.activity_title': 'Kills / losses · 90 days',
+        'corporations.application.activity_kills': 'Kills',
+        'corporations.application.activity_top_ship': 'Most flown ship',
+        'corporations.application.activity_refreshed': 'Data refreshed',
+        'corporations.application.days_old': '{days} days old',
+        'corporations.application.skill_points': '{sp} skill points',
 
         'freight.calculator.page_title': 'Freight Calculator',
         'freight.calculator.meta_description': 'Ship to any system in the faction warfare warzone, a freeport industry park or a Minmatar Fleet staging system, for much less than PushX or Black Frog Freight.',

@@ -124,6 +124,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/applications/corporations/{corporation_id}/applications/{application_id}/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** An applicant's characters and kills (the applicant and the corporation's reviewers) */
+        get: operations["applications_endpoints_get_application_activity_get_application_activity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/applications/corporations/{corporation_id}/applications/{application_id}/reject": {
         parameters: {
             query?: never;
@@ -13560,6 +13577,34 @@ export interface components {
              * @default
              */
             why_text?: string;
+        };
+        /** ApplicantCharacterActivity */
+        ApplicantCharacterActivity: {
+            /** Character Id */
+            character_id: number;
+            /** Character Name */
+            character_name: string;
+            /** Days Old */
+            days_old?: number | null;
+            /** Is Main */
+            is_main: boolean;
+            /** Skill Points */
+            skill_points?: number | null;
+        };
+        /** ApplicationActivityResponse */
+        ApplicationActivityResponse: {
+            /** Characters */
+            characters: components["schemas"]["ApplicantCharacterActivity"][];
+            /** Kills */
+            kills: number;
+            /** Last Active At */
+            last_active_at?: string | null;
+            /** Losses */
+            losses: number;
+            /** Synced At */
+            synced_at?: string | null;
+            /** Top Ship Name */
+            top_ship_name?: string | null;
         };
         /** ApplicationRequirements */
         ApplicationRequirements: {
@@ -38265,6 +38310,47 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FlaggedApplicantResponse"];
+                };
+            };
+        };
+    };
+    applications_endpoints_get_application_activity_get_application_activity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                corporation_id: number;
+                application_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplicationActivityResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };

@@ -12,7 +12,7 @@ from collections import Counter, defaultdict
 from datetime import timedelta
 from typing import Any, Optional
 
-from django.db.models import Count
+from django.db.models import Count, Max
 from django.utils import timezone
 
 from alliance.helpers.hygiene import MIN_APPROVE_DAYS
@@ -172,7 +172,8 @@ def ships_summary(fleets: list[dict], academy: bool) -> dict[str, Any]:
 def kill_breakdown(
     characters: list[EveCharacter], days: int = WINDOW_DAYS
 ) -> dict[str, Any]:
-    """Kills by gang size, losses, the hull on kills and the last kill.
+    """Kills by gang size, losses, the hull on kills and the last kill and
+    loss.
 
     A mail counts once per person, however many of their alts were on it.
     """
@@ -218,24 +219,23 @@ def kill_breakdown(
             if killmail_id in recent and ship_type_id
         }
     )
-    losses = (
-        EveCharacterKillmail.objects.filter(
-            character__in=characters,
-            victim_character_id__in=character_ids,
-            killmail_time__gte=cutoff,
-        )
-        .values("killmail_id")
-        .distinct()
-        .count()
+    lost = EveCharacterKillmail.objects.filter(
+        character__in=characters,
+        victim_character_id__in=character_ids,
+        killmail_time__gte=cutoff,
+    ).aggregate(
+        losses=Count("killmail_id", distinct=True),
+        last=Max("killmail_time"),
     )
     top = hulls.most_common(1)
     return {
         "solo": solo,
         "small_gang": small,
         "fleet": fleet,
-        "losses": losses,
+        "losses": lost["losses"],
         "top_ship_type_id": top[0][0] if top else None,
         "last_kill_at": max(recent.values()) if recent else None,
+        "last_loss_at": lost["last"],
     }
 
 

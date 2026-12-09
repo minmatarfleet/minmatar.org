@@ -1633,6 +1633,112 @@
         "title": "Answers",
         "type": "object"
       },
+      "ApplicantCharacterActivity": {
+        "properties": {
+          "character_id": {
+            "title": "Character Id",
+            "type": "integer"
+          },
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          },
+          "days_old": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days Old"
+          },
+          "is_main": {
+            "title": "Is Main",
+            "type": "boolean"
+          },
+          "skill_points": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skill Points"
+          }
+        },
+        "required": [
+          "character_id",
+          "character_name",
+          "is_main"
+        ],
+        "title": "ApplicantCharacterActivity",
+        "type": "object"
+      },
+      "ApplicationActivityResponse": {
+        "properties": {
+          "characters": {
+            "items": {
+              "$ref": "#/components/schemas/ApplicantCharacterActivity"
+            },
+            "title": "Characters",
+            "type": "array"
+          },
+          "kills": {
+            "title": "Kills",
+            "type": "integer"
+          },
+          "last_active_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Active At"
+          },
+          "losses": {
+            "title": "Losses",
+            "type": "integer"
+          },
+          "synced_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Synced At"
+          },
+          "top_ship_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Top Ship Name"
+          }
+        },
+        "required": [
+          "characters",
+          "kills",
+          "losses"
+        ],
+        "title": "ApplicationActivityResponse",
+        "type": "object"
+      },
       "ApplicationRequirements": {
         "properties": {
           "application_id": {
@@ -63084,6 +63190,73 @@
         ],
         "summary": "Accept a corporation application",
         "tags": [
+          "Applications"
+        ]
+      }
+    },
+    "/api/applications/corporations/{corporation_id}/applications/{application_id}/activity": {
+      "get": {
+        "operationId": "applications_endpoints_get_application_activity_get_application_activity",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "corporation_id",
+            "required": true,
+            "schema": {
+              "title": "Corporation Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "title": "Application Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationActivityResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "An applicant's characters and kills (the applicant and the corporation's reviewers)",
+        "tags": [
+          "Applications",
           "Applications"
         ]
       }

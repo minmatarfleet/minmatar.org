@@ -1,0 +1,150 @@
+---
+import { i18n } from '@helpers/i18n'
+import { get_request_user } from '@helpers/request_user'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { ApplicationActivity } from '@dtypes/api.minmatar.org'
+import { get_application_activity } from '@helpers/api.minmatar.org/applications'
+import { HTTP_403_Forbidden } from '@helpers/http_responses'
+import { format_number, number_thousand_separator } from '@helpers/numbers'
+import { query_string } from '@helpers/string'
+
+import Context from '@components/layout/Context.astro'
+import PilotBadge from '@components/blocks/PilotBadge.astro'
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+
+/**
+ * The applicant's kills and losses over 90 days, below the character column
+ * on the application page, and (out of band) that column again with each
+ * character's age and skill points, all from the API. A failed fetch leaves
+ * the page's column as it is; the API refuses anyone but the applicant and
+ * the corp's reviewers, and a refusal swaps nothing.
+ */
+const { auth_token } = get_request_user(Astro)
+if (!auth_token) return HTTP_403_Forbidden()
+
+const params = Astro.url.searchParams
+const corporation_id = parseInt(params.get('corporation_id') ?? '')
+const application_id = parseInt(params.get('application_id') ?? '')
+if (!corporation_id || !application_id) return HTTP_403_Forbidden()
+const delay = parseInt(params.get('delay') ?? '0')
+
+const PARTIAL_URL = translatePath(`/partials/corporation_application_activity_component/?${query_string({
+    corporation_id: String(corporation_id),
+    application_id: String(application_id),
+})}`)
+
+let activity: ApplicationActivity | null = null
+let fetch_error: Error | false = false
+try {
+    activity = await get_application_activity(auth_token, corporation_id, application_id)
+} catch (error) {
+    fetch_error = error as Error
+}
+if (!activity && !fetch_error) return HTTP_403_Forbidden()
+
+const character_line = (row: ApplicationActivity['characters'][number]) => {
+    return [
+        row.days_old !== null ? t('corporations.application.days_old').replace('{days}', number_thousand_separator(row.days_old)) : null,
+        row.skill_points !== null ? t('corporations.application.skill_points').replace('{sp}', format_number(row.skill_points)) : null,
+    ].filter(Boolean).join(' · ')
+}
+
+const days_ago = (iso: string) => {
+    const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000)
+    if (days <= 0) return t('corporations.members.today')
+    if (days === 1) return t('corporations.members.yesterday')
+    return t('corporations.members.days_ago').replace('~COUNT', String(days))
+}
+---
+
+{activity &&
+    <Context id="application-characters" hx-swap-oob="true">
+        {activity.characters.map((row) =>
+            <PilotBadge
+                character_id={row.character_id}
+                character_name={row.character_name}
+            >
+                <small class="truncate">{row.is_main ? t('main_character') : t('alt_character')}</small>
+                {character_line(row) &&
+                    <small class="[ application-activity__line ]">{character_line(row)}</small>
+                }
+            </PilotBadge>
+        )}
+    </Context>
+}
+
+<div id="application-activity">
+    {fetch_error &&
+        <ErrorRefetch
+            args={{
+                partial: PARTIAL_URL,
+                error: fetch_error,
+                delay: delay,
+                target: '#application-activity',
+            }}
+        />
+    }
+    {activity &&
+        <section class="[ application-activity__block ]" aria-labelledby="application-activity-title">
+            <h3 id="application-activity-title" class="[ application-activity__eyebrow ]">{t('corporations.application.activity_title')}</h3>
+            <dl class="[ application-activity__facts ]">
+                <dt>{t('corporations.application.activity_kills')}</dt><dd>{activity.kills}</dd>
+                <dt>{t('trial.kills_losses')}</dt><dd>{activity.losses}</dd>
+                <dt>{t('corporations.application.activity_top_ship')}</dt><dd>{activity.top_ship_name ?? t('trial.kills_none')}</dd>
+                <dt>{t('corporations.members.last_active')}</dt>
+                <dd>{activity.last_active_at ? days_ago(activity.last_active_at) : t('corporations.members.not_in_90')}</dd>
+                {activity.synced_at &&
+                    <><dt>{t('corporations.application.activity_refreshed')}</dt><dd>{days_ago(activity.synced_at)}</dd></>
+                }
+            </dl>
+        </section>
+    }
+</div>
+
+<style lang="scss">
+    .application-activity__line {
+        color: var(--faded);
+    }
+
+    /* As the corp Members row's facts (corporation_member_insights_component). */
+    .application-activity__block {
+        margin-block-start: var(--space-m);
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+        padding: var(--space-s);
+        background: var(--surface-sunken);
+        border: 1px solid var(--border-color);
+    }
+
+    .application-activity__eyebrow {
+        margin: 0;
+        font-family: var(--heading-font);
+        font-size: var(--step--2);
+        font-weight: normal;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--faded);
+    }
+
+    .application-activity__facts {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: var(--space-3xs) var(--space-s);
+        margin: 0;
+        font-size: var(--step--1);
+
+        dt {
+            color: var(--faded);
+        }
+
+        dd {
+            margin: 0;
+            text-align: end;
+            font-weight: 600;
+            color: var(--highlight);
+            font-variant-numeric: tabular-nums;
+        }
+    }
+</style>

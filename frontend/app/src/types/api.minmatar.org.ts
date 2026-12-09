@@ -2912,6 +2912,7 @@ export type RequirementRule = ApiResponse<'RequirementRule'>
 export type RequirementCheck = ApiResponse<'RequirementCheck'>
 export type RequirementOptions = ApiResponse<'RequirementOptions'>
 export type ApplicationRequirements = ApiResponse<'ApplicationRequirements'>
+export type ApplicationActivity = ApiResponse<'ApplicationActivityResponse'>
 export type RequirementCreateRequest = ApiRequest<'RequirementCreateRequest'>
 export type RequirementUpdateRequest = ApiRequest<'RequirementUpdateRequest'>
 export type RedditReviewItem = ApiResponse<'RedditReviewItem'>
