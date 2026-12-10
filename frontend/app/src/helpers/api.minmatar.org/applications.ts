@@ -165,7 +165,7 @@ export async function get_application_requirements(access_token: string, corpora
     })
 }
 
-/** The applicant's characters, kills and losses (the applicant and the corp's reviewers); null when refused. */
+/** The applicant's characters, kills and losses (the corporation's recruiters only); null when refused. */
 export async function get_application_activity(access_token: string, corporation_id: number, application_id: number) {
     return await api_request<ApplicationActivity | null>(`${API_ENDPOINT}/${corporation_id}/applications/${application_id}/activity`, {
         token: access_token,

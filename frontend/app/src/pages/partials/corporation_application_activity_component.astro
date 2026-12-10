@@ -26,12 +26,13 @@ import Tag from '@components/blocks/Tag.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 
 /**
- * The applicant's kills and losses over 90 days, below the character column
- * on the application page, plus out-of-band updates for the character column
- * (age, skill points, Minmatar standing, sec status), recent corporation and
- * militia history, and Discord thread / wait metadata—all from one API call.
- * A failed fetch leaves the page's existing layout untouched; a refusal swaps
- * nothing.
+ * Recruiter-only panel below the character column on the application page:
+ * 90-day kills and losses, weekly activity, kill style, top space, and active
+ * TZ, plus out-of-band updates for the character column (zKillboard link, age,
+ * skill points, Minmatar standing, sec status, and cyno tags), recent
+ * corporation and militia history, and Discord thread / wait metadata—all from
+ * one API call. A failed fetch leaves the page's existing layout untouched; a
+ * refusal (403 for applicants and outsiders) swaps nothing.
  */
 const { auth_token } = get_request_user(Astro)
 if (!auth_token) return HTTP_403_Forbidden()
@@ -131,7 +132,7 @@ const sync_warning = activity?.sync_warning ?? null
                 character_id={row.character_id}
                 character_name={row.character_name}
             >
-                <small class="[ application-activity__role truncate ]">
+                <small class="[ application-activity__role ]">
                     <span>{row.is_main ? t('main_character') : t('alt_character')}</span>
                     <span aria-hidden="true">·</span>
                     <ExternalLink

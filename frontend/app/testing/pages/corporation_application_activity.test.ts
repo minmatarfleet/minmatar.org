@@ -281,10 +281,10 @@ test("sync warning stays hidden when healthy and appears only when unsynced or s
   expect(await render()).not.toContain("application-activity__warning");
 
   get_application_activity.mockResolvedValue(activity({ sync_warning: "unsynced", synced_at: null }));
-  expect(await render()).toContain("Initial ESI sync has not run yet");
+  expect(await render()).toContain("Not synced yet: zeros may mean missing data.");
 
   get_application_activity.mockResolvedValue(activity({ sync_warning: "token_suspended" }));
-  expect(await render()).toContain("An ESI token is suspended");
+  expect(await render()).toContain("A character&#39;s login has lapsed; figures may be incomplete.");
 });
 
 test("renders corp history OOB block and Discord thread metadata when present", async () => {
