@@ -230,8 +230,7 @@ def add_note(user, task_id: int, note: str) -> IntelTaskDelivery:
 @transaction.atomic
 def claimed_task(user, task_id: int | None) -> IntelTask | None:
     """The task ``user`` has taken and may still deliver to, or None."""
-    # An id past the column's range makes SQLite raise rather than miss.
-    if task_id is None or not 0 < task_id < 2**63:
+    if task_id is None:
         return None
     try:
         return _live_claim(user, task_id)
