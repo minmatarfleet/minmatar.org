@@ -852,6 +852,16 @@ def absorb_reported_structure(esi_structure: EveStructure) -> int:
         esi_structure.reported_at = row.reported_at
         esi_structure.last_confirmed_at = row.last_confirmed_at
         esi_structure.last_confirmed_by = row.last_confirmed_by
+        for field in (
+            "is_target",
+            "target_note",
+            "targeted_by",
+            "targeted_at",
+            "condition",
+            "condition_by",
+            "condition_at",
+        ):
+            setattr(esi_structure, field, getattr(row, field))
         if not esi_structure.affiliated_alliance_name:
             esi_structure.affiliated_alliance_name = (
                 row.affiliated_alliance_name

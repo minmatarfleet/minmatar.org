@@ -36,7 +36,11 @@ from eveonline.helpers.characters.identity import primary_refs_for_users
 from eveonline.models import EveAlliance
 from groups.helpers.feature_access import can_use_feature
 from intel.affiliations.resolve import bloc_for, bloc_map
-from intel.services.tasks import delivery_label, link_delivery
+from intel.services.tasks import (
+    can_take,
+    delivery_label,
+    link_delivery,
+)
 from moons.metenox import METENOX_TYPE_ID
 from moons.models import (
     EveMoon,
@@ -106,6 +110,14 @@ class UniverseStructure(Schema):
     last_confirmed_by: Optional[PilotRef] = None
     last_confirmed_at: Optional[datetime] = None
     can_change_visibility: bool = False
+    # The hitlist and what scouts saw: empty unless the caller works intel.
+    is_target: bool = False
+    target_note: str = ""
+    targeted_by: Optional[PilotRef] = None
+    targeted_at: Optional[datetime] = None
+    condition: Literal["", "reinforced", "low_power", "abandoned"] = ""
+    condition_by: Optional[PilotRef] = None
+    condition_at: Optional[datetime] = None
     # Set when this row is a Metenox already linked to a moon.
     moon_id: Optional[int] = None
     moon_label: Optional[str] = None
@@ -401,13 +413,23 @@ def _affiliations(rows: list[EveStructure]) -> dict[int, str]:
     return found
 
 
+def _intel_fields(structure: EveStructure, refs) -> dict:
+    return {
+        "is_target": structure.is_target,
+        "target_note": structure.target_note,
+        "targeted_by": _pilot(refs, structure.targeted_by_id),
+        "targeted_at": structure.targeted_at,
+        "condition": structure.condition,
+        "condition_by": _pilot(refs, structure.condition_by_id),
+        "condition_at": structure.condition_at,
+    }
+
+
 def _structure(
-    structure: EveStructure, user, refs, affiliations=None
+    structure: EveStructure, user, refs, affiliations, show_intel: bool
 ) -> UniverseStructure:
     corporation = structure.corporation
     alliance = _alliance_name(structure)
-    if affiliations is None:
-        affiliations = _affiliations([structure])
     return UniverseStructure(
         id=structure.id,
         esi_structure_id=structure.esi_structure_id,
@@ -431,6 +453,7 @@ def _structure(
         last_confirmed_by=_pilot(refs, structure.last_confirmed_by_id),
         last_confirmed_at=structure.last_confirmed_at,
         can_change_visibility=can_change_visibility(user, structure),
+        **(_intel_fields(structure, refs) if show_intel else {}),
         moon_id=structure.moon_id,
         moon_label=(
             f"{structure.moon.system} {structure.moon.planet}-{structure.moon.moon}"
@@ -440,17 +463,22 @@ def _structure(
     )
 
 
-def _serialize(structures, user) -> List[UniverseStructure]:
+def serialize_structures(structures, user) -> List[UniverseStructure]:
+    """Rows the caller was already checked to see (``visible_rows``)."""
     rows = list(structures)
-    refs = primary_refs_for_users(
-        {s.reported_by_id for s in rows if s.reported_by_id}
-        | {s.last_confirmed_by_id for s in rows if s.last_confirmed_by_id}
-    )
+    show_intel = can_take(user)
+    pilot_ids = {s.reported_by_id for s in rows} | {
+        s.last_confirmed_by_id for s in rows
+    }
+    if show_intel:
+        pilot_ids |= {s.targeted_by_id for s in rows}
+        pilot_ids |= {s.condition_by_id for s in rows}
+    refs = primary_refs_for_users(pilot_ids - {None})
     affiliations = _affiliations(rows)
-    return [_structure(s, user, refs, affiliations) for s in rows]
+    return [_structure(s, user, refs, affiliations, show_intel) for s in rows]
 
 
-def _visible(user):
+def visible_rows(user):
     return visible_structures(
         user,
         EveStructure.objects.select_related(
@@ -468,9 +496,9 @@ def list_structures(request):
     """Every structure the caller may see, soonest timer first."""
     if not can_use_feature(request.user, STRUCTURES_FEATURE):
         return 403, ErrorResponse(detail="You cannot view structures")
-    structures = _visible(request.user).order_by("system_name", "name")
+    structures = visible_rows(request.user).order_by("system_name", "name")
     return UniverseStructureList(
-        structures=_serialize(structures, request.user),
+        structures=serialize_structures(structures, request.user),
         can_report=True,
     )
 
@@ -488,14 +516,15 @@ def match_structures(request, payload: StructureMatchRequest):
     system_id = solar_system_id(payload.system_name)
     if system_id is None:
         return StructureMatchResponse(system_found=False, candidates=[])
-    rows = _visible(request.user).filter(system_id=system_id)
+    rows = visible_rows(request.user).filter(system_id=system_id)
     if payload.moon_id is not None:
         rows = rows.filter(moon_id=payload.moon_id)
     picked = candidates(
         rows, payload.type_id, payload.name, payload.system_name
     )
     return StructureMatchResponse(
-        system_found=True, candidates=_serialize(picked, request.user)
+        system_found=True,
+        candidates=serialize_structures(picked, request.user),
     )
 
 
@@ -562,10 +591,10 @@ def report_structure(request, payload: StructureReportRequest):
 def get_structure(request, structure_id: int):
     if not can_use_feature(request.user, STRUCTURES_FEATURE):
         return 403, ErrorResponse(detail="You cannot view structures")
-    structure = _visible(request.user).filter(id=structure_id).first()
+    structure = visible_rows(request.user).filter(id=structure_id).first()
     if structure is None:
         return 404, ErrorResponse(detail="Structure not found")
-    return _serialize([structure], request.user)[0]
+    return serialize_structures([structure], request.user)[0]
 
 
 @router.patch(
@@ -574,7 +603,7 @@ def get_structure(request, structure_id: int):
     response={200: UniverseStructure, 403: ErrorResponse, 404: ErrorResponse},
 )
 def set_visibility(request, structure_id: int, payload: VisibilityRequest):
-    structure = _visible(request.user).filter(id=structure_id).first()
+    structure = visible_rows(request.user).filter(id=structure_id).first()
     if structure is None:
         return 404, ErrorResponse(detail="Structure not found")
     if not can_change_visibility(request.user, structure):
@@ -584,7 +613,7 @@ def set_visibility(request, structure_id: int, payload: VisibilityRequest):
         )
     structure.visibility = payload.visibility
     structure.save(update_fields=["visibility"])
-    return _serialize([structure], request.user)[0]
+    return serialize_structures([structure], request.user)[0]
 
 
 @router.post(
@@ -598,14 +627,14 @@ def confirm_structure(
     """A pilot saw it still standing."""
     if not can_use_feature(request.user, STRUCTURES_FEATURE):
         return 403, ErrorResponse(detail="You cannot report structures")
-    structure = _visible(request.user).filter(id=structure_id).first()
+    structure = visible_rows(request.user).filter(id=structure_id).first()
     if structure is None or not can_see_structure(request.user, structure):
         return 404, ErrorResponse(detail="Structure not found")
     structure.last_confirmed_at = timezone.now()
     structure.last_confirmed_by = request.user
     structure.save(update_fields=["last_confirmed_at", "last_confirmed_by"])
     link_delivery(request.user, task_id, structure=structure)
-    return _serialize([structure], request.user)[0]
+    return serialize_structures([structure], request.user)[0]
 
 
 # How long a finished timer stays on the board.

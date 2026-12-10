@@ -12527,6 +12527,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/universe/structures/{structure_id}/condition": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Record the condition a structure was seen in */
+        put: operations["universe_endpoints_put_structure_condition_put_structure_condition"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/universe/structures/{structure_id}/confirm": {
         parameters: {
             query?: never;
@@ -12541,6 +12558,23 @@ export interface paths {
          * @description A pilot saw it still standing.
          */
         post: operations["universe_router_confirm_structure"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/universe/structures/{structure_id}/target": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put a structure on the hitlist, or take it off */
+        put: operations["universe_endpoints_put_structure_target_put_structure_target"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -35117,6 +35151,16 @@ export interface components {
             /** Timer State */
             timer_state?: string | null;
         };
+        /** StructureConditionRequest */
+        StructureConditionRequest: {
+            /**
+             * Condition
+             * @enum {string}
+             */
+            condition: "" | "reinforced" | "low_power" | "abandoned";
+            /** Task Id */
+            task_id?: number | null;
+        };
         /** StructureMatchRequest */
         StructureMatchRequest: {
             /** Moon Id */
@@ -35272,6 +35316,16 @@ export interface components {
             name: string;
             /** Type */
             type: string;
+        };
+        /** StructureTargetRequest */
+        StructureTargetRequest: {
+            /** Is Target */
+            is_target: boolean;
+            /**
+             * Note
+             * @default
+             */
+            note?: string;
         };
         /** SubmitError */
         SubmitError: {
@@ -37382,6 +37436,15 @@ export interface components {
              * @default false
              */
             can_change_visibility?: boolean;
+            /**
+             * Condition
+             * @default
+             * @enum {string}
+             */
+            condition?: "" | "reinforced" | "low_power" | "abandoned";
+            /** Condition At */
+            condition_at?: string | null;
+            condition_by?: components["schemas"]["PilotRef"] | null;
             /** Corporation Id */
             corporation_id?: number | null;
             /**
@@ -37395,6 +37458,11 @@ export interface components {
             fitting?: string | null;
             /** Id */
             id: number;
+            /**
+             * Is Target
+             * @default false
+             */
+            is_target?: boolean;
             /** Last Confirmed At */
             last_confirmed_at?: string | null;
             last_confirmed_by?: components["schemas"]["PilotRef"] | null;
@@ -37422,6 +37490,14 @@ export interface components {
             system_id: number;
             /** System Name */
             system_name: string;
+            /**
+             * Target Note
+             * @default
+             */
+            target_note?: string;
+            /** Targeted At */
+            targeted_at?: string | null;
+            targeted_by?: components["schemas"]["PilotRef"] | null;
             /** Type Id */
             type_id: number;
             /** Type Name */
@@ -69952,6 +70028,50 @@ export interface operations {
             };
         };
     };
+    universe_endpoints_put_structure_condition_put_structure_condition: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                structure_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StructureConditionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UniverseStructure"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     universe_router_confirm_structure: {
         parameters: {
             query?: {
@@ -69964,6 +70084,50 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UniverseStructure"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    universe_endpoints_put_structure_target_put_structure_target: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                structure_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StructureTargetRequest"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {

@@ -103,6 +103,45 @@ class EveStructure(MinmatarSoftDeleteModel):
     # Admins merge these by hand in Django admin.
     possible_duplicate = models.BooleanField(default=False)
 
+    # The Strategic FCs' hitlist.
+    is_target = models.BooleanField(default=False, db_default=False)
+    target_note = models.CharField(
+        max_length=200, blank=True, default="", db_default=""
+    )
+    targeted_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="targeted_structures",
+    )
+    targeted_at = models.DateTimeField(null=True, blank=True)
+
+    # What a scout saw. Separate from ``state``, which comes from ESI.
+    CONDITION_REINFORCED = "reinforced"
+    CONDITION_LOW_POWER = "low_power"
+    CONDITION_ABANDONED = "abandoned"
+    CONDITION_CHOICES = (
+        (CONDITION_REINFORCED, "Reinforced"),
+        (CONDITION_LOW_POWER, "Low power"),
+        (CONDITION_ABANDONED, "Abandoned"),
+    )
+    condition = models.CharField(
+        max_length=16,
+        choices=CONDITION_CHOICES,
+        blank=True,
+        default="",
+        db_default="",
+    )
+    condition_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="observed_structures",
+    )
+    condition_at = models.DateTimeField(null=True, blank=True)
+
     # The moon a reported Metenox Moon Drill sits on. Empty for every other
     # structure, and for a drill nobody has tied to a moon.
     moon = models.ForeignKey(

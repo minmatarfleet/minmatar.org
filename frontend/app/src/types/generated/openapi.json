@@ -55182,6 +55182,36 @@
         "title": "StructureAttachRequest",
         "type": "object"
       },
+      "StructureConditionRequest": {
+        "properties": {
+          "condition": {
+            "enum": [
+              "",
+              "reinforced",
+              "low_power",
+              "abandoned"
+            ],
+            "title": "Condition",
+            "type": "string"
+          },
+          "task_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task Id"
+          }
+        },
+        "required": [
+          "condition"
+        ],
+        "title": "StructureConditionRequest",
+        "type": "object"
+      },
       "StructureMatchRequest": {
         "properties": {
           "moon_id": {
@@ -55542,6 +55572,25 @@
           "fuel_expires"
         ],
         "title": "StructureResponse",
+        "type": "object"
+      },
+      "StructureTargetRequest": {
+        "properties": {
+          "is_target": {
+            "title": "Is Target",
+            "type": "boolean"
+          },
+          "note": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "is_target"
+        ],
+        "title": "StructureTargetRequest",
         "type": "object"
       },
       "SubmitError": {
@@ -60725,6 +60774,39 @@
             "title": "Can Change Visibility",
             "type": "boolean"
           },
+          "condition": {
+            "default": "",
+            "enum": [
+              "",
+              "reinforced",
+              "low_power",
+              "abandoned"
+            ],
+            "title": "Condition",
+            "type": "string"
+          },
+          "condition_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Condition At"
+          },
+          "condition_by": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PilotRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "corporation_id": {
             "anyOf": [
               {
@@ -60766,6 +60848,11 @@
           "id": {
             "title": "Id",
             "type": "integer"
+          },
+          "is_target": {
+            "default": false,
+            "title": "Is Target",
+            "type": "boolean"
           },
           "last_confirmed_at": {
             "anyOf": [
@@ -60879,6 +60966,33 @@
           "system_name": {
             "title": "System Name",
             "type": "string"
+          },
+          "target_note": {
+            "default": "",
+            "title": "Target Note",
+            "type": "string"
+          },
+          "targeted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Targeted At"
+          },
+          "targeted_by": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PilotRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "type_id": {
             "title": "Type Id",
@@ -111060,6 +111174,74 @@
         ]
       }
     },
+    "/api/universe/structures/{structure_id}/condition": {
+      "put": {
+        "operationId": "universe_endpoints_put_structure_condition_put_structure_condition",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "structure_id",
+            "required": true,
+            "schema": {
+              "title": "Structure Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StructureConditionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UniverseStructure"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Record the condition a structure was seen in",
+        "tags": [
+          "Universe",
+          "Universe"
+        ]
+      }
+    },
     "/api/universe/structures/{structure_id}/confirm": {
       "post": {
         "description": "A pilot saw it still standing.",
@@ -111130,6 +111312,74 @@
         ],
         "summary": "Confirm Structure",
         "tags": [
+          "Universe"
+        ]
+      }
+    },
+    "/api/universe/structures/{structure_id}/target": {
+      "put": {
+        "operationId": "universe_endpoints_put_structure_target_put_structure_target",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "structure_id",
+            "required": true,
+            "schema": {
+              "title": "Structure Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StructureTargetRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UniverseStructure"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Put a structure on the hitlist, or take it off",
+        "tags": [
+          "Universe",
           "Universe"
         ]
       }
