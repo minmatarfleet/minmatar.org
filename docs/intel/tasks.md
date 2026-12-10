@@ -39,7 +39,7 @@ A task's structure, and delivered structures, are named only to pilots who can a
 A new task, or batch of tasks, gets one message when the Scouts group is active, its **post intel tasks** switch is on, and it or the Intel tribe has a Discord channel. Otherwise the tasks are still created and the page says nothing was posted.
 
 - The message has the type, urgency, each system and its status, who asked, and a link. It never names a structure or carries instructions. It lists up to 40 systems.
-- Urgent tasks ping the group's Discord role.
+- Urgent tasks ping the group's Discord role, unless the message is first posted after none of its tasks are open.
 - The same message is edited on take, hand back, done, cancel, lapse and expiry. If someone deletes it, it is not posted again.
 
 ## Structure hitlist and condition

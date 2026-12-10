@@ -112,9 +112,9 @@ class PostTests(TaskPostTestCase):
 
         sync_intel_task_post(task.batch)
 
-        self.assertEqual(
-            self.last_payload()["allowed_mentions"], {"parse": []}
-        )
+        payload = self.last_payload()
+        self.assertEqual(payload["content"], "")
+        self.assertEqual(payload["allowed_mentions"], {"parse": []})
 
     def test_failed_send_is_reported(self):
         self.discord.create_message.side_effect = requests.HTTPError(

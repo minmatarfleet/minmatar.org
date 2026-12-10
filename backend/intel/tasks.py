@@ -108,7 +108,7 @@ def sync_intel_task_post(batch: str) -> None:
         if post.message_id is None and not any(
             task.status == IntelTask.Status.OPEN for task in tasks
         ):
-            payload["allowed_mentions"] = {"parse": []}
+            payload.update(content="", allowed_mentions={"parse": []})
         try:
             if post.message_id is None:
                 response = DiscordClient().create_message(
