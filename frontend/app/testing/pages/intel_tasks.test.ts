@@ -398,3 +398,10 @@ test('the task travels to the report, which refreshes the deliveries', async () 
     expect(sent.response.headers.get('HX-Trigger')).toBe('intel-tasks-changed')
     expect(sent.$('input[name="task_id"]').attr('value')).toBe('2')
 })
+
+test('Still standing reaches a reported structure, whose id is negative', async () => {
+    answers['POST /api/universe/structures/-1000000000000000/confirm'] = () => json({})
+    const { response } = await render(BoardPartial, `${BOARD}?action=still&task=2`, { structure_id: '-1000000000000000' })
+    expect(response.status).toBe(200)
+    expect(posted('/api/universe/structures/-1000000000000000/confirm')).toHaveLength(1)
+})

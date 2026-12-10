@@ -1,5 +1,7 @@
 import type {
     UniverseStructure,
+    UniverseStructureCondition,
+    UniverseStructureTarget,
     UniverseStructureList,
     UniverseStructureMatch,
     UniverseStructureReport,
@@ -49,6 +51,22 @@ export async function confirm_universe_structure(access_token:string, structure_
     return await api_request<UniverseStructure>(`${API_ENDPOINT}/structures/${structure_id}/confirm${query}`, {
         method: 'POST',
         token: access_token,
+    })
+}
+
+export async function set_universe_structure_target(access_token:string, structure_id:number, target:UniverseStructureTarget) {
+    return await api_request<UniverseStructure>(`${API_ENDPOINT}/structures/${structure_id}/target`, {
+        method: 'PUT',
+        token: access_token,
+        body: target,
+    })
+}
+
+export async function set_universe_structure_condition(access_token:string, structure_id:number, condition:UniverseStructureCondition['condition']) {
+    return await api_request<UniverseStructure>(`${API_ENDPOINT}/structures/${structure_id}/condition`, {
+        method: 'PUT',
+        token: access_token,
+        body: { condition },
     })
 }
 

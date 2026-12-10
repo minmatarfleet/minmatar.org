@@ -3110,6 +3110,8 @@ export type StagingLocation = ApiResponse<'StagingLocation'>
 export type Stagings = ApiResponse<'Stagings'>
 export type StructureLocationUsers = ApiResponse<'LocationUsers'>
 export type UniverseStructure = ApiResponse<'UniverseStructure'>
+export type UniverseStructureTarget = ApiRequest<'StructureTargetRequest'>
+export type UniverseStructureCondition = ApiRequest<'StructureConditionRequest'>
 /** The intel tasks board (/intel/tasks/). */
 export type IntelTask = ApiResponse<'TaskSchema'>
 export type IntelTaskList = ApiResponse<'TaskListResponse'>

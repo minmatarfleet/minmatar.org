@@ -51,7 +51,8 @@ if (Astro.request.method === 'POST') {
     const is_id = (value: string) => /^[1-9]\d*$/.test(value)
     // Every action but create is about one task; none goes to the API without its id.
     if (action !== 'create' && !is_id(Astro.url.searchParams.get('task') ?? '')) return HTTP_400_Bad_Request()
-    if (action === 'still' && !is_id(text('structure_id'))) return HTTP_400_Bad_Request()
+    // Reported structures have negative ids.
+    if (action === 'still' && !/^-?[1-9]\d*$/.test(text('structure_id'))) return HTTP_400_Bad_Request()
     try {
         if (action === 'create') {
             const kind = text('kind')
