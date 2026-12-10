@@ -158,13 +158,40 @@ test("a part that isn't known is left out of the line", async () => {
 
 test("no fetch time, no activity and no hull read as such", async () => {
   get_application_activity.mockResolvedValue(
-    activity({ kills: 0, losses: 0, top_ship_name: null, last_active_at: null, synced_at: null }),
+    activity({ kills: 0, losses: 0, top_ship_type_id: null, top_ship_name: null, last_active_at: null, synced_at: null }),
   );
   const html = await render();
 
   expect(html).not.toContain("Data refreshed");
   expect(html).toMatch(/Last active<\/dt>\s*<dd[^>]*>Not in 90 days</);
   expect(html).toMatch(/Most flown ship<\/dt>\s*<dd[^>]*>None</);
+});
+
+test("a hull whose type isn't stored shows its icon as an unknown ship, not None", async () => {
+  get_application_activity.mockResolvedValue(activity({ kills: 5, top_ship_type_id: 24702, top_ship_name: null }));
+  const html = await render();
+
+  expect(html).toContain("types/24702/");
+  expect(html).toMatch(/Most flown ship<\/dt>\s*<dd[^>]*>[\s\S]*Unknown ship[\s\S]*?<\/dd>/);
+  expect(html).not.toMatch(/Most flown ship<\/dt>\s*<dd[^>]*>None</);
+});
+
+test("no activity in 13 weeks shows the count without an empty chart", async () => {
+  get_application_activity.mockResolvedValue(
+    activity({ kills: 0, losses: 0, weekly_activity: Array(13).fill(0), top_ship_type_id: null, top_ship_name: null }),
+  );
+  const html = await render();
+
+  expect(html).toContain("0/13 wks");
+  expect(html).not.toContain("<canvas");
+});
+
+test("the activity panel is a region named by its heading", async () => {
+  get_application_activity.mockResolvedValue(activity());
+  const html = await render();
+
+  expect(html).toMatch(/role="region"[^>]*aria-labelledby="application-activity-title"|aria-labelledby="application-activity-title"[^>]*role="region"/);
+  expect(html).toContain('id="application-activity-title"');
 });
 
 test("names in the link are never rendered", async () => {
@@ -311,8 +338,12 @@ test("sync warning stays hidden when healthy and appears only when unsynced or s
   get_application_activity.mockResolvedValue(activity({ sync_warning: null }));
   expect(await render()).not.toContain('role="note"');
 
-  get_application_activity.mockResolvedValue(activity({ sync_warning: "unsynced", synced_at: null }));
-  expect(await render()).toContain("Not synced yet: zeros may mean missing data.");
+  // One character not fetched yet while another has kills: the note must not
+  // contradict the figures shown below it.
+  get_application_activity.mockResolvedValue(activity({ sync_warning: "unsynced", synced_at: null, kills: 2 }));
+  const unsynced = await render();
+  expect(unsynced).toContain("A character hasn&#39;t synced yet; figures may be incomplete.");
+  expect(unsynced).not.toContain("Not synced yet");
 
   get_application_activity.mockResolvedValue(activity({ sync_warning: "token_suspended" }));
   expect(await render()).toContain("A character&#39;s login has lapsed; figures may be incomplete.");

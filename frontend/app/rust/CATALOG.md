@@ -458,6 +458,14 @@ A heading plus a paragraph stacked with a tight gap.
 - Slots: `outside`, `default`
 - Stories (6): `frontend/app/rust/stories/components/data-display/TextGroup.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-data-display-textgroup--docs: Default, Without title, Full, Outside slot (custom body), Passthrough attributes on the paragraph, Root Class
 
+### FactsList
+
+A two-column key/value list (`<dl>`): muted labels on the left, bold right-aligned values with tabular numbers on the right.
+
+- Import: `import FactsList from '@components/blocks/FactsList.astro'`
+- Slots: `default`
+- Stories (5): `frontend/app/rust/stories/components/data-display/FactsList.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-data-display-factslist--docs: Default, Two columns: values right of their labels, Rich value (icon and name), Long labels wrap, values stay inside, Passthrough attributes and class
+
 ### Square
 
 A small solid color swatch (a 5px-padded inline block) used as a legend key next to a label, such as the red/green markers beside fleet-result numbers.

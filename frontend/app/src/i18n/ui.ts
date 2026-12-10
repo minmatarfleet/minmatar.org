@@ -5919,7 +5919,7 @@ export const ui = {
         'corporations.application.faction.gallente_militia': 'Gallente Militia',
         'corporations.application.unknown_corporation': 'Corporation #{id}',
         'corporations.application.sync_warning_tag': 'Sync',
-        'corporations.application.sync_unsynced': 'Not synced yet: zeros may mean missing data.',
+        'corporations.application.sync_unsynced': "A character hasn't synced yet; figures may be incomplete.",
         'corporations.application.sync_suspended': "A character's login has lapsed; figures may be incomplete.",
         'corporations.application.corp_history_title': 'Corporation & militia history',
         'corporations.application.corp_history_12m_one': '1 corp in last 12 months',

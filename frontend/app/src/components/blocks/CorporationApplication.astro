@@ -223,7 +223,8 @@ import LazyPartial from '@components/blocks/LazyPartial.astro';
     <FixedFluid
         width='350px'
     >
-        <div>
+        {/* min-w-0: the activity panel's chart canvases mustn't set this column's minimum width (phones under 390px). */}
+        <div class="[ min-w-0 ]">
             {/* The activity partial swaps this column for one with each character's age and skill points. */}
             <Context id="application-characters">
                 <PilotBadge

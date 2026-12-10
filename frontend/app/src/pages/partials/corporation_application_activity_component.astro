@@ -321,7 +321,7 @@ const sync_warning = activity?.sync_warning ?? null
         </ComponentBlock>
     }
     {activity &&
-        <ComponentBlock padding_block="var(--space-s)" padding_inline="var(--space-s)" aria-labelledby="application-activity-title">
+        <ComponentBlock padding_block="var(--space-s)" padding_inline="var(--space-s)" role="region" aria-labelledby="application-activity-title">
             <Flexblock gap="var(--space-s)">
                 <h3 id="application-activity-title">{t('corporations.application.activity_title')}</h3>
 
@@ -340,6 +340,7 @@ const sync_warning = activity?.sync_warning ?? null
                                     .replace('{total}', String(weekly.length))}
                             </small>
                         </FlexInline>
+                        {weekly_active > 0 &&
                         <Chart
                             type="bar"
                             labels={weekly_labels}
@@ -359,23 +360,25 @@ const sync_warning = activity?.sync_warning ?? null
                                 },
                             }}
                         />
+                        }
                     </Flexblock>
                 }
 
                 <FactsList>
                     <dt>{t('corporations.application.activity_top_ship')}</dt>
-                    {activity.top_ship_name ?
+                    {(activity.top_ship_name || activity.top_ship_type_id) ?
                         <dd>
                             <FlexInline gap="var(--space-3xs)" justification="flex-end" class="[ items-center ]">
                                 {activity.top_ship_type_id &&
                                     <ItemPicture
                                         item_id={activity.top_ship_type_id}
-                                        item_name={activity.top_ship_name}
+                                        item_name={activity.top_ship_name ?? t('unknown_ship')}
                                         size={24}
                                         icon_quality={32}
                                     />
                                 }
-                                <span>{activity.top_ship_name}</span>
+                                {/* A hull whose type isn't stored yet has an id but no name. */}
+                                <span>{activity.top_ship_name ?? t('unknown_ship')}</span>
                             </FlexInline>
                         </dd>
                         : <dd>{t('trial.kills_none')}</dd>
