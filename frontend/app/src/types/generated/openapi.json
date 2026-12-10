@@ -58912,6 +58912,17 @@
             ],
             "title": "Freight Daily Summary"
           },
+          "intel_task_alerts": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Intel Task Alerts"
+          },
           "post_policy": {
             "anyOf": [
               {
@@ -59077,6 +59088,16 @@
           "group_id": {
             "title": "Group Id",
             "type": "integer"
+          },
+          "intel_task_alerts": {
+            "default": false,
+            "title": "Intel Task Alerts",
+            "type": "boolean"
+          },
+          "intel_task_alerts_available": {
+            "default": false,
+            "title": "Intel Task Alerts Available",
+            "type": "boolean"
           },
           "post_policy": {
             "$ref": "#/components/schemas/PublishingPolicy"

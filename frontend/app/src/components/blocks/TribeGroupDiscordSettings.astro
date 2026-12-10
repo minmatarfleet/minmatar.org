@@ -126,6 +126,17 @@ import Flexblock from '@components/compositions/Flexblock.astro'
                 </div>
             }
 
+            {settings.intel_task_alerts_available &&
+                <div class="[ tribe-settings-section__intel ]">
+                    <input type="hidden" name="intel_posts" value="on" />
+                    <Switch shape="square"
+                        name="intel_task_alerts"
+                        checked={settings.intel_task_alerts}
+                        label={t('tribes.settings.discord.intel_task_alerts')}
+                    />
+                </div>
+            }
+
             <Switch shape="square"
                 name="roundup_enabled"
                 checked={settings.roundup_enabled}
@@ -219,6 +230,11 @@ import Flexblock from '@components/compositions/Flexblock.astro'
         display: flex;
         flex-direction: column;
         gap: var(--space-s);
+        padding-block: var(--space-xs);
+        border-top: 1px solid var(--border-color);
+    }
+
+    .tribe-settings-section__intel {
         padding-block: var(--space-xs);
         border-top: 1px solid var(--border-color);
     }

@@ -104,6 +104,14 @@ describe('Publishing settings readers', () => {
     })
 })
 
+describe('discord_settings_patch: intel task posts', () => {
+    it('sends the switch only when the form has it', () => {
+        expect(discord_settings_patch(form([['intel_posts', 'on'], ['intel_task_alerts', 'on']]))).toMatchObject({ intel_task_alerts: true })
+        expect(discord_settings_patch(form([['intel_posts', 'on']]))).toMatchObject({ intel_task_alerts: false })
+        expect(discord_settings_patch(form([['intel_task_alerts', 'on']]))).not.toHaveProperty('intel_task_alerts')
+    })
+})
+
 describe('discord_settings_patch: daily roundup', () => {
     it('sends the roundup switch and hour when the form has them', () => {
         expect(discord_settings_patch(form([

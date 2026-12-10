@@ -135,7 +135,7 @@ class StructureTestCase(TestCase):
         self.assertIn("already exists", taken_role.json()["detail"])
         empty = self._send("post", "/", self.manager, {"name": "   "})
         self.assertEqual(empty.status_code, 400)
-        self.assertEqual(Tribe.objects.count(), 1)
+        self.assertEqual(Tribe.objects.exclude(slug="intel").count(), 1)
 
     def test_names_of_unlinked_discord_roles_are_refused(self):
         # A hand-made Discord role with no auth group behind it: the
@@ -165,7 +165,7 @@ class StructureTestCase(TestCase):
             "post", "/", self.manager, {"name": "Fleet Commanders"}
         )
         self.assertEqual(response.status_code, 400)
-        self.assertEqual(Tribe.objects.count(), 1)
+        self.assertEqual(Tribe.objects.exclude(slug="intel").count(), 1)
 
     def test_create_a_group_makes_its_auth_group_and_code(self):
         response = self._send(

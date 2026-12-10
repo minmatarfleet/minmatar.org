@@ -36507,6 +36507,8 @@ export interface components {
             freight_contract_alerts?: boolean | null;
             /** Freight Daily Summary */
             freight_daily_summary?: boolean | null;
+            /** Intel Task Alerts */
+            intel_task_alerts?: boolean | null;
             post_policy?: components["schemas"]["PublishingPolicy"] | null;
             /** Post Publisher Character Ids */
             post_publisher_character_ids?: number[] | null;
@@ -36564,6 +36566,16 @@ export interface components {
             freight_notifications_available?: boolean;
             /** Group Id */
             group_id: number;
+            /**
+             * Intel Task Alerts
+             * @default false
+             */
+            intel_task_alerts?: boolean;
+            /**
+             * Intel Task Alerts Available
+             * @default false
+             */
+            intel_task_alerts_available?: boolean;
             post_policy: components["schemas"]["PublishingPolicy"];
             /** Post Publishers */
             post_publishers: components["schemas"]["PublisherSchema"][];

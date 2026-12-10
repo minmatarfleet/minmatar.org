@@ -53,9 +53,17 @@ class ExportSanitizationTestCase(TestCase):
         serialized = serialize_bundle(bundle)
         tribes_rows = serialized["06_tribes.json"]
 
-        tribe_rows = [r for r in tribes_rows if r["model"] == "tribes.tribe"]
+        # The seeded Intel tribe is exported too; look at this test's rows.
+        tribe_rows = [
+            r
+            for r in tribes_rows
+            if r["model"] == "tribes.tribe" and r["fields"]["slug"] != "intel"
+        ]
         group_rows = [
-            r for r in tribes_rows if r["model"] == "tribes.tribegroup"
+            r
+            for r in tribes_rows
+            if r["model"] == "tribes.tribegroup"
+            and r["fields"]["code"] != "intel.scouts"
         ]
         self.assertEqual(1, len(tribe_rows))
         self.assertEqual(1, len(group_rows))

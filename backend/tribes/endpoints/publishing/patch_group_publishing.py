@@ -6,6 +6,7 @@ from app.errors import ErrorResponse
 from authentication import AuthBearer
 from eveonline.models import EveCharacter
 from freight.helpers.discord_posts import is_freight_group
+from intel.constants import INTEL_SCOUTS_CODE
 from tribes.endpoints.publishing.schemas import (
     TribeGroupPublishingPatch,
     TribeGroupPublishingSchema,
@@ -34,6 +35,7 @@ ROUTE_SPEC = {
 
 KINDS = ("post", "fleet", "event")
 FREIGHT_FLAGS = ("freight_contract_alerts", "freight_daily_summary")
+INTEL_FLAGS = ("intel_task_alerts",)
 
 
 def _publisher_users(group: TribeGroup, character_ids: list[int]):
@@ -99,6 +101,7 @@ def _apply_settings(group: TribeGroup, payload) -> None:
         "events_enabled",
         "track_mining_by_default",
         *FREIGHT_FLAGS,
+        *INTEL_FLAGS,
         "roundup_enabled",
     ):
         value = getattr(payload, flag)
@@ -128,6 +131,13 @@ def patch_group_publishing(
     ):
         return 400, {
             "detail": "Freight contract posts are only for the freight group."
+        }
+
+    if group.code != INTEL_SCOUTS_CODE and any(
+        getattr(payload, flag) for flag in INTEL_FLAGS
+    ):
+        return 400, {
+            "detail": "Intel task posts are only for the intel group."
         }
 
     publishers = _requested_publishers(group, payload)

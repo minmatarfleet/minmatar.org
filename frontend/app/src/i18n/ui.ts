@@ -4207,6 +4207,7 @@ export const ui = {
         'tribes.settings.discord.freight_contract_alerts_help': 'Posts each new courier contract to the channel within about 10 minutes of it being made.',
         'tribes.settings.discord.freight_daily_summary': 'Daily contract summary',
         'tribes.settings.discord.freight_daily_summary_help': 'Posts the outstanding and in-progress contracts, with totals, every day at 18:00 EVE time. Silent: nobody is notified.',
+        'tribes.settings.discord.intel_task_alerts': "Post intel tasks to this group's channel",
         'tribes.settings.publishing.title': 'Publishing',
         'tribes.settings.publishing.lead': 'Who can speak for {group}. The {group} and {tribe} chiefs always can, and can edit anything {group} publishes.',
         'tribes.settings.publishing.post': 'Post as {group}',

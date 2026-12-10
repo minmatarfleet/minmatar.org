@@ -1,0 +1,55 @@
+"""The Intel tribe seed and its "post intel tasks" toggle."""
+
+from django.test import Client
+
+from app.test import TestCase
+from app.testing import make_token
+from tribes.models import TribeGroup, TribeGroupChief
+from tribes.tests.publishing_fixtures import make_tribe_group, make_user
+
+
+class IntelTribeTests(TestCase):
+    def setUp(self):
+        super().setUp()
+        self.chief = make_user("chief")
+
+    def publishing(self, method, group, data=None):
+        TribeGroupChief.objects.get_or_create(
+            tribe_group=group, region="US", user=self.chief
+        )
+        kwargs = {
+            "HTTP_AUTHORIZATION": f"Bearer {make_token(self.chief)}",
+        }
+        if data is not None:
+            kwargs["data"] = data
+            kwargs["content_type"] = "application/json"
+        return getattr(Client(), method)(
+            f"/api/tribes/groups/{group.pk}/publishing", **kwargs
+        )
+
+    def test_intel_tribe_seeded(self):
+        group = TribeGroup.objects.get(code="intel.scouts")
+        self.assertEqual(group.name, "Scouts")
+        self.assertEqual(group.tribe.slug, "intel")
+        self.assertEqual(group.tribe.name, "Intel")
+        self.assertIs(group.intel_task_alerts, False)
+
+    def test_toggle_only_for_intel_group(self):
+        scouts = TribeGroup.objects.get(code="intel.scouts")
+        response = self.publishing(
+            "patch", scouts, {"intel_task_alerts": True}
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertTrue(response.json()["intel_task_alerts"])
+        self.assertTrue(response.json()["intel_task_alerts_available"])
+        scouts.refresh_from_db()
+        self.assertTrue(scouts.intel_task_alerts)
+
+        other = make_tribe_group()
+        self.assertFalse(
+            self.publishing("get", other).json()["intel_task_alerts_available"]
+        )
+        response = self.publishing("patch", other, {"intel_task_alerts": True})
+        self.assertEqual(response.status_code, 400, response.content)
+        other.refresh_from_db()
+        self.assertFalse(other.intel_task_alerts)
