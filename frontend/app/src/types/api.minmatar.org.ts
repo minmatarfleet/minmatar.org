@@ -3136,3 +3136,9 @@ export type DepartureAnswer = ApiRequest<'DepartureAnswerRequest'>
 export type HistoryEntry = ApiResponse<'HistoryEntryResponse'>
 export type FlaggedJoin = ApiResponse<'FlaggedJoinResponse'>
 export type ExitSurveyForm = ApiResponse<'ExitSurveyFormResponse'>
+
+export type CapitalTargets = ApiResponse<'TargetListResponse'>
+export type CapitalTarget = ApiResponse<'TargetSchema'>
+export type CapitalPilotList = ApiResponse<'PilotListResponse'>
+export type CapitalPilot = ApiResponse<'PilotSchema'>
+export type CapitalCheck = ApiResponse<'CheckResponse'>

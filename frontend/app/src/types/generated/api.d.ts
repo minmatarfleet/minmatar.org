@@ -13920,6 +13920,13 @@ export interface components {
             /** Into Bloc Id */
             into_bloc_id: number;
         };
+        /** BlocOption */
+        BlocOption: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+        };
         /** BlocPatchRequest */
         BlocPatchRequest: {
             /** Name */
@@ -35452,6 +35459,8 @@ export interface components {
         };
         /** TargetListResponse */
         TargetListResponse: {
+            /** Blocs */
+            blocs: components["schemas"]["BlocOption"][];
             /** Targets */
             targets: components["schemas"]["TargetSchema"][];
         };
@@ -35463,6 +35472,10 @@ export interface components {
             alliance_id: number;
             /** Bloc Name */
             bloc_name: string | null;
+            /** History Complete */
+            history_complete: boolean;
+            /** History Cursor */
+            history_cursor: string | null;
             /** Hulls */
             hulls: {
                 [key: string]: number;
@@ -35477,6 +35490,8 @@ export interface components {
             pending: number;
             /** Pilots */
             pilots: number;
+            /** Synced On */
+            synced_on: string | null;
             /** Time Zone */
             time_zone: string | null;
         };

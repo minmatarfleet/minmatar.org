@@ -2343,6 +2343,24 @@
         "title": "BlocMergeRequest",
         "type": "object"
       },
+      "BlocOption": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "BlocOption",
+        "type": "object"
+      },
       "BlocPatchRequest": {
         "properties": {
           "name": {
@@ -56028,6 +56046,13 @@
       },
       "TargetListResponse": {
         "properties": {
+          "blocs": {
+            "items": {
+              "$ref": "#/components/schemas/BlocOption"
+            },
+            "title": "Blocs",
+            "type": "array"
+          },
           "targets": {
             "items": {
               "$ref": "#/components/schemas/TargetSchema"
@@ -56037,7 +56062,8 @@
           }
         },
         "required": [
-          "targets"
+          "targets",
+          "blocs"
         ],
         "title": "TargetListResponse",
         "type": "object"
@@ -56062,6 +56088,22 @@
               }
             ],
             "title": "Bloc Name"
+          },
+          "history_complete": {
+            "title": "History Complete",
+            "type": "boolean"
+          },
+          "history_cursor": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "History Cursor"
           },
           "hulls": {
             "additionalProperties": {
@@ -56090,6 +56132,18 @@
             "title": "Pilots",
             "type": "integer"
           },
+          "synced_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Synced On"
+          },
           "time_zone": {
             "anyOf": [
               {
@@ -56112,7 +56166,10 @@
           "pending",
           "hulls",
           "time_zone",
-          "partial"
+          "partial",
+          "history_complete",
+          "history_cursor",
+          "synced_on"
         ],
         "title": "TargetSchema",
         "type": "object"

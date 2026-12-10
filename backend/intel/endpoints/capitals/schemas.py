@@ -33,10 +33,21 @@ class TargetSchema(Schema):
     time_zone: str | None
     # Still loading: the counts are not the whole picture yet.
     partial: bool
+    # How far the first load has got.
+    history_complete: bool
+    history_cursor: date | None
+    synced_on: date | None
+
+
+class BlocOption(Schema):
+    id: int
+    name: str
 
 
 class TargetListResponse(Schema):
     targets: list[TargetSchema]
+    # Blocs that can be tracked whole.
+    blocs: list[BlocOption]
 
 
 class AddTargetRequest(Schema):

@@ -15,7 +15,7 @@ from intel.endpoints.capitals.common import (
     pilot_rows,
 )
 from intel.endpoints.capitals.schemas import TargetListResponse
-from intel.models import CapitalPilot, CapitalTarget
+from intel.models import CapitalPilot, CapitalTarget, IntelBloc
 
 
 @endpoint(
@@ -57,7 +57,13 @@ def get_targets(request):
                 "hulls": Counter(h for row in mine for h in row["hulls"]),
                 "time_zone": zones.most_common(1)[0][0] if zones else None,
                 "partial": not target.history_complete or is_partial(members),
+                "history_complete": target.history_complete,
+                "history_cursor": target.history_cursor,
+                "synced_on": target.synced_on,
             }
         )
     result.sort(key=lambda t: (t["bloc_name"] or t["name"], -t["pilots"]))
-    return TargetListResponse(targets=result)
+    return TargetListResponse(
+        targets=result,
+        blocs=list(IntelBloc.objects.order_by("name").values("id", "name")),
+    )

@@ -1,0 +1,218 @@
+---
+import { i18n, t_key } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { HTTP_403_Forbidden, HTTP_404_Not_Found, login_redirect } from '@helpers/http_responses'
+import { get_request_user } from '@helpers/request_user'
+import { get_gates, can } from '@helpers/gates'
+
+const { auth_token, user } = get_request_user(Astro)
+if (!auth_token || !user) return login_redirect(Astro)
+
+const gates = await get_gates(Astro)
+if (!can(gates, 'intel.capitals')) return HTTP_403_Forbidden()
+
+const alliance_id = Number(Astro.params.alliance_id)
+if (!Number.isInteger(alliance_id)) return HTTP_404_Not_Found()
+
+import type { CapitalPilotList } from '@dtypes/api.minmatar.org'
+import { get_capital_pilots } from '@helpers/api.minmatar.org/capital_intel'
+import { CAPITAL_HULLS, month_label } from '@helpers/capital_intel'
+
+let data: CapitalPilotList | null = null
+let data_fetching_error: Error | null = null
+try {
+    data = await get_capital_pilots(auth_token, alliance_id)
+} catch (error) {
+    if ((error as Error).cause === 403) return HTTP_403_Forbidden()
+    if ((error as Error).cause === 404) return HTTP_404_Not_Found()
+    data_fetching_error = error as Error
+}
+
+const year_ago = new Date()
+year_ago.setUTCFullYear(year_ago.getUTCFullYear() - 1)
+
+const rows = [
+    ...(data?.pilots ?? []).map(pilot => ({ pilot, view: pilot.status })),
+    ...(data?.moved_on ?? []).map(pilot => ({ pilot, view: 'moved' })),
+].map(({ pilot, view }) => ({
+    pilot,
+    view,
+    hulls: CAPITAL_HULLS.filter(hull => pilot.hulls.includes(hull.id)),
+    recent: !!pilot.last_capital_at && new Date(pilot.last_capital_at) >= year_ago,
+    search: `${pilot.name} ${pilot.corporation_name ?? ''}`.toLowerCase(),
+}))
+
+const count = (view: string) => rows.filter(row => row.view === view).length
+const views = ['active', 'inactive', 'pending', 'moved']
+
+const page_title = data?.name ?? t('capital_intel.page_title')
+const breadcrumbs = [
+    { page_title: t('intel.page_title'), accumulated_path: '/intel/' },
+    { page_title: t('capital_intel.page_title'), accumulated_path: '/intel/capitals/' },
+    { page_title: page_title, accumulated_path: `/intel/capitals/${alliance_id}/` },
+]
+
+// Filtering and the CSV work on the rows already on the page.
+const filters = `{
+    view: 'active', hull: 'all', zone: 'all', recent: false, q: '',
+    shows(el) {
+        const row = el.dataset
+        return row.view === this.view
+            && (this.hull === 'all' || row.hulls.split(' ').includes(this.hull))
+            && (this.zone === 'all' || row.zone === this.zone)
+            && (!this.recent || row.recent === 'true')
+            && row.search.includes(this.q.trim().toLowerCase())
+    },
+    export_csv() {
+        const quote = (text) => '"' + text.trim().replaceAll('"', '""').replace(/^([=+@-])/, "'$1") + '"'
+        const lines = [...this.$root.querySelectorAll('tr[data-view]')]
+            .filter((el) => this.shows(el))
+            .map((el) => [...el.cells].map((cell) => quote(cell.innerText.replaceAll('\\n', ' / '))).join(','))
+        const link = document.createElement('a')
+        link.href = URL.createObjectURL(new Blob([lines.join('\\n')], { type: 'text/csv' }))
+        link.download = 'capital-pilots.csv'
+        link.click()
+        URL.revokeObjectURL(link.href)
+    },
+}`
+
+import Viewport from '@layouts/Viewport.astro'
+import PageWide from '@components/page/PageWide.astro'
+import PageTitle from '@components/page/PageTitle.astro'
+import Flexblock from '@components/compositions/Flexblock.astro'
+import FlexInline from '@components/compositions/FlexInline.astro'
+import Button from '@components/blocks/Button.astro'
+import ChipGroup from '@components/blocks/ChipGroup.astro'
+import DataTable from '@components/blocks/DataTable.astro'
+import FilterChip from '@components/blocks/FilterChip.astro'
+import Input from '@components/blocks/Input.astro'
+
+const chip_groups = [
+    {
+        model: 'view',
+        label: t('capital_intel.col.status'),
+        options: views.map(view => ({ value: view, label: t(t_key('capital_intel.status.', view)), count: count(view) })),
+    },
+    {
+        model: 'hull',
+        label: t('capital_intel.col.hulls'),
+        options: [
+            { value: 'all', label: t('capital_intel.filter.all_hulls'), count: undefined },
+            ...CAPITAL_HULLS.map(hull => ({ value: String(hull.id), label: t(`capital_intel.hull.${hull.key}`), count: undefined })),
+        ],
+    },
+    {
+        model: 'zone',
+        label: t('capital_intel.col.time_zone'),
+        options: [
+            { value: 'all', label: t('capital_intel.filter.any_zone'), count: undefined },
+            ...['EU', 'US', 'AU'].map(zone => ({ value: zone, label: zone, count: undefined })),
+        ],
+    },
+]
+---
+
+<Viewport title={page_title} meta_description={t('page_finder.intel.capitals.description')}>
+    <PageWide
+        cover={{
+            image: '/images/intel-cover.jpg',
+            image_990: '/images/intel-cover-990.jpg',
+            alt: t('intel.cover_alt'),
+            animated: false,
+            scrollable: true,
+            overlay: true,
+        }}
+        breadcrumbs={breadcrumbs}
+    >
+        <Flexblock slot="header" gap="var(--space-3xs)">
+            <PageTitle>{page_title}</PageTitle>
+            <small class="[ capital-pilots__sensitive ]">{t('capital_intel.sensitive')}</small>
+        </Flexblock>
+
+        {data_fetching_error ?
+            <p role="alert">{data_fetching_error.message}</p>
+            :
+            <div x-data={filters}>
+                <Flexblock gap="var(--space-s)">
+                    {data?.partial && <p class="[ capital-pilots__partial ]">{t('capital_intel.partial')}</p>}
+
+                    {chip_groups.map(group =>
+                        <ChipGroup aria_label={group.label} wrap={true}>
+                            {group.options.map(option =>
+                                <FilterChip
+                                    count={option.count}
+                                    x-on:click={`${group.model} = '${option.value}'`}
+                                    x-bind:aria-pressed={`${group.model} === '${option.value}' ? 'true' : 'false'`}
+                                >{option.label}</FilterChip>
+                            )}
+                        </ChipGroup>
+                    )}
+                    <ChipGroup aria_label={t('capital_intel.col.last_capital')} wrap={true}>
+                        <FilterChip x-on:click="recent = !recent" x-bind:aria-pressed="recent ? 'true' : 'false'">{t('capital_intel.filter.recent')}</FilterChip>
+                    </ChipGroup>
+
+                    <FlexInline gap="var(--space-xs)">
+                        <Input type="search" size="sm" x-model="q" aria-label={t('capital_intel.filter.search')} placeholder={t('capital_intel.filter.search')} />
+                        <Button size="sm" x-on:click="export_csv()">{t('capital_intel.filter.export')}</Button>
+                    </FlexInline>
+
+                    <DataTable
+                        caption={page_title}
+                        variant="report"
+                        columns={[
+                            { key: 'name', label: t('capital_intel.col.pilot'), sortable: true },
+                            { key: 'corp', label: t('capital_intel.col.corporation'), sortable: true },
+                            { key: 'hulls', label: t('capital_intel.col.hulls') },
+                            { key: 'last', label: t('capital_intel.col.last_capital'), sortable: true },
+                            { key: 'seen', label: t('capital_intel.col.last_active'), sortable: true },
+                            { key: 'zone', label: t('capital_intel.col.time_zone'), sortable: true },
+                        ]}
+                        is_empty={rows.length === 0}
+                        empty_title={t('capital_intel.empty_pilots')}
+                    >
+                        {rows.map(row =>
+                            <tr
+                                data-view={row.view}
+                                data-hulls={row.hulls.map(hull => hull.id).join(' ')}
+                                data-zone={row.pilot.time_zone ?? ''}
+                                data-recent={String(row.recent)}
+                                data-search={row.search}
+                                x-show="shows($el)"
+                            >
+                                <td>{row.pilot.name}</td>
+                                <td>
+                                    {row.pilot.corporation_name ?? '—'}
+                                    {row.view === 'moved' && <small class="[ capital-pilots__sub ]">{row.pilot.alliance_name ?? t('capital_intel.no_alliance')}</small>}
+                                </td>
+                                <td>{row.hulls.map(hull => t(`capital_intel.hull.${hull.key}`)).join(', ')}</td>
+                                <td data-sort-last={row.pilot.last_capital_at ?? ''}>{month_label(row.pilot.last_capital_at)}</td>
+                                <td data-sort-seen={row.pilot.last_active_month ?? ''}>{month_label(row.pilot.last_active_month)}</td>
+                                <td>{row.pilot.time_zone ?? '—'}</td>
+                            </tr>
+                        )}
+                    </DataTable>
+                </Flexblock>
+            </div>
+        }
+    </PageWide>
+</Viewport>
+
+<style lang="scss">
+    .capital-pilots__sensitive {
+        font-size: var(--step--1);
+        color: var(--fleet-red);
+        filter: brightness(1.4);
+    }
+
+    .capital-pilots__partial {
+        margin: 0;
+        color: var(--fleet-yellow);
+    }
+
+    .capital-pilots__sub {
+        display: block;
+        font-size: var(--step--1);
+        color: var(--faded);
+    }
+</style>
