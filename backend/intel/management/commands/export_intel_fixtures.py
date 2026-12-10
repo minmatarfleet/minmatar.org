@@ -1,4 +1,5 @@
-"""Export the intel tool's ship types and jump map from the EVE SDE.
+"""Export the intel tool's ship types, jump map and constellations from
+the EVE SDE.
 
 D-scan pastes carry a type id, name and type name per line, but not the
 ship class, so grouping a scan by Frigate / Destroyer / Cruiser needs the
@@ -10,6 +11,9 @@ Run this once per SDE release:
 
     python manage.py export_intel_fixtures \\
         --sde ../frontend/app/src/data/sde-3316380.sqlite
+
+``--constellations-only`` writes just the constellations (used to create
+intel tasks in bulk) and leaves the files the desktop app reads alone.
 """
 
 from __future__ import annotations
@@ -20,7 +24,11 @@ from pathlib import Path
 
 from django.core.management.base import BaseCommand, CommandError
 
-from intel.services.fixtures import map_fixture_path, types_fixture_path
+from intel.services.fixtures import (
+    constellations_fixture_path,
+    map_fixture_path,
+    types_fixture_path,
+)
 
 # What can show up on d-scan and is worth naming: ships, drones and
 # fighters, structures, starbases, deployables and orbitals.
@@ -42,7 +50,7 @@ MAP_REGION_IDS = [
 
 
 class Command(BaseCommand):
-    help = "Export the intel ship types and jump map from the EVE SDE sqlite."
+    help = "Export the intel fixtures from the EVE SDE sqlite."
 
     def add_arguments(self, parser):
         parser.add_argument(
@@ -50,20 +58,38 @@ class Command(BaseCommand):
             required=True,
             help="Path to the SDE sqlite (frontend/app/src/data/sde-*.sqlite).",
         )
+        parser.add_argument(
+            "--constellations-only",
+            action="store_true",
+            help="Leave the ship types and jump map as they are.",
+        )
 
     def handle(self, *args, **options):
         sde_path = Path(options["sde"]).expanduser()
         if not sde_path.exists():
             raise CommandError(f"No SDE database at {sde_path}")
 
+        source = sde_path.name
         connection = sqlite3.connect(str(sde_path))
         try:
+            constellations = self._constellations(connection)
+            self._write(
+                constellations_fixture_path(),
+                {"source": source, "constellations": constellations},
+            )
+            if options["constellations_only"]:
+                self.stdout.write(
+                    self.style.SUCCESS(
+                        f"Wrote {len(constellations)} constellations "
+                        f"from {source}"
+                    )
+                )
+                return
             types = self._types(connection)
             systems, edges = self._map(connection)
         finally:
             connection.close()
 
-        source = sde_path.name
         self._write(types_fixture_path(), {"source": source, "types": types})
         self._write(
             map_fixture_path(),
@@ -124,6 +150,24 @@ class Command(BaseCommand):
         ):
             edges.setdefault(str(from_id), []).append(to_id)
         return systems, edges
+
+    @staticmethod
+    def _constellations(connection) -> dict[str, list[int]]:
+        placeholders = ",".join("?" for _ in MAP_REGION_IDS)
+        constellations: dict[str, list[int]] = {}
+        for name, system_id in connection.execute(
+            f"""
+            SELECT c.constellationName, s.solarSystemID
+            FROM mapSolarSystems s
+            JOIN mapConstellations c
+              ON c.constellationID = s.constellationID
+            WHERE s.regionID IN ({placeholders})
+            ORDER BY s.solarSystemID
+            """,
+            MAP_REGION_IDS,
+        ):
+            constellations.setdefault(name, []).append(system_id)
+        return constellations
 
     @staticmethod
     def _write(path: Path, data: dict) -> None:

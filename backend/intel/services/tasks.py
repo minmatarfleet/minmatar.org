@@ -15,6 +15,7 @@ from django.utils import timezone
 
 from groups.helpers.feature_access import can_use_feature
 from intel.models import IntelTask, IntelTaskDelivery
+from intel.services.fixtures import constellation_systems
 from intel.services.systems import resolve_system
 from structures.models import EveStructure
 from universe.access import can_see_structure
@@ -49,11 +50,15 @@ def create_tasks(
     *,
     kind: str,
     system_names: Sequence[str] = (),
+    constellation: str = "",
     structure_id: int | None = None,
     instructions: str = "",
     urgency: str = IntelTask.Urgency.NORMAL,
 ) -> list[IntelTask]:
-    """One task per system (or one for a structure), sharing a batch."""
+    """One task per system (or one for a structure), sharing a batch.
+
+    A ``constellation`` replaces ``system_names`` with its systems.
+    """
     if not can_manage(user):
         raise TaskError(403, "You can't create intel tasks.")
     if kind not in IntelTask.Kind.values:
@@ -64,15 +69,20 @@ def create_tasks(
     if len(instructions) > MAX_TEXT:
         raise TaskError(400, f"Keep instructions to {MAX_TEXT} characters.")
 
+    constellation = (constellation or "").strip()
     structure = None
     if kind == IntelTask.Kind.CHECK_STRUCTURE:
-        if system_names:
+        if system_names or constellation:
             raise TaskError(400, "The structure already names the system.")
         structure = _visible_structure(user, structure_id)
         systems = [(structure.system_id, structure.system_name)]
     else:
         if structure_id is not None:
             raise TaskError(400, "Only a structure check takes a structure.")
+        if constellation:
+            system_names = constellation_systems(constellation)
+            if not system_names:
+                raise TaskError(400, "We don't know that constellation.")
         systems = _systems(system_names)
 
     batch = secrets.token_hex(8)
