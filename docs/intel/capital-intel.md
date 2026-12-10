@@ -44,10 +44,15 @@ carriers, FAX, supers and titans. Rorquals and jump freighters don't count.
 3. **Activity.** `stats/characterID/<id>/` once a week per pilot: monthly kills and losses in any ship.
 4. **Affiliation.** ESI bulk affiliation (1000 per call) once a day. Own columns, because the feed's refresh
    handles only 150 per run and would be crowded out.
-5. **Increment.** Daily, the current and previous month per target.
+5. **Increment.** Daily, every month from the one before the last sync, so a gap (an outage, a removed and re-added
+   target) is filled without reading the whole history again.
+
+Steps 2 and 3 run for pilots now in a tracked alliance. Pilots who moved on keep their activity checked monthly,
+with whatever time is left.
 
 All zKill calls go through `feed/helpers/zkill_client.py`, one at a time, 1.1 s apart. A failure keeps what was
-read and retries on the next run. Run time per chunk is capped so affiliation investigations still get the queue.
+read and retries on the next run. A refused answer for one pilot sets them aside for a day, so it can't hold up
+the rest; three refusals in a row end the run. Run time per chunk is capped so affiliation investigations still get the queue.
 
 ### Load (estimates, large alliance with 600 capital pilots)
 | Step | Requests | Time at best |

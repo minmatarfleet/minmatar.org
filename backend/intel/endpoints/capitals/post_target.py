@@ -54,17 +54,9 @@ def _track(alliance_id: int, user) -> CapitalTarget | None:
     existing = CapitalTarget.objects.filter(alliance_id=alliance_id).first()
     if existing:
         if not existing.is_active:
-            # Read it again from now: it was not followed while removed.
+            # What was read stays; the sync fills in the time away.
             existing.is_active = True
-            existing.history_cursor = None
-            existing.history_complete = False
-            existing.save(
-                update_fields=[
-                    "is_active",
-                    "history_cursor",
-                    "history_complete",
-                ]
-            )
+            existing.save(update_fields=["is_active"])
         return existing
     response = EsiClient(None).get_alliance(alliance_id)
     if not response.success():

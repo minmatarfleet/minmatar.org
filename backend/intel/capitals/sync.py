@@ -13,6 +13,9 @@ from intel.capitals.activity import read_activity
 from intel.capitals.affiliation import refresh_affiliations
 from intel.capitals.constants import (
     ACTIVITY_REFRESH_DAYS,
+    MAX_REJECTIONS_IN_A_ROW,
+    MOVED_ON_REFRESH_DAYS,
+    RETRY_FAILED_HOURS,
     RUN_BUDGET_SECONDS,
 )
 from intel.capitals.history import (
@@ -21,17 +24,77 @@ from intel.capitals.history import (
     read_month,
     read_pilot_history,
 )
-from intel.capitals.zkill import ZkillUnavailable
-from intel.models import CapitalPilot, CapitalTarget
+from intel.capitals.zkill import ZkillRejected, ZkillUnavailable
+from intel.models import CapitalPilot, CapitalSighting, CapitalTarget
 
 logger = logging.getLogger(__name__)
+
+
+class OutOfTime(Exception):
+    pass
+
+
+class _Run:
+    """Calls zKill steps until the time is up or zKill stops answering."""
+
+    def __init__(self, budget_seconds: int):
+        self.deadline = time.monotonic() + budget_seconds
+        self.rejections = 0
+
+    def attempt(self, step, *args, **kwargs) -> bool:
+        """False when zKill refused this one item."""
+        if time.monotonic() >= self.deadline:
+            raise OutOfTime
+        try:
+            step(*args, **kwargs)
+        except ZkillRejected as error:
+            logger.warning("zKill refused %s", error)
+            self.rejections += 1
+            if self.rejections >= MAX_REJECTIONS_IN_A_ROW:
+                raise ZkillUnavailable(str(error)) from error
+            return False
+        self.rejections = 0
+        return True
+
+
+def _increment(run_: _Run, target: CapitalTarget, today: date) -> bool:
+    """Every month since the last sync, so a gap is filled too."""
+    month = today.replace(day=1)
+    oldest = previous_month((target.synced_on or today).replace(day=1))
+    while month >= oldest:
+        if not run_.attempt(read_month, target, month):
+            return False
+        month = previous_month(month)
+    target.synced_on = today
+    target.save(update_fields=["synced_on"])
+    return True
+
+
+def _pilots(run_: _Run, queryset, step, stats: dict, key: str) -> None:
+    retry = timezone.now() - timedelta(hours=RETRY_FAILED_HOURS)
+    queryset = queryset.filter(
+        Q(failed_at__isnull=True) | Q(failed_at__lt=retry)
+    )
+    for pilot in queryset.iterator():
+        if run_.attempt(step, pilot):
+            stats[key] += 1
+        else:
+            pilot.failed_at = timezone.now()
+            pilot.save(update_fields=["failed_at"])
+
+
+def _activity_due(pilots, days: int):
+    stale = timezone.now() - timedelta(days=days)
+    return pilots.filter(
+        Q(activity_checked_at__isnull=True) | Q(activity_checked_at__lt=stale)
+    ).order_by(F("activity_checked_at").asc(nulls_first=True))
 
 
 def run(
     budget_seconds: int = RUN_BUDGET_SECONDS, *, today: date | None = None
 ) -> dict:
     today = today or timezone.now().date()
-    deadline = time.monotonic() + budget_seconds
+    run_ = _Run(budget_seconds)
     stats = {
         "affiliations": refresh_affiliations(),
         "synced": 0,
@@ -40,48 +103,57 @@ def run(
         "pilot_histories": 0,
         "failed": False,
     }
-
-    def out_of_time() -> bool:
-        return time.monotonic() >= deadline
-
     targets = CapitalTarget.objects.filter(is_active=True)
     try:
-        # What is new since yesterday, for targets already read in full.
+        # What is new, for targets already read in full.
         for target in targets.filter(history_complete=True).filter(
             Q(synced_on__isnull=True) | Q(synced_on__lt=today)
         ):
-            if out_of_time():
-                return stats
-            this_month = today.replace(day=1)
-            read_month(target, this_month)
-            read_month(target, previous_month(this_month))
-            target.synced_on = today
-            target.save(update_fields=["synced_on"])
-            stats["synced"] += 1
+            stats["synced"] += _increment(run_, target, today)
 
         for target in targets.filter(history_complete=False):
-            while not out_of_time() and read_history_step(target, today=today):
+            while not target.history_complete and run_.attempt(
+                read_history_step, target, today=today
+            ):
                 stats["months"] += 1
 
-        stale = timezone.now() - timedelta(days=ACTIVITY_REFRESH_DAYS)
-        due = CapitalPilot.objects.filter(
-            Q(activity_checked_at__isnull=True)
-            | Q(activity_checked_at__lt=stale)
-        ).order_by(F("activity_checked_at").asc(nulls_first=True))
-        for pilot in due.iterator():
-            if out_of_time():
-                return stats
-            read_activity(pilot)
-            stats["activity"] += 1
-
-        unread = CapitalPilot.objects.filter(
-            history_read_at__isnull=True
-        ).order_by("created_at")
-        for pilot in unread.iterator():
-            if out_of_time():
-                return stats
-            read_pilot_history(pilot)
-            stats["pilot_histories"] += 1
+        # Current members first; their alliance must be confirmed, not
+        # taken from an old killmail.
+        ids = targets.values_list("alliance_id", flat=True)
+        checked = CapitalPilot.objects.filter(
+            affiliation_checked_at__isnull=False
+        )
+        members = checked.filter(alliance_id__in=ids)
+        _pilots(
+            run_,
+            _activity_due(members, ACTIVITY_REFRESH_DAYS),
+            read_activity,
+            stats,
+            "activity",
+        )
+        _pilots(
+            run_,
+            members.filter(history_read_at__isnull=True).order_by(
+                "created_at"
+            ),
+            read_pilot_history,
+            stats,
+            "pilot_histories",
+        )
+        moved_on = checked.exclude(alliance_id__in=ids).filter(
+            pk__in=CapitalSighting.objects.filter(alliance_id__in=ids).values(
+                "pilot_id"
+            )
+        )
+        _pilots(
+            run_,
+            _activity_due(moved_on, MOVED_ON_REFRESH_DAYS),
+            read_activity,
+            stats,
+            "activity",
+        )
+    except OutOfTime:
+        pass
     except ZkillUnavailable as error:
         logger.warning("zKill unavailable gathering capital pilots: %s", error)
         stats["failed"] = True

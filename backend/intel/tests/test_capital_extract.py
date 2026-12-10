@@ -66,6 +66,14 @@ class RecordMailsTests(TestCase):
         self.assertEqual(extract.record_mails(mails, alliance_id=TARGET), 0)
         self.assertEqual(CapitalSighting.objects.count(), 1)
 
+    def test_sums_up_each_pilot(self, _):
+        extract.record_mails(
+            [mail(1, [pilot(11, DREAD)], {})], alliance_id=TARGET
+        )
+        row = CapitalPilot.objects.get(character_id=11)
+        self.assertEqual((row.hull_groups, row.time_zone), ([485], "EU"))
+        self.assertIsNotNone(row.last_capital_at)
+
     def test_character_filter_keeps_only_that_pilot(self, _):
         extract.record_mails(
             [mail(1, [pilot(11, DREAD, 5), pilot(14, DREAD, 5)], {})],

@@ -25,7 +25,7 @@ class FetchTests(TestCase):
     @patch.object(zkill, "zkill_get")
     def test_an_error_body_is_a_failure_not_an_empty_month(self, get, _):
         get.return_value = Response({"error": "throttled"})
-        with self.assertRaises(zkill.ZkillUnavailable):
+        with self.assertRaises(zkill.ZkillRejected):
             zkill.fetch_mails("kills/allianceID/1")
 
     @patch.object(zkill.time, "sleep")

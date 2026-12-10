@@ -7,8 +7,15 @@ from django.test import TestCase
 from django.utils import timezone
 
 from app.testing import auth_headers
-from intel.endpoints.capitals import common
-from intel.models import CapitalPilot, CapitalSighting, CapitalTarget
+from intel.endpoints.capitals import common, post_target
+from intel.models import (
+    CapitalPilot,
+    CapitalSighting,
+    CapitalTarget,
+    IntelAffiliation,
+    IntelBloc,
+    IntelEntity,
+)
 from tribes.models import Tribe, TribeGroup, TribeGroupMembership
 
 BASE = "/api/intel/capitals"
@@ -32,6 +39,7 @@ class CapitalApiTests(TestCase):
             alliance_id=alliance_id,
             activity_month=months_ago(active_days),
             activity_checked_at=timezone.now() if checked else None,
+            hull_groups=[485],
         )
         CapitalSighting.objects.create(
             pilot=pilot,
@@ -106,6 +114,67 @@ class CapitalApiTests(TestCase):
         ).json()
         self.assertEqual(body["names"], 2)
         self.assertEqual([p["character_id"] for p in body["pilots"]], [11])
+
+    def esi(self, found=None, name="Bad Guys"):
+        client = patch.object(post_target, "EsiClient").start().return_value
+        self.addCleanup(patch.stopall)
+        client.resolve_universe_ids.return_value.results.return_value = (
+            {"alliances": [{"id": found}]} if found else {}
+        )
+        client.get_alliance.return_value.results.return_value = {
+            "name": name,
+            "date_founded": "2020-05-04T00:00:00Z",
+        }
+
+    def test_adds_an_alliance_by_name(self, _):
+        self.esi(found=55)
+        response = self.post("/targets", {"name": "Bad Guys"}, self.fc)
+        self.assertEqual(response.json(), {"added": ["Bad Guys"]})
+        target = CapitalTarget.objects.get(alliance_id=55)
+        self.assertEqual(str(target.founded_on), "2020-05-04")
+
+    def test_refuses_an_unknown_name_and_our_own_alliance(self, _):
+        self.esi()
+        self.assertEqual(
+            self.post("/targets", {"name": "Nope"}, self.fc).status_code, 400
+        )
+        self.esi(found=99011978)
+        self.assertEqual(
+            self.post("/targets", {"name": "Us"}, self.fc).status_code, 400
+        )
+        self.assertEqual(CapitalTarget.objects.count(), 1)
+
+    def test_adds_the_anchor_and_confirmed_alliances_of_a_bloc(self, _):
+        self.esi()
+        anchor = IntelEntity.objects.create(kind="alliance", eve_id=60)
+        bloc = IntelBloc.objects.create(name="Bloc", anchor=anchor)
+        for eve_id, status in ((61, "confirmed"), (62, "suggested")):
+            IntelAffiliation.objects.create(
+                bloc=bloc,
+                entity=IntelEntity.objects.create(
+                    kind="alliance", eve_id=eve_id
+                ),
+                relation="pet",
+                status=status,
+                source="manual",
+            )
+        self.post("/targets", {"bloc_id": bloc.pk}, self.fc)
+        self.assertEqual(
+            sorted(
+                CapitalTarget.objects.values_list("alliance_id", flat=True)
+            ),
+            [1, 60, 61],
+        )
+
+    def test_adding_again_keeps_what_was_read(self, _):
+        CapitalTarget.objects.filter(alliance_id=1).update(
+            is_active=False, history_complete=True
+        )
+        self.esi(found=1)
+        self.post("/targets", {"name": "Foes"}, self.fc)
+        self.target.refresh_from_db()
+        self.assertTrue(self.target.is_active)
+        self.assertTrue(self.target.history_complete)
 
     def test_removing_a_target_keeps_its_pilots(self, _):
         self.seen(11, 1)

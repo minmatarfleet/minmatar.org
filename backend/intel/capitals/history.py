@@ -44,9 +44,14 @@ def read_history_step(
     )
     first = max(target.founded_on or HISTORY_START, HISTORY_START)
     read_month(target, month)
+    # The daily increment carries on from the day history was started.
+    if target.history_cursor is None:
+        target.synced_on = today
     target.history_cursor = month
     target.history_complete = month <= first.replace(day=1)
-    target.save(update_fields=["history_cursor", "history_complete"])
+    target.save(
+        update_fields=["history_cursor", "history_complete", "synced_on"]
+    )
     return True
 
 

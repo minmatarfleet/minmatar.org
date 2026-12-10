@@ -18,6 +18,10 @@ class ZkillUnavailable(Exception):
     """zKill didn't answer; whatever was read so far is kept."""
 
 
+class ZkillRejected(Exception):
+    """zKill answered, but not with what this one path should give."""
+
+
 def fetch(path: str):
     try:
         response = zkill_get(f"{ZKILL_API_BASE}/{path}/")
@@ -28,14 +32,14 @@ def fetch(path: str):
     finally:
         time.sleep(ZKILL_SLEEP_SECONDS)
     if isinstance(data, dict) and "error" in data:
-        raise ZkillUnavailable(path)
+        raise ZkillRejected(path)
     return data
 
 
 def fetch_page(path: str) -> list[dict]:
     data = fetch(path)
     if not isinstance(data, list):
-        raise ZkillUnavailable(path)
+        raise ZkillRejected(path)
     return data
 
 

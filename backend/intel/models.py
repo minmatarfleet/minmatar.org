@@ -299,6 +299,12 @@ class CapitalPilot(models.Model):
     affiliation_checked_at = models.DateTimeField(null=True, blank=True)
     # Capital ship group ids this pilot has lost, from zKill's stats.
     lost_groups = models.JSONField(default=list, blank=True)
+    # Summed up from the sightings, so a page never reads them all.
+    hull_groups = models.JSONField(default=list, blank=True)
+    last_capital_at = models.DateTimeField(null=True, blank=True)
+    time_zone = models.CharField(max_length=2, blank=True, default="")
+    # zKill refused this pilot; leave them alone for a while.
+    failed_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self) -> str:
@@ -325,6 +331,7 @@ class CapitalSighting(models.Model):
                 fields=["pilot", "killmail_id"], name="capital_sighting_unique"
             )
         ]
+        indexes = [models.Index(fields=["alliance_id"])]
 
     def __str__(self) -> str:
         return f"{self.pilot_id} {self.killmail_id}"

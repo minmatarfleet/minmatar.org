@@ -14,3 +14,8 @@ ZKILL_PAGE_SIZE = 200
 MAX_PAGES = 50
 ZKILL_SLEEP_SECONDS = 1.1
 RUN_BUDGET_SECONDS = 300
+# This many refusals in a row means zKill itself is the problem.
+MAX_REJECTIONS_IN_A_ROW = 3
+RETRY_FAILED_HOURS = 24
+# Pilots who left are checked less often, with whatever time is left.
+MOVED_ON_REFRESH_DAYS = 30

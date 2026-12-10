@@ -7,7 +7,7 @@ from datetime import date
 from django.utils import timezone
 
 from intel.capitals.constants import CAPITAL_GROUP_IDS
-from intel.capitals.zkill import ZkillUnavailable, fetch
+from intel.capitals.zkill import ZkillRejected, fetch
 from intel.models import CapitalPilot
 
 
@@ -15,7 +15,7 @@ def read_activity(pilot: CapitalPilot) -> None:
     path = f"stats/characterID/{pilot.character_id}"
     stats = fetch(path)
     if not isinstance(stats, dict):
-        raise ZkillUnavailable(path)
+        raise ZkillRejected(path)
     active = [
         date(row["year"], row["month"], 1)
         for row in (stats.get("months") or {}).values()
