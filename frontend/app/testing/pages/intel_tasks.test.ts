@@ -144,6 +144,9 @@ test('New task and Cancel task are only for task managers', async () => {
     const { html } = await board_page()
     expect(html).toContain('New task')
     expect(html).toContain('Cancel task')
+    // The confirm names the consequence and posts the cancel.
+    expect(html).toContain('Scouts can no longer take it or deliver to it.')
+    expect(html).toMatch(/hx-post="[^"]*action=cancel&(amp;|#38;)?task=\d+"/)
 })
 
 test('urgent tasks come first, and Take is only on open ones', async () => {
@@ -359,6 +362,16 @@ test('sharing a scan with a task re-renders the board instead of opening the rep
     const shared = await render(SharePartial, url, { text: 'scan' })
     expect(shared.response.headers.get('HX-Trigger')).toBeNull()
     expect(JSON.stringify([...shared.response.headers])).toContain('/dscan/abc123/')
+})
+
+test('a scan the task could not take is linked and says so', async () => {
+    answers['POST /api/intel/reports'] = () => json({ report_id: 'abc123', task_linked: false })
+    const url = 'http://localhost/partials/dscan_share_component/'
+    const { response, html } = await render(SharePartial, url, { text: 'scan', system: 'Huola', task_id: '2' })
+    expect(response.status).toBe(200)
+    expect(response.headers.get('HX-Trigger')).toBeNull()
+    expect(html).toContain('Saved, but not attached to the task.')
+    expect(html).toContain('/dscan/abc123/')
 })
 
 const TIMER_URL = 'http://localhost/partials/structure_timer_add_component/'

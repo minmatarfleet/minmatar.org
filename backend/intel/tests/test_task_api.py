@@ -4,6 +4,8 @@ from datetime import datetime, timezone as dt_timezone
 from unittest.mock import patch
 
 from django.contrib.auth.models import Group
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from app.testing import auth_headers
@@ -394,3 +396,63 @@ class ActivityTests(TaskApiTestCase):
         for month in ("2026-13", "November", "0000-01", "9999-12"):
             response = self.get(f"/activity?month={month}", self.fc)
             self.assertEqual(response.status_code, 400, response.content)
+
+
+class QueryCountTests(TaskApiTestCase):
+    """The board and activity cost the same however much they list."""
+
+    def add_work(self, number):
+        """One taken and one done task, each with every kind of delivery."""
+        scout = self.make_scout(f"counted{number}")
+        structure = EveStructure.objects.create(
+            id=1000000000100 + number,
+            system_id=AMAMAKE,
+            system_name="Amamake",
+            type_id=ASTRAHUS,
+            type_name="Astrahus",
+            name=f"Fort {number}",
+            visibility=EveStructure.VISIBILITY_ALLIANCE,
+        )
+        for done in (False, True):
+            task = self.create(
+                kind="check_structure",
+                system_names=[],
+                structure_id=structure.pk,
+            )[0]
+            tasks.take(scout, task.pk)
+            report = IntelReport.objects.create(
+                kind="dscan",
+                solar_system_id=AMAMAKE,
+                system_name="Amamake",
+                reporter=scout,
+                raw="x",
+            )
+            for record in (
+                {"structure": structure},
+                {"timer": self.timer(structure=structure)},
+                {"report": report},
+            ):
+                self.assertIsNotNone(
+                    tasks.link_delivery(scout, task.pk, **record)
+                )
+            if done:
+                tasks.finish(scout, task.pk)
+
+    def assert_flat(self, path, listed):
+        # The FC reads and creates, so structures are named to them.
+        self.join_alliance(self.fc)
+        self.add_work(0)
+        self.assertEqual(self.get(path, self.fc).status_code, 200)
+        with CaptureQueriesContext(connection) as one:
+            self.get(path, self.fc)
+        for number in range(1, 4):
+            self.add_work(number)
+        with self.assertNumQueries(len(one.captured_queries)):
+            response = self.get(path, self.fc)
+        self.assertEqual(len(response.json()[listed]), 4)
+
+    def test_board(self):
+        self.assert_flat("", "open")
+
+    def test_activity(self):
+        self.assert_flat("/activity", "scouts")

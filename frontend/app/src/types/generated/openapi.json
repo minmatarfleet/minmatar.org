@@ -53884,6 +53884,94 @@
         "title": "SettingsWeekTargetOut",
         "type": "object"
       },
+      "SharedReportResponse": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "previous": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PreviousLocalSchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "raw": {
+            "title": "Raw",
+            "type": "string"
+          },
+          "report_id": {
+            "title": "Report Id",
+            "type": "string"
+          },
+          "reporter_name": {
+            "title": "Reporter Name",
+            "type": "string"
+          },
+          "summary": {
+            "additionalProperties": true,
+            "title": "Summary",
+            "type": "object"
+          },
+          "summary_line": {
+            "title": "Summary Line",
+            "type": "string"
+          },
+          "system_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "System Id"
+          },
+          "system_name": {
+            "title": "System Name",
+            "type": "string"
+          },
+          "task_linked": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task Linked"
+          }
+        },
+        "required": [
+          "report_id",
+          "kind",
+          "system_id",
+          "system_name",
+          "reporter_name",
+          "note",
+          "created_at",
+          "summary_line",
+          "summary",
+          "raw"
+        ],
+        "title": "SharedReportResponse",
+        "type": "object"
+      },
       "ShipAsset": {
         "properties": {
           "location_name": {
@@ -90600,7 +90688,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ReportResponse"
+                  "$ref": "#/components/schemas/SharedReportResponse"
                 }
               }
             },

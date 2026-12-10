@@ -135,6 +135,12 @@ class ReportResponse(Schema):
     previous: PreviousLocalSchema | None = None
 
 
+class SharedReportResponse(ReportResponse):
+    # Only for a report shared for a task: False when it was saved but the
+    # task couldn't take it.
+    task_linked: bool | None = None
+
+
 def _reporter_name(user, character_name: str | None) -> str:
     if character_name:
         own = (
@@ -245,7 +251,7 @@ def preview_report(request, payload: PasteRequest):
     summary="Share a d-scan or Local paste to the intel sheet",
     auth=AuthBearer(),
     response={
-        200: ReportResponse,
+        200: SharedReportResponse,
         400: ErrorResponse,
         403: ErrorResponse,
         429: ErrorResponse,
@@ -279,8 +285,11 @@ def create_report(request, payload: CreateReportRequest):
         summary=_summarize(kind, entries),
     )
     invalidate_recent()
-    link_delivery(request.user, payload.task_id, report=report)
-    return _report_response(report)
+    delivery = link_delivery(request.user, payload.task_id, report=report)
+    return SharedReportResponse(
+        **_report_response(report).dict(),
+        task_linked=None if payload.task_id is None else delivery is not None,
+    )
 
 
 @router.get(

@@ -105,6 +105,25 @@ class PostTests(TaskPostTestCase):
         self.discord.create_message.assert_called_once()
         self.discord.update_message.assert_called_once()
 
+    def test_late_first_post_does_not_ping_for_a_closed_task(self):
+        # The queued sync never ran: callbacks are not executed.
+        task = self.create(urgency="urgent")[0]
+        tasks.take(self.scout, task.pk)
+
+        sync_intel_task_post(task.batch)
+
+        self.assertEqual(
+            self.last_payload()["allowed_mentions"], {"parse": []}
+        )
+
+    def test_failed_send_is_reported(self):
+        self.discord.create_message.side_effect = requests.HTTPError(
+            response=MagicMock(status_code=500)
+        )
+
+        with self.assertLogs("intel.tasks", "ERROR"):
+            self.create_committed()
+
     def test_deleted_message_is_never_reposted(self):
         task = self.create_committed()[0]
         self.discord.update_message.side_effect = requests.HTTPError(

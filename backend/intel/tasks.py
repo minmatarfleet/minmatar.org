@@ -104,6 +104,11 @@ def sync_intel_task_post(batch: str) -> None:
         if not tasks:
             return
         payload = task_posts.render(tasks)
+        # A late first post must not ping scouts for work that is gone.
+        if post.message_id is None and not any(
+            task.status == IntelTask.Status.OPEN for task in tasks
+        ):
+            payload["allowed_mentions"] = {"parse": []}
         try:
             if post.message_id is None:
                 response = DiscordClient().create_message(
@@ -122,9 +127,7 @@ def sync_intel_task_post(batch: str) -> None:
                 post.gone = True
                 post.save(update_fields=["gone"])
             else:
-                logger.warning(
-                    "Could not send intel task post %s", batch, exc_info=True
-                )
+                logger.exception("Could not send intel task post %s", batch)
 
 
 @app.task(ignore_result=True)

@@ -203,6 +203,27 @@ class LinkTests(DeliveryTestCase):
         self.assertEqual(IntelReport.objects.count(), 1)
 
 
+class ScanLinkTests(DeliveryTestCase):
+    def test_scan_says_whether_the_task_took_it(self):
+        task = self.taken()
+        self.assertTrue(self.ok(self.scan(task.pk)).json()["task_linked"])
+        self.assertIsNone(self.ok(self.scan(None)).json()["task_linked"])
+
+    def test_scan_for_a_lapsed_claim_is_saved_and_says_so(self):
+        task = self.taken()
+        IntelTask.objects.filter(pk=task.pk).update(
+            taken_at=timezone.now() - timedelta(hours=25)
+        )
+
+        body = self.ok(self.scan(task.pk)).json()
+
+        self.assertFalse(body["task_linked"])
+        self.assertTrue(
+            IntelReport.objects.filter(public_id=body["report_id"]).exists()
+        )
+        self.assertFalse(task.deliveries.exists())
+
+
 class TaskTimerTests(DeliveryTestCase):
     """A scout without the timers feature, which covers Alliance only."""
 

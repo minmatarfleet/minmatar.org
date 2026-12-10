@@ -2848,6 +2848,7 @@ export type IntelReport = Omit<ApiResponse<'ReportResponse'>, 'kind' | 'summary'
     kind:               'dscan' | 'local';
     summary:            IntelDscanSummary | IntelLocalSummary;
 }
+export type IntelSharedReport = IntelReport & Pick<ApiResponse<'SharedReportResponse'>, 'task_linked'>
 export type IntelPreview = Omit<ApiResponse<'PreviewResponse'>, 'kind' | 'summary'> & {
     kind:               'dscan' | 'local';
     summary:            IntelDscanSummary | IntelLocalSummary;

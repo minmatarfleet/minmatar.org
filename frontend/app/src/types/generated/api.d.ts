@@ -34644,6 +34644,37 @@ export interface components {
             /** Target */
             target: number;
         };
+        /** SharedReportResponse */
+        SharedReportResponse: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Kind */
+            kind: string;
+            /** Note */
+            note: string;
+            previous?: components["schemas"]["PreviousLocalSchema"] | null;
+            /** Raw */
+            raw: string;
+            /** Report Id */
+            report_id: string;
+            /** Reporter Name */
+            reporter_name: string;
+            /** Summary */
+            summary: {
+                [key: string]: unknown;
+            };
+            /** Summary Line */
+            summary_line: string;
+            /** System Id */
+            system_id: number | null;
+            /** System Name */
+            system_name: string;
+            /** Task Linked */
+            task_linked?: boolean | null;
+        };
         /** ShipAsset */
         ShipAsset: {
             /** Location Name */
@@ -56396,7 +56427,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ReportResponse"];
+                    "application/json": components["schemas"]["SharedReportResponse"];
                 };
             };
             /** @description Bad Request */

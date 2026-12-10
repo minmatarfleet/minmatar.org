@@ -28,7 +28,6 @@ import type { IntelTask, IntelTaskActivity, IntelTaskCreate, IntelTaskDelivery, 
 import { act_on_intel_task, add_intel_task_note, create_intel_tasks, get_intel_task_activity, get_intel_tasks } from '@helpers/api.minmatar.org/intel_tasks'
 import { confirm_universe_structure, get_universe_structures } from '@helpers/api.minmatar.org/universe'
 import { age_parts } from '@helpers/manage'
-import { escape_html } from '@helpers/string'
 
 const URL_PATH = translatePath('/partials/intel_tasks_component/')
 const part = Astro.url.searchParams.get('part')
@@ -167,11 +166,6 @@ const in_dialog = {
     'hx-swap': 'innerHTML',
     'hx-disabled-elt': 'find button[type=submit]',
 }
-const cancel_call = (task: IntelTask) => 'show_confirm_dialog(' + JSON.stringify({
-    title: t('intel.tasks.cancel_title').replace('~TASK', heading(task)),
-    content: escape_html(t('intel.tasks.cancel_body')),
-    hx: { method: 'post', url: action_url('cancel', task), target: '#intel-tasks', swap: 'outerHTML' },
-}) + ')'
 
 const live = board?.open ?? []
 const done = board?.done ?? []
@@ -198,6 +192,7 @@ import Select from '@components/blocks/Select.astro'
 import Tag from '@components/blocks/Tag.astro'
 import Textarea from '@components/blocks/Textarea.astro'
 import ManageField from '@components/blocks/manage/ManageField.astro'
+import ConfirmAction from '@components/blocks/manage/ConfirmAction.astro'
 import StructureReportDialog from '@components/blocks/structures/StructureReportDialog.astro'
 import TimerAddDialog from '@components/blocks/structures/TimerAddDialog.astro'
 ---
@@ -297,7 +292,15 @@ import TimerAddDialog from '@components/blocks/structures/TimerAddDialog.astro'
                                     }
                                     {task.status === 'taken' && !task.taken_by_me && <small>{t('intel.tasks.in_progress')}</small>}
                                     {can_manage &&
-                                        <Button type="button" size="sm" variant="danger" x-on:click.prevent={cancel_call(task)}>{t('intel.tasks.cancel')}</Button>
+                                        <ConfirmAction
+                                            label={t('intel.tasks.cancel')}
+                                            title={t('intel.tasks.cancel_title').replace('~TASK', heading(task))}
+                                            consequence={t('intel.tasks.cancel_body')}
+                                            confirm_label={t('intel.tasks.cancel')}
+                                            url={action_url('cancel', task)}
+                                            target="#intel-tasks"
+                                            variant="tertiary"
+                                        />
                                     }
                                 </FlexInline>
                             </FlexInline>

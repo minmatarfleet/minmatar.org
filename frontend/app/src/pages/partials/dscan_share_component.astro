@@ -1,6 +1,6 @@
 ---
 import { i18n } from '@helpers/i18n'
-const { translatePath } = i18n(Astro.url)
+const { t, translatePath } = i18n(Astro.url)
 
 import { HTTP_400_Bad_Request, HTTP_403_Forbidden, partial_redirect } from '@helpers/http_responses'
 import { get_request_user } from '@helpers/request_user'
@@ -8,7 +8,7 @@ import { get_gates, can } from '@helpers/gates'
 
 // no-error-refetch: a form save; a refusal shows under the Share button.
 // POST shares the paste and opens its report; with task_id it delivers it to that intel task
-// and reloads the board instead.
+// and reloads the board instead. A scan the task couldn't take is saved: link it and say so.
 const { auth_token } = get_request_user(Astro)
 if (!auth_token) return HTTP_403_Forbidden()
 
@@ -27,17 +27,23 @@ const kind: IntelPasteKind | null = kind_field === 'dscan' || kind_field === 'lo
 const task_id = parseInt(field('task_id')) || null
 
 let error: string | null = null
+let unattached_url: string | null = null
 try {
     const report = await create_intel_report(auth_token, field('text'), field('system').trim(), field('note').trim(), kind, task_id)
-    if (task_id)
+    const report_url = translatePath(`/dscan/${encodeURIComponent(report.report_id)}/`)
+    if (!task_id) return partial_redirect(Astro.request, report_url)
+    if (report.task_linked !== false)
         return new Response(null, { status: 204, headers: { 'HX-Trigger': 'intel-tasks-reload' } })
-    return partial_redirect(Astro.request, translatePath(`/dscan/${encodeURIComponent(report.report_id)}/`))
+    unattached_url = report_url
 } catch (e) {
     error = e.message
 }
 ---
 
-<p class="[ dscan-share-error ]" role="alert">{error}</p>
+<p class="[ dscan-share-error ]" role="alert">
+    {error}
+    {unattached_url && <Fragment>{t('intel.tasks.scan_not_attached')} <a href={unattached_url}>{t('intel.tasks.open_report')}</a></Fragment>}
+</p>
 
 <style lang="scss">
     .dscan-share-error {
