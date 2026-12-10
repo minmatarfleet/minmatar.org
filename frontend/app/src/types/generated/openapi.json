@@ -57013,12 +57013,30 @@
       },
       "TaskStructureSchema": {
         "properties": {
+          "condition": {
+            "enum": [
+              "",
+              "reinforced",
+              "low_power",
+              "abandoned"
+            ],
+            "title": "Condition",
+            "type": "string"
+          },
           "id": {
             "title": "Id",
             "type": "integer"
           },
+          "is_target": {
+            "title": "Is Target",
+            "type": "boolean"
+          },
           "name": {
             "title": "Name",
+            "type": "string"
+          },
+          "target_note": {
+            "title": "Target Note",
             "type": "string"
           },
           "type_name": {
@@ -57029,7 +57047,10 @@
         "required": [
           "id",
           "name",
-          "type_name"
+          "type_name",
+          "is_target",
+          "target_note",
+          "condition"
         ],
         "title": "TaskStructureSchema",
         "type": "object"

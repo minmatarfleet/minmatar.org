@@ -9,7 +9,7 @@
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
-import type { UniverseStructure } from '@dtypes/api.minmatar.org'
+import type { UniverseStructure, UniverseStructureCondition } from '@dtypes/api.minmatar.org'
 import { get_request_user } from '@helpers/request_user'
 import { HTTP_400_Bad_Request, HTTP_403_Forbidden } from '@helpers/http_responses'
 import { get_gates, can } from '@helpers/gates'
@@ -31,7 +31,10 @@ const PARTIAL_URL = translatePath('/partials/universe_structures_component/')
 // The API's own rules: managers mark targets; they and scouts record conditions.
 const can_target = can(gates, 'intel.tasks.manage')
 const can_observe = can(gates, 'intel.tasks') || can_target
-const CONDITIONS = ['reinforced', 'low_power', 'abandoned'] as const
+type Condition = UniverseStructureCondition['condition']
+const CONDITIONS: Exclude<Condition, ''>[] = ['reinforced', 'low_power', 'abandoned']
+// Empty is "Nothing unusual": it clears the record.
+const CHOICES: Condition[] = ['', ...CONDITIONS]
 
 let action_error: string | null = null
 let opened: number | null = null
@@ -55,9 +58,9 @@ if (Astro.request.method === 'POST') {
     } else if (action === 'condition') {
         if (!can_observe) return HTTP_403_Forbidden()
         const seen = form.get('condition')
-        const condition = ['', ...CONDITIONS].find((value) => value === seen)
+        const condition = CHOICES.find((value) => value === seen)
         if (condition === undefined) return HTTP_400_Bad_Request()
-        act = () => set_universe_structure_condition(auth_token, structure_id, condition as '' | typeof CONDITIONS[number])
+        act = () => set_universe_structure_condition(auth_token, structure_id, condition)
     } else {
         return HTTP_400_Bad_Request()
     }
@@ -78,17 +81,19 @@ try {
 }
 
 const reinforced = (row: UniverseStructure) => row.state.endsWith('_reinforce')
+// The filter also takes what a scout saw; the timer column stays ESI's.
+const listed_reinforced = (row: UniverseStructure) => reinforced(row) || row.condition === 'reinforced'
 const view_of = (row: UniverseStructure) => [
     'all',
     row.source === 'esi' ? 'ours' : 'reported',
-    reinforced(row) ? 'reinforced' : '',
+    listed_reinforced(row) ? 'reinforced' : '',
     row.is_target ? 'targets' : '',
 ].filter(Boolean).join(' ')
 const counts = {
     all: structures.length,
     ours: structures.filter((row) => row.source === 'esi').length,
     reported: structures.filter((row) => row.source === 'reported').length,
-    reinforced: structures.filter(reinforced).length,
+    reinforced: structures.filter(listed_reinforced).length,
     targets: structures.filter((row) => row.is_target).length,
 }
 const views = ['all', 'ours', 'reported', 'reinforced', ...(can_observe ? ['targets' as const] : [])] as const
@@ -128,6 +133,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
 import OptionCard from '@components/blocks/OptionCard.astro'
 import Input from '@components/blocks/Input.astro'
 import ManageField from '@components/blocks/manage/ManageField.astro'
+import ConfirmAction from '@components/blocks/manage/ConfirmAction.astro'
 ---
 
 <div id="universe-structures" class="[ universe-structures ]" x-data="{ view: 'all', q: '' }">
@@ -269,7 +275,7 @@ import ManageField from '@components/blocks/manage/ManageField.astro'
                                                         <h3>{t('universe.structures.record_condition')}</h3>
                                                         <input type="hidden" name="structure_id" value={row.id} />
                                                         <input type="hidden" name="action" value="condition" />
-                                                        {(['', ...CONDITIONS] as const).map((condition) => (
+                                                        {CHOICES.map((condition) => (
                                                             <OptionCard name="condition" value={condition} checked={row.condition === condition}>
                                                                 <b>{t(condition ? `universe.structures.condition.${condition}` : 'universe.structures.condition.none')}</b>
                                                             </OptionCard>
@@ -297,7 +303,16 @@ import ManageField from '@components/blocks/manage/ManageField.astro'
                                                 </DialogButton>
                                             }
                                             {can_target && row.is_target &&
-                                                <Button type="button" size="sm" variant="tertiary" hx-post={PARTIAL_URL} hx-vals={JSON.stringify({ structure_id: row.id, action: 'untarget' })} hx-target="#universe-structures" hx-swap="outerHTML">{t('universe.structures.remove_target')}</Button>
+                                                <ConfirmAction
+                                                    label={t('universe.structures.remove_target')}
+                                                    title={t('universe.structures.remove_target_title').replace('~NAME', row.name)}
+                                                    consequence={t('universe.structures.remove_target_body')}
+                                                    confirm_label={t('universe.structures.remove_target')}
+                                                    url={PARTIAL_URL}
+                                                    vals={{ structure_id: row.id, action: 'untarget' }}
+                                                    target="#universe-structures"
+                                                    variant="tertiary"
+                                                />
                                             }
                                             {row.can_change_visibility &&
                                                 <DialogButton size="sm" color="transparent" max_width="40rem">

@@ -405,3 +405,15 @@ test('Still standing reaches a reported structure, whose id is negative', async 
     expect(response.status).toBe(200)
     expect(posted('/api/universe/structures/-1000000000000000/confirm')).toHaveLength(1)
 })
+
+test('a check-structure card shows the hitlist and what a scout saw', async () => {
+    const plain = (await board_page()).$
+    expect(card(plain, 2).text()).not.toContain('Target')
+
+    answers['GET /api/intel/tasks'] = () => json(board({
+        open: [{ ...MINE, structure: { ...(MINE.structure as unknown as object), is_target: true, target_note: 'Kill before the weekend', condition: 'low_power' } }],
+    }))
+    const text = card((await board_page()).$, 2).text()
+    for (const shown of ['Target', 'Kill before the weekend', 'Low power'])
+        expect(text).toContain(shown)
+})

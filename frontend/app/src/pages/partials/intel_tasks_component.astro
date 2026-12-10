@@ -279,8 +279,11 @@ import TimerAddDialog from '@components/blocks/structures/TimerAddDialog.astro'
                                         <h3>{heading(task)}</h3>
                                         {task.urgency === 'urgent' && <Tag text={t('intel.tasks.urgent')} variant="outline" narrow />}
                                         {task.taken_by_me && <Tag text={t('intel.tasks.yours')} color="fleet-yellow" variant="outline" narrow />}
+                                        {task.structure?.is_target && <Tag text={t('universe.structures.target')} color="fleet-yellow" variant="outline" narrow />}
+                                        {task.structure?.condition && <Tag text={t(`universe.structures.condition.${task.structure.condition}`)} variant="outline" narrow />}
                                     </FlexInline>
                                     <small>{meta(task)}</small>
+                                    {task.structure?.target_note && <small>{t('universe.structures.target')}: {task.structure.target_note}</small>}
                                 </Flexblock>
                                 <FlexInline gap="var(--space-2xs)">
                                     {task.status === 'open' &&

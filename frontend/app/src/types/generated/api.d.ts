@@ -35828,10 +35828,19 @@ export interface components {
         };
         /** TaskStructureSchema */
         TaskStructureSchema: {
+            /**
+             * Condition
+             * @enum {string}
+             */
+            condition: "" | "reinforced" | "low_power" | "abandoned";
             /** Id */
             id: number;
+            /** Is Target */
+            is_target: boolean;
             /** Name */
             name: string;
+            /** Target Note */
+            target_note: string;
             /** Type Name */
             type_name: string;
         };

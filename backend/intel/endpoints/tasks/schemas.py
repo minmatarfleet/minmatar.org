@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Literal
 
 from ninja import Schema
 
@@ -11,6 +12,10 @@ class TaskStructureSchema(Schema):
     id: int
     name: str
     type_name: str
+    # The hitlist and what scouts saw, as on Universe > Structures.
+    is_target: bool
+    target_note: str
+    condition: Literal["", "reinforced", "low_power", "abandoned"]
 
 
 class TaskTimerSchema(Schema):

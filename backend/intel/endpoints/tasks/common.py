@@ -12,6 +12,7 @@ from django.db.models import Prefetch
 from eveonline.helpers.characters.identity import primary_refs_for_users
 from groups.helpers.feature_access import can_use_feature
 from intel.models import IntelTask, IntelTaskDelivery
+from intel.services.tasks import can_take
 from structures.models import EveStructure
 from universe.access import visible_structures
 
@@ -65,11 +66,16 @@ class _Viewer:
         structure_ids |= {d.structure_id for d in deliveries}
         structure_ids |= {d.timer.structure_id for d in deliveries if d.timer}
         structure_ids.discard(None)
+        # As on the universe read fields: blank unless they work intel.
+        intel = can_take(user)
         self.structures = {
             row.pk: {
                 "id": row.pk,
                 "name": row.name,
                 "type_name": row.type_name,
+                "is_target": intel and row.is_target,
+                "target_note": row.target_note if intel else "",
+                "condition": row.condition if intel else "",
             }
             for row in visible_structures(
                 user, EveStructure.objects.filter(pk__in=structure_ids)

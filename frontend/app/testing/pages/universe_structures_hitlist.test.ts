@@ -173,6 +173,22 @@ test('the targets filter lists only targets, and only pilots who work intel get 
     expect((await render()).$('input[value="targets"]').length).toBe(0)
 })
 
+test('removing a target asks first', async () => {
+    as(FC)
+    const { html } = await render()
+    expect(html).not.toMatch(/hx-vals="[^"]*untarget/)
+    expect(html).toMatch(/name="action" value="untarget"/)
+    expect(html).toContain('Remove the target on Amamake - Fort?')
+})
+
+test('the reinforced filter also lists what a scout saw reinforced', async () => {
+    rows = [PLAIN, structure({ id: 4, name: 'Seen - Reinforced', condition: 'reinforced' })]
+    const { $ } = await render()
+    const listed = $('tbody[data-view]').filter((_, body) => $(body).attr('data-view')!.split(' ').includes('reinforced'))
+    expect(listed.find('.manage-who__name').text()).toBe('Seen - Reinforced')
+    expect($('input[value="reinforced"]').closest('label').text()).toContain('1')
+})
+
 test('marking a target sends the note, and removing it clears it', async () => {
     as(FC)
     await render({ structure_id: '2', action: 'target', note: 'Soft' })

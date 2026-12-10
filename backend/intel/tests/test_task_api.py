@@ -243,10 +243,45 @@ class LeakTests(TaskApiTestCase):
         row = self.task_for(self.fc, task)
         self.assertEqual(
             row["structure"],
-            {"id": structure.pk, "name": SECRET, "type_name": "Astrahus"},
+            {
+                "id": structure.pk,
+                "name": SECRET,
+                "type_name": "Astrahus",
+                "is_target": False,
+                "target_note": "",
+                "condition": "",
+            },
         )
         self.assertFalse(row["hidden_structure"])
         self.assertTrue(self.task_for(self.scout, task)["hidden_structure"])
+
+    def test_hitlist_and_condition_follow_the_structure_visibility(self):
+        structure = self.hidden_structure()
+        structure.is_target = True
+        structure.target_note = "ZZTARGETNOTE"
+        structure.condition = "low_power"
+        structure.save()
+        task = self.create()[0]
+        IntelTask.objects.filter(pk=task.pk).update(
+            kind="check_structure", structure=structure
+        )
+        # Nobody here can see the private row.
+        for user in (self.scout, self.fc):
+            body = self.get("", user).content.decode()
+            self.assertIsNone(self.task_for(user, task)["structure"])
+            for secret in ("ZZTARGETNOTE", "low_power"):
+                self.assertNotIn(secret, body)
+
+        structure.visibility = EveStructure.VISIBILITY_ALLIANCE
+        structure.save()
+        self.join_alliance(self.fc)
+        seen = self.task_for(self.fc, task)["structure"]
+        self.assertTrue(seen["is_target"])
+        self.assertEqual(seen["target_note"], "ZZTARGETNOTE")
+        self.assertEqual(seen["condition"], "low_power")
+        self.assertNotIn(
+            "ZZTARGETNOTE", self.get("", self.scout).content.decode()
+        )
 
     def test_hidden_delivery_is_not_named(self):
         structure = self.hidden_structure()

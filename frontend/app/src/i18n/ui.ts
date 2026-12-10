@@ -29,6 +29,8 @@ export const ui = {
         'universe.structures.mark_target': "Mark target",
         'universe.structures.edit_target': "Edit target",
         'universe.structures.remove_target': "Remove target",
+        'universe.structures.remove_target_title': "Remove the target on ~NAME?",
+        'universe.structures.remove_target_body': "Its note is deleted.",
         'universe.structures.seen_as': "Seen as",
         'universe.structures.record_condition': "Record condition",
         'universe.structures.condition.none': "Nothing unusual",
