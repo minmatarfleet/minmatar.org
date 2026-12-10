@@ -116,6 +116,18 @@ class PostTests(TaskPostTestCase):
         self.assertEqual(payload["content"], "")
         self.assertEqual(payload["allowed_mentions"], {"parse": []})
 
+    def test_late_first_post_still_pings_for_an_open_task(self):
+        task = self.create(system_names=SYSTEMS[:2], urgency="urgent")[0]
+        tasks.take(self.scout, task.pk)
+
+        sync_intel_task_post(task.batch)
+
+        payload = self.last_payload()
+        self.assertEqual(payload["content"], f"<@&{ROLE}>")
+        self.assertEqual(
+            payload["allowed_mentions"], {"parse": [], "roles": [str(ROLE)]}
+        )
+
     def test_failed_send_is_reported(self):
         self.discord.create_message.side_effect = requests.HTTPError(
             response=MagicMock(status_code=500)

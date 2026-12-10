@@ -137,13 +137,13 @@ test('either gate opens the page', async () => {
 
 test('New task and Cancel task are only for task managers', async () => {
     expect((await board_page()).html).not.toContain('New task')
-    expect((await board_page()).html).not.toContain('Cancel task')
+    expect((await board_page()).html).not.toContain('Remove task')
 
     features = FC
     clear_gates_cache()
     const { html } = await board_page()
     expect(html).toContain('New task')
-    expect(html).toContain('Cancel task')
+    expect(html).toContain('Remove task')
     // The confirm names the consequence and posts the cancel.
     expect(html).toContain('Scouts can no longer take it or deliver to it.')
     expect(html).toMatch(/hx-post="[^"]*action=cancel&(amp;|#38;)?task=\d+"/)
@@ -370,8 +370,9 @@ test('a scan the task could not take is linked and says so', async () => {
     const { response, html } = await render(SharePartial, url, { text: 'scan', system: 'Huola', task_id: '2' })
     expect(response.status).toBe(200)
     expect(response.headers.get('HX-Trigger')).toBeNull()
-    expect(html).toContain('Saved, but not attached to the task.')
-    expect(html).toContain('/dscan/abc123/')
+    // A space before the link, and no second Share.
+    expect(html).toMatch(/Saved, but not attached to the task\. <a [^>]*href="[^"]*\/dscan\/abc123\/"/)
+    expect(html).toContain("querySelector('button[type=submit]').remove()")
 })
 
 const TIMER_URL = 'http://localhost/partials/structure_timer_add_component/'

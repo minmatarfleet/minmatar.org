@@ -9,7 +9,7 @@ Strategic FCs ask for scouting, the Intel Scouts are told in Discord, and a scou
 3. **Deliver** any number of things: a structure report, "still there" (when the task names a structure), a timer, a d-scan or Local, or a note.
 4. **Done** needs at least one delivery by that scout. "Found nothing" is a note.
 
-A manager can **cancel** any open or taken task.
+A manager can cancel any open or taken task (**Remove task**).
 
 Reports, timers and scans are saved in their usual places; the task only links to them. They are linked only while the scout's claim is live, and are saved either way. A d-scan the task couldn't take shows the pilot its link and says it wasn't attached. A task also lets a scout without the timers feature add a timer, for the task's system only and never on a campaign. That path skips the duplicate-timer check, so it can't reveal a timer the scout may not see.
 
