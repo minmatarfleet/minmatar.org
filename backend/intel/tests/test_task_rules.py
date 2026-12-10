@@ -279,6 +279,47 @@ class DeliveryTests(TaskTestCase):
         tasks.add_note(self.scout, task.pk, "hi")
         self.assert_error(403, tasks.finish, self.other, task.pk)
 
+    def assert_cannot_deliver(self, task):
+        report = IntelReport.objects.create(kind="dscan", raw="x")
+        before = IntelTaskDelivery.objects.count()
+        self.assert_error(409, tasks.add_note, self.scout, task.pk, "late")
+        self.assert_error(409, tasks.finish, self.scout, task.pk)
+        self.assertIsNone(
+            tasks.link_delivery(self.scout, task.pk, report=report)
+        )
+        self.assertEqual(IntelTaskDelivery.objects.count(), before)
+        task.refresh_from_db()
+        self.assertEqual(task.status, "taken")
+
+    def test_lapsed_claim_cannot_deliver_before_the_sweep(self):
+        task = self.taken()
+        self.age(task, hours=25)
+        self.assert_cannot_deliver(task)
+
+    def test_recent_delivery_keeps_an_old_claim_alive(self):
+        task = self.taken()
+        tasks.add_note(self.scout, task.pk, "looking")
+        self.age(task, hours=30)
+        tasks.add_note(self.scout, task.pk, "still looking")
+        self.assertEqual(tasks.finish(self.scout, task.pk).status, "done")
+
+    def test_expired_task_cannot_be_delivered_before_the_sweep(self):
+        task = self.taken()
+        tasks.add_note(self.scout, task.pk, "looking")
+        IntelTask.objects.filter(pk=task.pk).update(
+            expires_at=timezone.now() - timedelta(minutes=1)
+        )
+        self.assert_cannot_deliver(task)
+
+    def test_finish_counts_only_the_takers_deliveries(self):
+        task = self.taken()
+        tasks.add_note(self.scout, task.pk, "looking")
+        tasks.hand_back(self.scout, task.pk)
+        tasks.take(self.other, task.pk)
+        self.assert_error(400, tasks.finish, self.other, task.pk)
+        tasks.add_note(self.other, task.pk, "found nothing")
+        self.assertEqual(tasks.finish(self.other, task.pk).status, "done")
+
     def test_link_each_kind(self):
         task = self.taken()
         report = IntelReport.objects.create(kind="dscan", raw="x")
@@ -319,9 +360,9 @@ class LapseTests(TaskTestCase):
         idle, busy, recent = (self.taken() for _ in range(3))
         old = self.create()[0]
         self.age(idle, hours=25)
+        delivery = tasks.add_note(self.scout, busy.pk, "still looking")
         self.age(busy, hours=30)
         self.age(recent, hours=23)
-        delivery = tasks.add_note(self.scout, busy.pk, "still looking")
         IntelTaskDelivery.objects.filter(pk=delivery.pk).update(
             created_at=timezone.now() - timedelta(hours=1)
         )

@@ -133,6 +133,24 @@ def _own_claim(user, task_id: int) -> IntelTask:
     return task
 
 
+def _live_claim(user, task_id: int) -> IntelTask:
+    """The caller's claim, refused once it has run out.
+
+    ``lapse`` only sweeps now and then, so check the same limits here.
+    """
+    task = _own_claim(user, task_id)
+    now = timezone.now()
+    if task.expires_at <= now:
+        raise TaskError(409, "This task is closed.")
+    cutoff = now - timedelta(hours=CLAIM_HOURS)
+    if (
+        task.taken_at <= cutoff
+        and not task.deliveries.filter(created_at__gt=cutoff).exists()
+    ):
+        raise TaskError(409, "Your claim on this task has lapsed.")
+    return task
+
+
 @transaction.atomic
 def take(user, task_id: int) -> IntelTask:
     if not can_take(user):
@@ -162,8 +180,8 @@ def hand_back(user, task_id: int) -> IntelTask:
 
 @transaction.atomic
 def finish(user, task_id: int) -> IntelTask:
-    task = _own_claim(user, task_id)
-    if not task.deliveries.exists():
+    task = _live_claim(user, task_id)
+    if not task.deliveries.filter(user=user).exists():
         raise TaskError(
             400, 'Deliver something first. "Found nothing" is a note.'
         )
@@ -187,7 +205,7 @@ def cancel(user, task_id: int) -> IntelTask:
 
 @transaction.atomic
 def add_note(user, task_id: int, note: str) -> IntelTaskDelivery:
-    task = _own_claim(user, task_id)
+    task = _live_claim(user, task_id)
     note = (note or "").strip()
     if not note or len(note) > MAX_TEXT:
         raise TaskError(400, f"Write a note of up to {MAX_TEXT} characters.")
@@ -222,7 +240,7 @@ def link_delivery(
     else:
         return None
     try:
-        task = _own_claim(user, task_id)
+        task = _live_claim(user, task_id)
     except TaskError:
         return None
     return task.deliveries.create(

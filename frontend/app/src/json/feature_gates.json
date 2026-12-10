@@ -145,12 +145,12 @@
         },
         "intel.tasks": {
             "feature": "intel.tasks",
-            "legacy": { "perms": ["intel.view_inteltask"], "superuser": true },
-            "note": "Intel tasks board: see, take and deliver."
+            "legacy": { "perms": ["intel.view_inteltask"], "superuser": true, "or_feature": true },
+            "note": "Intel tasks board: see, take and deliver. Scouts hold the feature through their tribe group, which no permission expresses."
         },
         "intel.tasks.manage": {
             "feature": "fleets.manage_any",
-            "legacy": { "perms": ["fleets.manage_any_fleet"], "superuser": true },
+            "legacy": { "perms": ["fleets.manage_any_fleet"], "superuser": true, "or_feature": true },
             "note": "Create and cancel intel tasks (Strategic FCs)."
         },
         "structures.locations.manage": {
