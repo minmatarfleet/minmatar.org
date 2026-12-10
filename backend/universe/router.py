@@ -123,6 +123,11 @@ class UniverseStructure(Schema):
     moon_label: Optional[str] = None
 
 
+class DeliveredStructure(UniverseStructure):
+    # With a task_id: whether the task took it. A task only takes what fits it.
+    task_linked: Optional[bool] = None
+
+
 class UniverseStructureList(Schema):
     structures: List[UniverseStructure]
     can_report: bool
@@ -172,6 +177,8 @@ class StructureReportResponse(Schema):
     # The same answer whatever the report touched, so it never reveals a
     # structure the reporter cannot see.
     status: Literal["recorded"]
+    # With a task_id: whether the task took the report. It is saved either way.
+    task_linked: Optional[bool] = None
 
 
 class VisibilityRequest(Schema):
@@ -478,6 +485,17 @@ def serialize_structures(structures, user) -> List[UniverseStructure]:
     return [_structure(s, user, refs, affiliations, show_intel) for s in rows]
 
 
+def delivered_structure(
+    user, structure, task_id: Optional[int]
+) -> DeliveredStructure:
+    """Deliver the structure to the task, and answer with it."""
+    delivery = link_delivery(user, task_id, structure=structure)
+    return DeliveredStructure(
+        **serialize_structures([structure], user)[0].dict(),
+        task_linked=None if task_id is None else delivery is not None,
+    )
+
+
 def visible_rows(user):
     return visible_structures(
         user,
@@ -570,7 +588,7 @@ def report_structure(request, payload: StructureReportRequest):
         return 400, ErrorResponse(detail=str(error))
     # The label is the reporter's own words: the row may be one they cannot
     # see, so nothing here comes from it.
-    link_delivery(
+    delivery = link_delivery(
         request.user,
         payload.task_id,
         structure=structure,
@@ -580,7 +598,12 @@ def report_structure(request, payload: StructureReportRequest):
             payload.name,
         ),
     )
-    return StructureReportResponse(status="recorded")
+    return StructureReportResponse(
+        status="recorded",
+        task_linked=(
+            None if payload.task_id is None else delivery is not None
+        ),
+    )
 
 
 @router.get(
@@ -619,7 +642,7 @@ def set_visibility(request, structure_id: int, payload: VisibilityRequest):
 @router.post(
     "/structures/{structure_id}/confirm",
     auth=AuthBearer(),
-    response={200: UniverseStructure, 403: ErrorResponse, 404: ErrorResponse},
+    response={200: DeliveredStructure, 403: ErrorResponse, 404: ErrorResponse},
 )
 def confirm_structure(
     request, structure_id: int, task_id: Optional[int] = None
@@ -633,8 +656,7 @@ def confirm_structure(
     structure.last_confirmed_at = timezone.now()
     structure.last_confirmed_by = request.user
     structure.save(update_fields=["last_confirmed_at", "last_confirmed_by"])
-    link_delivery(request.user, task_id, structure=structure)
-    return serialize_structures([structure], request.user)[0]
+    return delivered_structure(request.user, structure, task_id)
 
 
 # How long a finished timer stays on the board.

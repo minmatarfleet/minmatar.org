@@ -246,6 +246,57 @@ class PostTests(TaskPostTestCase):
         self.discord.create_message.assert_not_called()
 
 
+class RetryTests(TaskPostTestCase):
+    """The lapse beat sends a first post that failed."""
+
+    def failed(self):
+        self.discord.create_message.side_effect = requests.ConnectionError
+        with self.assertLogs("intel.tasks", "ERROR"):
+            task = self.create_committed()[0]
+        self.discord.create_message.reset_mock()
+        self.discord.create_message.side_effect = None
+        return task
+
+    def beat(self):
+        self.run_committed(lapse_intel_tasks)
+
+    def test_posts_once_then_leaves_it(self):
+        task = self.failed()
+
+        self.beat()
+        self.beat()
+
+        self.discord.create_message.assert_called_once()
+        self.discord.update_message.assert_not_called()
+        post = IntelTaskPost.objects.get(batch=task.batch)
+        self.assertEqual(post.message_id, 111)
+
+    def test_a_released_claim_is_posted_once(self):
+        task = self.failed()
+        self.run_committed(tasks.take, self.scout, task.pk)
+        self.discord.create_message.reset_mock()
+        IntelTaskPost.objects.update(message_id=None)
+        IntelTask.objects.update(taken_at=timezone.now() - timedelta(hours=25))
+
+        self.beat()
+
+        self.discord.create_message.assert_called_once()
+        self.discord.update_message.assert_not_called()
+
+    def test_not_without_an_open_task_or_once_gone(self):
+        task = self.failed()
+        IntelTask.objects.update(status=IntelTask.Status.CANCELLED)
+        self.beat()
+
+        IntelTask.objects.filter(pk=task.pk).update(
+            status=IntelTask.Status.OPEN
+        )
+        IntelTaskPost.objects.update(gone=True)
+        self.beat()
+
+        self.discord.create_message.assert_not_called()
+
+
 class ApiTests(TaskPostTestCase):
     body = {"kind": "scan_system", "system_names": ["Amamake"]}
 

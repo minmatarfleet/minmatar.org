@@ -53,12 +53,14 @@ interface Props {
     /** Owner fields came from a structure already in Structures. */
     known?:             boolean;
     verify_error?:      string | null;
+    /** The timer was saved, but its intel task did not take it. */
+    not_attached?:      boolean;
     error?:             string | null;
     /** Send found the timer already on the board: say so and link to it. */
     already_reported?:  TimerAddReported | null;
 }
 
-const { step, campaigns = [], campaign_required = false, hide_campaign = false, can_verify = false, unread = false, known = false, verify_error = null, error = null, already_reported = null } = Astro.props
+const { step, campaigns = [], campaign_required = false, hide_campaign = false, can_verify = false, unread = false, known = false, verify_error = null, not_attached = false, error = null, already_reported = null } = Astro.props
 const state: TimerAddState = {
     text: '', structure_type: '', system_name: '', name: '', state: '', timer: '',
     corporation_name: '', alliance_name: '', campaign_slug: '', task_id: '',
@@ -216,6 +218,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
             <div class="[ structure-add__sent ]">
                 <h3>{t('timers.add.sent_title')}</h3>
                 <p>{selected_campaign ? t('timers.add.sent_body_campaign').replace('~CAMPAIGN', selected_campaign.name) : t('timers.add.sent_body')}</p>
+                {not_attached && <p class="[ manage-field__error ]" role="alert">{t('intel.tasks.not_attached')}</p>}
                 {verify_error && <p class="[ manage-field__error ]" role="alert">{t('timers.add.verify_failed').replace('~ERROR', verify_error)}</p>}
             </div>
             <div class="[ manage-actions ]">

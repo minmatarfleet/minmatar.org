@@ -114,6 +114,13 @@ class EveStructureTimerResponse(BaseModel):
     fitting: str | None = None
 
 
+class CreatedTimerResponse(EveStructureTimerResponse):
+    """POST /timers. With a task_id, ``task_linked`` says whether the task
+    took the timer; it is saved either way."""
+
+    task_linked: bool | None = None
+
+
 class EveStructureTimerAlreadyReportedResponse(BaseModel):
     """409 from POST /timers: the timer is already on the board. `timer` is
     null when the caller may not see it (a campaign-only pilot whose
@@ -192,7 +199,7 @@ def get_structure_timers(request, active: bool = True):
         "that timer."
     ),
     response={
-        200: EveStructureTimerResponse,
+        200: CreatedTimerResponse,
         403: ErrorResponse,
         400: ErrorResponse,
         409: EveStructureTimerAlreadyReportedResponse,
@@ -281,7 +288,7 @@ def create_structure_timer(request, payload: EveStructureTimerRequest):
         return 400, ErrorResponse(detail=str(e))
 
     logger.info("Timer %d submitted by %s", timer.id, request.user.username)
-    link_delivery(
+    delivery = link_delivery(
         request.user,
         payload.task_id,
         timer=timer,
@@ -292,7 +299,12 @@ def create_structure_timer(request, payload: EveStructureTimerRequest):
         ),
     )
 
-    return _timer_response(timer)
+    return {
+        **_timer_response(timer),
+        "task_linked": (
+            None if payload.task_id is None else delivery is not None
+        ),
+    }
 
 
 # Two reports of one structure's timer differ by how the pilot read or typed

@@ -1,12 +1,13 @@
 """The intel task API: who may call it and what it tells each viewer."""
 
-from datetime import datetime, timezone as dt_timezone
+from datetime import datetime, timedelta, timezone as dt_timezone
 from unittest.mock import patch
 
 from django.contrib.auth.models import Group
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 
 from app.testing import auth_headers
 from eveonline.models import EveCharacter
@@ -185,6 +186,32 @@ class FlowTests(TaskApiTestCase):
         self.assertEqual(response.status_code, 400, response.content)
         response = self.post("/999/actions/take", self.scout)
         self.assertEqual(response.status_code, 404, response.content)
+
+
+class ClaimLapseTests(TaskApiTestCase):
+    def lapses_at(self, task):
+        value = self.task_for(self.scout, task)["claim_lapses_at"]
+        return value and parse_datetime(value).replace(microsecond=0)
+
+    def expected(self, moment):
+        return (moment + timedelta(hours=24)).replace(microsecond=0)
+
+    def test_runs_from_the_take_then_the_newest_delivery(self):
+        task = self.create()[0]
+        self.assertIsNone(self.lapses_at(task))
+        tasks.take(self.scout, task.pk)
+        an_hour_ago = timezone.now() - timedelta(hours=1)
+        IntelTask.objects.filter(pk=task.pk).update(taken_at=an_hour_ago)
+        self.assertEqual(self.lapses_at(task), self.expected(an_hour_ago))
+
+        note = tasks.add_note(self.scout, task.pk, "Quiet")
+        self.assertEqual(self.lapses_at(task), self.expected(note.created_at))
+
+    def test_never_runs_past_the_task_itself(self):
+        task = self.taken()
+        soon = timezone.now() + timedelta(hours=1)
+        IntelTask.objects.filter(pk=task.pk).update(expires_at=soon)
+        self.assertEqual(self.lapses_at(task), soon.replace(microsecond=0))
 
 
 class LeakTests(TaskApiTestCase):
@@ -404,6 +431,8 @@ class QueryCountTests(TaskApiTestCase):
     def add_work(self, number):
         """One taken and one done task, each with every kind of delivery."""
         scout = self.make_scout(f"counted{number}")
+        # A check task only takes a structure its scout can see.
+        self.join_alliance(scout)
         structure = EveStructure.objects.create(
             id=1000000000100 + number,
             system_id=AMAMAKE,

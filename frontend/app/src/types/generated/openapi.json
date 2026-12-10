@@ -14466,6 +14466,152 @@
         "title": "CreateVoiceTrackingRequest",
         "type": "object"
       },
+      "CreatedTimerResponse": {
+        "description": "POST /timers. With a task_id, ``task_linked`` says whether the task\ntook the timer; it is saved either way.",
+        "properties": {
+          "alliance_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alliance Name"
+          },
+          "campaign_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Campaign Id"
+          },
+          "corporation_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corporation Name"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
+          },
+          "fitting": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fitting"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "structure_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Structure Id"
+          },
+          "system_name": {
+            "title": "System Name",
+            "type": "string"
+          },
+          "task_linked": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task Linked"
+          },
+          "timer": {
+            "format": "date-time",
+            "title": "Timer",
+            "type": "string"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          },
+          "updated_by": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated By"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "state",
+          "type",
+          "timer",
+          "created_at",
+          "system_name"
+        ],
+        "title": "CreatedTimerResponse",
+        "type": "object"
+      },
       "CreatorAccountSchema": {
         "properties": {
           "is_live": {
@@ -15055,6 +15201,286 @@
           "message"
         ],
         "title": "DeleteStatus",
+        "type": "object"
+      },
+      "DeliveredStructure": {
+        "properties": {
+          "affiliated_alliance_name": {
+            "default": "",
+            "title": "Affiliated Alliance Name",
+            "type": "string"
+          },
+          "alliance_name": {
+            "default": "",
+            "title": "Alliance Name",
+            "type": "string"
+          },
+          "can_change_visibility": {
+            "default": false,
+            "title": "Can Change Visibility",
+            "type": "boolean"
+          },
+          "condition": {
+            "default": "",
+            "enum": [
+              "",
+              "reinforced",
+              "low_power",
+              "abandoned"
+            ],
+            "title": "Condition",
+            "type": "string"
+          },
+          "condition_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Condition At"
+          },
+          "condition_by": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PilotRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "corporation_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corporation Id"
+          },
+          "corporation_name": {
+            "default": "",
+            "title": "Corporation Name",
+            "type": "string"
+          },
+          "esi_structure_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Esi Structure Id"
+          },
+          "fitting": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fitting"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "is_target": {
+            "default": false,
+            "title": "Is Target",
+            "type": "boolean"
+          },
+          "last_confirmed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Confirmed At"
+          },
+          "last_confirmed_by": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PilotRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "moon_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Moon Id"
+          },
+          "moon_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Moon Label"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "reinforce_hour": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reinforce Hour"
+          },
+          "reported_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reported At"
+          },
+          "reported_by": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PilotRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source": {
+            "enum": [
+              "esi",
+              "reported"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "state_timer_end": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State Timer End"
+          },
+          "system_id": {
+            "title": "System Id",
+            "type": "integer"
+          },
+          "system_name": {
+            "title": "System Name",
+            "type": "string"
+          },
+          "target_note": {
+            "default": "",
+            "title": "Target Note",
+            "type": "string"
+          },
+          "targeted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Targeted At"
+          },
+          "targeted_by": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PilotRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "task_linked": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task Linked"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          },
+          "type_name": {
+            "title": "Type Name",
+            "type": "string"
+          },
+          "visibility": {
+            "enum": [
+              "alliance",
+              "corporation",
+              "private"
+            ],
+            "title": "Visibility",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "type_id",
+          "type_name",
+          "system_id",
+          "system_name",
+          "state",
+          "visibility",
+          "source"
+        ],
+        "title": "DeliveredStructure",
         "type": "object"
       },
       "DeliveryFeedbackRequest": {
@@ -55624,6 +56050,17 @@
             "const": "recorded",
             "title": "Status",
             "type": "string"
+          },
+          "task_linked": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task Linked"
           }
         },
         "required": [
@@ -56993,6 +57430,18 @@
       },
       "TaskSchema": {
         "properties": {
+          "claim_lapses_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Claim Lapses At"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -101051,7 +101500,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EveStructureTimerResponse"
+                  "$ref": "#/components/schemas/CreatedTimerResponse"
                 }
               }
             },
@@ -111305,7 +111754,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/UniverseStructure"
+                  "$ref": "#/components/schemas/DeliveredStructure"
                 }
               }
             },
@@ -111380,7 +111829,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/UniverseStructure"
+                  "$ref": "#/components/schemas/DeliveredStructure"
                 }
               }
             },

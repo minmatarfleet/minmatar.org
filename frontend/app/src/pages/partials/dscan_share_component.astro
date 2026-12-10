@@ -45,7 +45,7 @@ try {
     {unattached_url &&
         // The scan is saved, so a second Share would save it twice: take the button away.
         <span x-data x-init="$el.closest('form').querySelector('button[type=submit]').remove()">
-            {t('intel.tasks.scan_not_attached')}{' '}<a href={unattached_url}>{t('intel.tasks.open_report')}</a>
+            {t('intel.tasks.not_attached')}{' '}<a href={unattached_url}>{t('intel.tasks.open_report')}</a>
         </span>
     }
 </p>

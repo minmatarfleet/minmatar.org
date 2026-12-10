@@ -63,6 +63,7 @@ let campaigns: TimerAddCampaign[] = []
 let unread = false
 let known = false
 let verify_error: string | null = null
+let not_attached = false
 let error: string | null = null
 let already_reported: TimerAddReported | null = null
 const go = text('go') || 'paste'
@@ -151,6 +152,7 @@ try {
                 task_id,
             })
             if (!timer?.id) throw new Error(t('create_structure_timer_error'))
+            not_attached = timer.task_linked === false
             state.campaign_slug = campaigns.find((campaign) => campaign.id === campaign_id)?.slug ?? ''
             if (can_verify && text('verify_timer') === 'on') {
                 try {
@@ -162,7 +164,7 @@ try {
                     verify_error = (failure as Error).message
                 }
             }
-            Astro.response.headers.set('HX-Trigger', task_id ? 'structure-timers-changed, intel-tasks-changed' : 'structure-timers-changed')
+            Astro.response.headers.set('HX-Trigger', task_id && !not_attached ? 'structure-timers-changed, intel-tasks-changed' : 'structure-timers-changed')
             step = 'sent'
         }
     }
@@ -187,6 +189,7 @@ try {
     unread={unread}
     known={known}
     verify_error={verify_error}
+    not_attached={not_attached}
     error={error}
     already_reported={already_reported}
 />

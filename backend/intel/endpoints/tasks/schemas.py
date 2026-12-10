@@ -55,6 +55,8 @@ class TaskSchema(Schema):
     taken_by_me: bool
     created_at: datetime
     expires_at: datetime
+    # Taken tasks only: when the claim ends unless something is delivered.
+    claim_lapses_at: datetime | None = None
     deliveries: list[TaskDeliverySchema]
 
 

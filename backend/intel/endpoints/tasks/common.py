@@ -6,13 +6,15 @@ structure they cannot see is never named.
 
 from __future__ import annotations
 
+from datetime import datetime, timedelta
+
 from django.contrib.auth.models import User
 from django.db.models import Prefetch
 
 from eveonline.helpers.characters.identity import primary_refs_for_users
 from groups.helpers.feature_access import can_use_feature
 from intel.models import IntelTask, IntelTaskDelivery
-from intel.services.tasks import can_take
+from intel.services.tasks import CLAIM_HOURS, can_take
 from structures.models import EveStructure
 from universe.access import visible_structures
 
@@ -139,6 +141,15 @@ class _Viewer:
             "timer": self.timer(delivery),
         }
 
+    def claim_lapses_at(self, task: IntelTask) -> datetime | None:
+        if task.status != IntelTask.Status.TAKEN:
+            return None
+        newest = max(
+            [task.taken_at] + [d.created_at for d in task.deliveries.all()]
+        )
+        # The task's own end closes the claim too.
+        return min(newest + timedelta(hours=CLAIM_HOURS), task.expires_at)
+
     def task(self, task: IntelTask) -> dict:
         structure = self.structures.get(task.structure_id)
         return {
@@ -156,6 +167,7 @@ class _Viewer:
             "taken_by_me": task.taken_by_id == self.user.pk,
             "created_at": task.created_at,
             "expires_at": task.expires_at,
+            "claim_lapses_at": self.claim_lapses_at(task),
             "deliveries": [self.delivery(d) for d in task.deliveries.all()],
         }
 

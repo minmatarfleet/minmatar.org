@@ -71,9 +71,11 @@ interface Props {
     owner_check?:   CampaignStructureOwnerCheck | null;
     /** The sent report was added to the campaign too. */
     sent_to_campaign?: boolean;
+    /** The report was saved, but its intel task did not take it. */
+    not_attached?: boolean;
 }
 
-const { step, candidates = [], picked = null, moon_choices = null, error = null, owner_check = null, sent_to_campaign = false } = Astro.props
+const { step, candidates = [], picked = null, moon_choices = null, error = null, owner_check = null, sent_to_campaign = false, not_attached = false } = Astro.props
 const owner_warning = owner_check?.needs_confirm
     ? t(owner_check.side === 'friendly' ? 'universe.report.owner_friendly' : 'universe.report.owner_neutral')
         .replace('~OWNER', owner_check.owner_name)
@@ -370,6 +372,7 @@ import Flexblock from '@components/compositions/Flexblock.astro'
             <div class="[ structure-add__sent ]">
                 <h3>{t('universe.report.sent_title')}</h3>
                 <p>{sent_to_campaign ? t('universe.report.sent_body_campaign') : t('universe.report.sent_body')}</p>
+                {not_attached && <p class="[ manage-field__error ]" role="alert">{t('intel.tasks.not_attached')}</p>}
             </div>
             <div class="[ manage-actions ]">
                 <Button type="button" size="sm" color="fleet-red" x-on:click="close_dialog()">{t('universe.report.done')}</Button>

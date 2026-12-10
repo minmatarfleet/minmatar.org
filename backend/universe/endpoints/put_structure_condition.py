@@ -8,12 +8,12 @@ from ninja import Router, Schema
 from app.errors import ErrorResponse
 from authentication import AuthBearer
 from groups.helpers.feature_access import can_use_feature
-from intel.services.tasks import can_take, link_delivery
+from intel.services.tasks import can_take
 from universe.access import can_see_structure
 from universe.router import (
     STRUCTURES_FEATURE,
-    UniverseStructure,
-    serialize_structures,
+    DeliveredStructure,
+    delivered_structure,
     visible_rows,
 )
 
@@ -31,7 +31,7 @@ class StructureConditionRequest(Schema):
     "/{structure_id}/condition",
     summary="Record the condition a structure was seen in",
     auth=AuthBearer(),
-    response={200: UniverseStructure, 403: ErrorResponse, 404: ErrorResponse},
+    response={200: DeliveredStructure, 403: ErrorResponse, 404: ErrorResponse},
 )
 def put_structure_condition(
     request, structure_id: int, payload: StructureConditionRequest
@@ -48,5 +48,4 @@ def put_structure_condition(
     structure.condition_by = request.user if seen else None
     structure.condition_at = timezone.now() if seen else None
     structure.save(update_fields=["condition", "condition_by", "condition_at"])
-    link_delivery(request.user, payload.task_id, structure=structure)
-    return serialize_structures([structure], request.user)[0]
+    return delivered_structure(request.user, structure, payload.task_id)

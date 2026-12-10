@@ -7,11 +7,21 @@ Strategic FCs ask for scouting, the Intel Scouts are told in Discord, and a scou
 1. **Create.** Scan a system, check a structure, or other; normal or urgent; instructions optional. Several systems, or a whole constellation, make one task per system.
 2. **Take.** One scout holds a task at a time. **Hand back** reopens it.
 3. **Deliver** any number of things: a structure report, "still there" (when the task names a structure), a timer, a d-scan or Local, or a note.
-4. **Done** needs at least one delivery by that scout. "Found nothing" is a note.
+4. **Done** asks to confirm and needs at least one delivery by that scout. "Found nothing" is a note.
 
 A manager can cancel any open or taken task (**Remove task**).
 
-Reports, timers and scans are saved in their usual places; the task only links to them. They are linked only while the scout's claim is live, and are saved either way. A d-scan the task couldn't take shows the pilot its link and says it wasn't attached. A task also lets a scout without the timers feature add a timer, for the task's system only and never on a campaign. That path skips the duplicate-timer check, so it can't reveal a timer the scout may not see.
+Reports, timers and scans are saved in their usual places; the task only links to them. They are linked only while the scout's claim is live, and are saved either way. When the task doesn't take a structure report, "still there", condition, timer or scan, the API answers `task_linked: false` and the page says it wasn't attached (a d-scan also shows its link).
+
+A report, "still there" or condition must also fit the task:
+
+| Task | Takes |
+| --- | --- |
+| Check structure | that structure, and only from a scout who can see it |
+| Scan system | a structure in that system |
+| Other | any structure |
+
+For a hidden structure the task takes none of them, so the answer can't show whether a report matched it. The scout delivers a note instead. A report reaches an existing structure the scout can see only when they pick it in the dialog. A task also lets a scout without the timers feature add a timer, for the task's system only and never on a campaign. That path skips the duplicate-timer check, so it can't reveal a timer the scout may not see.
 
 ## Timers
 
@@ -20,7 +30,7 @@ Reports, timers and scans are saved in their usual places; the task only links t
 | 24 hours after the take or the newest delivery, whichever is later | the claim lapses and the task reopens |
 | 7 days after creation | the task expires, taken or not |
 
-`intel.tasks.lapse_intel_tasks` applies both every 15 minutes. Delivering and Done also refuse a claim that has run out. The board keeps done tasks for 7 days.
+`intel.tasks.lapse_intel_tasks` applies both every 15 minutes. Delivering and Done also refuse a claim that has run out. The board keeps done tasks for 7 days. It shows when an open task expires and when a claim lapses.
 
 ## Access
 
@@ -41,6 +51,7 @@ A new task, or batch of tasks, gets one message when the Scouts group is active,
 - The message has the type, urgency, each system and its status, who asked, and a link. It never names a structure or carries instructions. It lists up to 40 systems.
 - Urgent tasks ping the group's Discord role, unless the message is first posted after none of its tasks are open.
 - The same message is edited on take, hand back, done, cancel, lapse and expiry. If someone deletes it, it is not posted again.
+- If the first post fails, the 15-minute lapse run tries again while the batch has an open task.
 
 ## Structure hitlist and condition
 

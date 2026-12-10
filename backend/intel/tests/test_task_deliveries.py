@@ -55,7 +55,15 @@ class DeliveryTestCase(TaskApiTestCase):
             can_use_feature(self.scout, "structures.timers.manage")
         )
 
-    def report(self, task_id, name=TYPED, user=None):
+    def condition(self, task_id, structure_id):
+        return self.client.put(
+            f"/api/universe/structures/{structure_id}/condition",
+            {"condition": "low_power", "task_id": task_id},
+            content_type="application/json",
+            **auth_headers(self.scout),
+        )
+
+    def report(self, task_id, name=TYPED, user=None, **extra):
         return self.send(
             "/api/universe/structures/report",
             user or self.scout,
@@ -64,6 +72,7 @@ class DeliveryTestCase(TaskApiTestCase):
                 "type_id": ASTRAHUS,
                 "name": name,
                 "task_id": task_id,
+                **extra,
             },
         )
 
@@ -98,8 +107,9 @@ class DeliveryTestCase(TaskApiTestCase):
         )
 
     def confirm(self, task_id, structure_id):
+        query = "" if task_id is None else f"?task_id={task_id}"
         return self.send(
-            f"/api/universe/structures/{structure_id}/confirm?task_id={task_id}",
+            f"/api/universe/structures/{structure_id}/confirm{query}",
             self.scout,
         )
 
@@ -119,7 +129,9 @@ class LinkTests(DeliveryTestCase):
         self.member()
         task = self.taken()
         response = self.ok(self.report(task.pk))
-        self.assertEqual(response.json(), {"status": "recorded"})
+        self.assertEqual(
+            response.json(), {"status": "recorded", "task_linked": True}
+        )
         delivery = task.deliveries.get()
         self.assertEqual(delivery.kind, "structure")
         self.assertEqual(delivery.label, f"Amamake Astrahus {TYPED}")
@@ -193,7 +205,7 @@ class LinkTests(DeliveryTestCase):
             "intel.services.tasks._link", side_effect=RuntimeError
         ) as link:
             response = self.ok(self.report(task.pk))
-            self.assertEqual(response.json(), {"status": "recorded"})
+            self.assertFalse(response.json()["task_linked"])
             self.ok(self.confirm(task.pk, structure.pk))
             self.ok(self.add_timer(task.pk))
             self.ok(self.scan(task.pk))
@@ -222,6 +234,138 @@ class ScanLinkTests(DeliveryTestCase):
             IntelReport.objects.filter(public_id=body["report_id"]).exists()
         )
         self.assertFalse(task.deliveries.exists())
+
+
+class NotAttachedTests(DeliveryTestCase):
+    """What is saved but not linked says so."""
+
+    def lapse_claim(self, task):
+        IntelTask.objects.filter(pk=task.pk).update(
+            taken_at=timezone.now() - timedelta(hours=25)
+        )
+
+    def test_report_confirm_condition_and_timer_say_they_were_taken(self):
+        self.member()
+        task = self.taken()
+        structure = self.visible_structure()
+
+        self.assertTrue(self.ok(self.report(task.pk)).json()["task_linked"])
+        for response in (
+            self.confirm(task.pk, structure.pk),
+            self.condition(task.pk, structure.pk),
+            self.add_timer(task.pk),
+        ):
+            self.assertTrue(self.ok(response).json()["task_linked"])
+        self.assertEqual(task.deliveries.count(), 4)
+
+    def test_without_a_task_there_is_nothing_to_say(self):
+        self.member()
+        structure = self.visible_structure()
+        for response in (
+            self.report(None),
+            self.confirm(None, structure.pk),
+            self.condition(None, structure.pk),
+            self.add_timer(None),
+        ):
+            self.assertIsNone(self.ok(response).json()["task_linked"])
+
+    def test_a_lapsed_claim_saves_and_says_it_was_not_attached(self):
+        self.member()
+        task = self.taken()
+        structure = self.visible_structure()
+        self.lapse_claim(task)
+
+        for response in (
+            self.report(task.pk),
+            self.confirm(task.pk, structure.pk),
+            self.condition(task.pk, structure.pk),
+            self.add_timer(task.pk),
+        ):
+            self.assertFalse(self.ok(response).json()["task_linked"])
+        self.assertTrue(EveStructure.objects.filter(name=TYPED).exists())
+        self.assertEqual(EveStructureTimer.objects.count(), 1)
+        self.assertFalse(task.deliveries.exists())
+
+
+class FitTests(DeliveryTestCase):
+    """A structure delivery links only if it fits the task."""
+
+    def setUp(self):
+        super().setUp()
+        self.member()
+
+    def check_task(self, structure):
+        """The scout's check of ``structure``, which the FC can see."""
+        task = self.create()[0]
+        IntelTask.objects.filter(pk=task.pk).update(
+            kind=IntelTask.Kind.CHECK_STRUCTURE, structure=structure
+        )
+        tasks.take(self.scout, task.pk)
+        return task
+
+    def other_structure(self, structure, **fields):
+        copy = EveStructure.objects.get(pk=structure.pk)
+        copy.pk = structure.pk - 1
+        copy.name = "ZZELSEWHERE"
+        for name, value in fields.items():
+            setattr(copy, name, value)
+        copy.save(force_insert=True)
+        return copy
+
+    def assert_linked(self, task, structure, linked):
+        for response in (
+            self.confirm(task.pk, structure.pk),
+            self.condition(task.pk, structure.pk),
+        ):
+            self.assertIs(self.ok(response).json()["task_linked"], linked)
+        self.assertEqual(task.deliveries.count(), 2 if linked else 0)
+
+    def pick(self, task, structure):
+        return self.ok(
+            self.report(task.pk, name="", structure_id=structure.pk)
+        ).json()["task_linked"]
+
+    def test_a_check_takes_only_its_own_structure(self):
+        target = self.visible_structure()
+        other = self.other_structure(target)
+        task = self.check_task(target)
+
+        self.assert_linked(task, other, False)
+        self.assertFalse(self.pick(task, other))
+        self.assertTrue(self.pick(task, target))
+        self.assertEqual(task.deliveries.get().structure_id, target.pk)
+
+    def test_a_scan_takes_only_structures_in_its_system(self):
+        task = self.taken()
+        here = self.visible_structure()
+        away = self.other_structure(here, system_id=AMAMAKE + 1)
+
+        self.assert_linked(task, away, False)
+        self.assertFalse(self.pick(task, away))
+        self.assert_linked(task, here, True)
+
+    def test_a_hidden_check_never_says_which_report_matched(self):
+        hidden = self.hidden_structure()
+        task = self.check_task(hidden)
+
+        matched = self.ok(self.report(task.pk, name=SECRET)).json()
+        new = self.ok(self.report(task.pk, name=TYPED)).json()
+
+        self.assertEqual(matched, new)
+        self.assertFalse(matched["task_linked"])
+        self.assertFalse(task.deliveries.exists())
+        hidden.refresh_from_db()
+        self.assertEqual(hidden.last_confirmed_by, self.scout)
+
+    def test_a_scan_answers_a_hidden_match_and_a_new_row_alike(self):
+        self.hidden_structure()
+        task = self.taken()
+
+        matched = self.ok(self.report(task.pk, name=SECRET)).json()
+        new = self.ok(self.report(task.pk, name=TYPED)).json()
+
+        self.assertEqual(matched, new)
+        self.assertTrue(matched["task_linked"])
 
 
 class TaskTimerTests(DeliveryTestCase):

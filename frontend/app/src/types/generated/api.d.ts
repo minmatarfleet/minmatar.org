@@ -19062,6 +19062,51 @@ export interface components {
             /** Usernames */
             usernames: string[];
         };
+        /**
+         * CreatedTimerResponse
+         * @description POST /timers. With a task_id, ``task_linked`` says whether the task
+         *     took the timer; it is saved either way.
+         */
+        CreatedTimerResponse: {
+            /** Alliance Name */
+            alliance_name?: string | null;
+            /** Campaign Id */
+            campaign_id?: number | null;
+            /** Corporation Name */
+            corporation_name?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by?: number | null;
+            /** Fitting */
+            fitting?: string | null;
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** State */
+            state: string;
+            /** Structure Id */
+            structure_id?: number | null;
+            /** System Name */
+            system_name: string;
+            /** Task Linked */
+            task_linked?: boolean | null;
+            /**
+             * Timer
+             * Format: date-time
+             */
+            timer: string;
+            /** Type */
+            type: string;
+            /** Updated At */
+            updated_at?: string | null;
+            /** Updated By */
+            updated_by?: number | null;
+        };
         /** CreatorAccountSchema */
         CreatorAccountSchema: {
             /** Is Live */
@@ -19339,6 +19384,97 @@ export interface components {
             deleted: boolean;
             /** Message */
             message: string;
+        };
+        /** DeliveredStructure */
+        DeliveredStructure: {
+            /**
+             * Affiliated Alliance Name
+             * @default
+             */
+            affiliated_alliance_name?: string;
+            /**
+             * Alliance Name
+             * @default
+             */
+            alliance_name?: string;
+            /**
+             * Can Change Visibility
+             * @default false
+             */
+            can_change_visibility?: boolean;
+            /**
+             * Condition
+             * @default
+             * @enum {string}
+             */
+            condition?: "" | "reinforced" | "low_power" | "abandoned";
+            /** Condition At */
+            condition_at?: string | null;
+            condition_by?: components["schemas"]["PilotRef"] | null;
+            /** Corporation Id */
+            corporation_id?: number | null;
+            /**
+             * Corporation Name
+             * @default
+             */
+            corporation_name?: string;
+            /** Esi Structure Id */
+            esi_structure_id?: number | null;
+            /** Fitting */
+            fitting?: string | null;
+            /** Id */
+            id: number;
+            /**
+             * Is Target
+             * @default false
+             */
+            is_target?: boolean;
+            /** Last Confirmed At */
+            last_confirmed_at?: string | null;
+            last_confirmed_by?: components["schemas"]["PilotRef"] | null;
+            /** Moon Id */
+            moon_id?: number | null;
+            /** Moon Label */
+            moon_label?: string | null;
+            /** Name */
+            name: string;
+            /** Reinforce Hour */
+            reinforce_hour?: number | null;
+            /** Reported At */
+            reported_at?: string | null;
+            reported_by?: components["schemas"]["PilotRef"] | null;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "esi" | "reported";
+            /** State */
+            state: string;
+            /** State Timer End */
+            state_timer_end?: string | null;
+            /** System Id */
+            system_id: number;
+            /** System Name */
+            system_name: string;
+            /**
+             * Target Note
+             * @default
+             */
+            target_note?: string;
+            /** Targeted At */
+            targeted_at?: string | null;
+            targeted_by?: components["schemas"]["PilotRef"] | null;
+            /** Task Linked */
+            task_linked?: boolean | null;
+            /** Type Id */
+            type_id: number;
+            /** Type Name */
+            type_name: string;
+            /**
+             * Visibility
+             * @enum {string}
+             */
+            visibility: "alliance" | "corporation" | "private";
         };
         /** DeliveryFeedbackRequest */
         DeliveryFeedbackRequest: {
@@ -35330,6 +35466,8 @@ export interface components {
              * @constant
              */
             status: "recorded";
+            /** Task Linked */
+            task_linked?: boolean | null;
         };
         /**
          * StructureResponse
@@ -35821,6 +35959,8 @@ export interface components {
         };
         /** TaskSchema */
         TaskSchema: {
+            /** Claim Lapses At */
+            claim_lapses_at?: string | null;
             /**
              * Created At
              * Format: date-time
@@ -63428,7 +63568,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["EveStructureTimerResponse"];
+                    "application/json": components["schemas"]["CreatedTimerResponse"];
                 };
             };
             /** @description Bad Request */
@@ -70089,7 +70229,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UniverseStructure"];
+                    "application/json": components["schemas"]["DeliveredStructure"];
                 };
             };
             /** @description Forbidden */
@@ -70131,7 +70271,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UniverseStructure"];
+                    "application/json": components["schemas"]["DeliveredStructure"];
                 };
             };
             /** @description Forbidden */

@@ -265,6 +265,22 @@ def claimed_task(user, task_id: int | None) -> IntelTask | None:
         return None
 
 
+def _fits(user, task: IntelTask, structure: EveStructure) -> bool:
+    """Whether a structure delivery answers the task.
+
+    Whether a link happens is told to the submitter, so it may not depend
+    on a structure they can't see: a check of a hidden structure takes none,
+    and a scan only compares the system, which they named or can see.
+    """
+    if task.kind == IntelTask.Kind.CHECK_STRUCTURE:
+        return structure.pk == task.structure_id and can_see_structure(
+            user, structure
+        )
+    if task.kind == IntelTask.Kind.SCAN_SYSTEM:
+        return structure.system_id == task.solar_system_id
+    return True
+
+
 def delivery_label(system: str, type_name: str, name: str | None) -> str:
     """A delivery's label, only ever from what the submitter sent."""
     parts = (system, type_name, name)
@@ -281,6 +297,7 @@ def link_delivery(
     label: str = "",
 ) -> IntelTaskDelivery | None:
     """Link a saved structure, timer or report to the caller's taken task.
+    A structure must also fit the task.
 
     The record is already saved, so this never fails the caller: a task that
     is not theirs (any more), or a link that breaks, gives None. Pass one
@@ -309,6 +326,8 @@ def _link(
         return None
     task = claimed_task(user, task_id)
     if task is None:
+        return None
+    if structure is not None and not _fits(user, task, structure):
         return None
     return task.deliveries.create(
         user=user,
@@ -351,10 +370,28 @@ def lapse(now: datetime | None = None) -> dict[str, list[int]]:
     IntelTask.objects.filter(pk__in=released).update(
         status=IntelTask.Status.OPEN, taken_by=None, taken_at=None
     )
-    _status_changed(
-        IntelTask.objects.filter(pk__in=released + expired).values("batch")
+    changed = IntelTask.objects.filter(pk__in=released + expired).values(
+        "batch"
     )
+    _status_changed(changed)
+    _retry_first_posts(skip=changed)
     return {"released": released, "expired": expired}
+
+
+def _retry_first_posts(skip) -> None:
+    """Queue the batches with an open task whose first post never went out.
+
+    The sync takes the post's row lock, so a batch still gets one message.
+    """
+    unposted = IntelTaskPost.objects.filter(
+        message_id__isnull=True,
+        gone=False,
+        batch__in=IntelTask.objects.filter(
+            status=IntelTask.Status.OPEN
+        ).values("batch"),
+    ).exclude(batch__in=skip)
+    for batch in unposted.values_list("batch", flat=True):
+        _queue_post_sync(batch)
 
 
 def _locked_ids(queryset) -> list[int]:

@@ -63,7 +63,8 @@ if (Astro.request.method === 'POST') {
         } else if (action === 'note') {
             await add_intel_task_note(auth_token, action_task, text('note'))
         } else if (action === 'still') {
-            await confirm_universe_structure(auth_token, parseInt(text('structure_id')), action_task)
+            const confirmed = await confirm_universe_structure(auth_token, parseInt(text('structure_id')), action_task)
+            if (confirmed.task_linked === false) action_error = t('intel.tasks.not_attached')
         } else if (action === 'take' || action === 'hand_back' || action === 'done' || action === 'cancel') {
             await act_on_intel_task(auth_token, action_task, action)
         } else {
@@ -122,7 +123,7 @@ const meta = (task: IntelTask) => {
     const asked = task.created_by ? t('intel.tasks.asked_by').replace('~NAME', task.created_by) : ''
     const hidden = task.hidden_structure ? `${t('intel.tasks.hidden')}${task.status === 'open' ? ` ${t('intel.tasks.status_open')}` : ''}` : ''
     const taken = task.status !== 'taken' ? ''
-        : task.taken_by_me ? `${t('intel.tasks.taken_by_you')} · ${t('intel.tasks.lapses')}`
+        : task.taken_by_me ? t('intel.tasks.taken_by_you')
         : t('intel.tasks.taken_by').replace('~NAME', task.taken_by ?? '')
     return [name, hidden, taken, asked, age(task.created_at), instructions].filter(Boolean).join(' · ')
 }
@@ -187,6 +188,7 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import FilterChip from '@components/blocks/FilterChip.astro'
 import Input from '@components/blocks/Input.astro'
 import LazyPartial from '@components/blocks/LazyPartial.astro'
+import LocalTime from '@components/blocks/LocalTime.astro'
 import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
 import Select from '@components/blocks/Select.astro'
 import Tag from '@components/blocks/Tag.astro'
@@ -278,6 +280,13 @@ import TimerAddDialog from '@components/blocks/structures/TimerAddDialog.astro'
                                         {task.structure?.condition && <Tag text={t(`universe.structures.condition.${task.structure.condition}`)} variant="outline" narrow />}
                                     </FlexInline>
                                     <small>{meta(task)}</small>
+                                    <small id={`intel-task-${task.id}-times`}>
+                                        {task.claim_lapses_at ?
+                                            <Fragment>{t('intel.tasks.lapses')} <LocalTime eve_time={new Date(task.claim_lapses_at)} /></Fragment>
+                                        :
+                                            <Fragment>{t('intel.tasks.expires')} <LocalTime eve_time={new Date(task.expires_at)} /></Fragment>
+                                        }
+                                    </small>
                                     {task.structure?.target_note && <small>{t('universe.structures.target')}: {task.structure.target_note}</small>}
                                 </Flexblock>
                                 <FlexInline gap="var(--space-2xs)">
@@ -287,7 +296,15 @@ import TimerAddDialog from '@components/blocks/structures/TimerAddDialog.astro'
                                     {task.taken_by_me &&
                                         <Fragment>
                                             <Button type="button" size="sm" {...post('hand_back', task)}>{t('intel.tasks.hand_back')}</Button>
-                                            <Button type="button" size="sm" {...post('done', task)}>{t('intel.tasks.done')}</Button>
+                                            <ConfirmAction
+                                                label={t('intel.tasks.done')}
+                                                title={t('intel.tasks.done_title').replace('~TASK', heading(task))}
+                                                consequence={t('intel.tasks.done_body')}
+                                                confirm_label={t('intel.tasks.done_confirm')}
+                                                url={action_url('done', task)}
+                                                target="#intel-tasks"
+                                                variant="secondary"
+                                            />
                                         </Fragment>
                                     }
                                     {task.status === 'taken' && !task.taken_by_me && <small>{t('intel.tasks.in_progress')}</small>}
@@ -373,6 +390,8 @@ import TimerAddDialog from '@components/blocks/structures/TimerAddDialog.astro'
                                     'hx-get': `${URL_PATH}?refresh=1`,
                                     'hx-trigger': 'intel-tasks-changed from:body',
                                     'hx-select': `#intel-task-${task.id}-deliveries`,
+                                    // The delivery moved the claim's lapse time.
+                                    'hx-select-oob': `#intel-task-${task.id}-times`,
                                     'hx-target': 'this',
                                     'hx-swap': 'outerHTML',
                                 } : {})}

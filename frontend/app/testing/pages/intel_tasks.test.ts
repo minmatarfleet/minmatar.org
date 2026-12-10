@@ -301,11 +301,11 @@ test('posting a task says when nothing was posted to Discord', async () => {
         kind: 'scan_system', system_names: ['Amamake', 'Huola'], instructions: 'Local', urgency: 'urgent',
     })
     expect(response.headers.get('HX-Retarget')).toBe('#intel-tasks')
-    expect(html).toContain('Nothing was posted to Discord')
+    expect(html).toContain('Task added, not posted')
 
     answers['POST /api/intel/tasks'] = () => json({ tasks: [OPEN], posted_to_discord: true }, 201)
     expect((await render(BoardPartial, `${BOARD}?action=create`, { kind: 'scan_system', where: 'Amamake' })).html)
-        .not.toContain('Nothing was posted to Discord')
+        .not.toContain('Task added, not posted')
 })
 
 test('a constellation or a structure replaces the system list', async () => {
@@ -430,4 +430,63 @@ test('a check-structure card shows the hitlist and what a scout saw', async () =
     const text = card((await board_page()).$, 2).text()
     for (const shown of ['Target', 'Kill before the weekend', 'Low power'])
         expect(text).toContain(shown)
+})
+
+test('Done asks first, naming the task', async () => {
+    const { $ } = await board_page()
+    const mine = card($, 2).html()!
+    expect(mine).toContain('Done with Check structure: Astrahus, Huola?')
+    expect(mine).toContain('Mark done')
+    expect(mine).toMatch(/<form[^>]+hx-post="[^"]*action=done&(amp;|#38;)?task=2"/)
+    // No button posts it straight away.
+    expect(card($, 2).find('button[hx-post*="action=done"]').length).toBe(0)
+})
+
+test('Still standing that the task did not take says so on the card', async () => {
+    answers['POST /api/universe/structures/55/confirm'] = () => json({ id: 55, task_linked: false })
+    const { $ } = await render(BoardPartial, `${BOARD}?action=still&task=2`, { structure_id: '55' })
+    expect(card($, 2).find('[role=alert]').text()).toBe('Saved, but not attached to the task.')
+
+    answers['POST /api/universe/structures/55/confirm'] = () => json({ id: 55, task_linked: true })
+    const taken = await render(BoardPartial, `${BOARD}?action=still&task=2`, { structure_id: '55' })
+    expect(card(taken.$, 2).find('[role=alert]').length).toBe(0)
+})
+
+test('an open task shows when it expires, a claim when it lapses', async () => {
+    const lapses = '2026-12-12T08:00:00Z'
+    answers['GET /api/intel/tasks'] = () => json(board({ open: [OPEN, { ...MINE, claim_lapses_at: lapses }] }))
+    const { $ } = await board_page()
+    const times = (id: number) => $(`#intel-task-${id}-times`)
+
+    expect(times(1).text()).toContain('Expires')
+    expect(times(1).html()).toContain(String(new Date(OPEN.expires_at as string)))
+    expect(times(2).text()).toContain('Claim lapses')
+    expect(times(2).html()).toContain(String(new Date(lapses)))
+    // A delivery refetches the list and, with it, the new time.
+    expect($('#intel-task-2-deliveries').attr('hx-select-oob')).toBe('#intel-task-2-times')
+})
+
+test('the report and timer dialogs say when the task did not take what was sent', async () => {
+    answers['POST /api/universe/structures/report'] = () => json({ status: 'recorded', task_linked: false })
+    const report = await render(ReportPartial, 'http://localhost/partials/universe_structure_report_component/', {
+        go: 'send', system_name: 'Amamake', type_id: '35832', task_id: '2',
+    })
+    expect(report.html).toContain('Saved, but not attached to the task.')
+    expect(report.response.headers.get('HX-Trigger')).toBeNull()
+
+    answers['POST /api/structures/timers'] = () => json({ id: 9, task_linked: false })
+    const timer = await render(TimerPartial, 'http://localhost/partials/structure_timer_add_component/', {
+        go: 'send', system_name: 'Amamake', name: 'Fort', state: 'armor', structure_type: 'astrahus',
+        timer: new Date(Date.now() + 86_400_000).toISOString(), corporation_name: 'Corp', task_id: '2',
+    })
+    expect(timer.html).toContain('Saved, but not attached to the task.')
+    expect(timer.response.headers.get('HX-Trigger')).toBe('structure-timers-changed')
+})
+
+test('the empty done list and an unposted task say what they mean', async () => {
+    answers['GET /api/intel/tasks'] = () => json(board({ done: [] }))
+    answers['POST /api/intel/tasks'] = () => json({ tasks: [], posted_to_discord: false })
+    const { html } = await render(BoardPartial, `${BOARD}?action=create`, { kind: 'scan_system', where: 'Amamake' })
+    expect(html).toContain('Nothing done in 7 days.')
+    expect(html).toContain('the Scouts group needs a Discord channel and the post switch on')
 })
