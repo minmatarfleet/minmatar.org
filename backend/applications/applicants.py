@@ -17,10 +17,13 @@ from django.utils import timezone
 
 from alliance.helpers.trial_report import (
     WINDOW_DAYS,
-    _type_name,
     kill_breakdown,
+    type_name,
 )
-from applications.requirements.evaluate import _first_seen, _skill_points
+from applications.requirements.evaluate import (
+    character_first_seen,
+    character_skill_points,
+)
 from discord.forum_threads import discord_thread_url
 from eveonline.character_sync import KILLMAILS
 from eveonline.constants import (
@@ -30,7 +33,10 @@ from eveonline.constants import (
     GALLENTE_FACTION_ID,
     MINMATAR_FACTION_ID,
 )
-from eveonline.helpers.characters.identity import primary_character_for_user
+from eveonline.helpers.characters.identity import (
+    owned_by_q,
+    primary_character_for_user,
+)
 from eveonline.models import (
     EveCharacter,
     EveCharacterCorporationHistory,
@@ -42,6 +48,7 @@ from industry.helpers.loyalty_store import MILITIA_DEFAULT_NAMES
 from timezones.brackets import PRIME, bracket_for
 from timezones.inference import CONFIDENT as TZ_CONFIDENT
 from timezones.inference import assess as assess_timezone
+from timezones.services import timezone_for, timezone_tag
 
 CORP_HISTORY_LIMIT = 5
 CORP_HISTORY_WINDOW_DAYS = 365
@@ -53,18 +60,44 @@ MIN_TZ_BRACKET_EVENTS = 5
 
 _AMARR_MILITIA_CORP_ID = 1000179
 _MINMATAR_MILITIA_CORP_ID = 1000182
-_FACTION_LABELS = {
-    AMARR_FACTION_ID: "Amarr Militia",
-    MINMATAR_FACTION_ID: "Minmatar Militia",
-    CALDARI_FACTION_ID: "Caldari Militia",
-    GALLENTE_FACTION_ID: "Gallente Militia",
+_FACTION_CODES = {
+    AMARR_FACTION_ID: "amarr_militia",
+    MINMATAR_FACTION_ID: "minmatar_militia",
+    CALDARI_FACTION_ID: "caldari_militia",
+    GALLENTE_FACTION_ID: "gallente_militia",
 }
 
 _SKILL_CYNOSURAL_FIELD_THEORY = 21603
 _SKILL_CLOAKING = 11579
-_HARD_CYNO_HULL_SKILLS = frozenset((22761, 28656))
+_SKILL_COVERT_OPS = 12093
+# Transport Ships unlocks Blockade Runners, which can fit Covert Cynosural Field Generators.
+_SKILL_TRANSPORT_SHIPS = 19719
+_SKILL_RECON_SHIPS = 22761
+_SKILL_BLACK_OPS = 28656
+_SKILL_AMARR_STRATEGIC_CRUISER = 30650
+_SKILL_CALDARI_STRATEGIC_CRUISER = 30651
+_SKILL_GALLENTE_STRATEGIC_CRUISER = 30652
+_SKILL_MINMATAR_STRATEGIC_CRUISER = 30653
+_SKILL_EXPEDITION_FRIGATES = 33856
+
+_HARD_CYNO_HULL_SKILLS = frozenset(
+    (
+        _SKILL_RECON_SHIPS,
+        _SKILL_BLACK_OPS,
+    )
+)
 _COVERT_CYNO_HULL_SKILLS = frozenset(
-    (12093, 22761, 28656, 33856, 30650, 30651, 30652, 30653)
+    (
+        _SKILL_COVERT_OPS,
+        _SKILL_TRANSPORT_SHIPS,
+        _SKILL_RECON_SHIPS,
+        _SKILL_BLACK_OPS,
+        _SKILL_EXPEDITION_FRIGATES,
+        _SKILL_AMARR_STRATEGIC_CRUISER,
+        _SKILL_CALDARI_STRATEGIC_CRUISER,
+        _SKILL_GALLENTE_STRATEGIC_CRUISER,
+        _SKILL_MINMATAR_STRATEGIC_CRUISER,
+    )
 )
 _CYNO_SKILL_IDS = (
     frozenset((_SKILL_CYNOSURAL_FIELD_THEORY, _SKILL_CLOAKING))
@@ -74,12 +107,12 @@ _CYNO_SKILL_IDS = (
 
 
 def applicant_characters(user):
-    """The applicant's characters, as the application detail lists them:
-    those added with an ESI token."""
-    return EveCharacter.objects.filter(token__user=user)
+    """The applicant's characters, using the repo's ownership rule
+    (EveCharacter.user, falling back to token__user when user is unset)."""
+    return EveCharacter.objects.filter(owned_by_q(user.id))
 
 
-def _space_summary(solar_system_id: Optional[int]) -> Optional[str]:
+def _space_summary(solar_system_id: Optional[int]) -> Optional[dict[str, Any]]:
     if not solar_system_id:
         return None
     from eveuniverse.models import (  # pylint: disable=import-outside-toplevel
@@ -99,19 +132,19 @@ def _space_summary(solar_system_id: Optional[int]) -> Optional[str]:
         return None
     security_status, region_id, region_name = row
     if region_id == POCHVEN_REGION_ID:
-        return "Pochven"
+        return {"region_name": None, "space_type": "pochven"}
     if solar_system_id >= WORMHOLE_SYSTEM_ID_MIN:
-        space = "Wormhole"
+        space = "wormhole"
     elif security_status >= 0.45:
-        space = "Highsec"
+        space = "highsec"
     elif security_status > 0.0:
-        space = "Lowsec"
+        space = "lowsec"
     else:
-        space = "Nullsec"
-    return f"{region_name} · {space}" if region_name else space
+        space = "nullsec"
+    return {"region_name": region_name or None, "space_type": space}
 
 
-def _active_tz(event_times: list[datetime]) -> Optional[str]:
+def _active_tz(event_times: list[datetime]) -> Optional[dict[str, Any]]:
     if len(event_times) < MIN_TZ_EVENTS:
         return None
     hour_counts = [0] * 24
@@ -125,7 +158,7 @@ def _active_tz(event_times: list[datetime]) -> Optional[str]:
         ),
     )
     end_hour = (best_start + TZ_WINDOW_HOURS) % 24
-    window = f"{best_start:02d}–{end_hour:02d} UTC"
+    bracket: Optional[str] = None
     if len(event_times) >= MIN_TZ_BRACKET_EVENTS:
         assessment = assess_timezone(event_times)
         confident = (
@@ -134,8 +167,11 @@ def _active_tz(event_times: list[datetime]) -> Optional[str]:
         )
         if assessment.home and confident:
             bracket = bracket_for(assessment.home, PRIME).code
-            return f"{window} · {bracket}"
-    return window
+    return {
+        "start_hour": best_start,
+        "end_hour": end_hour,
+        "bracket": bracket,
+    }
 
 
 def _cyno_capabilities(pks: list[int]) -> dict[int, list[str]]:
@@ -197,7 +233,7 @@ def _corporation_names(corp_ids: set[int]) -> dict[int, str]:
     return names
 
 
-def _corp_faction_label(
+def _corp_faction_code(
     corporation_id: int,
     alliance_id: Optional[int],
     faction_id: Optional[int],
@@ -206,16 +242,16 @@ def _corp_faction_label(
         faction_id == AMARR_FACTION_ID
         or corporation_id == _AMARR_MILITIA_CORP_ID
     ):
-        return "Amarr Militia"
+        return "amarr_militia"
     if alliance_id in FL33T_MEMBER_ALLIANCE_IDS:
-        return "Minmatar Fleet"
+        return "minmatar_fleet"
     if (
         faction_id == MINMATAR_FACTION_ID
         or corporation_id == _MINMATAR_MILITIA_CORP_ID
     ):
-        return "Minmatar Militia"
-    if faction_id in _FACTION_LABELS:
-        return _FACTION_LABELS[faction_id]
+        return "minmatar_militia"
+    if faction_id in _FACTION_CODES:
+        return _FACTION_CODES[faction_id]
     return None
 
 
@@ -247,7 +283,7 @@ def _corp_history(
                     "corporation_id": row["corporation_id"],
                     "start_date": row["start_date"],
                     "end_date": end_date,
-                    "faction_label": _corp_faction_label(
+                    "faction_code": _corp_faction_code(
                         row["corporation_id"],
                         row["alliance_id"],
                         row["faction_id"],
@@ -257,10 +293,7 @@ def _corp_history(
 
     names = _corporation_names({entry["corporation_id"] for entry in enriched})
     for entry in enriched:
-        corp_id = entry["corporation_id"]
-        entry["corporation_name"] = names.get(
-            corp_id, f"Corporation #{corp_id}"
-        )
+        entry["corporation_name"] = names.get(entry["corporation_id"])
     return enriched, count_12m
 
 
@@ -283,8 +316,8 @@ def applicant_activity(
     ]
     pks = [character.pk for character in characters]
     breakdown = kill_breakdown(characters, days)
-    skill_points = _skill_points(pks)
-    born = _first_seen(pks)
+    skill_points = character_skill_points(pks)
+    born = character_first_seen(pks)
     # The oldest fetch, when every character has one: every figure is at
     # least this fresh. Unknown when any character was never fetched.
     fetched = list(
@@ -349,8 +382,9 @@ def applicant_activity(
         "fleet": breakdown["fleet"],
         "losses": breakdown["losses"],
         "top_ship_type_id": top_ship_type_id,
-        "top_ship_name": _type_name(top_ship_type_id),
+        "top_ship_name": type_name(top_ship_type_id),
         "top_space": _space_summary(breakdown["top_solar_system_id"]),
+        "timezone": timezone_tag(timezone_for(user.id)),
         "active_tz": _active_tz(breakdown["event_times"]),
         "weekly_activity": breakdown["weekly"],
         "last_active_at": max(

@@ -6,6 +6,7 @@ from datetime import datetime
 from typing import List, Optional
 
 from ninja import Schema
+from pydantic import Field
 
 from app.errors import ErrorResponse
 from applications.applicants import applicant_activity
@@ -14,6 +15,7 @@ from authentication import AuthBearer
 from eveonline.helpers.corporations.applications import (
     can_review_corporation_applications,
 )
+from timezones.schemas import TimezoneTag
 
 PATH = (
     "/corporations/{int:corporation_id}/applications/"
@@ -37,10 +39,21 @@ class ApplicantCharacterActivity(Schema):
 
 class ApplicantCorpHistoryEntry(Schema):
     corporation_id: int
-    corporation_name: str
+    corporation_name: Optional[str] = None
     start_date: datetime
     end_date: Optional[datetime] = None
-    faction_label: Optional[str] = None
+    faction_code: Optional[str] = None
+
+
+class TopSpaceSummary(Schema):
+    region_name: Optional[str] = None
+    space_type: str
+
+
+class ActiveTimezoneWindow(Schema):
+    start_hour: int
+    end_hour: int
+    bracket: Optional[str] = None
 
 
 class ApplicationActivityResponse(Schema):
@@ -53,8 +66,9 @@ class ApplicationActivityResponse(Schema):
     losses: int
     top_ship_type_id: Optional[int] = None
     top_ship_name: Optional[str] = None
-    top_space: Optional[str] = None
-    active_tz: Optional[str] = None
+    top_space: Optional[TopSpaceSummary] = None
+    timezone: TimezoneTag = Field(default_factory=TimezoneTag)
+    active_tz: Optional[ActiveTimezoneWindow] = None
     weekly_activity: List[int] = []
     last_active_at: Optional[datetime] = None
     # When the oldest of their killmail fetches ran; None when any

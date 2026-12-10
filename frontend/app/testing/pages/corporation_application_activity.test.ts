@@ -51,8 +51,9 @@ function activity(overrides: Record<string, unknown> = {}) {
     losses: 5,
     top_ship_type_id: 24702,
     top_ship_name: "Hurricane",
-    top_space: "Heimatar · Lowsec",
-    active_tz: "18–22 UTC · EUTZ",
+    top_space: { region_name: "Heimatar", space_type: "lowsec" },
+    timezone: { brackets: [], source: null, secondary: [], weekend: [] },
+    active_tz: { start_hour: 18, end_hour: 22, bracket: "EUTZ" },
     weekly_activity: [0, 1, 2, 0, 1, 3, 2, 1, 0, 2, 1, 3, 3],
     last_active_at: new Date(Date.now() - 3 * DAY - 3_600_000).toISOString(),
     synced_at: new Date(Date.now() - 2 * DAY - 3_600_000).toISOString(),
@@ -95,14 +96,44 @@ test("the column and the block come from the API", async () => {
   expect(html).toContain("zKillboard");
   expect(html).toContain("3,962 days old · 124.3M skill points");
   expect(html).toContain("Kills / losses · 90 days");
-  expect(html).toMatch(/Kills<\/dt>\s*<dd[^>]*>14</);
-  expect(html).toMatch(/Losses<\/dt>\s*<dd[^>]*>5</);
+  expect(html).toContain("stat-card");
+  expect(html).toMatch(/Kills<\/p>\s*<p[^>]*>14</);
+  expect(html).toMatch(/Losses<\/p>\s*<p[^>]*>5</);
   expect(html).toMatch(/Most flown ship<\/dt>\s*<dd[^>]*>[\s\S]*Hurricane/);
   expect(html).toContain("Heimatar · Lowsec");
   expect(html).toContain("18–22 UTC · EUTZ");
   expect(html).toContain("4 solo · 6 small gang · 4 fleet");
+  expect(html).toContain("data-chart=");
   expect(html).toContain("3 days ago");
   expect(html).toMatch(/Data refreshed<\/dt>\s*<dd[^>]*>2 days ago</);
+});
+
+test("uses TimezoneTags when the applicant has a stored timezone", async () => {
+  get_application_activity.mockResolvedValue(
+    activity({
+      timezone: { brackets: ["EUTZ", "USTZ"], source: "activity", secondary: ["USTZ"], weekend: [] },
+      active_tz: { start_hour: 18, end_hour: 22, bracket: "EUTZ" },
+    }),
+  );
+  const html = await render();
+
+  expect(html).toContain("tz-tags");
+  expect(html).toContain(">EUTZ<");
+  expect(html).toContain(">USTZ<");
+  expect(html).not.toContain("18–22 UTC");
+});
+
+test("formats Pochven space and UTC window without bracket", async () => {
+  get_application_activity.mockResolvedValue(
+    activity({
+      top_space: { region_name: null, space_type: "pochven" },
+      active_tz: { start_hour: 2, end_hour: 6, bracket: null },
+    }),
+  );
+  const html = await render();
+
+  expect(html).toContain("Pochven");
+  expect(html).toContain("02–06 UTC");
 });
 
 test("a character with no known age or skill points gets no line", async () => {
@@ -278,7 +309,7 @@ test("renders private cyno tags per character when provided", async () => {
 
 test("sync warning stays hidden when healthy and appears only when unsynced or suspended", async () => {
   get_application_activity.mockResolvedValue(activity({ sync_warning: null }));
-  expect(await render()).not.toContain("application-activity__warning");
+  expect(await render()).not.toContain('role="note"');
 
   get_application_activity.mockResolvedValue(activity({ sync_warning: "unsynced", synced_at: null }));
   expect(await render()).toContain("Not synced yet: zeros may mean missing data.");
@@ -296,7 +327,14 @@ test("renders corp history OOB block and Discord thread metadata when present", 
           corporation_name: "24th Imperial Crusade",
           start_date: "2022-10-31T00:00:00Z",
           end_date: "2026-12-01T00:00:00Z",
-          faction_label: "Amarr Militia",
+          faction_code: "amarr_militia",
+        },
+        {
+          corporation_id: 98999002,
+          corporation_name: null,
+          start_date: "2021-01-01T00:00:00Z",
+          end_date: "2022-10-31T00:00:00Z",
+          faction_code: null,
         },
       ],
       corp_history_12m_count: 2,
@@ -308,6 +346,7 @@ test("renders corp history OOB block and Discord thread metadata when present", 
 
   expect(html).toContain('id="application-corp-history"');
   expect(html).toContain("24th Imperial Crusade");
+  expect(html).toContain("Corporation #98999002");
   expect(html).toMatch(/class="tag tag--outline[^"]*"[^>]*>Amarr Militia<\/span>/);
   expect(html).not.toContain("Recent Amarr militia");
   expect(html).toContain('id="application-activity-meta"');

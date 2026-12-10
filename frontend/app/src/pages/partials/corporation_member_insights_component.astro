@@ -115,6 +115,7 @@ import DialogButton from '@components/blocks/DialogButton.astro'
 import Textarea from '@components/blocks/Textarea.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
 import FlexInline from '@components/compositions/FlexInline.astro'
+import FactsList from '@components/blocks/FactsList.astro'
 ---
 
 <div id={target_id} class="[ member-insights ]">
@@ -243,14 +244,14 @@ import FlexInline from '@components/compositions/FlexInline.astro'
             <div class="[ member-insights__block ]">
                 <h4 class="[ member-insights__eyebrow ]">{t('trial.member_kills')}</h4>
                 {kills &&
-                    <dl class="[ member-insights__facts ]">
+                    <FactsList>
                         <dt>{t('trial.kills_solo')}</dt><dd>{kills.solo}</dd>
                         <dt>{t('trial.kills_small_gang')}</dt><dd>{kills.small_gang}</dd>
                         <dt>{t('trial.kills_fleet')}</dt><dd>{kills.fleet}</dd>
                         <dt>{t('trial.kills_losses')}</dt><dd>{kills.losses}</dd>
                         <dt>{t('trial.kills_flying')}</dt><dd>{kills.top_ship_name ?? '—'}</dd>
                         <dt>{t('trial.kills_last')}</dt><dd>{days_ago(kills.last_kill_at)}</dd>
-                    </dl>
+                    </FactsList>
                 }
             </div>
         </div>
@@ -400,26 +401,6 @@ import FlexInline from '@components/compositions/FlexInline.astro'
         &.insights-warn {
             color: var(--fleet-yellow);
             background: color-mix(in srgb, var(--fleet-yellow) var(--tint-soft), transparent);
-        }
-    }
-
-    .member-insights__facts {
-        display: grid;
-        grid-template-columns: 1fr auto;
-        gap: var(--space-3xs) var(--space-s);
-        margin: 0;
-        font-size: var(--step--1);
-
-        dt {
-            color: var(--faded);
-        }
-
-        dd {
-            margin: 0;
-            text-align: end;
-            font-weight: 600;
-            color: var(--highlight);
-            font-variant-numeric: tabular-nums;
         }
     }
 

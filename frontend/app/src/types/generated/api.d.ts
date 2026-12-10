@@ -13251,6 +13251,15 @@ export interface components {
              */
             has_responded?: boolean;
         };
+        /** ActiveTimezoneWindow */
+        ActiveTimezoneWindow: {
+            /** Bracket */
+            bracket?: string | null;
+            /** End Hour */
+            end_hour: number;
+            /** Start Hour */
+            start_hour: number;
+        };
         /**
          * ActivityFocus
          * @description What the Members tab measures (#3266): PvP fleets (the default),
@@ -13605,11 +13614,11 @@ export interface components {
             /** Corporation Id */
             corporation_id: number;
             /** Corporation Name */
-            corporation_name: string;
+            corporation_name?: string | null;
             /** End Date */
             end_date?: string | null;
-            /** Faction Label */
-            faction_label?: string | null;
+            /** Faction Code */
+            faction_code?: string | null;
             /**
              * Start Date
              * Format: date-time
@@ -13618,8 +13627,7 @@ export interface components {
         };
         /** ApplicationActivityResponse */
         ApplicationActivityResponse: {
-            /** Active Tz */
-            active_tz?: string | null;
+            active_tz?: components["schemas"]["ActiveTimezoneWindow"] | null;
             /** Characters */
             characters: components["schemas"]["ApplicantCharacterActivity"][];
             /**
@@ -13661,12 +13669,12 @@ export interface components {
             sync_warning?: string | null;
             /** Synced At */
             synced_at?: string | null;
+            timezone?: components["schemas"]["TimezoneTag"];
             /** Top Ship Name */
             top_ship_name?: string | null;
             /** Top Ship Type Id */
             top_ship_type_id?: number | null;
-            /** Top Space */
-            top_space?: string | null;
+            top_space?: components["schemas"]["TopSpaceSummary"] | null;
             /** Transferred At */
             transferred_at?: string | null;
             /**
@@ -35895,6 +35903,13 @@ export interface components {
          * @enum {string}
          */
         TokenType: "Director" | "Public" | "Basic" | "Industry" | "Market" | "Executor" | "FleetCommander" | "FactionWarfare" | "Desktop" | "Campaign";
+        /** TopSpaceSummary */
+        TopSpaceSummary: {
+            /** Region Name */
+            region_name?: string | null;
+            /** Space Type */
+            space_type: string;
+        };
         /** TrackedRequest */
         TrackedRequest: {
             /** Tracked */

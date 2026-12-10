@@ -1,0 +1,39 @@
+---
+/**
+ * Two-column key/value facts list shared by recruiter and leadership panels
+ * (application activity, corporation member insights). Pass `<dt>` and `<dd>`
+ * pairs in the default slot.
+ */
+interface Props {
+    [propName: string]: any;
+}
+
+const { ...attributes } = Astro.props
+delete attributes.class
+---
+
+<dl class:list={['[ facts-list ]', Astro.props.class]} {...attributes}>
+    <slot />
+</dl>
+
+<style lang="scss">
+    .facts-list {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: var(--space-3xs) var(--space-s);
+        margin: 0;
+        font-size: var(--step--1);
+
+        :global(dt) {
+            color: var(--faded);
+        }
+
+        :global(dd) {
+            margin: 0;
+            text-align: end;
+            font-weight: 600;
+            color: var(--highlight);
+            font-variant-numeric: tabular-nums;
+        }
+    }
+</style>

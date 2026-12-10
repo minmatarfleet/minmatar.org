@@ -733,6 +733,35 @@
         "title": "ActiveSurveySchema",
         "type": "object"
       },
+      "ActiveTimezoneWindow": {
+        "properties": {
+          "bracket": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bracket"
+          },
+          "end_hour": {
+            "title": "End Hour",
+            "type": "integer"
+          },
+          "start_hour": {
+            "title": "Start Hour",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "start_hour",
+          "end_hour"
+        ],
+        "title": "ActiveTimezoneWindow",
+        "type": "object"
+      },
       "ActivityFocus": {
         "description": "What the Members tab measures (#3266): PvP fleets (the default),\nthe mining ledger and buyback contracts, or both. The API schemas\nuse this type too, so the choices are written once.",
         "enum": [
@@ -1715,8 +1744,15 @@
             "type": "integer"
           },
           "corporation_name": {
-            "title": "Corporation Name",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corporation Name"
           },
           "end_date": {
             "anyOf": [
@@ -1730,7 +1766,7 @@
             ],
             "title": "End Date"
           },
-          "faction_label": {
+          "faction_code": {
             "anyOf": [
               {
                 "type": "string"
@@ -1739,7 +1775,7 @@
                 "type": "null"
               }
             ],
-            "title": "Faction Label"
+            "title": "Faction Code"
           },
           "start_date": {
             "format": "date-time",
@@ -1749,7 +1785,6 @@
         },
         "required": [
           "corporation_id",
-          "corporation_name",
           "start_date"
         ],
         "title": "ApplicantCorpHistoryEntry",
@@ -1760,13 +1795,12 @@
           "active_tz": {
             "anyOf": [
               {
-                "type": "string"
+                "$ref": "#/components/schemas/ActiveTimezoneWindow"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "Active Tz"
+            ]
           },
           "characters": {
             "items": {
@@ -1869,6 +1903,13 @@
             ],
             "title": "Synced At"
           },
+          "timezone": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TimezoneTag"
+              }
+            ]
+          },
           "top_ship_name": {
             "anyOf": [
               {
@@ -1894,13 +1935,12 @@
           "top_space": {
             "anyOf": [
               {
-                "type": "string"
+                "$ref": "#/components/schemas/TopSpaceSummary"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "Top Space"
+            ]
           },
           "transferred_at": {
             "anyOf": [
@@ -57354,6 +57394,30 @@
         ],
         "title": "TokenType",
         "type": "string"
+      },
+      "TopSpaceSummary": {
+        "properties": {
+          "region_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region Name"
+          },
+          "space_type": {
+            "title": "Space Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "space_type"
+        ],
+        "title": "TopSpaceSummary",
+        "type": "object"
       },
       "TrackedRequest": {
         "properties": {

@@ -349,7 +349,7 @@ def member_insights(
     fleets = fleet_ships([c.character_id for c in characters])
     payload = latest_payload() if user else None
     kills = kill_breakdown(characters)
-    kills["top_ship_name"] = _type_name(kills["top_ship_type_id"])
+    kills["top_ship_name"] = type_name(kills["top_ship_type_id"])
     return {
         "trial": (
             trial_progress(payload, user.id, corporation_id) if user else None
@@ -361,7 +361,7 @@ def member_insights(
     }
 
 
-def _type_name(type_id: Optional[int]) -> Optional[str]:
+def type_name(type_id: Optional[int]) -> Optional[str]:
     # Imported here: eveuniverse models load late in some management paths.
     from eveuniverse.models import (  # pylint: disable=import-outside-toplevel
         EveType,

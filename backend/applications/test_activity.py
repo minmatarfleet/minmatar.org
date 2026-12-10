@@ -32,13 +32,14 @@ from eveonline.models.characters import (
     EveCharacterKillmailAttacker,
     EveCharacterSkill,
 )
+from timezones.models import PilotTimezone
 
 HURRICANE = 24702
 RIFTER = 587
 # The request: sign-in, application, review rights (5), main, characters,
-# kills (4), skill points, ages, fetch times, hull name, top system, corp
-# history, cyno skills.
-QUERIES = 20
+# kills (4), skill points, ages, fetch times, hull name, top system, stored
+# timezone, corp history, cyno skills.
+QUERIES = 21
 
 
 class ApplicationActivityTest(TestCase):
@@ -308,6 +309,12 @@ class ApplicationActivityTest(TestCase):
                 "top_ship_type_id": None,
                 "top_ship_name": None,
                 "top_space": None,
+                "timezone": {
+                    "brackets": [],
+                    "source": None,
+                    "secondary": [],
+                    "weekend": [],
+                },
                 "active_tz": None,
                 "weekly_activity": [0] * 13,
                 "last_active_at": None,
@@ -367,7 +374,10 @@ class ApplicationActivityTest(TestCase):
         )
 
     def test_characters_without_a_token_or_of_others_are_not_listed(self):
-        self._character(2003, "Revoked").token.delete()
+        orphaned = self._character(2003, "Orphaned")
+        orphaned.user = None
+        orphaned.save(update_fields=["user"])
+        orphaned.token.delete()
         other = User.objects.create(username="other")
         EveCharacter.objects.create(
             character_id=3001,
@@ -480,6 +490,7 @@ class ApplicationActivityTest(TestCase):
 
     def test_no_player_and_no_characters_gets_empty_figures(self):
         EvePlayer.objects.filter(user=self.user).delete()
+        EveCharacter.objects.filter(user=self.user).update(user=None)
         Token.objects.filter(user=self.user).delete()
         response = self._get(self.recruiter)
         self.assertEqual(response.status_code, 200)
@@ -566,15 +577,36 @@ class ApplicationActivityTest(TestCase):
         self.assertEqual(sum(body["weekly_activity"]), 3)
         # Fewer than 5 events: reports the UTC window without a TZ bracket.
         self.assertIsNotNone(body["active_tz"])
-        self.assertIn("UTC", body["active_tz"])
-        self.assertNotIn("·", body["active_tz"])
+        self.assertIsInstance(body["active_tz"]["start_hour"], int)
+        self.assertIsInstance(body["active_tz"]["end_hour"], int)
+        self.assertIsNone(body["active_tz"]["bracket"])
 
         for days in (4, 5, 6):
             self._kill(
                 self.main, days, attackers=2, when=base - timedelta(days=days)
             )
         body = self._get(self.recruiter).json()
-        self.assertIn("· EUTZ", body["active_tz"])
+        self.assertEqual(body["active_tz"]["bracket"], "EUTZ")
+
+    def test_stored_pilot_timezone_returned_as_timezone_tag(self):
+        PilotTimezone.objects.create(
+            user=self.user,
+            home="EU",
+            home_source="activity",
+            brackets=["EUTZ", "USTZ"],
+            assessed_at=self.now,
+            changed_at=self.now,
+        )
+        body = self._get(self.recruiter).json()
+        self.assertEqual(
+            body["timezone"],
+            {
+                "brackets": ["EUTZ", "USTZ"],
+                "source": "activity",
+                "secondary": ["USTZ"],
+                "weekend": [],
+            },
+        )
 
     def test_top_space_handles_lowsec_pochven_and_wormhole(self):
         heimatar = EveRegion.objects.create(id=10000030, name="Heimatar")
@@ -590,7 +622,7 @@ class ApplicationActivityTest(TestCase):
         self._kill(self.main, 2, solar_system_id=30002537)
         self.assertEqual(
             self._get(self.recruiter).json()["top_space"],
-            "Heimatar · Lowsec",
+            {"region_name": "Heimatar", "space_type": "lowsec"},
         )
 
         pochven = EveRegion.objects.create(id=10000070, name="Pochven")
@@ -606,7 +638,8 @@ class ApplicationActivityTest(TestCase):
         for days in (1, 3):
             self._kill(self.main, days, solar_system_id=30000141)
         self.assertEqual(
-            self._get(self.recruiter).json()["top_space"], "Pochven"
+            self._get(self.recruiter).json()["top_space"],
+            {"region_name": None, "space_type": "pochven"},
         )
 
         wh_region = EveRegion.objects.create(id=11000001, name="A-R00001")
@@ -623,7 +656,7 @@ class ApplicationActivityTest(TestCase):
             self._kill(self.alt, days, solar_system_id=31000001)
         self.assertEqual(
             self._get(self.recruiter).json()["top_space"],
-            "A-R00001 · Wormhole",
+            {"region_name": "A-R00001", "space_type": "wormhole"},
         )
 
     def test_corp_history_flags_and_name_fallbacks_are_recruiter_only(self):
@@ -656,18 +689,19 @@ class ApplicationActivityTest(TestCase):
         self.assertEqual(
             [e["corporation_name"] for e in recruiter_body["corp_history"]],
             [
-                "Corporation #98999002",
+                None,
                 "Entity Fallback Corp",
                 "24th Imperial Crusade",
             ],
         )
         amarr_row = recruiter_body["corp_history"][2]
-        self.assertEqual(amarr_row["faction_label"], "Amarr Militia")
+        self.assertEqual(amarr_row["faction_code"], "amarr_militia")
         self.assertEqual(self._get(self.user).status_code, 403)
 
     def test_cyno_capabilities_are_detected_and_private_to_recruiters(self):
         covert_alt = self._character(2003, "Covert Alt")
         no_cyno_alt = self._character(2004, "Plain Alt")
+        br_alt = self._character(2005, "Blockade Runner Alt")
         skills = [
             # main: Hard + Covert (CFT V, Cloaking IV, Recon Ships I)
             (self.main, 21603, "Cynosural Field Theory", 5),
@@ -681,6 +715,10 @@ class ApplicationActivityTest(TestCase):
             (covert_alt, 12093, "Covert Ops", 1),
             # no_cyno_alt: Recon Ships without Cynosural Field Theory
             (no_cyno_alt, 22761, "Recon Ships", 4),
+            # br_alt: Covert via Transport Ships (Blockade Runner)
+            (br_alt, 21603, "Cynosural Field Theory", 5),
+            (br_alt, 11579, "Cloaking", 4),
+            (br_alt, 19719, "Transport Ships", 1),
         ]
         for character, skill_id, skill_name, level in skills:
             EveCharacterSkill.objects.create(
@@ -700,6 +738,7 @@ class ApplicationActivityTest(TestCase):
         self.assertEqual(by_id[2002], ["indy"])
         self.assertEqual(by_id[2003], ["covert"])
         self.assertEqual(by_id[2004], [])
+        self.assertEqual(by_id[2005], ["covert"])
         self.assertEqual(self._get(self.user).status_code, 403)
 
     def test_query_count_with_corp_history_stays_flat_across_alts(self):
