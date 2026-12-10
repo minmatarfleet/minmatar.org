@@ -131,7 +131,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** An applicant's characters and kills (the applicant and the corporation's reviewers) */
+        /** An applicant's characters and kills (the corporation's recruiters only) */
         get: operations["applications_endpoints_get_application_activity_get_application_activity"];
         put?: never;
         post?: never;
@@ -13584,27 +13584,96 @@ export interface components {
             character_id: number;
             /** Character Name */
             character_name: string;
+            /**
+             * Cyno Types
+             * @default []
+             */
+            cyno_types?: string[];
             /** Days Old */
             days_old?: number | null;
             /** Is Main */
             is_main: boolean;
+            /** Minmatar Standing */
+            minmatar_standing?: number | null;
+            /** Security Status */
+            security_status?: number | null;
             /** Skill Points */
             skill_points?: number | null;
         };
+        /** ApplicantCorpHistoryEntry */
+        ApplicantCorpHistoryEntry: {
+            /** Corporation Id */
+            corporation_id: number;
+            /** Corporation Name */
+            corporation_name: string;
+            /** End Date */
+            end_date?: string | null;
+            /** Faction Label */
+            faction_label?: string | null;
+            /**
+             * Start Date
+             * Format: date-time
+             */
+            start_date: string;
+        };
         /** ApplicationActivityResponse */
         ApplicationActivityResponse: {
+            /** Active Tz */
+            active_tz?: string | null;
             /** Characters */
             characters: components["schemas"]["ApplicantCharacterActivity"][];
+            /**
+             * Corp History
+             * @default []
+             */
+            corp_history?: components["schemas"]["ApplicantCorpHistoryEntry"][];
+            /**
+             * Corp History 12M Count
+             * @default 0
+             */
+            corp_history_12m_count?: number;
+            /** Discord Thread Url */
+            discord_thread_url?: string | null;
+            /**
+             * Fleet
+             * @default 0
+             */
+            fleet?: number;
             /** Kills */
             kills: number;
             /** Last Active At */
             last_active_at?: string | null;
             /** Losses */
             losses: number;
+            /** Nudges Paused Until */
+            nudges_paused_until?: string | null;
+            /**
+             * Small Gang
+             * @default 0
+             */
+            small_gang?: number;
+            /**
+             * Solo
+             * @default 0
+             */
+            solo?: number;
+            /** Sync Warning */
+            sync_warning?: string | null;
             /** Synced At */
             synced_at?: string | null;
             /** Top Ship Name */
             top_ship_name?: string | null;
+            /** Top Ship Type Id */
+            top_ship_type_id?: number | null;
+            /** Top Space */
+            top_space?: string | null;
+            /** Transferred At */
+            transferred_at?: string | null;
+            /**
+             * Weekly Activity
+             * @default []
+             */
+            weekly_activity?: number[];
         };
         /** ApplicationRequirements */
         ApplicationRequirements: {

@@ -4,8 +4,6 @@ from __future__ import annotations
 
 import logging
 
-from django.conf import settings
-
 from app.links import site_url
 from buyback.helpers.purchase_discord_buttons import (
     close_components,
@@ -43,15 +41,6 @@ MIRROR = ForumThreadMirror(
 def order_site_url(order: BuybackPurchaseOrder) -> str:
     base = site_url()
     return f"{base}/market/buyback/orders/?order={int(order.pk)}"
-
-
-def discord_thread_url(thread_id: int | None) -> str | None:
-    if not thread_id:
-        return None
-    guild_id = getattr(settings, "DISCORD_GUILD_ID", None)
-    if not guild_id:
-        return None
-    return f"https://discord.com/channels/{guild_id}/{int(thread_id)}"
 
 
 def _user_mention(user) -> str:

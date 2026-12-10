@@ -13,6 +13,8 @@ interface Props {
     redirect_url?:      string | false;
     /** The applicant's alliance history; only passed for the corporation's recruiters (#3198). */
     history?:           HistoryEntry[] | null;
+    /** Whether to load the recruiter activity panel (characters' stats, kills, corp history). */
+    show_activity?:     boolean;
 }
 
 const {
@@ -22,6 +24,7 @@ const {
     alert = false,
     redirect_url = false,
     history = null,
+    show_activity = false,
 } = Astro.props
 
 const character:CharacterBasic = {
@@ -129,6 +132,9 @@ import LazyPartial from '@components/blocks/LazyPartial.astro';
             />
         </div>
         <FlexInline>
+            {show_activity &&
+                <div id="application-activity-meta"></div>
+            }
             {application?.status == 'pending' &&
                 <Button
                     size='sm'
@@ -236,11 +242,16 @@ import LazyPartial from '@components/blocks/LazyPartial.astro';
                     </PilotBadge>
                 )}
             </Context>
-            <LazyPartial url={ACTIVITY_PARTIAL_URL} indicator={false} />
+            {show_activity &&
+                <LazyPartial url={ACTIVITY_PARTIAL_URL} indicator={false} />
+            }
         </div>
 
         <Flexblock gap='var(--space-l)'>
             {history && <ApplicationAllianceHistory entries={history} />}
+            {show_activity &&
+                <div id="application-corp-history"></div>
+            }
 
             <FlexInline>
                 <Flexblock gap='var(--space-3xs)' class="[ basis-[250px] ]">
@@ -267,6 +278,11 @@ import LazyPartial from '@components/blocks/LazyPartial.astro';
 </Flexblock>
 
 <style>
+    #application-activity-meta:empty,
+    #application-corp-history:empty {
+        display: none;
+    }
+
     .corporation-application-description {
         max-width: 100%;
         overflow-wrap: anywhere;

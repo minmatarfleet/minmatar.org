@@ -98,9 +98,18 @@ try {
 }
 
 // Recruiters of the corporation see the applicant's alliance history (#3198).
-const history = application
-    ? await get_application_history(auth_token as string, application_id).catch(() => null)
-    : null
+// A 403/404 returns null (not a recruiter); a thrown error is a transient
+// failure, so keep the activity partial enabled (its endpoint enforces 403).
+let history: Awaited<ReturnType<typeof get_application_history>> = null
+let history_failed = false
+if (application) {
+    try {
+        history = await get_application_history(auth_token as string, application_id)
+    } catch {
+        history_failed = true
+    }
+}
+const show_activity = history !== null || history_failed
 
 if (application_action_error) {
     const dialog_title = action === 'accept'
@@ -164,5 +173,6 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
         alert={alert}
         redirect_url={redirect_url}
         history={history}
+        show_activity={show_activity}
     />
 }

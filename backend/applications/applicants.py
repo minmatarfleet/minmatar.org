@@ -1,6 +1,8 @@
-"""What a recruiter and the applicant see about the applicant's characters:
-each character's age and skill points, and the person's kills and losses
-over the last 90 days.
+"""What a corporation's recruiters see about an applicant's characters:
+each character's age, skill points, standings, security status and cyno
+capabilities, the person's kills and losses over the last 90 days (with
+weekly activity, gang-size split, top space and active timezone), recent
+corporation and militia history, and application thread metadata.
 
 Every query is keyed by the applicant's character ids, so the count stays
 the same however many alts they have. Applicants are synced once, when they
@@ -8,7 +10,8 @@ add a character (docs/architecture/character-sync.md), so the figures carry
 the time their killmails were last fetched.
 """
 
-from typing import Any
+from datetime import datetime, timedelta, timezone as dt_timezone
+from typing import Any, Optional
 
 from django.utils import timezone
 
@@ -18,10 +21,56 @@ from alliance.helpers.trial_report import (
     kill_breakdown,
 )
 from applications.requirements.evaluate import _first_seen, _skill_points
+from discord.forum_threads import discord_thread_url
 from eveonline.character_sync import KILLMAILS
+from eveonline.constants import (
+    AMARR_FACTION_ID,
+    CALDARI_FACTION_ID,
+    FL33T_MEMBER_ALLIANCE_IDS,
+    GALLENTE_FACTION_ID,
+    MINMATAR_FACTION_ID,
+)
 from eveonline.helpers.characters.identity import primary_character_for_user
-from eveonline.models import EveCharacter
+from eveonline.models import (
+    EveCharacter,
+    EveCharacterCorporationHistory,
+    EveCharacterSkill,
+    EveCorporation,
+)
 from eveonline.models.character_sync import EveCharacterSyncState
+from industry.helpers.loyalty_store import MILITIA_DEFAULT_NAMES
+from timezones.brackets import PRIME, bracket_for
+from timezones.inference import CONFIDENT as TZ_CONFIDENT
+from timezones.inference import assess as assess_timezone
+
+CORP_HISTORY_LIMIT = 5
+CORP_HISTORY_WINDOW_DAYS = 365
+POCHVEN_REGION_ID = 10_000_070
+WORMHOLE_SYSTEM_ID_MIN = 31_000_000
+TZ_WINDOW_HOURS = 4
+MIN_TZ_EVENTS = 2
+MIN_TZ_BRACKET_EVENTS = 5
+
+_AMARR_MILITIA_CORP_ID = 1000179
+_MINMATAR_MILITIA_CORP_ID = 1000182
+_FACTION_LABELS = {
+    AMARR_FACTION_ID: "Amarr Militia",
+    MINMATAR_FACTION_ID: "Minmatar Militia",
+    CALDARI_FACTION_ID: "Caldari Militia",
+    GALLENTE_FACTION_ID: "Gallente Militia",
+}
+
+_SKILL_CYNOSURAL_FIELD_THEORY = 21603
+_SKILL_CLOAKING = 11579
+_HARD_CYNO_HULL_SKILLS = frozenset((22761, 28656))
+_COVERT_CYNO_HULL_SKILLS = frozenset(
+    (12093, 22761, 28656, 33856, 30650, 30651, 30652, 30653)
+)
+_CYNO_SKILL_IDS = (
+    frozenset((_SKILL_CYNOSURAL_FIELD_THEORY, _SKILL_CLOAKING))
+    | _HARD_CYNO_HULL_SKILLS
+    | _COVERT_CYNO_HULL_SKILLS
+)
 
 
 def applicant_characters(user):
@@ -30,10 +79,200 @@ def applicant_characters(user):
     return EveCharacter.objects.filter(token__user=user)
 
 
-def applicant_activity(user, days: int = WINDOW_DAYS) -> dict[str, Any]:
-    """Per character, main first: name, age and skill points; for the
-    person: kills, losses, most flown hull, last activity and when kills
-    were fetched."""
+def _space_summary(solar_system_id: Optional[int]) -> Optional[str]:
+    if not solar_system_id:
+        return None
+    from eveuniverse.models import (  # pylint: disable=import-outside-toplevel
+        EveSolarSystem,
+    )
+
+    row = (
+        EveSolarSystem.objects.filter(id=solar_system_id)
+        .values_list(
+            "security_status",
+            "eve_constellation__eve_region_id",
+            "eve_constellation__eve_region__name",
+        )
+        .first()
+    )
+    if row is None:
+        return None
+    security_status, region_id, region_name = row
+    if region_id == POCHVEN_REGION_ID:
+        return "Pochven"
+    if solar_system_id >= WORMHOLE_SYSTEM_ID_MIN:
+        space = "Wormhole"
+    elif security_status >= 0.45:
+        space = "Highsec"
+    elif security_status > 0.0:
+        space = "Lowsec"
+    else:
+        space = "Nullsec"
+    return f"{region_name} · {space}" if region_name else space
+
+
+def _active_tz(event_times: list[datetime]) -> Optional[str]:
+    if len(event_times) < MIN_TZ_EVENTS:
+        return None
+    hour_counts = [0] * 24
+    for event_time in event_times:
+        hour_counts[event_time.astimezone(dt_timezone.utc).hour] += 1
+    best_start = max(
+        range(24),
+        key=lambda start: sum(
+            hour_counts[(start + offset) % 24]
+            for offset in range(TZ_WINDOW_HOURS)
+        ),
+    )
+    end_hour = (best_start + TZ_WINDOW_HOURS) % 24
+    window = f"{best_start:02d}–{end_hour:02d} UTC"
+    if len(event_times) >= MIN_TZ_BRACKET_EVENTS:
+        assessment = assess_timezone(event_times)
+        confident = (
+            assessment.inferred_confidence is None
+            or assessment.inferred_confidence >= TZ_CONFIDENT
+        )
+        if assessment.home and confident:
+            bracket = bracket_for(assessment.home, PRIME).code
+            return f"{window} · {bracket}"
+    return window
+
+
+def _cyno_capabilities(pks: list[int]) -> dict[int, list[str]]:
+    if not pks:
+        return {}
+    by_char: dict[int, dict[int, int]] = {}
+    rows = EveCharacterSkill.objects.filter(
+        character_id__in=pks,
+        skill_id__in=_CYNO_SKILL_IDS,
+        skill_level__gte=1,
+    ).values_list("character_id", "skill_id", "skill_level")
+    for char_pk, skill_id, level in rows:
+        by_char.setdefault(char_pk, {})[skill_id] = level
+
+    result: dict[int, list[str]] = {}
+    for char_pk, skills in by_char.items():
+        cft = skills.get(_SKILL_CYNOSURAL_FIELD_THEORY, 0)
+        if cft < 1:
+            continue
+        tags: list[str] = []
+        if any(sid in skills for sid in _HARD_CYNO_HULL_SKILLS):
+            tags.append("hard")
+        if (
+            cft >= 5
+            and skills.get(_SKILL_CLOAKING, 0) >= 4
+            and any(sid in skills for sid in _COVERT_CYNO_HULL_SKILLS)
+        ):
+            tags.append("covert")
+        if not tags:
+            tags.append("indy")
+        result[char_pk] = tags
+    return result
+
+
+def _corporation_names(corp_ids: set[int]) -> dict[int, str]:
+    if not corp_ids:
+        return {}
+    names = {
+        corp_id: name
+        for corp_id, name in MILITIA_DEFAULT_NAMES.items()
+        if corp_id in corp_ids
+    }
+    names.update(
+        EveCorporation.objects.filter(corporation_id__in=corp_ids).values_list(
+            "corporation_id", "name"
+        )
+    )
+    missing = corp_ids - set(names)
+    if missing:
+        from eveuniverse.models import (  # pylint: disable=import-outside-toplevel
+            EveEntity,
+        )
+
+        names.update(
+            EveEntity.objects.filter(id__in=missing)
+            .exclude(name="")
+            .values_list("id", "name")
+        )
+    return names
+
+
+def _corp_faction_label(
+    corporation_id: int,
+    alliance_id: Optional[int],
+    faction_id: Optional[int],
+) -> Optional[str]:
+    if (
+        faction_id == AMARR_FACTION_ID
+        or corporation_id == _AMARR_MILITIA_CORP_ID
+    ):
+        return "Amarr Militia"
+    if alliance_id in FL33T_MEMBER_ALLIANCE_IDS:
+        return "Minmatar Fleet"
+    if (
+        faction_id == MINMATAR_FACTION_ID
+        or corporation_id == _MINMATAR_MILITIA_CORP_ID
+    ):
+        return "Minmatar Militia"
+    if faction_id in _FACTION_LABELS:
+        return _FACTION_LABELS[faction_id]
+    return None
+
+
+def _corp_history(
+    main: Optional[EveCharacter],
+    now: datetime,
+) -> tuple[list[dict[str, Any]], int]:
+    if main is None:
+        return [], 0
+    rows = list(
+        EveCharacterCorporationHistory.objects.filter(character=main)
+        .order_by("-start_date", "-record_id")
+        .values("corporation_id", "alliance_id", "faction_id", "start_date")
+    )
+    if not rows:
+        return [], 0
+
+    cutoff_12m = now - timedelta(days=CORP_HISTORY_WINDOW_DAYS)
+    enriched: list[dict[str, Any]] = []
+    count_12m = 0
+
+    for index, row in enumerate(rows):
+        end_date = rows[index - 1]["start_date"] if index > 0 else None
+        if end_date is None or end_date >= cutoff_12m:
+            count_12m += 1
+        if len(enriched) < CORP_HISTORY_LIMIT:
+            enriched.append(
+                {
+                    "corporation_id": row["corporation_id"],
+                    "start_date": row["start_date"],
+                    "end_date": end_date,
+                    "faction_label": _corp_faction_label(
+                        row["corporation_id"],
+                        row["alliance_id"],
+                        row["faction_id"],
+                    ),
+                }
+            )
+
+    names = _corporation_names({entry["corporation_id"] for entry in enriched})
+    for entry in enriched:
+        corp_id = entry["corporation_id"]
+        entry["corporation_name"] = names.get(
+            corp_id, f"Corporation #{corp_id}"
+        )
+    return enriched, count_12m
+
+
+def applicant_activity(
+    user,
+    days: int = WINDOW_DAYS,
+    application=None,
+) -> dict[str, Any]:
+    """Per character, main first: name, age, skill points, standings and sec;
+    for the person: kills, losses, gang-size split, weekly activity, most flown
+    hull, top space, active TZ, last activity, when kills were fetched, recent
+    corporation history, and application metadata."""
     # As the application page lists them: the main (the pilot's profile),
     # then the detail's characters without it.
     main = primary_character_for_user(user)
@@ -58,7 +297,32 @@ def applicant_activity(user, days: int = WINDOW_DAYS) -> dict[str, Any]:
         if pks and len(fetched) == len(pks) and None not in fetched
         else None
     )
+    if any(character.esi_suspended for character in characters):
+        sync_warning = "token_suspended"
+    elif characters and synced_at is None:
+        sync_warning = "unsynced"
+    else:
+        sync_warning = None
+
     now = timezone.now()
+    corp_history, corp_history_12m_count = _corp_history(main, now)
+    cyno_map = _cyno_capabilities(pks)
+    thread_url = (
+        discord_thread_url(application.discord_thread_id)
+        if application is not None
+        else None
+    )
+    transferred_at = (
+        application.transferred_at if application is not None else None
+    )
+    nudges_paused_until = (
+        application.nudges_paused_until
+        if application is not None
+        and application.nudges_paused_until
+        and application.nudges_paused_until > now
+        else None
+    )
+    top_ship_type_id = breakdown["top_ship_type_id"]
     return {
         "characters": [
             {
@@ -71,14 +335,24 @@ def applicant_activity(user, days: int = WINDOW_DAYS) -> dict[str, Any]:
                     else None
                 ),
                 "skill_points": skill_points.get(character.pk),
+                "minmatar_standing": character.minmatar_standing,
+                "security_status": character.security_status,
+                "cyno_types": cyno_map.get(character.pk, []),
             }
             for character in characters
         ],
         "kills": breakdown["solo"]
         + breakdown["small_gang"]
         + breakdown["fleet"],
+        "solo": breakdown["solo"],
+        "small_gang": breakdown["small_gang"],
+        "fleet": breakdown["fleet"],
         "losses": breakdown["losses"],
-        "top_ship_name": _type_name(breakdown["top_ship_type_id"]),
+        "top_ship_type_id": top_ship_type_id,
+        "top_ship_name": _type_name(top_ship_type_id),
+        "top_space": _space_summary(breakdown["top_solar_system_id"]),
+        "active_tz": _active_tz(breakdown["event_times"]),
+        "weekly_activity": breakdown["weekly"],
         "last_active_at": max(
             (
                 at
@@ -91,4 +365,10 @@ def applicant_activity(user, days: int = WINDOW_DAYS) -> dict[str, Any]:
             default=None,
         ),
         "synced_at": synced_at,
+        "sync_warning": sync_warning,
+        "corp_history": corp_history,
+        "corp_history_12m_count": corp_history_12m_count,
+        "discord_thread_url": thread_url,
+        "transferred_at": transferred_at,
+        "nudges_paused_until": nudges_paused_until,
     }

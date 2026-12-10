@@ -1,24 +1,37 @@
 ---
 import { i18n } from '@helpers/i18n'
 import { get_request_user } from '@helpers/request_user'
-const { t, translatePath } = i18n(Astro.url)
+const { lang, t, translatePath } = i18n(Astro.url)
 
 import type { ApplicationActivity } from '@dtypes/api.minmatar.org'
 import { get_application_activity } from '@helpers/api.minmatar.org/applications'
+import { days_since } from '@helpers/corporations/detail'
+import { format_date } from '@helpers/date'
+import { get_zkillboard_character_link } from '@helpers/eve'
+import { get_item_icon } from '@helpers/eve_image'
 import { HTTP_403_Forbidden } from '@helpers/http_responses'
 import { format_number, number_thousand_separator } from '@helpers/numbers'
+import { safe_href } from '@helpers/safe_html'
+import { format_standing } from '@helpers/standings'
 import { query_string } from '@helpers/string'
 
 import Context from '@components/layout/Context.astro'
+import Flexblock from '@components/compositions/Flexblock.astro'
+import FlexInline from '@components/compositions/FlexInline.astro'
+import ComponentBlock from '@components/blocks/ComponentBlock.astro'
 import PilotBadge from '@components/blocks/PilotBadge.astro'
+import Button from '@components/blocks/Button.astro'
+import ExternalLink from '@components/blocks/ExternalLink.astro'
+import Tag from '@components/blocks/Tag.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 
 /**
  * The applicant's kills and losses over 90 days, below the character column
- * on the application page, and (out of band) that column again with each
- * character's age and skill points, all from the API. A failed fetch leaves
- * the page's column as it is; the API refuses anyone but the applicant and
- * the corp's reviewers, and a refusal swaps nothing.
+ * on the application page, plus out-of-band updates for the character column
+ * (age, skill points, Minmatar standing, sec status), recent corporation and
+ * militia history, and Discord thread / wait metadata—all from one API call.
+ * A failed fetch leaves the page's existing layout untouched; a refusal swaps
+ * nothing.
  */
 const { auth_token } = get_request_user(Astro)
 if (!auth_token) return HTTP_403_Forbidden()
@@ -43,6 +56,8 @@ try {
 }
 if (!activity && !fetch_error) return HTTP_403_Forbidden()
 
+const now = new Date()
+
 const character_line = (row: ApplicationActivity['characters'][number]) => {
     return [
         row.days_old !== null ? t('corporations.application.days_old').replace('{days}', number_thousand_separator(row.days_old)) : null,
@@ -50,28 +65,187 @@ const character_line = (row: ApplicationActivity['characters'][number]) => {
     ].filter(Boolean).join(' · ')
 }
 
+const format_sec = (value: number) => `${value >= 0 ? '+' : ''}${value.toFixed(1)}`
+
+const cyno_labels: Record<string, string> = {
+    hard: t('corporations.application.cyno_hard'),
+    covert: t('corporations.application.cyno_covert'),
+    indy: t('corporations.application.cyno_indy'),
+}
+
+const character_rows = (activity?.characters ?? []).map((row) => {
+    const standing = row.minmatar_standing ?? null
+    const sec = row.security_status ?? null
+    const cyno_tags = (row.cyno_types ?? [])
+        .map((code) => cyno_labels[code])
+        .filter((label): label is string => Boolean(label))
+    return {
+        ...row,
+        line: character_line(row),
+        standing,
+        sec,
+        standing_low: standing !== null && standing <= -5,
+        sec_low: sec !== null && sec <= -5,
+        cyno_tags,
+    }
+})
+
 const days_ago = (iso: string) => {
-    const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000)
+    const days = days_since(iso, now) ?? 0
     if (days <= 0) return t('corporations.members.today')
     if (days === 1) return t('corporations.members.yesterday')
     return t('corporations.members.days_ago').replace('~COUNT', String(days))
 }
+
+const weekly = activity?.weekly_activity ?? []
+const weekly_peak = Math.max(1, ...weekly)
+const weekly_active = weekly.filter((count) => count > 0).length
+const weekly_bars = weekly.map((count) => ({
+    count,
+    height: count > 0 ? Math.max(20, Math.round((count / weekly_peak) * 100)) : 0,
+}))
+
+const solo = activity?.solo ?? 0
+const small_gang = activity?.small_gang ?? 0
+const fleet = activity?.fleet ?? 0
+const total_kills = activity?.kills ?? 0
+const solo_pct = total_kills > 0 ? Math.round((solo / total_kills) * 100) : 0
+const small_pct = total_kills > 0 ? Math.round((small_gang / total_kills) * 100) : 0
+const fleet_pct = total_kills > 0 ? Math.max(0, 100 - solo_pct - small_pct) : 0
+
+const corp_history = activity?.corp_history ?? []
+const corp_history_12m = activity?.corp_history_12m_count ?? 0
+const corp_history_12m_label = corp_history_12m === 1
+    ? t('corporations.application.corp_history_12m_one')
+    : t('corporations.application.corp_history_12m_many').replace('{count}', String(corp_history_12m))
+
+const discord_href = safe_href(activity?.discord_thread_url)
+const has_meta = Boolean(discord_href || activity?.transferred_at || activity?.nudges_paused_until)
+const sync_warning = activity?.sync_warning ?? null
 ---
 
 {activity &&
     <Context id="application-characters" hx-swap-oob="true">
-        {activity.characters.map((row) =>
+        {character_rows.map((row) => (
             <PilotBadge
                 character_id={row.character_id}
                 character_name={row.character_name}
             >
-                <small class="truncate">{row.is_main ? t('main_character') : t('alt_character')}</small>
-                {character_line(row) &&
-                    <small class="[ application-activity__line ]">{character_line(row)}</small>
+                <small class="[ application-activity__role truncate ]">
+                    <span>{row.is_main ? t('main_character') : t('alt_character')}</span>
+                    <span aria-hidden="true">·</span>
+                    <ExternalLink
+                        href={get_zkillboard_character_link(row.character_id)}
+                        class="[ application-activity__zkill ]"
+                        aria-label={`${row.character_name} — ${t('corporations.members.zkillboard')}`}
+                    >{t('corporations.members.zkillboard')}</ExternalLink>
+                </small>
+                {row.line &&
+                    <small class="[ application-activity__line ]">{row.line}</small>
+                }
+                {(row.standing !== null || row.sec !== null || row.cyno_tags.length > 0) &&
+                    <FlexInline gap="var(--space-3xs)" class="[ application-activity__metrics ]">
+                        {row.standing !== null && (
+                            row.standing_low ?
+                                <Tag
+                                    text={t('corporations.application.standing_minmatar').replace('{value}', format_standing(row.standing))}
+                                    color="fleet-red"
+                                    narrow={true}
+                                    title={t('corporations.members.standing_title')}
+                                />
+                            :
+                                <Tag
+                                    text={t('corporations.application.standing_minmatar').replace('{value}', format_standing(row.standing))}
+                                    variant="outline"
+                                    narrow={true}
+                                    title={t('corporations.members.standing_title')}
+                                />
+                        )}
+                        {row.sec !== null && (
+                            row.sec_low ?
+                                <Tag
+                                    text={t('corporations.application.sec_status').replace('{value}', format_sec(row.sec))}
+                                    color="fleet-red"
+                                    narrow={true}
+                                    title={t('sde.security_status')}
+                                />
+                            :
+                                <Tag
+                                    text={t('corporations.application.sec_status').replace('{value}', format_sec(row.sec))}
+                                    variant="outline"
+                                    narrow={true}
+                                    title={t('sde.security_status')}
+                                />
+                        )}
+                        {row.cyno_tags.map((cyno_label) => (
+                            <Tag
+                                text={cyno_label}
+                                variant="outline"
+                                color="fleet-yellow"
+                                narrow={true}
+                            />
+                        ))}
+                    </FlexInline>
                 }
             </PilotBadge>
-        )}
+        ))}
     </Context>
+}
+
+{activity && has_meta &&
+    <FlexInline id="application-activity-meta" hx-swap-oob="true" gap="var(--space-2xs)" class="[ application-activity__meta ]">
+        {activity.transferred_at &&
+            <small class="[ application-activity__line ]">
+                {t('corporations.application.transferred').replace('{when}', days_ago(activity.transferred_at))}
+            </small>
+        }
+        {activity.nudges_paused_until &&
+            <small class="[ application-activity__line ]">
+                {t('corporations.application.nudges_paused').replace('{date}', format_date(lang, activity.nudges_paused_until))}
+            </small>
+        }
+        {discord_href &&
+            <Button size="sm" variant="secondary" href={discord_href} external={true} new_tab={true}>
+                {t('corporations.application.discord_thread')}
+            </Button>
+        }
+    </FlexInline>
+}
+
+{activity && corp_history.length > 0 &&
+    <div id="application-corp-history" hx-swap-oob="true">
+        <ComponentBlock class="[ application-corp-history ]">
+            <Flexblock gap="var(--space-s)">
+                <Flexblock gap="var(--space-3xs)">
+                    <h3 class="[ application-activity__eyebrow ]">{t('corporations.application.corp_history_title')}</h3>
+                    {corp_history_12m > 0 &&
+                        <small class="[ application-activity__line ]">{corp_history_12m_label}</small>
+                    }
+                </Flexblock>
+                <ul class="[ application-corp-history__list ]" role="list">
+                    {corp_history.map((entry) => (
+                        <li>
+                            <FlexInline justification="space-between" gap="var(--space-2xs)" class="[ items-center ]">
+                                <FlexInline gap="var(--space-2xs)" class="[ items-center ]">
+                                    <strong>{entry.corporation_name}</strong>
+                                    <small class="[ application-activity__line ]">
+                                        {format_date(lang, entry.start_date)} – {entry.end_date ? format_date(lang, entry.end_date) : t('corporations.application.corp_history_present')}
+                                    </small>
+                                </FlexInline>
+                                {entry.faction_label &&
+                                    <Tag
+                                        text={entry.faction_label}
+                                        variant="outline"
+                                        narrow={true}
+                                    />
+                                }
+                            </FlexInline>
+                        </li>
+                    ))}
+                </ul>
+            </Flexblock>
+        </ComponentBlock>
+    </div>
 }
 
 <div id="application-activity">
@@ -85,19 +259,87 @@ const days_ago = (iso: string) => {
             }}
         />
     }
+    {activity && sync_warning &&
+        <p class="[ application-activity__warning ]" role="note">
+            {sync_warning === 'token_suspended'
+                ? t('corporations.application.sync_suspended')
+                : t('corporations.application.sync_unsynced')}
+        </p>
+    }
     {activity &&
         <section class="[ application-activity__block ]" aria-labelledby="application-activity-title">
             <h3 id="application-activity-title" class="[ application-activity__eyebrow ]">{t('corporations.application.activity_title')}</h3>
+
+            {weekly_bars.length > 0 &&
+                <div class="[ application-activity__spark-wrap ]">
+                    <FlexInline justification="space-between" gap="var(--space-2xs)" class="[ application-activity__spark-head ]">
+                        <span>{t('corporations.application.activity_weekly')}</span>
+                        <span class="[ application-activity__spark-count ]">
+                            {t('corporations.application.activity_weekly_active')
+                                .replace('{active}', String(weekly_active))
+                                .replace('{total}', String(weekly_bars.length))}
+                        </span>
+                    </FlexInline>
+                    <span class="[ application-activity__spark ]" style={`--weeks: ${weekly_bars.length}`} aria-hidden="true">
+                        {weekly_bars.map((bar) => (
+                            <span class:list={[{ 'is-active': bar.count > 0 }]} style={`height: ${bar.height || 10}%`}></span>
+                        ))}
+                    </span>
+                </div>
+            }
+
             <dl class="[ application-activity__facts ]">
                 <dt>{t('corporations.application.activity_kills')}</dt><dd>{activity.kills}</dd>
                 <dt>{t('trial.kills_losses')}</dt><dd>{activity.losses}</dd>
-                <dt>{t('corporations.application.activity_top_ship')}</dt><dd>{activity.top_ship_name ?? t('trial.kills_none')}</dd>
+                <dt>{t('corporations.application.activity_top_ship')}</dt>
+                {activity.top_ship_name ?
+                    <dd>
+                        <span class="[ application-activity__ship ]">
+                            {activity.top_ship_type_id &&
+                                <img
+                                    src={get_item_icon(activity.top_ship_type_id, 32)}
+                                    alt=""
+                                    width="20"
+                                    height="20"
+                                    loading="lazy"
+                                />
+                            }
+                            <span>{activity.top_ship_name}</span>
+                        </span>
+                    </dd>
+                    : <dd>{t('trial.kills_none')}</dd>
+                }
+                {activity.top_space &&
+                    <><dt>{t('corporations.application.activity_top_space')}</dt><dd>{activity.top_space}</dd></>
+                }
+                {activity.active_tz &&
+                    <><dt>{t('corporations.application.activity_active_tz')}</dt><dd>{activity.active_tz}</dd></>
+                }
                 <dt>{t('corporations.members.last_active')}</dt>
                 <dd>{activity.last_active_at ? days_ago(activity.last_active_at) : t('corporations.members.not_in_90')}</dd>
                 {activity.synced_at &&
                     <><dt>{t('corporations.application.activity_refreshed')}</dt><dd>{days_ago(activity.synced_at)}</dd></>
                 }
             </dl>
+
+            {total_kills > 0 &&
+                <div class="[ application-activity__gang ]">
+                    <FlexInline justification="space-between" gap="var(--space-2xs)" class="[ application-activity__gang-head ]">
+                        <span>{t('corporations.application.activity_kill_style')}</span>
+                        <span class="[ application-activity__gang-nums ]">
+                            {t('corporations.application.activity_kill_style_counts')
+                                .replace('{solo}', String(solo))
+                                .replace('{small}', String(small_gang))
+                                .replace('{fleet}', String(fleet))}
+                        </span>
+                    </FlexInline>
+                    <div class="[ application-activity__gang-bar ]" aria-hidden="true">
+                        {solo_pct > 0 && <span class="[ is-solo ]" style={`width: ${solo_pct}%`}></span>}
+                        {small_pct > 0 && <span class="[ is-small ]" style={`width: ${small_pct}%`}></span>}
+                        {fleet_pct > 0 && <span class="[ is-fleet ]" style={`width: ${fleet_pct}%`}></span>}
+                    </div>
+                </div>
+            }
         </section>
     }
 </div>
@@ -107,12 +349,46 @@ const days_ago = (iso: string) => {
         color: var(--faded);
     }
 
+    .application-activity__role {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-3xs);
+    }
+
+    .application-activity__zkill {
+        color: var(--faded);
+        text-decoration: underline;
+        text-underline-offset: 2px;
+
+        &:hover,
+        &:focus-visible {
+            color: var(--highlight);
+        }
+    }
+
+    .application-activity__metrics {
+        margin-block-start: var(--space-3xs);
+    }
+
+    .application-activity__meta {
+        align-items: center;
+    }
+
+    .application-activity__warning {
+        margin: var(--space-s) 0 0;
+        padding: var(--space-2xs) var(--space-s);
+        border-inline-start: 2px solid var(--fleet-yellow);
+        background: color-mix(in srgb, var(--fleet-yellow) var(--tint-soft), transparent);
+        color: var(--highlight);
+        font-size: var(--step--1);
+    }
+
     /* As the corp Members row's facts (corporation_member_insights_component). */
     .application-activity__block {
         margin-block-start: var(--space-m);
         display: flex;
         flex-direction: column;
-        gap: var(--space-2xs);
+        gap: var(--space-xs);
         padding: var(--space-s);
         background: var(--surface-sunken);
         border: 1px solid var(--border-color);
@@ -126,6 +402,38 @@ const days_ago = (iso: string) => {
         letter-spacing: 0.08em;
         text-transform: uppercase;
         color: var(--faded);
+    }
+
+    .application-activity__spark-wrap {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3xs);
+    }
+
+    .application-activity__spark-head {
+        font-size: var(--step--2);
+        color: var(--faded);
+    }
+
+    .application-activity__spark-count {
+        color: var(--highlight);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .application-activity__spark {
+        display: grid;
+        grid-template-columns: repeat(var(--weeks, 13), minmax(0, 1fr));
+        align-items: flex-end;
+        gap: var(--space-3xs);
+        height: var(--space-l);
+
+        span {
+            background: var(--border-color-hover);
+
+            &.is-active {
+                background: color-mix(in srgb, var(--fleet-yellow) var(--tint-heavy), transparent);
+            }
+        }
     }
 
     .application-activity__facts {
@@ -146,5 +454,64 @@ const days_ago = (iso: string) => {
             color: var(--highlight);
             font-variant-numeric: tabular-nums;
         }
+    }
+
+    .application-activity__ship {
+        display: inline-flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: var(--space-3xs);
+
+        img {
+            flex: none;
+            width: var(--space-s);
+            height: var(--space-s);
+        }
+    }
+
+    .application-activity__gang {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3xs);
+        padding-block-start: var(--space-2xs);
+        border-top: 1px solid var(--border-color);
+    }
+
+    .application-activity__gang-head {
+        font-size: var(--step--2);
+        color: var(--faded);
+    }
+
+    .application-activity__gang-nums {
+        color: var(--highlight);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .application-activity__gang-bar {
+        display: flex;
+        width: 100%;
+        height: var(--space-3xs);
+        overflow: hidden;
+        background: var(--border-color);
+
+        .is-solo {
+            background: var(--fleet-yellow);
+        }
+
+        .is-small {
+            background: var(--alliance-blue);
+        }
+
+        .is-fleet {
+            background: var(--militia-purple);
+        }
+    }
+
+    .application-corp-history__list {
+        list-style: none;
+        display: grid;
+        gap: var(--space-xs);
+        padding: 0;
+        margin: 0;
     }
 </style>

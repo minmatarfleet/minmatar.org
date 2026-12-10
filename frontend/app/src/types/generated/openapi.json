@@ -1643,6 +1643,14 @@
             "title": "Character Name",
             "type": "string"
           },
+          "cyno_types": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Cyno Types",
+            "type": "array"
+          },
           "days_old": {
             "anyOf": [
               {
@@ -1657,6 +1665,28 @@
           "is_main": {
             "title": "Is Main",
             "type": "boolean"
+          },
+          "minmatar_standing": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minmatar Standing"
+          },
+          "security_status": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Security Status"
           },
           "skill_points": {
             "anyOf": [
@@ -1678,14 +1708,101 @@
         "title": "ApplicantCharacterActivity",
         "type": "object"
       },
+      "ApplicantCorpHistoryEntry": {
+        "properties": {
+          "corporation_id": {
+            "title": "Corporation Id",
+            "type": "integer"
+          },
+          "corporation_name": {
+            "title": "Corporation Name",
+            "type": "string"
+          },
+          "end_date": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Date"
+          },
+          "faction_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Faction Label"
+          },
+          "start_date": {
+            "format": "date-time",
+            "title": "Start Date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "corporation_id",
+          "corporation_name",
+          "start_date"
+        ],
+        "title": "ApplicantCorpHistoryEntry",
+        "type": "object"
+      },
       "ApplicationActivityResponse": {
         "properties": {
+          "active_tz": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active Tz"
+          },
           "characters": {
             "items": {
               "$ref": "#/components/schemas/ApplicantCharacterActivity"
             },
             "title": "Characters",
             "type": "array"
+          },
+          "corp_history": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ApplicantCorpHistoryEntry"
+            },
+            "title": "Corp History",
+            "type": "array"
+          },
+          "corp_history_12m_count": {
+            "default": 0,
+            "title": "Corp History 12M Count",
+            "type": "integer"
+          },
+          "discord_thread_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discord Thread Url"
+          },
+          "fleet": {
+            "default": 0,
+            "title": "Fleet",
+            "type": "integer"
           },
           "kills": {
             "title": "Kills",
@@ -1706,6 +1823,39 @@
           "losses": {
             "title": "Losses",
             "type": "integer"
+          },
+          "nudges_paused_until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nudges Paused Until"
+          },
+          "small_gang": {
+            "default": 0,
+            "title": "Small Gang",
+            "type": "integer"
+          },
+          "solo": {
+            "default": 0,
+            "title": "Solo",
+            "type": "integer"
+          },
+          "sync_warning": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sync Warning"
           },
           "synced_at": {
             "anyOf": [
@@ -1729,6 +1879,48 @@
               }
             ],
             "title": "Top Ship Name"
+          },
+          "top_ship_type_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Top Ship Type Id"
+          },
+          "top_space": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Top Space"
+          },
+          "transferred_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transferred At"
+          },
+          "weekly_activity": {
+            "default": [],
+            "items": {
+              "type": "integer"
+            },
+            "title": "Weekly Activity",
+            "type": "array"
           }
         },
         "required": [
@@ -63254,7 +63446,7 @@
             "AuthBearer": []
           }
         ],
-        "summary": "An applicant's characters and kills (the applicant and the corporation's reviewers)",
+        "summary": "An applicant's characters and kills (the corporation's recruiters only)",
         "tags": [
           "Applications",
           "Applications"

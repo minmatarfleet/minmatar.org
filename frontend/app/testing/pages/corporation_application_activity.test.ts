@@ -23,14 +23,45 @@ const DAY = 86_400_000;
 function activity(overrides: Record<string, unknown> = {}) {
   return {
     characters: [
-      { character_id: 2001, character_name: "Muryia Mordu", is_main: true, days_old: 3962, skill_points: 124_300_000 },
-      { character_id: 2002, character_name: "Anteson Ranchel", is_main: false, days_old: null, skill_points: null },
+      {
+        character_id: 2001,
+        character_name: "Muryia Mordu",
+        is_main: true,
+        days_old: 3962,
+        skill_points: 124_300_000,
+        minmatar_standing: null,
+        security_status: null,
+        cyno_types: [],
+      },
+      {
+        character_id: 2002,
+        character_name: "Anteson Ranchel",
+        is_main: false,
+        days_old: null,
+        skill_points: null,
+        minmatar_standing: null,
+        security_status: null,
+        cyno_types: [],
+      },
     ],
     kills: 14,
+    solo: 4,
+    small_gang: 6,
+    fleet: 4,
     losses: 5,
+    top_ship_type_id: 24702,
     top_ship_name: "Hurricane",
+    top_space: "Heimatar · Lowsec",
+    active_tz: "18–22 UTC · EUTZ",
+    weekly_activity: [0, 1, 2, 0, 1, 3, 2, 1, 0, 2, 1, 3, 3],
     last_active_at: new Date(Date.now() - 3 * DAY - 3_600_000).toISOString(),
     synced_at: new Date(Date.now() - 2 * DAY - 3_600_000).toISOString(),
+    sync_warning: null,
+    corp_history: [],
+    corp_history_12m_count: 0,
+    discord_thread_url: null,
+    transferred_at: null,
+    nudges_paused_until: null,
     ...overrides,
   };
 }
@@ -57,11 +88,19 @@ test("the column and the block come from the API", async () => {
   expect(html.indexOf("Muryia Mordu")).toBeLessThan(html.indexOf("Anteson Ranchel"));
   expect(html).toContain("Main character");
   expect(html).toContain("Alt character");
+  expect(html).toContain('href="https://zkillboard.com/character/2001/"');
+  expect(html).toContain('href="https://zkillboard.com/character/2002/"');
+  expect(html).toContain('aria-label="Muryia Mordu — zKillboard"');
+  expect(html).toContain('aria-label="Anteson Ranchel — zKillboard"');
+  expect(html).toContain("zKillboard");
   expect(html).toContain("3,962 days old · 124.3M skill points");
   expect(html).toContain("Kills / losses · 90 days");
   expect(html).toMatch(/Kills<\/dt>\s*<dd[^>]*>14</);
   expect(html).toMatch(/Losses<\/dt>\s*<dd[^>]*>5</);
-  expect(html).toMatch(/Most flown ship<\/dt>\s*<dd[^>]*>Hurricane</);
+  expect(html).toMatch(/Most flown ship<\/dt>\s*<dd[^>]*>[\s\S]*Hurricane/);
+  expect(html).toContain("Heimatar · Lowsec");
+  expect(html).toContain("18–22 UTC · EUTZ");
+  expect(html).toContain("4 solo · 6 small gang · 4 fleet");
   expect(html).toContain("3 days ago");
   expect(html).toMatch(/Data refreshed<\/dt>\s*<dd[^>]*>2 days ago</);
 });
@@ -165,4 +204,128 @@ test("a link without an application is refused without asking the API", async ()
 
   expect(response.status).toBe(403);
   expect(get_application_activity).not.toHaveBeenCalled();
+});
+
+test("renders plain Minmatar standing and sec status, flagging only at -5.0 or below", async () => {
+  get_application_activity.mockResolvedValue(
+    activity({
+      characters: [
+        {
+          character_id: 2001,
+          character_name: "Muryia Mordu",
+          is_main: true,
+          days_old: 1600,
+          skill_points: 124_300_000,
+          minmatar_standing: -3.4,
+          security_status: -5.2,
+        },
+      ],
+    }),
+  );
+  const html = await render();
+
+  expect(html).toContain("Minmatar -3.40");
+  expect(html).toContain("Sec -5.2");
+  expect(html).not.toContain("FW blocked");
+  expect(html).toContain("fleet-red");
+  expect(html).toContain("tag--outline");
+  expect(html).not.toContain("--transparent");
+});
+
+test("renders private cyno tags per character when provided", async () => {
+  get_application_activity.mockResolvedValue(
+    activity({
+      characters: [
+        {
+          character_id: 2001,
+          character_name: "Muryia Mordu",
+          is_main: true,
+          days_old: 1600,
+          skill_points: 124_300_000,
+          minmatar_standing: null,
+          security_status: null,
+          cyno_types: [],
+        },
+        {
+          character_id: 2002,
+          character_name: "Cyno Alt",
+          is_main: false,
+          days_old: 300,
+          skill_points: 12_000_000,
+          minmatar_standing: null,
+          security_status: null,
+          cyno_types: ["hard", "covert"],
+        },
+        {
+          character_id: 2003,
+          character_name: "Indy Alt",
+          is_main: false,
+          days_old: 100,
+          skill_points: 1_500_000,
+          minmatar_standing: null,
+          security_status: null,
+          cyno_types: ["indy"],
+        },
+      ],
+    }),
+  );
+  const html = await render();
+
+  expect(html).toContain("Hard cyno");
+  expect(html).toContain("Covert cyno");
+  expect(html).toContain("Indy cyno");
+});
+
+test("sync warning stays hidden when healthy and appears only when unsynced or suspended", async () => {
+  get_application_activity.mockResolvedValue(activity({ sync_warning: null }));
+  expect(await render()).not.toContain("application-activity__warning");
+
+  get_application_activity.mockResolvedValue(activity({ sync_warning: "unsynced", synced_at: null }));
+  expect(await render()).toContain("Initial ESI sync has not run yet");
+
+  get_application_activity.mockResolvedValue(activity({ sync_warning: "token_suspended" }));
+  expect(await render()).toContain("An ESI token is suspended");
+});
+
+test("renders corp history OOB block and Discord thread metadata when present", async () => {
+  get_application_activity.mockResolvedValue(
+    activity({
+      corp_history: [
+        {
+          corporation_id: 1000179,
+          corporation_name: "24th Imperial Crusade",
+          start_date: "2022-10-31T00:00:00Z",
+          end_date: "2026-12-01T00:00:00Z",
+          faction_label: "Amarr Militia",
+        },
+      ],
+      corp_history_12m_count: 2,
+      discord_thread_url: "https://discord.com/channels/1041384161505722368/999999",
+      transferred_at: new Date(Date.now() - 2 * DAY).toISOString(),
+    }),
+  );
+  const html = await render();
+
+  expect(html).toContain('id="application-corp-history"');
+  expect(html).toContain("24th Imperial Crusade");
+  expect(html).toMatch(/class="tag tag--outline[^"]*"[^>]*>Amarr Militia<\/span>/);
+  expect(html).not.toContain("Recent Amarr militia");
+  expect(html).toContain('id="application-activity-meta"');
+  expect(html).toContain("Open Discord thread");
+  expect(html).toContain("Transferred 2 days ago");
+});
+
+test("renders nudges paused meta and drops unsafe Discord thread URLs", async () => {
+  get_application_activity.mockResolvedValue(
+    activity({
+      discord_thread_url: "javascript:alert(1)",
+      nudges_paused_until: "2026-12-15T12:00:00Z",
+    }),
+  );
+  const html = await render();
+
+  expect(html).toContain('id="application-activity-meta"');
+  expect(html).toContain("Nudges paused until");
+  expect(html).not.toContain("Open Discord thread");
+  expect(html).not.toContain("javascript:");
 });

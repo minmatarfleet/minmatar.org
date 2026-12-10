@@ -49,10 +49,20 @@ const corporation_name = application
     : ''
 
 // Recruiters of the corporation see the applicant's alliance history (#3198).
+// A 403/404 returns null (not a recruiter); a thrown error is a transient
+// failure, so keep the activity partial enabled (its endpoint enforces 403).
+import type { HistoryEntry } from '@dtypes/api.minmatar.org'
 import { get_application_history } from '@helpers/api.minmatar.org/exits'
-const history = application
-    ? await get_application_history(auth_token as string, application_id).catch(() => null)
-    : null
+let history: HistoryEntry[] | null = null
+let history_failed = false
+if (application) {
+    try {
+        history = await get_application_history(auth_token as string, application_id)
+    } catch {
+        history_failed = true
+    }
+}
+const show_activity = history !== null || history_failed
 
 import { query_string } from '@helpers/string';
 const corporation:CorporationBasic = {
@@ -146,6 +156,7 @@ const page_title = `${application?.character_name ?? ''} ${t('application').toLo
                         corporation_id={corporation_id}
                         corporation_name={corporation_name}
                         history={history}
+                        show_activity={show_activity}
                     />
                 </ComponentBlock>
                 </>
