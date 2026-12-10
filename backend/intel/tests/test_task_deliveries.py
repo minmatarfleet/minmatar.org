@@ -20,7 +20,7 @@ from structures.models import EveStructure, EveStructureTimer
 
 from .test_paste import DSCAN_PASTE
 from .test_task_api import ASTRAHUS, SECRET, TaskApiTestCase
-from .test_task_rules import AMAMAKE
+from .test_task_rules import AMAMAKE, user_with
 
 TYPED = "ZZTYPEDFORT"
 BAD_TASK = 999999
@@ -233,6 +233,24 @@ class TaskTimerTests(DeliveryTestCase):
         self.assert_refused(self.add_timer(task.pk))
         tasks.take(self.other, task.pk)
         self.assert_refused(self.add_timer(task.pk))
+
+    def test_an_already_reported_timer_reads_like_a_new_one(self):
+        self.timer(name=TYPED)
+        EveStructureTimer.objects.update(timer=self.when)
+        task = self.taken()
+        matched = self.ok(self.add_timer(task.pk)).json()
+        new = self.ok(self.add_timer(task.pk, name="ZZOTHERFORT")).json()
+        self.assertEqual(matched.keys(), new.keys())
+        for field in ("id", "name", "created_at"):
+            del matched[field], new[field]
+        self.assertEqual(matched, new)
+        self.assertEqual(task.deliveries.count(), 2)
+
+    def test_an_out_of_range_task_id_is_refused(self):
+        self.assert_refused(self.add_timer(10**30))
+        pilot = user_with("pilot")
+        self.assertFalse(tasks.can_take(pilot))
+        self.assert_refused(self.add_timer(10**30, user=pilot))
 
     def test_refused_on_a_lapsed_claim(self):
         task = self.taken()

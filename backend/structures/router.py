@@ -245,7 +245,9 @@ def create_structure_timer(request, payload: EveStructureTimerRequest):
             detail=f"Your task only covers {task.system_name}."
         )
 
-    existing = _already_reported_timer(structure_response)
+    # Not for a task-only caller: a 409 would tell them a timer they may not
+    # see exists. A duplicate on the board is the lesser harm.
+    existing = None if task else _already_reported_timer(structure_response)
     if existing:
         visible = can_use_feature(request.user, "structures.timers.view") or (
             payload.campaign_id is not None
