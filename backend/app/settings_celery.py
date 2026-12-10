@@ -837,6 +837,14 @@ CELERYBEAT_INTEL = [
             "schedule": crontab(minute=40, hour=5),
         },
     ),
+    (
+        "[Intel] Lapse intel tasks",
+        {
+            "task": "intel.tasks.lapse_intel_tasks",
+            "schedule": schedule(timedelta(minutes=15)),
+            "options": {"expire_seconds": 15 * 60},
+        },
+    ),
 ]
 
 CELERYBEAT_SURVEYS = [

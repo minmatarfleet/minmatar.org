@@ -6,14 +6,18 @@ import logging
 
 from datetime import timedelta
 
+from django.db import transaction
 from django.db.models import F
 from django.utils import timezone
 
 from app.celery import app
+from discord.client import DiscordClient
 from intel.affiliations import resolve, score, sightings
 from intel.affiliations.constants import INVESTIGATIONS_PER_RUN
 from intel.affiliations.investigate import investigate
-from intel.models import IntelEntity
+from intel.helpers import task_posts
+from intel.models import IntelEntity, IntelTask, IntelTaskPost
+from intel.services.tasks import lapse
 
 logger = logging.getLogger(__name__)
 
@@ -73,3 +77,56 @@ def score_intel_affiliations() -> dict:
     stats = score.score_all()
     logger.info("Intel affiliation scoring: %s", stats)
     return stats
+
+
+# Not deduped: a copy dropped while another runs would lose the newest status.
+@app.task(dedupe=False, ignore_result=True)
+def sync_intel_task_post(batch: str) -> None:
+    """Post the batch's Discord message, or edit it to match its tasks.
+
+    The row lock makes syncs take turns, so there is one message and the
+    last edit holds the newest status.
+    """
+    with transaction.atomic():
+        post = (
+            IntelTaskPost.objects.select_for_update()
+            .filter(batch=batch)
+            .first()
+        )
+        if post is None or post.gone:
+            return
+        # Read after the lock, so a change made while we waited shows.
+        tasks = list(
+            IntelTask.objects.filter(batch=batch)
+            .select_related("created_by")
+            .order_by("pk")
+        )
+        if not tasks:
+            return
+        payload = task_posts.render(tasks)
+        try:
+            if post.message_id is None:
+                response = DiscordClient().create_message(
+                    post.channel_id, payload=payload
+                )
+                post.message_id = int(response.json()["id"])
+                post.save(update_fields=["message_id"])
+            else:
+                DiscordClient().update_message(
+                    post.channel_id, post.message_id, payload=payload
+                )
+        except Exception as error:  # pylint: disable=broad-exception-caught
+            response = getattr(error, "response", None)
+            status = getattr(response, "status_code", None)
+            if post.message_id is not None and status == 404:
+                post.gone = True
+                post.save(update_fields=["gone"])
+            else:
+                logger.warning(
+                    "Could not send intel task post %s", batch, exc_info=True
+                )
+
+
+@app.task(ignore_result=True)
+def lapse_intel_tasks() -> None:
+    logger.info("Intel task lapse: %s", lapse())

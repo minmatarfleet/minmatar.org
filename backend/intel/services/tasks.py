@@ -14,8 +14,10 @@ from datetime import datetime, timedelta
 from django.db import transaction
 from django.utils import timezone
 
+from discord.outbox import on_commit_enqueue
 from groups.helpers.feature_access import can_use_feature
-from intel.models import IntelTask, IntelTaskDelivery
+from intel.helpers.task_posts import alert_group
+from intel.models import IntelTask, IntelTaskDelivery, IntelTaskPost
 from intel.services.fixtures import constellation_systems
 from intel.services.systems import resolve_system
 from structures.models import EveStructure
@@ -91,7 +93,7 @@ def create_tasks(
     batch = secrets.token_hex(8)
     expires_at = timezone.now() + timedelta(days=TASK_DAYS)
     with transaction.atomic():
-        return [
+        created = [
             IntelTask.objects.create(
                 kind=kind,
                 solar_system_id=system_id,
@@ -105,6 +107,27 @@ def create_tasks(
             )
             for system_id, system_name in systems
         ]
+        group = alert_group()
+        if group:
+            IntelTaskPost.objects.create(
+                batch=batch, channel_id=group.effective_discord_channel_id
+            )
+            _queue_post_sync(batch)
+    return created
+
+
+def _queue_post_sync(batch: str) -> None:
+    # pylint: disable-next=import-outside-toplevel
+    from intel.tasks import sync_intel_task_post  # it imports this module
+
+    on_commit_enqueue(sync_intel_task_post, (batch,), f"intel tasks {batch}")
+
+
+def _status_changed(batches) -> None:
+    """Bring the Discord message of each batch that has one up to date."""
+    posted = IntelTaskPost.objects.filter(batch__in=batches)
+    for batch in posted.values_list("batch", flat=True):
+        _queue_post_sync(batch)
 
 
 def _visible_structure(user, structure_id: int | None) -> EveStructure:
@@ -178,6 +201,7 @@ def take(user, task_id: int) -> IntelTask:
     task.taken_by = user
     task.taken_at = now
     task.save(update_fields=["status", "taken_by", "taken_at"])
+    _status_changed([task.batch])
     return task
 
 
@@ -188,6 +212,7 @@ def hand_back(user, task_id: int) -> IntelTask:
     task.taken_by = None
     task.taken_at = None
     task.save(update_fields=["status", "taken_by", "taken_at"])
+    _status_changed([task.batch])
     return task
 
 
@@ -201,6 +226,7 @@ def finish(user, task_id: int) -> IntelTask:
     task.status = IntelTask.Status.DONE
     task.done_at = timezone.now()
     task.save(update_fields=["status", "done_at"])
+    _status_changed([task.batch])
     return task
 
 
@@ -213,6 +239,7 @@ def cancel(user, task_id: int) -> IntelTask:
         raise TaskError(409, "This task is closed.")
     task.status = IntelTask.Status.CANCELLED
     task.save(update_fields=["status"])
+    _status_changed([task.batch])
     return task
 
 
@@ -323,6 +350,9 @@ def lapse(now: datetime | None = None) -> dict[str, list[int]]:
     released = [pk for pk in stale if pk not in active]
     IntelTask.objects.filter(pk__in=released).update(
         status=IntelTask.Status.OPEN, taken_by=None, taken_at=None
+    )
+    _status_changed(
+        IntelTask.objects.filter(pk__in=released + expired).values("batch")
     )
     return {"released": released, "expired": expired}
 

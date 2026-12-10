@@ -15,6 +15,7 @@ from intel.endpoints.tasks.schemas import (
     CreateTasksRequest,
     CreateTasksResponse,
 )
+from intel.models import IntelTaskPost
 from intel.services.tasks import TaskError, can_take, create_tasks
 
 
@@ -38,5 +39,7 @@ def post_tasks(request, payload: CreateTasksRequest):
     rows = tasks_query().filter(pk__in=[t.pk for t in created]).order_by("pk")
     return 201, {
         "tasks": serialize(request.user, rows),
-        "posted_to_discord": False,
+        "posted_to_discord": IntelTaskPost.objects.filter(
+            batch=created[0].batch
+        ).exists(),
     }

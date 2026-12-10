@@ -1,0 +1,257 @@
+"""The Discord message for intel tasks and the lapse job."""
+
+from datetime import timedelta
+from unittest.mock import MagicMock, patch
+
+import requests
+from django.contrib.auth.models import Group
+from django.utils import timezone
+
+from discord.models import DiscordRole
+from intel.constants import INTEL_SCOUTS_CODE
+from intel.helpers.task_posts import render
+from intel.models import IntelTask, IntelTaskPost
+from intel.services import tasks
+from intel.tasks import lapse_intel_tasks, sync_intel_task_post
+from structures.models import EveStructure
+from tribes.models import TribeGroup
+
+from .test_task_api import ASTRAHUS, SECRET, TaskApiTestCase
+from .test_task_rules import AMAMAKE
+
+CHANNEL = 555
+ROLE = 4242
+INSTRUCTIONS = "ZZHUSHHUSH"
+SYSTEMS = ["Amamake", "Vard", "Siseide"]
+
+
+class TaskPostTestCase(TaskApiTestCase):
+    def setUp(self):
+        super().setUp()
+        self.group = TribeGroup.objects.get(code=INTEL_SCOUTS_CODE)
+        auth_group = Group.objects.create(name="Scouts role")
+        self.group.group = auth_group
+        self.group.discord_channel_id = CHANNEL
+        self.group.intel_task_alerts = True
+        self.group.save()
+        DiscordRole.objects.create(
+            role_id=ROLE, name="Scouts", group=auth_group
+        )
+
+        patcher = patch("intel.tasks.DiscordClient")
+        self.discord = patcher.start().return_value
+        self.addCleanup(patcher.stop)
+        self.discord.create_message.return_value.json.return_value = {
+            "id": "111"
+        }
+
+    def run_committed(self, func, *args, **kwargs):
+        with self.captureOnCommitCallbacks(execute=True):
+            return func(*args, **kwargs)
+
+    def create_committed(self, **kwargs):
+        return self.run_committed(self.create, **kwargs)
+
+    def last_payload(self):
+        calls = self.discord.update_message.call_args_list
+        calls = calls or self.discord.create_message.call_args_list
+        return calls[-1].kwargs["payload"]
+
+    def description(self):
+        return self.last_payload()["embeds"][0]["description"]
+
+
+class PostTests(TaskPostTestCase):
+    def test_one_message_for_a_batch(self):
+        created = self.create_committed(system_names=SYSTEMS)
+
+        self.discord.create_message.assert_called_once()
+        self.discord.update_message.assert_not_called()
+        self.assertEqual(
+            self.discord.create_message.call_args.args, (CHANNEL,)
+        )
+        post = IntelTaskPost.objects.get(batch=created[0].batch)
+        self.assertEqual((post.channel_id, post.message_id), (CHANNEL, 111))
+        for system in SYSTEMS:
+            self.assertIn(f"**{system}**: open", self.description())
+
+    def test_two_takes_show_both(self):
+        first, second = self.create_committed(system_names=SYSTEMS[:2])
+        self.run_committed(tasks.take, self.scout, first.pk)
+        self.run_committed(tasks.take, self.other, second.pk)
+
+        self.discord.create_message.assert_called_once()
+        self.assertEqual(
+            self.discord.update_message.call_args.args, (CHANNEL, 111)
+        )
+        self.assertIn("**Amamake**: taken", self.description())
+        self.assertIn("**Vard**: taken", self.description())
+
+    def test_sync_before_any_post_posts_the_current_status_once(self):
+        # The queued sync never ran: callbacks are not executed.
+        task = self.create()[0]
+        tasks.take(self.scout, task.pk)
+
+        sync_intel_task_post(task.batch)
+        self.discord.update_message.assert_not_called()
+        self.assertIn("taken", self.description())
+        sync_intel_task_post(task.batch)
+
+        self.discord.create_message.assert_called_once()
+        self.discord.update_message.assert_called_once()
+
+    def test_deleted_message_is_never_reposted(self):
+        task = self.create_committed()[0]
+        self.discord.update_message.side_effect = requests.HTTPError(
+            response=MagicMock(status_code=404)
+        )
+
+        self.run_committed(tasks.take, self.scout, task.pk)
+        self.assertTrue(IntelTaskPost.objects.get(batch=task.batch).gone)
+        self.run_committed(tasks.hand_back, self.scout, task.pk)
+
+        self.discord.create_message.assert_called_once()
+        self.discord.update_message.assert_called_once()
+
+    def test_other_errors_leave_the_message_for_the_next_change(self):
+        task = self.create_committed()[0]
+        self.discord.update_message.side_effect = requests.HTTPError(
+            response=MagicMock(status_code=500)
+        )
+
+        self.run_committed(tasks.take, self.scout, task.pk)
+
+        self.assertFalse(IntelTaskPost.objects.get(batch=task.batch).gone)
+
+    def test_payload_names_no_instructions_or_structure(self):
+        structure = EveStructure.objects.create(
+            id=1000000000002,
+            system_id=AMAMAKE,
+            system_name="Amamake",
+            type_id=ASTRAHUS,
+            type_name="Astrahus",
+            name=SECRET,
+        )
+        with patch(
+            "intel.services.tasks.can_see_structure", return_value=True
+        ):
+            self.create_committed(
+                kind="check_structure",
+                system_names=[],
+                structure_id=structure.pk,
+                instructions=INSTRUCTIONS,
+            )
+
+        payload = self.last_payload()
+        embed = payload["embeds"][0]
+        self.assertEqual(embed["title"], "Normal · Check structure")
+        self.assertIn("**Amamake**: open", embed["description"])
+        self.assertIn("Asked by fc", embed["description"])
+        self.assertTrue(embed["url"].endswith("/intel/tasks"))
+        for secret in (SECRET, "Astrahus", INSTRUCTIONS):
+            self.assertNotIn(secret, str(payload))
+
+    def test_only_urgent_tasks_ping_the_role(self):
+        self.create_committed()
+        payload = self.last_payload()
+        self.assertEqual(payload["content"], "")
+        self.assertEqual(payload["allowed_mentions"], {"parse": []})
+
+        self.create_committed(urgency="urgent")
+        payload = self.discord.create_message.call_args.kwargs["payload"]
+        self.assertEqual(payload["content"], f"<@&{ROLE}>")
+        self.assertEqual(
+            payload["allowed_mentions"], {"parse": [], "roles": [str(ROLE)]}
+        )
+
+    def test_every_status_change_edits_the_message(self):
+        task = self.create_committed()[0]
+
+        def check(status, func, *args):
+            self.discord.update_message.reset_mock()
+            self.run_committed(func, *args)
+            self.discord.update_message.assert_called_once()
+            self.assertIn(f"**Amamake**: {status}", self.description())
+
+        check("taken", tasks.take, self.scout, task.pk)
+        check("open", tasks.hand_back, self.scout, task.pk)
+        check("taken", tasks.take, self.scout, task.pk)
+        self.age(task, hours=25)
+        check("open", lapse_intel_tasks)
+        check("taken", tasks.take, self.scout, task.pk)
+        tasks.add_note(self.scout, task.pk, "Nothing here")
+        check("done", tasks.finish, self.scout, task.pk)
+
+        task = self.create_committed()[0]
+        check("cancelled", tasks.cancel, self.fc, task.pk)
+
+        task = self.create_committed()[0]
+        IntelTask.objects.filter(pk=task.pk).update(
+            expires_at=timezone.now() - timedelta(minutes=1)
+        )
+        check("expired", lapse_intel_tasks)
+
+    def test_long_batch_is_cut_short_and_a_gone_asker_is_someone(self):
+        batch = [
+            IntelTask(kind="scan_system", system_name=f"System {n}")
+            for n in range(41)
+        ]
+        text = render(batch)["embeds"][0]["description"]
+
+        self.assertNotIn("System 40", text)
+        self.assertIn("…and 1 more", text)
+        self.assertIn("Asked by someone", text)
+
+    def test_post_without_tasks_sends_nothing(self):
+        IntelTaskPost.objects.create(batch="empty", channel_id=CHANNEL)
+
+        sync_intel_task_post("empty")
+
+        self.discord.create_message.assert_not_called()
+
+
+class ApiTests(TaskPostTestCase):
+    body = {"kind": "scan_system", "system_names": ["Amamake"]}
+
+    def create_through_api(self):
+        response = self.run_committed(self.post, "", self.fc, self.body)
+        self.assertEqual(response.status_code, 201, response.content)
+        return response.json()
+
+    def test_says_when_it_is_posted(self):
+        self.assertTrue(self.create_through_api()["posted_to_discord"])
+
+    def test_no_toggle_or_channel_still_creates_the_task(self):
+        for changes in (
+            {"intel_task_alerts": False},
+            {"discord_channel_id": None},
+        ):
+            TribeGroup.objects.filter(pk=self.group.pk).update(
+                **{
+                    "intel_task_alerts": True,
+                    "discord_channel_id": CHANNEL,
+                    **changes,
+                }
+            )
+            self.group.tribe.__class__.objects.filter(
+                pk=self.group.tribe_id
+            ).update(discord_channel_id=None)
+
+            self.assertFalse(self.create_through_api()["posted_to_discord"])
+
+        self.assertEqual(IntelTask.objects.count(), 2)
+        self.assertEqual(IntelTaskPost.objects.count(), 0)
+        self.discord.create_message.assert_not_called()
+
+    def test_discord_failure_does_not_fail_the_action(self):
+        self.discord.create_message.side_effect = RuntimeError("down")
+        self.discord.update_message.side_effect = RuntimeError("down")
+        task_id = self.create_through_api()["tasks"][0]["id"]
+
+        response = self.run_committed(
+            self.post, f"/{task_id}/actions/take", self.scout
+        )
+
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(response.json()["status"], "taken")
+        self.assertEqual(self.discord.create_message.call_count, 2)
