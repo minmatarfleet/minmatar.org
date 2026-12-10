@@ -66,9 +66,9 @@ const filters = `{
     },
     export_csv() {
         const quote = (text) => '"' + text.trim().replaceAll('"', '""').replace(/^([=+@-])/, "'$1") + '"'
-        const lines = [...this.$root.querySelectorAll('tr[data-view]')]
-            .filter((el) => this.shows(el))
-            .map((el) => [...el.cells].map((cell) => quote(cell.innerText.replaceAll('\\n', ' / '))).join(','))
+        const rows = [...this.$root.querySelectorAll('tr[data-view]')].filter((el) => this.shows(el))
+        const lines = [this.$root.querySelector('thead tr'), ...rows]
+            .map((el) => [...el.cells].map((cell) => quote(el.dataset.view ? cell.innerText.replaceAll('\\n', ' / ') : cell.textContent)).join(','))
         const link = document.createElement('a')
         link.href = URL.createObjectURL(new Blob([lines.join('\\n')], { type: 'text/csv' }))
         link.download = 'capital-pilots.csv'
@@ -136,9 +136,10 @@ const chip_groups = [
             <div x-data={filters}>
                 <Flexblock gap="var(--space-s)">
                     {data?.partial && <p class="[ capital-pilots__partial ]">{t('capital_intel.partial')}</p>}
+                    {data?.synced_on && <small class="[ capital-pilots__sub ]">{t('capital_intel.targets.updated')} {data.synced_on}</small>}
 
                     {chip_groups.map(group =>
-                        <ChipGroup aria_label={group.label} wrap={true}>
+                        <ChipGroup aria_label={group.label}>
                             {group.options.map(option =>
                                 <FilterChip
                                     count={option.count}
@@ -148,7 +149,7 @@ const chip_groups = [
                             )}
                         </ChipGroup>
                     )}
-                    <ChipGroup aria_label={t('capital_intel.col.last_capital')} wrap={true}>
+                    <ChipGroup aria_label={t('capital_intel.col.last_capital')}>
                         <FilterChip x-on:click="recent = !recent" x-bind:aria-pressed="recent ? 'true' : 'false'">{t('capital_intel.filter.recent')}</FilterChip>
                     </ChipGroup>
 

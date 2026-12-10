@@ -32,7 +32,8 @@ class SeedE2eTest(TestCase):
     def test_personas_sign_in_as_their_users(self):
         personas = _seed()
         self.assertEqual(
-            set(personas), {"admin", "member", "outsider", "coordinator"}
+            set(personas),
+            {"admin", "member", "outsider", "coordinator", "fc"},
         )
         for persona in personas.values():
             claims = decode_user_jwt(persona["token"])
@@ -61,6 +62,14 @@ class SeedE2eTest(TestCase):
             UserAffiliation.objects.filter(user=outsider).exists()
         )
         self.assertIsNone(user_primary_character(outsider))
+
+    def test_the_fc_sees_capital_intel_without_being_a_superuser(self):
+        personas = _seed()
+        fc = User.objects.get(id=personas["fc"]["user_id"])
+        member = User.objects.get(id=personas["member"]["user_id"])
+        self.assertFalse(fc.is_superuser)
+        self.assertTrue(can_use_feature(fc, "intel.capitals"))
+        self.assertFalse(can_use_feature(member, "intel.capitals"))
 
     def test_coordinator_is_invited_to_the_campaign_from_outside(self):
         personas = _seed()

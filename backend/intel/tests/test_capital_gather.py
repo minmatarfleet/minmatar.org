@@ -3,6 +3,7 @@ from unittest.mock import patch
 
 from django.test import TestCase
 
+from eveonline.client import EsiResponse
 from intel.capitals import activity, affiliation, history, zkill
 from intel.models import CapitalPilot, CapitalTarget
 
@@ -90,7 +91,7 @@ class AffiliationTests(TestCase):
 
         def lookup(ids):
             if 3 in ids:
-                return None
+                raise affiliation.BadId
             return {i: {"alliance_id": 500, "corporation_id": 9} for i in ids}
 
         with patch.object(affiliation, "_lookup", side_effect=lookup):
@@ -105,3 +106,25 @@ class AffiliationTests(TestCase):
             [1, 2, 4],
         )
         self.assertEqual(CapitalPilot.objects.get(character_id=1).name, "A")
+
+    @patch.object(affiliation, "EsiClient")
+    def test_esi_down_costs_one_call_not_one_per_pilot(self, client):
+        for character_id in range(1, 9):
+            CapitalPilot.objects.create(character_id=character_id)
+        lookup = client.return_value.get_character_affiliations
+        for code in (420, 429, 503):
+            lookup.reset_mock()
+            lookup.return_value = EsiResponse(response_code=code)
+            self.assertEqual(affiliation.refresh_affiliations(), 0)
+            self.assertEqual(lookup.call_count, 1)
+        self.assertFalse(
+            CapitalPilot.objects.exclude(affiliation_checked_at=None).exists()
+        )
+
+    @patch.object(affiliation, "EsiClient")
+    def test_only_a_refused_id_splits_the_batch(self, client):
+        client.return_value.get_character_affiliations.return_value = (
+            EsiResponse(response_code=404)
+        )
+        with self.assertRaises(affiliation.BadId):
+            affiliation._lookup([1])  # pylint: disable=protected-access

@@ -87,6 +87,11 @@ class CapitalApiTests(TestCase):
         )
         self.assertEqual(self.get("/targets", self.pilot).status_code, 200)
 
+    def test_the_overview_looks_up_no_names(self, names):
+        self.seen(11, 1)
+        self.assertEqual(self.get("/targets", self.fc).status_code, 200)
+        names.assert_not_called()
+
     def test_counts_by_status_and_hull(self, _):
         self.seen(11, 1)
         self.seen(12, 1, active_days=400)
@@ -101,11 +106,13 @@ class CapitalApiTests(TestCase):
         self.assertTrue(row["partial"])
 
     def test_leavers_are_listed_apart(self, _):
+        CapitalTarget.objects.update(synced_on="2026-12-09")
         self.seen(11, 1)
         self.seen(14, 2)
         body = self.get("/targets/1/pilots", self.fc).json()
         self.assertEqual([p["character_id"] for p in body["pilots"]], [11])
         self.assertEqual([p["character_id"] for p in body["moved_on"]], [14])
+        self.assertEqual(body["synced_on"], "2026-12-09")
 
     def test_local_check_finds_known_pilots_whatever_the_case(self, _):
         self.seen(11, 1)
@@ -119,19 +126,17 @@ class CapitalApiTests(TestCase):
         client = patch.object(post_target, "EsiClient").start().return_value
         self.addCleanup(patch.stopall)
         client.resolve_universe_ids.return_value.results.return_value = (
-            {"alliances": [{"id": found}]} if found else {}
+            {"alliances": [{"id": found, "name": name}]} if found else {}
         )
-        client.get_alliance.return_value.results.return_value = {
-            "name": name,
-            "date_founded": "2020-05-04T00:00:00Z",
-        }
+        return client
 
     def test_adds_an_alliance_by_name(self, _):
-        self.esi(found=55)
+        client = self.esi(found=55)
         response = self.post("/targets", {"name": "Bad Guys"}, self.fc)
         self.assertEqual(response.json(), {"added": ["Bad Guys"]})
         target = CapitalTarget.objects.get(alliance_id=55)
-        self.assertEqual(str(target.founded_on), "2020-05-04")
+        self.assertEqual(target.name, "Bad Guys")
+        client.get_alliance.assert_not_called()
 
     def test_refuses_an_unknown_name_and_our_own_alliance(self, _):
         self.esi()
@@ -145,8 +150,10 @@ class CapitalApiTests(TestCase):
         self.assertEqual(CapitalTarget.objects.count(), 1)
 
     def test_adds_the_anchor_and_confirmed_alliances_of_a_bloc(self, _):
-        self.esi()
-        anchor = IntelEntity.objects.create(kind="alliance", eve_id=60)
+        client = self.esi()
+        anchor = IntelEntity.objects.create(
+            kind="alliance", eve_id=60, name="Anchor"
+        )
         bloc = IntelBloc.objects.create(name="Bloc", anchor=anchor)
         for eve_id, status in ((61, "confirmed"), (62, "suggested")):
             IntelAffiliation.objects.create(
@@ -158,13 +165,18 @@ class CapitalApiTests(TestCase):
                 status=status,
                 source="manual",
             )
-        self.post("/targets", {"bloc_id": bloc.pk}, self.fc)
+        with patch.object(post_target, "names_for", return_value={61: "Pet"}):
+            self.post("/targets", {"bloc_id": bloc.pk}, self.fc)
         self.assertEqual(
             sorted(
                 CapitalTarget.objects.values_list("alliance_id", flat=True)
             ),
             [1, 60, 61],
         )
+        self.assertEqual(
+            CapitalTarget.objects.get(alliance_id=60).name, "Anchor"
+        )
+        client.get_alliance.assert_not_called()
 
     def test_adding_again_keeps_what_was_read(self, _):
         CapitalTarget.objects.filter(alliance_id=1).update(

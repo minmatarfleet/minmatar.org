@@ -63,6 +63,8 @@ class PilotListResponse(Schema):
     alliance_id: int
     name: str
     partial: bool
+    # The day its kills were last read.
+    synced_on: date | None
     pilots: list[PilotSchema]
     moved_on: list[PilotSchema]
 

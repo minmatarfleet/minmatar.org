@@ -17,6 +17,7 @@ class SyncTests(TestCase):
     def target(self, **fields):
         fields.setdefault("alliance_id", 1)
         fields.setdefault("name", "Foes")
+        fields.setdefault("founded_on", date(2016, 1, 1))
         return CapitalTarget.objects.create(**fields)
 
     def member(self, character_id, alliance_id=1, **fields):
@@ -97,6 +98,23 @@ class SyncTests(TestCase):
         step.side_effect = zkill.ZkillUnavailable("x")
         self.assertTrue(sync.run(today=date(2026, 12, 10))["failed"])
         activity.assert_not_called()
+
+    @patch.object(sync, "EsiClient")
+    def test_the_founding_date_is_read_before_the_history(
+        self, client, step, *_
+    ):
+        target = self.target(founded_on=None)
+        step.side_effect = lambda t, **_: setattr(t, "history_complete", True)
+        alliance = client.return_value.get_alliance
+        alliance.return_value.success.return_value = True
+        alliance.return_value.results.return_value = {
+            "date_founded": "2020-05-04T00:00:00Z"
+        }
+        sync.run(today=date(2026, 12, 10))
+        target.refresh_from_db()
+        self.assertEqual(target.founded_on, date(2020, 5, 4))
+        sync.run(today=date(2026, 12, 10))
+        alliance.assert_called_once()
 
     def test_removed_targets_are_not_read(self, step, month, *_):
         self.target(is_active=False)

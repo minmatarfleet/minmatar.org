@@ -15,20 +15,30 @@ from intel.models import CapitalPilot
 CHUNK = 1000
 
 
-def _lookup(ids: list[int]) -> dict[int, dict] | None:
+class BadId(Exception):
+    """ESI refused the batch because of an id in it."""
+
+
+class EsiDown(Exception):
+    """ESI isn't answering: asking again only spends the error limit."""
+
+
+def _lookup(ids: list[int]) -> dict[int, dict]:
     response = EsiClient(None).get_character_affiliations(ids)
-    if not response.success():
-        return None
-    return {row["character_id"]: row for row in response.results() or []}
+    if response.success():
+        return {row["character_id"]: row for row in response.results() or []}
+    if response.response_code in (400, 404):
+        raise BadId
+    raise EsiDown
 
 
 def _lookup_splitting(ids: list[int]) -> dict[int, dict]:
     """ESI fails a whole batch over one dead id, so halve until it is alone."""
-    found = _lookup(ids)
-    if found is not None:
-        return found
-    if len(ids) == 1:
-        return {}
+    try:
+        return _lookup(ids)
+    except BadId:
+        if len(ids) == 1:
+            return {}
     middle = len(ids) // 2
     return {
         **_lookup_splitting(ids[:middle]),
@@ -47,12 +57,11 @@ def refresh_affiliations(limit: int = CHUNK) -> int:
     if not pilots:
         return 0
     ids = [p.character_id for p in pilots]
-    found = _lookup(ids)
-    if found is None:
+    try:
         found = _lookup_splitting(ids)
-        # Nothing at all: ESI is down, so leave them due.
-        if not found:
-            return 0
+    except EsiDown:
+        # Leave them all due.
+        return 0
     names = esi_names([p.character_id for p in pilots if not p.name])
     now = timezone.now()
     for pilot in pilots:

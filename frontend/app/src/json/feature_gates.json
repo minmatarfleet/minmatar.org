@@ -130,7 +130,7 @@
         },
         "intel.capitals": {
             "feature": "intel.capitals",
-            "legacy": { "perms": [], "superuser": true },
+            "legacy": { "perms": [], "superuser": true, "or_feature": true },
             "note": "Capital pilot intel for fleet commanders."
         },
         "intel.affiliations": {

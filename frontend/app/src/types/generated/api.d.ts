@@ -30600,6 +30600,8 @@ export interface components {
             partial: boolean;
             /** Pilots */
             pilots: components["schemas"]["PilotSchema"][];
+            /** Synced On */
+            synced_on: string | null;
         };
         /** PilotRef */
         PilotRef: {

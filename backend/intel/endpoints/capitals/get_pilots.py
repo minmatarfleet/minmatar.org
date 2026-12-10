@@ -40,6 +40,7 @@ def get_pilots(request, alliance_id: int):
         alliance_id=alliance_id,
         name=target.name,
         partial=not target.history_complete or is_partial(members),
+        synced_on=target.synced_on,
         pilots=pilot_rows(members),
         moved_on=pilot_rows(moved),
     )

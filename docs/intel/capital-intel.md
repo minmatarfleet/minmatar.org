@@ -1,6 +1,6 @@
 # Capital intel: design
 
-Status: approved, being built. FC-only page showing the capital pilots of tracked alliances.
+Status: current. FC-only page showing the capital pilots of tracked alliances.
 
 ## Intent
 FCs need to know how many capital pilots a target alliance can field, what they fly and whether they still play.
@@ -50,17 +50,17 @@ carriers, FAX, supers and titans. Rorquals and jump freighters don't count.
 Steps 2 and 3 run for pilots now in a tracked alliance. Pilots who moved on keep their activity checked monthly,
 with whatever time is left.
 
-All zKill calls go through `feed/helpers/zkill_client.py`, one at a time, 1.1 s apart. A failure keeps what was
+All zKill calls go through `feed/helpers/zkill_client.py`, one at a time, 2.2 s apart. A failure keeps what was
 read and retries on the next run. A refused answer for one pilot sets them aside for a day, so it can't hold up
 the rest; three refusals in a row end the run. Run time per chunk is capped so affiliation investigations still get the queue.
 
 ### Load (estimates, large alliance with 600 capital pilots)
 | Step | Requests | Time at best |
 |---|---|---|
-| Alliance history, once | about 1,450 for 10 years | 27 min |
-| Pilot history, once | about 3,600 | 66 min |
-| Activity, weekly | about 600 | 11 min |
-| Increment, daily | about 24 | under 1 min |
+| Alliance history, once | about 1,450 for 10 years | 53 min |
+| Pilot history, once | about 3,600 | 2 h 12 min |
+| Activity, weekly | about 600 | 22 min |
+| Increment, daily | about 24 | 1 min |
 
 zKill can be slow: one test query timed out and a retry got a 503. Real times will be longer.
 
@@ -89,5 +89,6 @@ endpoint and by the page and nav gate. Superusers pass as for every feature.
 Participant extraction (victim and attacker, right alliance only), resume after a zKill failure, pilot kept
 after leaving, active/inactive/pending boundaries, 403 for non-FCs on every endpoint. zKill and ESI are faked.
 
-## Left to the builder
-Chunk length, schedule times, indexes, endpoint shapes.
+## Where it lives
+The job is `backend/intel/capitals/`, scheduled every 10 minutes (`app/settings_celery.py`) and working for 5 of
+them; the API is `backend/intel/endpoints/capitals/`; the pages are `frontend/app/src/pages/intel/capitals/`.

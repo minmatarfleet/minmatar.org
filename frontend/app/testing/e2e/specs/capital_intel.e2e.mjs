@@ -1,0 +1,62 @@
+// Capital intel (FCs only) on the seeded tracked alliance "E2E Hostiles".
+// The "fc" persona is in Pulse / Fleet Commanders and is no superuser.
+// Adding a target looks the alliance up on ESI, so it is not driven here.
+
+import { assert, test } from '../harness.mjs'
+
+const ALLIANCE_PATH = '/intel/capitals/99000901/'
+const shot = (name) => `${process.env.E2E_SHOTS ?? '/tmp'}/capitals-${name}.png`
+
+const fits = async (page) =>
+    assert.ok(
+        await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1),
+        'the page overflows sideways',
+    )
+
+for (const width of ['desktop', 'phone']) {
+    test(`an FC reads the overview and checks a Local list @${width}`, async ({ visit }) => {
+        const { page } = await visit('fc', '/intel/capitals/', { width, expect_status: 200 })
+        assert.match(await page.textContent('main'), /E2E Hostiles/)
+        await fits(page)
+        await page.screenshot({ path: shot(`overview-${width}`), fullPage: true })
+
+        await page.getByRole('tab', { name: /Local check/ }).click()
+        await page.locator('#capital-check-text').fill('Dread Active\nNobody Special')
+        await page.locator('#capital-check-text').press('Tab')
+        await page.keyboard.press('Enter')
+        await page.locator('#capital-check-result').getByText('1 / 2').waitFor()
+        await fits(page)
+        await page.screenshot({ path: shot(`check-${width}`), fullPage: true })
+
+        await page.getByRole('tab', { name: /Tracked/ }).click()
+        await page.locator('#capital-targets table').waitFor()
+        await fits(page)
+        await page.screenshot({ path: shot(`targets-${width}`), fullPage: true })
+    })
+
+    test(`an FC filters an alliance's pilots @${width}`, async ({ visit }) => {
+        const { page } = await visit('fc', ALLIANCE_PATH, { width, expect_status: 200 })
+        const main = page.locator('main')
+        await main.getByText('Dread Active').waitFor()
+        assert.ok(!(await main.getByText('Carrier Gone').isVisible()), 'a moved-on pilot shows as active')
+        await fits(page)
+        await page.screenshot({ path: shot(`pilots-${width}`), fullPage: true })
+
+        const download = page.waitForEvent('download')
+        await main.getByRole('button', { name: 'Export CSV' }).click()
+        const csv = await (await (await download).createReadStream()).toArray()
+        const lines = Buffer.concat(csv).toString().split('\n')
+        assert.match(lines[0], /Pilot.*Corporation.*Hulls/)
+        assert.equal(lines.length, 2, 'the CSV has the header and the one active pilot')
+
+        await main.getByRole('button', { name: /Moved on/ }).click()
+        await main.getByText('Carrier Gone').waitFor()
+        assert.match(await main.textContent(), /E2E Elsewhere/)
+        assert.ok(!(await main.getByText('Dread Active').isVisible()))
+    })
+}
+
+test('a pilot without the feature is refused', async ({ visit }) => {
+    await visit('member', '/intel/capitals/', { expect_status: 403 })
+    await visit('member', ALLIANCE_PATH, { expect_status: 403 })
+})

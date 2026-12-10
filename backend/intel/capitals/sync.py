@@ -8,11 +8,15 @@ from datetime import date, timedelta
 
 from django.db.models import F, Q
 from django.utils import timezone
+from django.utils.dateparse import parse_date
+
+from eveonline.client import EsiClient
 
 from intel.capitals.activity import read_activity
 from intel.capitals.affiliation import refresh_affiliations
 from intel.capitals.constants import (
     ACTIVITY_REFRESH_DAYS,
+    HISTORY_START,
     MAX_REJECTIONS_IN_A_ROW,
     MOVED_ON_REFRESH_DAYS,
     RETRY_FAILED_HOURS,
@@ -55,6 +59,19 @@ class _Run:
             return False
         self.rejections = 0
         return True
+
+
+def _founded(target: CapitalTarget) -> bool:
+    """Know how far back to read; False when ESI can't say yet."""
+    if target.founded_on:
+        return True
+    response = EsiClient(None).get_alliance(target.alliance_id)
+    if not response.success():
+        return False
+    founded = str(response.results().get("date_founded") or "")[:10]
+    target.founded_on = parse_date(founded) or HISTORY_START
+    target.save(update_fields=["founded_on"])
+    return True
 
 
 def _increment(run_: _Run, target: CapitalTarget, today: date) -> bool:
@@ -112,6 +129,8 @@ def run(
             stats["synced"] += _increment(run_, target, today)
 
         for target in targets.filter(history_complete=False):
+            if not _founded(target):
+                continue
             while not target.history_complete and run_.attempt(
                 read_history_step, target, today=today
             ):

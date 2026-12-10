@@ -44260,12 +44260,25 @@
             },
             "title": "Pilots",
             "type": "array"
+          },
+          "synced_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Synced On"
           }
         },
         "required": [
           "alliance_id",
           "name",
           "partial",
+          "synced_on",
           "pilots",
           "moved_on"
         ],

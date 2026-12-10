@@ -12,7 +12,7 @@ from intel.endpoints.capitals.common import (
     FORBIDDEN,
     can_view,
     is_partial,
-    pilot_rows,
+    status,
 )
 from intel.endpoints.capitals.schemas import TargetListResponse
 from intel.models import CapitalPilot, CapitalTarget, IntelBloc
@@ -34,14 +34,18 @@ def get_targets(request):
             alliance_id__in=[t.alliance_id for t in targets]
         )
     )
-    rows = {row["character_id"]: row for row in pilot_rows(pilots)}
     blocs = bloc_map()
     result = []
     for target in targets:
         members = [p for p in pilots if p.alliance_id == target.alliance_id]
-        mine = [rows[p.character_id] for p in members]
-        statuses = Counter(row["status"] for row in mine)
-        zones = Counter(row["time_zone"] for row in mine if row["time_zone"])
+        # Counted from the rows: names are only needed on the pilot list.
+        statuses = Counter(status(p) for p in members)
+        zones = Counter(p.time_zone for p in members if p.time_zone)
+        hulls = Counter(
+            hull
+            for p in members
+            for hull in set(p.hull_groups) | set(p.lost_groups)
+        )
         bloc = public_entry(
             bloc_for(alliance_id=target.alliance_id, blocs=blocs)
         )
@@ -50,11 +54,11 @@ def get_targets(request):
                 "alliance_id": target.alliance_id,
                 "name": target.name,
                 "bloc_name": bloc["name"] if bloc else None,
-                "pilots": len(mine),
+                "pilots": len(members),
                 "active": statuses["active"],
                 "inactive": statuses["inactive"],
                 "pending": statuses["pending"],
-                "hulls": Counter(h for row in mine for h in row["hulls"]),
+                "hulls": hulls,
                 "time_zone": zones.most_common(1)[0][0] if zones else None,
                 "partial": not target.history_complete or is_partial(members),
                 "history_complete": target.history_complete,
