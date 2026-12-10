@@ -515,6 +515,14 @@ FEATURE_DEFINITIONS: dict[str, FeatureDefinition] = {
         staff_permission="intel.change_intelaffiliation",
         legacy_permission="intel.change_intelaffiliation",
     ),
+    "intel.tasks": FeatureDefinition(
+        code="intel.tasks",
+        label="Work on intel tasks",
+        scope=FeatureScope.TRIBE_MEMBERSHIP,
+        description="See, take and deliver intel scouting tasks.",
+        legacy_permission="intel.view_inteltask",
+        default_tribe_group_codes=_tribe_codes("intel.scouts"),
+    ),
     "posts.tags.manage": FeatureDefinition(
         code="posts.tags.manage",
         label="Manage post tags",

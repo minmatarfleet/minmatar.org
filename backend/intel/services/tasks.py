@@ -1,0 +1,277 @@
+"""Rules for intel tasks: who may create, take and deliver, and when a claim
+or a task runs out.
+
+Endpoints turn a ``TaskError`` into its status and message.
+"""
+
+from __future__ import annotations
+
+import secrets
+from collections.abc import Sequence
+from datetime import datetime, timedelta
+
+from django.db import transaction
+from django.utils import timezone
+
+from groups.helpers.feature_access import can_use_feature
+from intel.models import IntelTask, IntelTaskDelivery
+from intel.services.systems import resolve_system
+from structures.models import EveStructure
+from universe.access import can_see_structure
+
+CLAIM_HOURS = 24
+TASK_DAYS = 7
+
+TAKE_FEATURE = "intel.tasks"
+# Strategic FCs; the site's "intel.tasks.manage" gate names the same feature.
+MANAGE_FEATURE = "fleets.manage_any"
+
+MAX_TEXT = 500
+LIVE = (IntelTask.Status.OPEN, IntelTask.Status.TAKEN)
+
+
+class TaskError(Exception):
+    def __init__(self, status_code: int, message: str):
+        super().__init__(message)
+        self.status_code = status_code
+
+
+def can_manage(user) -> bool:
+    return can_use_feature(user, MANAGE_FEATURE)
+
+
+def can_take(user) -> bool:
+    return can_use_feature(user, TAKE_FEATURE) or can_manage(user)
+
+
+def create_tasks(
+    user,
+    *,
+    kind: str,
+    system_names: Sequence[str] = (),
+    structure_id: int | None = None,
+    instructions: str = "",
+    urgency: str = IntelTask.Urgency.NORMAL,
+) -> list[IntelTask]:
+    """One task per system (or one for a structure), sharing a batch."""
+    if not can_manage(user):
+        raise TaskError(403, "You can't create intel tasks.")
+    if kind not in IntelTask.Kind.values:
+        raise TaskError(400, "Pick what kind of task this is.")
+    if urgency not in IntelTask.Urgency.values:
+        raise TaskError(400, "Pick how urgent this is.")
+    instructions = (instructions or "").strip()
+    if len(instructions) > MAX_TEXT:
+        raise TaskError(400, f"Keep instructions to {MAX_TEXT} characters.")
+
+    structure = None
+    if kind == IntelTask.Kind.CHECK_STRUCTURE:
+        if system_names:
+            raise TaskError(400, "The structure already names the system.")
+        structure = _visible_structure(user, structure_id)
+        systems = [(structure.system_id, structure.system_name)]
+    else:
+        if structure_id is not None:
+            raise TaskError(400, "Only a structure check takes a structure.")
+        systems = _systems(system_names)
+
+    batch = secrets.token_hex(8)
+    expires_at = timezone.now() + timedelta(days=TASK_DAYS)
+    with transaction.atomic():
+        return [
+            IntelTask.objects.create(
+                kind=kind,
+                solar_system_id=system_id,
+                system_name=system_name,
+                structure=structure,
+                instructions=instructions,
+                urgency=urgency,
+                batch=batch,
+                created_by=user,
+                expires_at=expires_at,
+            )
+            for system_id, system_name in systems
+        ]
+
+
+def _visible_structure(user, structure_id: int | None) -> EveStructure:
+    # Missing and hidden get the same answer, so an id can't be probed.
+    structure = EveStructure.objects.filter(pk=structure_id).first()
+    if structure is None or not can_see_structure(user, structure):
+        raise TaskError(400, "Pick a structure.")
+    return structure
+
+
+def _systems(names: Sequence[str]) -> list[tuple[int, str]]:
+    systems = {}
+    for name in names:
+        system = resolve_system(name)
+        if system is None:
+            raise TaskError(400, f'We don\'t know the system "{name}".')
+        systems[system[0]] = system
+    if not systems:
+        raise TaskError(400, "Pick at least one system.")
+    return list(systems.values())
+
+
+def _locked(task_id: int) -> IntelTask:
+    task = IntelTask.objects.select_for_update().filter(pk=task_id).first()
+    if task is None:
+        raise TaskError(404, "No such task.")
+    return task
+
+
+def _own_claim(user, task_id: int) -> IntelTask:
+    """The locked task, which ``user`` must be the one working on."""
+    if not can_take(user):
+        raise TaskError(403, "You can't work on intel tasks.")
+    task = _locked(task_id)
+    if task.status != IntelTask.Status.TAKEN:
+        raise TaskError(409, "This task isn't taken.")
+    if task.taken_by_id != user.pk:
+        raise TaskError(403, "Someone else took this.")
+    return task
+
+
+@transaction.atomic
+def take(user, task_id: int) -> IntelTask:
+    if not can_take(user):
+        raise TaskError(403, "You can't take intel tasks.")
+    task = _locked(task_id)
+    now = timezone.now()
+    if task.status == IntelTask.Status.TAKEN:
+        raise TaskError(409, "Someone already took this.")
+    if task.status != IntelTask.Status.OPEN or task.expires_at <= now:
+        raise TaskError(409, "This task is closed.")
+    task.status = IntelTask.Status.TAKEN
+    task.taken_by = user
+    task.taken_at = now
+    task.save(update_fields=["status", "taken_by", "taken_at"])
+    return task
+
+
+@transaction.atomic
+def hand_back(user, task_id: int) -> IntelTask:
+    task = _own_claim(user, task_id)
+    task.status = IntelTask.Status.OPEN
+    task.taken_by = None
+    task.taken_at = None
+    task.save(update_fields=["status", "taken_by", "taken_at"])
+    return task
+
+
+@transaction.atomic
+def finish(user, task_id: int) -> IntelTask:
+    task = _own_claim(user, task_id)
+    if not task.deliveries.exists():
+        raise TaskError(
+            400, 'Deliver something first. "Found nothing" is a note.'
+        )
+    task.status = IntelTask.Status.DONE
+    task.done_at = timezone.now()
+    task.save(update_fields=["status", "done_at"])
+    return task
+
+
+@transaction.atomic
+def cancel(user, task_id: int) -> IntelTask:
+    if not can_manage(user):
+        raise TaskError(403, "You can't cancel intel tasks.")
+    task = _locked(task_id)
+    if task.status not in LIVE:
+        raise TaskError(409, "This task is closed.")
+    task.status = IntelTask.Status.CANCELLED
+    task.save(update_fields=["status"])
+    return task
+
+
+@transaction.atomic
+def add_note(user, task_id: int, note: str) -> IntelTaskDelivery:
+    task = _own_claim(user, task_id)
+    note = (note or "").strip()
+    if not note or len(note) > MAX_TEXT:
+        raise TaskError(400, f"Write a note of up to {MAX_TEXT} characters.")
+    return task.deliveries.create(
+        user=user, kind=IntelTaskDelivery.Kind.NOTE, note=note
+    )
+
+
+@transaction.atomic
+def link_delivery(
+    user,
+    task_id: int | None,
+    *,
+    structure=None,
+    timer=None,
+    report=None,
+    label: str = "",
+) -> IntelTaskDelivery | None:
+    """Link a saved structure, timer or report to the caller's taken task.
+
+    The record is already saved, so a task that is not theirs (any more) is
+    not an error: nothing is linked and None comes back. Pass one record.
+    """
+    if task_id is None:
+        return None
+    if structure is not None:
+        kind = IntelTaskDelivery.Kind.STRUCTURE
+    elif timer is not None:
+        kind = IntelTaskDelivery.Kind.TIMER
+    elif report is not None:
+        kind = IntelTaskDelivery.Kind.REPORT
+    else:
+        return None
+    try:
+        task = _own_claim(user, task_id)
+    except TaskError:
+        return None
+    return task.deliveries.create(
+        user=user,
+        kind=kind,
+        structure=structure,
+        timer=timer,
+        report=report,
+        label=label[:255],
+    )
+
+
+@transaction.atomic
+def lapse(now: datetime | None = None) -> dict[str, list[int]]:
+    """Expire old tasks, then reopen claims with nothing new for a day.
+
+    The day runs from the take or the newest delivery, whichever is later.
+    """
+    now = now or timezone.now()
+    cutoff = now - timedelta(hours=CLAIM_HOURS)
+
+    expired = _locked_ids(
+        IntelTask.objects.filter(status__in=LIVE, expires_at__lte=now)
+    )
+    IntelTask.objects.filter(pk__in=expired).update(
+        status=IntelTask.Status.EXPIRED
+    )
+
+    stale = _locked_ids(
+        IntelTask.objects.filter(
+            status=IntelTask.Status.TAKEN, taken_at__lte=cutoff
+        )
+    )
+    # Read after the locks, so a delivery made while we waited counts.
+    active = set(
+        IntelTaskDelivery.objects.filter(
+            task_id__in=stale, created_at__gt=cutoff
+        ).values_list("task_id", flat=True)
+    )
+    released = [pk for pk in stale if pk not in active]
+    IntelTask.objects.filter(pk__in=released).update(
+        status=IntelTask.Status.OPEN, taken_by=None, taken_at=None
+    )
+    return {"released": released, "expired": expired}
+
+
+def _locked_ids(queryset) -> list[int]:
+    return list(
+        queryset.select_for_update()
+        .order_by("pk")
+        .values_list("pk", flat=True)
+    )

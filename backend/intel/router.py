@@ -11,7 +11,6 @@ from functools import lru_cache
 
 from django.core.cache import cache
 from django.http import HttpResponse
-from eveuniverse.models import EveSolarSystem
 from ninja import Router, Schema
 
 from app.errors import ErrorResponse
@@ -25,7 +24,7 @@ from intel.endpoints.affiliations import (
     entities_router,
 )
 from intel.models import IntelReport
-from intel.services.fixtures import load_map, system_ids_by_name
+from intel.services.fixtures import load_map
 from intel.services.local import HOSTILE, summarize_local
 from intel.services.paste import DSCAN, LOCAL, PasteError, parse
 from intel.services.recent import (
@@ -36,6 +35,7 @@ from intel.services.recent import (
 )
 from intel.services.ships import summarize_dscan
 from intel.services.system_from_scan import system_from_scan
+from intel.services.systems import resolve_system
 
 router = Router(tags=["Intel"])
 router.add_router("affiliations", affiliations_router)
@@ -128,21 +128,6 @@ class ReportResponse(Schema):
     summary: dict
     raw: str
     previous: PreviousLocalSchema | None = None
-
-
-def _resolve_system(name: str) -> tuple[int, str] | None:
-    name = " ".join((name or "").split())
-    if not name:
-        return None
-    system_id = system_ids_by_name().get(name.lower())
-    if system_id:
-        return system_id, load_map()["systems"][str(system_id)]
-    row = (
-        EveSolarSystem.objects.filter(name__iexact=name)
-        .values_list("id", "name")
-        .first()
-    )
-    return (int(row[0]), row[1]) if row else None
 
 
 def _reporter_name(user, character_name: str | None) -> str:
@@ -268,7 +253,7 @@ def create_report(request, payload: CreateReportRequest):
         kind, entries = parse(payload.text, payload.kind)
     except PasteError as err:
         return 400, ErrorResponse(detail=str(err))
-    system = _resolve_system(payload.system)
+    system = resolve_system(payload.system)
     if system is None and not payload.system.strip() and kind == DSCAN:
         system = system_from_scan(entries)
     if system is None:

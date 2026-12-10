@@ -256,3 +256,137 @@ class IntelAffiliation(models.Model):
 
     def __str__(self) -> str:
         return f"{self.entity} → {self.bloc} ({self.relation})"
+
+
+class IntelTask(models.Model):
+    """Scouting a Strategic FC asked the Intel Scouts for.
+
+    The rules for who may move a task live in intel.services.tasks.
+    """
+
+    class Kind(models.TextChoices):
+        SCAN_SYSTEM = "scan_system", "Scan system"
+        CHECK_STRUCTURE = "check_structure", "Check structure"
+        OTHER = "other", "Other"
+
+    class Urgency(models.TextChoices):
+        NORMAL = "normal", "Normal"
+        URGENT = "urgent", "Urgent"
+
+    class Status(models.TextChoices):
+        OPEN = "open", "Open"
+        TAKEN = "taken", "Taken"
+        DONE = "done", "Done"
+        CANCELLED = "cancelled", "Cancelled"
+        EXPIRED = "expired", "Expired"
+
+    kind = models.CharField(max_length=16, choices=Kind.choices)
+    solar_system_id = models.BigIntegerField()
+    system_name = models.CharField(max_length=255)
+    structure = models.ForeignKey(
+        "structures.EveStructure",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    instructions = models.CharField(max_length=500, blank=True, default="")
+    urgency = models.CharField(
+        max_length=8, choices=Urgency.choices, default=Urgency.NORMAL
+    )
+    status = models.CharField(
+        max_length=16, choices=Status.choices, default=Status.OPEN
+    )
+    # Tasks created together share one Discord post.
+    batch = models.CharField(max_length=16, blank=True, default="")
+    created_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="intel_tasks_created",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    taken_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="intel_tasks_taken",
+    )
+    taken_at = models.DateTimeField(null=True, blank=True)
+    done_at = models.DateTimeField(null=True, blank=True)
+    expires_at = models.DateTimeField()
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [models.Index(fields=["status", "expires_at"])]
+
+    def __str__(self) -> str:
+        return f"{self.get_kind_display()} {self.system_name} ({self.status})"
+
+
+class IntelTaskPost(models.Model):
+    """The Discord message for one batch of tasks.
+
+    Only the post sync locks these rows; pilots' actions never do.
+    """
+
+    batch = models.CharField(max_length=16, unique=True)
+    channel_id = models.BigIntegerField()
+    message_id = models.BigIntegerField(null=True, blank=True)
+    # The message was deleted in Discord: never post it again.
+    gone = models.BooleanField(default=False)
+
+
+class IntelTaskDelivery(models.Model):
+    """One thing a scout brought back for a task."""
+
+    class Kind(models.TextChoices):
+        STRUCTURE = "structure", "Structure"
+        TIMER = "timer", "Timer"
+        REPORT = "report", "Intel report"
+        NOTE = "note", "Note"
+
+    task = models.ForeignKey(
+        IntelTask, on_delete=models.CASCADE, related_name="deliveries"
+    )
+    user = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="intel_task_deliveries",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    # The submitter's own system, type and name as typed.
+    label = models.CharField(max_length=255, blank=True, default="")
+    kind = models.CharField(max_length=16, choices=Kind.choices)
+    structure = models.ForeignKey(
+        "structures.EveStructure",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    timer = models.ForeignKey(
+        "structures.EveStructureTimer",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    report = models.ForeignKey(
+        IntelReport,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    note = models.CharField(max_length=500, blank=True, default="")
+
+    class Meta:
+        ordering = ["created_at"]
+
+    def __str__(self) -> str:
+        return f"{self.get_kind_display()} for task {self.task_id}"

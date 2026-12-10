@@ -98,6 +98,7 @@ In Freight Routes, managers can enable **Shadow contracts** for one direction. T
 | `intel.view` | `affiliation` | `intel.view_intelreport` | Alliance, Associate |
 | `intel.report` | `affiliation` | `intel.add_intelreport` | Alliance, Associate |
 | `intel.affiliations` | `staff` | `intel.change_intelaffiliation` | staff permission |
+| `intel.tasks` | `tribe_membership` | `intel.view_inteltask` | Intel Scouts (`intel.scouts`): see, take and deliver intel tasks; creating and cancelling them is `fleets.manage_any` (Strategic FCs) |
 
 ## Staff / administration
 

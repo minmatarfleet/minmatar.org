@@ -143,6 +143,16 @@
             "legacy": { "perms": ["intel.add_intelreport"], "superuser": true },
             "note": "Paste a d-scan or Local on /dscan/."
         },
+        "intel.tasks": {
+            "feature": "intel.tasks",
+            "legacy": { "perms": ["intel.view_inteltask"], "superuser": true },
+            "note": "Intel tasks board: see, take and deliver."
+        },
+        "intel.tasks.manage": {
+            "feature": "fleets.manage_any",
+            "legacy": { "perms": ["fleets.manage_any_fleet"], "superuser": true },
+            "note": "Create and cancel intel tasks (Strategic FCs)."
+        },
         "structures.locations.manage": {
             "feature": "structures.locations.manage",
             "legacy": { "perms": ["eveonline.change_evelocation"], "superuser": true, "or_feature": true },
