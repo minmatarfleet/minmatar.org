@@ -92,11 +92,14 @@ class _Viewer:
         timer = delivery.timer
         if timer is None:
             return None
-        if timer.structure_id:
+        if delivery.user_id == self.user.pk:
+            # As with the structure: they get their own label instead.
+            named = False
+        elif timer.structure_id:
             named = timer.structure_id in self.structures
         else:
             # The name is what a pilot typed; the timer board shows it.
-            named = delivery.user_id == self.user.pk or self.sees_timers
+            named = self.sees_timers
         return {
             "id": timer.pk,
             "name": timer.name if named else None,
@@ -108,9 +111,10 @@ class _Viewer:
     def delivery(self, delivery: IntelTaskDelivery) -> dict:
         own = delivery.user_id == self.user.pk
         structure = self.structures.get(delivery.structure_id)
-        # A labelled delivery is a report, which may have matched a row the
-        # reporter cannot see. Showing them the row only when it is new
-        # would tell the two apart, so they get their own label instead.
+        # A labelled delivery is a report or timer, which may belong to a
+        # row the submitter cannot see. Showing them the row or name only
+        # when it is new would tell the two apart, so they get their own
+        # label instead.
         if own and delivery.label:
             structure = None
         return {

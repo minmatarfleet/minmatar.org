@@ -14291,6 +14291,17 @@
             "title": "System",
             "type": "string"
           },
+          "task_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task Id"
+          },
           "text": {
             "title": "Text",
             "type": "string"
@@ -21152,6 +21163,17 @@
           "structure_name": {
             "title": "Structure Name",
             "type": "string"
+          },
+          "task_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task Id"
           },
           "timer": {
             "format": "date-time",
@@ -55454,6 +55476,17 @@
           "system_name": {
             "title": "System Name",
             "type": "string"
+          },
+          "task_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task Id"
           },
           "type_id": {
             "title": "Type Id",
@@ -111039,6 +111072,22 @@
             "schema": {
               "title": "Structure Id",
               "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "task_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Task Id"
             }
           }
         ],

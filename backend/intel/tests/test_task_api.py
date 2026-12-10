@@ -265,12 +265,18 @@ class LeakTests(TaskApiTestCase):
 
     def test_unlinked_timer_name_needs_the_timer_board(self):
         task = self.taken()
-        tasks.link_delivery(self.scout, task.pk, timer=self.timer())
+        tasks.link_delivery(
+            self.scout, task.pk, timer=self.timer(), label=LABEL
+        )
 
         def name_for(user):
             return self.task_for(user, task)["deliveries"][0]["timer"]["name"]
 
-        self.assertEqual(name_for(self.scout), SECRET)
+        # The submitter gets their label, never the timer's name.
+        self.assertIsNone(name_for(self.scout))
+        self.assertEqual(
+            self.task_for(self.scout, task)["deliveries"][0]["label"], LABEL
+        )
         self.assertIsNone(name_for(self.fc))
         with patch(
             "intel.endpoints.tasks.common.can_use_feature", return_value=True

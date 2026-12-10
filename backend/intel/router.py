@@ -37,6 +37,7 @@ from intel.services.recent import (
 from intel.services.ships import summarize_dscan
 from intel.services.system_from_scan import system_from_scan
 from intel.services.systems import resolve_system
+from intel.services.tasks import link_delivery
 
 router = Router(tags=["Intel"])
 router.add_router("affiliations", affiliations_router)
@@ -65,6 +66,8 @@ class CreateReportRequest(PasteRequest):
     # Which of your characters is reporting (the one whose client is in
     # front); anything else falls back to your primary character.
     character_name: str | None = None
+    # The intel task this scan is for, if any.
+    task_id: int | None = None
 
 
 class PreviewResponse(Schema):
@@ -276,6 +279,7 @@ def create_report(request, payload: CreateReportRequest):
         summary=_summarize(kind, entries),
     )
     invalidate_recent()
+    link_delivery(request.user, payload.task_id, report=report)
     return _report_response(report)
 
 

@@ -18961,6 +18961,8 @@ export interface components {
              * @default
              */
             system?: string;
+            /** Task Id */
+            task_id?: number | null;
             /** Text */
             text: string;
         };
@@ -21663,6 +21665,8 @@ export interface components {
             state: components["schemas"]["EveStructureState"];
             /** Structure Name */
             structure_name?: string;
+            /** Task Id */
+            task_id?: number | null;
             /**
              * Timer
              * Format: date-time
@@ -35239,6 +35243,8 @@ export interface components {
             structure_id?: number | null;
             /** System Name */
             system_name: string;
+            /** Task Id */
+            task_id?: number | null;
             /** Type Id */
             type_id: number;
         };
@@ -69948,7 +69954,9 @@ export interface operations {
     };
     universe_router_confirm_structure: {
         parameters: {
-            query?: never;
+            query?: {
+                task_id?: number | null;
+            };
             header?: never;
             path: {
                 structure_id: number;

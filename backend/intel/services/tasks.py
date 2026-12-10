@@ -6,6 +6,7 @@ Endpoints turn a ``TaskError`` into its status and message.
 
 from __future__ import annotations
 
+import logging
 import secrets
 from collections.abc import Sequence
 from datetime import datetime, timedelta
@@ -19,6 +20,8 @@ from intel.services.fixtures import constellation_systems
 from intel.services.systems import resolve_system
 from structures.models import EveStructure
 from universe.access import can_see_structure
+
+logger = logging.getLogger(__name__)
 
 CLAIM_HOURS = 24
 TASK_DAYS = 7
@@ -225,6 +228,22 @@ def add_note(user, task_id: int, note: str) -> IntelTaskDelivery:
 
 
 @transaction.atomic
+def claimed_task(user, task_id: int | None) -> IntelTask | None:
+    """The task ``user`` has taken and may still deliver to, or None."""
+    if task_id is None:
+        return None
+    try:
+        return _live_claim(user, task_id)
+    except TaskError:
+        return None
+
+
+def delivery_label(system: str, type_name: str, name: str | None) -> str:
+    """A delivery's label, only ever from what the submitter sent."""
+    parts = (system, type_name, name)
+    return " ".join(" ".join((part or "") for part in parts).split())
+
+
 def link_delivery(
     user,
     task_id: int | None,
@@ -236,11 +255,23 @@ def link_delivery(
 ) -> IntelTaskDelivery | None:
     """Link a saved structure, timer or report to the caller's taken task.
 
-    The record is already saved, so a task that is not theirs (any more) is
-    not an error: nothing is linked and None comes back. Pass one record.
+    The record is already saved, so this never fails the caller: a task that
+    is not theirs (any more), or a link that breaks, gives None. Pass one
+    record.
     """
     if task_id is None:
         return None
+    try:
+        return _link(user, task_id, structure, timer, report, label)
+    except Exception:  # pylint: disable=broad-exception-caught
+        logger.exception("Could not link a delivery to intel task %s", task_id)
+        return None
+
+
+@transaction.atomic
+def _link(
+    user, task_id, structure, timer, report, label
+) -> IntelTaskDelivery | None:
     if structure is not None:
         kind = IntelTaskDelivery.Kind.STRUCTURE
     elif timer is not None:
@@ -249,9 +280,8 @@ def link_delivery(
         kind = IntelTaskDelivery.Kind.REPORT
     else:
         return None
-    try:
-        task = _live_claim(user, task_id)
-    except TaskError:
+    task = claimed_task(user, task_id)
+    if task is None:
         return None
     return task.deliveries.create(
         user=user,

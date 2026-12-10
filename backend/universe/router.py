@@ -36,6 +36,7 @@ from eveonline.helpers.characters.identity import primary_refs_for_users
 from eveonline.models import EveAlliance
 from groups.helpers.feature_access import can_use_feature
 from intel.affiliations.resolve import bloc_for, bloc_map
+from intel.services.tasks import delivery_label, link_delivery
 from moons.metenox import METENOX_TYPE_ID
 from moons.models import (
     EveMoon,
@@ -151,6 +152,8 @@ class StructureReportRequest(Schema):
     # and that move is allowed. Without it, the API asks for confirmation
     # instead of moving the drill silently.
     move_confirmed: bool = False
+    # The intel task this report is for, if any.
+    task_id: Optional[int] = None
 
 
 class StructureReportResponse(Schema):
@@ -524,7 +527,7 @@ def report_structure(request, payload: StructureReportRequest):
         fitting=payload.fitting,
     )
     try:
-        record_report(
+        structure = record_report(
             request.user,
             details,
             picked,
@@ -536,6 +539,18 @@ def report_structure(request, payload: StructureReportRequest):
         )
     except ReportError as error:
         return 400, ErrorResponse(detail=str(error))
+    # The label is the reporter's own words: the row may be one they cannot
+    # see, so nothing here comes from it.
+    link_delivery(
+        request.user,
+        payload.task_id,
+        structure=structure,
+        label=delivery_label(
+            payload.system_name,
+            REPORTABLE_TYPES[payload.type_id],
+            payload.name,
+        ),
+    )
     return StructureReportResponse(status="recorded")
 
 
@@ -577,7 +592,9 @@ def set_visibility(request, structure_id: int, payload: VisibilityRequest):
     auth=AuthBearer(),
     response={200: UniverseStructure, 403: ErrorResponse, 404: ErrorResponse},
 )
-def confirm_structure(request, structure_id: int):
+def confirm_structure(
+    request, structure_id: int, task_id: Optional[int] = None
+):
     """A pilot saw it still standing."""
     if not can_use_feature(request.user, STRUCTURES_FEATURE):
         return 403, ErrorResponse(detail="You cannot report structures")
@@ -587,6 +604,7 @@ def confirm_structure(request, structure_id: int):
     structure.last_confirmed_at = timezone.now()
     structure.last_confirmed_by = request.user
     structure.save(update_fields=["last_confirmed_at", "last_confirmed_by"])
+    link_delivery(request.user, task_id, structure=structure)
     return _serialize([structure], request.user)[0]
 
 
