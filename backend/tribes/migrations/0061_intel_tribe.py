@@ -4,21 +4,27 @@ from django.db import migrations
 
 
 def create_intel_tribe(apps, schema_editor):
+    """Create the tribe and group, adopting ones made by hand."""
     Tribe = apps.get_model("tribes", "Tribe")
     TribeGroup = apps.get_model("tribes", "TribeGroup")
-    tribe, _ = Tribe.objects.get_or_create(
-        slug="intel", defaults={"name": "Intel"}
+    if TribeGroup.objects.filter(code="intel.scouts").exists():
+        return
+    tribe = (
+        Tribe.objects.filter(slug="intel").first()
+        or Tribe.objects.filter(name__iexact="Intel").first()
+        or Tribe.objects.create(slug="intel", name="Intel")
     )
-    TribeGroup.objects.get_or_create(
-        code="intel.scouts", defaults={"tribe": tribe, "name": "Scouts"}
-    )
-
-
-def remove_intel_tribe(apps, schema_editor):
-    Tribe = apps.get_model("tribes", "Tribe")
-    TribeGroup = apps.get_model("tribes", "TribeGroup")
-    TribeGroup.objects.filter(code="intel.scouts").delete()
-    Tribe.objects.filter(slug="intel", groups__isnull=True).delete()
+    group = TribeGroup.objects.filter(
+        tribe=tribe, name__iexact="Scouts"
+    ).first()
+    if group is None:
+        TribeGroup.objects.create(
+            tribe=tribe, name="Scouts", code="intel.scouts"
+        )
+    else:
+        # Access is gated by code.
+        group.code = "intel.scouts"
+        group.save(update_fields=["code"])
 
 
 class Migration(migrations.Migration):
@@ -28,5 +34,6 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
-        migrations.RunPython(create_intel_tribe, remove_intel_tribe),
+        # A rollback must not delete a group or its memberships.
+        migrations.RunPython(create_intel_tribe, migrations.RunPython.noop),
     ]

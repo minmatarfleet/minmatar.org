@@ -1,10 +1,13 @@
 """The Intel tribe seed and its "post intel tasks" toggle."""
 
+from importlib import import_module
+
+from django.apps import apps
 from django.test import Client
 
 from app.test import TestCase
 from app.testing import make_token
-from tribes.models import TribeGroup, TribeGroupChief
+from tribes.models import Tribe, TribeGroup, TribeGroupChief
 from tribes.tests.publishing_fixtures import make_tribe_group, make_user
 
 
@@ -53,3 +56,20 @@ class IntelTribeTests(TestCase):
         self.assertEqual(response.status_code, 400, response.content)
         other.refresh_from_db()
         self.assertFalse(other.intel_task_alerts)
+
+
+class IntelTribeSeedTests(TestCase):
+    def test_seed_adopts_an_existing_tribe_and_group_by_name(self):
+        Tribe.objects.filter(slug="intel").delete()
+        tribe = Tribe.objects.create(name="intel", slug="intelligence")
+        group = TribeGroup.objects.create(
+            tribe=tribe, name="scouts", code="intelligence.scouts"
+        )
+
+        seed = import_module("tribes.migrations.0061_intel_tribe")
+        seed.create_intel_tribe(apps, None)
+
+        group.refresh_from_db()
+        self.assertEqual(group.code, "intel.scouts")
+        self.assertEqual(Tribe.objects.filter(name__iexact="intel").count(), 1)
+        self.assertEqual(tribe.groups.count(), 1)
