@@ -1,0 +1,107 @@
+from datetime import date
+from unittest.mock import patch
+
+from django.test import TestCase
+
+from intel.capitals import activity, affiliation, history, zkill
+from intel.models import CapitalPilot, CapitalTarget
+
+TODAY = date(2026, 12, 10)
+
+
+class Response:
+    def __init__(self, data):
+        self.data = data
+
+    def raise_for_status(self):
+        pass
+
+    def json(self):
+        return self.data
+
+
+class FetchTests(TestCase):
+    @patch.object(zkill.time, "sleep")
+    @patch.object(zkill, "zkill_get")
+    def test_an_error_body_is_a_failure_not_an_empty_month(self, get, _):
+        get.return_value = Response({"error": "throttled"})
+        with self.assertRaises(zkill.ZkillUnavailable):
+            zkill.fetch_mails("kills/allianceID/1")
+
+    @patch.object(zkill.time, "sleep")
+    @patch.object(zkill, "zkill_get")
+    def test_reads_pages_until_a_short_one(self, get, _):
+        get.side_effect = [Response([{}] * 200), Response([{}])]
+        self.assertEqual(len(zkill.fetch_mails("kills/allianceID/1")), 201)
+
+
+class HistoryTests(TestCase):
+    def setUp(self):
+        self.target = CapitalTarget.objects.create(
+            alliance_id=1, name="Foes", founded_on=date(2026, 11, 3)
+        )
+
+    @patch.object(history, "record_mails")
+    @patch.object(history, "fetch_mails", return_value=[])
+    def test_walks_months_newest_first_to_the_founding(self, fetch, _):
+        self.assertTrue(history.read_history_step(self.target, today=TODAY))
+        self.assertEqual(self.target.history_cursor, date(2026, 12, 1))
+        self.assertEqual(fetch.call_count, 12)  # 6 groups, kills and losses
+        history.read_history_step(self.target, today=TODAY)
+        self.assertTrue(self.target.history_complete)
+        self.assertFalse(history.read_history_step(self.target, today=TODAY))
+
+    @patch.object(history, "record_mails")
+    @patch.object(history, "fetch_mails", side_effect=zkill.ZkillUnavailable)
+    def test_a_failed_month_does_not_move_the_cursor(self, *_):
+        with self.assertRaises(zkill.ZkillUnavailable):
+            history.read_history_step(self.target, today=TODAY)
+        self.target.refresh_from_db()
+        self.assertIsNone(self.target.history_cursor)
+
+
+class ActivityTests(TestCase):
+    def test_latest_active_month_and_lost_capital_groups(self):
+        pilot = CapitalPilot.objects.create(character_id=7)
+        stats = {
+            "months": {
+                "202605": {"year": 2026, "month": 5, "shipsDestroyed": 3},
+                "202608": {"year": 2026, "month": 8, "shipsLost": 1},
+                "202612": {"year": 2026, "month": 12},
+            },
+            "groups": {
+                "30": {"shipsLost": 1},
+                "659": {"shipsDestroyed": 3},
+                "587": {"shipsLost": 9},
+            },
+        }
+        with patch.object(activity, "fetch", return_value=stats):
+            activity.read_activity(pilot)
+        pilot.refresh_from_db()
+        self.assertEqual(pilot.activity_month, date(2026, 8, 1))
+        self.assertEqual(pilot.lost_groups, [30])
+        self.assertIsNotNone(pilot.activity_checked_at)
+
+
+class AffiliationTests(TestCase):
+    def test_a_bad_id_does_not_block_the_others(self):
+        for character_id in (1, 2, 3, 4):
+            CapitalPilot.objects.create(character_id=character_id)
+
+        def lookup(ids):
+            if 3 in ids:
+                return None
+            return {i: {"alliance_id": 500, "corporation_id": 9} for i in ids}
+
+        with patch.object(affiliation, "_lookup", side_effect=lookup):
+            with patch.object(affiliation, "esi_names", return_value={1: "A"}):
+                affiliation.refresh_affiliations(limit=100)
+        self.assertEqual(
+            sorted(
+                CapitalPilot.objects.filter(alliance_id=500).values_list(
+                    "character_id", flat=True
+                )
+            ),
+            [1, 2, 4],
+        )
+        self.assertEqual(CapitalPilot.objects.get(character_id=1).name, "A")

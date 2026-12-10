@@ -839,6 +839,50 @@
         "title": "AddSystemsResponse",
         "type": "object"
       },
+      "AddTargetRequest": {
+        "properties": {
+          "bloc_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bloc Id"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "title": "AddTargetRequest",
+        "type": "object"
+      },
+      "AddTargetResponse": {
+        "properties": {
+          "added": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Added",
+            "type": "array"
+          }
+        },
+        "required": [
+          "added"
+        ],
+        "title": "AddTargetResponse",
+        "type": "object"
+      },
       "AdminMentorClassSchema": {
         "properties": {
           "author_name": {
@@ -9120,6 +9164,40 @@
           "token_state"
         ],
         "title": "CharacterTokenInfo",
+        "type": "object"
+      },
+      "CheckRequest": {
+        "properties": {
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "CheckRequest",
+        "type": "object"
+      },
+      "CheckResponse": {
+        "properties": {
+          "names": {
+            "title": "Names",
+            "type": "integer"
+          },
+          "pilots": {
+            "items": {
+              "$ref": "#/components/schemas/PilotSchema"
+            },
+            "title": "Pilots",
+            "type": "array"
+          }
+        },
+        "required": [
+          "names",
+          "pilots"
+        ],
+        "title": "CheckResponse",
         "type": "object"
       },
       "ChiefCandidateSchema": {
@@ -44137,6 +44215,45 @@
         "title": "PilotHealthResponse",
         "type": "object"
       },
+      "PilotListResponse": {
+        "properties": {
+          "alliance_id": {
+            "title": "Alliance Id",
+            "type": "integer"
+          },
+          "moved_on": {
+            "items": {
+              "$ref": "#/components/schemas/PilotSchema"
+            },
+            "title": "Moved On",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "partial": {
+            "title": "Partial",
+            "type": "boolean"
+          },
+          "pilots": {
+            "items": {
+              "$ref": "#/components/schemas/PilotSchema"
+            },
+            "title": "Pilots",
+            "type": "array"
+          }
+        },
+        "required": [
+          "alliance_id",
+          "name",
+          "partial",
+          "pilots",
+          "moved_on"
+        ],
+        "title": "PilotListResponse",
+        "type": "object"
+      },
       "PilotRef": {
         "properties": {
           "character_id": {
@@ -44157,6 +44274,111 @@
           }
         },
         "title": "PilotRef",
+        "type": "object"
+      },
+      "PilotSchema": {
+        "properties": {
+          "alliance_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alliance Id"
+          },
+          "alliance_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alliance Name"
+          },
+          "character_id": {
+            "title": "Character Id",
+            "type": "integer"
+          },
+          "corporation_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corporation Name"
+          },
+          "hulls": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Hulls",
+            "type": "array"
+          },
+          "last_active_month": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Active Month"
+          },
+          "last_capital_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Capital At"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "time_zone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Zone"
+          }
+        },
+        "required": [
+          "character_id",
+          "name",
+          "corporation_name",
+          "alliance_id",
+          "alliance_name",
+          "hulls",
+          "status",
+          "last_active_month",
+          "last_capital_at",
+          "time_zone"
+        ],
+        "title": "PilotSchema",
         "type": "object"
       },
       "PlanCharacterResponse": {
@@ -55802,6 +56024,97 @@
           "at_formup"
         ],
         "title": "TargetLineOwner",
+        "type": "object"
+      },
+      "TargetListResponse": {
+        "properties": {
+          "targets": {
+            "items": {
+              "$ref": "#/components/schemas/TargetSchema"
+            },
+            "title": "Targets",
+            "type": "array"
+          }
+        },
+        "required": [
+          "targets"
+        ],
+        "title": "TargetListResponse",
+        "type": "object"
+      },
+      "TargetSchema": {
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "integer"
+          },
+          "alliance_id": {
+            "title": "Alliance Id",
+            "type": "integer"
+          },
+          "bloc_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bloc Name"
+          },
+          "hulls": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Hulls",
+            "type": "object"
+          },
+          "inactive": {
+            "title": "Inactive",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "partial": {
+            "title": "Partial",
+            "type": "boolean"
+          },
+          "pending": {
+            "title": "Pending",
+            "type": "integer"
+          },
+          "pilots": {
+            "title": "Pilots",
+            "type": "integer"
+          },
+          "time_zone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Zone"
+          }
+        },
+        "required": [
+          "alliance_id",
+          "name",
+          "bloc_name",
+          "pilots",
+          "active",
+          "inactive",
+          "pending",
+          "hulls",
+          "time_zone",
+          "partial"
+        ],
+        "title": "TargetSchema",
         "type": "object"
       },
       "TargetSuggestionsResponse": {
@@ -89727,6 +90040,267 @@
           }
         ],
         "summary": "Merge a bloc into another",
+        "tags": [
+          "Intel",
+          "Intel"
+        ]
+      }
+    },
+    "/api/intel/capitals/check": {
+      "post": {
+        "operationId": "intel_endpoints_capitals_post_check_post_check",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Known capital pilots in a Local list",
+        "tags": [
+          "Intel",
+          "Intel"
+        ]
+      }
+    },
+    "/api/intel/capitals/targets": {
+      "get": {
+        "operationId": "intel_endpoints_capitals_get_targets_get_targets",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TargetListResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Tracked alliances and their capital pilot counts",
+        "tags": [
+          "Intel",
+          "Intel"
+        ]
+      },
+      "post": {
+        "operationId": "intel_endpoints_capitals_post_target_post_target",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddTargetRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AddTargetResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Track an alliance's capital pilots",
+        "tags": [
+          "Intel",
+          "Intel"
+        ]
+      }
+    },
+    "/api/intel/capitals/targets/{alliance_id}": {
+      "delete": {
+        "operationId": "intel_endpoints_capitals_delete_target_delete_target",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "alliance_id",
+            "required": true,
+            "schema": {
+              "title": "Alliance Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Stop tracking an alliance",
+        "tags": [
+          "Intel",
+          "Intel"
+        ]
+      }
+    },
+    "/api/intel/capitals/targets/{alliance_id}/pilots": {
+      "get": {
+        "operationId": "intel_endpoints_capitals_get_pilots_get_pilots",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "alliance_id",
+            "required": true,
+            "schema": {
+              "title": "Alliance Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PilotListResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "A tracked alliance's capital pilots",
         "tags": [
           "Intel",
           "Intel"

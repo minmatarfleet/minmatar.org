@@ -1,0 +1,117 @@
+from datetime import timedelta
+from unittest.mock import patch
+
+from django.contrib.auth.models import User
+from django.core.management import call_command
+from django.test import TestCase
+from django.utils import timezone
+
+from app.testing import auth_headers
+from intel.endpoints.capitals import common
+from intel.models import CapitalPilot, CapitalSighting, CapitalTarget
+from tribes.models import Tribe, TribeGroup, TribeGroupMembership
+
+BASE = "/api/intel/capitals"
+
+
+def months_ago(days):
+    return (timezone.now().date() - timedelta(days=days)).replace(day=1)
+
+
+@patch.object(common, "names_for", return_value={})
+class CapitalApiTests(TestCase):
+    def setUp(self):
+        self.fc = User.objects.create(username="fc", is_superuser=True)
+        self.pilot = User.objects.create(username="line")
+        self.target = CapitalTarget.objects.create(alliance_id=1, name="Foes")
+
+    def seen(self, character_id, alliance_id, active_days=0, checked=True):
+        pilot = CapitalPilot.objects.create(
+            character_id=character_id,
+            name=f"Pilot {character_id}",
+            alliance_id=alliance_id,
+            activity_month=months_ago(active_days),
+            activity_checked_at=timezone.now() if checked else None,
+        )
+        CapitalSighting.objects.create(
+            pilot=pilot,
+            killmail_id=character_id,
+            ship_type_id=19720,
+            group_id=485,
+            killed_at=timezone.now(),
+            alliance_id=1,
+        )
+        return pilot
+
+    def get(self, path, user):
+        return self.client.get(BASE + path, **auth_headers(user))
+
+    def post(self, path, body, user):
+        return self.client.post(
+            BASE + path,
+            body,
+            content_type="application/json",
+            **auth_headers(user),
+        )
+
+    def test_everyone_else_is_refused_everywhere(self, _):
+        responses = [
+            self.get("/targets", self.pilot),
+            self.get("/targets/1/pilots", self.pilot),
+            self.post("/targets", {"name": "X"}, self.pilot),
+            self.post("/check", {"text": "Pilot 1"}, self.pilot),
+            self.client.delete(
+                f"{BASE}/targets/1", **auth_headers(self.pilot)
+            ),
+        ]
+        self.assertEqual([r.status_code for r in responses], [403] * 5)
+
+    def test_a_fleet_commander_tribe_member_may_look(self, _):
+        tribe = Tribe.objects.create(slug="pulse", name="Pulse")
+        group = TribeGroup.objects.create(
+            tribe=tribe, code="pulse.fleet-commanders", name="FCs"
+        )
+        call_command("sync_pilot_features", verbosity=0)
+        TribeGroupMembership.objects.create(
+            user=self.pilot,
+            tribe_group=group,
+            status=TribeGroupMembership.STATUS_ACTIVE,
+        )
+        self.assertEqual(self.get("/targets", self.pilot).status_code, 200)
+
+    def test_counts_by_status_and_hull(self, _):
+        self.seen(11, 1)
+        self.seen(12, 1, active_days=400)
+        self.seen(13, 1, checked=False)
+        self.seen(14, 2)  # left
+        row = self.get("/targets", self.fc).json()["targets"][0]
+        self.assertEqual(
+            (row["pilots"], row["active"], row["inactive"], row["pending"]),
+            (3, 1, 1, 1),
+        )
+        self.assertEqual(row["hulls"], {"485": 3})
+        self.assertTrue(row["partial"])
+
+    def test_leavers_are_listed_apart(self, _):
+        self.seen(11, 1)
+        self.seen(14, 2)
+        body = self.get("/targets/1/pilots", self.fc).json()
+        self.assertEqual([p["character_id"] for p in body["pilots"]], [11])
+        self.assertEqual([p["character_id"] for p in body["moved_on"]], [14])
+
+    def test_local_check_finds_known_pilots_whatever_the_case(self, _):
+        self.seen(11, 1)
+        body = self.post(
+            "/check", {"text": "pilot 11\nNobody"}, self.fc
+        ).json()
+        self.assertEqual(body["names"], 2)
+        self.assertEqual([p["character_id"] for p in body["pilots"]], [11])
+
+    def test_removing_a_target_keeps_its_pilots(self, _):
+        self.seen(11, 1)
+        response = self.client.delete(
+            f"{BASE}/targets/1", **auth_headers(self.fc)
+        )
+        self.assertEqual(response.status_code, 204)
+        self.assertEqual(CapitalPilot.objects.count(), 1)
+        self.assertEqual(self.get("/targets", self.fc).json()["targets"], [])

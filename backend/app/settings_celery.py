@@ -837,6 +837,14 @@ CELERYBEAT_INTEL = [
             "schedule": crontab(minute=40, hour=5),
         },
     ),
+    (
+        "[Intel] Gather capital pilots",
+        {
+            "task": "intel.tasks.sync_capital_intel",
+            "schedule": schedule(timedelta(minutes=10)),
+            "options": {"expire_seconds": 10 * 60},
+        },
+    ),
 ]
 
 CELERYBEAT_SURVEYS = [

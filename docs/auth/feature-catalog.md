@@ -98,6 +98,7 @@ In Freight Routes, managers can enable **Shadow contracts** for one direction. T
 | `intel.view` | `affiliation` | `intel.view_intelreport` | Alliance, Associate |
 | `intel.report` | `affiliation` | `intel.add_intelreport` | Alliance, Associate |
 | `intel.affiliations` | `staff` | `intel.change_intelaffiliation` | staff permission |
+| `intel.capitals` | `tribe_membership` | | Fleet Commanders (`pulse.fleet-commanders`) |
 
 ## Staff / administration
 

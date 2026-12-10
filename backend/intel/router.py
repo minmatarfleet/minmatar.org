@@ -24,6 +24,7 @@ from intel.endpoints.affiliations import (
     blocs_router,
     entities_router,
 )
+from intel.endpoints.capitals import capitals_router
 from intel.models import IntelReport
 from intel.services.fixtures import load_map, system_ids_by_name
 from intel.services.local import HOSTILE, summarize_local
@@ -41,6 +42,7 @@ router = Router(tags=["Intel"])
 router.add_router("affiliations", affiliations_router)
 router.add_router("blocs", blocs_router)
 router.add_router("entities", entities_router)
+router.add_router("capitals", capitals_router)
 
 VIEW_FEATURE = "intel.view"
 REPORT_FEATURE = "intel.report"

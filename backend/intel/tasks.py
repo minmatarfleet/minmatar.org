@@ -13,6 +13,7 @@ from app.celery import app
 from intel.affiliations import resolve, score, sightings
 from intel.affiliations.constants import INVESTIGATIONS_PER_RUN
 from intel.affiliations.investigate import investigate
+from intel.capitals import sync
 from intel.models import IntelEntity
 
 logger = logging.getLogger(__name__)
@@ -72,4 +73,13 @@ def investigate_queued_groups() -> dict:
 def score_intel_affiliations() -> dict:
     stats = score.score_all()
     logger.info("Intel affiliation scoring: %s", stats)
+    return stats
+
+
+# Each run works for RUN_BUDGET_SECONDS and picks up where the last stopped,
+# so affiliation investigations still get the intel queue.
+@app.task(expires=10 * 60, exclusive=15 * 60)
+def sync_capital_intel() -> dict:
+    stats = sync.run()
+    logger.info("Capital intel: %s", stats)
     return stats

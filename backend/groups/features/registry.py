@@ -515,6 +515,16 @@ FEATURE_DEFINITIONS: dict[str, FeatureDefinition] = {
         staff_permission="intel.change_intelaffiliation",
         legacy_permission="intel.change_intelaffiliation",
     ),
+    "intel.capitals": FeatureDefinition(
+        code="intel.capitals",
+        label="View capital intel",
+        scope=FeatureScope.TRIBE_MEMBERSHIP,
+        description=(
+            "See which capital pilots tracked alliances have, and choose "
+            "the alliances."
+        ),
+        default_tribe_group_codes=_tribe_codes("pulse.fleet-commanders"),
+    ),
     "posts.tags.manage": FeatureDefinition(
         code="posts.tags.manage",
         label="Manage post tags",

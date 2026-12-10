@@ -7465,6 +7465,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/intel/capitals/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Known capital pilots in a Local list */
+        post: operations["intel_endpoints_capitals_post_check_post_check"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/intel/capitals/targets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tracked alliances and their capital pilot counts */
+        get: operations["intel_endpoints_capitals_get_targets_get_targets"];
+        put?: never;
+        /** Track an alliance's capital pilots */
+        post: operations["intel_endpoints_capitals_post_target_post_target"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/intel/capitals/targets/{alliance_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Stop tracking an alliance */
+        delete: operations["intel_endpoints_capitals_delete_target_delete_target"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/intel/capitals/targets/{alliance_id}/pilots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A tracked alliance's capital pilots */
+        get: operations["intel_endpoints_capitals_get_pilots_get_pilots"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/intel/entities/search": {
         parameters: {
             query?: never;
@@ -13277,6 +13346,18 @@ export interface components {
             /** Unknown */
             unknown: string[];
         };
+        /** AddTargetRequest */
+        AddTargetRequest: {
+            /** Bloc Id */
+            bloc_id?: number | null;
+            /** Name */
+            name?: string | null;
+        };
+        /** AddTargetResponse */
+        AddTargetResponse: {
+            /** Added */
+            added: string[];
+        };
         /** AdminMentorClassSchema */
         AdminMentorClassSchema: {
             /** Author Name */
@@ -16898,6 +16979,18 @@ export interface components {
             scopes: string[];
             /** Token State */
             token_state: string;
+        };
+        /** CheckRequest */
+        CheckRequest: {
+            /** Text */
+            text: string;
+        };
+        /** CheckResponse */
+        CheckResponse: {
+            /** Names */
+            names: number;
+            /** Pilots */
+            pilots: components["schemas"]["PilotSchema"][];
         };
         /** ChiefCandidateSchema */
         ChiefCandidateSchema: {
@@ -30488,6 +30581,19 @@ export interface components {
             /** Username */
             username: string;
         };
+        /** PilotListResponse */
+        PilotListResponse: {
+            /** Alliance Id */
+            alliance_id: number;
+            /** Moved On */
+            moved_on: components["schemas"]["PilotSchema"][];
+            /** Name */
+            name: string;
+            /** Partial */
+            partial: boolean;
+            /** Pilots */
+            pilots: components["schemas"]["PilotSchema"][];
+        };
         /** PilotRef */
         PilotRef: {
             /** Character Id */
@@ -30497,6 +30603,29 @@ export interface components {
              * @default
              */
             name?: string;
+        };
+        /** PilotSchema */
+        PilotSchema: {
+            /** Alliance Id */
+            alliance_id: number | null;
+            /** Alliance Name */
+            alliance_name: string | null;
+            /** Character Id */
+            character_id: number;
+            /** Corporation Name */
+            corporation_name: string | null;
+            /** Hulls */
+            hulls: number[];
+            /** Last Active Month */
+            last_active_month: string | null;
+            /** Last Capital At */
+            last_capital_at: string | null;
+            /** Name */
+            name: string;
+            /** Status */
+            status: string;
+            /** Time Zone */
+            time_zone: string | null;
         };
         /** PlanCharacterResponse */
         PlanCharacterResponse: {
@@ -35320,6 +35449,36 @@ export interface components {
             ship_type_id: number;
             /** User Id */
             user_id: number;
+        };
+        /** TargetListResponse */
+        TargetListResponse: {
+            /** Targets */
+            targets: components["schemas"]["TargetSchema"][];
+        };
+        /** TargetSchema */
+        TargetSchema: {
+            /** Active */
+            active: number;
+            /** Alliance Id */
+            alliance_id: number;
+            /** Bloc Name */
+            bloc_name: string | null;
+            /** Hulls */
+            hulls: {
+                [key: string]: number;
+            };
+            /** Inactive */
+            inactive: number;
+            /** Name */
+            name: string;
+            /** Partial */
+            partial: boolean;
+            /** Pending */
+            pending: number;
+            /** Pilots */
+            pilots: number;
+            /** Time Zone */
+            time_zone: string | null;
         };
         /**
          * TargetSuggestionsResponse
@@ -55869,6 +56028,197 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    intel_endpoints_capitals_post_check_post_check: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    intel_endpoints_capitals_get_targets_get_targets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TargetListResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    intel_endpoints_capitals_post_target_post_target: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddTargetRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AddTargetResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    intel_endpoints_capitals_delete_target_delete_target: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                alliance_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    intel_endpoints_capitals_get_pilots_get_pilots: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                alliance_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PilotListResponse"];
                 };
             };
             /** @description Forbidden */

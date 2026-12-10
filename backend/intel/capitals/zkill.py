@@ -1,0 +1,50 @@
+"""zKill reads for the capital pilot database, one request at a time."""
+
+from __future__ import annotations
+
+import time
+
+import requests
+
+from feed.helpers.zkill_client import ZKILL_API_BASE, zkill_get
+from intel.capitals.constants import (
+    MAX_PAGES,
+    ZKILL_PAGE_SIZE,
+    ZKILL_SLEEP_SECONDS,
+)
+
+
+class ZkillUnavailable(Exception):
+    """zKill didn't answer; whatever was read so far is kept."""
+
+
+def fetch(path: str):
+    try:
+        response = zkill_get(f"{ZKILL_API_BASE}/{path}/")
+        response.raise_for_status()
+        data = response.json()
+    except (requests.RequestException, ValueError) as error:
+        raise ZkillUnavailable(path) from error
+    finally:
+        time.sleep(ZKILL_SLEEP_SECONDS)
+    if isinstance(data, dict) and "error" in data:
+        raise ZkillUnavailable(path)
+    return data
+
+
+def fetch_page(path: str) -> list[dict]:
+    data = fetch(path)
+    if not isinstance(data, list):
+        raise ZkillUnavailable(path)
+    return data
+
+
+def fetch_mails(path: str) -> list[dict]:
+    """Every page under ``path``."""
+    mails: list[dict] = []
+    for page in range(1, MAX_PAGES + 1):
+        batch = fetch_page(f"{path}/page/{page}")
+        mails += batch
+        if len(batch) < ZKILL_PAGE_SIZE:
+            break
+    return mails
