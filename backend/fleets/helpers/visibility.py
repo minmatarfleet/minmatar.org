@@ -71,8 +71,11 @@ def outside_own_groups(user, fleet) -> bool:
     """True when a limited user may not see this fleet."""
     if not limited_to_own_groups(user) or fleet.created_by_id == user.pk:
         return False
-    if is_invited(user, fleet) or _flown_ids(user).filter(
-        eve_fleet_instance__eve_fleet_id=fleet.pk
+    if (
+        is_invited(user, fleet)
+        or _flown_ids(user)
+        .filter(eve_fleet_instance__eve_fleet_id=fleet.pk)
+        .exists()
     ):
         return False
     if (

@@ -113,3 +113,24 @@ test('a past fleet the API hides is a 404, not an endless retry', async () => {
     })
     expect(response.status).toBe(404)
 })
+
+describe.each([
+    ['history', PAGES[1][1], '/api/fleets/v3'],
+    ['commanders', PAGES[2][1], '/api/fleets/commanders'],
+])('%s', (_name, page, own_load) => {
+    test('loads its list without waiting for the scheduling lookups', async () => {
+        const respond = globalThis.fetch
+        let started_early = false
+        vi.stubGlobal('fetch', vi.fn(async (input: string) => {
+            if (String(input).includes('publishable-groups')) {
+                // Held back a moment: the page's own load must already be on its way.
+                await new Promise((resolve) => setTimeout(resolve, 100))
+                started_early = requested.some((path) => path.startsWith(own_load))
+            }
+            return respond(input)
+        }))
+        await page()
+        expect(requested.some((path) => path.startsWith(own_load))).toBe(true)
+        expect(started_early).toBe(true)
+    })
+})

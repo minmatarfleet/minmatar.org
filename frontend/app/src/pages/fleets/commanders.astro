@@ -16,7 +16,8 @@ if (!can(gates, 'fleets.view'))
     return HTTP_403_Forbidden()
 
 import { can_schedule_fleets } from '@helpers/fetching/fleet_scheduling'
-const can_schedule = await can_schedule_fleets(auth_token as string, gates)
+// Resolved after the page's own load has started; it never rejects.
+const can_schedule_promise = can_schedule_fleets(auth_token as string, gates)
 
 import { get_fleet_commanders } from '@helpers/api.minmatar.org/fleets'
 import type { FleetCommander } from '@dtypes/api.minmatar.org'
@@ -29,6 +30,8 @@ try {
 } catch (error) {
     fetch_commanders_error = error
 }
+
+const can_schedule = await can_schedule_promise
 
 const page_title = t('fleets.commanders.page_title')
 

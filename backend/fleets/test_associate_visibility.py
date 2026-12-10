@@ -1,6 +1,7 @@
 """Without fleets.view_alliance (associates), a pilot sees only the fleets
 of their own tribe groups (docs/tribes/tribe-publishing.md)."""
 
+from datetime import timedelta
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -253,21 +254,51 @@ class AssociateVisibilityTests(GroupFleetTestBase):
         self.assertEqual(listed(self.associate), {own.id})
         self.assertEqual(listed(self.line), {own.id, other.id})
 
-    def test_role_guides_name_no_hidden_fleet(self):
-        own = self.group_fleet()
-        other = self.alliance_fleet()
-        spotlight = {"fleets": [{"fleet_id": own.id}, {"fleet_id": other.id}]}
+    def finished_fleet(self, fleet, instance_id, pilots):
+        """A finished run of the fleet that brought this many Rifters."""
+        with factory.django.mute_signals(signals.post_save):
+            instance = EveFleetInstance.objects.create(
+                id=instance_id,
+                eve_fleet=fleet,
+                end_time=timezone.now(),
+            )
+        EveFleetInstance.objects.filter(pk=instance.pk).update(
+            start_time=timezone.now() - timedelta(days=1)
+        )
+        for number in range(pilots):
+            EveFleetInstanceMember.objects.create(
+                eve_fleet_instance=instance,
+                character_id=instance_id * 100 + number,
+                character_name=f"Pilot {number}",
+                role="squad_member",
+                role_name="Squad Member",
+                ship_type_id=587,
+                ship_name="Rifter",
+                solar_system_id=30002537,
+                solar_system_name="Amamake",
+                squad_id=1,
+                wing_id=1,
+            )
+
+    def test_role_guides_list_own_fleets_past_the_top_five(self):
+        own = self.group_fleet(open_to_alliance=True)
+        self.finished_fleet(own, 1, pilots=1)
+        for number in range(2, 7):
+            self.finished_fleet(self.alliance_fleet(), number, pilots=2)
 
         def listed(user):
-            with patch(
-                "capabilities.endpoints.get_roles.role_spotlight",
-                return_value=spotlight,
-            ):
-                _, body = get_roles(SimpleNamespace(user=user), "", "")
+            _, body = get_roles(SimpleNamespace(user=user), "", "587")
             return [row["fleet_id"] for row in body["fleets"]]
 
+        self.assertNotIn(own.id, listed(self.line))
         self.assertEqual(listed(self.associate), [own.id])
-        self.assertEqual(listed(self.line), [own.id, other.id])
+
+    def test_limit_check_costs_an_unlimited_pilot_few_queries(self):
+        fleet = self.alliance_fleet()
+        clear_feature_cache()
+        self.status(self.line, fleet)
+        with self.assertNumQueries(14):
+            self.status(self.line, fleet)
 
     def test_alliance_and_militia_pilots_are_unchanged(self):
         alliance = self.alliance_fleet()
