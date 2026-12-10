@@ -1,0 +1,89 @@
+"""Request and response shapes of the intel task API."""
+
+from __future__ import annotations
+
+from datetime import datetime
+
+from ninja import Schema
+
+
+class TaskStructureSchema(Schema):
+    id: int
+    name: str
+    type_name: str
+
+
+class TaskTimerSchema(Schema):
+    id: int
+    # None when the viewer may not be told which structure it is.
+    name: str | None
+    state: str
+    type: str
+    timer: datetime
+
+
+class TaskDeliverySchema(Schema):
+    kind: str
+    by: str | None
+    at: datetime
+    note: str
+    # Only for the pilot who delivered it.
+    label: str | None
+    structure: TaskStructureSchema | None
+    report_id: str | None
+    timer: TaskTimerSchema | None
+
+
+class TaskSchema(Schema):
+    id: int
+    kind: str
+    system_id: int
+    system_name: str
+    structure: TaskStructureSchema | None
+    # The task is about a structure the viewer cannot see.
+    hidden_structure: bool
+    instructions: str
+    urgency: str
+    status: str
+    created_by: str | None
+    taken_by: str | None
+    taken_by_me: bool
+    created_at: datetime
+    expires_at: datetime
+    deliveries: list[TaskDeliverySchema]
+
+
+class TaskListResponse(Schema):
+    open: list[TaskSchema]
+    done: list[TaskSchema]
+    can_manage: bool
+    can_take: bool
+
+
+class CreateTasksRequest(Schema):
+    kind: str
+    system_names: list[str] = []
+    constellation: str = ""
+    structure_id: int | None = None
+    instructions: str = ""
+    urgency: str = "normal"
+
+
+class CreateTasksResponse(Schema):
+    tasks: list[TaskSchema]
+    posted_to_discord: bool
+
+
+class TaskNoteRequest(Schema):
+    note: str
+
+
+class ScoutActivitySchema(Schema):
+    name: str
+    character_id: int | None
+    done: int
+
+
+class TaskActivityResponse(Schema):
+    month: str
+    scouts: list[ScoutActivitySchema]

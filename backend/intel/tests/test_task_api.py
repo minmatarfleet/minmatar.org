@@ -1,0 +1,351 @@
+"""The intel task API: who may call it and what it tells each viewer."""
+
+from datetime import datetime, timezone as dt_timezone
+from unittest.mock import patch
+
+from django.contrib.auth.models import Group
+from django.utils import timezone
+
+from app.testing import auth_headers
+from eveonline.models import EveCharacter
+from eveonline.helpers.characters import set_primary_character
+from groups.models import AffiliationType, UserAffiliation
+from intel.constants import INTEL_SCOUTS_CODE
+from intel.models import IntelReport, IntelTask
+from intel.services import tasks
+from structures.models import EveStructure, EveStructureTimer
+from structures.reported import ReportDetails, record_report
+from tribes.models import TribeGroup
+from universe.access import visible_structures
+
+from .test_task_rules import AMAMAKE, TaskTestCase, user_with
+
+SECRET = "ZZSECRETFORT"
+LABEL = "Amamake Astrahus ZZTYPEDLABEL"
+ASTRAHUS = 35832
+
+
+class TaskApiTestCase(TaskTestCase):
+    def get(self, path, user=None):
+        headers = auth_headers(user) if user else {}
+        return self.client.get(f"/api/intel/tasks{path}", **headers)
+
+    def post(self, path, user=None, body=None):
+        headers = auth_headers(user) if user else {}
+        return self.client.post(
+            f"/api/intel/tasks{path}",
+            body or {},
+            content_type="application/json",
+            **headers,
+        )
+
+    def task_for(self, user, task):
+        response = self.get("", user)
+        self.assertEqual(response.status_code, 200, response.content)
+        data = response.json()
+        rows = [r for r in data["open"] + data["done"] if r["id"] == task.pk]
+        return rows[0]
+
+    def hidden_structure(self):
+        """A private row: no scout or FC here can see it."""
+        return EveStructure.objects.create(
+            id=1000000000001,
+            system_id=AMAMAKE,
+            system_name="Amamake",
+            type_id=ASTRAHUS,
+            type_name="Astrahus",
+            name=SECRET,
+            visibility=EveStructure.VISIBILITY_PRIVATE,
+        )
+
+    def timer(self, **kwargs):
+        kwargs.setdefault("name", SECRET)
+        return EveStructureTimer.objects.create(
+            state="armor",
+            type="astrahus",
+            timer=timezone.now(),
+            system_name="Amamake",
+            **kwargs,
+        )
+
+    def join_alliance(self, user):
+        affiliation, _ = AffiliationType.objects.get_or_create(
+            name="Alliance",
+            defaults={
+                "group": Group.objects.get_or_create(name="Alliance")[0],
+                "priority": 10,
+            },
+        )
+        UserAffiliation.objects.create(user=user, affiliation=affiliation)
+
+
+class AccessTests(TaskApiTestCase):
+    def calls(self, task, user=None):
+        return [
+            self.get("", user),
+            self.post(
+                "",
+                user,
+                {"kind": "scan_system", "system_names": ["Amamake"]},
+            ),
+            *[
+                self.post(f"/{task.pk}/actions/{action}", user)
+                for action in ("take", "hand_back", "done", "cancel")
+            ],
+            self.post(f"/{task.pk}/notes", user, {"note": "x"}),
+            self.get("/activity", user),
+        ]
+
+    def test_anonymous_gets_401(self):
+        task = self.create()[0]
+        for response in self.calls(task):
+            self.assertEqual(response.status_code, 401, response.content)
+
+    def test_pilot_with_neither_feature_gets_403(self):
+        task = self.create()[0]
+        for response in self.calls(task, user_with("pilot")):
+            self.assertEqual(response.status_code, 403, response.content)
+        self.assertEqual(IntelTask.objects.get().status, "open")
+
+    def test_scout_cannot_create_or_cancel(self):
+        task = self.create()[0]
+        response = self.post(
+            "",
+            self.scout,
+            {"kind": "scan_system", "system_names": ["Amamake"]},
+        )
+        self.assertEqual(response.status_code, 403, response.content)
+        response = self.post(f"/{task.pk}/actions/cancel", self.scout)
+        self.assertEqual(response.status_code, 403, response.content)
+        self.assertEqual(IntelTask.objects.get().status, "open")
+
+
+class FlowTests(TaskApiTestCase):
+    def test_create_take_note_done(self):
+        EveCharacter.objects.create(
+            character_id=1001, character_name="Ardo Kesh", user=self.scout
+        )
+        set_primary_character(
+            self.scout, EveCharacter.objects.get(character_id=1001)
+        )
+        response = self.post(
+            "",
+            self.fc,
+            {
+                "kind": "scan_system",
+                "system_names": ["Amamake"],
+                "urgency": "urgent",
+                "instructions": "Look at the gates",
+            },
+        )
+        self.assertEqual(response.status_code, 201, response.content)
+        self.assertFalse(response.json()["posted_to_discord"])
+        task_id = response.json()["tasks"][0]["id"]
+
+        response = self.post(f"/{task_id}/actions/take", self.scout)
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertTrue(response.json()["taken_by_me"])
+        self.assertEqual(response.json()["taken_by"], "Ardo Kesh")
+        self.assertEqual(response.json()["created_by"], "fc")
+        again = self.post(f"/{task_id}/actions/take", self.other)
+        self.assertEqual(again.status_code, 409, again.content)
+
+        response = self.post(
+            f"/{task_id}/notes", self.scout, {"note": "Found nothing"}
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        delivery = response.json()["deliveries"][0]
+        self.assertEqual(delivery["kind"], "note")
+        self.assertEqual(delivery["by"], "Ardo Kesh")
+        self.assertEqual(delivery["note"], "Found nothing")
+
+        response = self.post(f"/{task_id}/actions/done", self.scout)
+        self.assertEqual(response.status_code, 200, response.content)
+        board = self.get("", self.fc).json()
+        self.assertEqual(board["open"], [])
+        self.assertEqual([t["id"] for t in board["done"]], [task_id])
+        self.assertTrue(board["can_manage"])
+        self.assertFalse(self.get("", self.scout).json()["can_manage"])
+
+    def test_hand_back_and_cancel(self):
+        task = self.taken()
+        response = self.post(f"/{task.pk}/actions/hand_back", self.scout)
+        self.assertEqual(response.json()["status"], "open")
+        response = self.post(f"/{task.pk}/actions/cancel", self.fc)
+        self.assertEqual(response.json()["status"], "cancelled")
+        board = self.get("", self.fc).json()
+        self.assertEqual((board["open"], board["done"]), ([], []))
+
+    def test_errors(self):
+        response = self.post(
+            "", self.fc, {"kind": "scan_system", "system_names": ["Nowhere"]}
+        )
+        self.assertEqual(response.status_code, 400, response.content)
+        response = self.post("/999/actions/take", self.scout)
+        self.assertEqual(response.status_code, 404, response.content)
+
+
+class LeakTests(TaskApiTestCase):
+    def test_report_delivery_does_not_reveal_a_hidden_match(self):
+        self.join_alliance(self.scout)
+        hidden = self.hidden_structure()
+        task = self.taken()
+        for name in (SECRET, "ZZNEWFORT"):
+            with patch(
+                "structures.reported.solar_system_id", return_value=AMAMAKE
+            ):
+                structure = record_report(
+                    self.scout,
+                    ReportDetails("Amamake", ASTRAHUS, name=name),
+                    None,
+                    visible_structures(self.scout),
+                )
+            tasks.link_delivery(
+                self.scout, task.pk, structure=structure, label=LABEL
+            )
+        linked = [d.structure_id for d in task.deliveries.order_by("pk")]
+        # One matched the hidden row, one made a row the scout can see.
+        self.assertEqual(linked[0], hidden.pk)
+        self.assertTrue(
+            visible_structures(self.scout).filter(pk=linked[1]).exists()
+        )
+
+        matched, new = self.task_for(self.scout, task)["deliveries"]
+        del matched["at"], new["at"]
+        self.assertEqual(matched, new)
+        self.assertEqual(matched["label"], LABEL)
+        self.assertIsNone(matched["structure"])
+
+    def test_hidden_target_is_not_named(self):
+        structure = self.hidden_structure()
+        task = self.create()[0]
+        IntelTask.objects.filter(pk=task.pk).update(
+            kind="check_structure", structure=structure
+        )
+        for user in (self.scout, self.fc):
+            row = self.task_for(user, task)
+            self.assertIsNone(row["structure"])
+            self.assertTrue(row["hidden_structure"])
+            self.assertNotIn(SECRET, self.get("", user).content.decode())
+        response = self.post(f"/{task.pk}/actions/take", self.scout)
+        self.assertNotIn(SECRET, response.content.decode())
+
+    def test_visible_target_is_named(self):
+        structure = self.hidden_structure()
+        structure.visibility = EveStructure.VISIBILITY_ALLIANCE
+        structure.save()
+        self.join_alliance(self.fc)
+        task = self.create(
+            kind="check_structure",
+            system_names=[],
+            structure_id=structure.pk,
+        )[0]
+        row = self.task_for(self.fc, task)
+        self.assertEqual(
+            row["structure"],
+            {"id": structure.pk, "name": SECRET, "type_name": "Astrahus"},
+        )
+        self.assertFalse(row["hidden_structure"])
+        self.assertTrue(self.task_for(self.scout, task)["hidden_structure"])
+
+    def test_hidden_delivery_is_not_named(self):
+        structure = self.hidden_structure()
+        task = self.taken()
+        tasks.link_delivery(self.scout, task.pk, structure=structure)
+        tasks.link_delivery(
+            self.scout, task.pk, timer=self.timer(structure=structure)
+        )
+        for user in (self.scout, self.other, self.fc):
+            response = self.get("", user)
+            self.assertNotIn(SECRET, response.content.decode())
+        found, timed = self.task_for(self.fc, task)["deliveries"]
+        self.assertIsNone(found["structure"])
+        self.assertIsNone(timed["timer"]["name"])
+        self.assertEqual(timed["timer"]["state"], "armor")
+
+    def test_unlinked_timer_name_needs_the_timer_board(self):
+        task = self.taken()
+        tasks.link_delivery(self.scout, task.pk, timer=self.timer())
+
+        def name_for(user):
+            return self.task_for(user, task)["deliveries"][0]["timer"]["name"]
+
+        self.assertEqual(name_for(self.scout), SECRET)
+        self.assertIsNone(name_for(self.fc))
+        with patch(
+            "intel.endpoints.tasks.common.can_use_feature", return_value=True
+        ):
+            self.assertEqual(name_for(self.fc), SECRET)
+
+    def test_label_is_for_the_submitter_only(self):
+        task = self.taken()
+        tasks.link_delivery(
+            self.scout,
+            task.pk,
+            structure=self.hidden_structure(),
+            label=LABEL,
+        )
+        self.assertEqual(
+            self.task_for(self.scout, task)["deliveries"][0]["label"], LABEL
+        )
+        for user in (self.fc, self.other):
+            delivery = self.task_for(user, task)["deliveries"][0]
+            self.assertIsNone(delivery["label"])
+            self.assertIsNone(delivery["structure"])
+            self.assertNotIn(LABEL, self.get("", user).content.decode())
+
+    def test_report_delivery_gives_the_public_id(self):
+        task = self.taken()
+        report = IntelReport.objects.create(kind="dscan", raw="x")
+        tasks.link_delivery(self.scout, task.pk, report=report)
+        delivery = self.task_for(self.fc, task)["deliveries"][0]
+        self.assertEqual(delivery["report_id"], report.public_id)
+
+
+class ActivityTests(TaskApiTestCase):
+    def finished(self, user, when, status="done"):
+        task = self.create()[0]
+        IntelTask.objects.filter(pk=task.pk).update(
+            status=status, taken_by=user, done_at=when
+        )
+
+    def test_activity_counts_done_by_month(self):
+        def at(month, day):
+            return datetime(2026, month, day, tzinfo=dt_timezone.utc)
+
+        self.finished(self.scout, at(11, 1))
+        self.finished(self.other, at(11, 2))
+        self.finished(self.other, at(11, 30))
+        self.finished(self.scout, at(10, 31))
+        self.finished(self.scout, at(12, 1))
+        self.finished(self.scout, at(11, 3), status="cancelled")
+        self.finished(self.scout, None, status="taken")
+
+        response = self.get("/activity?month=2026-11", self.fc)
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(
+            response.json(),
+            {
+                "month": "2026-11",
+                "scouts": [
+                    {"name": "other", "character_id": None, "done": 2},
+                    {"name": "scout", "character_id": None, "done": 1},
+                ],
+            },
+        )
+
+    def test_activity_is_for_managers_and_the_intel_chief(self):
+        response = self.get("/activity", self.scout)
+        self.assertEqual(response.status_code, 403, response.content)
+        tribe = TribeGroup.objects.get(code=INTEL_SCOUTS_CODE).tribe
+        tribe.chief = self.scout
+        tribe.save()
+        response = self.get("/activity", self.scout)
+        self.assertEqual(response.status_code, 200, response.content)
+        response = self.get("/activity", self.other)
+        self.assertEqual(response.status_code, 403, response.content)
+
+    def test_activity_refuses_a_bad_month(self):
+        for month in ("2026-13", "November", "0000-01", "9999-12"):
+            response = self.get(f"/activity?month={month}", self.fc)
+            self.assertEqual(response.status_code, 400, response.content)

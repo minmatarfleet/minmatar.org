@@ -14356,6 +14356,74 @@
         "title": "CreateSrpRequest",
         "type": "object"
       },
+      "CreateTasksRequest": {
+        "properties": {
+          "constellation": {
+            "default": "",
+            "title": "Constellation",
+            "type": "string"
+          },
+          "instructions": {
+            "default": "",
+            "title": "Instructions",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "structure_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Structure Id"
+          },
+          "system_names": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "System Names",
+            "type": "array"
+          },
+          "urgency": {
+            "default": "normal",
+            "title": "Urgency",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "CreateTasksRequest",
+        "type": "object"
+      },
+      "CreateTasksResponse": {
+        "properties": {
+          "posted_to_discord": {
+            "title": "Posted To Discord",
+            "type": "boolean"
+          },
+          "tasks": {
+            "items": {
+              "$ref": "#/components/schemas/TaskSchema"
+            },
+            "title": "Tasks",
+            "type": "array"
+          }
+        },
+        "required": [
+          "tasks",
+          "posted_to_discord"
+        ],
+        "title": "CreateTasksResponse",
+        "type": "object"
+      },
       "CreateVoiceTrackingRequest": {
         "properties": {
           "channel_id": {
@@ -52833,6 +52901,36 @@
         "title": "ScopeRolloutResponse",
         "type": "object"
       },
+      "ScoutActivitySchema": {
+        "properties": {
+          "character_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Character Id"
+          },
+          "done": {
+            "title": "Done",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "character_id",
+          "done"
+        ],
+        "title": "ScoutActivitySchema",
+        "type": "object"
+      },
       "ScoutClickRequest": {
         "properties": {
           "client_ip": {
@@ -55829,6 +55927,37 @@
         "title": "TargetSuggestionsResponse",
         "type": "object"
       },
+      "TaskAction": {
+        "enum": [
+          "take",
+          "hand_back",
+          "done",
+          "cancel"
+        ],
+        "title": "TaskAction",
+        "type": "string"
+      },
+      "TaskActivityResponse": {
+        "properties": {
+          "month": {
+            "title": "Month",
+            "type": "string"
+          },
+          "scouts": {
+            "items": {
+              "$ref": "#/components/schemas/ScoutActivitySchema"
+            },
+            "title": "Scouts",
+            "type": "array"
+          }
+        },
+        "required": [
+          "month",
+          "scouts"
+        ],
+        "title": "TaskActivityResponse",
+        "type": "object"
+      },
       "TaskCommentRequest": {
         "properties": {
           "body": {
@@ -55965,6 +56094,88 @@
           "title"
         ],
         "title": "TaskCreateRequest",
+        "type": "object"
+      },
+      "TaskDeliverySchema": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "By"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "report_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Report Id"
+          },
+          "structure": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TaskStructureSchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "timer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TaskTimerSchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "by",
+          "at",
+          "note",
+          "label",
+          "structure",
+          "report_id",
+          "timer"
+        ],
+        "title": "TaskDeliverySchema",
         "type": "object"
       },
       "TaskDetailResponse": {
@@ -56193,6 +56404,53 @@
           "comments"
         ],
         "title": "TaskDetailResponse",
+        "type": "object"
+      },
+      "TaskListResponse": {
+        "properties": {
+          "can_manage": {
+            "title": "Can Manage",
+            "type": "boolean"
+          },
+          "can_take": {
+            "title": "Can Take",
+            "type": "boolean"
+          },
+          "done": {
+            "items": {
+              "$ref": "#/components/schemas/TaskSchema"
+            },
+            "title": "Done",
+            "type": "array"
+          },
+          "open": {
+            "items": {
+              "$ref": "#/components/schemas/TaskSchema"
+            },
+            "title": "Open",
+            "type": "array"
+          }
+        },
+        "required": [
+          "open",
+          "done",
+          "can_manage",
+          "can_take"
+        ],
+        "title": "TaskListResponse",
+        "type": "object"
+      },
+      "TaskNoteRequest": {
+        "properties": {
+          "note": {
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "note"
+        ],
+        "title": "TaskNoteRequest",
         "type": "object"
       },
       "TaskPreferencesPatch": {
@@ -56561,6 +56819,178 @@
           "actions"
         ],
         "title": "TaskResponse",
+        "type": "object"
+      },
+      "TaskSchema": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
+          },
+          "deliveries": {
+            "items": {
+              "$ref": "#/components/schemas/TaskDeliverySchema"
+            },
+            "title": "Deliveries",
+            "type": "array"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "hidden_structure": {
+            "title": "Hidden Structure",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "instructions": {
+            "title": "Instructions",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "structure": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TaskStructureSchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "system_id": {
+            "title": "System Id",
+            "type": "integer"
+          },
+          "system_name": {
+            "title": "System Name",
+            "type": "string"
+          },
+          "taken_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Taken By"
+          },
+          "taken_by_me": {
+            "title": "Taken By Me",
+            "type": "boolean"
+          },
+          "urgency": {
+            "title": "Urgency",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "system_id",
+          "system_name",
+          "structure",
+          "hidden_structure",
+          "instructions",
+          "urgency",
+          "status",
+          "created_by",
+          "taken_by",
+          "taken_by_me",
+          "created_at",
+          "expires_at",
+          "deliveries"
+        ],
+        "title": "TaskSchema",
+        "type": "object"
+      },
+      "TaskStructureSchema": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "type_name": {
+            "title": "Type Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "type_name"
+        ],
+        "title": "TaskStructureSchema",
+        "type": "object"
+      },
+      "TaskTimerSchema": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "timer": {
+            "format": "date-time",
+            "title": "Timer",
+            "type": "string"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "state",
+          "type",
+          "timer"
+        ],
+        "title": "TaskTimerSchema",
         "type": "object"
       },
       "TeamDetailResponse": {
@@ -90167,6 +90597,360 @@
         ],
         "summary": "One shared d-scan or Local report",
         "tags": [
+          "Intel"
+        ]
+      }
+    },
+    "/api/intel/tasks": {
+      "get": {
+        "operationId": "intel_endpoints_tasks_get_tasks_get_tasks",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskListResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Open intel tasks and those done in the last 7 days",
+        "tags": [
+          "Intel",
+          "Intel"
+        ]
+      },
+      "post": {
+        "operationId": "intel_endpoints_tasks_post_tasks_post_tasks",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTasksRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateTasksResponse"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Create intel tasks",
+        "tags": [
+          "Intel",
+          "Intel"
+        ]
+      }
+    },
+    "/api/intel/tasks/activity": {
+      "get": {
+        "operationId": "intel_endpoints_tasks_get_activity_get_activity",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "month",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Month",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskActivityResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Intel tasks done per scout in a month",
+        "tags": [
+          "Intel",
+          "Intel"
+        ]
+      }
+    },
+    "/api/intel/tasks/{task_id}/actions/{action}": {
+      "post": {
+        "operationId": "intel_endpoints_tasks_post_task_action_post_task_action",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "task_id",
+            "required": true,
+            "schema": {
+              "title": "Task Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "action",
+            "required": true,
+            "schema": {
+              "enum": [
+                "take",
+                "hand_back",
+                "done",
+                "cancel"
+              ],
+              "title": "TaskAction",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskSchema"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Take, hand back, finish or cancel an intel task",
+        "tags": [
+          "Intel",
+          "Intel"
+        ]
+      }
+    },
+    "/api/intel/tasks/{task_id}/notes": {
+      "post": {
+        "operationId": "intel_endpoints_tasks_post_task_note_post_task_note",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "task_id",
+            "required": true,
+            "schema": {
+              "title": "Task Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaskNoteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskSchema"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Add a note to an intel task you took",
+        "tags": [
+          "Intel",
           "Intel"
         ]
       }

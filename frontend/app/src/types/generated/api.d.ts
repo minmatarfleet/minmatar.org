@@ -7604,6 +7604,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/intel/tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Open intel tasks and those done in the last 7 days */
+        get: operations["intel_endpoints_tasks_get_tasks_get_tasks"];
+        put?: never;
+        /** Create intel tasks */
+        post: operations["intel_endpoints_tasks_post_tasks_post_tasks"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/intel/tasks/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Intel tasks done per scout in a month */
+        get: operations["intel_endpoints_tasks_get_activity_get_activity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/intel/tasks/{task_id}/actions/{action}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take, hand back, finish or cancel an intel task */
+        post: operations["intel_endpoints_tasks_post_task_action_post_task_action"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/intel/tasks/{task_id}/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a note to an intel task you took */
+        post: operations["intel_endpoints_tasks_post_task_note_post_task_note"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/learning/certificates": {
         parameters: {
             query?: never;
@@ -18911,6 +18980,40 @@ export interface components {
              * @default false
              */
             is_corp_ship?: boolean;
+        };
+        /** CreateTasksRequest */
+        CreateTasksRequest: {
+            /**
+             * Constellation
+             * @default
+             */
+            constellation?: string;
+            /**
+             * Instructions
+             * @default
+             */
+            instructions?: string;
+            /** Kind */
+            kind: string;
+            /** Structure Id */
+            structure_id?: number | null;
+            /**
+             * System Names
+             * @default []
+             */
+            system_names?: string[];
+            /**
+             * Urgency
+             * @default normal
+             */
+            urgency?: string;
+        };
+        /** CreateTasksResponse */
+        CreateTasksResponse: {
+            /** Posted To Discord */
+            posted_to_discord: boolean;
+            /** Tasks */
+            tasks: components["schemas"]["TaskSchema"][];
         };
         /** CreateVoiceTrackingRequest */
         CreateVoiceTrackingRequest: {
@@ -34160,6 +34263,15 @@ export interface components {
             /** Updated */
             updated: number;
         };
+        /** ScoutActivitySchema */
+        ScoutActivitySchema: {
+            /** Character Id */
+            character_id: number | null;
+            /** Done */
+            done: number;
+            /** Name */
+            name: string;
+        };
         /** ScoutClickRequest */
         ScoutClickRequest: {
             /**
@@ -35332,6 +35444,18 @@ export interface components {
             /** Past Fleets */
             past_fleets: components["schemas"]["PastTargetFleet"][];
         };
+        /**
+         * TaskAction
+         * @enum {string}
+         */
+        TaskAction: "take" | "hand_back" | "done" | "cancel";
+        /** TaskActivityResponse */
+        TaskActivityResponse: {
+            /** Month */
+            month: string;
+            /** Scouts */
+            scouts: components["schemas"]["ScoutActivitySchema"][];
+        };
         /** TaskCommentRequest */
         TaskCommentRequest: {
             /** Body */
@@ -35387,6 +35511,26 @@ export interface components {
              * @default this_week
              */
             when?: string;
+        };
+        /** TaskDeliverySchema */
+        TaskDeliverySchema: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** By */
+            by: string | null;
+            /** Kind */
+            kind: string;
+            /** Label */
+            label: string | null;
+            /** Note */
+            note: string;
+            /** Report Id */
+            report_id: string | null;
+            structure: components["schemas"]["TaskStructureSchema"] | null;
+            timer: components["schemas"]["TaskTimerSchema"] | null;
         };
         /** TaskDetailResponse */
         TaskDetailResponse: {
@@ -35453,6 +35597,22 @@ export interface components {
             weight: string;
             /** When */
             when: string;
+        };
+        /** TaskListResponse */
+        TaskListResponse: {
+            /** Can Manage */
+            can_manage: boolean;
+            /** Can Take */
+            can_take: boolean;
+            /** Done */
+            done: components["schemas"]["TaskSchema"][];
+            /** Open */
+            open: components["schemas"]["TaskSchema"][];
+        };
+        /** TaskNoteRequest */
+        TaskNoteRequest: {
+            /** Note */
+            note: string;
         };
         /** TaskPreferencesPatch */
         TaskPreferencesPatch: {
@@ -35567,6 +35727,69 @@ export interface components {
             weight: string;
             /** When */
             when: string;
+        };
+        /** TaskSchema */
+        TaskSchema: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by: string | null;
+            /** Deliveries */
+            deliveries: components["schemas"]["TaskDeliverySchema"][];
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Hidden Structure */
+            hidden_structure: boolean;
+            /** Id */
+            id: number;
+            /** Instructions */
+            instructions: string;
+            /** Kind */
+            kind: string;
+            /** Status */
+            status: string;
+            structure: components["schemas"]["TaskStructureSchema"] | null;
+            /** System Id */
+            system_id: number;
+            /** System Name */
+            system_name: string;
+            /** Taken By */
+            taken_by: string | null;
+            /** Taken By Me */
+            taken_by_me: boolean;
+            /** Urgency */
+            urgency: string;
+        };
+        /** TaskStructureSchema */
+        TaskStructureSchema: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Type Name */
+            type_name: string;
+        };
+        /** TaskTimerSchema */
+        TaskTimerSchema: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string | null;
+            /** State */
+            state: string;
+            /**
+             * Timer
+             * Format: date-time
+             */
+            timer: string;
+            /** Type */
+            type: string;
         };
         /** TeamDetailResponse */
         TeamDetailResponse: {
@@ -56187,6 +56410,256 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    intel_endpoints_tasks_get_tasks_get_tasks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskListResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    intel_endpoints_tasks_post_tasks_post_tasks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateTasksRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreateTasksResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    intel_endpoints_tasks_get_activity_get_activity: {
+        parameters: {
+            query?: {
+                month?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskActivityResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    intel_endpoints_tasks_post_task_action_post_task_action: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                task_id: number;
+                action: "take" | "hand_back" | "done" | "cancel";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskSchema"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    intel_endpoints_tasks_post_task_note_post_task_note: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                task_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskNoteRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskSchema"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
