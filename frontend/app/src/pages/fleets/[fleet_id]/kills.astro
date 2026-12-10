@@ -127,7 +127,7 @@ import LocalTime from '@components/blocks/LocalTime.astro'
                 </span>
             </div>
             {user &&
-                <Button href={translatePath(`/fleets/history/${fleet_id}`)}>{t('fleets.public.open_fleet')}</Button>
+                <Button variant="primary" href={translatePath(`/fleets/history/${fleet_id}`)}>{t('fleets.public.open_fleet')}</Button>
             }
         </FlexInline>
 

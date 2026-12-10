@@ -81,21 +81,19 @@
     "hand_rolled_pager": {},
     "local_semantic_colour": {},
     "unused_i18n_key": {
-        "src/i18n/ui.ts": 523
+        "src/i18n/ui.ts": 500
     },
     "vague_error_copy": {
         "src/i18n/ui.ts": 61
     },
     "proceed_copy": {
-        "src/i18n/ui.ts": 12
+        "src/i18n/ui.ts": 21
     },
     "are_you_sure_copy": {
         "src/i18n/ui.ts": 1
     },
     "happy_talk": {
-        "src/i18n/ui.ts": 5
+        "src/i18n/ui.ts": 1
     },
-    "long_lead": {
-        "src/i18n/ui.ts": 20
-    }
+    "long_lead": {}
 }

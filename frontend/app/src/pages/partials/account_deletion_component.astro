@@ -1,6 +1,7 @@
 ---
 // The Account tab's "Delete account" button (#3225, #3226). GET renders a
-// DestructiveConfirm that lists what goes and asks for the main's name; its
+// DestructiveConfirm that lists what changes and asks for the main's name
+// (DELETE without a main); its
 // POST sends the typed name, which the backend checks again, then signs out
 // and goes home. Deletion is immediate and cannot be undone.
 // no-error-refetch: without the summary it says the button is unavailable; a failed delete says so in place.
@@ -51,12 +52,17 @@ try {
 const wrong_name = attempted && summary !== null && typed.toLowerCase() !== summary.confirm_name.trim().toLowerCase()
 const failed = attempted && !wrong_name
 
+// Characters are unlinked and SRP requests kept (users/deletion.py): only what really goes is listed as lost.
 const losses = summary ? [
     t('account_deletion.goes_characters').replace('~COUNT', String(summary.characters)),
-    ...(summary.srp_requests > 0 ? [t('account_deletion.goes_srp').replace('~COUNT', String(summary.srp_requests))] : []),
     ...(summary.discord_tag ? [t('account_deletion.goes_discord').replace('~TAG', summary.discord_tag).replace('~COUNT', String(summary.discord_roles))] : []),
     t('account_deletion.goes_shared'),
 ] : []
+const consequence = summary && summary.srp_requests > 0
+    ? `${t('delete_account_dialog_text')} ${t('account_deletion.keeps_srp').replace('~COUNT', String(summary.srp_requests))}`
+    : t('delete_account_dialog_text')
+const target = summary?.has_main ? t('account_deletion.target').replace('~NAME', summary.confirm_name) : t('account_deletion.target_no_main')
+const wrong_name_text = summary?.has_main ? t('account_deletion.wrong_name') : t('account_deletion.wrong_word')
 
 import DestructiveConfirm from '@components/blocks/DestructiveConfirm.astro'
 ---
@@ -65,8 +71,8 @@ import DestructiveConfirm from '@components/blocks/DestructiveConfirm.astro'
     {summary ?
         <DestructiveConfirm
             action_label={t('delete_account')}
-            target={t('account_deletion.target').replace('~NAME', summary.confirm_name)}
-            consequence={t('delete_account_dialog_text')}
+            target={target}
+            consequence={consequence}
             losses={losses}
             type_to_confirm={summary.confirm_name}
             cancel_label={t('account_deletion.keep')}
@@ -78,7 +84,7 @@ import DestructiveConfirm from '@components/blocks/DestructiveConfirm.astro'
         <p class="[ account-deletion__error ]" role="alert">{t('account_deletion.unavailable')}</p>
     }
     {wrong_name && summary &&
-        <p class="[ account-deletion__error ]" role="alert">{t('account_deletion.wrong_name').replace('~NAME', summary.confirm_name)}</p>
+        <p class="[ account-deletion__error ]" role="alert">{wrong_name_text.replace('~NAME', summary.confirm_name)}</p>
     }
     {failed &&
         <p class="[ account-deletion__error ]" role="alert">{t('account_deletion.failed')}</p>

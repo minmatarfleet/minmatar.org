@@ -1,0 +1,367 @@
+---
+/**
+ * "Read the filament": the two words in a filament's name, the seven tiers
+ * with the ship that runs each, then the five weathers.
+ */
+import { i18n } from '@helpers/i18n'
+const { translatePath } = i18n(Astro.url)
+
+import { abyss_filaments, abyss_heads, ship_render } from '@/data/isk-guides/abyss'
+import IskSection from '@components/blocks/isk-guide/IskSection.astro'
+import Button from '@components/blocks/Button.astro'
+
+const head = abyss_heads.filaments
+const f = abyss_filaments
+---
+
+<IskSection id="filaments" kicker={head.kicker} title={head.title} sub={head.sub}>
+    <div class="[ isk-panel abyss-decode ]">
+        {f.words.map((word) => (
+            <div class="[ abyss-decode__part ]">
+                <span class="[ abyss-decode__word ]">{word.word}</span>
+                <span class="[ abyss-decode__means ]"><b>{word.head}</b>{word.text}</span>
+            </div>
+        ))}
+        <p class="[ abyss-decode__note ]">{f.note}</p>
+    </div>
+
+    <span class="[ isk-label abyss-tiers__label ]">{f.scale.label}</span>
+    <ol class="[ abyss-tiers ]">
+        {f.tiers.map((tier) => (
+            <li class:list={['[ abyss-tier ]', { 'is-on': tier.start }]}>
+                {tier.start && <span class="[ abyss-tier__start ]">{f.start_here}</span>}
+                <span class="[ abyss-tier__t ]">{tier.tier}</span>
+                <span class="[ abyss-tier__name ]">{tier.name}</span>
+                {tier.ship_id
+                    ? <img class="[ abyss-tier__ship ]" src={ship_render(tier.ship_id)} alt="" width="96" height="96" loading="lazy" />
+                    : <span class="[ abyss-tier__ship is-none ]" />}
+                <span class="[ abyss-tier__who ]">{tier.who}</span>
+                <span class:list={['[ isk-num abyss-tier__isk ]', { 'is-none': !tier.ship_id }]}>{tier.isk}</span>
+            </li>
+        ))}
+    </ol>
+    <div class="[ abyss-tiers__scale ]" aria-hidden="true">
+        <span>{f.scale.easier}</span><span>{f.scale.label}</span><span>{f.scale.harder}</span>
+    </div>
+
+    <div class="[ abyss-climb ]">
+        <p>{f.climb}</p>
+        <Button href={translatePath(f.climb_href)} size="sm" outline={true} color="transparent">{f.climb_button}</Button>
+    </div>
+
+    <span class="[ isk-label abyss-wx__label ]">{f.weather_label}</span>
+    <ul class="[ abyss-wx ]">
+        {f.weather.map((wx) => (
+            <li class:list={{ 'is-on': wx.on }}>
+                <h3>{wx.name}</h3>
+                <div class="[ abyss-wx__row is-lose ]"><b>{f.labels.lose}</b><span>{wx.lose}</span></div>
+                <div class="[ abyss-wx__row is-gain ]"><b>{f.labels.gain}</b><span>{wx.gain}</span></div>
+                <div class="[ abyss-wx__fly ]"><span class="[ isk-label ]">{f.labels.fly}</span><b>{wx.fly}</b></div>
+            </li>
+        ))}
+    </ul>
+</IskSection>
+
+<style lang="scss">
+    .abyss-decode {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        gap: var(--space-m) var(--space-l);
+    }
+
+    .abyss-decode__word {
+        display: block;
+        padding: 0 var(--space-2xs) var(--space-2xs);
+        font-family: var(--heading-font);
+        font-size: var(--step-5);
+        line-height: 1;
+        color: var(--highlight);
+        border-bottom: 3px solid var(--isk-accent);
+    }
+
+    .abyss-decode__means {
+        display: block;
+        padding: var(--space-xs) var(--space-2xs) 0;
+        font-size: var(--step--1);
+
+        b {
+            display: block;
+            font-family: var(--heading-font);
+            font-size: var(--step-0);
+            font-weight: 400;
+            text-transform: uppercase;
+            color: var(--isk-accent);
+        }
+    }
+
+    .abyss-decode__note {
+        flex: 1 1 16rem;
+        max-width: 34ch;
+        margin: 0 0 0 auto;
+        align-self: center;
+        font-size: var(--step--1);
+        color: var(--foreground);
+    }
+
+    .abyss-tiers__label {
+        margin-top: var(--space-xl);
+
+        @container (min-width: 56rem) {
+            display: none;
+        }
+    }
+
+    .abyss-tiers {
+        display: grid;
+        margin: var(--space-s) 0 0;
+        padding: 0;
+        list-style: none;
+        border: 1px solid var(--border-color);
+
+        @container (min-width: 56rem) {
+            grid-template-columns: repeat(7, minmax(0, 1fr));
+            margin-top: var(--space-l);
+        }
+    }
+
+    // Narrow: one row per tier. Wide: one column per tier.
+    .abyss-tier {
+        position: relative;
+        display: grid;
+        grid-template-columns: 2.25rem var(--space-xl) minmax(0, 1fr) auto;
+        grid-template-areas:
+            't ship name isk'
+            't ship who isk';
+        align-items: center;
+        gap: 0 var(--space-s);
+        padding: var(--space-s);
+        background: var(--surface-sunken);
+        border-top: 1px solid var(--border-color);
+
+        &:first-child {
+            border-top: 0;
+        }
+
+        &.is-on {
+            background: var(--isk-row-on);
+        }
+
+        @container (min-width: 56rem) {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: var(--space-s) var(--space-xs) var(--space-m);
+            text-align: center;
+            border-top: 0;
+            border-left: 1px solid var(--border-color);
+
+            &:first-child {
+                border-left: 0;
+            }
+        }
+    }
+
+    .abyss-tier__start {
+        position: absolute;
+        top: 0;
+        right: var(--space-s);
+        translate: 0 -50%;
+        padding: 0.1em 0.55em;
+        font-size: var(--step--2);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        white-space: nowrap;
+        color: var(--highlight);
+        background: var(--fleet-red);
+
+        @container (min-width: 56rem) {
+            right: auto;
+            left: 50%;
+            translate: -50% -50%;
+        }
+    }
+
+    .abyss-tier__t {
+        grid-area: t;
+        font-family: var(--heading-font);
+        font-size: var(--step-2);
+
+        @container (min-width: 56rem) {
+            font-size: var(--step-3);
+        }
+
+        line-height: 1;
+        color: var(--highlight);
+    }
+
+    .abyss-tier__name {
+        grid-area: name;
+        font-size: var(--step--1);
+        font-weight: 600;
+        color: var(--highlight);
+
+        @container (min-width: 56rem) {
+            margin-top: var(--space-3xs);
+        }
+    }
+
+    .abyss-tier__ship {
+        grid-area: ship;
+        display: block;
+        width: var(--space-xl);
+        height: var(--space-xl);
+        object-fit: cover;
+        border: 1px solid var(--border-color-hover);
+        border-radius: 50%;
+
+        &.is-none {
+            border: 2px dashed color-mix(in srgb, var(--fleet-yellow) var(--tint-bold), transparent);
+        }
+
+        @container (min-width: 56rem) {
+            width: 6rem;
+            height: 6rem;
+            margin-top: var(--space-s);
+        }
+    }
+
+    .abyss-tier__who {
+        grid-area: who;
+        font-size: var(--step--2);
+        line-height: 1.3;
+        color: var(--fleet-yellow);
+
+        @container (min-width: 56rem) {
+            min-height: 2.6em;
+            margin-top: var(--space-2xs);
+        }
+    }
+
+    .abyss-tier__isk {
+        grid-area: isk;
+        font-size: var(--step-0);
+        text-align: right;
+
+        &.is-none {
+            color: var(--foreground);
+        }
+
+        @container (min-width: 56rem) {
+            font-size: var(--step-1);
+            text-align: center;
+        }
+    }
+
+    .abyss-tiers__scale {
+        display: none;
+
+        @container (min-width: 56rem) {
+            display: flex;
+            justify-content: space-between;
+            margin-top: var(--space-2xs);
+            font-size: var(--step--2);
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--foreground);
+        }
+    }
+
+    .abyss-climb {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-s) var(--space-l);
+        margin-top: var(--space-l);
+        padding-top: var(--space-m);
+        font-size: var(--step--1);
+
+        p {
+            margin: 0;
+            font-size: var(--step--1);
+        }
+    }
+
+    .abyss-wx__label {
+        margin-top: var(--space-xl);
+    }
+
+    .abyss-wx {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+        gap: var(--space-3xs);
+        margin: var(--space-s) 0 0;
+        padding: 0;
+        list-style: none;
+
+        li {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-2xs);
+            padding: var(--space-m);
+            background: var(--surface-sunken);
+            border: 1px solid var(--border-color);
+
+            &.is-on {
+                border-color: var(--isk-accent);
+            }
+        }
+
+        h3 {
+            margin: 0;
+            font-family: var(--heading-font);
+            font-weight: 400;
+            font-size: var(--step-2);
+            line-height: 1;
+            text-transform: uppercase;
+            color: var(--highlight);
+
+            // Five narrow cards on a laptop: a step smaller so "Electrical" stays inside its card.
+            @container (min-width: 40rem) and (max-width: 69.99rem) {
+                font-size: var(--step-1);
+            }
+        }
+    }
+
+    .abyss-wx__row {
+        display: flex;
+        align-items: baseline;
+        gap: var(--space-xs);
+        padding: var(--space-3xs) 0;
+        font-size: var(--step--1);
+
+        b {
+            flex: none;
+            width: 3rem;
+            font-size: var(--step--2);
+            font-weight: 500;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        span {
+            color: var(--highlight);
+        }
+
+        &.is-lose b {
+            color: var(--isk-accent);
+        }
+
+        &.is-gain b {
+            color: var(--green);
+        }
+    }
+
+    .abyss-wx__fly {
+        margin-top: auto;
+        padding-top: var(--space-xs);
+        font-size: var(--step--1);
+
+        b {
+            display: block;
+            font-weight: 600;
+            color: var(--highlight);
+        }
+    }
+</style>

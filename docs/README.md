@@ -47,13 +47,14 @@ Other entry points: the [root README](../README.md) (local setup, quickstart), [
 | [fleets/invite-rsvp.md](fleets/invite-rsvp.md) | current | Answering a fleet invite: I'm available / I'm not available buttons, the 10-minute sign-up link with no login, High/Medium/Low confidence |
 | [fleets/mining-tracking.md](fleets/mining-tracking.md) | current | Mining fleets: Track mining, per-stint ESI ledger readings (start, every 15 minutes, end), results per pilot on the Mining tab |
 | [fleets/private-fleets.md](fleets/private-fleets.md) | current | Private (invite-only) fleets: waves of Discord invites, the coordination thread, ship targets, declassifying |
+| [learning/isk-generation-guides.md](learning/isk-generation-guides.md) | current | ISK Generation guides (hub, Faction Warfare, Abyss, Industry) and the live reactions tracker: snapshot, rules, API, partial |
 | [fleets/fleet-role-training-plan.md](fleets/fleet-role-training-plan.md) | current | Fleet Roles guides: the template, simulators, certificates, Training tab links, and what is not built yet |
 | [tribes/tribe-publishing.md](tribes/tribe-publishing.md) | current | Tribe groups publishing posts, fleets and Discord events: rules, data, permissions, API |
 | [tribes/group-fleet-roundup.md](tribes/group-fleet-roundup.md) | current | Daily 5-day roundup of a group's fleets, and forwarding group fleet posts to a corporation's own Discord |
 | [tribes/tribe-invitations.md](tribes/tribe-invitations.md) | current | Chiefs inviting pilots to a tribe group: Discord DM, join without review, API |
 | [tribes/interim-chiefs.md](tribes/interim-chiefs.md) | current | Chiefless tribes and groups: interim chief fallback, Help wanted, volunteers the executor appoints |
 | [tribes/tribe-structure.md](tribes/tribe-structure.md) | current | Creating, renaming and archiving tribes and groups, and changing chiefs, on the site: who (People Team), the API, Discord roles |
-| [tribes/group-settings.md](tribes/group-settings.md) | current | What a group's chiefs change on its Chiefs tab: requirements (skills, ships, staging locations), ranks and their Discord roles, the second Discord server (People Team sets it), API |
+| [tribes/group-settings.md](tribes/group-settings.md) | current | What a group's chiefs change on its Chiefs tab: requirements (skills, ships, staging locations), ranks and their Discord roles, giving members ranks on the Members tab, API |
 | [applications/stall-nudges.md](applications/stall-nudges.md) | current | Corporation application threads: hourly stall nudges to recruiters or the applicant, once per quiet stretch, pausing |
 | [exits/exit-flow-design.md](exits/exit-flow-design.md) | current | Corporation exit flow (#3198): departures, CEO answers, can't-rejoin flags, recruiter alerts, exit surveys |
 | [exits/exit-flow-plan.md](exits/exit-flow-plan.md) | historical | Corporation exit flow (#3198): the build plan |

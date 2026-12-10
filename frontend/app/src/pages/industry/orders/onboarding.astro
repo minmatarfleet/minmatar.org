@@ -169,6 +169,7 @@ const acknowledgments = [
                             x-bind:data-tippy-content={`onboarding_ack.length < 3 ? ${JSON.stringify(t('accept_terms_tooltip'))} : ''`}
                         >
                             <Button
+                                variant="primary"
                                 type="submit"
                                 off_disable={true}
                                 x-bind:disabled="onboarding_ack.length < 3"

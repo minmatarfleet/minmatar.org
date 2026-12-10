@@ -91,7 +91,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                 {t('fleets.targets.cancel')}
             </Button>
             {owners.length > 0 &&
-                <Button size="sm" type="submit" color="green" x-bind:disabled="count === 0">
+                <Button variant="primary" size="sm" type="submit" x-bind:disabled="count === 0">
                     {t('fleets.targets.invite')} <span x-text="count">{owners.length}</span>
                 </Button>
             }

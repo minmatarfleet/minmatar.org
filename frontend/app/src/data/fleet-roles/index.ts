@@ -21,8 +21,6 @@ export const fleet_role_guides: FleetRoleGuide[] = [
     fleet_disruption,
 ]
 
-export const FLEET_ROLES_HUB_SLUG = 'fleet-roles'
-
 /**
  * The guides are live: the Learning Center and the Training tab link them.
  * Set false (and mark them unlisted in data/guides) to hide them again.

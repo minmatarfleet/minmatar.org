@@ -1,0 +1,53 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { get_request_user } from '@helpers/request_user'
+import { HTTP_400_Bad_Request, HTTP_403_Forbidden, is_htmx_request } from '@helpers/http_responses'
+import { query_string } from '@helpers/string'
+import { members_section } from '@helpers/fetching/tribe_group_members_section'
+
+// A tribe group's Members tab with rank controls (#3317), for chiefs and the
+// People Team. POST gives one member a rank, then renders the tab again with
+// a saved / error line: helpers/fetching/tribe_group_members_section.ts.
+const { auth_token } = get_request_user(Astro)
+if (!auth_token) return HTTP_403_Forbidden()
+// Changes come only from the tab's own htmx forms; the middleware also
+// refuses cross-site writes (docs/auth/authentication.md).
+if (Astro.request.method === 'POST' && !is_htmx_request(Astro.request)) return HTTP_403_Forbidden()
+
+const params = Astro.url.searchParams
+const tribe_id = parseInt(params.get('tribe_id') ?? '')
+const group_id = parseInt(params.get('group_id') ?? '')
+if (!Number.isFinite(tribe_id) || !Number.isFinite(group_id)) return HTTP_400_Bad_Request()
+
+const section = await members_section(auth_token, tribe_id, group_id, Astro.request, params, t)
+if (section.bad_request) return HTTP_400_Bad_Request()
+if (section.forbidden) return HTTP_403_Forbidden()
+
+const SECTION_URL = translatePath(`/partials/tribe_group_members_component/?${query_string({
+    tribe_id: String(tribe_id),
+    group_id: String(group_id),
+})}`)
+
+import TribeGroupMembersGallery from '@components/blocks/TribeGroupMembersGallery.astro'
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+---
+
+{section.error || !section.group || !section.ranks ?
+    <ErrorRefetch args={{ partial: SECTION_URL, error: section.error, delay: 0 }} />
+    :
+    <TribeGroupMembersGallery
+        roster={section.roster}
+        member_count={section.group.member_count}
+        is_alliance_member={true}
+        is_auth={true}
+        rank_editor={{
+            ranks: section.ranks.ranks,
+            can_link_roles: section.ranks.can_link_roles,
+            partial_url: SECTION_URL,
+            editing: Astro.request.method === 'POST',
+            status: section.status,
+        }}
+    />
+}

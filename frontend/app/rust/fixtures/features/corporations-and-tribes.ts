@@ -7,7 +7,7 @@ import type {
     TribeEventRowUI,
     TribeGroupRefUI,
 } from '@dtypes/layout_components'
-import type { CorporationLeadershipMember, DepartureGroup, ExitSurveyForm, FlaggedJoin, HistoryEntry, TrialProgress, TribeMembership, TribeGroupRequirements, AffiliationImpact, AffiliationTypeDetail, TribeGroupRanks, TribeGroupExternalGuild, TribeGroupExternalGuildOptions } from '@dtypes/api.minmatar.org'
+import type { CorporationLeadershipMember, DepartureGroup, ExitSurveyForm, FlaggedJoin, HistoryEntry, TrialProgress, TribeMembership, TribeGroupRequirements, AffiliationImpact, AffiliationTypeDetail, TribeGroupRanks, TribeGroupRosterEntry, TribeGroupExternalGuild, TribeGroupExternalGuildOptions } from '@dtypes/api.minmatar.org'
 import { EVE } from '../../stories/_controls'
 
 // Corporations -----------------------------------------------------------------------------
@@ -486,3 +486,25 @@ export const tribe_group_external_guild_options: TribeGroupExternalGuildOptions 
 
 /** A bulk status answer's members that won't change (#3000). */
 export const bulk_status_refused = [{ name: 'Bravo', detail: 'Already on leave' }]
+
+// Tribe group members with rank pickers (#3317) ---------------------------------------------
+
+const roster_row = (membership_id: number, name: string, rank: { id: number, code: string, name: string, sort_order: number } | null): TribeGroupRosterEntry => ({
+    user_id: membership_id + 1000,
+    membership_id,
+    primary_character_id: EVE.character_id,
+    primary_character_name: name,
+    corporation_id: EVE.corporation_id,
+    corporation_name: 'Minmatar Fleet Associates',
+    rank_id: rank?.id ?? null,
+    rank_code: rank?.code ?? null,
+    rank_name: rank?.name ?? null,
+    rank_sort_order: rank?.sort_order ?? null,
+    approved_at: '2026-10-01T12:00:00Z',
+})
+
+export const tribe_group_roster: TribeGroupRosterEntry[] = [
+    roster_row(31, 'Strategic Pilot', { id: 21, code: 'strategic', name: 'Strategic FC', sort_order: 10 }),
+    roster_row(32, 'Skirmish Pilot', { id: 22, code: 'skirmish', name: 'Skirmish FC', sort_order: 20 }),
+    roster_row(33, 'New Pilot', null),
+]

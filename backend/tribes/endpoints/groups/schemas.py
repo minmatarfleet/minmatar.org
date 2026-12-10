@@ -119,6 +119,8 @@ class TribeGroupRosterEntrySchema(BaseModel):
     """Public roster row — primary character only (no alts)."""
 
     user_id: int
+    # For a chief's rank change (#3317).
+    membership_id: Optional[int] = None
     primary_character_id: Optional[int] = None
     primary_character_name: str = ""
     corporation_id: Optional[int] = None

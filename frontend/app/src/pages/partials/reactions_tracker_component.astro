@@ -1,0 +1,146 @@
+---
+/**
+ * The live reactions tracker (Industry ISK guide, `#tracker`): every reaction
+ * priced at one alliance refinery from the hourly snapshot. Refinery and price
+ * chips re-request this partial and swap the whole tracker.
+ *
+ * `?refinery=<location_id>` (default: the refinery with the best plan today),
+ * `?mode=sell|instant`.
+ */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { ReactionMode, Reactions } from '@dtypes/api.minmatar.org'
+import { get_reactions } from '@helpers/api.minmatar.org/reactions'
+import { eve_time } from '@helpers/isk_tracker'
+import { query_string } from '@helpers/string'
+
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import TrackerRefineries from '@components/blocks/isk-guide/tracker/TrackerRefineries.astro'
+import TrackerSummary from '@components/blocks/isk-guide/tracker/TrackerSummary.astro'
+import TrackerPlan from '@components/blocks/isk-guide/tracker/TrackerPlan.astro'
+import TrackerKey from '@components/blocks/isk-guide/tracker/TrackerKey.astro'
+import TrackerModes from '@components/blocks/isk-guide/tracker/TrackerModes.astro'
+import TrackerTable from '@components/blocks/isk-guide/tracker/TrackerTable.astro'
+import TrackerThin from '@components/blocks/isk-guide/tracker/TrackerThin.astro'
+import TrackerLosing from '@components/blocks/isk-guide/tracker/TrackerLosing.astro'
+import '@components/blocks/isk-guide/isk_guide.scss'
+
+const ROOT_ID = 'reactions-tracker'
+const PARTIAL = translatePath('/partials/reactions_tracker_component')
+
+const params = Astro.url.searchParams
+const refinery_param = parseInt(params.get('refinery') ?? '') || null
+const mode: ReactionMode = params.get('mode') === 'instant' ? 'instant' : 'sell'
+const delay = parseInt(params.get('delay') ?? '0')
+
+const partial_url = (refinery: number | null, next_mode: ReactionMode) =>
+    `${PARTIAL}?${query_string({
+        ...(refinery ? { refinery: String(refinery) } : {}),
+        mode: next_mode,
+    })}`
+
+let data: Reactions | null = null
+let fetch_error: Error | null = null
+try {
+    data = await get_reactions(refinery_param, mode)
+} catch (error) {
+    fetch_error = error as Error
+}
+
+const current = data?.refineries.find((r) => r.location_id === data?.refinery_id) ?? null
+const short_name = current ? current.name.split(' - ')[0] : ''
+const swap = {
+    'hx-target': `#${ROOT_ID}`,
+    'hx-swap': 'outerHTML',
+}
+---
+
+{fetch_error &&
+    <ErrorRefetch
+        args={{
+            partial: partial_url(refinery_param, mode),
+            error: fetch_error,
+            delay: delay,
+        }}
+    />
+}
+{data && (!current || !data.plan) &&
+    <EmptyState title={t('isk_tracker.empty')} hint={t('isk_tracker.empty_hint')} />
+}
+{data && current && data.plan &&
+    <div id={ROOT_ID} class="[ isk-tracker tracker ]">
+        <div class="[ tracker__top ]">
+            <TrackerRefineries
+                refineries={data.refineries}
+                current_id={current.location_id}
+                url_for={(id) => partial_url(id, mode)}
+                swap={swap}
+            />
+            <span class="[ tracker__updated ]">
+                {t('isk_tracker.updated').replace('{time}', eve_time(data.generated_at))}
+            </span>
+        </div>
+
+        <TrackerSummary name={short_name} plan={data.plan} cost_index={current.cost_index} mode={mode} />
+
+        <TrackerPlan name={short_name} plan={data.plan} />
+
+        <div class="[ tracker__table ]">
+            <div class="[ tracker__top ]">
+                <TrackerKey />
+                <TrackerModes
+                    mode={mode}
+                    url_for={(next) => partial_url(current.location_id, next)}
+                    swap={swap}
+                />
+            </div>
+            <TrackerTable rows={data.rows} />
+        </div>
+
+        <div class="[ tracker__pair ]">
+            <TrackerThin rows={data.rows.filter((row) => row.section === 'thin')} />
+            <TrackerLosing name={short_name} rows={data.rows.filter((row) => row.section === 'losing')} />
+        </div>
+    </div>
+}
+
+<style lang="scss">
+    .tracker {
+        gap: var(--space-xl);
+        padding-block: 0;
+    }
+
+    .tracker__top {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: var(--space-s);
+    }
+
+    .tracker__updated {
+        font-size: var(--step--2);
+        color: var(--faded);
+    }
+
+    .tracker__table {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+    }
+
+    .tracker__pair {
+        display: grid;
+        grid-template-columns: minmax(0, 2.1fr) minmax(0, 1fr);
+        gap: var(--space-xl);
+        align-items: start;
+    }
+
+    @container (max-width: 56rem) {
+        .tracker__pair {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+</style>

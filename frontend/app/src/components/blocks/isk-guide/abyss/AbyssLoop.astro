@@ -1,0 +1,116 @@
+---
+/**
+ * "How a run works": the four steps of an abyss run, then what one pilot
+ * makes an hour from them.
+ */
+import { abyss_heads, abyss_loop } from '@/data/isk-guides/abyss'
+import IskSection from '@components/blocks/isk-guide/IskSection.astro'
+
+const head = abyss_heads.loop
+const { steps, total } = abyss_loop
+---
+
+<IskSection id="loop" kicker={head.kicker} title={head.title} sub={head.sub}>
+    <div class="[ isk-panel abyss-loop ]">
+        <ol class="[ isk-loop ]">
+            {steps.map((step) => (
+                <li>
+                    <span class="[ isk-loop__step ]">{step.step}</span>
+                    <span class="[ isk-loop__visual ]" aria-hidden="true">
+                        {step.visual.kind === 'icon' && <img src={step.visual.src} alt="" width="56" height="56" loading="lazy" />}
+                        {step.visual.kind === 'rooms' && (
+                            <span class="[ abyss-loop__rooms ]"><i>1</i><i>2</i><i>3</i></span>
+                        )}
+                        {step.visual.kind === 'timer' && (
+                            <svg class="[ abyss-loop__timer ]" viewBox="0 0 72 72" width="72" height="72">
+                                <circle cx="36" cy="36" r="30" />
+                                <circle class="arc" cx="36" cy="36" r="30" stroke-dasharray="188.5" stroke-dashoffset="20" transform="rotate(-90 36 36)" />
+                                <text x="36" y="42" text-anchor="middle" font-size="17">20:00</text>
+                            </svg>
+                        )}
+                    </span>
+                    <span class="[ isk-num isk-loop__value ]">{step.big}</span>
+                    <p>{step.text}</p>
+                </li>
+            ))}
+        </ol>
+
+        <div class="[ abyss-loop__total ]">
+            {total.map((item, index) => (
+                <>
+                    {index > 0 && <span class="[ abyss-loop__eq ]" aria-hidden="true">{index === 1 ? '×' : '='}</span>}
+                    <div class:list={{ 'is-result': index === total.length - 1 }}>
+                        <span class="[ isk-label ]">{item.label}</span>
+                        <span class="[ isk-num ]">{item.value}</span>
+                    </div>
+                </>
+            ))}
+        </div>
+    </div>
+</IskSection>
+
+<style lang="scss">
+    .abyss-loop__rooms {
+        display: flex;
+        gap: var(--space-3xs);
+
+        i {
+            display: grid;
+            place-items: center;
+            width: var(--space-l);
+            height: var(--space-l);
+            font-family: var(--heading-font);
+            font-size: var(--step-0);
+            font-style: normal;
+            color: var(--highlight);
+            border: 2px solid var(--isk-accent);
+        }
+    }
+
+    .abyss-loop__timer {
+        width: auto;
+        height: 100%;
+
+        circle {
+            fill: none;
+            stroke: var(--border-color-hover);
+            stroke-width: 6;
+        }
+
+        .arc {
+            stroke: var(--isk-accent);
+        }
+
+        text {
+            font-family: var(--heading-font);
+            fill: var(--highlight);
+        }
+    }
+
+    .abyss-loop__total {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        gap: var(--space-s) var(--space-xl);
+        margin-top: var(--space-l);
+        padding-top: var(--space-m);
+        border-top: 1px solid var(--border-color);
+
+        .isk-num {
+            display: block;
+            margin-top: var(--space-3xs);
+            font-size: var(--step-5);
+        }
+
+        .is-result .isk-num {
+            color: var(--isk-accent);
+        }
+    }
+
+    .abyss-loop__eq {
+        font-family: var(--heading-font);
+        font-size: var(--step-4);
+        line-height: 1.1;
+        color: var(--foreground);
+    }
+</style>

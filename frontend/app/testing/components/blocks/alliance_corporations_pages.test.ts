@@ -136,7 +136,7 @@ describe("apply control on a corporation page", () => {
       is_user_corporation: true,
     });
     expect(html).toContain("disabled");
-    expect(html).toMatch(/<small[^>]*status-text[^>]*>You are member of this corporation<\/small>/);
+    expect(html).toMatch(/<small[^>]*status-text[^>]*>You are a member<\/small>/);
   });
 });
 

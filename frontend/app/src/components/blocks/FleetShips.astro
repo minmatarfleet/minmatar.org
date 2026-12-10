@@ -106,9 +106,9 @@ import CogIcon from '@components/icons/buttons/CogIcon.astro'
                 }
                 {!readonly && composition.length > 0 && pilots.length > 0 &&
                     <Button
+                        variant="primary"
                         size='sm'
                         type="button"
-                        color='green'
                         class="[ fleet-ships-pick ]"
                         x-on:click={`show_modal({ partial: '${PICK_SHIPS_MODAL_URL}' })`}
                     >

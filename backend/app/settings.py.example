@@ -82,6 +82,8 @@ DATABASES = {
         'HOST': os.environ.get("DB_HOST", "127.0.0.1"),
         'PORT': os.environ.get("DB_PORT", "3306"),
         'OPTIONS': {'charset': 'utf8mb4'},
+        # Reuse the connection between requests (DB_CONN_MAX_AGE, 60 s).
+        **database_connection_options(),
     },
 }
 # Read-only production alias for the *_from_production import commands and

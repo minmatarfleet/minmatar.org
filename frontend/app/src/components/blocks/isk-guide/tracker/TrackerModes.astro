@@ -1,0 +1,34 @@
+---
+/**
+ * Reactions tracker: price today's products on sell orders or sold at once
+ * to buy orders. Re-requests the tracker in that mode.
+ */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { ReactionMode } from '@dtypes/api.minmatar.org'
+
+import ChipGroup from '@components/blocks/ChipGroup.astro'
+import FilterChip from '@components/blocks/FilterChip.astro'
+
+interface Props {
+    mode:    ReactionMode;
+    url_for: (mode: ReactionMode) => string;
+    swap:    Record<string, string>;
+}
+
+const { mode, url_for, swap } = Astro.props
+
+const modes: { value: ReactionMode, label: string }[] = [
+    { value: 'sell', label: t('isk_tracker.mode_sell') },
+    { value: 'instant', label: t('isk_tracker.mode_instant') },
+]
+---
+
+<ChipGroup aria_label={t('isk_tracker.modes')} variant="segmented">
+    {modes.map(({ value, label }) => (
+        <FilterChip tone="red" active={value === mode} hx-get={url_for(value)} {...swap}>
+            {label}
+        </FilterChip>
+    ))}
+</ChipGroup>

@@ -104,7 +104,7 @@ const modal_form_id = `${form_id}-modal`
 
                 {show_volunteer && (
                     <DialogButton
-                        color="green"
+                        variant="secondary"
                         size="sm"
                         narrow={false}
                         max_width="520px"
@@ -137,9 +137,9 @@ const modal_form_id = `${form_id}-modal`
                             gap="var(--space-xs)"
                         >
                             <Button
+                                variant="primary"
                                 type="submit"
                                 form={form_id}
-                                color="green"
                                 size="sm"
                             >
                                 {t(`${i18n_prefix}.submit`)}
@@ -215,10 +215,10 @@ const modal_form_id = `${form_id}-modal`
                                                 coordinator.character_id ===
                                                     primary_character_id && (
                                                     <Button
+                                                        variant="danger"
                                                         size="sm"
                                                         type="button"
                                                         narrow={true}
-                                                        color="fleet-red"
                                                         hx-delete={`${PARTIAL_URL}&${query_string(
                                                             {
                                                                 coordinator_id:
@@ -289,7 +289,6 @@ const modal_form_id = `${form_id}-modal`
                             {show_volunteer && (
                                 <Button
                                     type="button"
-                                    color="green"
                                     size="sm"
                                     x-on:click="volunteering = true"
                                 >
@@ -321,7 +320,6 @@ const modal_form_id = `${form_id}-modal`
                                 <Button
                                     type="submit"
                                     form={modal_form_id}
-                                    color="green"
                                     size="sm"
                                 >
                                     {t(`${i18n_prefix}.submit`)}
@@ -380,10 +378,10 @@ const modal_form_id = `${form_id}-modal`
                                     coordinator.character_id ===
                                         primary_character_id && (
                                         <Button
+                                            variant="danger"
                                             size="sm"
                                             type="button"
                                             narrow={true}
-                                            color="fleet-red"
                                             hx-delete={`${PARTIAL_URL}&${query_string(
                                                 {
                                                     coordinator_id:

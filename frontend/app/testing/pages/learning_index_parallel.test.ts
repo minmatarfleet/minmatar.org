@@ -66,7 +66,7 @@ async function render() {
 function parts(html: string) {
     return {
         readiness: html.includes(`/account/tags/${READINESS_ID}`),
-        fleet_roles: html.includes('How fleet roles work'),
+        fleet_roles: html.includes('Learn a job in our fleets, practice it, then fly it.'),
         // Certificates are hidden behind SHOW_CERTIFICATES while Fleet roles replaces them.
         certificates_admin: html.includes('aria-label="Manage certificates and guides"'),
         certificates_error: html.includes('Could not load certificates'),

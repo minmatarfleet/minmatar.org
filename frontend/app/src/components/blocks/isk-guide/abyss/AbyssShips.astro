@@ -1,0 +1,252 @@
+---
+/**
+ * "Five ships to climb": one card per hull from the first Kestrel to a Gila,
+ * with what it costs, what it makes an hour and its fit, then the video to
+ * watch first and our older fit guides.
+ */
+import { i18n } from '@helpers/i18n'
+const { translatePath } = i18n(Astro.url)
+
+import { guidePath } from '@/data/guides/urls'
+import { abyss_heads, abyss_ships, ship_render } from '@/data/isk-guides/abyss'
+import { get_type_icon } from '@helpers/eve_image'
+import IskSection from '@components/blocks/isk-guide/IskSection.astro'
+import RoleShipFitActions from '@components/blocks/role-guide/RoleShipFitActions.astro'
+import Tag from '@components/blocks/Tag.astro'
+import Button from '@components/blocks/Button.astro'
+
+const head = abyss_heads.ships
+const { labels, ships, video, guides } = abyss_ships
+---
+
+<IskSection id="ships" kicker={head.kicker} title={head.title} sub={head.sub}>
+    <ol class="[ abyss-ships ]">
+        {ships.map((ship) => (
+            <li class="[ abyss-ship ]">
+                <span class:list={['[ abyss-ship__pic ]', { 'is-pair': ship.ship_ids.length > 1 }]}>
+                    {ship.ship_ids.map((type_id) => (
+                        <img src={ship_render(type_id)} alt="" width="512" height="512" loading="lazy" />
+                    ))}
+                </span>
+                <div class="[ abyss-ship__head ]">
+                    <span class="[ abyss-ship__level ]">{ship.level}</span>
+                    <h3>{ship.name}</h3>
+                    <span class="[ abyss-ship__tags ]">
+                        <Tag text={ship.site} variant="outline" narrow={true} />
+                        {ship.alpha && <Tag text={labels.alpha} color="alliance-blue" narrow={true} />}
+                    </span>
+                </div>
+                <dl>
+                    <div><dt class="[ isk-label ]">{labels.costs}</dt><dd class="[ isk-num ]">{ship.cost}</dd></div>
+                    <div><dt class="[ isk-label ]">{labels.per_hour}</dt><dd class="[ isk-num ]">{ship.per_hour}</dd></div>
+                </dl>
+                <p>{ship.note}</p>
+                <RoleShipFitActions class="[ abyss-ship__actions ]" fit={ship.fit} subtitle={`${head.title} · ${ship.name}`} stacked={true} />
+            </li>
+        ))}
+    </ol>
+
+    <div class="[ abyss-ships__foot ]">
+        <a class="[ abyss-ships__video ]" href={`https://www.youtube.com/watch?v=${video.youtube_id}`} target="_blank" rel="noopener noreferrer">
+            <span class="[ abyss-ships__thumb ]">
+                <img src={`https://i.ytimg.com/vi/${video.youtube_id}/mqdefault.jpg`} alt="" width="320" height="180" loading="lazy" />
+                <span>{video.length}</span>
+            </span>
+            <span>
+                <small>{video.lead}</small>
+                <b>{video.title}</b>
+                <small>{video.channel} · {video.age}</small>
+            </span>
+        </a>
+        <ul class="[ abyss-ships__guides ]">
+            {guides.map((guide) => (
+                <li>
+                    <Button href={translatePath(guidePath(guide.slug))} size="sm" outline={true} color="transparent" narrow={true}>
+                        <img slot="icon" src={get_type_icon(guide.ship_id, 64)} alt="" width="28" height="28" loading="lazy" />
+                        {guide.label}
+                    </Button>
+                </li>
+            ))}
+        </ul>
+    </div>
+</IskSection>
+
+<style lang="scss">
+    .abyss-ships {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+        gap: var(--space-s);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    // Side by side, each card's rows (picture, name, figures, note, buttons)
+    // line up across the cards. Only some hulls have a fit yet, so the last
+    // row can be empty.
+    .abyss-ship {
+        display: grid;
+        grid-row: span 5;
+        grid-template-rows: subgrid;
+        row-gap: 0;
+        background: var(--surface-sunken);
+        border: 1px solid var(--border-color);
+
+        > :not(.abyss-ship__pic) {
+            margin-inline: var(--space-s);
+        }
+
+        // Label above figure, so a long range like 380–400M never wraps.
+        dl {
+            margin-block: var(--space-xs) 0;
+
+            div {
+                padding: var(--space-2xs) 0;
+                border-top: 1px solid var(--border-color);
+
+                &:last-child {
+                    border-bottom: 1px solid var(--border-color);
+                }
+            }
+        }
+
+        dd {
+            margin: var(--space-3xs) 0 0;
+            font-size: var(--step-1);
+        }
+
+        p {
+            margin-block: var(--space-2xs) var(--space-s);
+            font-size: var(--step--2);
+            line-height: 1.5;
+        }
+    }
+
+    .abyss-ship__pic {
+        display: flex;
+        height: 10.5rem;
+        overflow: hidden;
+        mask-image: linear-gradient(black 55%, transparent);
+
+        img {
+            flex: 1;
+            min-width: 0;
+            height: 100%;
+            object-fit: cover;
+        }
+    }
+
+    .abyss-ship__head {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3xs);
+        padding-top: var(--space-s);
+
+        h3 {
+            margin: 0;
+            font-family: var(--heading-font);
+            font-weight: 400;
+            font-size: var(--step-1);
+            line-height: 1.05;
+            text-transform: uppercase;
+            color: var(--highlight);
+        }
+    }
+
+    .abyss-ship :global(.abyss-ship__actions) {
+        align-self: end;
+        margin: 0 var(--space-s) var(--space-m);
+    }
+
+    .abyss-ship__level {
+        font-family: var(--heading-font);
+        font-size: var(--step-0);
+        color: var(--isk-accent);
+    }
+
+    .abyss-ship__tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-3xs);
+        margin-top: var(--space-3xs);
+    }
+
+    .abyss-ships__foot {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-m) var(--space-l);
+        margin-top: var(--space-l);
+        padding-top: var(--space-m);
+        border-top: 1px solid var(--border-color);
+    }
+
+    .abyss-ships__video {
+        display: flex;
+        align-items: center;
+        gap: var(--space-s);
+        font-size: var(--step--1);
+        text-decoration: none;
+        color: var(--fleet-yellow);
+
+        > span:last-child {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-3xs);
+        }
+
+        b {
+            font-weight: 600;
+            color: var(--highlight);
+        }
+
+        small {
+            font-size: var(--step--2);
+            color: var(--foreground);
+        }
+
+        &:hover b,
+        &:focus-visible b {
+            color: var(--fleet-yellow);
+        }
+    }
+
+    .abyss-ships__thumb {
+        position: relative;
+        flex: none;
+        width: 11rem;
+        aspect-ratio: 16 / 9;
+        border: 1px solid var(--border-color);
+
+        img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        span {
+            position: absolute;
+            right: var(--space-3xs);
+            bottom: var(--space-3xs);
+            padding: 0 var(--space-3xs);
+            font-size: var(--step--2);
+            color: var(--highlight);
+            background: color-mix(in srgb, var(--background) var(--tint-dense), transparent);
+        }
+    }
+
+    .abyss-ships__guides {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-2xs);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        img {
+            border: 1px solid var(--border-color-hover);
+            border-radius: 50%;
+        }
+    }
+</style>

@@ -258,13 +258,20 @@ const ROMAN = ['0', 'I', 'II', 'III', 'IV', 'V']
 const millions = (value: number | null | undefined) => value == null ? '' : isk_input_text(value * 1e6)
 const percent = (share: number | null | undefined) => share_to_percent(share)
 const names = (rows: { name: string }[]) => rows.map((row) => row.name).join(', ')
-// A labelled question; `danger` for the ones that take something away.
-const confirm = (title: string, content: string, url: string, target: string, accept_label: string, danger = false) => `show_confirm_dialog(${JSON.stringify({
+// A labelled question for a change that can be undone.
+const confirm = (title: string, content: string, url: string, target: string, accept_label: string) => `show_confirm_dialog(${JSON.stringify({
     title,
     content,
     accept_label,
     cancel_label: t('cancel'),
-    danger,
+    hx: { method: 'post', url, target, swap: 'outerHTML' },
+})})`
+// DestructiveConfirm for one that takes something away: names the action, the target and what happens.
+const destructive = (action_label: string, name: string, consequence: string, url: string, target: string) => `show_destructive_confirm(${JSON.stringify({
+    action_label,
+    target: name,
+    consequence,
+    cancel_label: t('cancel'),
     hx: { method: 'post', url, target, swap: 'outerHTML' },
 })})`
 
@@ -321,7 +328,7 @@ import FreightDiscountCodeDetail from '@components/blocks/freight/FreightDiscoun
                     <h2>{t('manage.freight.section_routes')}</h2>
                     <p class="[ manage-muted ]">{t('manage.freight.routes_lead')}</p>
                 </div>
-                <DialogButton color="fleet-red" size="sm" max_width="44rem">
+                <DialogButton variant="secondary" size="sm" max_width="44rem">
                     {t('freight.routes.add_button')}
                     <div slot="dialog">
                         <LazyPartial url={routes_url({ part: 'add_form' })} trigger="reveal" indicator={false}>
@@ -470,13 +477,12 @@ import FreightDiscountCodeDetail from '@components/blocks/freight/FreightDiscoun
                                         narrow={true}
                                         aria-label={t('manage.freight.remove_for').replace('~NAME', corporation.name)}
                                         x-data
-                                        x-on:click={confirm(
-                                            t('manage.freight.remove_corporation_title').replace('~NAME', corporation.name),
+                                        x-on:click={destructive(
+                                            t('manage.freight.remove_corporation_accept'),
+                                            corporation.name,
                                             t('manage.freight.remove_corporation_text').replace('~NAME', corporation.name),
                                             self_url({ action: 'remove_corporation', id: String(corporation.corporation_id), fragment: 'corporations' }),
                                             '#freight-corporations',
-                                            t('manage.freight.remove_corporation_accept'),
-                                            true,
                                         )}
                                     >{t('manage.freight.remove')}</Button>
                                 </li>
@@ -774,7 +780,7 @@ import FreightDiscountCodeDetail from '@components/blocks/freight/FreightDiscoun
                                 </Fragment>
                             }
                         </div>
-                        <Button type="submit" size="sm">{t('manage.freight.add_systems')}</Button>
+                        <Button variant="primary" type="submit" size="sm">{t('manage.freight.add_systems')}</Button>
                     </div>
                     <p id="freight-add-names-hint" class="[ manage-field__hint ]">{t('manage.freight.add_systems_hint')}</p>
                     {error && <p class="[ manage-field__error ]" role="alert">{error}</p>}
@@ -819,13 +825,12 @@ import FreightDiscountCodeDetail from '@components/blocks/freight/FreightDiscoun
                                                     type="button"
                                                     class="[ freight-systems__remove ]"
                                                     aria-label={t('manage.freight.remove_for').replace('~NAME', system.name)}
-                                                    x-on:click={confirm(
-                                                        t('manage.freight.remove_title').replace('~NAME', system.name),
+                                                    x-on:click={destructive(
+                                                        t('manage.freight.remove_accept'),
+                                                        system.name,
                                                         t('manage.freight.remove_text').replace('~NAME', system.name),
                                                         self_url({ action: 'remove', id: String(system.solar_system_id) }),
                                                         '#freight-systems',
-                                                        t('manage.freight.remove_accept'),
-                                                        true,
                                                     )}
                                                 >
                                                     <span aria-hidden="true">✕</span>

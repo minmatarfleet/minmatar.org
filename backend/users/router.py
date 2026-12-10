@@ -425,9 +425,10 @@ def query_multiple_users(
 
 @router.delete(
     "/delete",
-    summary="Delete account and all associated data",
+    summary="Delete account",
     description=(
-        "Deletes the user account and all associated data at once. This "
+        "Deletes the user account, its ESI tokens and Discord link at once; "
+        "characters are unlinked and SRP requests are kept. This "
         "action is irreversible. `confirm_name` must be the main character's "
         "name (case-insensitive), as GET /me/deletion gives it."
     ),
@@ -437,7 +438,7 @@ def query_multiple_users(
 def delete_account(request, payload: AccountDeleteSchema):
     if not deletion.confirmation_matches(request.user, payload.confirm_name):
         return 400, ErrorResponse(
-            detail="Type your main character's name to delete the account."
+            detail="Type the confirmation shown to delete the account."
         )
     AuditEntry.objects.create(
         category="user_deleted",

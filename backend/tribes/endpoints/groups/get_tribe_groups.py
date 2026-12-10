@@ -55,6 +55,7 @@ def get_tribe_groups(request, tribe_id: int, archived: bool = False):
     )
     member_group_ids = active_member_group_ids(request.user)
     resolver = ChiefResolver()
+    affiliation_names: dict[int, str | None] = {}
     result = [
         serialize_tribe_group(
             tg,
@@ -62,6 +63,7 @@ def get_tribe_groups(request, tribe_id: int, archived: bool = False):
             member_count=tg.active_member_count,
             member_group_ids=member_group_ids,
             resolver=resolver,
+            affiliation_names=affiliation_names,
         )
         for tg in groups
     ]

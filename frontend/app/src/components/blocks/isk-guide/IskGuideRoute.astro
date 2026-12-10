@@ -1,0 +1,70 @@
+---
+/**
+ * Everything an ISK Generation guide page needs, from its slug: SEO,
+ * structured data, page progress and the shared guide chrome. Each page under
+ * pages/learning/guides/<slug>-isk-guide/ renders this with its sections and
+ * puts the section components in the slot.
+ */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { HTTP_404_Not_Found } from '@helpers/http_responses'
+import { get_site_origin } from '@helpers/seo'
+import { pageProgressFromSections } from '@helpers/pageProgress'
+import { guides } from '@/data/guides'
+import { getGuideCoverImage, getGuideSeoImage } from '@/data/guides/covers'
+import { buildGuideJsonLd, getGuidePageSeo } from '@/data/guides/seo'
+import { guidePath } from '@/data/guides/urls'
+import { ISK_HUB_SLUG, get_isk_guide, type IskSectionRef } from '@/data/isk-guides'
+import FittingView from '@components/blocks/FittingView.astro'
+import CapitalGuidePage from '@components/blocks/capital-guide/CapitalGuidePage.astro'
+import './isk_guide.scss'
+
+interface Props {
+    slug: string
+    sections: IskSectionRef[]
+}
+
+const { sections } = Astro.props
+const guide = get_isk_guide(Astro.props.slug)
+const meta = guide && guides.find((entry) => entry.slug === guide.guide_slug)
+if (!guide || !meta)
+    return HTTP_404_Not_Found()
+
+const site_origin = get_site_origin(Astro.url.origin)
+const seo = getGuidePageSeo({
+    guide: meta,
+    siteName: t('index.page_title'),
+    siteOrigin: site_origin,
+    translatePath,
+    t,
+    coverImage: getGuideSeoImage(meta),
+})
+const structured_data = buildGuideJsonLd({ guide: meta, siteName: t('index.page_title'), siteOrigin: site_origin, ...seo })
+const progress = pageProgressFromSections({
+    page_key: `guides/${guide.guide_slug}`,
+    page_title: meta.title,
+    sections,
+    version_source: JSON.stringify(sections.map((section) => section.id)),
+})
+---
+
+<CapitalGuidePage
+    page_title={meta.title}
+    meta_title={seo.metaTitle}
+    meta_description={seo.metaDescription}
+    meta_image={seo.metaImage}
+    canonical_url={seo.canonicalUrl}
+    cover_image={getGuideCoverImage(meta)}
+    cover_alt=""
+    structured_data={structured_data}
+    progress={progress}
+    robots={meta.unlisted ? 'noindex, nofollow' : undefined}
+    parent={{ href: guidePath(ISK_HUB_SLUG), label: t('isk_guides.hub_title') }}
+>
+    <div class="[ isk-guide ]">
+        <slot />
+    </div>
+    <!-- One per page: the ship cards' View fitting / View skill plan open in it. -->
+    <FittingView />
+</CapitalGuidePage>

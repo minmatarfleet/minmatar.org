@@ -65,10 +65,25 @@ def _built_products(row: dict) -> List[int]:
     ]
 
 
+def reaction_products(rows: Iterable[dict]) -> Set[int]:
+    """Every reaction formula's product: the reactions tracker prices them all."""
+    return {
+        int(p["typeID"])
+        for row in rows
+        for p in ((row.get("activities") or {}).get("reaction") or {}).get(
+            "products"
+        )
+        or []
+    }
+
+
 def missing_blueprints(
     rows: Iterable[dict], wanted: Set[int]
 ) -> Dict[int, dict]:
-    """{blueprint id: row} for wanted products that have no stored recipe."""
+    """{blueprint id: row} for wanted products and reaction formulas that
+    have no stored recipe."""
+    rows = list(rows)
+    wanted = set(wanted) | reaction_products(rows)
     have = set(
         EveIndustryActivityProduct.objects.filter(
             product_eve_type_id__in=wanted,

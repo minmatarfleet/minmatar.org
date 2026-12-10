@@ -1,0 +1,78 @@
+---
+/**
+ * The loop: pick a hull, buy in Jita, build in Amamake, sell or deliver, and
+ * what one Hurricane leaves you.
+ */
+import { industry_loop } from '@/data/isk-guides/industry'
+
+const { nodes, total } = industry_loop
+---
+
+<div class="[ isk-panel industry-loop ]">
+    <ol class="[ isk-loop ]">
+        {nodes.map((node) => (
+            <li>
+                <span class="[ isk-loop__step ]">{node.step}</span>
+                <span class="[ isk-loop__visual industry-loop__icon ]" aria-hidden="true"><img src={node.icon} alt="" width="52" height="52" loading="lazy" /></span>
+                <span class="[ isk-num isk-loop__value ]">{node.value}</span>
+                <p>{node.text}</p>
+            </li>
+        ))}
+    </ol>
+    <div class="[ industry-loop__total ]">
+        {total.map((item, index) => (
+            <>
+                {index > 0 && <span class="[ industry-loop__eq ]" aria-hidden="true">{index === 1 ? '−' : '='}</span>}
+                <div class:list={{ 'is-keep': index === total.length - 1 }}>
+                    <span class="[ isk-label ]">{item.label}</span>
+                    <span class="[ isk-num ]">{item.value}</span>
+                </div>
+            </>
+        ))}
+    </div>
+</div>
+
+<style lang="scss">
+    .industry-loop__icon img {
+        width: var(--space-xl);
+        height: auto;
+    }
+
+    .industry-loop__total {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        align-items: end;
+        gap: var(--space-s) var(--space-m);
+
+        > div:first-child {
+            grid-column: 2;
+        }
+
+        @container (min-width: 48rem) {
+            display: flex;
+            flex-wrap: wrap;
+            gap: var(--space-s) var(--space-xl);
+        }
+
+        margin-top: var(--space-l);
+        padding-top: var(--space-m);
+        border-top: 1px solid var(--border-color);
+
+        .isk-num {
+            display: block;
+            margin-top: var(--space-2xs);
+            font-size: var(--step-5);
+        }
+
+        .is-keep .isk-num {
+            color: var(--isk-accent);
+        }
+    }
+
+    .industry-loop__eq {
+        font-family: var(--heading-font);
+        font-size: var(--step-4);
+        line-height: 1.2;
+        color: var(--foreground);
+    }
+</style>

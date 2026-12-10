@@ -1,0 +1,207 @@
+---
+/**
+ * Blueprints: originals against copies, then material efficiency before time
+ * efficiency, and the blueprint library.
+ */
+import { i18n } from '@helpers/i18n'
+const { translatePath } = i18n(Astro.url)
+
+import { HURRICANE_BLUEPRINT, industry_blueprints as bp, type_blueprint } from '@/data/isk-guides/industry'
+import Button from '@components/blocks/Button.astro'
+import IndustryDont from './IndustryDont.astro'
+import IndustryNext from './IndustryNext.astro'
+---
+
+<div class="[ industry-bp__cards ]">
+    {bp.cards.map((card) => (
+        <div class="[ industry-bp__card ]">
+            <img src={type_blueprint(HURRICANE_BLUEPRINT, card.copy)} alt="" width="72" height="72" loading="lazy" />
+            <div>
+                <span class="[ isk-label ]">{card.label}</span>
+                <h3>{card.title}</h3>
+                <ul>
+                    {card.points.map((point) => <li class:list={{ 'is-no': point.no }}>{point.text}</li>)}
+                </ul>
+            </div>
+        </div>
+    ))}
+</div>
+
+<div class="[ industry-bp__pair ]">
+    <div>
+        {bp.meters.map((meter) => (
+            <div class:list={['[ industry-bp__meter ]', { 'is-later': !meter.first }]}>
+                <div class="[ industry-bp__top ]">
+                    <b>{meter.first && <span class="[ isk-start ]">{bp.first_tag}</span>}{meter.title}</b>
+                    <span class="[ isk-num ]">{meter.value}</span>
+                </div>
+                <div class="[ industry-bp__track ]" aria-hidden="true">
+                    <i style={`width:${meter.fill}%`} />
+                    {meter.saved > 0 && <s style={`width:${meter.saved}%`} />}
+                </div>
+                <div class="[ industry-bp__ends ]"><span>{meter.left}</span><span>{meter.right}</span></div>
+            </div>
+        ))}
+        <p class="[ isk-prose ]">{bp.lab_note}</p>
+    </div>
+    <div class="[ industry-bp__side ]">
+        {bp.donts.map((dont) => (
+            <IndustryDont title={dont.title} text={dont.text} />
+        ))}
+        <IndustryNext bare={true} text={bp.next}>
+            <Button href={translatePath('/industry/blueprints/')} size="sm" color="transparent" outline={true}>{bp.next_button}</Button>
+        </IndustryNext>
+    </div>
+</div>
+
+<style lang="scss">
+    .industry-bp__cards {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+        gap: var(--space-3xs);
+    }
+
+    .industry-bp__card {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: var(--space-s);
+        padding: var(--space-m);
+        background: var(--surface-sunken);
+        border: 1px solid var(--border-color);
+
+        img {
+            width: var(--space-2xl);
+            height: var(--space-2xl);
+            border: 1px solid var(--border-color-hover);
+        }
+
+        h3 {
+            margin: var(--space-3xs) 0 0;
+            font-family: var(--heading-font);
+            font-weight: 400;
+            font-size: var(--step-2);
+            line-height: 1;
+            text-transform: uppercase;
+            color: var(--highlight);
+        }
+
+        ul {
+            margin: var(--space-2xs) 0 0;
+            padding: 0;
+            font-size: var(--step--1);
+            list-style: none;
+        }
+
+        li {
+            padding: var(--space-3xs) 0;
+
+            &::before {
+                display: inline-block;
+                width: 0.45em;
+                height: 0.45em;
+                margin-right: 0.6em;
+                vertical-align: 0.1em;
+                content: '';
+                background: var(--isk-accent);
+                transform: rotate(45deg);
+            }
+
+            &.is-no::before {
+                width: auto;
+                height: auto;
+                margin-right: 0.4em;
+                font-weight: 700;
+                color: var(--fleet-red);
+                content: '×';
+                background: none;
+                transform: none;
+            }
+        }
+    }
+
+    .industry-bp__pair {
+        display: grid;
+        gap: var(--space-xl);
+        margin-top: var(--space-l);
+        align-items: start;
+
+        @container (min-width: 60rem) {
+            grid-template-columns: 1.2fr 1fr;
+        }
+
+        .isk-prose {
+            margin-top: var(--space-m);
+        }
+    }
+
+    .industry-bp__meter {
+        padding: var(--space-m) 0;
+        border-bottom: 1px solid var(--border-color);
+
+        b {
+            font-size: var(--step-1);
+            font-weight: 600;
+            color: var(--highlight);
+        }
+
+        .isk-start {
+            margin: 0 var(--space-xs) 0 0;
+        }
+
+        .isk-num {
+            font-size: var(--step-2);
+        }
+
+        &.is-later {
+            b,
+            .isk-num {
+                color: var(--foreground);
+            }
+
+            .industry-bp__track i {
+                background: var(--isk-accent-soft);
+            }
+        }
+    }
+
+    .industry-bp__top {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: var(--space-s);
+    }
+
+    .industry-bp__track {
+        position: relative;
+        height: var(--space-s);
+        margin: var(--space-s) 0 var(--space-3xs);
+        background: var(--border-color);
+
+        i {
+            position: absolute;
+            inset: 0 auto 0 0;
+            background: var(--isk-accent);
+        }
+
+        s {
+            position: absolute;
+            inset: 0 0 0 auto;
+            background: repeating-linear-gradient(45deg, transparent 0 5px, color-mix(in srgb, var(--green) var(--tint-bold), transparent) 5px 7px);
+        }
+    }
+
+    .industry-bp__ends {
+        display: flex;
+        justify-content: space-between;
+        gap: var(--space-s);
+        font-size: var(--step--2);
+        color: var(--foreground);
+    }
+
+    .industry-bp__side {
+        display: grid;
+        gap: var(--space-2xs);
+        align-self: center;
+    }
+</style>

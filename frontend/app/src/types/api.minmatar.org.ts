@@ -70,6 +70,8 @@ export type TribeGroupRanks = ApiResponse<'TribeGroupRanksResponse'>
 export type TribeGroupRankEdit = ApiResponse<'RankOut'>
 export type TribeGroupRankIn = ApiRequest<'RankIn'>
 export type TribeGroupRankPatch = ApiRequest<'RankPatch'>
+export type TribeGroupMemberRank = ApiResponse<'MembershipRankOut'>
+export type TribeGroupMemberRankIn = ApiRequest<'MembershipRankIn'>
 export type TribeGroupRequirement = ApiResponse<'RequirementSchema'>
 export type TribeGroupRequirements = ApiResponse<'TribeGroupRequirementsResponse'>
 export type TribeGroupRequirementIn = ApiRequest<'RequirementIn'>
@@ -143,18 +145,7 @@ export type TribeChiefVolunteer = ApiResponse<'ChiefVolunteerSchema'>
 export type TribeChiefCandidate = ApiResponse<'ChiefCandidateSchema'>
 export type TribeChiefSeat = ApiResponse<'ChiefSeatSchema'>
 
-export interface TribeGroupRosterEntry {
-    user_id:                    number;
-    primary_character_id:       number | null;
-    primary_character_name:     string;
-    corporation_id:             number | null;
-    corporation_name:           string | null;
-    rank_id:                    number | null;
-    rank_code:                  string | null;
-    rank_name:                  string | null;
-    rank_sort_order:            number | null;
-    approved_at:                string | null;
-}
+export type TribeGroupRosterEntry = ApiResponse<'TribeGroupRosterEntrySchema'>
 
 export interface TribeGroupShowcaseContributor {
     character_id:       number | null;
@@ -1404,6 +1395,14 @@ export type PlannerInventionInfo = ApiResponse<'PlannerInventionInfoSchema'>
 /** The chosen way to invent a lot's copies, its buy list and runners-up. */
 export type PlannerInvention = ApiResponse<'PlanInventionSchema'>
 export type PlannerInventionOption = ApiResponse<'PlanInventionOptionSchema'>
+
+// Reactions tracker (GET /api/industry/reactions)
+export type Reactions = ApiResponse<'ReactionsResponse'>
+export type ReactionRow = ApiResponse<'ReactionRowResponse'>
+export type ReactionRefinery = ApiResponse<'ReactionRefineryResponse'>
+export type ReactionPlan = ApiResponse<'ReactionPlanResponse'>
+export type ReactionPlanSlot = ApiResponse<'ReactionPlanSlotResponse'>
+export type ReactionMode = Reactions['mode']
 
 export interface ProductWeek {
     week_start:         string;

@@ -1,0 +1,88 @@
+---
+/**
+ * Reactions tracker: one reaction's last 90 days on the shared range scale.
+ * The band is most days (10th to 90th percentile), the line the typical day,
+ * the dot today.
+ */
+import { range_marks, range_position, RANGE_TICKS } from '@helpers/isk_tracker'
+
+interface Props {
+    p10:    number;
+    median: number;
+    p90:    number;
+    today:  number;
+}
+
+const { p10, median, p90, today } = Astro.props
+const marks = range_marks(p10, median, p90, today)
+const pct = (value: number) => `${value.toFixed(1)}%`
+---
+
+<div class="[ tracker-range ]" aria-hidden="true">
+    {RANGE_TICKS.map((tick) => (
+        <span class:list={['[ tracker-range__grid ]', { 'is-zero': tick === 0 }]} style={`left: ${pct(range_position(tick))}`}></span>
+    ))}
+    <span class="[ tracker-range__band ]" style={`left: ${pct(marks.band_left)}; width: ${pct(marks.band_width)}`}></span>
+    <span class="[ tracker-range__typical ]" style={`left: ${pct(marks.typical)}`}></span>
+    <span class="[ tracker-range__today ]" style={`left: ${pct(marks.today)}`}></span>
+    {marks.more && <b class="[ tracker-range__more ]">›</b>}
+</div>
+
+<style lang="scss">
+    .tracker-range {
+        position: relative;
+        height: var(--space-s);
+
+        > * {
+            position: absolute;
+        }
+    }
+
+    .tracker-range__grid {
+        top: calc(var(--space-3xs) * -1);
+        bottom: calc(var(--space-3xs) * -1);
+        width: 1px;
+        background: var(--border-color);
+
+        &.is-zero {
+            background: var(--border-color-hover);
+        }
+    }
+
+    .tracker-range__band {
+        top: 30%;
+        height: 40%;
+        background: color-mix(in srgb, var(--foreground) var(--tint-medium), transparent);
+
+        :global(.is-planned) & {
+            background: color-mix(in srgb, var(--fleet-yellow) var(--tint-bold), transparent);
+        }
+    }
+
+    .tracker-range__typical {
+        top: 10%;
+        width: 2px;
+        height: 80%;
+        margin-left: -1px;
+        background: var(--highlight);
+    }
+
+    .tracker-range__today {
+        top: 50%;
+        width: var(--space-xs);
+        aspect-ratio: 1;
+        border-radius: 50%;
+        background: var(--fleet-red);
+        box-shadow: 0 0 0 2px var(--surface-sunken);
+        transform: translate(-50%, -50%);
+    }
+
+    .tracker-range__more {
+        top: 50%;
+        right: calc(var(--space-s) * -1);
+        font-weight: 400;
+        line-height: 1;
+        color: var(--highlight);
+        transform: translateY(-50%);
+    }
+</style>

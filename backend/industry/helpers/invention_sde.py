@@ -15,10 +15,14 @@ from typing import Dict, List, Optional, Tuple
 
 from django.db import transaction
 from django.db.models import Max
+from eveuniverse.models import EveIndustryActivityProduct
 
 from capabilities.engine.sde import _Source
 from capabilities.services import download_build, latest_published_build
-from industry.helpers.blueprint_sde import load_missing_blueprints
+from industry.helpers.blueprint_sde import (
+    ACTIVITY_IDS,
+    load_missing_blueprints,
+)
 from industry.models import InventionDecryptor, InventionOutcome
 
 logger = logging.getLogger(__name__)
@@ -190,6 +194,20 @@ def load_from_path(path: str | Path) -> Tuple[int, int, int]:
     return build, n_outcomes, n_decryptors
 
 
+# CCP publishes about 90 reaction formulas. Fewer stored means they predate
+# load_missing_blueprints loading every formula for the reactions tracker.
+MIN_REACTION_FORMULAS = 60
+
+
+def reaction_formulas_loaded() -> bool:
+    return (
+        EveIndustryActivityProduct.objects.filter(
+            activity_id=ACTIVITY_IDS["reaction"]
+        ).count()
+        >= MIN_REACTION_FORMULAS
+    )
+
+
 def stored_build() -> int:
     return int(
         InventionOutcome.objects.aggregate(build=Max("sde_build"))["build"]
@@ -203,7 +221,7 @@ def refresh_if_new(force: bool = False) -> Optional[int]:
     ``force`` reloads the newest build even when ours already matches it.
     """
     latest = latest_published_build()
-    if not force and stored_build() >= latest:
+    if not force and stored_build() >= latest and reaction_formulas_loaded():
         return None
     with tempfile.TemporaryDirectory() as directory:
         path = download_build(latest, directory)

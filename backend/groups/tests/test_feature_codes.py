@@ -1,12 +1,17 @@
 """get_user_feature_codes must agree with can_use_feature for every code."""
 
+from unittest.mock import patch
+
 from django.contrib.auth.models import Group, Permission, User
+from django.db import connection
 from django.db.models import signals
+from django.test.utils import CaptureQueriesContext
 
 from app.test import TestCase
 from fleets.models import EveFleet
 from groups.features.registry import FEATURE_DEFINITIONS
 from groups.helpers.feature_access import (
+    _load_feature_cache,
     can_use_feature,
     clear_feature_cache,
     get_user_feature_codes,
@@ -262,3 +267,160 @@ class FeatureCodesTestCase(TestCase):
             affiliation=self.affiliations["Alliance"]
         )
         self.assertTrue(can_use_feature(user, "fleets.create"))
+
+    def _wire_extra_features(self, count: int) -> list[PilotFeature]:
+        """Active features, each wired to an affiliation, a tribe group and
+        an auth group, as the production registry is."""
+        features = []
+        first = PilotFeature.objects.filter(code__startswith="test.").count()
+        for index in range(first, first + count):
+            feature = PilotFeature.objects.create(
+                code=f"test.extra_{index}",
+                label=f"Extra {index}",
+                scope="affiliation",
+            )
+            feature.affiliations.add(self.affiliations["Alliance"])
+            feature.tribe_groups.add(self.mining)
+            feature.auth_groups.add(self.tech_team)
+            features.append(feature)
+        return features
+
+    def test_cold_feature_cache_loads_in_four_queries(self):
+        """The rebuild reads the prefetch: the features, then one query for
+        each of affiliations, tribe groups and auth groups (#3529: it ran
+        three more for every feature, 253 in production)."""
+        self._wire_extra_features(3)
+        clear_feature_cache()
+        with self.assertNumQueries(4):
+            _load_feature_cache()
+
+    def test_cold_cache_queries_do_not_grow_with_features(self):
+        self._wire_extra_features(1)
+        clear_feature_cache()
+        with CaptureQueriesContext(connection) as few:
+            _load_feature_cache()
+        self._wire_extra_features(8)[-1].tribe_groups.add(self.market)
+        clear_feature_cache()
+        with CaptureQueriesContext(connection) as many:
+            snapshots = _load_feature_cache()
+        self.assertIn("test.extra_8", snapshots)
+        self.assertEqual(len(many), len(few))
+
+    def test_snapshot_ids_match_relations(self):
+        wired = self._wire_extra_features(2)[0]
+        wired.tribe_groups.add(self.market)
+        PilotFeature.objects.create(
+            code="test.unwired", label="Unwired", scope="staff"
+        )
+        clear_feature_cache()
+        snapshots = _load_feature_cache()
+        features = PilotFeature.objects.filter(is_active=True)
+        self.assertEqual(set(snapshots), {f.code for f in features})
+        for feature in features:
+            snapshot = snapshots[feature.code]
+            with self.subTest(code=feature.code):
+                self.assertEqual(
+                    snapshot.affiliation_ids,
+                    frozenset(
+                        feature.affiliations.values_list("pk", flat=True)
+                    ),
+                )
+                self.assertEqual(
+                    snapshot.tribe_group_ids,
+                    frozenset(
+                        feature.tribe_groups.values_list("pk", flat=True)
+                    ),
+                )
+                self.assertEqual(
+                    snapshot.auth_group_ids,
+                    frozenset(
+                        feature.auth_groups.values_list("pk", flat=True)
+                    ),
+                )
+        self.assertEqual(
+            snapshots[wired.code].tribe_group_ids,
+            frozenset({self.mining.pk, self.market.pk}),
+        )
+        unwired = snapshots["test.unwired"]
+        self.assertEqual(unwired.affiliation_ids, frozenset())
+        self.assertEqual(unwired.tribe_group_ids, frozenset())
+        self.assertEqual(unwired.auth_group_ids, frozenset())
+
+    def test_inactive_feature_is_left_out_of_the_snapshot(self):
+        feature = self._wire_extra_features(1)[0]
+        feature.is_active = False
+        feature.save()
+        clear_feature_cache()
+        self.assertNotIn(feature.code, _load_feature_cache())
+
+    def test_snapshot_is_kept_for_thirty_seconds_then_reloaded(self):
+        """The per-process TTL: a rewired feature is not seen inside the
+        window, and is after it."""
+        feature = self._wire_extra_features(1)[0]
+        clear_feature_cache()
+        with patch(
+            "groups.helpers.feature_access.time.monotonic", return_value=1000.0
+        ):
+            self.assertIn(
+                self.mining.pk,
+                _load_feature_cache()[feature.code].tribe_group_ids,
+            )
+            # Another worker's write: no signal reaches this process.
+            feature.tribe_groups.through.objects.create(
+                pilotfeature_id=feature.pk, tribegroup_id=self.market.pk
+            )
+            with patch(
+                "groups.helpers.feature_access.time.monotonic",
+                return_value=1029.0,
+            ):
+                with self.assertNumQueries(0):
+                    stale = _load_feature_cache()[feature.code]
+                self.assertNotIn(self.market.pk, stale.tribe_group_ids)
+            with patch(
+                "groups.helpers.feature_access.time.monotonic",
+                return_value=1031.0,
+            ):
+                with self.assertNumQueries(4):
+                    fresh = _load_feature_cache()[feature.code]
+                self.assertIn(self.market.pk, fresh.tribe_group_ids)
+
+    def test_rewiring_a_feature_in_this_process_shows_at_once(self):
+        """The m2m signal clears the snapshot; no wait for the TTL."""
+        feature = self._wire_extra_features(1)[0]
+        clear_feature_cache()
+        _load_feature_cache()
+        feature.auth_groups.clear()
+        self.assertEqual(
+            _load_feature_cache()[feature.code].auth_group_ids, frozenset()
+        )
+
+    def test_features_sharing_a_tribe_group_each_keep_it(self):
+        features = self._wire_extra_features(2)
+        first, second = features[0], features[1]
+        second.tribe_groups.add(self.market)
+        clear_feature_cache()
+        snapshots = _load_feature_cache()
+        self.assertEqual(
+            snapshots[first.code].tribe_group_ids, frozenset({self.mining.pk})
+        )
+        self.assertEqual(
+            snapshots[second.code].tribe_group_ids,
+            frozenset({self.mining.pk, self.market.pk}),
+        )
+
+    def test_matches_can_use_feature_after_a_cold_rebuild_with_new_rows(self):
+        users = self._archetypes()
+        self._wire_extra_features(4)
+        PilotFeature.objects.create(
+            code="test.unwired", label="Unwired", scope="affiliation"
+        )
+        for user in users:
+            clear_feature_cache()
+            expected = [
+                code
+                for code in sorted(FEATURE_DEFINITIONS)
+                if can_use_feature(user, code)
+            ]
+            clear_feature_cache()
+            with self.subTest(user=user.username):
+                self.assertEqual(get_user_feature_codes(user), expected)

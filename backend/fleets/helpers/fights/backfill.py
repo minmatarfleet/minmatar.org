@@ -14,7 +14,7 @@ import logging
 import time
 from collections import defaultdict
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timezone as dt_timezone
 
 import requests
 from django.utils import timezone
@@ -38,6 +38,8 @@ logger = logging.getLogger(__name__)
 
 MAX_PAGES = 60
 SLEEP_SECONDS = 1.1
+# Before any fleet: "since" for a backfill of picked fleets, whatever their age.
+EVE_LAUNCH = datetime(2003, 5, 6, tzinfo=dt_timezone.utc)
 
 
 @dataclass
@@ -92,6 +94,17 @@ def backfill_fleets(since: datetime, *, now=None, fleet_ids=None, force=False):
             continue
         kept.append(fleet)
     return kept
+
+
+def rebuildable_fleets(fleet_ids, *, now=None):
+    """The picked fleets the backfill can rebuild now, settled or not.
+
+    Same rules as ``backfill_fleets``: a tracked instance, ended over two
+    hours ago, and a type that has a history.
+    """
+    return backfill_fleets(
+        EVE_LAUNCH, now=now, fleet_ids=fleet_ids, force=True
+    )
 
 
 def _instances(fleet):

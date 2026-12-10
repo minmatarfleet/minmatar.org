@@ -38,7 +38,7 @@ import CorporationApplicationForm from '@components/blocks/CorporationApplicatio
 ---
 
 <DialogButton
-    color='green'
+    variant="primary"
     hidden={hidden}
     max_width='100%'
     transparent={true}
@@ -109,7 +109,6 @@ import CorporationApplicationForm from '@components/blocks/CorporationApplicatio
                         <Button
                             size='sm'
                             type="submit"
-                            color='green'
                             x-bind:disabled="error || !acknowledged"
                         >
                             {blocked ? t('corporations.requirements.apply_anyway') : t('apply')}

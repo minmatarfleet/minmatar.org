@@ -1,6 +1,9 @@
 """Permission-check helpers for the tribes app."""
 
-from groups.helpers.feature_access import can_use_feature
+from groups.helpers.feature_access import (
+    can_use_feature,
+    leads_chiefless_tribe,
+)
 from tribes.helpers.executor import is_interim_executor
 from tribes.models import TribeGroup, TribeGroupMembership
 
@@ -56,7 +59,11 @@ def user_can_manage_group(user, tribe_group: TribeGroup) -> bool:
     # .all() so a prefetch of chief_seats saves the query.
     if any(seat.user_id == user.pk for seat in tribe_group.chief_seats.all()):
         return True
-    return is_interim_executor(user, tribe)
+    if not getattr(user, "is_authenticated", False) or not user.pk:
+        return False
+    # is_interim_executor, with the executor looked up once per
+    # feature_batch (visible_group_ids checks every group).
+    return leads_chiefless_tribe(user, tribe)
 
 
 def user_can_view_group_roster(user, tribe_group: TribeGroup) -> bool:

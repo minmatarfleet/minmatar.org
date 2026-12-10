@@ -181,7 +181,8 @@ export const SmallNarrowTrigger = {
         const trigger = within(canvasElement).getByRole('button', { name: 'Details' })
         await expect(trigger).toHaveAttribute('data-size', 'sm')
         await expect(trigger).toHaveClass('narrow')
-        await expect(trigger.getAttribute('style')).toContain('--inner_button_color: var(--highlight)')
+        // `transparent` reads as the text-like tertiary Button.
+        await expect(trigger).toHaveAttribute('data-variant', 'tertiary')
     },
 }
 

@@ -70,7 +70,7 @@ const open_header_apply = `const target = document.querySelector('#${CORPORATION
             }
             <div class="column">
                 <h3 class="eyebrow">{t('corporations.about.ready_to_join')}</h3>
-                <Button href={`#${CORPORATION_APPLY_ID}`} x-on:click={open_header_apply}>
+                <Button variant="primary" href={`#${CORPORATION_APPLY_ID}`} x-on:click={open_header_apply}>
                     {t('corporations.about.apply_to').replace('~NAME', corporation.corporation_name)}
                 </Button>
                 {corporation.discord_invite_url &&

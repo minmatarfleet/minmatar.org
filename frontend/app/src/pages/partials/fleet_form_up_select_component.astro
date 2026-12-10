@@ -18,20 +18,24 @@ if (!user)
     return HTTP_403_Forbidden()
 
 import { get_gates, can } from '@helpers/gates'
+import { start_early } from '@helpers/early_fetch'
+import type { FleetLocation } from '@dtypes/api.minmatar.org'
+import { get_default_form_up_location, get_form_up_locations } from '@helpers/api.minmatar.org/fleets'
+import { form_up_label, has_deployment, staging_location } from '@helpers/fleet_form_up'
+
+// Requested while the gates load, not after them; a denied pilot's locations are discarded.
+const locations_promise = start_early(get_form_up_locations(auth_token as string))
+
 const gates = await get_gates(Astro)
 
 if (!can(gates, 'fleets.create'))
     return HTTP_403_Forbidden()
 
-import type { FleetLocation } from '@dtypes/api.minmatar.org'
-import { get_default_form_up_location, get_form_up_locations } from '@helpers/api.minmatar.org/fleets'
-import { form_up_label, has_deployment, staging_location } from '@helpers/fleet_form_up'
-
 const select_id = (Astro.url.searchParams.get('id') ?? 'form-up-location').replace(/[^a-z0-9_-]/gi, '')
 
 let locations:FleetLocation[] = []
 try {
-    locations = await get_form_up_locations(auth_token as string)
+    locations = await locations_promise
 } catch (error) {
     console.log(`Skipping form-up locations: ${error.message}`)
 }

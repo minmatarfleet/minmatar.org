@@ -1,0 +1,244 @@
+---
+/**
+ * "One player, three accounts": ISK an hour by how many accounts you run,
+ * with an optional card for what an extra account costs and rules below.
+ */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+export interface IskAltsRow {
+    accounts: number
+    label: string
+    sub: string
+    /** Millions an hour; hi > lo draws a lighter range. */
+    lo: number
+    hi: number
+    text: string
+    on?: boolean
+}
+
+export interface IskAltsCost {
+    /** What one more account costs a month; defaults to 500 PLEX at market. */
+    account_value?: string
+    account_sub?: string
+    head: string
+    value: string
+    sub: string
+}
+
+export interface IskAltsRule {
+    title: string
+    text: string
+    /** A "don't": drawn with the red rule. */
+    no?: boolean
+    /** A link after the text, e.g. to a wiki page. */
+    link?: { href: string; label: string }
+}
+
+interface Props {
+    rows: IskAltsRow[]
+    max: number
+    /** The label over the rows; defaults to "ISK an hour, for one player". */
+    heading?: string
+    foot?: string
+    cost?: IskAltsCost
+    rules?: IskAltsRule[]
+}
+
+const { rows, max, heading, foot, cost, rules = [] } = Astro.props
+const pct = (value: number) => `${((value / max) * 100).toFixed(1)}%`
+---
+
+<div class:list={['[ isk-alts ]', { 'has-cost': !!cost }]}>
+    <div class="[ isk-alts__main ]">
+        <span class="[ isk-label ]">{heading ?? t('isk_guides.alts_per_player')}</span>
+        <ul class="[ isk-alts__rows ]">
+            {rows.map((row) => (
+                <li class:list={['[ isk-alts__row ]', { 'is-on': row.on }]}>
+                    <span class="[ isk-alts__screens ]" aria-label={t('isk_guides.alts_accounts').replace('{n}', String(row.accounts))}>
+                        {Array.from({ length: row.accounts }, () => <i />)}
+                    </span>
+                    <span><b>{row.label}</b><small>{row.sub}</small></span>
+                    <span class="[ isk-hbar ]" aria-hidden="true">
+                        <span class="lo" style={`width:${pct(row.lo)}`} />
+                        {row.hi > row.lo && <span class="hi" style={`width:${pct(row.hi - row.lo)}`} />}
+                    </span>
+                    <span class="[ isk-num isk-alts__value ]">{row.text}</span>
+                </li>
+            ))}
+        </ul>
+        {foot && <p class="[ isk-alts__foot ]">{foot}</p>}
+    </div>
+    {cost && (
+        <aside class="[ isk-panel isk-alts__cost ]">
+            <span class="[ isk-label ]">{t('isk_guides.alts_extra_account')}</span>
+            <span class="[ isk-num ]">{cost.account_value ?? '2.46B'}</span>
+            <small>{cost.account_sub ?? t('isk_guides.alts_extra_account_note')}</small>
+            <hr />
+            <span class="[ isk-label ]">{cost.head}</span>
+            <span class="[ isk-num isk-alts__accent ]">{cost.value}</span>
+            <small>{cost.sub}</small>
+        </aside>
+    )}
+</div>
+{rules.length > 0 && (
+    <ul class="[ isk-alts__rules ]">
+        {rules.map((rule) => (
+            <li class:list={{ 'is-no': rule.no }}>
+                <b>{rule.title}</b>{rule.text}
+                {rule.link && <> <a href={rule.link.href} target="_blank" rel="noopener noreferrer">{rule.link.label}</a></>}
+            </li>
+        ))}
+    </ul>
+)}
+
+<style lang="scss">
+    .isk-alts {
+        display: grid;
+        gap: var(--space-xl);
+        align-items: start;
+
+        &.has-cost {
+            @container (min-width: 60rem) {
+                grid-template-columns: 1.45fr 1fr;
+            }
+        }
+    }
+
+    // The rows lay out by their own column's width, not the page's.
+    .isk-alts__main {
+        container-type: inline-size;
+        min-width: 0;
+    }
+
+    .isk-alts__rows {
+        margin: var(--space-2xs) 0 var(--space-m);
+        padding: 0;
+        list-style: none;
+        border-top: 1px solid var(--border-color-hover);
+    }
+
+    .isk-alts__row {
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        align-items: center;
+        gap: var(--space-xs) var(--space-m);
+        padding: var(--space-m) var(--space-s);
+        border-bottom: 1px solid var(--border-color);
+
+        &.is-on {
+            background: var(--isk-row-on);
+        }
+
+        b {
+            display: block;
+            font-weight: 600;
+            color: var(--highlight);
+        }
+
+        small {
+            display: block;
+            font-size: var(--step--1);
+            color: var(--foreground);
+        }
+
+        .isk-hbar {
+            grid-column: 1 / -1;
+        }
+
+        @container (min-width: 34rem) {
+            grid-template-columns: 6rem minmax(0, 1fr) minmax(0, 1.2fr) 9.5rem;
+
+            .isk-hbar {
+                grid-column: auto;
+            }
+        }
+    }
+
+    .isk-alts__screens {
+        display: flex;
+        gap: var(--space-3xs);
+
+        i {
+            position: relative;
+            width: 1.5rem;
+            height: 1.05rem;
+            border: 2px solid var(--fleet-yellow);
+            border-radius: 2px;
+
+            &::after {
+                position: absolute;
+                bottom: -0.4rem;
+                left: 50%;
+                width: 0.5rem;
+                height: 2px;
+                margin-left: -0.25rem;
+                content: '';
+                background: var(--fleet-yellow);
+            }
+        }
+    }
+
+    .isk-alts__foot {
+        max-width: 62ch;
+        margin: 0;
+        font-size: var(--step--1);
+        color: var(--foreground);
+    }
+
+    .isk-alts__value {
+        font-size: var(--step-2);
+        text-align: right;
+    }
+
+    .isk-alts__cost {
+        .isk-num {
+            display: block;
+            margin-top: var(--space-2xs);
+            font-size: var(--step-4);
+        }
+
+        small {
+            display: block;
+            margin-top: var(--space-3xs);
+            font-size: var(--step--1);
+            color: var(--foreground);
+        }
+
+        hr {
+            margin: var(--space-m) 0;
+            border: 0;
+            border-top: 1px solid var(--border-color);
+        }
+    }
+
+    .isk-alts__accent {
+        color: var(--isk-accent);
+    }
+
+    .isk-alts__rules {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+        gap: var(--space-l);
+        margin: var(--space-xl) 0 0;
+        padding: 0;
+        list-style: none;
+
+        li {
+            padding-top: var(--space-s);
+            font-size: var(--step--1);
+            border-top: 2px solid var(--isk-accent);
+
+            &.is-no {
+                border-top-color: var(--fleet-red);
+            }
+        }
+
+        b {
+            display: block;
+            font-size: var(--step-0);
+            font-weight: 600;
+            color: var(--highlight);
+        }
+    }
+</style>

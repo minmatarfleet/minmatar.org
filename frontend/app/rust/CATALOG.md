@@ -93,12 +93,12 @@ A horizontal scroll container that fades its left and right edges when there is 
 
 ### Button
 
-The primary call to action.
+Every action on the site.
 
 - Import: `import Button from '@components/blocks/Button.astro'`
-- Props: `color?: ButtonColors = 'fleet-red'`, `new_tab?: boolean = false`, `external?: boolean = false`, `href?: string`, `size?: ButtonSizes = 'lg'`, `narrow?: boolean = false`, `outline?: boolean = false`, `centered?: boolean = true`, `off_disable?: boolean = false`, `disabled?: boolean = false`
+- Props: `variant?: ButtonVariants`, `color?: ButtonColors`, `new_tab?: boolean = false`, `external?: boolean = false`, `href?: string`, `size?: ButtonSizes = 'lg'`, `narrow?: boolean = false`, `outline?: boolean = false`, `centered?: boolean = true`, `off_disable?: boolean = false`, `disabled?: boolean = false`
 - Slots: `icon`, `default`
-- Stories (13): `frontend/app/rust/stories/components/forms/Button.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-forms-button--docs: Default, Colors, Transparent, Small, Narrow, With Icon, Link, New Tab, External, Disabled, Enabled without Alpine (off_disable), Keyboard focus ring, Outline (secondary)
+- Stories (21): `frontend/app/rust/stories/components/forms/Button.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-forms-button--docs: Default (secondary), Primary, Secondary, Tertiary, Danger, Danger never shares the primary fill, Variant wins over color, Legacy color keeps its fill, Legacy transparent (tertiary), Small, Narrow, With Icon, Link, New Tab, External, Disabled, Enabled without Alpine (off_disable), Keyboard focus ring, Legacy outline (secondary), Disabled danger, Primary link
 
 ### StylessButton
 
@@ -1003,6 +1003,7 @@ Not reusable components: the site's feature blocks rendered from typed fixtures,
 - **Corporations and tribes/TribeGroupChip**: `frontend/app/rust/stories/features/corporations-and-tribes/TribeGroupChip.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporations-and-tribes`. Scenarios: Linked, With Tribe Name, Inside Linked Row, Long Name Truncated
 - **Corporations and tribes/TribeGroupExternalGuildPickers**: `frontend/app/rust/stories/features/corporations-and-tribes/TribeGroupExternalGuildPickers.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporations-and-tribes`. Scenarios: A server just picked, Selected, Roles could not be read
 - **Corporations and tribes/TribeGroupExternalGuildSettings**: `frontend/app/rust/stories/features/corporations-and-tribes/TribeGroupExternalGuildSettings.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporations-and-tribes`. Scenarios: A chief (read-only), Not Bound, The People Team, The bot has left the bound server, The People Team, no server to bind
+- **Corporations and tribes/TribeGroupMembersGallery**: `frontend/app/rust/stories/features/corporations-and-tribes/TribeGroupMembersGallery.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporations-and-tribes`. Scenarios: A member, A chief changing ranks, The People Team, A change the API refused
 - **Corporations and tribes/TribeGroupRanksEditor**: `frontend/app/rust/stories/features/corporations-and-tribes/TribeGroupRanksEditor.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporations-and-tribes`. Scenarios: A chief, The People Team, Empty, A change the API refused
 - **Corporations and tribes/TribeGroupRequirementsEditor**: `frontend/app/rust/stories/features/corporations-and-tribes/TribeGroupRequirementsEditor.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporations-and-tribes`. Scenarios: List, Last Requirement, Empty, Editing, A ship that names an inactive staging, The list names an inactive staging, A save the API refused
 - **Corporations and tribes/TribeStructureButton**: `frontend/app/rust/stories/features/corporations-and-tribes/TribeStructureButton.stories.ts`. Scenarios: New Tribe, Rename Group, Archive Tribe, Restore Group

@@ -4,7 +4,9 @@ from datetime import timedelta
 from unittest.mock import PropertyMock, patch
 
 from django.contrib.auth.models import User
+from django.db import connection
 from django.test import Client
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from app.test import TestCase
@@ -943,6 +945,41 @@ class FleetShipVolunteerRefitRouterTestCase(TestCase):
             **self._auth(self.fc_token),
         )
         self.assertEqual(400, response.status_code)
+
+    def test_listing_runs_the_same_queries_for_any_number_of_volunteers(
+        self,
+    ):
+        """No query per volunteer (#3529 checked this list for one)."""
+        url = f"{BASE_URL}/{self.fleet.id}/ship-volunteers"
+
+        def volunteer(count):
+            first = EveFleetShipVolunteer.objects.count()
+            for index in range(first, first + count):
+                EveFleetShipVolunteer.objects.create(
+                    eve_fleet=self.fleet,
+                    character_id=5000 + index,
+                    character_name=f"Pilot {index}",
+                    # A doctrine fit, then an off-doctrine hull.
+                    fitting=None if index % 2 else self.fitting,
+                    ship_type_id=24702 if index % 2 else None,
+                    ship_name="Hurricane" if index % 2 else "",
+                )
+
+        def listing():
+            self.client.get(url, **self._auth())  # warm the feature snapshot
+            with CaptureQueriesContext(connection) as queries:
+                response = self.client.get(url, **self._auth())
+            self.assertEqual(200, response.status_code, response.content)
+            return response.json(), queries
+
+        volunteer(2)
+        few_rows, few = listing()
+        volunteer(4)
+        many_rows, many = listing()
+
+        self.assertEqual(2, len(few_rows))
+        self.assertEqual(6, len(many_rows))
+        self.assertEqual(len(few), len(many))
 
     def test_hidden_roster_is_visible_to_its_fc_and_strategic_fcs(self):
         self.fleet.hide_volunteers = True

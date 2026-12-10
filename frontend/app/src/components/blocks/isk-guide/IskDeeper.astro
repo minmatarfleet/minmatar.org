@@ -1,0 +1,224 @@
+---
+/**
+ * Go deeper: a row of videos, then reading cards, then where to go next.
+ */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { guidePath } from '@/data/guides/urls'
+import { isk_guides, type IskGuideSlug } from '@/data/isk-guides'
+
+export interface IskVideo {
+    youtube_id: string
+    title: string
+    channel: string
+    length?: string
+    age: string
+    /** Older than the current game balance; still worth watching. */
+    old?: boolean
+}
+
+export interface IskRead {
+    image: string
+    kind: string
+    title: string
+    text: string
+    href: string
+}
+
+interface Props {
+    videos: IskVideo[]
+    reads: IskRead[]
+    /** The other guides to suggest when the reader is done. */
+    next: IskGuideSlug[]
+    /** Reading cards per row on a wide screen. */
+    columns?: 3 | 4
+}
+
+const { videos, reads, next, columns = 3 } = Astro.props
+const next_guides = next.map((slug) => isk_guides.find((guide) => guide.slug === slug)!).filter(Boolean)
+const external = (href: string) => /^https?:/.test(href)
+---
+
+{videos.length > 0 && (
+    <>
+<span class="[ isk-label ]">{t('isk_guides.watch')}</span>
+<ul class="[ isk-deeper__videos ]">
+    {videos.map((video) => (
+        <li>
+            <a href={`https://www.youtube.com/watch?v=${video.youtube_id}`} target="_blank" rel="noopener noreferrer">
+                <span class="[ isk-deeper__thumb ]">
+                    <img src={`https://i.ytimg.com/vi/${video.youtube_id}/mqdefault.jpg`} alt="" loading="lazy" width="320" height="180" />
+                    {video.length && <span class="[ isk-deeper__length ]">{video.length}</span>}
+                </span>
+                <b>{video.title}</b>
+                <small>{video.channel} · {video.age}{video.old && <span class="[ isk-deeper__old ]">{t('isk_guides.older')}</span>}</small>
+            </a>
+        </li>
+    ))}
+</ul>
+    </>
+)}
+
+<span class="[ isk-label isk-deeper__read-label ]">{t('isk_guides.read')}</span>
+<ul class="[ isk-deeper__reads ]" style={`--isk-read-columns: ${columns}`}>
+    {reads.map((read) => (
+        <li>
+            <a href={external(read.href) ? read.href : translatePath(read.href)} target={external(read.href) ? '_blank' : undefined} rel={external(read.href) ? 'noopener noreferrer' : undefined}>
+                <span class="[ isk-deeper__image ]" style={`background-image:url('${read.image}')`} />
+                <span class="[ isk-deeper__body ]">
+                    <span class="[ isk-label ]">{read.kind}</span>
+                    <b>{read.title}</b>
+                    <small>{read.text}</small>
+                </span>
+            </a>
+        </li>
+    ))}
+</ul>
+
+{next_guides.length > 0 && (
+    <p class="[ isk-deeper__done ]">
+        <b>{t('isk_guides.finished')}</b>
+        {t('isk_guides.try_next')}
+        {next_guides.map((guide, index) => (
+            <>
+                {index > 0 && ` ${t('isk_guides.or')} `}
+                <a href={translatePath(guidePath(guide.guide_slug))}>{guide.name}</a>
+            </>
+        ))}
+    </p>
+)}
+
+<style lang="scss">
+    .isk-deeper__videos,
+    .isk-deeper__reads {
+        display: grid;
+        gap: var(--space-m);
+        margin: var(--space-s) 0 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .isk-deeper__videos {
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+
+        a {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-3xs);
+            color: var(--highlight);
+            text-decoration: none;
+
+            &:hover b,
+            &:focus-visible b {
+                color: var(--fleet-yellow);
+            }
+        }
+
+        b {
+            font-size: var(--step--1);
+            font-weight: 600;
+            line-height: 1.35;
+        }
+
+        small {
+            font-size: var(--step--2);
+            color: var(--foreground);
+        }
+    }
+
+    .isk-deeper__thumb {
+        position: relative;
+        display: block;
+        aspect-ratio: 16 / 9;
+        overflow: hidden;
+        border: 1px solid var(--border-color);
+
+        img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+    }
+
+    .isk-deeper__length {
+        position: absolute;
+        right: var(--space-3xs);
+        bottom: var(--space-3xs);
+        padding: 0 var(--space-3xs);
+        font-size: var(--step--2);
+        color: var(--highlight);
+        background: color-mix(in srgb, var(--background) var(--tint-dense), transparent);
+    }
+
+    .isk-deeper__old {
+        margin-left: var(--space-2xs);
+        padding: 0 var(--space-3xs);
+        border: 1px solid var(--border-color-hover);
+    }
+
+    .isk-deeper__read-label {
+        margin-top: var(--space-xl);
+    }
+
+    .isk-deeper__reads {
+        grid-template-columns: minmax(0, 1fr);
+
+        @container (min-width: 40rem) {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        @container (min-width: 64rem) {
+            grid-template-columns: repeat(var(--isk-read-columns), minmax(0, 1fr));
+        }
+
+        a {
+            display: flex;
+            height: 100%;
+            color: var(--highlight);
+            text-decoration: none;
+            border: 1px solid var(--border-color);
+            background: var(--surface-sunken);
+
+            &:hover,
+            &:focus-visible {
+                border-color: var(--border-color-hover);
+            }
+        }
+
+        b {
+            display: block;
+            margin-top: var(--space-3xs);
+            font-weight: 600;
+        }
+
+        small {
+            display: block;
+            margin-top: var(--space-3xs);
+            font-size: var(--step--1);
+            color: var(--foreground);
+        }
+    }
+
+    .isk-deeper__image {
+        flex: none;
+        width: 6rem;
+        background-position: center;
+        background-size: cover;
+    }
+
+    .isk-deeper__body {
+        padding: var(--space-s);
+    }
+
+    .isk-deeper__done {
+        margin: var(--space-xl) 0 0;
+        padding: var(--space-m) var(--space-l);
+        border: 1px solid var(--border-color);
+
+        b {
+            margin-right: var(--space-2xs);
+            color: var(--highlight);
+        }
+    }
+</style>

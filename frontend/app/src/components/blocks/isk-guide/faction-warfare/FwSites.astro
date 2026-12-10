@@ -1,0 +1,228 @@
+---
+/**
+ * Faction Warfare "Which plexes to run": how to read a plex name, then the
+ * four plexes that pay best with their ship, pilots paid, LP and ISK an hour.
+ */
+import { fw_sites as sites } from '@/data/isk-guides/faction-warfare'
+import IskSection from '@components/blocks/isk-guide/IskSection.astro'
+
+const pct = (value: number) => `${((value / sites.max) * 100).toFixed(1)}%`
+---
+
+<IskSection id="sites" kicker={sites.kicker} title={sites.title} sub={sites.sub}>
+    <div class="[ isk-panel fw-decode ]">
+        <dl class="[ fw-decode__words ]">
+            {sites.decode.map((part) => (
+                <div>
+                    <dt class="[ isk-num ]">{part.word}</dt>
+                    <dd><b>{part.label}</b>{part.text}</dd>
+                </div>
+            ))}
+        </dl>
+        <p>{sites.decode_note}</p>
+    </div>
+
+    <ul class="[ fw-sites ]">
+        <li class="[ fw-sites__row fw-sites__head ]" aria-hidden="true">
+            <span>{sites.head.plex}</span>
+            <span>{sites.head.ship}</span>
+            <span>{sites.head.paid}</span>
+            <span>{sites.head.lp}</span>
+            <span aria-hidden="true" />
+            <span>{sites.head.isk}</span>
+        </li>
+        {sites.rows.map((row) => (
+            <li class:list={['[ fw-sites__row ]', { 'is-on': row.start }]}>
+                <span class="[ fw-sites__name ]"><b>{row.name}</b>{row.start && <span class="[ isk-start ]">{sites.start_here}</span>}</span>
+                <span class="[ fw-sites__ship ]">{row.ship}</span>
+                <span class="[ fw-sites__paid ]">
+                    <span class="[ fw-sites__pilots ]" aria-hidden="true">{Array.from({ length: row.paid }, () => <i />)}</span>
+                    {row.paid}
+                </span>
+                <span class="[ isk-num fw-sites__lp ]">{row.lp} <small>LP</small></span>
+                <span class="[ isk-hbar ]" aria-hidden="true">
+                    <span class="lo" style={`width:${pct(row.lo)}`} />
+                    {row.hi > row.lo && <span class="hi" style={`width:${pct(row.hi - row.lo)}`} />}
+                </span>
+                <span class="[ isk-num fw-sites__isk ]">{row.isk}</span>
+            </li>
+        ))}
+    </ul>
+</IskSection>
+
+<style lang="scss">
+    .fw-decode {
+        display: grid;
+        gap: var(--space-l);
+        align-items: center;
+
+        p {
+            max-width: 40ch;
+            margin: 0;
+            font-size: var(--step--1);
+        }
+
+        @container (min-width: 60rem) {
+            grid-template-columns: auto 1fr;
+            gap: var(--space-2xl);
+
+            p {
+                justify-self: end;
+            }
+        }
+    }
+
+    .fw-decode__words {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-s) var(--space-l);
+        margin: 0;
+
+        dt {
+            padding: 0 var(--space-s) var(--space-2xs);
+            font-size: var(--step-3);
+            border-bottom: 3px solid var(--isk-accent);
+        }
+
+        dd {
+            margin: var(--space-s) 0 0;
+            padding-inline: var(--space-2xs);
+            font-size: var(--step--1);
+        }
+
+        @container (min-width: 40rem) {
+            dt {
+                font-size: var(--step-5);
+            }
+        }
+
+        b {
+            display: block;
+            font-family: var(--heading-font);
+            font-weight: 400;
+            font-size: var(--step-1);
+            text-transform: uppercase;
+            color: var(--isk-accent);
+        }
+    }
+
+    .fw-sites {
+        margin: var(--space-l) 0 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .fw-sites__row {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        align-items: center;
+        gap: var(--space-2xs) var(--space-m);
+        padding: var(--space-m) var(--space-s);
+        font-size: var(--step--1);
+        border-bottom: 1px solid var(--border-color);
+
+        &.is-on {
+            background: var(--isk-row-on);
+        }
+
+        .isk-hbar {
+            grid-column: 1 / -1;
+        }
+
+        @container (min-width: 60rem) {
+            grid-template-columns: 15rem 11rem 7rem 6rem minmax(0, 1fr) 8rem;
+            border-bottom: 0;
+
+            .isk-hbar {
+                grid-column: auto;
+            }
+        }
+    }
+
+    // On narrow screens the header row and the ship/pilot columns fold into the name cell's line.
+    .fw-sites__head {
+        display: none;
+        font-size: var(--step--2);
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--foreground);
+
+        span:last-child {
+            text-align: right;
+        }
+
+        @container (min-width: 60rem) {
+            display: grid;
+            padding-block: var(--space-s);
+        }
+    }
+
+    .fw-sites__name {
+        b {
+            font-size: var(--step-0);
+            font-weight: 600;
+            color: var(--highlight);
+        }
+    }
+
+    .fw-sites__ship,
+    .fw-sites__paid {
+        grid-column: 1;
+        color: var(--fleet-yellow);
+
+        @container (min-width: 60rem) {
+            grid-column: auto;
+        }
+    }
+
+    .fw-sites__paid {
+        display: flex;
+        align-items: center;
+        gap: var(--space-3xs);
+    }
+
+    .fw-sites__pilots {
+        display: flex;
+        gap: calc(var(--space-3xs) / 2);
+
+        i {
+            width: 0.55rem;
+            height: 0.8rem;
+            background: var(--fleet-yellow);
+            border-radius: 40% 40% 2px 2px;
+        }
+    }
+
+    .fw-sites__lp {
+        grid-column: 2;
+        grid-row: 1;
+        font-size: var(--step-2);
+        text-align: right;
+
+        small {
+            font-size: var(--step--1);
+        }
+
+        @container (min-width: 60rem) {
+            grid-column: auto;
+            grid-row: auto;
+            text-align: left;
+
+            small {
+                display: none;
+            }
+        }
+    }
+
+    .fw-sites__isk {
+        grid-column: 2;
+        grid-row: 2 / span 2;
+        font-size: var(--step-2);
+        text-align: right;
+
+        @container (min-width: 60rem) {
+            grid-column: auto;
+            grid-row: auto;
+        }
+    }
+</style>

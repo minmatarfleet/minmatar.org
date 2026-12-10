@@ -292,7 +292,7 @@ Conventions:
   - Loading: a `*Skeleton` component that keeps the real layout and takes its fill from `@include skeleton.shimmer` / `skeleton.pulse` (see §6 Motion).
   - Empty: `<EmptyState title={t('x.empty')} />` renders one muted line (`--faded`, `--step--1`). For a panel whose whole body is empty, pass `hint` (or `prominent`) for a highlighted title with a hint, and an optional `action` slot. Its styles live in `src/styles/components/_empty-state.scss`, loaded on every page, because htmx drops a partial's own `<style>` blocks. Don't style new `__empty` classes (the `bespoke_empty_state` ratchet).
   - Error: a partial that fetches from the API catches the failure and renders `<ErrorRefetch args={{ partial: PARTIAL_URL, error, delay }} />` (retry with backoff). Form/mutation partials keep inline errors (`InputError`) and say so with a `no-error-refetch: <reason>` comment (the `partial_error_state` ratchet).
-- Access gates (pages, partials, nav, tiles, buttons) use `can(await get_gates(Astro), '<gate>')` from `@helpers/gates`; gates live in `src/json/feature_gates.json` and map to pilot features (see `docs/auth/frontend-feature-gating.md`). Never check Django permission strings or the JWT `is_superuser` claim for access. Per-object rights come from the resource API (`can_manage`, ...).
+- Access gates (pages, partials, nav, tiles, buttons) use `can(await get_gates(Astro), '<gate>')` from `@helpers/gates`; gates live in `src/json/feature_gates.json` and map to pilot features (see `docs/auth/frontend-feature-gating.md`). Never check Django permission strings or the JWT `is_superuser` claim for access. Per-object rights come from the resource API (`can_manage`, ...). A polled partial may start its data fetch before it awaits the gates (`start_early` from `@helpers/early_fetch`), as long as nothing is rendered until the gate passes; see "Partials that fetch data" in that doc.
 - Session: `const { auth_token, user } = get_request_user(Astro)` from `@helpers/request_user` (decoded once per request; never read the `auth_token` cookie or import `jose` yourself). Pages and partials that need a login `return login_redirect(Astro)`; login links use `login_url(Astro)` (both in `@helpers/http_responses`). `testing/helpers/request_user.test.ts` enforces this.
 
 ## 6. Accessibility & behavior
@@ -322,14 +322,14 @@ The words and flows pilots meet (#3224). Longer reference content (doctrine guid
 | Empty state | 6 words plus one action |
 
 - **Plain words first:** pilot words before ESI or schema words ("Log in with EVE again", not "Fix ESI token").
-- **One primary action per view.** It never rotates, times out or depends on hover. Destructive actions never share the primary's colour.
+- **One primary action per view.** It never rotates, times out or depends on hover. Destructive actions never share the primary's colour. `Button` takes `variant`: `primary` for that one action, `secondary` (the default) for the rest, `tertiary` for text-like actions such as Cancel, and `danger` for anything that deletes or removes. The legacy `color` and `outline` props still work (`outline` is `secondary`, `transparent` is `tertiary`, any other colour keeps its fill); new code uses `variant`.
 - **Consequences before commit:** anything that moves ISK, roles, access or data names the target and amount. Prefer prevention, then undo, then a specific confirmation; never the browser's `hx-confirm` or a bare Yes/No. A destructive action uses `DestructiveConfirm` (or `show_destructive_confirm` / `destructive_confirm_attributes`): it requires `action_label`, `target` and `consequence`, takes `amount`, `affected_count` and `type_to_confirm`, and its accept button is the danger fill. Anything else uses `ConfirmDialog` through `show_confirm_dialog` or `confirm_attributes` (for htmx), which require `title`, `accept_label` and `cancel_label`: verbs, never Yes/No.
 - **Never ask for what we know:** fields ESI, Discord or the account can answer are pre-filled or removed. Validate on blur, not on submit.
 - **Times show local, EVE and countdown together.**
 - **Deep links orient:** a page opened from a Discord ping says what it is, which pilot you act as, and what you can do.
 - **Synced data shows its age:** anything read from ESI shows when it last updated.
 
-`native_confirm` (`hx-confirm=`) in `testing/conventions/rules.ts` is absolute: no file may use it. Ratchets: `unused_i18n_key` (a `ui.ts` key nothing references), `vague_error_copy` ("An error occurred"), `proceed_copy` ("Proceed"), `are_you_sure_copy`, `happy_talk` ("Welcome", "Please note", "In order to") and `long_lead` (a lead over 15 words).
+`native_confirm` (`hx-confirm=`) in `testing/conventions/rules.ts` is absolute: no file may use it. The `multiple_primary_buttons` rule fails a page, partial or component with more than one `variant="primary"` Button. Ratchets: `unused_i18n_key` (a `ui.ts` key nothing references), `vague_error_copy` ("An error occurred"), `proceed_copy` ("Proceed"), `are_you_sure_copy`, `happy_talk` ("Welcome", "Please note", "In order to") and `long_lead` (a lead over 15 words).
 
 ## 7. Verification
 

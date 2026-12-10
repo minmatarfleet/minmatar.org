@@ -27,6 +27,7 @@ from industry.helpers.order_profit_breakdown import (
     can_refresh_order_profit_breakdown,
     refresh_order_profit_breakdown,
 )
+from industry.helpers.reaction_profit import rebuild_reaction_snapshots
 from industry.models import (
     IndustryLoyaltyPointMarketOrder,
     IndustryLoyaltyPointMarketOrderClaim,
@@ -415,6 +416,15 @@ def rebuild_lp_store_offer_economics_task() -> int:
     except Exception:
         logger.exception("Failed to rebuild LP store offer economics")
         raise
+
+
+@app.task(expires=60 * 60, exclusive=30 * 60)
+def rebuild_reaction_snapshots_task() -> int:
+    """
+    Hourly: price every reaction formula at each alliance refinery from the
+    local caches (no ESI) for the reactions tracker.
+    """
+    return rebuild_reaction_snapshots()
 
 
 @app.task()

@@ -3,6 +3,7 @@
 import json
 from unittest.mock import patch
 
+from celery.exceptions import Retry
 from django.contrib.auth.models import Group, User
 from django.db.models.signals import m2m_changed
 from django.test import Client, TestCase
@@ -21,6 +22,7 @@ from tribes.models import (
     TribeGroupMembership,
     TribeGroupRank,
 )
+from tribes.tasks import SYNC_RANK_ROLE_MAX_RETRIES, sync_rank_role
 from tribes.tests.test_chief_volunteers import (  # noqa: F401  # pylint: disable=unused-import
     _auth,
     _pilot,
@@ -356,3 +358,35 @@ class RankEditTestCase(TestCase):
                 user=self.chief, summary__startswith="Added rank Strategic FC"
             ).exists()
         )
+
+
+class SyncRankRoleRetryTestCase(TestCase):
+    """A pilot Discord refuses is retried on their own, with backoff."""
+
+    def test_refused_pilots_are_retried_alone(self):
+        with patch(
+            "tribes.tasks.sync_rank_role_for_users", return_value=[7]
+        ), patch.object(sync_rank_role, "retry", side_effect=Retry()) as retry:
+            with self.assertRaises(Retry):
+                sync_rank_role.apply(args=(1, [5, 7]), throw=True)
+        retry.assert_called_once_with(args=(1, [7]), countdown=60)
+
+    def test_nothing_refused_means_no_retry(self):
+        with patch(
+            "tribes.tasks.sync_rank_role_for_users", return_value=[]
+        ), patch.object(sync_rank_role, "retry") as retry:
+            sync_rank_role.apply(args=(1, [5]), throw=True)
+        retry.assert_not_called()
+
+    def test_it_gives_up_after_the_last_retry(self):
+        with patch(
+            "tribes.tasks.sync_rank_role_for_users", return_value=[7]
+        ), patch.object(sync_rank_role, "retry") as retry, self.assertLogs(
+            "tribes.tasks", "ERROR"
+        ):
+            sync_rank_role.apply(
+                args=(1, [7]),
+                retries=SYNC_RANK_ROLE_MAX_RETRIES,
+                throw=True,
+            )
+        retry.assert_not_called()

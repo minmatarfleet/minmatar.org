@@ -1,0 +1,44 @@
+---
+/** Reactions tracker: every reaction that loses money at the refinery today. */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { ReactionRow } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    name: string;
+    rows: ReactionRow[];
+}
+
+const { name, rows } = Astro.props
+const names = rows.map((row) => row.name).sort((a, b) => a.localeCompare(b))
+---
+
+<div class="[ tracker-losing ]">
+    <span class="[ isk-label ]">
+        {t('isk_tracker.losing_title').replace('{name}', name).replace('{n}', String(names.length))}
+    </span>
+    <ul>
+        {names.map((reaction) => <li>{reaction}</li>)}
+    </ul>
+</div>
+
+<style lang="scss">
+    .tracker-losing {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+        min-width: 0;
+    }
+
+    ul {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-3xs) var(--space-xs);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        font-size: var(--step--2);
+        color: var(--faded);
+    }
+</style>

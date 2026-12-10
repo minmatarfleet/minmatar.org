@@ -142,7 +142,7 @@ const x_data = `{
         <span class="[ manage-muted manage-field__hint ]">{t('manage.freight.goes_live')}</span>
         <span class="[ manage-actions__end ]"></span>
         <Button type="button" size="sm" color="transparent" x-on:click="close_dialog()">{t('cancel')}</Button>
-        <Button type="submit" size="sm" color="fleet-red" x-bind:disabled="submitting">
+        <Button variant="primary" type="submit" size="sm" x-bind:disabled="submitting">
             <span x-text={`add_return ? ${JSON.stringify(t('manage.freight.add_two_routes'))} : ${JSON.stringify(t('freight.routes.add_button'))}`}>{t('manage.freight.add_two_routes')}</span>
         </Button>
     </div>

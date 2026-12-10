@@ -175,7 +175,7 @@ const selected = (type_id: number | null) => type_id && editing
                     </SettingsGroup>
 
                     <FlexInline gap="var(--space-s)">
-                        <Button type="submit" name="op" value="save" size="sm" color="green">
+                        <Button variant="primary" type="submit" name="op" value="save" size="sm">
                             {t('tribes.requirements_edit.save')}
                         </Button>
                         <Button
@@ -220,16 +220,15 @@ const selected = (type_id: number | null) => type_id && editing
                                         color="transparent"
                                         narrow={true}
                                         type="button"
-                                        data-confirm-title={t('tribes.requirements_edit.remove_title').replace('~N', String(index + 1))}
+                                        data-confirm-target={t('tribes.requirements_edit.remove_target').replace('~N', String(index + 1))}
                                         data-confirm-content={t(data.requirements.length === 1 ? 'tribes.requirements_edit.remove_last_confirm' : 'tribes.requirements_edit.remove_confirm')}
                                         data-post-url={url({ op: 'delete', requirement: String(requirement.id) })}
                                         data-confirm-accept={t('tribes.requirements_edit.remove_accept')}
-                                        x-on:click.prevent={`show_confirm_dialog({
-                                            title: $el.dataset.confirmTitle,
-                                            content: $el.dataset.confirmContent,
-                                            accept_label: $el.dataset.confirmAccept,
+                                        x-on:click.prevent={`show_destructive_confirm({
+                                            action_label: $el.dataset.confirmAccept,
+                                            target: $el.dataset.confirmTarget,
+                                            consequence: $el.dataset.confirmContent,
                                             cancel_label: ${JSON.stringify(t('cancel'))},
-                                            danger: true,
                                             hx: { method: 'post', url: $el.dataset.postUrl, target: '#${ROOT_ID}', swap: 'outerHTML' },
                                         })`}
                                     >

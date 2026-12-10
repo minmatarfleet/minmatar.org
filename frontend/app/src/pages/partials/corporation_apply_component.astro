@@ -188,7 +188,7 @@ const open_note = acceptance_days
                     </div>
                 :
                     <div class="[ corp-apply__cta ]">
-                        <Button href={`#${CORPORATION_APPLY_ID}`} x-data x-on:click={open_header_apply}>
+                        <Button variant="primary" href={`#${CORPORATION_APPLY_ID}`} x-data x-on:click={open_header_apply}>
                             {t('corporations.requirements.start_application')}
                         </Button>
                         {checks.length > 0 && <small>{t('corporations.requirements.ready_note')}</small>}

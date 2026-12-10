@@ -129,7 +129,7 @@ import FlexInline from '@components/compositions/FlexInline.astro'
                                         hx-swap="outerHTML"
                                     >
                                         <input type="hidden" name="tribe_group_id" value={follow.tribe_group_id} />
-                                        <Button type="submit" name="action" value="remove" color="transparent" size="sm" narrow={true}>
+                                        <Button variant="danger" type="submit" name="action" value="remove" size="sm" narrow={true}>
                                             {t('corporations.fleet_pings.remove')}
                                         </Button>
                                     </form>
@@ -195,7 +195,7 @@ import FlexInline from '@components/compositions/FlexInline.astro'
                                 </Select>
                             </SettingRow>
                             <SettingRow title={t('corporations.fleet_pings.save')}>
-                                <Button type="submit" name="action" value="save" size="sm">{t('corporations.fleet_pings.save')}</Button>
+                                <Button variant="primary" type="submit" name="action" value="save" size="sm">{t('corporations.fleet_pings.save')}</Button>
                             </SettingRow>
                         </SettingsGroup>
                     </form>

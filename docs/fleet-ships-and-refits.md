@@ -13,7 +13,7 @@ token type (`eveonline/scopes.py`). The UI prompts the FC to add it when a
 character lacks it; the API rejects the create with a 400 until then.
 
 **Deployment:** the EVE SSO application must be registered for
-`esi-fittings.write_fittings.v1`, otherwise the "Add Fleet Commander token"
+`esi-fittings.write_fittings.v1`, otherwise the "Add Fleet Commander access"
 login fails with `invalid_scope`.
 
 Saved fittings are named `MM#<fleet id> <label>` and are deleted when the

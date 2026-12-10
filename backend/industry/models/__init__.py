@@ -32,6 +32,7 @@ from industry.models.product import (
     IndustryProduct,
     Strategy,
 )
+from industry.models.reactions import IndustryReactionSnapshot
 
 __all__ = [
     "IndustryContractAssociation",
@@ -52,6 +53,7 @@ __all__ = [
     "IndustryOrderMineralCoordinator",
     "IndustryOrderPiCoordinator",
     "IndustryProduct",
+    "IndustryReactionSnapshot",
     "IndustrySystemCostBonus",
     "IndustrySystemCostIndex",
     "InventionDecryptor",

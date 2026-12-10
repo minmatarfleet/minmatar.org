@@ -13,6 +13,7 @@ function entry(
 ): TribeGroupRosterEntry {
     return {
         user_id: 1,
+        membership_id: null,
         primary_character_id: 1,
         corporation_id: null,
         corporation_name: null,

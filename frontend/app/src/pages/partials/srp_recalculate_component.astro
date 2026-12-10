@@ -109,7 +109,7 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
                 </tbody>
             </ManageTable>
             <div class="[ manage-actions ]">
-                <Button type="button" size="sm" {...action('pay')}>
+                <Button variant="primary" type="button" size="sm" {...action('pay')}>
                     {t('admin_srp.pay_count').replace('~COUNT', String(preview?.changed_count ?? changes.length)).replace('~AMOUNT', format_isk_shorthand(new_amount, lang))}
                 </Button>
                 <Button type="button" size="sm" color="transparent" {...action('keep')}>{t('admin_srp.keep')}</Button>

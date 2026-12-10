@@ -8,7 +8,11 @@ from django.test import Client
 from app.test import TestCase
 from audit.models import AuditEntry
 from eveonline.helpers.characters import set_primary_character
+from django.utils import timezone
+
 from eveonline.models import EveCharacter
+from fleets.models import EveFleet
+from srp.models import EveFleetShipReimbursement
 from users import deletion
 
 DELETE_URL = "/api/users/delete"
@@ -48,6 +52,7 @@ class AccountDeletionTestCase(TestCase):
         self.assertEqual(
             response.json(),
             {
+                "has_main": True,
                 "characters": 2,
                 "srp_requests": 0,
                 "discord_tag": None,
@@ -80,8 +85,44 @@ class AccountDeletionTestCase(TestCase):
             AuditEntry.objects.filter(category="user_deleted").exists()
         )
 
+    def test_deleting_unlinks_characters_and_keeps_srp_requests(self):
+        """The summary's wording: characters are unlinked, SRP requests kept."""
+        fleet = EveFleet.objects.create(
+            created_by=self.user, start_time=timezone.now()
+        )
+        EveFleetShipReimbursement.objects.create(
+            fleet=fleet,
+            user=self.user,
+            character_id=self.main.character_id,
+            character_name=self.main.character_name,
+            primary_character_id=self.main.character_id,
+            primary_character_name=self.main.character_name,
+            ship_type_id=587,
+            ship_name="Rifter",
+            killmail_id=1,
+            amount=1,
+        )
+        summary = self.client.get(SUMMARY_URL, **self._auth()).json()
+        self.assertEqual(summary["srp_requests"], 1)
+
+        self._delete({"confirm_name": "Kel'dar Atram"})
+
+        self.assertEqual(
+            EveCharacter.objects.filter(
+                character_id=self.main.character_id, user__isnull=True
+            ).count(),
+            1,
+        )
+        self.assertEqual(
+            EveFleetShipReimbursement.objects.filter(
+                character_name="Kel'dar Atram", user__isnull=True
+            ).count(),
+            1,
+        )
+
     def test_without_a_main_the_word_is_delete(self):
         user = User.objects.create(username="no-main")
         self.assertEqual(deletion.confirmation_name(user), "DELETE")
         self.assertTrue(deletion.confirmation_matches(user, "delete"))
         self.assertFalse(deletion.confirmation_matches(user, ""))
+        self.assertFalse(deletion.summary(user)["has_main"])

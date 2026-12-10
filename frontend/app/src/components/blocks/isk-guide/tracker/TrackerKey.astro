@@ -1,0 +1,58 @@
+---
+/** Reactions tracker: what the marks on the 90-day range mean. */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+---
+
+<ul class="[ tracker-key ]">
+    <li><i class="[ tracker-key__band ]" aria-hidden="true"></i>{t('isk_tracker.key_band')}</li>
+    <li><i class="[ tracker-key__typical ]" aria-hidden="true"></i>{t('isk_tracker.key_typical')}</li>
+    <li><i class="[ tracker-key__today ]" aria-hidden="true"></i>{t('isk_tracker.key_today')}</li>
+    <li class="[ tracker-key__steady ]">{t('isk_tracker.key_steady')}</li>
+</ul>
+
+<style lang="scss">
+    .tracker-key {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-2xs) var(--space-m);
+        align-items: center;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        font-size: var(--step--1);
+    }
+
+    li {
+        display: inline-flex;
+        gap: var(--space-3xs);
+        align-items: center;
+    }
+
+    i {
+        display: inline-block;
+    }
+
+    .tracker-key__band {
+        width: var(--space-m);
+        height: var(--space-2xs);
+        background: color-mix(in srgb, var(--foreground) var(--tint-medium), transparent);
+    }
+
+    .tracker-key__typical {
+        width: 2px;
+        height: var(--space-s);
+        background: var(--highlight);
+    }
+
+    .tracker-key__today {
+        width: var(--space-xs);
+        height: var(--space-xs);
+        border-radius: 50%;
+        background: var(--fleet-red);
+    }
+
+    .tracker-key__steady {
+        color: var(--faded);
+    }
+</style>

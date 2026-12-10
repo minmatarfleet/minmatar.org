@@ -226,12 +226,12 @@ class AdminAppListGroupingTestCase(TestCase):
     def _section_names(self, app_list):
         return [app["name"] for app in app_list]
 
-    def test_audit_entries_under_system_not_community(self):
+    def test_audit_entries_under_logs_not_community(self):
         request = self.factory.get("/admin/")
         request.user = self.admin_user
         app_list = admin.site.get_app_list(request)
 
-        system_models = self._model_names(app_list, "System")
+        system_models = self._model_names(app_list, "Logs and history")
         community_models = self._model_names(app_list, "Community")
 
         self.assertIn("auditentry", system_models)
@@ -263,10 +263,7 @@ class AdminAppListGroupingTestCase(TestCase):
             section_names.index("Readiness"),
             section_names.index("Supply"),
         )
-        self.assertLess(
-            section_names.index("Supply"),
-            section_names.index("Characters"),
-        )
+        self.assertEqual("Support", section_names[0])
 
     def test_fleet_instances_hidden_from_alliance(self):
         request = self.factory.get("/admin/")
@@ -297,10 +294,7 @@ class AdminAppListGroupingTestCase(TestCase):
         section_names = self._section_names(app_list)
 
         self.assertIn("Experimental", section_names)
-        self.assertLess(
-            section_names.index("System"),
-            section_names.index("Experimental"),
-        )
+        self.assertEqual("Experimental", section_names[-1])
 
         experimental_models = self._model_names(app_list, "Experimental")
         experimental_names = self._display_names(app_list, "Experimental")

@@ -7316,6 +7316,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/industry/reactions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every reaction priced at an alliance refinery from the hourly snapshot, with each refinery's 11-slot plan (public) */
+        get: operations["industry_endpoints_reactions_get_reactions_get_reactions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/intel/affiliations": {
         parameters: {
             query?: never;
@@ -11587,6 +11604,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/tribes/groups/{group_id}/memberships/{membership_id}/rank": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Give a member one of the group's ranks, or clear it (chiefs; giving a rank with a Discord role: People Team) */
+        patch: operations["tribes_endpoints_ranks_patch_membership_rank_patch_membership_rank"];
+        trace?: never;
+    };
     "/api/tribes/groups/{group_id}/publishing": {
         parameters: {
             query?: never;
@@ -12513,8 +12547,8 @@ export interface paths {
         put?: never;
         post?: never;
         /**
-         * Delete account and all associated data
-         * @description Deletes the user account and all associated data at once. This action is irreversible. `confirm_name` must be the main character's name (case-insensitive), as GET /me/deletion gives it.
+         * Delete account
+         * @description Deletes the user account, its ESI tokens and Discord link at once; characters are unlinked and SRP requests are kept. This action is irreversible. `confirm_name` must be the main character's name (case-insensitive), as GET /me/deletion gives it.
          */
         delete: operations["users_router_delete_account"];
         options?: never;
@@ -12588,7 +12622,7 @@ export interface paths {
         };
         /**
          * What deleting your account removes
-         * @description For the delete confirmation: the counts that go with the account and the name to type (the main character's, or DELETE without a main).
+         * @description For the delete confirmation: characters unlinked, SRP requests kept, the Discord link removed, and the name to type (the main character's, or DELETE without a main).
          */
         get: operations["users_endpoints_get_account_deletion_summary_get_account_deletion_summary"];
         put?: never;
@@ -13138,7 +13172,7 @@ export interface components {
         };
         /**
          * AccountDeletionSummarySchema
-         * @description What deleting the account removes, and what the pilot types.
+         * @description What deleting the account changes, and what the pilot types.
          */
         AccountDeletionSummarySchema: {
             /** Characters */
@@ -13149,6 +13183,8 @@ export interface components {
             discord_roles: number;
             /** Discord Tag */
             discord_tag?: string | null;
+            /** Has Main */
+            has_main: boolean;
             /** Srp Requests */
             srp_requests: number;
         };
@@ -28341,6 +28377,20 @@ export interface components {
             /** To Status */
             to_status: string;
         };
+        /** MembershipRankIn */
+        MembershipRankIn: {
+            /** Rank Id */
+            rank_id?: number | null;
+        };
+        /** MembershipRankOut */
+        MembershipRankOut: {
+            /** Membership Id */
+            membership_id: number;
+            /** Rank Id */
+            rank_id?: number | null;
+            /** Rank Name */
+            rank_name?: string | null;
+        };
         /** MembershipSchema */
         MembershipSchema: {
             /** Approved At */
@@ -32513,6 +32563,151 @@ export interface components {
             /** Quote */
             quote: string;
         };
+        /**
+         * ReactionPlanResponse
+         * @description One character's 11 slots at the selected refinery.
+         */
+        ReactionPlanResponse: {
+            /** Input Capital */
+            input_capital: number;
+            /** Isk Per Day */
+            isk_per_day: number;
+            /** Slots */
+            slots: components["schemas"]["ReactionPlanSlotResponse"][];
+            /** Slots Total */
+            slots_total: number;
+            /** Slots Used */
+            slots_used: number;
+            /** Typical Isk Per Day */
+            typical_isk_per_day: number;
+        };
+        /** ReactionPlanSlotResponse */
+        ReactionPlanSlotResponse: {
+            /** Isk Per Day */
+            isk_per_day: number;
+            /** Name */
+            name: string;
+            /** Slots */
+            slots: number;
+            /** Type Id */
+            type_id: number;
+        };
+        /**
+         * ReactionRefineryResponse
+         * @description One alliance refinery and what its slot plan makes today.
+         */
+        ReactionRefineryResponse: {
+            /** Cost Index */
+            cost_index: number;
+            /** Facility Tax */
+            facility_tax: number;
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Isk Per Day */
+            isk_per_day: number;
+            /** Location Id */
+            location_id: number;
+            /** Name */
+            name: string;
+            /** Solar System Name */
+            solar_system_name: string;
+            /** Structure */
+            structure: string;
+            /** System Cost Bonus */
+            system_cost_bonus: number;
+            /** Typical Isk Per Day */
+            typical_isk_per_day: number;
+        };
+        /**
+         * ReactionRowResponse
+         * @description One reaction formula at the selected refinery.
+         */
+        ReactionRowResponse: {
+            /**
+             * Depth
+             * @enum {string}
+             */
+            depth: "deep" | "medium" | "shallow" | "thin";
+            /**
+             * Group
+             * @enum {string}
+             */
+            group: "intermediate" | "composite" | "booster" | "polymer" | "neurolink" | "mineral" | "other";
+            /** Input Capital Per Slot */
+            input_capital_per_slot: number;
+            /** Input Cost Per Run */
+            input_cost_per_run: number;
+            /** Jita Buy */
+            jita_buy: number;
+            /** Jita Sell */
+            jita_sell: number;
+            /** Job Fee Per Run */
+            job_fee_per_run: number;
+            /** Market Runs Per Day */
+            market_runs_per_day: number;
+            /** Market Slots Per Day */
+            market_slots_per_day: number;
+            /** Name */
+            name: string;
+            /** Net Per Slot Day */
+            net_per_slot_day: number;
+            /** Net Per Slot Day Instant */
+            net_per_slot_day_instant: number;
+            /** Plan Slots */
+            plan_slots: number | null;
+            /** Runs Per Day Per Slot */
+            runs_per_day_per_slot: number;
+            /** Section */
+            section: ("steady" | "swings" | "thin" | "losing") | null;
+            /** Steady */
+            steady: boolean;
+            swing: components["schemas"]["ReactionSwingResponse"] | null;
+            /** Today */
+            today: number;
+            /** Type Id */
+            type_id: number;
+        };
+        /**
+         * ReactionSwingResponse
+         * @description Net per slot-day over the last 90 days of Jita history.
+         */
+        ReactionSwingResponse: {
+            /** Days */
+            days: number;
+            /** Median */
+            median: number;
+            /** P10 */
+            p10: number;
+            /** P90 */
+            p90: number;
+            /** Profit Days */
+            profit_days: number;
+        };
+        /**
+         * ReactionsResponse
+         * @description Every reaction priced at the selected refinery, plus every refinery's plan.
+         */
+        ReactionsResponse: {
+            /** Generated At */
+            generated_at: string | null;
+            /** History To */
+            history_to: string | null;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "sell" | "instant";
+            plan: components["schemas"]["ReactionPlanResponse"] | null;
+            /** Refineries */
+            refineries: components["schemas"]["ReactionRefineryResponse"][];
+            /** Refinery Id */
+            refinery_id: number | null;
+            /** Rows */
+            rows: components["schemas"]["ReactionRowResponse"][];
+        };
         /** ReadinessOut */
         ReadinessOut: {
             /**
@@ -36526,6 +36721,8 @@ export interface components {
             corporation_id?: number | null;
             /** Corporation Name */
             corporation_name?: string | null;
+            /** Membership Id */
+            membership_id?: number | null;
             /** Primary Character Id */
             primary_character_id?: number | null;
             /**
@@ -55386,6 +55583,29 @@ export interface operations {
             };
         };
     };
+    industry_endpoints_reactions_get_reactions_get_reactions: {
+        parameters: {
+            query?: {
+                refinery?: number | null;
+                mode?: "sell" | "instant";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReactionsResponse"];
+                };
+            };
+        };
+    };
     intel_endpoints_affiliations_post_affiliation_post_affiliation: {
         parameters: {
             query?: never;
@@ -66346,6 +66566,69 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GuildOptionsResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    tribes_endpoints_ranks_patch_membership_rank_patch_membership_rank: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: number;
+                membership_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MembershipRankIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembershipRankOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Forbidden */

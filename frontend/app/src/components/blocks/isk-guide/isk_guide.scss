@@ -1,0 +1,193 @@
+// Shared primitives for the ISK Generation guides (hub, guide pages, tracker).
+// Section components use these class names so the figures, bars and labels
+// look the same on every page. Everything else is scoped to its component.
+
+.isk-guide,
+.isk-hub,
+.isk-tracker {
+    --isk-accent: color-mix(in srgb, var(--fleet-red) 78%, var(--highlight) 22%);
+    --isk-accent-soft: color-mix(in srgb, var(--isk-accent) var(--tint-strong), transparent);
+    --isk-row-on: color-mix(in srgb, var(--fleet-red) var(--tint-subtle), transparent);
+
+    container-type: inline-size;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3xl);
+    padding-block: var(--space-l);
+    color: var(--fleet-yellow);
+}
+
+.isk-label {
+    display: block;
+    font-size: var(--step--2);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--foreground);
+}
+
+.isk-num {
+    font-family: var(--heading-font);
+    font-weight: 400;
+    line-height: 1;
+    color: var(--highlight);
+    white-space: nowrap;
+}
+
+.isk-panel {
+    padding: var(--space-l);
+    background: var(--surface-sunken);
+    border: 1px solid var(--border-color);
+}
+
+// Nested under the page roots so it outranks the page shell's paragraph styles.
+:is(.isk-guide, .isk-hub, .isk-tracker) .isk-prose {
+    max-width: 62ch;
+    margin: 0;
+    font-size: var(--step--1);
+    line-height: 1.65;
+
+    & + .isk-prose {
+        margin-top: var(--space-s);
+    }
+}
+
+.isk-muted {
+    color: var(--foreground);
+}
+
+// A range bar: .lo is the solid part, .hi the lighter stretch above it.
+.isk-hbar {
+    display: flex;
+    height: var(--space-xs);
+    background: var(--border-color);
+
+    .lo {
+        background: var(--isk-accent);
+    }
+
+    .hi {
+        background: var(--isk-accent-soft);
+    }
+}
+
+.isk-start {
+    display: inline-block;
+    margin-left: var(--space-2xs);
+    padding: 0.15em 0.55em;
+    font-size: var(--step--2);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    vertical-align: 0.15em;
+    color: var(--highlight);
+    background: var(--fleet-red);
+}
+
+
+:is(.isk-guide, .isk-hub, .isk-tracker) .isk-dont {
+    display: flex;
+    gap: var(--space-xs);
+    padding: var(--space-s);
+    font-size: var(--step--1);
+    border-left: 3px solid var(--fleet-red);
+    background: color-mix(in srgb, var(--fleet-red) var(--tint-subtle), transparent);
+
+    b {
+        font-weight: 600;
+        color: var(--highlight);
+    }
+}
+
+// Rows of a table-like list that stack on narrow screens.
+.isk-rows {
+    display: flex;
+    flex-direction: column;
+
+    > * {
+        border-bottom: 1px solid var(--border-color);
+    }
+
+    > .is-on {
+        background: var(--isk-row-on);
+    }
+}
+
+// The loop diagram every guide opens with: four steps, an arrow between each,
+// and on a wide screen every row (label, picture, figure, text) lined up
+// across the steps. The steps sit straight on the section's panel.
+.isk-loop {
+    display: grid;
+    gap: var(--space-l);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    @container (min-width: 40rem) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    @container (min-width: 60rem) {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        column-gap: var(--space-xl);
+    }
+
+    > li {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+        min-width: 0;
+
+        @container (min-width: 60rem) {
+            display: grid;
+            grid-row: span 4;
+            grid-template-rows: subgrid;
+            row-gap: var(--space-2xs);
+        }
+    }
+
+    p {
+        margin: 0;
+        font-size: var(--step--1);
+    }
+}
+
+.isk-loop__step {
+    font-size: var(--step--1);
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    line-height: 1.3;
+    text-transform: uppercase;
+    color: var(--isk-accent);
+}
+
+.isk-loop__visual {
+    position: relative;
+    display: flex;
+    align-items: center;
+    height: var(--space-2xl);
+    margin-block: var(--space-2xs);
+
+    > img {
+        width: auto;
+        height: 100%;
+    }
+
+    // The arrow to the next step, centred in the gutter beside the picture.
+    @container (min-width: 60rem) {
+        .isk-loop > li:not(:last-child) &::after {
+            position: absolute;
+            top: 50%;
+            right: calc(var(--space-xl) / -2);
+            font-size: var(--step-1);
+            line-height: 0;
+            color: var(--isk-accent);
+            content: '→';
+            translate: 50% 0;
+        }
+    }
+}
+
+.isk-loop__value {
+    font-size: var(--step-2);
+    white-space: normal;
+    overflow-wrap: anywhere;
+}

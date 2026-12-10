@@ -13,7 +13,7 @@ from groups.helpers.feature_access import fleet_audience_q, require_feature
 from fleets.endpoints.helpers import (
     FLEET_RESPONSE_RELATED,
     is_strategic_fc,
-    make_fleet_response,
+    make_fleet_responses,
 )
 from fleets.endpoints.schemas import EveFleetFilter, EveFleetResponse
 from fleets.helpers.visibility import visible_fleets_q
@@ -140,4 +140,5 @@ def get_v3_fleets(
         .exclude(type__in=CAMPAIGN_FLEET_TYPES)
         .select_related(*FLEET_RESPONSE_RELATED)
     )
-    return [make_fleet_response(fleet) for fleet in fleets]
+    # The instances and FC alts are read once for the list, not per fleet.
+    return make_fleet_responses(fleets)

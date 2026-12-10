@@ -1,0 +1,273 @@
+---
+/**
+ * Faction Warfare "Plexing with friends": one Moderate at a time against three
+ * at once, drawn as an hour of capture timers, then the two fleet activities.
+ */
+import { fw_friends as friends } from '@/data/isk-guides/faction-warfare'
+import IskSection from '@components/blocks/isk-guide/IskSection.astro'
+
+// Each hold: [start %, width %] of the hour. One at a time, the pilots take turns;
+// at once, every lane runs three holds, slightly staggered.
+const one_lanes = friends.lanes.map((name, index) => ({ name, holds: [[index * 33, 27]] }))
+const par_lanes = friends.lanes.map((name, index) => ({ name, holds: [0, 1, 2].map((round) => [round * 33 + index * 3, 27]) }))
+
+const boards = [
+    { ...friends.one, lanes: one_lanes, good: false },
+    { ...friends.parallel, lanes: par_lanes, good: true },
+]
+---
+
+<IskSection id="friends" kicker={friends.kicker} title={friends.title} sub={friends.sub}>
+    <div class="[ fw-split ]">
+        {boards.map((board) => (
+            <div class:list={['[ fw-split__side ]', { 'is-good': board.good }]}>
+                <span class="[ isk-label ]">{board.label}</span>
+                <h3>{board.title}</h3>
+                <div class="[ fw-lanes ]" aria-hidden="true">
+                    {board.lanes.map((lane) => (
+                        <div class="[ fw-lanes__lane ]">
+                            <span>{lane.name}</span>
+                            <span class="[ fw-lanes__track ]">
+                                {lane.holds.map(([left, width]) => (
+                                    <>
+                                        <i style={`left:${left}%;width:${width}%`} />
+                                        <b style={`left:${left + width - 4}%;width:4%`} />
+                                    </>
+                                ))}
+                            </span>
+                        </div>
+                    ))}
+                    <div class="[ fw-lanes__axis ]"><span>{friends.axis_start}</span><span>{friends.axis_end}</span></div>
+                </div>
+                <div class="[ fw-split__pay ]">
+                    <span class="[ isk-num ]">{board.value}</span>
+                    <span>{board.per}</span>
+                </div>
+                <p>{board.verdict}</p>
+            </div>
+        ))}
+    </div>
+    <div class="[ fw-key ]" aria-hidden="true">
+        <span><i />{friends.key_hold}</span>
+        <span><b />{friends.key_last}</span>
+    </div>
+
+    <div class="[ fw-fleets ]">
+        {friends.cards.map((card) => (
+            <article class="[ fw-fleets__card ]">
+                <span class="[ fw-fleets__image ]" style={`background-image:url('${card.image}')`} />
+                <div class="[ fw-fleets__body ]">
+                    <span class="[ isk-label ]">{card.label}</span>
+                    <h3>{card.title}</h3>
+                    <p class="[ fw-fleets__pay ]">{friends.up_to} <span class="[ isk-num ]">{card.pay}</span> {friends.each}</p>
+                    <ul>
+                        {card.points.map((point) => <li>{point}</li>)}
+                    </ul>
+                </div>
+            </article>
+        ))}
+    </div>
+</IskSection>
+
+<style lang="scss">
+    .fw-split {
+        display: grid;
+        gap: var(--space-3xs);
+
+        @container (min-width: 60rem) {
+            grid-template-columns: 1fr 1fr;
+        }
+
+        h3 {
+            margin: var(--space-3xs) 0 0;
+            font-family: var(--heading-font);
+            font-weight: 400;
+            font-size: var(--step-2);
+            text-transform: uppercase;
+            color: var(--highlight);
+        }
+    }
+
+    .fw-split__side {
+        padding: var(--space-m);
+
+        @container (min-width: 40rem) {
+            padding: var(--space-l) var(--space-xl);
+        }
+
+        background: var(--surface-sunken);
+        border: 1px solid var(--border-color);
+
+        &.is-good {
+            border-color: var(--border-color-hover);
+
+            .isk-num {
+                color: var(--isk-accent);
+            }
+        }
+
+        > p {
+            margin: var(--space-2xs) 0 0;
+            font-size: var(--step--1);
+        }
+    }
+
+    .fw-lanes {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+        margin-top: var(--space-l);
+        padding-bottom: var(--space-l);
+        border-bottom: 1px solid var(--border-color);
+    }
+
+    .fw-lanes__lane,
+    .fw-lanes__axis {
+        display: grid;
+        grid-template-columns: 6rem 1fr;
+        align-items: center;
+        gap: var(--space-s);
+        font-size: var(--step--1);
+    }
+
+    .fw-lanes__track {
+        position: relative;
+        height: var(--space-s);
+        background: var(--background);
+
+        i,
+        b {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+        }
+
+        i {
+            background: color-mix(in srgb, var(--isk-accent) var(--tint-bold), transparent);
+        }
+
+        b {
+            background: var(--isk-accent);
+        }
+    }
+
+    .fw-lanes__axis {
+        grid-template-columns: 6rem 1fr 1fr;
+        font-size: var(--step--2);
+
+        span:first-child {
+            grid-column: 2;
+        }
+
+        span:last-child {
+            text-align: right;
+        }
+    }
+
+    .fw-split__pay {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: var(--space-s);
+        margin-top: var(--space-l);
+        font-size: var(--step--1);
+
+        .isk-num {
+            font-size: var(--step-4);
+            color: var(--fleet-yellow);
+        }
+    }
+
+    .fw-key {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-l);
+        margin-top: var(--space-s);
+        font-size: var(--step--1);
+
+        span {
+            display: flex;
+            align-items: center;
+            gap: var(--space-2xs);
+        }
+
+        i,
+        b {
+            width: var(--space-s);
+            height: var(--space-2xs);
+        }
+
+        i {
+            background: color-mix(in srgb, var(--isk-accent) var(--tint-bold), transparent);
+        }
+
+        b {
+            background: var(--isk-accent);
+        }
+    }
+
+    .fw-fleets {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+        gap: var(--space-xl);
+        margin-top: var(--space-2xl);
+    }
+
+    .fw-fleets__card {
+        background: var(--surface-sunken);
+        border: 1px solid var(--border-color);
+    }
+
+    .fw-fleets__image {
+        display: block;
+        aspect-ratio: 3 / 1;
+        background-position: center;
+        background-size: cover;
+    }
+
+    .fw-fleets__body {
+        padding: var(--space-l) var(--space-l) var(--space-m);
+
+        h3 {
+            margin: var(--space-3xs) 0 0;
+            font-family: var(--heading-font);
+            font-weight: 400;
+            font-size: var(--step-3);
+            text-transform: uppercase;
+            color: var(--highlight);
+        }
+
+        ul {
+            margin: var(--space-m) 0 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        li {
+            position: relative;
+            padding: var(--space-2xs) 0 var(--space-2xs) var(--space-m);
+            font-size: var(--step--1);
+            border-top: 1px solid var(--border-color);
+
+            &::before {
+                position: absolute;
+                top: calc(var(--space-2xs) + 0.45em);
+                left: var(--space-3xs);
+                width: 0.45em;
+                height: 0.45em;
+                content: '';
+                background: var(--isk-accent);
+                transform: rotate(45deg);
+            }
+        }
+    }
+
+    .fw-fleets__pay {
+        margin: var(--space-xs) 0 0;
+        font-size: var(--step--1);
+
+        .isk-num {
+            font-size: var(--step-4);
+        }
+    }
+</style>

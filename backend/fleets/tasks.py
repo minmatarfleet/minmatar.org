@@ -364,6 +364,37 @@ def sweep_fight_killmails(fleet_id: int):
     return stats
 
 
+# Routed to the intel queue (app/queues.py), with the other long zKill walks:
+# a batch can page zKill for tens of minutes and must not hold the fleets
+# queue's 30-second live ticks.
+@app.task(expires=6 * 60 * 60, exclusive=3 * 60 * 60)
+def backfill_fleet_history(fleet_ids: list[int]):
+    """Re-run the fleet history backfill for picked fleets (the admin action):
+    zKill's missed mails, the kills cards and a settled fight timeline.
+
+    One task per click, so zKill is walked one request at a time and each
+    group-month shared by the fleets is paged once.
+    """
+    # pylint: disable=import-outside-toplevel
+    from fleets.helpers.fights.backfill import backfill, rebuildable_fleets
+
+    fleets = rebuildable_fleets(fleet_ids)
+    if not fleets:
+        logger.info("Fleet history backfill: none of %s eligible", fleet_ids)
+        return None
+    stats = backfill(fleets)
+    logger.info(
+        "Fleet history backfill for %s: zKill %s, fleets %s",
+        [fleet.id for fleet in fleets],
+        stats["zkill"],
+        stats["fleets"],
+    )
+    return {
+        "zkill": stats["zkill"],
+        "fleets": {str(key): row for key, row in stats["fleets"].items()},
+    }
+
+
 @app.task(expires=15 * 60, exclusive=15 * 60)
 def settle_fight_timeline(fleet_id: int):
     """Last rebuild two hours after the fleet, plus eve-kill battle links,
