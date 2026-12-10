@@ -1,0 +1,60 @@
+# Intel tasks
+
+Strategic FCs ask for scouting, the Intel Scouts are told in Discord, and a scout takes the task and delivers what they found on **Intel > Tasks** (`/intel/tasks`). The code is `backend/intel/services/tasks.py`, `backend/intel/endpoints/tasks/` and `frontend/app/src/pages/partials/intel_tasks_component.astro`.
+
+## Flow
+
+1. **Create.** Scan a system, check a structure, or other; normal or urgent; instructions optional. Several systems, or a whole constellation, make one task per system.
+2. **Take.** One scout holds a task at a time. **Hand back** reopens it.
+3. **Deliver** any number of things: a structure report, "still there" (when the task names a structure), a timer, a d-scan or Local, or a note.
+4. **Done** needs at least one delivery by that scout. "Found nothing" is a note.
+
+A manager can **cancel** any open or taken task.
+
+Reports, timers and scans are saved in their usual places; the task only links to them. They are linked only while the scout's claim is live, and are saved either way. A task also lets a scout without the timers feature add a timer, for the task's system only and never on a campaign. That path skips the duplicate-timer check, so it can't reveal a timer the scout may not see.
+
+## Timers
+
+| Limit | What happens |
+| --- | --- |
+| 24 hours after the take or the newest delivery, whichever is later | the claim lapses and the task reopens |
+| 7 days after creation | the task expires, taken or not |
+
+`intel.tasks.lapse_intel_tasks` applies both every 15 minutes. Delivering and Done also refuse a claim that has run out. The board keeps done tasks for 7 days.
+
+## Access
+
+| Who | May |
+| --- | --- |
+| `intel.tasks` (by default, members of `intel.scouts`) | see, take and deliver |
+| `fleets.manage_any` (Strategic FCs) | all of that, plus create and cancel |
+| Strategic FCs and the Intel tribe's chief | see tasks done per scout this month |
+
+Delivering a structure, "still there" or a scan also needs the usual right (`structures.view`, `intel.report`). Superusers may do everything.
+
+A task's structure, and delivered structures, are named only to pilots who can already see them. Others see "a structure". A scout sees their own wording for what they reported. So a Strategic FC may need structure visibility to read results.
+
+## Discord posts
+
+A new task, or batch of tasks, gets one message when the Scouts group is active, its **post intel tasks** switch is on, and it or the Intel tribe has a Discord channel. Otherwise the tasks are still created and the page says nothing was posted.
+
+- The message has the type, urgency, each system and its status, who asked, and a link. It never names a structure or carries instructions. It lists up to 40 systems.
+- Urgent tasks ping the group's Discord role.
+- The same message is edited on take, hand back, done, cancel, lapse and expiry. If someone deletes it, it is not posted again.
+
+## Structure hitlist and condition
+
+Both are on **Universe > Structures** and show on a check-structure task. Only Scouts and Strategic FCs get them, and only for structures they can see.
+
+- **Target**: Strategic FCs mark and unmark it, with an optional note.
+- **Condition**: Scouts and Strategic FCs record reinforced, low power or abandoned, with who and when. "Nothing unusual" clears it. It is separate from the ESI state; the Reinforced filter includes both.
+
+## Admin setup
+
+After the first deploy. The deploy itself seeds the Intel tribe and its Scouts group (migration `tribes.0061_intel_tribe`) and runs `manage.py sync_pilot_features`.
+
+1. Set the Intel tribe's chief (BearThatCares, for now). Use the tribe's chief: the scout activity list reads that, not the group's.
+2. Give the Scouts group its Discord role and channel.
+3. On the group's Settings tab, in the Discord section, turn on **Post intel tasks to this group's channel**.
+
+Pilots then apply to the Intel tribe like any other. Strategic FCs need no setup.
