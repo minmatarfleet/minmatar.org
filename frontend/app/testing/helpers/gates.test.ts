@@ -89,6 +89,7 @@ const INLINE: Partial<Record<GateKey, Inline>> = {
     'universe.structures': (is_superuser, user_permissions) => is_superuser || user_permissions.includes('structures.view_evestructure'),
     'moons.view#strict': (_is_superuser, user_permissions) => user_permissions.includes('moons.view_evemoon'),
     'moons.manage#strict': (_is_superuser, user_permissions) => user_permissions.includes('moons.add_evemoon'),
+    'intel.capitals': (is_superuser) => is_superuser,
     'intel.affiliations': (is_superuser, user_permissions) => is_superuser || user_permissions.includes('intel.change_intelaffiliation'),
     'intel.view': (is_superuser, user_permissions) => is_superuser || user_permissions.includes('intel.view_intelreport'),
     'intel.report': (is_superuser, user_permissions) => is_superuser || user_permissions.includes('intel.add_intelreport'),
