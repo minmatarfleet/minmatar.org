@@ -23,6 +23,8 @@ export interface UniverseReportState {
     name:                       string;
     structure_id:               number | null;
     campaign_slug:              string;
+    /** Intel task the report is delivered to. */
+    task_id:                    number | null;
     corporation_name:           string;
     fitting:                    string;
     reinforce_hour:             number | null;
@@ -78,7 +80,7 @@ const owner_warning = owner_check?.needs_confirm
         .replace('~CAMPAIGN', owner_check.campaign_name)
     : null
 const state: UniverseReportState = {
-    system_name: '', type_id: null, name: '', structure_id: null, campaign_slug: '',
+    system_name: '', type_id: null, name: '', structure_id: null, campaign_slug: '', task_id: null,
     corporation_name: '', fitting: '', reinforce_hour: null, moon_id: null,
     moon_locked: false, moon_label: '', picked_moon_id: null, picked_moon_label: '',
     move_confirmed: false, moon_planet: '', moon_number: null,
@@ -364,6 +366,7 @@ import Flexblock from '@components/compositions/Flexblock.astro'
     {step === 'sent' &&
         <div class="[ structure-add__body ]">
             {state.campaign_slug && <input type="hidden" name="campaign_slug" value={state.campaign_slug} />}
+            {state.task_id && <input type="hidden" name="task_id" value={state.task_id} />}
             <div class="[ structure-add__sent ]">
                 <h3>{t('universe.report.sent_title')}</h3>
                 <p>{sent_to_campaign ? t('universe.report.sent_body_campaign') : t('universe.report.sent_body')}</p>

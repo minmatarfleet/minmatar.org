@@ -43,8 +43,10 @@ export async function set_universe_structure_visibility(access_token:string, str
     })
 }
 
-export async function confirm_universe_structure(access_token:string, structure_id:number) {
-    return await api_request<UniverseStructure>(`${API_ENDPOINT}/structures/${structure_id}/confirm`, {
+// With task_id, the confirmation is delivered to that intel task.
+export async function confirm_universe_structure(access_token:string, structure_id:number, task_id?:number) {
+    const query = task_id ? `?task_id=${task_id}` : ''
+    return await api_request<UniverseStructure>(`${API_ENDPOINT}/structures/${structure_id}/confirm${query}`, {
         method: 'POST',
         token: access_token,
     })

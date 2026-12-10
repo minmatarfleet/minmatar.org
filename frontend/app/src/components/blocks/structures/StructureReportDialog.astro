@@ -10,6 +10,7 @@
  * From a moon row, Update drill (the moon already has a drill) opens on
  * the match step; Report drill (no drill yet) skips match and opens on
  * Owner as a new Metenox on that moon.
+ * Pass task_id to deliver the report to that intel task.
  */
 import { i18n } from '@helpers/i18n'
 import { moon_row_report_step } from '@helpers/universe_moon_drill'
@@ -19,6 +20,8 @@ import type { ButtonColors, ButtonSizes } from '@dtypes/layout_components'
 
 interface Props {
     campaign_slug?:     string;
+    /** Intel task the report is delivered to. */
+    task_id?:           number | null;
     label?:             string;
     size?:              ButtonSizes;
     color?:             ButtonColors;
@@ -43,6 +46,7 @@ interface Props {
 
 const {
     campaign_slug = '',
+    task_id = null,
     label,
     size = 'sm',
     color = 'fleet-red',
@@ -65,6 +69,7 @@ const first_step = moon_row_report_step(has_drill)
 const first_seed = {
     go: first_step,
     campaign_slug,
+    task_id: task_id ?? '',
     type_id: type_id ?? '',
     system_name,
     moon_id: moon_id ?? '',
@@ -96,7 +101,7 @@ import UniverseReportSteps from '@components/blocks/universe/UniverseReportSteps
     >
         {skip_find
             ? <p class="[ universe-muted ]">{t('loading')}</p>
-            : <UniverseReportSteps step="find" state={{ campaign_slug, type_id, system_name, moon_id, moon_locked: false, moon_label }} />
+            : <UniverseReportSteps step="find" state={{ campaign_slug, task_id, type_id, system_name, moon_id, moon_locked: false, moon_label }} />
         }
     </form>
 </DialogButton>

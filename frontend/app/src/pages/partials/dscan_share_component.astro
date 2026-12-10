@@ -7,7 +7,8 @@ import { get_request_user } from '@helpers/request_user'
 import { get_gates, can } from '@helpers/gates'
 
 // no-error-refetch: a form save; a refusal shows under the Share button.
-// POST shares the paste and opens its report.
+// POST shares the paste and opens its report; with task_id it delivers it to that intel task
+// and reloads the board instead.
 const { auth_token } = get_request_user(Astro)
 if (!auth_token) return HTTP_403_Forbidden()
 
@@ -23,9 +24,13 @@ const field = (key: string) => ((form.get(key) as string | null) ?? '')
 const kind_field = field('kind')
 const kind: IntelPasteKind | null = kind_field === 'dscan' || kind_field === 'local' ? kind_field : null
 
+const task_id = parseInt(field('task_id')) || null
+
 let error: string | null = null
 try {
-    const report = await create_intel_report(auth_token, field('text'), field('system').trim(), field('note').trim(), kind)
+    const report = await create_intel_report(auth_token, field('text'), field('system').trim(), field('note').trim(), kind, task_id)
+    if (task_id)
+        return new Response(null, { status: 204, headers: { 'HX-Trigger': 'intel-tasks-reload' } })
     return partial_redirect(Astro.request, translatePath(`/dscan/${encodeURIComponent(report.report_id)}/`))
 } catch (e) {
     error = e.message

@@ -4,7 +4,8 @@
  * show next) plus what the pilot entered so far; this renders that step.
  * Picking a known structure prefills owner, fit and hour from it.
  * Opened from a campaign, the form carries campaign_slug and the sent report
- * is attached to that campaign as well. When its owner is not one of the
+ * is attached to that campaign as well. With task_id the report is delivered to
+ * that intel task, and the board refreshes its deliveries. When its owner is not one of the
  * campaign's enemies, the last step warns and lets the pilot send it
  * without the campaign (the default) or add it anyway.
  */
@@ -42,6 +43,7 @@ const state: UniverseReportState = {
     name: text('name'),
     structure_id: number('structure_id'),
     campaign_slug: text('campaign_slug'),
+    task_id: number('task_id'),
     corporation_name: text('corporation_name'),
     fitting: text('fitting'),
     reinforce_hour: number('reinforce_hour'),
@@ -204,8 +206,10 @@ try {
                     : null,
             moon_number: state.moon_add_mode && state.moon_id === null ? state.moon_number : null,
             move_confirmed: needs_move && state.move_confirmed,
+            task_id: state.task_id,
         }
         await report_universe_structure(auth_token, report)
+        if (state.task_id) Astro.response.headers.set('HX-Trigger', 'intel-tasks-changed')
         const structure_type = state.type_id === null ? null : get_structure_type(state.type_id)
         // 'skip' sends the report without the campaign; 'confirm' adds a non-enemy structure anyway.
         const campaign_choice = text('campaign')

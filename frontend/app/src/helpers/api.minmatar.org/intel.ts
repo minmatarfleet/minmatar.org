@@ -23,11 +23,12 @@ export async function preview_intel_report(access_token:string, text:string, kin
 }
 
 // Share a paste. A blank system on a d-scan is read from the scan itself.
-export async function create_intel_report(access_token:string, text:string, system:string, note:string, kind?:IntelPasteKind | null) {
+// With task_id, the report is delivered to that intel task.
+export async function create_intel_report(access_token:string, text:string, system:string, note:string, kind?:IntelPasteKind | null, task_id?:number | null) {
     return await api_request<IntelReport>(`${API_ENDPOINT}/reports`, {
         method: 'POST',
         token: access_token,
-        body: { text, system, note, kind: kind || null },
+        body: { text, system, note, kind: kind || null, ...(task_id ? { task_id } : {}) },
     })
 }
 

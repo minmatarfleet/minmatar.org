@@ -5,7 +5,8 @@
  * that adds a structure timer opens this one: the timer board, Universe >
  * Timers, the Intel tiles and a campaign's Structures and Timers tabs. Pass
  * campaign_slug to preselect that campaign. Boards that list timers listen
- * for `structure-timers-changed` to refresh.
+ * for `structure-timers-changed` to refresh. Pass task_id to deliver the
+ * timer to that intel task.
  */
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
@@ -14,6 +15,8 @@ import type { ButtonColors, ButtonSizes } from '@dtypes/layout_components'
 
 interface Props {
     campaign_slug?:     string;
+    /** Intel task the timer is delivered to. */
+    task_id?:           number | null;
     label?:             string;
     size?:              ButtonSizes;
     color?:             ButtonColors;
@@ -22,6 +25,7 @@ interface Props {
 
 const {
     campaign_slug = '',
+    task_id = null,
     label,
     size = 'sm',
     color = 'fleet-red',
@@ -40,6 +44,6 @@ import TimerAddSteps from '@components/blocks/structures/TimerAddSteps.astro'
     <slot name="icon" slot="icon" />
     {label ?? t('timers.add.title')}
     <form slot="dialog" class="[ timer-add ]" hx-post={URL} hx-target="this" hx-swap="innerHTML" x-on:submit.prevent="">
-        <TimerAddSteps step="paste" state={{ campaign_slug }} />
+        <TimerAddSteps step="paste" state={{ campaign_slug, task_id: task_id ? String(task_id) : '' }} />
     </form>
 </DialogButton>
