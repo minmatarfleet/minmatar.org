@@ -1,0 +1,88 @@
+# Capital intel: design
+
+Status: approved, being built. FC-only page showing the capital pilots of tracked alliances.
+
+## Intent
+FCs need to know how many capital pilots a target alliance can field, what they fly and whether they still play.
+This brings cap-track's function into minmatar.org, visible to FCs only.
+
+## Goals
+- A background job gathers capital data for every target alliance and keeps it current.
+- Pilots are tracked as characters. Once seen they are kept, even after they change alliance.
+- "Active" means activity in any ship, because an active player could field a capital.
+
+## Non-goals
+- No fleet or login tracking: killmails only, so every count is a minimum.
+- No tracking of our own alliance.
+- No hand-made coalitions: existing intel blocs group the alliances.
+
+## Approaches
+- **A (chosen): own capital history from zKillboard.** Complete and durable; needs new tables and a job.
+- B: only the site's killmail feed. No new calls, but 30 days and watched systems only; badly undercounts.
+- C: upload cap-track results. Least work; stale unless someone runs it by hand.
+
+## Data (new tables in `intel`)
+- **CapitalTarget:** alliance id and name, added by, active flag, backfill cursor, last synced.
+  Removing a target stops its sync and keeps its pilots.
+- **CapitalPilot:** character id and name, current corporation and alliance, first seen (alliance, date),
+  last capital sighting, last active month, kills and losses in window, activity checked at, history read at.
+- **CapitalSighting:** pilot, killmail id, hull type, time, kill or loss, alliance at the time.
+  Unique per pilot and killmail.
+
+Capital means `CAPITAL_SHIP_GROUPS` (feed/constants.py): in practice six classes, dreads, lancer dreads,
+carriers, FAX, supers and titans. Rorquals and jump freighters don't count.
+
+## The job (the intel queue, existing `AppTask`, `exclusive`, runs in time-boxed chunks and resumes)
+1. **Alliance history.** For each target,
+   `kills/allianceID/<id>/groupID/<g>/year/<y>/month/<m>/page/<n>/` and the same under the losses path, from the
+   alliance's founding date (not before 2016). Tested: both return only mails where the alliance flew that class.
+   Every character flying a capital while in that alliance is recorded. All pages are read.
+   zKill returns full killmails, so no ESI killmail calls.
+2. **Pilot history, once per new pilot.** `kills/characterID/<id>/groupID/<g>/` (newest page) for the six
+   classes. Tested: returns mails where the pilot flew that class. Finds hulls flown in earlier alliances.
+   Classes the pilot lost come from the `shipsLost` figures in step 3, with no extra calls.
+3. **Activity.** `stats/characterID/<id>/` once a week per pilot: monthly kills and losses in any ship.
+4. **Affiliation.** ESI bulk affiliation (1000 per call) once a day. Own columns, because the feed's refresh
+   handles only 150 per run and would be crowded out.
+5. **Increment.** Daily, the current and previous month per target.
+
+All zKill calls go through `feed/helpers/zkill_client.py`, one at a time, 1.1 s apart. A failure keeps what was
+read and retries on the next run. Run time per chunk is capped so affiliation investigations still get the queue.
+
+### Load (estimates, large alliance with 600 capital pilots)
+| Step | Requests | Time at best |
+|---|---|---|
+| Alliance history, once | about 1,450 for 10 years | 27 min |
+| Pilot history, once | about 3,600 | 66 min |
+| Activity, weekly | about 600 | 11 min |
+| Increment, daily | about 24 | under 1 min |
+
+zKill can be slow: one test query timed out and a retry got a 503. Real times will be longer.
+
+## Active filter
+Active: at least one kill or loss in any ship in the last 180 days (cap-track's current window), counted by
+calendar month because that is what zKill gives. Pending: not checked yet. Inactive: otherwise.
+
+Counts are characters, not players: one person with three capital alts counts three times. The page says so.
+
+## Page: Intel > Capital intel
+- **Overview:** one row per target alliance, grouped by bloc: pilots, active, inactive, pending, count per hull
+  class, peak time zone. A target still loading is marked as partial.
+- **Alliance:** pilot list (name, corporation, hulls, last capital sighting, last active, time zone), filters for
+  status, hull class, time zone and last capital sighting (any, 12 months), search, CSV export. A "Moved on" filter shows pilots who left, with their
+  current alliance. They are not counted in the alliance's totals.
+- **Paste check:** paste a Local list and see which are known capital pilots. Nothing is stored or shared.
+- **Targets:** add or remove an alliance by name, or every alliance in an intel bloc at once, with sync progress.
+
+Time zone: most frequent capital sighting hour, EU 15-22, US 23-06, AU 07-14 UTC (as cap-track).
+
+## Access
+New pilot feature `intel.capitals`, tribe membership scope, default `pulse.fleet-commanders`. Checked by every
+endpoint and by the page and nav gate. Superusers pass as for every feature.
+
+## Tests
+Participant extraction (victim and attacker, right alliance only), resume after a zKill failure, pilot kept
+after leaving, active/inactive/pending boundaries, 403 for non-FCs on every endpoint. zKill and ESI are faked.
+
+## Left to the builder
+Chunk length, schedule times, indexes, endpoint shapes.
