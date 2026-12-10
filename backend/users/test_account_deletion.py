@@ -4,12 +4,11 @@ import json
 
 from django.contrib.auth.models import User
 from django.test import Client
+from django.utils import timezone
 
 from app.test import TestCase
 from audit.models import AuditEntry
 from eveonline.helpers.characters import set_primary_character
-from django.utils import timezone
-
 from eveonline.models import EveCharacter
 from fleets.models import EveFleet
 from srp.models import EveFleetShipReimbursement
