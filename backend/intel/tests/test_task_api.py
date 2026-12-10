@@ -295,28 +295,32 @@ class LeakTests(TaskApiTestCase):
             self.assertNotIn(SECRET, response.content.decode())
         found, timed = self.task_for(self.fc, task)["deliveries"]
         self.assertIsNone(found["structure"])
-        self.assertIsNone(timed["timer"]["name"])
-        self.assertEqual(timed["timer"]["state"], "armor")
+        self.assertIsNone(timed["timer"])
+        for user in (self.scout, self.other):
+            self.assertIsNone(
+                self.task_for(user, task)["deliveries"][1]["timer"]
+            )
 
-    def test_unlinked_timer_name_needs_the_timer_board(self):
+    def test_unlinked_timer_needs_the_timer_board(self):
         task = self.taken()
         tasks.link_delivery(
             self.scout, task.pk, timer=self.timer(), label=LABEL
         )
 
-        def name_for(user):
-            return self.task_for(user, task)["deliveries"][0]["timer"]["name"]
+        def timer_for(user):
+            return self.task_for(user, task)["deliveries"][0]["timer"]
 
-        # The submitter gets their label, never the timer's name.
-        self.assertIsNone(name_for(self.scout))
+        # The submitter gets their label, never the timer.
+        self.assertIsNone(timer_for(self.scout))
         self.assertEqual(
             self.task_for(self.scout, task)["deliveries"][0]["label"], LABEL
         )
-        self.assertIsNone(name_for(self.fc))
+        self.assertIsNone(timer_for(self.fc))
         with patch(
             "intel.endpoints.tasks.common.can_use_feature", return_value=True
         ):
-            self.assertEqual(name_for(self.fc), SECRET)
+            seen = timer_for(self.fc)
+        self.assertEqual((seen["name"], seen["state"]), (SECRET, "armor"))
 
     def test_label_is_for_the_submitter_only(self):
         task = self.taken()

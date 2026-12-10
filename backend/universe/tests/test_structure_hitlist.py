@@ -183,6 +183,35 @@ class StructureHitlistTests(UniverseFixture):
         self.target.refresh_from_db()
         self.assertEqual(self.target.condition_by, self.scout)
 
+    def test_esi_sync_moves_intel_tasks_to_the_esi_row(self):
+        self.observe(self.scout, "low_power", structure=self.reported)
+        task = IntelTask.objects.create(
+            kind=IntelTask.Kind.CHECK_STRUCTURE,
+            solar_system_id=self.reported.system_id,
+            system_name=self.reported.system_name,
+            structure=self.reported,
+            expires_at=timezone.now() + timedelta(days=1),
+        )
+        delivery = IntelTaskDelivery.objects.create(
+            task=task,
+            kind=IntelTaskDelivery.Kind.STRUCTURE,
+            structure=self.reported,
+        )
+        esi = EveStructure.objects.create(
+            id=2000,
+            system_id=self.reported.system_id,
+            system_name=self.reported.system_name,
+            type_id=self.reported.type_id,
+            type_name=self.reported.type_name,
+            name="TU-O0T - Cerulean Cave",
+            corporation=self.corp,
+        )
+        self.assertEqual(absorb_reported_structure(esi), 1)
+        task.refresh_from_db()
+        delivery.refresh_from_db()
+        self.assertEqual(task.structure_id, esi.pk)
+        self.assertEqual(delivery.structure_id, esi.pk)
+
     def test_esi_sync_keeps_what_was_said_about_a_reported_row(self):
         self.mark(self.fc, structure=self.reported)
         self.observe(self.scout, "low_power", structure=self.reported)

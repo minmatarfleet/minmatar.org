@@ -8,7 +8,7 @@ How background work is split across queues and workers, the rules every task fol
 | --- | --- | --- | --- | --- |
 | `celery` (default) | Fast lane: critical, user-facing work that finishes in seconds | `celery` | 2 × 4 | 1 min |
 | `feed` | zKillboard feed: live poll, rollups, clusters, affiliations | `celery-feed` | 1 × 4 | 2 min |
-| `intel` | Intel affiliation database: sightings, zKill investigations; also the admin's fleet history backfill (`fleets.tasks.backfill_fleet_history`), a long zKill walk kept off `fleets` | `celery-intel` | 1 × 2 | 30 min |
+| `intel` | Intel affiliation database: sightings, zKill investigations, intel task Discord posts (a 429 retry can hold a worker for minutes); also the admin's fleet history backfill (`fleets.tasks.backfill_fleet_history`), a long zKill walk kept off `fleets` | `celery-intel` | 1 × 2 | 30 min |
 | `fleets` | Fleet tracking, implants, NPSI calendars, fleet reports | `celery-fleets` | 1 × 4 | 2 min |
 | `campaigns` | FW campaigns: sweeps, polls, stats, lifecycle | `celery-campaigns` | 1 × 4 | 15 min |
 | `eveonline` | ESI sync for characters, corporations, structures, tokens, SDE | `celery-eveonline` | 4 × 4 | 30 min |
@@ -42,7 +42,7 @@ The default queue is reserved for work where a delay is a visible failure. A tas
 - **It finishes in seconds:** one Discord or notification call, a small DB write. No ESI sync, no loops over characters or corporations.
 - **It never fans out:** it doesn't queue more tasks.
 
-Today that is the Discord outbox, notification delivery, Discord threads for applications and buyback/LP buyback orders, the Discord post for intel tasks, order-created notifications, the fleet schedule refresh and signup nudges, tribe guild sync, and the queue-health check. Anything else, even when it is user-triggered, goes to its feature queue. A heavier user-triggered job (a character refresh after adding it) waits behind that feature's scheduled work.
+Today that is the Discord outbox, notification delivery, Discord threads for applications and buyback/LP buyback orders, order-created notifications, the fleet schedule refresh and signup nudges, tribe guild sync, and the queue-health check. Anything else, even when it is user-triggered, goes to its feature queue. A heavier user-triggered job (a character refresh after adding it) waits behind that feature's scheduled work.
 
 ### Adding a feature queue
 

@@ -20,8 +20,7 @@ class TaskStructureSchema(Schema):
 
 class TaskTimerSchema(Schema):
     id: int
-    # None when the viewer may not be told which structure it is.
-    name: str | None
+    name: str
     state: str
     type: str
     timer: datetime
@@ -36,6 +35,7 @@ class TaskDeliverySchema(Schema):
     label: str | None
     structure: TaskStructureSchema | None
     report_id: str | None
+    # None also when the viewer may not be told about the timer.
     timer: TaskTimerSchema | None
 
 

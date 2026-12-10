@@ -124,9 +124,6 @@ FAST_TASKS = frozenset(
         "discord.outbox.post_discord_message_task",
         "discord.outbox.send_discord_dm_task",
         "notifications.tasks.deliver_notification",
-        # An FC or scout just changed an intel task and others must see it
-        # before flying out (one Discord call, no fan-out)
-        "intel.tasks.sync_intel_task_post",
         # Discord threads for something a pilot just did
         "applications.tasks.sync_application_thread_task",
         "applications.tasks.notify_application_transferred_task",

@@ -106,9 +106,12 @@ class _Viewer:
         else:
             # The name is what a pilot typed; the timer board shows it.
             named = self.sees_timers
+        # Its type, state and time would identify it as well as its name.
+        if not named:
+            return None
         return {
             "id": timer.pk,
-            "name": timer.name if named else None,
+            "name": timer.name,
             "state": timer.state,
             "type": timer.type,
             "timer": timer.timer,

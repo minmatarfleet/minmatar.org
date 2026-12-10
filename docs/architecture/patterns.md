@@ -44,6 +44,7 @@ Limits imposed by ESI, Discord, zKillboard and the infrastructure are in [extern
 | Typed responses and generated types | Every endpoint has a Ninja schema; the website's types are generated from it | `.claude/rules/api-types.md` | `frontend/app/src/types/generated/openapi.json` | `backend/app/tests/test_openapi_schema.py` |
 | Pilot features | Access checks in endpoints, never `has_perm` or `is_superuser` | [../auth/authorization.md](../auth/authorization.md) | `require_feature` in `backend/groups/helpers/feature_access.py` | review |
 | Pilot tasks | Something a pilot or team must do | [../tasks/README.md](../tasks/README.md) | `backend/taskboard/rules.py` | review |
+| Intel tasks | Intel tasks are scouting requests from Strategic FCs to the Intel scouts, so they live with the intel tools. The task board doesn't fit: any scout must be able to take a task (group shared tasks are chiefs-only), Strategic FCs create them (not only leaders), a task holds a system, structure, urgency and results, and scouting goes stale in hours. | [../intel/tasks.md](../intel/tasks.md) | `backend/intel/services/tasks.py` | review |
 | Desktop contract | Endpoints the desktop app calls change additively; payloads pinned by contract files | `.claude/rules/desktop-release.md` | `backend/app/contracts.py`, `desktop/src/main/api.js` | contract tests |
 | Stable links | Website paths the backend or desktop link to | `.claude/rules/desktop-release.md` | `backend/app/links.py`, `desktop/src/main/web_routes.js` | `backend/app/tests/test_links.py` |
 

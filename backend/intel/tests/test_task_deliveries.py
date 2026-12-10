@@ -275,8 +275,6 @@ class SubmitterViewTests(DeliveryTestCase):
         deliveries = self.task_for(self.scout, task)["deliveries"]
         for delivery in deliveries:
             del delivery["at"]
-            if delivery["timer"]:
-                del delivery["timer"]["id"]
         return deliveries
 
     def test_report_matched_to_a_hidden_row_reads_like_a_new_one(self):
@@ -312,5 +310,5 @@ class SubmitterViewTests(DeliveryTestCase):
         matched, new = self.own_deliveries(task)
         self.assertEqual(matched, new)
         self.assertIsNone(matched["structure"])
-        self.assertIsNone(matched["timer"]["name"])
+        self.assertIsNone(matched["timer"])
         self.assertEqual(matched["label"], f"Amamake Astrahus {TYPED}")

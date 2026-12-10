@@ -35849,7 +35849,7 @@ export interface components {
             /** Id */
             id: number;
             /** Name */
-            name: string | null;
+            name: string;
             /** State */
             state: string;
             /**

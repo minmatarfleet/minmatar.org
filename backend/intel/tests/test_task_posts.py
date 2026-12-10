@@ -7,6 +7,7 @@ import requests
 from django.contrib.auth.models import Group
 from django.utils import timezone
 
+from app.queues import queue_for_task
 from discord.models import DiscordRole
 from intel.constants import INTEL_SCOUTS_CODE
 from intel.helpers.task_posts import render
@@ -62,6 +63,10 @@ class TaskPostTestCase(TaskApiTestCase):
 
 
 class PostTests(TaskPostTestCase):
+    def test_sync_runs_off_the_fast_lane(self):
+        # A Discord 429 retry can hold its worker for minutes.
+        self.assertEqual(queue_for_task(sync_intel_task_post.name), "intel")
+
     def test_one_message_for_a_batch(self):
         created = self.create_committed(system_names=SYSTEMS)
 

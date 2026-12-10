@@ -32,7 +32,7 @@ Reports, timers and scans are saved in their usual places; the task only links t
 
 Delivering a structure, "still there" or a scan also needs the usual right (`structures.view`, `intel.report`). Superusers may do everything.
 
-A task's structure, and delivered structures, are named only to pilots who can already see them. Others see "a structure". A scout sees their own wording for what they reported. So a Strategic FC may need structure visibility to read results.
+A task's structure, and delivered structures, are named only to pilots who can already see them. Others see "a structure". A delivered timer on a structure they can't see, or on no structure without the timer board, shows no name, type, state or time; neither does a scout's own, who sees their wording. A scout sees their own wording for what they reported. So a Strategic FC may need structure visibility to read results.
 
 ## Discord posts
 
@@ -53,7 +53,7 @@ Both are on **Universe > Structures** and show on a check-structure task. Only S
 
 After the first deploy. The deploy itself seeds the Intel tribe and its Scouts group (migration `tribes.0061_intel_tribe`) and runs `manage.py sync_pilot_features`.
 
-1. Set the Intel tribe's chief (BearThatCares, for now). Use the tribe's chief: the scout activity list reads that, not the group's.
+1. Set the Intel tribe's chief (BearThatCares, for now). Use the tribe's chief: the scout activity list reads that, not the group's. The chief must also be an approved member of Scouts, or they can't open the board and scout activity.
 2. Give the Scouts group its Discord role and channel.
 3. On the group's Settings tab, in the Discord section, turn on **Post intel tasks to this group's channel**.
 
