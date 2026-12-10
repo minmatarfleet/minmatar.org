@@ -184,7 +184,6 @@ class StructureHitlistTests(UniverseFixture):
         self.assertEqual(self.target.condition_by, self.scout)
 
     def test_esi_sync_moves_intel_tasks_to_the_esi_row(self):
-        self.observe(self.scout, "low_power", structure=self.reported)
         task = IntelTask.objects.create(
             kind=IntelTask.Kind.CHECK_STRUCTURE,
             solar_system_id=self.reported.system_id,

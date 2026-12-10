@@ -32,7 +32,7 @@ Reports, timers and scans are saved in their usual places; the task only links t
 
 Delivering a structure, "still there" or a scan also needs the usual right (`structures.view`, `intel.report`). Superusers may do everything.
 
-A task's structure, and delivered structures, are named only to pilots who can already see them. Others see "a structure". A delivered timer on a structure they can't see, or on no structure without the timer board, shows no name, type, state or time; neither does a scout's own, who sees their wording. A scout sees their own wording for what they reported. So a Strategic FC may need structure visibility to read results.
+A task's structure, and delivered structures, are named only to pilots who can already see them. Others see "a structure". A delivered timer shows its name, type, state and time only to pilots who can see its structure (or, with no structure, who have the timer board), and never to the scout who delivered it. A scout sees their own wording for what they reported. So a Strategic FC may need structure visibility to read results.
 
 ## Discord posts
 
