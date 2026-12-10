@@ -205,6 +205,49 @@ test('a failed board fetch offers a refetch', async () => {
     expect(html).toContain('Error fetching intel tasks: Down')
 })
 
+// A timeout or dropped connection (no status) is what ErrorRefetch retries.
+const drop_connection = () => { answers['GET /api/intel/tasks'] = () => { throw new TypeError('fetch failed') } }
+const expect_retry_target = ($: ReturnType<typeof load>) => {
+    const retry = $('.loading[hx-get]')
+    expect(retry.attr('hx-get')).toContain('/partials/intel_tasks_component/')
+    const target = String(retry.attr('x-bind:hx-target')).replaceAll("'", '')
+    expect($(target).length).toBe(1)
+}
+
+test('Retry has its target when the first load fails', async () => {
+    drop_connection()
+    expect_retry_target((await board_page()).$)
+})
+
+test('Retry has its target when the reload after a new task or a note fails', async () => {
+    features = FC
+    answers['POST /api/intel/tasks'] = () => json({ tasks: [OPEN], posted_to_discord: true }, 201)
+    answers['POST /api/intel/tasks/2/notes'] = () => json(MINE)
+    drop_connection()
+    for (const [query, form] of [['create', { kind: 'scan_system', where: 'Amamake' }], ['note&task=2', { note: 'Quiet' }]] as const) {
+        const { $, response } = await render(BoardPartial, `${BOARD}?action=${query}`, { ...form })
+        expect(response.headers.get('HX-Retarget')).toBe('#intel-tasks')
+        expect_retry_target($)
+    }
+})
+
+test.each(['take', 'hand_back', 'done', 'cancel', 'note', 'still'])('%s without a task id is refused before the API', async (action) => {
+    for (const query of ['', '&task=', '&task=abc', '&task=2abc', '&task=0']) {
+        const { response } = await render(BoardPartial, `${BOARD}?action=${action}${query}`, { note: 'x', structure_id: '55' })
+        expect(response.status).toBe(400)
+    }
+    expect(calls).toEqual([])
+})
+
+test('Still standing without a structure id is refused before the API', async () => {
+    const forms: Record<string, string>[] = [{}, { structure_id: '' }, { structure_id: 'abc' }]
+    for (const form of forms) {
+        const { response } = await render(BoardPartial, `${BOARD}?action=still&task=2`, form)
+        expect(response.status).toBe(400)
+    }
+    expect(calls).toEqual([])
+})
+
 test('taking a task someone else took says so on that task', async () => {
     answers['POST /api/intel/tasks/1/actions/take'] = () => json({ detail: 'Someone already took this.' }, 409)
     const { $, response } = await render(BoardPartial, `${BOARD}?action=take&task=1`, {})

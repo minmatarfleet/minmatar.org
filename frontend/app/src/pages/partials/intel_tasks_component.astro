@@ -48,6 +48,10 @@ if (Astro.request.method === 'POST') {
     const form = await Astro.request.formData().catch(() => new FormData())
     const text = (name: string) => String(form.get(name) ?? '').trim()
     const in_form = action === 'create' || action === 'note'
+    const is_id = (value: string) => /^[1-9]\d*$/.test(value)
+    // Every action but create is about one task; none goes to the API without its id.
+    if (action !== 'create' && !is_id(Astro.url.searchParams.get('task') ?? '')) return HTTP_400_Bad_Request()
+    if (action === 'still' && !is_id(text('structure_id'))) return HTTP_400_Bad_Request()
     try {
         if (action === 'create') {
             const kind = text('kind')
@@ -212,7 +216,9 @@ import TimerAddDialog from '@components/blocks/structures/TimerAddDialog.astro'
             </Select>
         </ManageField>
 : !board ?
-    <ErrorRefetch args={{ error: fetch_error as Error, partial: URL_PATH, delay: delay, target: '#intel-tasks' }} />
+    <div id="intel-tasks">
+        <ErrorRefetch args={{ error: fetch_error as Error, partial: URL_PATH, delay: delay, target: '#intel-tasks' }} />
+    </div>
 :
     <div id="intel-tasks" class="[ intel-tasks ]" hx-get={URL_PATH} hx-trigger="intel-tasks-reload from:body" hx-target="this" hx-swap="outerHTML">
         <Flexblock gap="var(--space-s)">
