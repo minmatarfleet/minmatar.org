@@ -53,6 +53,12 @@ for (const width of ['desktop', 'phone']) {
         await main.getByText('Carrier Gone').waitFor()
         assert.match(await main.textContent(), /E2E Elsewhere/)
         assert.ok(!(await main.getByText('Dread Active').isVisible()))
+
+        // Filters that match nobody say so instead of showing a bare header.
+        const none = main.getByText('No pilot matches these filters')
+        assert.ok(!(await none.isVisible()))
+        await main.getByRole('button', { name: 'Super', exact: true }).click()
+        await none.waitFor()
     })
 }
 

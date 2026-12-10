@@ -40,10 +40,6 @@ class Migration(migrations.Migration):
                         blank=True, db_index=True, null=True
                     ),
                 ),
-                (
-                    "first_alliance_id",
-                    models.BigIntegerField(blank=True, null=True),
-                ),
                 ("activity_month", models.DateField(blank=True, null=True)),
                 (
                     "activity_checked_at",

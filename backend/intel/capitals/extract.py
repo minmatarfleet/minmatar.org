@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections import Counter, defaultdict
 
+from django.db import transaction
 from django.utils.dateparse import parse_datetime
 from eveuniverse.models import EveType
 
@@ -53,6 +54,7 @@ def summarize(pilot_ids: set[int]) -> None:
     )
 
 
+@transaction.atomic
 def record_mails(
     mails: list[dict],
     *,
@@ -85,7 +87,6 @@ def record_mails(
             defaults={
                 "alliance_id": entry.get("alliance_id"),
                 "corporation_id": entry.get("corporation_id"),
-                "first_alliance_id": entry.get("alliance_id"),
             },
         )
         _, created = CapitalSighting.objects.get_or_create(

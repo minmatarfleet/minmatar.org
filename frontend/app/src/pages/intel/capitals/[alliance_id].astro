@@ -64,6 +64,10 @@ const filters = `{
             && (!this.recent || row.recent === 'true')
             && row.search.includes(this.q.trim().toLowerCase())
     },
+    none_shown() {
+        const rows = [...this.$root.querySelectorAll('tr[data-view]')]
+        return rows.length > 0 && !rows.some((el) => this.shows(el))
+    },
     export_csv() {
         const quote = (text) => '"' + text.trim().replaceAll('"', '""').replace(/^([=+@-])/, "'$1") + '"'
         const rows = [...this.$root.querySelectorAll('tr[data-view]')].filter((el) => this.shows(el))
@@ -193,6 +197,7 @@ const chip_groups = [
                             </tr>
                         )}
                     </DataTable>
+                    <p class="[ capital-pilots__sub ]" x-cloak x-show="none_shown()">{t('capital_intel.filter.none')}</p>
                 </Flexblock>
             </div>
         }
@@ -200,6 +205,10 @@ const chip_groups = [
 </Viewport>
 
 <style lang="scss">
+    [x-cloak] {
+        display: none;
+    }
+
     .capital-pilots__sensitive {
         font-size: var(--step--1);
         color: var(--fleet-red);

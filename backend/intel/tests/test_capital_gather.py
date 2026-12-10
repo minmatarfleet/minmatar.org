@@ -1,7 +1,8 @@
-from datetime import date
+from datetime import date, timedelta
 from unittest.mock import patch
 
 from django.test import TestCase
+from django.utils import timezone
 
 from eveonline.client import EsiResponse
 from intel.capitals import activity, affiliation, history, zkill
@@ -120,6 +121,36 @@ class AffiliationTests(TestCase):
         self.assertFalse(
             CapitalPilot.objects.exclude(affiliation_checked_at=None).exists()
         )
+
+    def test_an_id_esi_refuses_is_no_longer_a_member(self):
+        CapitalPilot.objects.create(character_id=3, alliance_id=500)
+        CapitalPilot.objects.create(character_id=4, alliance_id=500)
+        found = {4: {"alliance_id": 500, "corporation_id": 9}}
+        with patch.object(
+            affiliation, "_lookup_splitting", return_value=found
+        ):
+            with patch.object(affiliation, "esi_names", return_value={}):
+                affiliation.refresh_affiliations()
+        self.assertIsNone(CapitalPilot.objects.get(character_id=3).alliance_id)
+
+    def test_a_batch_esi_wholly_refuses_changes_no_alliance(self):
+        CapitalPilot.objects.create(character_id=3, alliance_id=500)
+        with patch.object(affiliation, "_lookup_splitting", return_value={}):
+            with patch.object(affiliation, "esi_names", return_value={}):
+                affiliation.refresh_affiliations()
+        self.assertEqual(
+            CapitalPilot.objects.get(character_id=3).alliance_id, 500
+        )
+
+    def test_a_pilot_left_unnamed_is_asked_again_soon(self):
+        CapitalPilot.objects.create(character_id=3)
+        found = {3: {"alliance_id": 500, "corporation_id": 9}}
+        with patch.object(affiliation, "_lookup", return_value=found):
+            with patch.object(affiliation, "esi_names", return_value={}):
+                affiliation.refresh_affiliations()
+        checked = CapitalPilot.objects.get(character_id=3)
+        due = checked.affiliation_checked_at + timedelta(hours=24)
+        self.assertLess(due, timezone.now() + timedelta(hours=2))
 
     @patch.object(affiliation, "EsiClient")
     def test_only_a_refused_id_splits_the_batch(self, client):

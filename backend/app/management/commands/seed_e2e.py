@@ -343,7 +343,6 @@ def seed_capital_intel():
             name=name,
             alliance_id=alliance_id,
             corporation_id=corp_id,
-            first_alliance_id=CAPITAL_ALLIANCE_ID,
             activity_month=(
                 None
                 if idle is None

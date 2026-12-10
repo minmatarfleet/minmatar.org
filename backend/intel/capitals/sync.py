@@ -23,6 +23,7 @@ from intel.capitals.constants import (
     RUN_BUDGET_SECONDS,
 )
 from intel.capitals.history import (
+    next_month,
     previous_month,
     read_history_step,
     read_month,
@@ -46,13 +47,13 @@ class _Run:
         self.rejections = 0
 
     def attempt(self, step, *args, **kwargs) -> bool:
-        """False when zKill refused this one item."""
+        """False when zKill refused or couldn't answer this one item."""
         if time.monotonic() >= self.deadline:
             raise OutOfTime
         try:
             step(*args, **kwargs)
-        except ZkillRejected as error:
-            logger.warning("zKill refused %s", error)
+        except (ZkillRejected, ZkillUnavailable) as error:
+            logger.warning("zKill failed on %s", error)
             self.rejections += 1
             if self.rejections >= MAX_REJECTIONS_IN_A_ROW:
                 raise ZkillUnavailable(str(error)) from error
@@ -75,16 +76,33 @@ def _founded(target: CapitalTarget) -> bool:
 
 
 def _increment(run_: _Run, target: CapitalTarget, today: date) -> bool:
-    """Every month since the last sync, so a gap is filled too."""
-    month = today.replace(day=1)
-    oldest = previous_month((target.synced_on or today).replace(day=1))
-    while month >= oldest:
+    """Every month since the last sync, oldest first, so a gap is filled.
+
+    Progress is saved month by month: a gap longer than one run's budget
+    carries on instead of starting over.
+    """
+    this_month = today.replace(day=1)
+    month = previous_month((target.synced_on or today).replace(day=1))
+    while month <= this_month:
         if not run_.attempt(read_month, target, month):
             return False
-        month = previous_month(month)
-    target.synced_on = today
-    target.save(update_fields=["synced_on"])
+        month = next_month(month)
+        target.synced_on = min(month, today)
+        target.save(update_fields=["synced_on"])
     return True
+
+
+def _history(
+    run_: _Run, targets, today: date, stats: dict, until: float
+) -> None:
+    """Walk unfinished histories back, a month at a time, up to ``until``."""
+    for target in targets.filter(history_complete=False):
+        if not _founded(target):
+            continue
+        while not target.history_complete and time.monotonic() < until:
+            if not run_.attempt(read_history_step, target, today=today):
+                break
+            stats["months"] += 1
 
 
 def _pilots(run_: _Run, queryset, step, stats: dict, key: str) -> None:
@@ -128,13 +146,9 @@ def run(
         ):
             stats["synced"] += _increment(run_, target, today)
 
-        for target in targets.filter(history_complete=False):
-            if not _founded(target):
-                continue
-            while not target.history_complete and run_.attempt(
-                read_history_step, target, today=today
-            ):
-                stats["months"] += 1
+        # Half of what is left, so a long backfill can't starve the pilots.
+        now = time.monotonic()
+        _history(run_, targets, today, stats, now + (run_.deadline - now) / 2)
 
         # Current members first; their alliance must be confirmed, not
         # taken from an old killmail.
@@ -171,6 +185,7 @@ def run(
             stats,
             "activity",
         )
+        _history(run_, targets, today, stats, run_.deadline)
     except OutOfTime:
         pass
     except ZkillUnavailable as error:

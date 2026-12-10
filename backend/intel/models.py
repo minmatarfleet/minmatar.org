@@ -291,7 +291,6 @@ class CapitalPilot(models.Model):
     name = models.CharField(max_length=128, blank=True, default="")
     corporation_id = models.BigIntegerField(null=True, blank=True)
     alliance_id = models.BigIntegerField(null=True, blank=True, db_index=True)
-    first_alliance_id = models.BigIntegerField(null=True, blank=True)
     # The latest month with a kill or loss in any ship.
     activity_month = models.DateField(null=True, blank=True)
     activity_checked_at = models.DateTimeField(null=True, blank=True)

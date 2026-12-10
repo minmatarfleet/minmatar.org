@@ -18,6 +18,10 @@ def previous_month(month: date) -> date:
     return (month - timedelta(days=1)).replace(day=1)
 
 
+def next_month(month: date) -> date:
+    return (month + timedelta(days=31)).replace(day=1)
+
+
 def read_month(target: CapitalTarget, month: date) -> None:
     for group_id in CAPITAL_GROUP_IDS:
         for side in SIDES:

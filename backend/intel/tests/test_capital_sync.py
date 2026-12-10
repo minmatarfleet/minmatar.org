@@ -74,8 +74,58 @@ class SyncTests(TestCase):
         self.target(history_complete=True, synced_on=date(2026, 9, 20))
         sync.run(today=date(2026, 12, 10))
         self.assertEqual(
-            [c.args[1].month for c in month.call_args_list], [12, 11, 10, 9, 8]
+            [c.args[1].month for c in month.call_args_list], [8, 9, 10, 11, 12]
         )
+
+    def test_a_long_gap_keeps_the_months_it_got_through(self, step, month, *_):
+        target = self.target(history_complete=True, synced_on=date(2026, 1, 5))
+
+        def read(_, when):
+            if when == date(2026, 4, 1):
+                raise sync.OutOfTime
+
+        month.side_effect = read
+        sync.run(today=date(2026, 12, 10))
+        target.refresh_from_db()
+        self.assertEqual(target.synced_on, date(2026, 4, 1))
+        month.reset_mock(side_effect=True)
+        sync.run(today=date(2026, 12, 10))
+        self.assertEqual(month.call_args_list[0].args[1], date(2026, 3, 1))
+        target.refresh_from_db()
+        self.assertEqual(target.synced_on, date(2026, 12, 10))
+
+    def test_history_leaves_time_for_the_pilot_reads(
+        self, step, month, activity, *_
+    ):
+        self.target(history_complete=False)
+        self.member(5)
+        clock = [0]
+
+        def read(target, **_):
+            clock[0] += 40
+
+        step.side_effect = read
+        with patch.object(sync.time, "monotonic", lambda: clock[0]):
+            sync.run(budget_seconds=300, today=date(2026, 12, 10))
+        activity.assert_called_once()
+        # What the pilot reads didn't need goes back to the history.
+        self.assertEqual(step.call_count, 8)
+
+    def test_one_pilot_zkill_cannot_answer_does_not_end_the_run(
+        self, step, month, activity, *_
+    ):
+        self.target(history_complete=True, synced_on=date(2026, 12, 10))
+        bad, good = self.member(5), self.member(6)
+
+        def read(pilot):
+            if pilot.pk == bad.pk:
+                raise zkill.ZkillUnavailable("x")
+
+        activity.side_effect = read
+        self.assertFalse(sync.run(today=date(2026, 12, 10))["failed"])
+        self.assertIn(good.pk, [c.args[0].pk for c in activity.call_args_list])
+        bad.refresh_from_db()
+        self.assertIsNotNone(bad.failed_at)
 
     def test_daily_increment_reads_this_month_and_last_once(
         self, step, month, *_
@@ -85,7 +135,7 @@ class SyncTests(TestCase):
         sync.run(today=date(2026, 12, 10))
         self.assertEqual(
             [c.args[1] for c in month.call_args_list],
-            [date(2026, 12, 1), date(2026, 11, 1)],
+            [date(2026, 11, 1), date(2026, 12, 1)],
         )
         target.refresh_from_db()
         self.assertEqual(target.synced_on, date(2026, 12, 10))
@@ -93,7 +143,8 @@ class SyncTests(TestCase):
         self.assertEqual(month.call_count, 2)
 
     def test_zkill_down_stops_the_run(self, step, month, activity, *_):
-        self.target()
+        for alliance_id in (1, 2, 3):
+            self.target(alliance_id=alliance_id)
         self.member(5)
         step.side_effect = zkill.ZkillUnavailable("x")
         self.assertTrue(sync.run(today=date(2026, 12, 10))["failed"])

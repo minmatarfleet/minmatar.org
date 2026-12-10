@@ -64,13 +64,19 @@ def refresh_affiliations(limit: int = CHUNK) -> int:
         return 0
     names = esi_names([p.character_id for p in pilots if not p.name])
     now = timezone.now()
+    retry_name = timedelta(hours=AFFILIATION_REFRESH_HOURS - 1)
     for pilot in pilots:
         row = found.get(pilot.character_id)
-        if row:
-            pilot.corporation_id = row.get("corporation_id")
-            pilot.alliance_id = row.get("alliance_id")
+        # No row among rows: ESI refuses this id, so the alliance on an old
+        # killmail no longer counts. No rows at all says nothing.
+        if found:
+            pilot.corporation_id = (row or {}).get("corporation_id")
+            pilot.alliance_id = (row or {}).get("alliance_id")
         pilot.name = pilot.name or names.get(pilot.character_id, "")
-        pilot.affiliation_checked_at = now
+        # Local check matches names: ask for a missing one again in an hour.
+        pilot.affiliation_checked_at = (
+            now if pilot.name or not row else now - retry_name
+        )
     CapitalPilot.objects.bulk_update(
         pilots,
         ["corporation_id", "alliance_id", "name", "affiliation_checked_at"],

@@ -149,6 +149,13 @@ class CapitalApiTests(TestCase):
         )
         self.assertEqual(CapitalTarget.objects.count(), 1)
 
+    def test_says_when_esi_is_the_problem(self, _):
+        client = self.esi()
+        client.resolve_universe_ids.return_value.success.return_value = False
+        response = self.post("/targets", {"name": "Bad Guys"}, self.fc)
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("ESI", response.json()["detail"])
+
     def test_adds_the_anchor_and_confirmed_alliances_of_a_bloc(self, _):
         client = self.esi()
         anchor = IntelEntity.objects.create(
@@ -165,6 +172,16 @@ class CapitalApiTests(TestCase):
                 status=status,
                 source="manual",
             )
+        IntelAffiliation.objects.create(
+            bloc=bloc,
+            entity=IntelEntity.objects.create(
+                kind="alliance", eve_id=63, name="Former"
+            ),
+            relation="pet",
+            status="confirmed",
+            source="manual",
+            ended=True,
+        )
         with patch.object(post_target, "names_for", return_value={61: "Pet"}):
             self.post("/targets", {"bloc_id": bloc.pk}, self.fc)
         self.assertEqual(
@@ -173,6 +190,7 @@ class CapitalApiTests(TestCase):
             ),
             [1, 60, 61],
         )
+        self.assertFalse(CapitalTarget.objects.filter(alliance_id=63).exists())
         self.assertEqual(
             CapitalTarget.objects.get(alliance_id=60).name, "Anchor"
         )

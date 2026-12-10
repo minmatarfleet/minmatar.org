@@ -21,12 +21,14 @@ from intel.models import (
 )
 
 NOT_FOUND = "No alliance by that name."
+ESI_DOWN = "ESI isn't answering. Try again in a minute."
 
 
-def _alliance_named(name: str) -> dict[int, str]:
+def _alliance_named(name: str) -> dict[int, str] | None:
+    """None when ESI can't be asked."""
     response = EsiClient(None).resolve_universe_ids([name])
     if not response.success():
-        return {}
+        return None
     found = (response.results() or {}).get("alliances") or []
     return {int(row["id"]): row["name"] for row in found[:1]}
 
@@ -43,6 +45,7 @@ def _bloc_alliances(bloc_id: int) -> dict[int, str]:
         for row in IntelAffiliation.objects.filter(
             bloc=bloc,
             status=IntelAffiliation.Status.CONFIRMED,
+            ended=False,
             entity__kind=IntelEntity.Kind.ALLIANCE,
         ).select_related("entity")
     ]
@@ -86,6 +89,8 @@ def post_target(request, payload: AddTargetRequest):
         found = _bloc_alliances(payload.bloc_id)
     else:
         found = _alliance_named((payload.name or "").strip())
+        if found is None:
+            return 400, ErrorResponse(detail=ESI_DOWN)
         if MINMATAR_FLEET_ALLIANCE_ID in found:
             return 400, ErrorResponse(detail="Our own alliance isn't tracked.")
     added = [

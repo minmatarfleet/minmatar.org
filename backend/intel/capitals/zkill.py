@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import time
 
 import requests
@@ -12,6 +13,8 @@ from intel.capitals.constants import (
     ZKILL_PAGE_SIZE,
     ZKILL_SLEEP_SECONDS,
 )
+
+logger = logging.getLogger(__name__)
 
 
 class ZkillUnavailable(Exception):
@@ -51,4 +54,6 @@ def fetch_mails(path: str) -> list[dict]:
         mails += batch
         if len(batch) < ZKILL_PAGE_SIZE:
             break
+    else:
+        logger.warning("%s has over %d pages; the rest is left", path, page)
     return mails

@@ -1695,6 +1695,7 @@ export const ui = {
         'capital_intel.filter.recent': "Flew a capital this year",
         'capital_intel.filter.search': "Search pilot or corporation",
         'capital_intel.filter.export': "Export CSV",
+        'capital_intel.filter.none': "No pilot matches these filters",
         'capital_intel.check.label': "Paste Local. Nothing is saved.",
         'capital_intel.check.button': "Check Local",
         'capital_intel.check.result': "names are known capital pilots.",
