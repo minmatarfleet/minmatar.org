@@ -7,7 +7,7 @@ reactions tracker inside the Industry guide.
 
 | URL | What |
 |---|---|
-| `/learning/guides/isk-generation/` | Hub: who should start where, then every guide on one ISK-an-hour axis |
+| `/learning/guides/isk-generation/` | Hub, laid out like the Fleet Roles hub: where to start, how each guide works, the three guides as `RoleTile`s, then every guide on one ISK-an-hour axis |
 | `/learning/guides/faction-warfare-isk-guide/` | Faction Warfare: plexes, ships, friends, alts, the math, selling LP |
 | `/learning/guides/abyss-isk-guide/` | Abyssal Deadspace: filaments, ships, rooms, groups, alts, getting home |
 | `/learning/guides/industry-isk-guide/` | Industry: what to build, skills, blueprints, costs, reactions, the tracker |
@@ -21,9 +21,12 @@ Shared pieces in `src/components/blocks/isk-guide/`:
 
 - `IskGuideRoute`: SEO, page progress, the ISK Generation breadcrumb and one `FittingView` for the ship cards.
 - `IskHero`, `IskSection`: the lede, three headline figures, numbered section links, and each section's heading.
+- Ship cards (`FwShips`, `AbyssShips`, `IndustryPath`) use row subgrid, so names, figures and buttons line up
+  across a row of cards whatever a hull's name length.
 - `IskAlts`, `IskMath`, `IskDeeper`: the multi-account table, the "alts pay for themselves" ledger, and the
   videos/reading list.
-- `isk_guide.scss`: the shared label, figure, bar and panel classes and the `--isk-accent` colours.
+- `isk_guide.scss`: the shared label, figure, bar and panel classes, the `--isk-accent` colours, and the
+  `.isk-loop` diagram (four steps with arrows, rows lined up) that every guide's loop section uses.
 
 Figures are the ones reviewed in the design (December 2026), except the Faction Warfare Sell section, which
 reads the Tribal Liberation Force standard and express rates from the loyalty desk when the page renders and

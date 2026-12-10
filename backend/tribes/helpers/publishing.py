@@ -138,6 +138,8 @@ def visible_group_ids(user) -> frozenset[int]:
         return frozenset(TribeGroup.objects.values_list("pk", flat=True))
     ids = set(active_member_group_ids(user))
     with feature_batch(user):
+        # user_can_manage_group reads each group's chief seats: prefetched,
+        # so this is one query for every group, not one per group.
         groups = TribeGroup.objects.select_related("tribe").prefetch_related(
             "chief_seats"
         )

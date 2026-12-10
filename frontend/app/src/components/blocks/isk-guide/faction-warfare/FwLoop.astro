@@ -9,14 +9,11 @@ import IskSection from '@components/blocks/isk-guide/IskSection.astro'
 
 <IskSection id="loop" kicker={loop.kicker} title={loop.title} sub={loop.sub}>
     <div class="[ isk-panel fw-loop ]">
-        <ol class="[ fw-loop__steps ]">
-            {loop.steps.map((step, index) => (
-                <li class="[ fw-loop__step ]">
-                    {index < loop.steps.length - 1 && (
-                        <svg class="[ fw-loop__arrow ]" viewBox="0 0 44 20" aria-hidden="true"><path d="M0 10h38M30 3l8 7-8 7" /></svg>
-                    )}
-                    <span class="[ fw-loop__name ]">{step.step}</span>
-                    <span class="[ fw-loop__visual ]" aria-hidden="true">
+        <ol class="[ isk-loop ]">
+            {loop.steps.map((step) => (
+                <li>
+                    <span class="[ isk-loop__step ]">{step.step}</span>
+                    <span class="[ isk-loop__visual ]" aria-hidden="true">
                         {step.visual === 'icon' && <img src={step.icon} alt="" width="56" height="56" loading="lazy" />}
                         {step.visual === 'timer' && (
                             <svg viewBox="0 0 72 72" class="[ fw-loop__timer ]">
@@ -27,7 +24,7 @@ import IskSection from '@components/blocks/isk-guide/IskSection.astro'
                         )}
                         {step.visual === 'lp' && <span class="[ fw-loop__lp ]">LP</span>}
                     </span>
-                    <span class="[ isk-num fw-loop__value ]">{step.value}</span>
+                    <span class="[ isk-num isk-loop__value ]">{step.value}</span>
                     <p>{step.text}</p>
                 </li>
             ))}
@@ -65,71 +62,6 @@ import IskSection from '@components/blocks/isk-guide/IskSection.astro'
 </IskSection>
 
 <style lang="scss">
-    .fw-loop__steps {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
-        gap: var(--space-l);
-        margin: 0;
-        padding: 0;
-        list-style: none;
-    }
-
-    .fw-loop__step {
-        position: relative;
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-s);
-        padding: var(--space-m);
-        border: 1px solid var(--border-color);
-        background: var(--background);
-
-        p {
-            margin: 0;
-            font-size: var(--step--1);
-        }
-    }
-
-    .fw-loop__arrow {
-        display: none;
-    }
-
-    // The arrow between steps, only when they sit in one row.
-    @container (min-width: 60rem) {
-        .fw-loop__steps {
-            grid-template-columns: repeat(4, minmax(0, 1fr));
-            gap: var(--space-xl);
-        }
-
-        .fw-loop__arrow {
-            position: absolute;
-            top: 50%;
-            right: calc(var(--space-xl) * -0.85);
-            display: block;
-            width: calc(var(--space-xl) * 0.7);
-            fill: none;
-            stroke: var(--isk-accent);
-            stroke-width: 2;
-        }
-    }
-
-    .fw-loop__name {
-        font-family: var(--heading-font);
-        font-size: var(--step-0);
-        text-transform: uppercase;
-        color: var(--isk-accent);
-    }
-
-    .fw-loop__visual {
-        display: flex;
-        align-items: center;
-        height: var(--space-2xl);
-
-        img {
-            width: auto;
-            height: 100%;
-        }
-    }
-
     .fw-loop__timer {
         width: auto;
         height: 100%;
@@ -162,17 +94,6 @@ import IskSection from '@components/blocks/isk-guide/IskSection.astro'
         color: var(--fleet-yellow);
         border: 3px solid var(--fleet-yellow);
         border-radius: 50%;
-    }
-
-    .fw-loop__value {
-        font-size: var(--step-2);
-        text-transform: uppercase;
-        white-space: normal;
-
-        // Four narrow cards on a laptop: a step smaller so "Frontline" stays inside its card.
-        @container (min-width: 60rem) and (max-width: 69.99rem) {
-            font-size: var(--step-1);
-        }
     }
 
     .fw-loop__total {

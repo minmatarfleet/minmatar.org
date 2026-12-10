@@ -1339,7 +1339,8 @@ const featured_guides = issue.get_involved.featured_guides
             flex-direction: column;
         }
 
-        &--amarr {
+        /* The away side mirrors the home side, whichever militias the issue covers. */
+        &:last-child {
             flex-direction: row-reverse;
             text-align: right;
         }
@@ -1531,11 +1532,11 @@ const featured_guides = issue.get_involved.featured_guides
         color: var(--foreground);
         font-variant-numeric: tabular-nums;
 
-        &--minmatar {
+        &:first-child {
             text-align: left;
         }
 
-        &--amarr {
+        &:last-child {
             text-align: right;
         }
 

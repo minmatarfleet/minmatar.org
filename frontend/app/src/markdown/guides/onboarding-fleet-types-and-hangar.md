@@ -32,7 +32,7 @@ Ship replacement covers specific hulls, mostly support, and never DPS ships. See
 
 ## Pick a fleet role
 
-Before you buy doctrine ships, pick a job. [Fleet Roles](/learning/guides/fleet-roles/) in the Learning Center has one guide per role, each with short lessons and simulations you can fly in your browser:
+Before you buy doctrine ships, pick a job. [Fleet Roles](/learning/) in the Learning Center has one guide per role, each with short lessons and simulations you can fly in your browser:
 
 - **Damage** is where everyone starts.
 - **Remote repair** (logistics) keeps the fleet alive.

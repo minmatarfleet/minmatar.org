@@ -22,11 +22,7 @@ if (!user)
     return HTTP_403_Forbidden()
 
 import { get_gates, can } from '@helpers/gates'
-const gates = await get_gates(Astro)
-
-if (!can(gates, 'fleets.view'))
-    return HTTP_403_Forbidden()
-
+import { start_early } from '@helpers/early_fetch'
 import { fetch_fleet_schedule, type FleetSchedule as FleetScheduleData } from '@helpers/fetching/fleet_schedule'
 import { parse_host_filter } from '@helpers/fleet_hosts'
 import { get_location_cover, get_location_video_cover } from '@helpers/covers'
@@ -34,11 +30,19 @@ import { get_location_cover, get_location_video_cover } from '@helpers/covers'
 const host_param = Astro.url.searchParams.get('host') ?? ''
 const delay = parseInt(Astro.url.searchParams.get('delay') ?? '0')
 
+// Requested while the gates load, not after them; a denied pilot's schedule is discarded.
+const schedule_promise = start_early(fetch_fleet_schedule(auth_token as string, parse_host_filter(host_param)))
+
+const gates = await get_gates(Astro)
+
+if (!can(gates, 'fleets.view'))
+    return HTTP_403_Forbidden()
+
 let schedule: FleetScheduleData | null = null
 let fetch_fleets_error: Error | false = false
 
 try {
-    schedule = await fetch_fleet_schedule(auth_token as string, parse_host_filter(host_param))
+    schedule = await schedule_promise
 } catch (error) {
     fetch_fleets_error = error
 }

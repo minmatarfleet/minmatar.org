@@ -28,20 +28,20 @@ const { labels, ships, video, guides } = abyss_ships
                         <img src={ship_render(type_id)} alt="" width="512" height="512" loading="lazy" />
                     ))}
                 </span>
-                <div class="[ abyss-ship__body ]">
+                <div class="[ abyss-ship__head ]">
                     <span class="[ abyss-ship__level ]">{ship.level}</span>
                     <h3>{ship.name}</h3>
                     <span class="[ abyss-ship__tags ]">
                         <Tag text={ship.site} variant="outline" narrow={true} />
                         {ship.alpha && <Tag text={labels.alpha} color="alliance-blue" narrow={true} />}
                     </span>
-                    <dl>
-                        <div><dt class="[ isk-label ]">{labels.costs}</dt><dd class="[ isk-num ]">{ship.cost}</dd></div>
-                        <div><dt class="[ isk-label ]">{labels.per_hour}</dt><dd class="[ isk-num ]">{ship.per_hour}</dd></div>
-                    </dl>
-                    <p>{ship.note}</p>
-                    <RoleShipFitActions fit={ship.fit} subtitle={`${head.title} · ${ship.name}`} stacked={true} />
                 </div>
+                <dl>
+                    <div><dt class="[ isk-label ]">{labels.costs}</dt><dd class="[ isk-num ]">{ship.cost}</dd></div>
+                    <div><dt class="[ isk-label ]">{labels.per_hour}</dt><dd class="[ isk-num ]">{ship.per_hour}</dd></div>
+                </dl>
+                <p>{ship.note}</p>
+                <RoleShipFitActions class="[ abyss-ship__actions ]" fit={ship.fit} subtitle={`${head.title} · ${ship.name}`} stacked={true} />
             </li>
         ))}
     </ol>
@@ -81,11 +81,45 @@ const { labels, ships, video, guides } = abyss_ships
         list-style: none;
     }
 
+    // Side by side, each card's rows (picture, name, figures, note, buttons)
+    // line up across the cards. Only some hulls have a fit yet, so the last
+    // row can be empty.
     .abyss-ship {
-        display: flex;
-        flex-direction: column;
+        display: grid;
+        grid-row: span 5;
+        grid-template-rows: subgrid;
+        row-gap: 0;
         background: var(--surface-sunken);
         border: 1px solid var(--border-color);
+
+        > :not(.abyss-ship__pic) {
+            margin-inline: var(--space-s);
+        }
+
+        // Label above figure, so a long range like 380–400M never wraps.
+        dl {
+            margin-block: var(--space-xs) 0;
+
+            div {
+                padding: var(--space-2xs) 0;
+                border-top: 1px solid var(--border-color);
+
+                &:last-child {
+                    border-bottom: 1px solid var(--border-color);
+                }
+            }
+        }
+
+        dd {
+            margin: var(--space-3xs) 0 0;
+            font-size: var(--step-1);
+        }
+
+        p {
+            margin-block: var(--space-2xs) var(--space-s);
+            font-size: var(--step--2);
+            line-height: 1.5;
+        }
     }
 
     .abyss-ship__pic {
@@ -102,15 +136,13 @@ const { labels, ships, video, guides } = abyss_ships
         }
     }
 
-    .abyss-ship__body {
+    .abyss-ship__head {
         display: flex;
-        flex: 1;
         flex-direction: column;
         gap: var(--space-3xs);
-        padding: var(--space-s) var(--space-s) var(--space-m);
+        padding-top: var(--space-s);
 
         h3 {
-            min-height: 2.1em;
             margin: 0;
             font-family: var(--heading-font);
             font-weight: 400;
@@ -119,39 +151,11 @@ const { labels, ships, video, guides } = abyss_ships
             text-transform: uppercase;
             color: var(--highlight);
         }
+    }
 
-        dl {
-            margin: var(--space-xs) 0 0;
-
-            div {
-                display: flex;
-                flex-wrap: wrap;
-                align-items: baseline;
-                justify-content: space-between;
-                gap: var(--space-xs);
-                padding: var(--space-2xs) 0;
-                border-top: 1px solid var(--border-color);
-
-                &:last-child {
-                    border-bottom: 1px solid var(--border-color);
-                }
-            }
-        }
-
-        dt {
-            white-space: nowrap;
-        }
-
-        dd {
-            margin: 0 0 0 auto;
-            font-size: var(--step-1);
-        }
-
-        p {
-            margin: var(--space-2xs) 0 var(--space-s);
-            font-size: var(--step--2);
-            line-height: 1.5;
-        }
+    .abyss-ship :global(.abyss-ship__actions) {
+        align-self: end;
+        margin: 0 var(--space-s) var(--space-m);
     }
 
     .abyss-ship__level {

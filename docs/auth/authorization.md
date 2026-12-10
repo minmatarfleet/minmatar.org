@@ -94,7 +94,9 @@ Pass the resource whenever you have it.
 Implementation: `backend/groups/helpers/feature_access.py`.
 
 - **Unknown or inactive feature codes** fall back to the registry definition's `legacy_permission` if present; otherwise deny.
-- **Feature rows are cached in-process.** Wiring changes take effect on worker restart (or `clear_feature_cache()` in tests).
+- **Feature rows are cached in-process** for 30 seconds in each web and Celery worker (`_CACHE_TTL_SECONDS`), so a wiring change in the admin takes effect within 30 seconds, worker by worker (`clear_feature_cache()` in tests).
+- **A rebuild is four queries**, however many features there are: the active features, then one query each for their affiliations, tribe groups and auth groups (`_load_feature_cache`). It reads the prefetched relations with `.all()`. Calling `.values_list()`, `.filter()`, `.exists()` or `.count()` on a prefetched relation skips the prefetch and runs a query for every feature: that cost 3 queries a feature (253 a rebuild, about half the API's database queries) until #3529. `groups.tests.test_feature_codes` (`test_cold_feature_cache_loads_in_four_queries`) and `users.test_me_gates` fail if it comes back.
+- **Checking every tribe group for one pilot** (`visible_group_ids`) goes inside `feature_batch(user)` and prefetches `chief_seats`, so the pilot's lookups and the executor are read once, not once per group.
 
 ### Community status
 

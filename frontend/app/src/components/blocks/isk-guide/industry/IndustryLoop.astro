@@ -9,12 +9,12 @@ const { nodes, total } = industry_loop
 ---
 
 <div class="[ isk-panel industry-loop ]">
-    <ol class="[ industry-loop__nodes ]">
+    <ol class="[ isk-loop ]">
         {nodes.map((node) => (
             <li>
-                <span class="[ industry-loop__step ]">{node.step}</span>
-                <span class="[ industry-loop__icon ]"><img src={node.icon} alt="" width="52" height="52" loading="lazy" /></span>
-                <span class="[ isk-num industry-loop__value ]">{node.value}</span>
+                <span class="[ isk-loop__step ]">{node.step}</span>
+                <span class="[ isk-loop__visual industry-loop__icon ]" aria-hidden="true"><img src={node.icon} alt="" width="52" height="52" loading="lazy" /></span>
+                <span class="[ isk-num isk-loop__value ]">{node.value}</span>
                 <p>{node.text}</p>
             </li>
         ))}
@@ -33,75 +33,9 @@ const { nodes, total } = industry_loop
 </div>
 
 <style lang="scss">
-    .industry-loop__nodes {
-        display: grid;
-        gap: var(--space-l);
-        margin: 0;
-        padding: 0;
-        list-style: none;
-
-        @container (min-width: 40rem) {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-        }
-
-        @container (min-width: 64rem) {
-            grid-template-columns: repeat(4, minmax(0, 1fr));
-            gap: var(--space-xl);
-        }
-
-        li {
-            position: relative;
-            display: flex;
-            flex-direction: column;
-            gap: var(--space-2xs);
-            padding: var(--space-m);
-            background: var(--background);
-            border: 1px solid var(--border-color);
-
-            @container (min-width: 64rem) {
-                &:not(:last-child)::after {
-                    position: absolute;
-                    top: 50%;
-                    right: calc(var(--space-xl) * -0.85);
-                    font-size: var(--step-2);
-                    line-height: 0;
-                    color: var(--isk-accent);
-                    content: '→';
-                }
-            }
-        }
-
-        p {
-            margin: 0;
-            font-size: var(--step--1);
-        }
-    }
-
-    .industry-loop__step {
-        font-family: var(--heading-font);
-        font-size: var(--step-0);
-        color: var(--isk-accent);
-    }
-
-    .industry-loop__icon {
-        display: flex;
-        align-items: center;
-        height: var(--space-2xl);
-
-        img {
-            width: var(--space-xl);
-            height: auto;
-        }
-    }
-
-    // Four across, a step smaller so a word like "Amamake" stays inside its card.
-    .industry-loop__value {
-        font-size: var(--step-3);
-        white-space: normal;
-
-        @container (min-width: 64rem) {
-            font-size: var(--step-2);
-        }
+    .industry-loop__icon img {
+        width: var(--space-xl);
+        height: auto;
     }
 
     .industry-loop__total {
