@@ -11,13 +11,15 @@ is declassified, except for the people who may see it
 (fleets.helpers.private_visibility).
 
 A pilot without fleets.view_alliance (associates) sees only the fleets of
-their own tribe groups, the ones they created, were invited to or flew in.
+their own tribe groups, the ones forwarded to their corporation, and the ones
+they created, were invited to or flew in.
 """
 
 from __future__ import annotations
 
 from django.db.models import Q
 
+from eveonline.helpers.characters import user_primary_character
 from eveonline.models import EveCharacter
 from fleets.helpers.private_visibility import (
     is_invited,
@@ -25,6 +27,7 @@ from fleets.helpers.private_visibility import (
     private_hidden_q,
 )
 from tribes.helpers.publishing import can_view_group_items, visible_group_ids
+from tribes.models import TribeGroupCorporationFollow
 
 VIEW_ALLIANCE_FEATURE = "fleets.view_alliance"
 
@@ -72,6 +75,12 @@ def outside_own_groups(user, fleet) -> bool:
         eve_fleet_instance__eve_fleet_id=fleet.pk
     ):
         return False
+    if (
+        fleet.open_to_alliance
+        and not fleet.invite_only
+        and fleet.host_group_id in _forwarded_group_ids(user)
+    ):
+        return False
     return not (
         fleet.host_group_id and can_view_group_items(user, fleet.host_group)
     )
@@ -87,6 +96,19 @@ def outside_own_groups_by_id(user, fleet_id) -> bool:
 
     fleet = EveFleet.objects.filter(pk=fleet_id).first()
     return fleet is not None and outside_own_groups(user, fleet)
+
+
+def _forwarded_group_ids(user) -> set[int]:
+    """Groups whose fleet posts are forwarded to the corporation of the
+    user's main."""
+    character = user_primary_character(user)
+    if character is None or not character.corporation_id:
+        return set()
+    follows = TribeGroupCorporationFollow.objects.filter(
+        corporation__corporation_id=character.corporation_id,
+        status=TribeGroupCorporationFollow.STATUS_APPROVED,
+    ).select_related("corporation__alliance", "corporation__faction")
+    return {f.tribe_group_id for f in follows if f.is_forwarding()}
 
 
 def _invited_ids(user):
@@ -135,12 +157,18 @@ def visible_fleets_q(user) -> Q:
         own = Q(host_group_id__in=visible_group_ids(user)) & ~(
             private_hidden_q()
         )
+        # Only what the corporation channel gets: never a members-only fleet.
+        forwarded = Q(
+            host_group_id__in=_forwarded_group_ids(user),
+            open_to_alliance=True,
+        ) & ~(private_hidden_q())
         # An invite to a normal fleet lists it before it is answered; a
         # private one is listed as for anyone else (listed_private_q).
         invited = Q(pk__in=_invited_ids(user)) & ~private_hidden_q()
         flown = Q(pk__in=_flown_ids(user)) & alliance_fleets_q()
         return (
             own
+            | forwarded
             | invited
             | flown
             | Q(created_by_id=user.pk)

@@ -14,7 +14,8 @@ import factory
 from app.testing import make_token
 from campaigns.tests.helpers import make_campaign
 from capabilities.endpoints.get_roles import get_roles
-from eveonline.models import EveCharacter, EvePlayer
+from discord.models import DiscordGuild
+from eveonline.models import EveCharacter, EveCorporation, EvePlayer
 from fleets.helpers.visibility import (
     limited_to_own_groups,
     visible_fleets_q,
@@ -36,8 +37,10 @@ from groups.models import AffiliationType, PilotFeature, UserAffiliation
 from srp.endpoints.resolve.post_resolve_killmail import (
     resolve_killmail_for_srp,
 )
+from tribes.models import TribeGroupCorporationFollow
 from tribes.tests.publishing_fixtures import (
     add_member,
+    associates,
     make_tribe_group,
     make_user,
 )
@@ -294,3 +297,61 @@ class AssociateVisibilityTests(GroupFleetTestBase):
             strategic, AffiliationType.objects.get(name="Associate")
         )
         self.assert_visible(strategic, self.alliance_fleet())
+
+    def follow(self, user, **changes):
+        """The user's main joins a corporation that follows the group."""
+        corporation = EveCorporation.objects.create(
+            corporation_id=98838663,
+            name="M-EXC",
+            discord_guild=DiscordGuild.objects.create(guild_id=4100, name="M"),
+            discord_bot_status=EveCorporation.DISCORD_BOT_OK,
+            alliance=associates(),
+        )
+        with factory.django.mute_signals(signals.post_save):
+            character = EveCharacter.objects.create(
+                character_id=990002,
+                character_name="Corp Miner",
+                corporation_id=corporation.corporation_id,
+                user=user,
+            )
+        EvePlayer.objects.update_or_create(
+            user=user, defaults={"primary_character": character}
+        )
+        fields = {"status": TribeGroupCorporationFollow.STATUS_APPROVED}
+        fields.update(changes)
+        TribeGroupCorporationFollow.objects.create(
+            tribe_group=self.group,
+            corporation=corporation,
+            channel_id=880000111,
+            **fields,
+        )
+
+    def test_fleet_forwarded_to_their_corporation_is_visible(self):
+        self.follow(self.lone)
+        self.assert_visible(self.lone, self.group_fleet(open_to_alliance=True))
+
+    def test_followed_groups_members_only_fleet_stays_hidden(self):
+        self.follow(self.lone)
+        self.assert_hidden(self.lone, self.group_fleet())
+
+    def test_follow_shows_no_other_groups_fleet(self):
+        self.follow(self.lone)
+        self.assert_hidden(
+            self.lone,
+            self.group_fleet(
+                host_group=self.other_group, open_to_alliance=True
+            ),
+        )
+
+    def test_unapproved_follow_shows_nothing(self):
+        self.follow(
+            self.lone, status=TribeGroupCorporationFollow.STATUS_REQUESTED
+        )
+        self.assert_hidden(self.lone, self.group_fleet(open_to_alliance=True))
+
+    def test_follow_that_stopped_forwarding_shows_nothing(self):
+        self.follow(self.lone)
+        EveCorporation.objects.filter(corporation_id=98838663).update(
+            discord_guild=None
+        )
+        self.assert_hidden(self.lone, self.group_fleet(open_to_alliance=True))
