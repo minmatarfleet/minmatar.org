@@ -40,7 +40,7 @@ export const List = {
         await expect(canvasElement.querySelector('[data-tippy-content="Naglfar Fleet Issue"]')).not.toBeNull()
         await expect(canvas.getByText('At staging: Naglfar: Amamake - Staging')).toBeVisible()
         const remove = canvas.getAllByRole('button', { name: 'Remove' })[0]
-        await expect(remove).toHaveAttribute('data-confirm-title', 'Remove option 1?')
+        await expect(remove).toHaveAttribute('data-confirm-target', 'Option 1')
         // Requirements are checked live: current members can stop qualifying.
         await expect(remove).toHaveAttribute('data-confirm-content', 'Pilots who only meet this option stop qualifying. Current members may show as not qualifying.')
         await expect(remove.getAttribute('data-post-url')).toContain('op=delete')
