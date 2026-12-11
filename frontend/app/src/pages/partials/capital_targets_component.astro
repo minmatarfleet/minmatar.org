@@ -63,6 +63,7 @@ import Flexblock from '@components/compositions/Flexblock.astro'
 import FlexInline from '@components/compositions/FlexInline.astro'
 import Button from '@components/blocks/Button.astro'
 import DataTable from '@components/blocks/DataTable.astro'
+import DestructiveConfirm from '@components/blocks/DestructiveConfirm.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import Input from '@components/blocks/Input.astro'
 import Select from '@components/blocks/Select.astro'
@@ -107,21 +108,14 @@ import Select from '@components/blocks/Select.astro'
                         <td>{progress(target)}</td>
                         <td>{target.synced_on ?? '—'}</td>
                         <td class="data-table__actions">
-                            <Button
-                                size="sm"
-                                variant="danger"
-                                x-data
-                                x-on:click={`show_confirm_dialog({
-                                    title: ${JSON.stringify(`${t('capital_intel.targets.stop')}: ${target.name}`)},
-                                    content: ${JSON.stringify(`<p>${t('capital_intel.targets.stop_text')}</p>`)},
-                                    hx: {
-                                        method: 'post',
-                                        url: ${JSON.stringify(`${PARTIAL_URL}?remove=${target.alliance_id}`)},
-                                        target: '#capital-targets',
-                                        swap: 'outerHTML',
-                                    },
-                                })`}
-                            >{t('capital_intel.targets.stop')}</Button>
+                            <DestructiveConfirm
+                                action_label={t('capital_intel.targets.stop')}
+                                target={target.name}
+                                consequence={t('capital_intel.targets.stop_text')}
+                                hx-post={`${PARTIAL_URL}?remove=${target.alliance_id}`}
+                                hx-target="#capital-targets"
+                                hx-swap="outerHTML"
+                            />
                         </td>
                     </tr>
                 )}

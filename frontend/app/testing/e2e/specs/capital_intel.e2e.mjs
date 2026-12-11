@@ -32,6 +32,16 @@ for (const width of ['desktop', 'phone']) {
         await page.locator('#capital-targets table').waitFor()
         await fits(page)
         await page.screenshot({ path: shot(`targets-${width}`), fullPage: true })
+
+        // Stop tracking asks first, naming the alliance; cancelling keeps it.
+        await page.locator('#capital-targets').getByRole('button', { name: 'Stop tracking' }).click()
+        const dialog = page.getByRole('dialog').filter({ hasText: 'Pilots already found are kept.' })
+        await dialog.waitFor()
+        assert.match(await dialog.textContent(), /E2E Hostiles/)
+        await page.screenshot({ path: shot(`stop-${width}`) })
+        await dialog.getByRole('button', { name: 'Cancel' }).click()
+        await dialog.waitFor({ state: 'hidden' })
+        assert.match(await page.textContent('#capital-targets table'), /E2E Hostiles/)
     })
 
     test(`an FC filters an alliance's pilots @${width}`, async ({ visit }) => {
