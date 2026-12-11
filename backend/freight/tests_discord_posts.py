@@ -30,6 +30,7 @@ from freight.models import (
     FREIGHT_TRIBE_GROUP_CODE,
     FreightContract,
     FreightContractAnnouncement,
+    FreightContractCheck,
     FreightServiceCorporation,
 )
 from tribes.models import Tribe, TribeGroup, TribeGroupMembership
@@ -254,7 +255,7 @@ class FreightDiscordPostsTests(FreightPostsBase):
 
 class FreightUrgentPingTests(FreightPostsBase):
     """An Urgent contract pings the Freighters role, but only when a Fleet
-    Commander issued it."""
+    Commander issued it. An Express contract pings it too."""
 
     def setUp(self):
         super().setUp()
@@ -349,3 +350,52 @@ class FreightUrgentPingTests(FreightPostsBase):
                 "Freight · Express courier contract",
             ],
         )
+
+    @patch(CLIENT)
+    def test_express_contract_pings_the_role(self, client):
+        self.contract(1, title="EXPRESS", reward=200_000_000)
+        announce_new_contracts(self.now)
+        sent = self.sent_payload(client)
+        self.assertEqual(sent["content"], f"<@&{ROLE_ID}> express haul")
+        self.assertEqual(
+            sent["allowed_mentions"], {"parse": [], "roles": [str(ROLE_ID)]}
+        )
+        self.assertIn("Express", sent["embeds"][0]["author"]["name"])
+
+    @patch(CLIENT)
+    def test_express_by_price_pings_without_the_tag(self, client):
+        # No EXPRESS in the description, issued for a listed corporation:
+        # the reward check found the Express price paid, so it is Express,
+        # not Corporation, and the role is pinged.
+        self.contract(
+            1,
+            reward=200_000_000,
+            for_corporation=True,
+            issuer_corporation_id=98000001,
+        )
+        FreightContractCheck.objects.create(
+            contract_id=1, expected_reward=200_000_000, express=True
+        )
+        announce_new_contracts(self.now)
+        sent = self.sent_payload(client)
+        self.assertIn(f"<@&{ROLE_ID}>", sent["content"])
+        self.assertEqual(
+            sent["embeds"][0]["author"]["name"],
+            "Freight · Express courier contract",
+        )
+
+    @patch(CLIENT)
+    def test_standard_and_corporation_contracts_ping_nobody(self, client):
+        self.contract(1, reward=200_000_000)
+        self.contract(
+            2,
+            reward=200_000_000,
+            for_corporation=True,
+            issuer_corporation_id=98000001,
+        )
+        FreightContractCheck.objects.create(
+            contract_id=2, expected_reward=200_000_000, express=False
+        )
+        announce_new_contracts(self.now)
+        for call in client.return_value.create_message.call_args_list:
+            self.assertNotIn("content", call.kwargs["payload"])

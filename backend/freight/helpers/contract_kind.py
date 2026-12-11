@@ -7,9 +7,11 @@ description is free text, so each word also needs proof:
 - ``urgent``: the description says URGENT and the issuer may mark a haul
   Urgent (a Fleet Commander, as ``freeform.can_mark_urgent``). From anyone
   else the word is ignored.
-- ``express``: the description says EXPRESS and the reward covers the
-  Express fee (``FreightPricingSettings.express_fee_millions``), less any
-  discount code the contract's check honoured.
+- ``express``: the reward check found the reward reaches the Express
+  quote (``FreightContractCheck.express``), tagged or not; or the
+  description says EXPRESS and the reward covers the Express fee
+  (``FreightPricingSettings.express_fee_millions``), less any discount
+  code the contract's check honoured.
 - ``corporation``: an alliance logistics contract, issued for a listed
   corporation (``FreightServiceCorporation``).
 - ``standard``: everything else.
@@ -52,21 +54,24 @@ class KindContext:
     express_fee: int = 0
     # Contract id -> the discount percentage its check honoured.
     discounts: dict[int, int] = field(default_factory=dict)
+    # Contracts whose reward check found the Express price paid.
+    express_ids: set[int] = field(default_factory=set)
 
 
-def _discounts(contracts) -> dict[int, int]:
-    ids = [
-        contract.contract_id
-        for contract in contracts
-        if EXPRESS in contract_tags(contract)
-    ]
+def _checks(contracts) -> tuple[dict[int, int], set[int]]:
+    """Honoured discounts and Express-by-price, from the stored checks."""
+    ids = [contract.contract_id for contract in contracts]
     if not ids:
-        return {}
-    return dict(
-        FreightContractCheck.objects.filter(
-            contract_id__in=ids, discount_percent__gt=0
-        ).values_list("contract_id", "discount_percent")
-    )
+        return {}, set()
+    discounts, express_ids = {}, set()
+    for contract_id, percent, express in FreightContractCheck.objects.filter(
+        contract_id__in=ids
+    ).values_list("contract_id", "discount_percent", "express"):
+        if percent:
+            discounts[contract_id] = percent
+        if express:
+            express_ids.add(contract_id)
+    return discounts, express_ids
 
 
 def service_corporation_ids() -> set[int]:
@@ -109,11 +114,13 @@ def kind_context(contracts) -> KindContext:
         if URGENT in contract_tags(contract)
     ]
     settings = FreightPricingSettings.load()
+    discounts, express_ids = _checks(contracts)
     return KindContext(
         service_ids=service_corporation_ids(),
         urgent_issuer_ids=urgent_issuer_ids(urgent_issuers),
         express_fee=millions_to_isk(settings.express_fee_millions or 0),
-        discounts=_discounts(contracts),
+        discounts=discounts,
+        express_ids=express_ids,
     )
 
 
@@ -134,6 +141,8 @@ def contract_kind(contract, context: KindContext) -> str:
         and int(contract.issuer_id) in context.urgent_issuer_ids
     ):
         return URGENT
+    if contract.contract_id in context.express_ids:
+        return EXPRESS
     if EXPRESS in tags:
         percent = context.discounts.get(contract.contract_id, 0)
         fee = context.express_fee - discount_isk(context.express_fee, percent)

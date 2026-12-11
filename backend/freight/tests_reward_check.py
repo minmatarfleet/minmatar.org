@@ -1,5 +1,6 @@
 """Each freight contract's reward against the calculator's quote (#3368)."""
 
+import math
 from datetime import timedelta
 from unittest.mock import patch
 
@@ -15,6 +16,7 @@ from freight.helpers.freeform import (
     ALL_ROUTES,
     QuoteOptions,
     quote,
+    standard_and_express_quotes,
 )
 from freight.helpers.pricing import millions_to_isk
 from freight.helpers.reward_check import (
@@ -199,6 +201,69 @@ class CheckNewContractsTests(RewardCheckBase):
         self.assertEqual(verdict(plain.reward + fee, self.stored(1)), CORRECT)
         self.assertEqual(verdict(plain.reward, self.stored(2)), UNDERPAID)
 
+    def test_express_is_told_by_the_price_without_the_tag(self):
+        fee = millions_to_isk(
+            FreightPricingSettings.load().express_fee_millions
+        )
+        plain = quote(JITA_44, self.amamake.location_id, FULL, 0, None)
+        express = plain.reward + fee
+        # 1: the Express price, no tag. 2: just inside the 1% tolerance.
+        # 3: a standard contract paid a little over. 4: one ISK below the
+        # tolerance: not Express, so judged against the standard quote.
+        for contract_id, reward in (
+            (1, express),
+            (2, int(express * 0.995)),
+            (3, int(plain.reward * 1.05)),
+            (4, math.ceil(express * 0.99) - 1),
+        ):
+            self.contract(
+                contract_id, JITA_44, self.amamake.location_id, reward=reward
+            )
+        check_new_contracts()
+        for contract_id, is_express, expected, judged in (
+            (1, True, express, CORRECT),
+            (2, True, express, CORRECT),
+            (3, False, plain.reward, ABOVE),
+            (4, False, plain.reward, None),
+        ):
+            with self.subTest(contract_id=contract_id):
+                check = self.stored(contract_id)
+                self.assertEqual(check.express, is_express)
+                self.assertEqual(check.expected_reward, expected)
+                reward = FreightContract.objects.get(
+                    contract_id=contract_id
+                ).reward
+                if judged is not None:
+                    self.assertEqual(verdict(reward, check), judged)
+
+    def test_alliance_logistics_express_is_told_by_the_price(self):
+        rattini = FreightServiceCorporation.objects.create(
+            corporation_id=RATTINI, name="Rattini Tribe", ticker="RAT"
+        )
+        fee = millions_to_isk(
+            FreightPricingSettings.load().express_fee_millions
+        )
+        at_cost = quote(
+            JITA_44,
+            self.amamake.location_id,
+            FULL,
+            0,
+            None,
+            QuoteOptions(corporation=rattini),
+        )
+        self.contract(
+            1,
+            JITA_44,
+            self.amamake.location_id,
+            reward=at_cost.reward + fee,
+            for_corporation=True,
+            issuer_corporation_id=RATTINI,
+        )
+        check_new_contracts()
+        check = self.stored(1)
+        self.assertTrue(check.express)
+        self.assertEqual(check.expected_reward, at_cost.reward + fee)
+
     def test_shadow_route_is_seen_for_an_issuer_off_the_site(self):
         EveFreightRoute.objects.create(
             origin_location=self.jita,
@@ -251,7 +316,7 @@ class CheckNewContractsTests(RewardCheckBase):
     def test_a_failing_quote_does_not_stop_the_batch(self):
         self.contract(1, JITA_44, self.amamake.location_id)
         self.contract(2, JITA_44, self.amamake.location_id)
-        real = quote
+        real = standard_and_express_quotes
         calls = []
 
         def flaky(*args, **kwargs):
@@ -260,7 +325,10 @@ class CheckNewContractsTests(RewardCheckBase):
                 raise RuntimeError("boom")
             return real(*args, **kwargs)
 
-        with patch("freight.helpers.reward_check.quote", side_effect=flaky):
+        with patch(
+            "freight.helpers.reward_check.standard_and_express_quotes",
+            side_effect=flaky,
+        ):
             with self.assertLogs("freight.helpers.reward_check", "ERROR"):
                 self.assertEqual(check_new_contracts(), 1)
         self.assertEqual(FreightContractCheck.objects.count(), 1)

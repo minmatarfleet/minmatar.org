@@ -3,6 +3,7 @@
 from datetime import timedelta
 from unittest.mock import MagicMock, patch
 
+from celery.schedules import crontab
 from django.contrib.auth.models import User
 from django.test import Client
 from django.utils import timezone
@@ -225,7 +226,7 @@ class IssuerNamesTestCase(TestCase):
         return_value=0,
     )
     def test_the_freight_sync_names_issuers(self, *_mocks):
-        """The 10-minute freight sync names new contracts, and fills the
+        """The 5-minute freight sync names new contracts, and fills the
         ones synced before names were stored (the backfill)."""
         self._contract(1, 77777)
         self.esi.resolve_universe_names.side_effect = resolver(
@@ -270,3 +271,16 @@ class IssuerNamesTestCase(TestCase):
         self.assertIsNone(rows[1]["issuer_character_name"])
         self.assertEqual(rows[1]["issuer_id"], 77777)
         self.assertIsNone(rows[2]["issuer_name"])
+
+
+class FreightSyncScheduleTests(TestCase):
+    def test_the_freight_sync_polls_every_five_minutes(self):
+        """ESI caches corporation contracts for 5 minutes: the sync runs
+        on that cache, and a copy queued too long drops before the next."""
+        # pylint: disable-next=import-outside-toplevel
+        from app.settings_celery import CELERYBEAT_SCHEDULE
+
+        entry = CELERYBEAT_SCHEDULE["[Corporations] Sync freight contracts"]
+        self.assertEqual(entry["schedule"], crontab(minute="*/5"))
+        self.assertEqual(entry["options"]["expire_seconds"], 5 * 60)
+        self.assertEqual(sync_freight_contracts.exclusive, 5 * 60)

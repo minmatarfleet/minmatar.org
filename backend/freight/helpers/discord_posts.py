@@ -3,15 +3,16 @@
 Two posts, each switched on in the group's Settings tab (Discord section):
 
 - ``freight_contract_alerts``: an embed for each new courier contract,
-  sent after the 10-minute contract sync (``announce_new_contracts``).
+  sent after the 5-minute contract sync (``announce_new_contracts``).
 - ``freight_daily_summary``: a bulleted list of outstanding and in-progress
   contracts with totals at the bottom, once a day
   (``post_daily_summary``).
 
 Both go to the group's channel, or its tribe's when it has none. They
 mention nobody (``allowed_mentions`` is empty), except an Urgent contract
-from a Fleet Commander, which pings the Freighters role. URGENT in the
-description of anyone else's contract is ignored (``contract_kind``).
+from a Fleet Commander or an Express contract, which ping the Freighters
+role. URGENT in the description of anyone else's contract is ignored
+(``contract_kind``).
 """
 
 from __future__ import annotations
@@ -175,6 +176,13 @@ KIND_LABELS = {
     CORPORATION: "Corporation courier contract",
     STANDARD: "New courier contract",
 }
+# Kinds that mention the Freighters role, and what follows the mention.
+PING_TEXT = {
+    URGENT: " urgent haul for content",
+    EXPRESS: " express haul",
+}
+PINGED_KINDS = frozenset(PING_TEXT)
+
 # Urgent red; the other kinds keep the cargo amber.
 URGENT_COLOR = 0xD0342C
 
@@ -418,8 +426,8 @@ def announce_new_contracts(now: datetime | None = None) -> int:
             continue
         kind = contract_kind(contract, context)
         payload = new_contract_payload(contract, lookups, kind)
-        if kind == URGENT:
-            payload = _with_urgent_ping(payload, groups)
+        if kind in PINGED_KINDS:
+            payload = _with_freighters_ping(payload, groups, kind)
         label = f"freight contract {contract.contract_id}"
         sent = [_post(channel, payload, label) for channel in channels]
         if any(sent):
@@ -431,9 +439,9 @@ def announce_new_contracts(now: datetime | None = None) -> int:
     return announced
 
 
-def _with_urgent_ping(payload: dict, groups) -> dict:
-    """Mention the Freighters role. Only a Fleet Commander's contract is
-    the Urgent kind (``contract_kind``)."""
+def _with_freighters_ping(payload: dict, groups, kind: str) -> dict:
+    """Mention the Freighters role: an Urgent contract (only a Fleet
+    Commander's is, ``contract_kind``) or an Express one."""
     mentions = [group_role_mention(group) for group in groups]
     mentions = [mention for mention in mentions if mention]
     if not mentions:
@@ -441,7 +449,7 @@ def _with_urgent_ping(payload: dict, groups) -> dict:
     role_ids = [mention[3:-1] for mention in mentions]
     return {
         **payload,
-        "content": " ".join(mentions) + " urgent haul for content",
+        "content": " ".join(mentions) + PING_TEXT[kind],
         "allowed_mentions": {"parse": [], "roles": role_ids},
     }
 

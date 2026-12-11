@@ -7,10 +7,11 @@ two.
 
 from __future__ import annotations
 
+import copy
 import heapq
 import logging
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, time, timedelta
 from datetime import timezone as dt_timezone
 from typing import Optional
@@ -908,6 +909,50 @@ def quote(
     cheaper of the lane's core route and the freeform price.
     """
     options = options or QuoteOptions()
+    result, settings = _base_quote(
+        origin_location_id,
+        destination_location_id,
+        m3,
+        collateral,
+        user,
+        options.service,
+    )
+    return _apply_options(result, options, settings)
+
+
+def standard_and_express_quotes(
+    origin_location_id: int,
+    destination_location_id: int,
+    m3: int,
+    collateral: int,
+    user,
+    options: QuoteOptions,
+) -> tuple[FreightQuote, FreightQuote]:
+    """The haul priced without and with Express, from one path search.
+
+    ``options.express`` is ignored. The reward check compares a contract's
+    reward with both to tell an Express contract by its price.
+    """
+    result, settings = _base_quote(
+        origin_location_id,
+        destination_location_id,
+        m3,
+        collateral,
+        user,
+        options.service,
+    )
+    express = copy.deepcopy(result)
+    standard = _apply_options(
+        result, replace(options, express=False), settings
+    )
+    express = _apply_options(express, replace(options, express=True), settings)
+    return standard, express
+
+
+def _base_quote(
+    origin_location_id, destination_location_id, m3, collateral, user, service
+):
+    """The haul's price before Express and discount codes."""
     m3 = max(0, int(m3))
     collateral = max(0, int(collateral))
     origin = resolve_place(origin_location_id, user)
@@ -920,10 +965,9 @@ def quote(
         "systems": bank_systems(),
         "price": isotope_price(),
     }
-    service = options.service
     result = _cheapest(origin, destination, m3, collateral, user, service, ctx)
     _comparisons(result, ctx)
-    return _apply_options(result, options, settings)
+    return result, settings
 
 
 def _cheapest(origin, destination, m3, collateral, user, service, ctx):
