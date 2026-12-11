@@ -38,6 +38,7 @@ for (const width of ['desktop', 'phone']) {
         const dialog = page.getByRole('dialog').filter({ hasText: 'Pilots already found are kept.' })
         await dialog.waitFor()
         assert.match(await dialog.textContent(), /E2E Hostiles/)
+        await page.waitForTimeout(600)
         await page.screenshot({ path: shot(`stop-${width}`) })
         await dialog.getByRole('button', { name: 'Cancel' }).click()
         await dialog.waitFor({ state: 'hidden' })

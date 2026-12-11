@@ -3,7 +3,9 @@ from unittest.mock import patch
 
 from django.contrib.auth.models import User
 from django.core.management import call_command
+from django.db import connection
 from django.test import TestCase
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from app.testing import auth_headers
@@ -86,6 +88,28 @@ class CapitalApiTests(TestCase):
             status=TribeGroupMembership.STATUS_ACTIVE,
         )
         self.assertEqual(self.get("/targets", self.pilot).status_code, 200)
+
+    def queries(self, path):
+        with CaptureQueriesContext(connection) as context:
+            self.assertEqual(self.get(path, self.fc).status_code, 200)
+        return len(context)
+
+    def test_the_lists_cost_no_query_per_row(self, _):
+        self.seen(11, 1)
+        # The first reads fill the gate and bloc caches.
+        for path in ("/targets", "/targets/1/pilots"):
+            self.queries(path)
+        before = [
+            self.queries(path) for path in ("/targets", "/targets/1/pilots")
+        ]
+        for number in range(2, 5):
+            CapitalTarget.objects.create(alliance_id=number, name=f"F{number}")
+            self.seen(10 + number, 1)
+            self.seen(20 + number, number)
+        after = [
+            self.queries(path) for path in ("/targets", "/targets/1/pilots")
+        ]
+        self.assertEqual(after, before)
 
     def test_the_overview_looks_up_no_names(self, names):
         self.seen(11, 1)
