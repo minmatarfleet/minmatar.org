@@ -20,7 +20,8 @@ if (!can_view_fleets)
     return HTTP_403_Forbidden()
 
 import { can_schedule_fleets } from '@helpers/fetching/fleet_scheduling'
-const can_schedule = await can_schedule_fleets(auth_token as string, gates)
+const can_schedule_promise = can_schedule_fleets(auth_token as string, gates)
+can_schedule_promise.catch(() => null)
 
 import type { Alert } from '@dtypes/layout_components'
 import { parse_host_filter } from '@helpers/fleet_hosts'
@@ -51,6 +52,8 @@ try {
 } catch (error) {
     fetch_audiences_error = error
 }
+
+const can_schedule = await can_schedule_promise
 
 // The schedule loads after the page, behind a skeleton: the shell no longer
 // waits for it. The partial also fades the cover to a live fleet's location.

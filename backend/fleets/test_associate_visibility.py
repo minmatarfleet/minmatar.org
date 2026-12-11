@@ -6,8 +6,10 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from django.contrib.auth.models import Group
+from django.db import connection
 from django.db.models import signals
 from django.test import Client
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 import factory
@@ -17,6 +19,7 @@ from campaigns.tests.helpers import make_campaign
 from capabilities.endpoints.get_roles import get_roles
 from discord.models import DiscordGuild
 from eveonline.models import EveCharacter, EveCorporation, EvePlayer
+from feed.models import FeedEvent, FeedEventFleetLink
 from fleets.helpers.visibility import (
     limited_to_own_groups,
     visible_fleets_q,
@@ -28,6 +31,7 @@ from fleets.models import (
     EveFleetInvite,
     EveFleetInviteWave,
 )
+from fleets.test_fleet_results_srp import row
 from fleets.test_group_fleets import GroupFleetTestBase
 from fleets.test_group_fleets import setUpModule, tearDownModule
 from groups.helpers.feature_access import clear_feature_cache
@@ -236,6 +240,53 @@ class AssociateVisibilityTests(GroupFleetTestBase):
 
         self.assertEqual(listed(self.associate), {own.id})
         self.assertEqual(listed(self.line), {own.id, other.id})
+
+    def with_card(self, fleet):
+        instance = EveFleetInstance.objects.create(
+            id=7000000 + fleet.id, eve_fleet=fleet
+        )
+        event = FeedEvent.objects.create(
+            kind=FeedEvent.Kind.FLEET_KILLS,
+            occurred_at=timezone.now(),
+            title="Fleet kills",
+            payload={"killmails": [row(fleet.id, "kill", 3001, 644, 100)]},
+            rollup_code="fleet_kills",
+        )
+        FeedEventFleetLink.objects.create(
+            feed_event=event, fleet_instance_id=instance.id
+        )
+        return fleet
+
+    def results(self, user, fleets):
+        ids = ",".join(str(fleet.id) for fleet in fleets)
+        response = self.call("get", f"/results?fleet_ids={ids}", user)
+        self.assertEqual(response.status_code, 200, response.content)
+        return {row["fleet_id"] for row in response.json()}
+
+    def test_results_leave_out_hidden_fleets(self):
+        own = self.with_card(self.group_fleet(open_to_alliance=True))
+        other = self.with_card(self.alliance_fleet())
+
+        self.assertEqual(self.results(self.associate, [own, other]), {own.id})
+        self.assertEqual(
+            self.results(self.line, [own, other]), {own.id, other.id}
+        )
+
+    def test_results_cost_a_limited_pilot_no_query_per_fleet(self):
+        def queries(fleets):
+            with CaptureQueriesContext(connection) as context:
+                self.results(self.associate, fleets)
+            return len(context)
+
+        fleets = [self.with_card(self.group_fleet(open_to_alliance=True))]
+        queries(fleets)  # fills the feature cache
+        one = queries(fleets)
+        fleets += [
+            self.with_card(self.group_fleet(open_to_alliance=True)),
+            self.with_card(self.alliance_fleet()),
+            self.with_card(self.alliance_fleet(created_by=self.associate)),
+        ]
+        self.assertEqual(queries(fleets), one)
 
     def test_campaign_fleets_tab_leaves_out_hidden_fleets(self):
         with factory.django.mute_signals(signals.post_save):
