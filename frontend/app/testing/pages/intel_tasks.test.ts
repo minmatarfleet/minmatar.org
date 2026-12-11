@@ -367,12 +367,18 @@ test('sharing a scan with a task re-renders the board instead of opening the rep
 test('a scan the task could not take is linked and says so', async () => {
     answers['POST /api/intel/reports'] = () => json({ report_id: 'abc123', task_linked: false })
     const url = 'http://localhost/partials/dscan_share_component/'
-    const { response, html } = await render(SharePartial, url, { text: 'scan', system: 'Huola', task_id: '2' })
+    const { response, html, $ } = await render(SharePartial, url, { text: 'scan', system: 'Huola', task_id: '2' })
     expect(response.status).toBe(200)
     expect(response.headers.get('HX-Trigger')).toBeNull()
-    // A space before the link, and no second Share.
+    // A space before the link.
     expect(html).toMatch(/Saved, but not attached to the task\. <a [^>]*href="[^"]*\/dscan\/abc123\/"/)
-    expect(html).toContain("querySelector('button[type=submit]').remove()")
+    // The saved paste is emptied, so Share stays but can't send it twice.
+    const textarea = { value: 'scan' }
+    const form = { querySelector: (selector: string) => selector === 'textarea[name=text]' ? textarea : null }
+    new Function('$el', $('[x-init]').attr('x-init')!)({ closest: () => form })
+    expect(textarea.value).toBe('')
+    const board_card = card((await board_page()).$, 2).html()!
+    expect(board_card).toMatch(/<textarea[^>]*name="text"[^>]*required/)
 })
 
 const TIMER_URL = 'http://localhost/partials/structure_timer_add_component/'

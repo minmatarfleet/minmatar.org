@@ -51,7 +51,7 @@ A new task, or batch of tasks, gets one message when the Scouts group is active,
 - The message has the type, urgency, each system and its status, who asked, and a link. It never names a structure or carries instructions. It lists up to 40 systems.
 - Urgent tasks ping the group's Discord role, unless the message is first posted after none of its tasks are open.
 - The same message is edited on take, hand back, done, cancel, lapse and expiry. If someone deletes it, it is not posted again.
-- If the first post fails, the 15-minute lapse run tries again while the batch has an open task.
+- If the first post fails without creating a message (429, 503, no connection), the 15-minute lapse run tries again while the batch has an open task and the post switch is on. After any other failure it is never posted.
 
 ## Structure hitlist and condition
 

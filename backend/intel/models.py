@@ -335,7 +335,8 @@ class IntelTaskPost(models.Model):
     batch = models.CharField(max_length=16, unique=True)
     channel_id = models.BigIntegerField()
     message_id = models.BigIntegerField(null=True, blank=True)
-    # The message was deleted in Discord: never post it again.
+    # Never post it again: the message was deleted in Discord, or the first
+    # post was refused or may have gone through.
     gone = models.BooleanField(default=False)
 
 

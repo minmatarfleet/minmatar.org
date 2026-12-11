@@ -6,6 +6,12 @@ from unittest.mock import MagicMock, patch
 import requests
 from django.contrib.auth.models import Group
 from django.utils import timezone
+from ratelimit import RateLimitException
+from urllib3.exceptions import (
+    MaxRetryError,
+    NewConnectionError,
+    ProtocolError,
+)
 
 from app.queues import queue_for_task
 from discord.models import DiscordRole
@@ -24,6 +30,12 @@ CHANNEL = 555
 ROLE = 4242
 INSTRUCTIONS = "ZZHUSHHUSH"
 SYSTEMS = ["Amamake", "Vard", "Siseide"]
+
+
+def http_error(status):
+    response = requests.Response()
+    response.status_code = status
+    return requests.HTTPError(response=response)
 
 
 class TaskPostTestCase(TaskApiTestCase):
@@ -249,8 +261,8 @@ class PostTests(TaskPostTestCase):
 class RetryTests(TaskPostTestCase):
     """The lapse beat sends a first post that failed."""
 
-    def failed(self):
-        self.discord.create_message.side_effect = requests.ConnectionError
+    def failed(self, error=requests.ConnectTimeout):
+        self.discord.create_message.side_effect = error
         with self.assertLogs("intel.tasks", "ERROR"):
             task = self.create_committed()[0]
         self.discord.create_message.reset_mock()
@@ -282,6 +294,54 @@ class RetryTests(TaskPostTestCase):
 
         self.discord.create_message.assert_called_once()
         self.discord.update_message.assert_not_called()
+
+    def test_only_failures_that_surely_posted_nothing_are_retried(self):
+        refused = requests.ConnectionError(
+            MaxRetryError(None, "/", NewConnectionError(None, "refused"))
+        )
+        dropped = requests.ConnectionError(
+            ProtocolError("Connection aborted.")
+        )
+        cases = [
+            (http_error(429), True),
+            (http_error(503), True),
+            (RateLimitException("slow down", 1), True),
+            (refused, True),
+            (http_error(403), False),
+            (http_error(404), False),
+            (http_error(500), False),
+            (http_error(502), False),
+            (requests.ReadTimeout(), False),
+            (dropped, False),
+        ]
+        for error, retried in cases:
+            with self.subTest(error=repr(error)):
+                IntelTask.objects.all().delete()
+                self.failed(error)
+
+                self.beat()
+
+                self.assertEqual(
+                    self.discord.create_message.call_count, int(retried)
+                )
+
+    def test_follows_the_group_switch_and_channel(self):
+        task = self.failed()
+        self.group.intel_task_alerts = False
+        self.group.save()
+        self.beat()
+        self.discord.create_message.assert_not_called()
+
+        self.group.intel_task_alerts = True
+        self.group.discord_channel_id = CHANNEL + 1
+        self.group.save()
+        self.beat()
+
+        self.assertEqual(
+            self.discord.create_message.call_args.args, (CHANNEL + 1,)
+        )
+        post = IntelTaskPost.objects.get(batch=task.batch)
+        self.assertEqual(post.channel_id, CHANNEL + 1)
 
     def test_not_without_an_open_task_or_once_gone(self):
         task = self.failed()
@@ -331,8 +391,8 @@ class ApiTests(TaskPostTestCase):
         self.discord.create_message.assert_not_called()
 
     def test_discord_failure_does_not_fail_the_action(self):
-        self.discord.create_message.side_effect = RuntimeError("down")
-        self.discord.update_message.side_effect = RuntimeError("down")
+        self.discord.create_message.side_effect = requests.ConnectTimeout
+        self.discord.update_message.side_effect = requests.ConnectTimeout
         task_id = self.create_through_api()["tasks"][0]["id"]
 
         response = self.run_committed(

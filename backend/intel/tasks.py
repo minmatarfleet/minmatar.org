@@ -6,9 +6,12 @@ import logging
 
 from datetime import timedelta
 
+import requests
 from django.db import transaction
 from django.db.models import F
 from django.utils import timezone
+from ratelimit import RateLimitException
+from urllib3.exceptions import NewConnectionError
 
 from app.celery import app
 from discord.client import DiscordClient
@@ -79,6 +82,23 @@ def score_intel_affiliations() -> dict:
     return stats
 
 
+def _nothing_was_posted(error: Exception) -> bool:
+    """Whether a failed create surely left no message, and may work later.
+
+    A read timeout, a dropped connection or most 5xx may come after Discord
+    made the message, and other refusals (403, 404) will not change.
+    """
+    if isinstance(error, (RateLimitException, requests.ConnectTimeout)):
+        return True
+    response = getattr(error, "response", None)
+    if response is not None:
+        return response.status_code in (429, 503)
+    if isinstance(error, requests.ConnectionError) and error.args:
+        reason = getattr(error.args[0], "reason", None)
+        return isinstance(reason, NewConnectionError)
+    return False
+
+
 # Not deduped: a copy dropped while another runs would lose the newest status.
 @app.task(dedupe=False, ignore_result=True)
 def sync_intel_task_post(batch: str) -> None:
@@ -95,6 +115,12 @@ def sync_intel_task_post(batch: str) -> None:
         )
         if post is None or post.gone:
             return
+        if post.message_id is None:
+            # A retry may come days later: ask again where, and whether.
+            group = task_posts.alert_group()
+            if group is None:
+                return
+            post.channel_id = group.effective_discord_channel_id
         # Read after the lock, so a change made while we waited shows.
         tasks = list(
             IntelTask.objects.filter(batch=batch)
@@ -115,7 +141,7 @@ def sync_intel_task_post(batch: str) -> None:
                     post.channel_id, payload=payload
                 )
                 post.message_id = int(response.json()["id"])
-                post.save(update_fields=["message_id"])
+                post.save(update_fields=["channel_id", "message_id"])
             else:
                 DiscordClient().update_message(
                     post.channel_id, post.message_id, payload=payload
@@ -126,8 +152,11 @@ def sync_intel_task_post(batch: str) -> None:
             if post.message_id is not None and status == 404:
                 post.gone = True
                 post.save(update_fields=["gone"])
-            else:
-                logger.exception("Could not send intel task post %s", batch)
+                return
+            logger.exception("Could not send intel task post %s", batch)
+            if post.message_id is None and not _nothing_was_posted(error):
+                post.gone = True
+                post.save(update_fields=["gone"])
 
 
 @app.task(ignore_result=True)
