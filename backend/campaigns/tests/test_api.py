@@ -1,7 +1,6 @@
 """API smoke tests: permissions, shapes and the enlistment round trip."""
 
 from datetime import timedelta
-from unittest.mock import patch
 
 from django.contrib.auth.models import User
 from django.db import connection
@@ -481,15 +480,9 @@ class CampaignApiTests(TestCase):
         _snap(held, window_start + timedelta(hours=1), 400, 12.0, 500002)
         _snap(held, window_start + timedelta(days=1), 380, 9.5, 500003)
 
-        # The snapshots run two days into the week: read it after them, or
-        # the test fails for the first two days of every campaign week.
-        with patch(
-            "django.utils.timezone.now",
-            return_value=window_start + timedelta(days=3),
-        ):
-            response = self.client.get(
-                f"{BASE}/{self.campaign.slug}/week", **auth_headers(self.user)
-            )
+        response = self.client.get(
+            f"{BASE}/{self.campaign.slug}/week", **auth_headers(self.user)
+        )
         self.assertEqual(response.status_code, 200)
         progress = {row["system"]: row for row in response.json()["progress"]}
         self.assertEqual(set(progress), {"Kamela", "Kourmonen"})
