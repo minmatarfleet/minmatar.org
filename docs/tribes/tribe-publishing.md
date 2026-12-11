@@ -57,15 +57,18 @@ shown and accepted only for the freight group (`supply.freighters`,
 `freight.models.FREIGHT_TRIBE_GROUP_CODE`); the publishing API returns
 `freight_notifications_available` for it. They post to the group's
 effective channel and mention nobody (`freight/helpers/discord_posts.py`),
-except an Urgent contract from a Fleet Commander, which pings the group's
-Discord role:
+except an Urgent contract from a Fleet Commander or an Express contract,
+which ping the group's Discord role:
 
-- **New contract alerts**: after each 10-minute freight contract sync,
+- **New contract alerts**: after each 5-minute freight contract sync,
   `freight.tasks.announce_new_freight_contracts` posts an embed (route,
   issuer, reward, collateral, volume, expiry, ISK/m³) for each outstanding
   contract issued in the last two hours, labelled by kind (standard,
   corporation, express, or a red Urgent; `freight/helpers/contract_kind.py`).
-  Only a Fleet Commander's URGENT contract is Urgent and pings the role, once. `freight.FreightContractAnnouncement`
+  Only a Fleet Commander's URGENT contract is Urgent. A contract is Express
+  when its reward reaches the Express quote, with or without the EXPRESS
+  tag (`docs/freight/pricing.md`). Urgent and Express contracts ping the
+  role, once. `freight.FreightContractAnnouncement`
   records each one so it is posted once; a post that fails is retried at the
   next sync.
 - **Daily contract summary**: `freight.tasks.post_daily_freight_summary`
