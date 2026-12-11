@@ -25,6 +25,16 @@ After appending, **fold any new durable rule into [SKILL.md](SKILL.md)**
 (Known failure classes or the workflow). If the rule already lives there,
 do not duplicate it — one clarifying clause at most.
 
+## 2026-12-09 — Morning triage: planner taxes, freight and Jita profit asks
+
+**Category:** pulse.technology (one new ticket; the maintainer's note-to-self skipped)
+**Verdict:** feature request (issue) with a data question for the decision owner
+**Discord:** one reply that explains current behaviour and links the issue, with the auto-close line
+**PR:** skill only
+**Symptom vs cause:** A builder reported the planner assumes 2.5% refining tax where the alliance refineries charge less, and asked to edit taxes and the FW bonus, toggle or override freight, and compare build cost with Jita prices. Taxes are per structure; empty means the freeport default, labelled "(assumed)". Taxes and the FW bonus are admin-only. Freight is always included and there is no profit-vs-Jita line. Filed as #3531. Production data was not reachable this run (no read-only credentials, no pipenv), so the stored tax values on those structures were not checked.
+**Durable rule:** a "wrong number" on the planner is first a data question: read `docs/industry/planner-facilities.md` for the source of each input before calling the formula wrong.
+**Skill update:** added the planner tax/freight/profit row; rewrote the FW-bonus row (it is the `IndustrySystemCostBonus` model now, not a hardcoded constant).
+
 ## 2026-12-07 — Morning triage: leave from the Trials list, issuer names on freight
 
 **Category:** pulse.technology (two tickets worked; two auto-closed; the maintainer's note-to-self skipped)
