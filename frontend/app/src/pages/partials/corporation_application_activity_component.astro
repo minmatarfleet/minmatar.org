@@ -146,7 +146,9 @@ const days_ago = (iso: string) => {
 
 const weekly = activity?.weekly_activity ?? []
 const weekly_active = weekly.filter((count) => count > 0).length
-const weekly_labels = weekly.map((_, index) => `W${index + 1}`)
+const weekly_labels = weekly.map((_, index) =>
+    t('corporations.application.activity_week_label').replace('{number}', String(index + 1))
+)
 
 const solo = activity?.solo ?? 0
 const small_gang = activity?.small_gang ?? 0
@@ -196,38 +198,24 @@ const sync_warning = activity?.sync_warning ?? null
                 }
                 {(row.standing !== null || row.sec !== null || row.cyno_tags.length > 0) &&
                     <FlexInline gap="var(--space-3xs)" class="[ application-activity__metrics ]">
-                        {row.standing !== null && (
-                            row.standing_low ?
-                                <Tag
-                                    text={t('corporations.application.standing_minmatar').replace('{value}', format_standing(row.standing))}
-                                    color="fleet-red"
-                                    narrow={true}
-                                    title={t('corporations.members.standing_title')}
-                                />
-                            :
-                                <Tag
-                                    text={t('corporations.application.standing_minmatar').replace('{value}', format_standing(row.standing))}
-                                    variant="outline"
-                                    narrow={true}
-                                    title={t('corporations.members.standing_title')}
-                                />
-                        )}
-                        {row.sec !== null && (
-                            row.sec_low ?
-                                <Tag
-                                    text={t('corporations.application.sec_status').replace('{value}', format_sec(row.sec))}
-                                    color="fleet-red"
-                                    narrow={true}
-                                    title={t('sde.security_status')}
-                                />
-                            :
-                                <Tag
-                                    text={t('corporations.application.sec_status').replace('{value}', format_sec(row.sec))}
-                                    variant="outline"
-                                    narrow={true}
-                                    title={t('sde.security_status')}
-                                />
-                        )}
+                        {row.standing !== null &&
+                            <Tag
+                                text={t('corporations.application.standing_minmatar').replace('{value}', format_standing(row.standing))}
+                                color={row.standing_low ? 'fleet-red' : undefined}
+                                variant={row.standing_low ? 'fill' : 'outline'}
+                                narrow={true}
+                                title={t('corporations.members.standing_title')}
+                            />
+                        }
+                        {row.sec !== null &&
+                            <Tag
+                                text={t('corporations.application.sec_status').replace('{value}', format_sec(row.sec))}
+                                color={row.sec_low ? 'fleet-red' : undefined}
+                                variant={row.sec_low ? 'fill' : 'outline'}
+                                narrow={true}
+                                title={t('sde.security_status')}
+                            />
+                        }
                         {row.cyno_tags.map((cyno_label) => (
                             <Tag
                                 text={cyno_label}

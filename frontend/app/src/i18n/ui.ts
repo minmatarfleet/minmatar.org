@@ -5892,6 +5892,7 @@ export const ui = {
         'corporations.application.activity_active_tz': 'Active TZ',
         'corporations.application.activity_weekly': 'Weekly activity',
         'corporations.application.activity_weekly_active': '{active}/{total} wks',
+        'corporations.application.activity_week_label': 'W{number}',
         'corporations.application.activity_weekly_aria': 'Weekly kills and losses over the last {total} weeks ({active} active)',
         'corporations.application.activity_kill_style': 'Kill style',
         'corporations.application.activity_kill_style_counts': '{solo} solo · {small} small gang · {fleet} fleet',

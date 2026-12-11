@@ -44,7 +44,11 @@ from eveonline.models import (
     EveCorporation,
 )
 from eveonline.models.character_sync import EveCharacterSyncState
-from industry.helpers.loyalty_store import MILITIA_DEFAULT_NAMES
+from industry.helpers.loyalty_store import (
+    AMARR_MILITIA_CORPORATION_ID,
+    MILITIA_DEFAULT_NAMES,
+    MINMATAR_MILITIA_CORPORATION_ID,
+)
 from timezones.brackets import PRIME, bracket_for
 from timezones.inference import CONFIDENT as TZ_CONFIDENT
 from timezones.inference import assess as assess_timezone
@@ -57,9 +61,9 @@ WORMHOLE_SYSTEM_ID_MIN = 31_000_000
 TZ_WINDOW_HOURS = 4
 MIN_TZ_EVENTS = 2
 MIN_TZ_BRACKET_EVENTS = 5
+# Systems that round to 0.5 or above are high security.
+HIGHSEC_SECURITY_THRESHOLD = 0.45
 
-_AMARR_MILITIA_CORP_ID = 1000179
-_MINMATAR_MILITIA_CORP_ID = 1000182
 _FACTION_CODES = {
     AMARR_FACTION_ID: "amarr_militia",
     MINMATAR_FACTION_ID: "minmatar_militia",
@@ -135,7 +139,7 @@ def _space_summary(solar_system_id: Optional[int]) -> Optional[dict[str, Any]]:
         return {"region_name": None, "space_type": "pochven"}
     if solar_system_id >= WORMHOLE_SYSTEM_ID_MIN:
         space = "wormhole"
-    elif security_status >= 0.45:
+    elif security_status >= HIGHSEC_SECURITY_THRESHOLD:
         space = "highsec"
     elif security_status > 0.0:
         space = "lowsec"
@@ -240,14 +244,14 @@ def _corp_faction_code(
 ) -> Optional[str]:
     if (
         faction_id == AMARR_FACTION_ID
-        or corporation_id == _AMARR_MILITIA_CORP_ID
+        or corporation_id == AMARR_MILITIA_CORPORATION_ID
     ):
         return "amarr_militia"
     if alliance_id in FL33T_MEMBER_ALLIANCE_IDS:
         return "minmatar_fleet"
     if (
         faction_id == MINMATAR_FACTION_ID
-        or corporation_id == _MINMATAR_MILITIA_CORP_ID
+        or corporation_id == MINMATAR_MILITIA_CORPORATION_ID
     ):
         return "minmatar_militia"
     if faction_id in _FACTION_CODES:
