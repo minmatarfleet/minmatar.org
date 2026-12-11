@@ -91,8 +91,10 @@ import Tag from '@components/blocks/Tag.astro';
                 outline={true}
                 x-data={`{
                     show_deny_application_dialog() {
-                        show_confirm_dialog({
-                            title: '${t('deny_application_dialog_title')}',
+                        show_destructive_confirm({
+                            action_label: ${JSON.stringify(t('deny_application_dialog_title'))},
+                            target: ${JSON.stringify(application.character_name)},
+                            consequence: ${JSON.stringify(t('deny_application_dialog_text'))},
                             partial: '${translatePath('/partials/dialog_with_application/')}?${query_string({
                                 character: JSON.stringify({
                                     character_id: application.character_id,
@@ -104,11 +106,8 @@ import Tag from '@components/blocks/Tag.astro';
                                 } as CorporationBasic),
                                 application_id: application.id.toString(),
                                 type: 'deny',
-                                message: t('deny_application_dialog_text'),
                             })}',
-                            accept_label: ${JSON.stringify(t('deny_application_dialog_title'))},
                             cancel_label: ${JSON.stringify(t('cancel'))},
-                            danger: true,
                             hx: {
                                 method: 'post',
                                 url: '${CORPORATION_APPLICATION_ITEM_PARTIAL_URL}?${query_string({
