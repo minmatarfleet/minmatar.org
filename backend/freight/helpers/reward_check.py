@@ -1,10 +1,11 @@
 """Whether a courier contract's reward matches the calculator's quote.
 
 When the contract sync first sees a contract, ``check_new_contracts``
-prices it with the calculator (``freeform.quote``) from what the contract
-holds: its route, volume and collateral, a discount code in its
-description (judged as it stood when the contract was issued), and
-alliance logistics when it was issued for a listed corporation. It is
+prices it with the calculator (``freeform.standard_and_express_quotes``)
+from what the contract holds: its route, volume and collateral, a
+discount code in its description (judged as it stood when the contract
+was issued), and alliance logistics when it was issued for a listed
+corporation. It is
 priced with and without Express: a contract tagged ``EXPRESS``, or whose
 reward reaches the Express quote, is compared with the Express quote and,
 in the second case, marked Express by its price (``check.express``). The
@@ -75,8 +76,14 @@ def quote_options(contract, corporations) -> QuoteOptions:
     )
 
 
-def paid_express(reward, express_reward: int) -> bool:
-    """The reward reaches the Express quote, within the tolerance."""
+def paid_express(reward, standard_reward: int, express_reward: int) -> bool:
+    """The reward reaches the Express quote, within the tolerance.
+
+    With no Express fee the two quotes are equal and the price can't tell
+    them apart: only the tag can.
+    """
+    if express_reward <= standard_reward:
+        return False
     return int(reward or 0) >= express_reward * (1 - TOLERANCE)
 
 
@@ -108,7 +115,9 @@ def check_contract(contract, corporations) -> FreightContractCheck:
     except FreightQuoteError as error:
         check.error_code = error.code
         return check
-    check.express = paid_express(contract.reward, express.reward)
+    check.express = paid_express(
+        contract.reward, standard.reward, express.reward
+    )
     result = express if options.express or check.express else standard
     if result.discount is not None:
         check.discount = result.discount.amount

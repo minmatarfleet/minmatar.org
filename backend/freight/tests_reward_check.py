@@ -236,6 +236,19 @@ class CheckNewContractsTests(RewardCheckBase):
                 if judged is not None:
                     self.assertEqual(verdict(reward, check), judged)
 
+    def test_no_express_fee_means_no_express_by_price(self):
+        settings = FreightPricingSettings.load()
+        settings.express_fee_millions = 0
+        settings.save()
+        plain = quote(JITA_44, self.amamake.location_id, FULL, 0, None)
+        self.contract(
+            1, JITA_44, self.amamake.location_id, reward=plain.reward
+        )
+        check_new_contracts()
+        check = self.stored(1)
+        self.assertFalse(check.express)
+        self.assertEqual(check.expected_reward, plain.reward)
+
     def test_alliance_logistics_express_is_told_by_the_price(self):
         rattini = FreightServiceCorporation.objects.create(
             corporation_id=RATTINI, name="Rattini Tribe", ticker="RAT"
