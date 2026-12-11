@@ -1,4 +1,4 @@
-// Capital intel (FCs only) on the seeded tracked alliance "E2E Hostiles".
+// Capital intel (FCs and intel scouts) on the seeded tracked alliance "E2E Hostiles".
 // The "fc" persona is in Pulse / Fleet Commanders and is no superuser.
 // Adding a target looks the alliance up on ESI, so it is not driven here.
 
@@ -32,6 +32,9 @@ for (const width of ['desktop', 'phone']) {
         await page.locator('#capital-targets table').waitFor()
         await fits(page)
         await page.screenshot({ path: shot(`targets-${width}`), fullPage: true })
+        // Stop tracking is reachable without scrolling the table sideways.
+        const stop = await page.locator('#capital-targets').getByRole('button', { name: 'Stop tracking' }).boundingBox()
+        assert.ok(stop.x + stop.width <= (await page.evaluate(() => window.innerWidth)), 'Stop tracking is cut off')
 
         // Stop tracking asks first, naming the alliance; cancelling keeps it.
         await page.locator('#capital-targets').getByRole('button', { name: 'Stop tracking' }).click()

@@ -8,7 +8,7 @@ vi.mock('@helpers/api.minmatar.org/client', async (original) => ({
 }))
 
 import { add_capital_target, check_capital_local, get_capital_pilots, get_capital_targets, remove_capital_target } from '@helpers/api.minmatar.org/capital_intel'
-import { CAPITAL_HULLS, month_label } from '@helpers/capital_intel'
+import { CAPITAL_HULLS, day_label, month_label } from '@helpers/capital_intel'
 
 const calls = () => client.api_request.mock.calls.map(([url, options]) => [url.split('/api/intel/capitals/')[1], options.method ?? 'GET', options.body])
 
@@ -39,6 +39,8 @@ test('changes keep the reason the backend gives, reads get a label', async () =>
 })
 
 test('months read in EVE time, and a missing one is a dash', () => {
+    expect(day_label('2026-12-10')).toBe('Dec 10, 2026')
+    expect(day_label(null)).toBe('—')
     expect(month_label('2026-12-01')).toBe('Dec 2026')
     expect(month_label('2026-11-30T23:30:00Z')).toBe('Nov 2026')
     expect(month_label(null)).toBe('—')

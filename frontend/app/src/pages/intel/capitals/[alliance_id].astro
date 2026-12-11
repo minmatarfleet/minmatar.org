@@ -17,7 +17,7 @@ if (!Number.isInteger(alliance_id)) return HTTP_404_Not_Found()
 
 import type { CapitalPilotList } from '@dtypes/api.minmatar.org'
 import { get_capital_pilots } from '@helpers/api.minmatar.org/capital_intel'
-import { CAPITAL_HULLS, month_label } from '@helpers/capital_intel'
+import { CAPITAL_HULLS, day_label, month_label } from '@helpers/capital_intel'
 
 let data: CapitalPilotList | null = null
 let data_fetching_error: Error | null = null
@@ -140,7 +140,7 @@ const chip_groups = [
             <div x-data={filters}>
                 <Flexblock gap="var(--space-s)">
                     {data?.partial && <p class="[ capital-pilots__partial ]">{t('capital_intel.partial')}</p>}
-                    {data?.synced_on && <small class="[ capital-pilots__sub ]">{t('capital_intel.targets.updated')} {data.synced_on}</small>}
+                    {data?.synced_on && <small class="[ capital-pilots__sub ]">{t('capital_intel.targets.updated')} {day_label(data.synced_on)}</small>}
 
                     {chip_groups.map(group =>
                         <ChipGroup aria_label={group.label}>

@@ -2,7 +2,9 @@
 
 from datetime import date
 
-# Dreadnought, lancer dreadnought, carrier, FAX, supercarrier, titan.
+# Dreadnought, lancer dreadnought, carrier, FAX, supercarrier, titan: the same
+# classes as feed.constants.CAPITAL_SHIP_GROUPS, which names them; zKill is
+# asked by group id.
 CAPITAL_GROUP_IDS = (485, 4594, 547, 1538, 659, 30)
 
 ACTIVE_DAYS = 180

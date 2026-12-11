@@ -7,12 +7,11 @@ from datetime import timedelta
 from django.utils import timezone
 
 from groups.helpers.feature_access import can_use_feature
-from intel.affiliations.names import names_for
 from intel.capitals.constants import ACTIVE_DAYS
 from intel.models import CapitalPilot
 
 FEATURE = "intel.capitals"
-FORBIDDEN = "Only fleet commanders can see capital intel."
+FORBIDDEN = "Only fleet commanders and intel scouts can see capital intel."
 
 ACTIVE = "active"
 INACTIVE = "inactive"
@@ -42,16 +41,13 @@ def is_partial(pilots: list[CapitalPilot]) -> bool:
 
 
 def pilot_rows(pilots: list[CapitalPilot]) -> list[dict]:
-    names = names_for(
-        [p.corporation_id for p in pilots] + [p.alliance_id for p in pilots]
-    )
     rows = [
         {
             "character_id": p.character_id,
             "name": p.name or f"Character {p.character_id}",
-            "corporation_name": names.get(p.corporation_id),
+            "corporation_name": p.corporation_name or None,
             "alliance_id": p.alliance_id,
-            "alliance_name": names.get(p.alliance_id),
+            "alliance_name": p.alliance_name or None,
             "hulls": sorted(set(p.hull_groups) | set(p.lost_groups)),
             "status": status(p),
             "last_active_month": p.activity_month,

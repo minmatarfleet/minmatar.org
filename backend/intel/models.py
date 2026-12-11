@@ -270,6 +270,15 @@ class CapitalTarget(models.Model):
         "auth.User", on_delete=models.SET_NULL, null=True, blank=True
     )
     is_active = models.BooleanField(default=True)
+    # Who stopped tracking it, and when, so a vanished target can be traced.
+    stopped_by = models.ForeignKey(
+        "auth.User",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    stopped_at = models.DateTimeField(null=True, blank=True)
     founded_on = models.DateField(null=True, blank=True)
     # The oldest month read so far; history is walked newest first.
     history_cursor = models.DateField(null=True, blank=True)
@@ -291,6 +300,9 @@ class CapitalPilot(models.Model):
     name = models.CharField(max_length=128, blank=True, default="")
     corporation_id = models.BigIntegerField(null=True, blank=True)
     alliance_id = models.BigIntegerField(null=True, blank=True, db_index=True)
+    # Named by the affiliation job, so a page never waits on ESI for them.
+    corporation_name = models.CharField(max_length=128, blank=True, default="")
+    alliance_name = models.CharField(max_length=128, blank=True, default="")
     # The latest month with a kill or loss in any ship.
     activity_month = models.DateField(null=True, blank=True)
     activity_checked_at = models.DateTimeField(null=True, blank=True)

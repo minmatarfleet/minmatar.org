@@ -32,8 +32,20 @@ class FetchTests(TestCase):
 
     @patch.object(zkill.time, "sleep")
     @patch.object(zkill, "zkill_get")
+    def test_a_listing_without_killmail_bodies_is_a_failure(self, get, _):
+        get.return_value = Response(
+            [{"killmail_id": 1, "zkb": {"hash": "abc"}}]
+        )
+        with self.assertRaises(zkill.ZkillRejected):
+            zkill.fetch_mails("kills/characterID/1/groupID/485")
+
+    @patch.object(zkill.time, "sleep")
+    @patch.object(zkill, "zkill_get")
     def test_reads_pages_until_a_short_one(self, get, _):
-        get.side_effect = [Response([{}] * 200), Response([{}])]
+        get.side_effect = [
+            Response([{"victim": {}}] * 200),
+            Response([{"victim": {}}]),
+        ]
         self.assertEqual(len(zkill.fetch_mails("kills/allianceID/1")), 201)
 
 
@@ -86,6 +98,25 @@ class ActivityTests(TestCase):
 
 
 class AffiliationTests(TestCase):
+    def setUp(self):
+        patcher = patch.object(
+            affiliation,
+            "names_for",
+            return_value={9: "Corp Nine", 500: "Alliance Five"},
+        )
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_the_job_names_the_corporation_and_alliance(self):
+        CapitalPilot.objects.create(character_id=1)
+        found = {1: {"alliance_id": 500, "corporation_id": 9}}
+        with patch.object(affiliation, "_lookup", return_value=found):
+            with patch.object(affiliation, "esi_names", return_value={}):
+                affiliation.refresh_affiliations()
+        pilot = CapitalPilot.objects.get(character_id=1)
+        self.assertEqual(pilot.corporation_name, "Corp Nine")
+        self.assertEqual(pilot.alliance_name, "Alliance Five")
+
     def test_a_bad_id_does_not_block_the_others(self):
         for character_id in (1, 2, 3, 4):
             CapitalPilot.objects.create(character_id=character_id)

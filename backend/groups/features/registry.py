@@ -523,7 +523,9 @@ FEATURE_DEFINITIONS: dict[str, FeatureDefinition] = {
             "See which capital pilots tracked alliances have, and choose "
             "the alliances."
         ),
-        default_tribe_group_codes=_tribe_codes("pulse.fleet-commanders"),
+        default_tribe_group_codes=_tribe_codes(
+            "pulse.fleet-commanders", "intel.scouts"
+        ),
     ),
     "posts.tags.manage": FeatureDefinition(
         code="posts.tags.manage",

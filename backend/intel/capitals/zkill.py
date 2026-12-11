@@ -43,6 +43,11 @@ def fetch_page(path: str) -> list[dict]:
     data = fetch(path)
     if not isinstance(data, list):
         raise ZkillRejected(path)
+    # A listing of bare ids and hashes would record no pilot and no error.
+    if any(
+        not isinstance(mail, dict) or "victim" not in mail for mail in data
+    ):
+        raise ZkillRejected(path)
     return data
 
 

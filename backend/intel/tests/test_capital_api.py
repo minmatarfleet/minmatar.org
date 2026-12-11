@@ -9,7 +9,7 @@ from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from app.testing import auth_headers
-from intel.endpoints.capitals import common, post_target
+from intel.endpoints.capitals import post_target
 from intel.models import (
     CapitalPilot,
     CapitalSighting,
@@ -27,7 +27,7 @@ def months_ago(days):
     return (timezone.now().date() - timedelta(days=days)).replace(day=1)
 
 
-@patch.object(common, "names_for", return_value={})
+@patch.object(post_target, "names_for", return_value={})
 class CapitalApiTests(TestCase):
     def setUp(self):
         self.fc = User.objects.create(username="fc", is_superuser=True)
@@ -229,6 +229,36 @@ class CapitalApiTests(TestCase):
         self.target.refresh_from_db()
         self.assertTrue(self.target.is_active)
         self.assertTrue(self.target.history_complete)
+
+    def test_the_list_names_corporations_from_what_the_job_stored(self, _):
+        pilot = self.seen(11, 1)
+        pilot.corporation_name = "Corp Nine"
+        pilot.alliance_name = "Foes"
+        pilot.save()
+        with patch("intel.affiliations.names.esi_names") as esi:
+            rows = self.get("/targets/1/pilots", self.fc).json()["pilots"]
+        esi.assert_not_called()
+        self.assertEqual(rows[0]["corporation_name"], "Corp Nine")
+        self.assertEqual(rows[0]["alliance_name"], "Foes")
+
+    def test_stopping_a_target_records_who_and_when(self, _):
+        self.client.delete(f"{BASE}/targets/1", **auth_headers(self.fc))
+        self.target.refresh_from_db()
+        self.assertEqual(self.target.stopped_by, self.fc)
+        self.assertIsNotNone(self.target.stopped_at)
+
+    def test_an_intel_scout_may_look(self, _):
+        tribe = Tribe.objects.create(slug="intel", name="Intel")
+        group = TribeGroup.objects.create(
+            tribe=tribe, code="intel.scouts", name="Scouts"
+        )
+        call_command("sync_pilot_features", verbosity=0)
+        TribeGroupMembership.objects.create(
+            user=self.pilot,
+            tribe_group=group,
+            status=TribeGroupMembership.STATUS_ACTIVE,
+        )
+        self.assertEqual(self.get("/targets", self.pilot).status_code, 200)
 
     def test_removing_a_target_keeps_its_pilots(self, _):
         self.seen(11, 1)

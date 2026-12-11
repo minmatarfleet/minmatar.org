@@ -298,6 +298,7 @@ def seed_capital_intel():
         history_complete=True,
         synced_on=now.date(),
     )
+    entity_names = {}
     for entity_id, kind, name in (
         (CAPITAL_ALLIANCE_ID, "alliance", "E2E Hostiles"),
         (99000902, "alliance", "E2E Elsewhere"),
@@ -305,6 +306,7 @@ def seed_capital_intel():
         (98000902, "corporation", "Somewhere Else Inc"),
     ):
         IntelEntity.objects.create(eve_id=entity_id, kind=kind, name=name)
+        entity_names[entity_id] = name
     # character id, name, current alliance, corporation, months since
     # active (None: not checked yet), hulls, time zone.
     for character_id, name, alliance_id, corp_id, idle, hulls, zone in (
@@ -343,6 +345,8 @@ def seed_capital_intel():
             name=name,
             alliance_id=alliance_id,
             corporation_id=corp_id,
+            corporation_name=entity_names[corp_id],
+            alliance_name=entity_names[alliance_id],
             activity_month=(
                 None
                 if idle is None

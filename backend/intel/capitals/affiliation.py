@@ -8,7 +8,7 @@ from django.db.models import F, Q
 from django.utils import timezone
 
 from eveonline.client import EsiClient
-from intel.affiliations.names import esi_names
+from intel.affiliations.names import esi_names, names_for
 from intel.capitals.constants import AFFILIATION_REFRESH_HOURS
 from intel.models import CapitalPilot
 
@@ -63,6 +63,13 @@ def refresh_affiliations(limit: int = CHUNK) -> int:
         # Leave them all due.
         return 0
     names = esi_names([p.character_id for p in pilots if not p.name])
+    # Corporations and alliances are named here, so the page never asks ESI.
+    group_names = names_for(
+        i
+        for row in found.values()
+        for i in (row.get("corporation_id"), row.get("alliance_id"))
+        if i
+    )
     now = timezone.now()
     retry_name = timedelta(hours=AFFILIATION_REFRESH_HOURS - 1)
     for pilot in pilots:
@@ -72,6 +79,8 @@ def refresh_affiliations(limit: int = CHUNK) -> int:
         if found:
             pilot.corporation_id = (row or {}).get("corporation_id")
             pilot.alliance_id = (row or {}).get("alliance_id")
+            pilot.corporation_name = group_names.get(pilot.corporation_id, "")
+            pilot.alliance_name = group_names.get(pilot.alliance_id, "")
         pilot.name = pilot.name or names.get(pilot.character_id, "")
         # Local check matches names: ask for a missing one again in an hour.
         pilot.affiliation_checked_at = (
@@ -79,6 +88,13 @@ def refresh_affiliations(limit: int = CHUNK) -> int:
         )
     CapitalPilot.objects.bulk_update(
         pilots,
-        ["corporation_id", "alliance_id", "name", "affiliation_checked_at"],
+        [
+            "corporation_id",
+            "alliance_id",
+            "corporation_name",
+            "alliance_name",
+            "name",
+            "affiliation_checked_at",
+        ],
     )
     return len(pilots)

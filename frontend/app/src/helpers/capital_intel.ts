@@ -8,5 +8,8 @@ export const CAPITAL_HULLS = [
     { id: 30, key: 'titan' },
 ] as const
 
+export const day_label = (value: string | null | undefined) =>
+    value ? new Date(value).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : '—'
+
 export const month_label = (value: string | null | undefined) =>
     value ? new Date(value).toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' }) : '—'

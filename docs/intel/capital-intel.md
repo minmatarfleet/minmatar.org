@@ -1,6 +1,6 @@
 # Capital intel: design
 
-Status: current. FC-only page showing the capital pilots of tracked alliances.
+Status: current. Page for fleet commanders and intel scouts showing the capital pilots of tracked alliances.
 
 ## Intent
 FCs need to know how many capital pilots a target alliance can field, what they fly and whether they still play.
@@ -86,7 +86,7 @@ Designed as a mockup and approved before the pages were built, then restyled to 
 text, with made-up names:
 
 ```text
-Capital intel                                    Fleet commanders only
+Capital intel                                    Fleet commanders and scouts only
 [ Overview ] [ Local check ] [ Tracked ]
 Alliance        Active  Pilots  Dread  Lancer  Carrier  FAX  Super  Titan  Time zone
 Hostile One         41      96     52      11       14   20      6      2  EU
@@ -94,7 +94,7 @@ Hostile One         41      96     52      11       14   20      6      2  EU
 Hostile Two          7      30     12       0        3    5      0      0  US
   Still loading: counts are partial
 
-Capital intel > Hostile One                      Fleet commanders only
+Capital intel > Hostile One                      Fleet commanders and scouts only
 Updated 2026-12-10
 [All] [Active] [Inactive] [Pending] [Moved on]
 [All hulls] [Dread] [Lancer] [Carrier] [FAX] [Super] [Titan]
@@ -113,7 +113,7 @@ endpoint and by the page and nav gate. Superusers pass as for every feature.
 
 ## Tests
 Participant extraction (victim and attacker, right alliance only), resume after a zKill failure, pilot kept
-after leaving, active/inactive/pending boundaries, 403 for non-FCs on every endpoint. zKill and ESI are faked.
+after leaving, active/inactive/pending boundaries, 403 for anyone outside Fleet Commanders and Intel Scouts on every endpoint. zKill and ESI are faked.
 
 ## Where it lives
 The job is `backend/intel/capitals/`, scheduled every 10 minutes (`app/settings_celery.py`) and working for 5 of

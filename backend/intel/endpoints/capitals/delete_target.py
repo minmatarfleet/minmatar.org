@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from django.utils import timezone
+
 from app.errors import ErrorResponse
 from authentication import AuthBearer
 from intel.endpoints.affiliations.common import endpoint
@@ -21,7 +23,9 @@ def delete_target(request, alliance_id: int):
         return 403, ErrorResponse(detail=FORBIDDEN)
     removed = CapitalTarget.objects.filter(
         alliance_id=alliance_id, is_active=True
-    ).update(is_active=False)
+    ).update(
+        is_active=False, stopped_by=request.user, stopped_at=timezone.now()
+    )
     if not removed:
         return 404, ErrorResponse(detail="That alliance isn't tracked.")
     return 204, None

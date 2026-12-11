@@ -15,7 +15,7 @@ if (!can(gates, 'intel.capitals')) return HTTP_403_Forbidden()
 
 import type { CapitalTargets } from '@dtypes/api.minmatar.org'
 import { add_capital_target, get_capital_targets, remove_capital_target } from '@helpers/api.minmatar.org/capital_intel'
-import { month_label } from '@helpers/capital_intel'
+import { day_label, month_label } from '@helpers/capital_intel'
 
 let error: string | null = null
 let notice: string | null = null
@@ -96,7 +96,7 @@ import Select from '@components/blocks/Select.astro'
                 columns={[
                     { key: 'name', label: t('capital_intel.col.alliance') },
                     { key: 'progress', label: t('capital_intel.targets.progress') },
-                    { key: 'updated', label: t('capital_intel.targets.updated') },
+                    { key: 'updated', label: t('capital_intel.targets.updated'), hide_below: '48rem' },
                     { key: 'remove', label: t('capital_intel.targets.stop'), hidden_label: true },
                 ]}
                 is_empty={targets.length === 0}
@@ -106,7 +106,7 @@ import Select from '@components/blocks/Select.astro'
                     <tr>
                         <td>{target.name}</td>
                         <td>{progress(target)}</td>
-                        <td>{target.synced_on ?? '—'}</td>
+                        <td>{day_label(target.synced_on)}</td>
                         <td class="data-table__actions">
                             <DestructiveConfirm
                                 action_label={t('capital_intel.targets.stop')}
