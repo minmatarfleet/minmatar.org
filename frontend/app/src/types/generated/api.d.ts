@@ -12650,8 +12650,8 @@ export interface paths {
         put?: never;
         post?: never;
         /**
-         * Delete account and all associated data
-         * @description This will delete the user account and all associated data. This action is irreversible.
+         * Delete account
+         * @description Deletes the user account, its ESI tokens and Discord link at once; characters are unlinked and SRP requests are kept. This action is irreversible. `confirm_name` must be the main character's name (case-insensitive), as GET /me/deletion gives it.
          */
         delete: operations["users_router_delete_account"];
         options?: never;
@@ -12708,6 +12708,26 @@ export interface paths {
         };
         /** Get the authenticated user profile */
         get: operations["users_router_get_current_user"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/users/me/deletion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What deleting your account removes
+         * @description For the delete confirmation: characters unlinked, SRP requests kept, the Discord link removed, and the name to type (the main character's, or DELETE without a main).
+         */
+        get: operations["users_endpoints_get_account_deletion_summary_get_account_deletion_summary"];
         put?: never;
         post?: never;
         delete?: never;
@@ -13247,6 +13267,29 @@ export interface components {
              * @default seller
              */
             role?: string;
+        };
+        /** AccountDeleteSchema */
+        AccountDeleteSchema: {
+            /** Confirm Name */
+            confirm_name: string;
+        };
+        /**
+         * AccountDeletionSummarySchema
+         * @description What deleting the account changes, and what the pilot types.
+         */
+        AccountDeletionSummarySchema: {
+            /** Characters */
+            characters: number;
+            /** Confirm Name */
+            confirm_name: string;
+            /** Discord Roles */
+            discord_roles: number;
+            /** Discord Tag */
+            discord_tag?: string | null;
+            /** Has Main */
+            has_main: boolean;
+            /** Srp Requests */
+            srp_requests: number;
         };
         /** AccountMoveRequest */
         AccountMoveRequest: {
@@ -70449,14 +70492,29 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountDeleteSchema"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": string;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
         };
     };
@@ -70516,6 +70574,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UserProfileSchema"];
+                };
+            };
+        };
+    };
+    users_endpoints_get_account_deletion_summary_get_account_deletion_summary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountDeletionSummarySchema"];
                 };
             };
         };

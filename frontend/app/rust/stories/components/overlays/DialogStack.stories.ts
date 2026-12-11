@@ -69,7 +69,7 @@ export const ConfirmOverButtonDialog = {
         await open_button_dialog(canvasElement)
         await userEvent.click(within(button_dialog()).getByRole('button', { name: 'Cancel fleet' }))
         const confirm = await canvas.findByRole('dialog', { name: 'Cancel fleet?' })
-        await userEvent.click(within(confirm).getByRole('button', { name: 'No' }))
+        await userEvent.click(within(confirm).getByRole('button', { name: 'Keep fleet' }))
         await waitFor(() => expect(is_open(canvasElement.querySelector('.confirm-dialog .dialog'))).toBe(false))
         await expect(is_open(button_dialog())).toBe(true)
     },

@@ -88,17 +88,36 @@ export const ConfirmDialogXData = `
     confirm_dialog_shown: 0,
     confirm_dialog_title: '',
     confirm_dialog_content: '',
+    confirm_dialog_accept_label: '',
+    confirm_dialog_cancel_label: '',
     confirm_dialog_accept_disabled: false,
     confirm_dialog_return_on_accept: true,
     confirm_dialog_hx: {},
     confirm_dialog_partial: false,
+    confirm_dialog_danger: false,
+    confirm_dialog_target: '',
+    confirm_dialog_consequence: '',
+    confirm_dialog_amount: '',
+    confirm_dialog_affected_count: null,
+    confirm_dialog_losses: [],
+    confirm_dialog_type_to_confirm: '',
+    confirm_dialog_typed: '',
     async show_confirm_dialog(args) {
         const defaults =  {
             title: '',
             content: '',
             partial: '',
+            accept_label: '',
+            cancel_label: '',
             accept_disabled: false,
             return_on_accept: true,
+            danger: false,
+            target: '',
+            consequence: '',
+            amount: '',
+            affected_count: null,
+            losses: [],
+            type_to_confirm: '',
             hx: {
                 method: 'get',
                 url: false,
@@ -110,6 +129,12 @@ export const ConfirmDialogXData = `
 
         const properties = {...defaults, ...args}
 
+        // Verb labels, no Yes/No default (#3226). A destructive question's cancel defaults to "Cancel".
+        const missing = ['title', 'accept_label', ...(properties.danger ? [] : ['cancel_label'])]
+            .filter((name) => !String(properties[name] ?? '').trim())
+        if (missing.length)
+            throw new Error('show_confirm_dialog needs ' + missing.join(', '))
+
         if (this.confirm_dialog_partial != properties.partial)
             this.confirm_dialog_content = ''
 
@@ -119,11 +144,21 @@ export const ConfirmDialogXData = `
             this.confirm_dialog_content = properties.content
 
         this.confirm_dialog_title = properties.title
+        this.confirm_dialog_accept_label = properties.accept_label
+        this.confirm_dialog_cancel_label = properties.cancel_label
         this.confirm_dialog_return_on_accept = properties.return_on_accept
         this.confirm_dialog_partial = properties.partial
         this.confirm_dialog_post_params = properties.post_params
         this.confirm_dialog_accept_disabled = properties.accept_disabled
         this.confirm_dialog_hx = properties.hx
+        this.confirm_dialog_danger = !!properties.danger
+        this.confirm_dialog_target = properties.target
+        this.confirm_dialog_consequence = properties.consequence
+        this.confirm_dialog_amount = properties.amount
+        this.confirm_dialog_affected_count = properties.affected_count
+        this.confirm_dialog_losses = properties.losses ?? []
+        this.confirm_dialog_type_to_confirm = String(properties.type_to_confirm ?? '').trim()
+        this.confirm_dialog_typed = ''
 
         this.confirm_dialog_open = true
         this.confirm_dialog_shown++
@@ -131,8 +166,60 @@ export const ConfirmDialogXData = `
         return new Promise((resolve) => {
             this.confirm_dialog_close().then((result) => {
                 this.confirm_dialog_open = false
-                resolve(result.action == 'accept' ? this.confirm_dialog_return_on_accept : false) 
+                resolve(result.action == 'accept' ? this.confirm_dialog_return_on_accept : false)
             })
+        })
+    },
+    /** DestructiveConfirm from Alpine: action_label (a verb), target and consequence are required. */
+    show_destructive_confirm(args) {
+        const missing = ['action_label', 'target', 'consequence'].filter((name) => !String(args?.[name] ?? '').trim())
+        if (missing.length)
+            return Promise.reject(new Error('show_destructive_confirm needs ' + missing.join(', ')))
+
+        return this.show_confirm_dialog({
+            ...args,
+            title: args.action_label,
+            accept_label: args.action_label,
+            danger: true,
+        })
+    },
+    confirm_dialog_typed_ok() {
+        const want = String(this.confirm_dialog_type_to_confirm ?? '').trim().toLowerCase()
+        return want === '' || String(this.confirm_dialog_typed ?? '').trim().toLowerCase() === want
+    },
+    /**
+     * x-on:htmx:confirm on an element from confirm_attributes() or
+     * destructive_confirm_attributes() (@helpers/confirm_dialog): hold its
+     * request, ask, and send it on accept. A typed confirmation goes with it
+     * as confirm_text.
+     */
+    confirm_htmx_request(event) {
+        const el = event.currentTarget
+        if (!el || (event.detail?.elt && event.detail.elt !== el) || !event.detail?.issueRequest)
+            return
+        let args = null
+        try {
+            args = JSON.parse(el.dataset.confirm || 'null')
+        } catch (error) {
+            args = null
+        }
+        if (!args)
+            return
+
+        event.preventDefault()
+        this.show_confirm_dialog(args).then((accepted) => {
+            if (!accepted)
+                return
+            if (args.type_to_confirm) {
+                let vals = {}
+                try {
+                    vals = JSON.parse(el.getAttribute('hx-vals') || '{}')
+                } catch (error) {
+                    vals = {}
+                }
+                el.setAttribute('hx-vals', JSON.stringify({ ...vals, confirm_text: String(this.confirm_dialog_typed ?? '').trim() }))
+            }
+            event.detail.issueRequest(true)
         })
     },
     ${dialog_close_member('confirm_dialog')}

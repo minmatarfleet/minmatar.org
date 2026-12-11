@@ -1,4 +1,5 @@
 ---
+import { destructive_confirm_attributes } from '@helpers/confirm_dialog'
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
@@ -96,7 +97,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                     hx-post={partial({ mode: 'remove_goal', character_id: id, fitting_id: character.training.fitting_id })}
                     hx-target="#training"
                     hx-swap="outerHTML"
-                    hx-confirm={t('training.remove_confirm').replace('{name}', character.training.name)}
+                    {...destructive_confirm_attributes({ action_label: t('training.remove_goal'), target: character.training.name, consequence: t('training.remove_confirm') })}
                 >
                     <TrashIcon />
                 </StylessButton>

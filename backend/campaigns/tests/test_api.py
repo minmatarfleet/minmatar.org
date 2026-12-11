@@ -474,11 +474,18 @@ class CampaignApiTests(TestCase):
                 occupier_faction_id=occupier,
             )
 
+        # In-week snapshots sit between the week's start and now: a fixed
+        # offset such as +2 days is still in the future early in the week.
+        elapsed = timezone.now() - window_start
+
+        def _in_week(fraction):
+            return window_start + elapsed * fraction
+
         _snap(system, window_start - timedelta(hours=3), 1000, 20.0)
-        _snap(system, window_start + timedelta(minutes=30), 1100, 22.5)
-        _snap(system, window_start + timedelta(days=2), 1400, 35.256)
-        _snap(held, window_start + timedelta(hours=1), 400, 12.0, 500002)
-        _snap(held, window_start + timedelta(days=1), 380, 9.5, 500003)
+        _snap(system, _in_week(0.1), 1100, 22.5)
+        _snap(system, _in_week(0.9), 1400, 35.256)
+        _snap(held, _in_week(0.2), 400, 12.0, 500002)
+        _snap(held, _in_week(0.5), 380, 9.5, 500003)
 
         response = self.client.get(
             f"{BASE}/{self.campaign.slug}/week", **auth_headers(self.user)

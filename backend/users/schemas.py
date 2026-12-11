@@ -70,3 +70,8 @@ class DiscordNicknameSchema(BaseModel):
 class DiscordNicknamePatchSchema(BaseModel):
     # None goes back to the main character.
     character_id: Optional[int] = None
+
+
+class AccountDeleteSchema(BaseModel):
+    # The main character's name as typed; checked again on the server.
+    confirm_name: str

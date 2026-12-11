@@ -1,25 +1,90 @@
 ---
+/**
+ * The site-wide confirmation (one instance in the page layout), opened with
+ * `show_confirm_dialog({ title, content, accept_label, cancel_label })` or, for
+ * a destructive action, `show_destructive_confirm({ action_label, target,
+ * consequence })` on the body's Alpine scope. Both buttons say what they do:
+ * there is no Yes/No default. An hx-* element opens it before its request
+ * with `confirm_attributes()` / `destructive_confirm_attributes()`
+ * (@helpers/confirm_dialog) or the DestructiveConfirm button.
+ */
 import { i18n } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
 
 import DialogBase from '@components/blocks/DialogBase.astro';
 import Button from '@components/blocks/Button.astro';
+import Input from '@components/blocks/Input.astro';
 
 interface Props {
     [propName: string]: any;
 }
+
+const ACCEPT_STYLE = (color: string) => `--button_background_color: var(--${color}); --inner_button_color: var(--button-color)`
+const affected_template = JSON.stringify(t('confirm.affected_count'))
+const type_template = JSON.stringify(t('confirm.type_to_confirm'))
 ---
 
 <DialogBase
     name="confirm_dialog"
     titled={true}
-    class="[ w-full max-h-[80vh] overflow-y-auto ]"
-    max_width="500px"
+    class="[ confirm-dialog-panel w-full max-h-[80vh] overflow-y-auto ]"
+    max_width="min(500px, calc(100vw - 2 * var(--space-s)))"
 >
+    <div
+        slot="body"
+        class="[ destructive-confirm ]"
+        x-show="confirm_dialog_danger && confirm_dialog_target"
+        x-cloak
+    >
+        <p class="[ destructive-confirm__target ]" x-text="confirm_dialog_target"></p>
+        <p
+            class="[ destructive-confirm__meta ]"
+            x-show="confirm_dialog_amount || confirm_dialog_affected_count !== null"
+        >
+            <span x-show="confirm_dialog_amount" x-text="confirm_dialog_amount"></span>
+            <span
+                x-show="confirm_dialog_affected_count !== null"
+                x-text={`${affected_template}.replace('~COUNT', String(confirm_dialog_affected_count ?? ''))`}
+            ></span>
+        </p>
+        <p class="[ destructive-confirm__consequence ]" x-text="confirm_dialog_consequence"></p>
+        <ul class="[ destructive-confirm__losses ]" x-show="confirm_dialog_losses.length > 0">
+            <template x-for="(line, index) in confirm_dialog_losses" x-bind:key="index">
+                <li x-text="line"></li>
+            </template>
+        </ul>
+        <label class="[ destructive-confirm__type ]" x-show="confirm_dialog_type_to_confirm">
+            <span id="confirm-dialog-type-label" x-text={`${type_template}.replace('~NAME', confirm_dialog_type_to_confirm)`}></span>
+            <Input
+                type="text"
+                size="sm"
+                aria-labelledby="confirm-dialog-type-label"
+                autocomplete="off"
+                autocapitalize="off"
+                spellcheck="false"
+                x-model="confirm_dialog_typed"
+                x-bind:placeholder="confirm_dialog_type_to_confirm"
+            />
+        </label>
+    </div>
+
+    <Button
+        size='sm'
+        outline={true}
+        type="button"
+        confirm-dialog-action="cancel"
+        data-cancel
+    >
+        <span x-text={`confirm_dialog_cancel_label || ${JSON.stringify(t('cancel'))}`}>{t('cancel')}</span>
+    </Button>
     <Button
         size='sm'
         color='green'
+        type="button"
         confirm-dialog-action="accept"
+        data-accept
+        x-bind:style={`confirm_dialog_danger ? ${JSON.stringify(ACCEPT_STYLE('fleet-red'))} : ${JSON.stringify(ACCEPT_STYLE('green'))}`}
+        x-bind:data-danger="confirm_dialog_danger ? 'true' : false"
         x-bind:hx-get="confirm_dialog_hx?.method == 'get' ? (confirm_dialog_hx?.url ?? false) : false"
         x-bind:hx-post="confirm_dialog_hx?.method == 'post' ? (confirm_dialog_hx?.url ?? false) : false"
         x-bind:hx-put="confirm_dialog_hx?.method == 'put' ? (confirm_dialog_hx?.url ?? false) : false"
@@ -29,9 +94,67 @@ interface Props {
         x-bind:hx-swap="confirm_dialog_hx?.swap ?? 'none'"
         x-bind:hx-vals="confirm_dialog_hx?.vals ? JSON.stringify({ data: JSON.stringify(confirm_dialog_hx?.vals) }) : false"
         hx-indicator=".loader"
-        x-bind:disabled="confirm_dialog_accept_disabled"
+        x-bind:disabled="confirm_dialog_accept_disabled || !confirm_dialog_typed_ok()"
     >
-        {t('yes')}
+        <span x-text="confirm_dialog_accept_label"></span>
     </Button>
-    <Button size='sm' color='fleet-red' confirm-dialog-action="cancel">{t('no')}</Button>
 </DialogBase>
+
+<style lang="scss">
+    .destructive-confirm {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+        padding-inline-start: var(--space-s);
+        border-inline-start: solid var(--space-3xs) var(--fleet-red);
+        font-size: var(--step--1);
+    }
+
+    .destructive-confirm__target {
+        font-size: var(--step-0);
+        font-weight: 600;
+        color: var(--highlight);
+        overflow-wrap: anywhere;
+    }
+
+    .destructive-confirm__meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-xs);
+        color: var(--fleet-yellow);
+    }
+
+    .destructive-confirm__losses {
+        padding-inline-start: var(--space-m);
+        list-style: disc;
+
+        li + li {
+            margin-block-start: var(--space-3xs);
+        }
+    }
+
+    .destructive-confirm__type {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3xs);
+        margin-block-start: var(--space-2xs);
+    }
+
+    /* The title clears the corner close button. */
+    :global(.confirm-dialog-panel h3) {
+        padding-inline-end: var(--space-l);
+        overflow-wrap: anywhere;
+    }
+
+    /* Phones: the actions stack full width, the accept on top within thumb reach of the content. */
+    @media (max-width: 48rem) {
+        :global(.confirm-dialog-panel .dialog-base-actions) {
+            flex-direction: column-reverse;
+            align-items: stretch;
+        }
+
+        :global(.confirm-dialog-panel .dialog-base-actions > .button) {
+            width: 100%;
+        }
+    }
+</style>

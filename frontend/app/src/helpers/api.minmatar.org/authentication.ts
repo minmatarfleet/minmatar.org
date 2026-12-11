@@ -1,4 +1,4 @@
-import type { UserProfile, DiscordNickname, DiscordNicknamePatch } from '@dtypes/api.minmatar.org'
+import type { AccountDeletionSummary, UserProfile, DiscordNickname, DiscordNicknamePatch } from '@dtypes/api.minmatar.org'
 import { api_request, api_status_is } from '@helpers/api.minmatar.org/client'
 
 const API_ENDPOINT =  `${import.meta.env.API_URL}/api/users`
@@ -21,10 +21,20 @@ export async function get_user_by_name(user_name:string) {
     })
 }
 
-export async function delete_account(access_token:string) {
+/** What deleting the account removes, and the name the pilot types (#3225); null on failure. */
+export async function get_account_deletion_summary(access_token:string) {
+    return await api_request<AccountDeletionSummary>(`${API_ENDPOINT}/me/deletion`, {
+        token: access_token,
+        error: 'Error fetching what deleting the account removes',
+    })
+}
+
+/** Deletes the account at once. The backend checks `confirm_name` against the main's name. */
+export async function delete_account(access_token:string, confirm_name:string) {
     return await api_status_is(`${API_ENDPOINT}/delete`, {
         method: 'DELETE',
         token: access_token,
+        body: { confirm_name },
         error: 'Error deleting account',
     })
 }

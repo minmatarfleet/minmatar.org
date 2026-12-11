@@ -1,4 +1,5 @@
 ---
+import { confirm_attributes } from '@helpers/confirm_dialog'
 import { i18n, t_key } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
@@ -155,7 +156,7 @@ import FlexInline from '@components/compositions/FlexInline.astro'
                                     hx-post={promote_url}
                                     hx-target={`#${target_id}`}
                                     hx-swap="outerHTML"
-                                    hx-confirm={promote_confirm}
+                                    {...confirm_attributes({ title: promote_confirm, accept_label: t('trial.promote'), cancel_label: t('cancel') })}
                                 >
                                     {t('trial.promote')}
                                 </Button>
@@ -174,7 +175,7 @@ import FlexInline from '@components/compositions/FlexInline.astro'
                                 hx-post={`${refetch_url}&action=${action}`}
                                 hx-target={`#${target_id}`}
                                 hx-swap="outerHTML"
-                                hx-confirm={status_confirm(action)}
+                                {...confirm_attributes({ title: status_confirm(action), accept_label: status_label(action), cancel_label: t('cancel') })}
                             >
                                 {status_label(action)}
                             </Button>

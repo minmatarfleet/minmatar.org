@@ -90,6 +90,8 @@ const resolved_canonical_url = canonical_url ?? new URL(normalize_pathname(Astro
 const use_large_image_card = meta_image !== default_meta_image
 
 components.modal = components.modal ?? true
+// Every hx-* action that can't be undone asks through it (DestructiveConfirm, #3226), so every page has one.
+components.confirm_dialog = components.confirm_dialog ?? true
 
 import '@fontsource-variable/montserrat';
 import '@fontsource/qahiri';

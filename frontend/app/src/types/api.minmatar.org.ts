@@ -44,6 +44,7 @@ export interface TribeCharacterRef {
 }
 
 export type DiscordNickname = ApiResponse<'DiscordNicknameSchema'>
+export type AccountDeletionSummary = ApiResponse<'AccountDeletionSummarySchema'>
 export type PrimaryCharacter = ApiResponse<'PrimaryCharacterResponse'>
 export type CorporationAffiliations = ApiResponse<'CorporationAffiliations'>
 export type AffiliationTypeSummary = ApiResponse<'AffiliationTypeSummary'>
