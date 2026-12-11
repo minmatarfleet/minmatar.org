@@ -98,8 +98,8 @@ Each trigger only moves `next_due_at` earlier:
 - **A user coming back from leave:** every section.
 
 ### Freight and buyback
-Both read corporation data, so they have their own tasks every 10 minutes:
-- **`eveonline.tasks.corporations.sync_freight_contracts`:** the freight corporation's contracts. Before, they refreshed hourly inside the rate-limited `update_corporation`. Each run also stores the issuers' EVE names (`freight/helpers/issuer_names.py`, one `/universe/names/` call per 1,000 unnamed issuers, none when all are named).
+Both read corporation data, so they have their own tasks (freight every 5 minutes, buyback every 10):
+- **`eveonline.tasks.corporations.sync_freight_contracts`:** the freight corporation's contracts, every 5 minutes (ESI caches them for 5, so a faster poll would only read the cache). Before, they refreshed hourly inside the rate-limited `update_corporation`. Each run also stores the issuers' EVE names (`freight/helpers/issuer_names.py`, one `/universe/names/` call per 1,000 unnamed issuers, none when all are named).
 - **`buyback.tasks.sync_buyback_contracts_task`:** M-EXC's contracts and the contract ledger.
 - **Buyback hangar:** the snapshot stays in the hourly `sync_buyback_ledger_task`, because ESI caches corporation assets for an hour.
 
@@ -121,7 +121,7 @@ Both read corporation data, so they have their own tasks every 10 minutes:
 Fanout mode already fixes the backlog, because the rate limit is gone and the run is spread out. It also records freshness rows on every update.
 
 Rollout:
-1. **Deploy (fanout).** Check that `eveonline` drains between runs. Watch ESI error-budget dips, and the freight and buyback 10-minute syncs. After a day, `manage.py character_sync_status` shows the fanout baseline.
+1. **Deploy (fanout).** Check that `eveonline` drains between runs. Watch ESI error-budget dips, and the freight (5-minute) and buyback (10-minute) syncs. After a day, `manage.py character_sync_status` shows the fanout baseline.
 2. **`shadow` for 2 days.** Read the "Character sync shadow tick" logs: due counts per section, cost against the budget, and oldest due age. Tune `CHARACTER_SYNC_COST_PER_TICK` if needed.
 3. **Run `manage.py spread_character_sync`**, then set `scheduled`. Spreading moves every in-scope row's `next_due_at` evenly across its interval, so day one isn't one spike.
 4. **Rollback:** set `fanout` and restart. Already-queued scheduler messages still run once, which is harmless.

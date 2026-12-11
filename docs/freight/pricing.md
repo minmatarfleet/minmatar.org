@@ -50,7 +50,7 @@ guarantee; `blackfrog_express_millions`, 0 until a chief sets it: Black Frog's
 site doesn't publish one).
 
 **Urgent** (Fleet Commanders, `pulse.fleet-commanders`, on any haul): no
-extra cost. The Discord post pings the Freighters role.
+extra cost. The Discord post pings the Freighters role, as an Express one does.
 
 ### Contract tags
 
@@ -64,8 +64,13 @@ Discord post. A description is free text, so a word alone isn't enough:
   (an active Fleet Commander). Then the post is the red "Urgent courier
   contract" and pings the Freighters role. From anyone else the word is
   ignored.
-- **Express** only when the reward covers `express_fee_millions`, less any
-  discount code the contract's reward check honoured.
+- **Express** when the [reward check](#reward-check) found the reward
+  reaches the Express quote (`FreightContractCheck.express`), with or
+  without the word: the price alone says so, and Express wins over
+  alliance logistics. Otherwise when the description says EXPRESS and the
+  reward covers `express_fee_millions`, less any discount code the
+  contract's reward check honoured. The post is "Express courier contract"
+  and pings the Freighters role.
 
 A [discount code](#discount-codes) goes in the same description.
 
@@ -73,14 +78,20 @@ A [discount code](#discount-codes) goes in the same description.
 
 After each contract sync, `freight/helpers/reward_check.py` quotes every
 contract issued in the last 2 hours that has no check yet, with the
-calculator's own `freeform.quote`: its start and end, volume and
-collateral, the `EXPRESS` tag (even when the reward doesn't cover the fee,
-so that contract shows Underpaid), a [discount code](#discount-codes) as it
+calculator's own pricing, with and without Express from one path search
+(`freeform.standard_and_express_quotes`): its start and end, volume and
+collateral, a [discount code](#discount-codes) as it
 stood when the contract was issued, and alliance logistics when it was
 issued for a listed corporation. It quotes as `ALL_ROUTES`, which sees
 every location and standard route (shadow ones too), because the issuer is
-often not a site user. The quote is stored once in `FreightContractCheck`
-(`expected_reward`, `kind` core/freeform, or an `error_code` such as
+often not a site user. A reward within 1% of the Express quote, or above
+it, is Express by its price (`express`); that contract, and one tagged
+`EXPRESS` (even when the reward doesn't cover the fee, so it shows
+Underpaid), is compared with the Express quote, and any other with the
+standard one. A standard contract paid a little over stays standard. The
+check runs before the Discord posts, so a contract's first post already
+knows. The quote is stored once in `FreightContractCheck`
+(`expected_reward`, `kind` core/freeform, `express`, or an `error_code` such as
 `no_path` or `too_large`); later price or settings changes never re-judge
 it, and older contracts are never backfilled.
 
@@ -95,7 +106,8 @@ website leaves out the Quote check column.
 ### Issuer names
 
 Many issuers have no character on the site. Every freight contract sync
-(`eveonline.tasks.corporations.sync_freight_contracts`, every 10 minutes)
+(`eveonline.tasks.corporations.sync_freight_contracts`, every 5 minutes,
+the length of ESI's cache on corporation contracts)
 runs `freight/helpers/issuer_names.py`, which stores the issuer's EVE name
 in `EveCorporationContract.issuer_name`: from our character table when we
 have it, otherwise from ESI `POST /universe/names/` (public, one call per
