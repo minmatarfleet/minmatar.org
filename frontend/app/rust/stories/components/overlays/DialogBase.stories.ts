@@ -70,19 +70,19 @@ export const Titled = {
         name: 'confirm_dialog', titled: true, thin: false, partial_once: false, partial_params: false, max_width: '500px',
         slots: {
             default: [
-                { component: Button, props: { size: 'sm', 'confirm-dialog-action': 'accept' }, slots: { default: 'Yes' } },
-                { component: Button, props: { size: 'sm', 'confirm-dialog-action': 'cancel' }, slots: { default: 'No' } },
+                { component: Button, props: { size: 'sm', 'confirm-dialog-action': 'accept' }, slots: { default: 'Cancel fleet' } },
+                { component: Button, props: { size: 'sm', 'confirm-dialog-action': 'cancel' }, slots: { default: 'Keep fleet' } },
             ],
         },
     },
     play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
         const canvas = within(canvasElement)
-        const result = scope(canvasElement).show_confirm_dialog({ title: 'Cancel fleet?', content: 'Pilots will be told.' })
+        const result = scope(canvasElement).show_confirm_dialog({ title: 'Cancel fleet?', content: 'Pilots will be told.', accept_label: 'Cancel fleet', cancel_label: 'Keep fleet' })
         const open = await canvas.findByRole('dialog', { name: 'Cancel fleet?' })
         await expect(open).toHaveAttribute('aria-labelledby', 'confirm-dialog-title')
         await expect(open).toHaveAttribute('aria-describedby', 'confirm-dialog-description')
 
-        const yes = within(open).getByRole('button', { name: 'Yes' })
+        const yes = within(open).getByRole('button', { name: 'Cancel fleet' })
         // A second click on accept finds the promise already settled.
         await userEvent.dblClick(yes)
         await expect(await result).toBe(true)

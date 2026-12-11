@@ -52,8 +52,12 @@ const CHARACTER_TAG_LIST_PARTIAL_URL = `${translatePath('/partials/character_tag
 // Every link here comes from the account page (or its readiness banner), so the way back is Account.
 const ACCOUNT_URL = translatePath('/account/')
 const active_character_name = tags_summary.find(character => character.character_id === active_character)?.character_name
-const unsaved_title = JSON.stringify(t('unsaved_changes_dialog_title'))
-const unsaved_content = JSON.stringify(t('unsaved_changes_dialog_text'))
+const unsaved_confirm = JSON.stringify({
+    action_label: t('unsaved_changes_dialog_title'),
+    target: t('unsaved_changes_target').replace('~NAME', active_character_name ?? ''),
+    consequence: t('unsaved_changes_dialog_text'),
+    cancel_label: t('keep_editing'),
+})
 
 import Viewport from '@layouts/Viewport.astro';
 
@@ -93,8 +97,7 @@ const page_title = t('account.tags.page_title');
         x-data={`{
             is_dirty: false,
             allowing_leave: false,
-            unsaved_title: ${unsaved_title},
-            unsaved_content: ${unsaved_content},
+            unsaved_confirm: ${unsaved_confirm},
             leave(url) {
                 if (!this.is_dirty) {
                     this.allowing_leave = true
@@ -102,10 +105,7 @@ const page_title = t('account.tags.page_title');
                     return
                 }
 
-                show_confirm_dialog({
-                    title: this.unsaved_title,
-                    content: this.unsaved_content,
-                }).then((accepted) => {
+                show_destructive_confirm(this.unsaved_confirm).then((accepted) => {
                     if (!accepted)
                         return
 
@@ -127,10 +127,7 @@ const page_title = t('account.tags.page_title');
                 if (!url)
                     return
 
-                show_confirm_dialog({
-                    title: this.unsaved_title,
-                    content: this.unsaved_content,
-                }).then((accepted) => {
+                show_destructive_confirm(this.unsaved_confirm).then((accepted) => {
                     if (!accepted)
                         return
 

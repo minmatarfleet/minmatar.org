@@ -18,7 +18,6 @@ import type {
     TribeVisibility,
 } from '@dtypes/layout_components'
 import { eve_day } from '@helpers/date'
-import { escape_html } from '@helpers/string'
 
 export const TRIBE_GROUP_TABS = [
     'about',
@@ -199,13 +198,15 @@ export function split_events(events: TribeEvent[]): { next: TribeEvent | null, r
 
 /**
  * The Alpine call that asks before cancelling an event, then posts to the
- * events partial and swaps the Events tab back. The dialog renders `content`
- * as HTML, so the event title is escaped.
+ * events partial and swaps the Events tab back. The dialog shows the event
+ * title and the consequence as text.
  */
-export function cancel_event_dialog_call(args: { title: string, event_title: string, body: string, url: string }): string {
-    return `show_confirm_dialog(${JSON.stringify({
-        title: args.title,
-        content: `<p><b>${escape_html(args.event_title)}</b></p><p>${escape_html(args.body)}</p>`,
+export function cancel_event_dialog_call(args: { action_label: string, event_title: string, body: string, cancel_label: string, url: string }): string {
+    return `show_destructive_confirm(${JSON.stringify({
+        action_label: args.action_label,
+        target: args.event_title,
+        consequence: args.body,
+        cancel_label: args.cancel_label,
         hx: {
             method: 'post',
             url: args.url,

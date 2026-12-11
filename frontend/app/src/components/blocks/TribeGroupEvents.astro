@@ -59,9 +59,10 @@ const hero_when = next
 
 const PARTIAL_URL = translatePath('/partials/tribe_group_events_component')
 const cancel_dialog = (event: TribeEvent) => cancel_event_dialog_call({
-    title: t('tribes.group.events.cancel_title'),
+    action_label: t('tribes.group.events.cancel_title'),
     event_title: event.title,
     body: t('tribes.group.events.cancel_body'),
+    cancel_label: t('tribes.group.events.keep_event'),
     url: `${PARTIAL_URL}?tribe_id=${tribe_id}&group_id=${group_id}&event_id=${event.id}`,
 })
 

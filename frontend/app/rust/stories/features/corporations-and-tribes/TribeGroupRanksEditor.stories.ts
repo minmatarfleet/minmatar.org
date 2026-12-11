@@ -46,7 +46,7 @@ export const PeopleTeam = {
     play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
         const canvas = within(canvasElement)
         const unlink = canvas.getByRole('button', { name: 'Remove role' })
-        await expect(unlink).toHaveAttribute('data-confirm-title', 'Remove the Strategic FC role?')
+        await expect(unlink).toHaveAttribute('data-confirm-target', 'The Strategic FC Discord role')
         await expect(unlink).toHaveAttribute('data-confirm-content', '4 members holding this rank lose it. The rank stays.')
         await expect(canvas.getByRole('checkbox', { name: 'Give back Warzone FC' })).not.toBeChecked()
         // Skirmish and the new rank can be given a new role, under a name of their choosing.

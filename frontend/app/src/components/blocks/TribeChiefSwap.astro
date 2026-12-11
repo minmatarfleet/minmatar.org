@@ -5,6 +5,7 @@
  * button opens the same dialog.
  */
 import { i18n } from '@helpers/i18n'
+import { destructive_confirm_attributes } from '@helpers/confirm_dialog'
 const { t, translatePath } = i18n(Astro.url)
 
 interface Props {
@@ -112,7 +113,7 @@ import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro'
                             hx-target={`#${results_id}`}
                             hx-swap="innerHTML"
                             hx-indicator=".loader"
-                            hx-confirm={t('tribes.chief.swap_clear')}
+                            {...destructive_confirm_attributes({ action_label: t('tribes.chief.swap_clear'), target: seat_name, consequence: t('tribes.chief.swap_clear_confirm') })}
                         >
                             {t('tribes.chief.swap_clear')}
                         </Button>

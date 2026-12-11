@@ -14,7 +14,7 @@ import Button from '@components/blocks/Button.astro'
     <Fragment slot="dialog">
         <h3>Edit fleet</h3>
         <Button size="sm" type="button" x-on:click="show_modal({ content: '<p>Rifter Fleet Friday: form up in Amamake at 19:00 EVE.</p>' })">Preview fleet</Button>
-        <Button size="sm" type="button" x-on:click="show_confirm_dialog({ title: 'Cancel fleet?', content: 'Pilots will be told.' })">Cancel fleet</Button>
+        <Button size="sm" type="button" x-on:click="show_confirm_dialog({ title: 'Cancel fleet?', content: 'Pilots will be told.', accept_label: 'Cancel fleet', cancel_label: 'Keep fleet' })">Cancel fleet</Button>
     </Fragment>
 </DialogButton>
 <Modal />

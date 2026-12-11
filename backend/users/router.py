@@ -31,6 +31,7 @@ from audit.models import AuditEntry
 # from eveonline.models import EvePlayer
 from groups.tasks import sync_user_corporation_groups, update_affiliation
 from timezones.discord_roles import apply_roles as apply_timezone_roles
+from users import deletion
 from users.endpoints import router as endpoints_router
 from users.eve_sso import EVE_LOGIN_SCOPES
 from users.jwt_auth import (
@@ -52,6 +53,7 @@ from .helpers import (
 )
 from .models import UserDesktopSettings
 from .schemas import (
+    AccountDeleteSchema,
     DesktopSettingsPatchSchema,
     DesktopSettingsSchema,
     DiscordNicknameOptionSchema,
@@ -423,11 +425,21 @@ def query_multiple_users(
 
 @router.delete(
     "/delete",
-    summary="Delete account and all associated data",
-    description="This will delete the user account and all associated data. This action is irreversible.",
+    summary="Delete account",
+    description=(
+        "Deletes the user account, its ESI tokens and Discord link at once; "
+        "characters are unlinked and SRP requests are kept. This "
+        "action is irreversible. `confirm_name` must be the main character's "
+        "name (case-insensitive), as GET /me/deletion gives it."
+    ),
     auth=AuthBearer(),
+    response={200: str, 400: ErrorResponse},
 )
-def delete_account(request):
+def delete_account(request, payload: AccountDeleteSchema):
+    if not deletion.confirmation_matches(request.user, payload.confirm_name):
+        return 400, ErrorResponse(
+            detail="Type the confirmation shown to delete the account."
+        )
     AuditEntry.objects.create(
         category="user_deleted",
         summary=f"User self-deleted: {request.user.username}",

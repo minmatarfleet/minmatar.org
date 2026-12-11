@@ -104,9 +104,12 @@ import WalletEVEIcon from "@components/icons/WalletEVEIcon.astro";
                     slot="actions"
                     x-data={`{
                         show_cancel_srp_dialog() {
-                            show_confirm_dialog({
-                                title: '${t('cancel_srp_dialog_title')}',
-                                content: '${t('cancel_srp_dialog_text')}',
+                            show_destructive_confirm({
+                                action_label: ${JSON.stringify(t('cancel_srp_dialog_title'))},
+                                target: ${JSON.stringify(`${srp.character_name}’s ${srp.ship_name}`)},
+                                consequence: ${JSON.stringify(t('cancel_srp_dialog_text'))},
+                                amount: ${JSON.stringify(srp.amount > 0 ? `${srp.amount.toLocaleString()} ${t('isk')}` : '')},
+                                cancel_label: ${JSON.stringify(t('keep_request'))},
                                 hx: {
                                     method: 'patch',
                                     url: '${SRP_TABLE_PARTIAL_URL}?${query_string({

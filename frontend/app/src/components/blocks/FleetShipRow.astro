@@ -1,4 +1,5 @@
 ---
+import { destructive_confirm_attributes } from '@helpers/confirm_dialog'
 import { i18n, t_key } from '@helpers/i18n'
 import { fitting_path } from '@helpers/ship_paths'
 const { t, translatePath } = i18n(Astro.url)
@@ -220,7 +221,7 @@ import Textarea from '@components/blocks/Textarea.astro'
                         hx-target="#fleet-ships"
                         hx-indicator=".loader"
                         hx-swap='outerHTML transition:true'
-                        hx-confirm={t('remove_fitting_confirm')}
+                        {...destructive_confirm_attributes({ action_label: t('remove_ship'), target: entry.ship_name, consequence: t('remove_fitting_confirm') })}
                     >
                         <TrashIcon />
                     </FleetRowAction>
