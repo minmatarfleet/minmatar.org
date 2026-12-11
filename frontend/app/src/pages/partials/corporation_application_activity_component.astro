@@ -21,7 +21,7 @@ import FlexInline from '@components/compositions/FlexInline.astro'
 import Grid from '@components/compositions/Grid.astro'
 import ComponentBlock from '@components/blocks/ComponentBlock.astro'
 import Chart from '@components/blocks/Chart.astro'
-import FactsList from '@components/blocks/FactsList.astro'
+import DescriptionList from '@components/blocks/DescriptionList.astro'
 import ItemPicture from '@components/blocks/ItemPicture.astro'
 import PilotBadge from '@components/blocks/PilotBadge.astro'
 import StatCard from '@components/blocks/StatCard.astro'
@@ -352,7 +352,7 @@ const sync_warning = activity?.sync_warning ?? null
                     </Flexblock>
                 }
 
-                <FactsList>
+                <DescriptionList>
                     <dt>{t('corporations.application.activity_top_ship')}</dt>
                     {(activity.top_ship_name || activity.top_ship_type_id) ?
                         <dd>
@@ -390,7 +390,7 @@ const sync_warning = activity?.sync_warning ?? null
                     {activity.synced_at &&
                         <><dt>{t('corporations.application.activity_refreshed')}</dt><dd>{days_ago(activity.synced_at)}</dd></>
                     }
-                </FactsList>
+                </DescriptionList>
 
                 {total_kills > 0 &&
                     <Flexblock gap="var(--space-3xs)">

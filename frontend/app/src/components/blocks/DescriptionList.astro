@@ -1,0 +1,88 @@
+---
+import type { spaces } from '@dtypes/layout_components'
+
+/**
+ * A description list (`<dl>`): labels (`<dt>`) with their values (`<dd>`),
+ * passed in the default slot. `inline` puts each value right of its label;
+ * `stacked` puts each label over its value, the items side by side in
+ * columns, and needs each pair wrapped in a `<div>`.
+ */
+interface Props {
+    /** `inline` is a muted label with its bold, right-aligned value beside it, one pair per row. `stacked` is the label over its value, the pairs side by side in `columns`; wrap each pair in a `<div>`. */
+    layout?: 'inline' | 'stacked'
+    /** How many pairs share a row in the stacked layout. */
+    columns?: number
+    /** Space between pairs; by default `var(--space-3xs) var(--space-s)` inline and `var(--space-s)` stacked. `0` lets a caller draw its own dividers. */
+    gap?: spaces | string
+    [propName: string]: any
+}
+
+const {
+    layout = 'inline',
+    columns = 2,
+    gap,
+    ...attributes
+} = Astro.props
+
+delete attributes.class
+delete attributes.style
+
+const column_count = Math.max(1, Math.floor(Number(columns)) || 1)
+const list_gap = gap || (layout === 'stacked' ? 'var(--space-s)' : 'var(--space-3xs) var(--space-s)')
+---
+
+<dl class:list={['[ description-list ]', `description-list--${layout}`, Astro.props.class]} style={Astro.props.style || ''} {...attributes}>
+    <slot />
+</dl>
+
+<style lang="scss" define:vars={{
+    description_list_columns: column_count,
+    description_list_gap: list_gap,
+}}>
+    .description-list {
+        display: grid;
+        margin: 0;
+
+        :global(dt) {
+            font-size: var(--step--1);
+            color: var(--faded);
+            overflow-wrap: break-word;
+        }
+
+        :global(dd) {
+            margin: 0;
+            font-weight: 600;
+            color: var(--highlight);
+            font-variant-numeric: tabular-nums;
+            overflow-wrap: break-word;
+        }
+    }
+
+    /* The value takes the width it needs and the label wraps in the rest, never narrower than its longest word. */
+    .description-list--inline {
+        grid-template-columns: 1fr minmax(0, auto);
+        gap: var(--description_list_gap);
+
+        :global(dd) {
+            font-size: var(--step--1);
+            text-align: end;
+        }
+
+        /* A pair wrapped in a `<div>` lays out as an unwrapped one. */
+        :global(> div) {
+            display: contents;
+        }
+    }
+
+    .description-list--stacked {
+        grid-template-columns: repeat(var(--description_list_columns), minmax(0, 1fr));
+        gap: var(--description_list_gap);
+
+        :global(> div) {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-3xs);
+            min-inline-size: 0;
+        }
+    }
+</style>

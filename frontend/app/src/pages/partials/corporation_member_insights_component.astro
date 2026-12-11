@@ -115,7 +115,7 @@ import DialogButton from '@components/blocks/DialogButton.astro'
 import Textarea from '@components/blocks/Textarea.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
 import FlexInline from '@components/compositions/FlexInline.astro'
-import FactsList from '@components/blocks/FactsList.astro'
+import DescriptionList from '@components/blocks/DescriptionList.astro'
 ---
 
 <div id={target_id} class="[ member-insights ]">
@@ -244,14 +244,14 @@ import FactsList from '@components/blocks/FactsList.astro'
             <div class="[ member-insights__block ]">
                 <h4 class="[ member-insights__eyebrow ]">{t('trial.member_kills')}</h4>
                 {kills &&
-                    <FactsList>
+                    <DescriptionList>
                         <dt>{t('trial.kills_solo')}</dt><dd>{kills.solo}</dd>
                         <dt>{t('trial.kills_small_gang')}</dt><dd>{kills.small_gang}</dd>
                         <dt>{t('trial.kills_fleet')}</dt><dd>{kills.fleet}</dd>
                         <dt>{t('trial.kills_losses')}</dt><dd>{kills.losses}</dd>
                         <dt>{t('trial.kills_flying')}</dt><dd>{kills.top_ship_name ?? '—'}</dd>
                         <dt>{t('trial.kills_last')}</dt><dd>{days_ago(kills.last_kill_at)}</dd>
-                    </FactsList>
+                    </DescriptionList>
                 }
             </div>
         </div>
