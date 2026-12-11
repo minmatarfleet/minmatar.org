@@ -10,9 +10,11 @@ A private (invite-only) fleet is left out of every list and count until it
 is declassified, except for the people who may see it
 (fleets.helpers.private_visibility).
 
-A pilot without fleets.view_alliance (associates) sees only the fleets of
-their own tribe groups, the ones forwarded to their corporation, and the ones
-they created, were invited to or flew in.
+A pilot without fleets.view_alliance (associates, and anyone whose
+affiliation lacks it) sees only the fleets of their own tribe groups, the ones
+forwarded to their corporation, the ones of a campaign they are in (ally,
+role holder or coordinator), and the ones they created, were invited to or
+flew in.
 """
 
 from __future__ import annotations
@@ -22,6 +24,7 @@ from django.db.models import Q
 from eveonline.helpers.characters import user_primary_character
 from eveonline.models import EveCharacter
 from fleets.helpers.private_visibility import (
+    is_hidden_private,
     is_invited,
     listed_private_q,
     private_hidden_q,
@@ -67,9 +70,26 @@ def limited_to_own_groups(user) -> bool:
     )
 
 
+def _campaign_ids(user) -> set[int]:
+    """Campaigns the user is in: an Ally party, or a role or coordination."""
+    # Imported here: campaigns import fleet models.
+    from campaigns.services.disclosure import (  # pylint: disable=import-outside-toplevel
+        allied_ids,
+        coordinated_ids,
+    )
+
+    return allied_ids(user) | coordinated_ids(user)
+
+
 def outside_own_groups(user, fleet) -> bool:
     """True when a limited user may not see this fleet."""
     if not limited_to_own_groups(user) or fleet.created_by_id == user.pk:
+        return False
+    if (
+        fleet.campaign_id
+        and not is_hidden_private(fleet)
+        and fleet.campaign_id in _campaign_ids(user)
+    ):
         return False
     if (
         is_invited(user, fleet)
@@ -169,9 +189,12 @@ def visible_fleets_q(user) -> Q:
         # private one is listed as for anyone else (listed_private_q).
         invited = Q(pk__in=_invited_ids(user)) & ~private_hidden_q()
         flown = Q(pk__in=_flown_ids(user)) & alliance_fleets_q()
+        # A campaign they are in lists its fleets, whatever their audience.
+        campaign = Q(campaign_id__in=_campaign_ids(user)) & ~private_hidden_q()
         return (
             own
             | forwarded
+            | campaign
             | invited
             | flown
             | Q(created_by_id=user.pk)

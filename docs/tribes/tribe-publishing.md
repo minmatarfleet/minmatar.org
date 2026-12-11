@@ -138,8 +138,8 @@ weekday as `starts_at` (e.g. 2nd Saturday).
   (`fleets.helpers.visibility.visible_fleets_q(user)`).
   Alliance metrics use `alliance_fleets_q()` (no host_group, or open).
 - Limited viewers: an affiliated pilot without `fleets.view_alliance`
-  (associates by default) sees only fleets hosted by a group in
-  `visible_group_ids`, open-to-the-alliance fleets of a group that forwards its
+  (Militia and Associate by default) sees only fleets hosted by a group in
+  `visible_group_ids`, fleets of a campaign they are in (an Ally party, a campaign role or a coordinator; never a private fleet), open-to-the-alliance fleets of a group that forwards its
   posts to the corporation of their main (an approved follow that is still
   forwarding, `docs/tribes/group-fleet-roundup.md`), fleets they created, were invited to or flew in (any of their characters). Everything else is a 404 on every fleet route, and is left out
   of the lists, per-fleet metrics, the campaign Fleets tab, SRP candidate fleets

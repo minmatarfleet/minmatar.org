@@ -68,7 +68,7 @@ FEATURE_DEFINITIONS: dict[str, FeatureDefinition] = {
         ),
         # On leave and alumni keep what their affiliation sees.
         deny_community_statuses=(),
-        default_affiliation_names=_aff("Alliance", "Militia"),
+        default_affiliation_names=_aff("Alliance"),
     ),
     "fleets.create": FeatureDefinition(
         code="fleets.create",

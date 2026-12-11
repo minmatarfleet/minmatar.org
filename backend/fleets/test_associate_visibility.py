@@ -15,6 +15,7 @@ from django.utils import timezone
 import factory
 
 from app.testing import make_token
+from campaigns.models import CampaignParty, PartySide
 from campaigns.tests.helpers import make_campaign
 from capabilities.endpoints.get_roles import get_roles
 from discord.models import DiscordGuild
@@ -351,14 +352,55 @@ class AssociateVisibilityTests(GroupFleetTestBase):
         with self.assertNumQueries(14):
             self.status(self.line, fleet)
 
-    def test_alliance_and_militia_pilots_are_unchanged(self):
+    def test_alliance_pilots_are_unchanged(self):
         alliance = self.alliance_fleet()
         opened = self.group_fleet(
             host_group=self.other_group, open_to_alliance=True
         )
-        for user in (self.line, self.militia):
-            self.assert_visible(user, alliance)
-            self.assert_visible(user, opened)
+        self.assert_visible(self.line, alliance)
+        self.assert_visible(self.line, opened)
+
+    def test_militia_pilots_are_limited_like_associates(self):
+        self.assertTrue(limited_to_own_groups(self.militia))
+        self.assert_hidden(self.militia, self.alliance_fleet())
+
+    def ally_campaign(self, user):
+        """A disclosed campaign with the user's character as an ally."""
+        with factory.django.mute_signals(signals.post_save):
+            campaign = make_campaign(visibility="public")
+            character = EveCharacter.objects.create(
+                character_id=990100 + user.pk,
+                character_name=f"Ally {user.pk}",
+                user=user,
+            )
+        CampaignParty.objects.create(
+            campaign=campaign,
+            side=PartySide.ALLY,
+            character_id=character.character_id,
+            name=character.character_name,
+        )
+        return campaign
+
+    def test_an_allied_pilot_sees_the_campaigns_fleets(self):
+        campaign = self.ally_campaign(self.associate)
+        fleet = self.alliance_fleet(campaign=campaign)
+        self.assert_visible(self.associate, fleet)
+        response = Client().get(
+            f"/api/campaigns/{campaign.slug}/fleets",
+            HTTP_AUTHORIZATION=f"Bearer {make_token(self.associate)}",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual([row["id"] for row in response.json()], [fleet.id])
+
+    def test_a_pilot_in_no_campaign_still_sees_nothing_of_it(self):
+        campaign = self.ally_campaign(self.associate)
+        fleet = self.alliance_fleet(campaign=campaign)
+        self.assert_hidden(self.lone, fleet)
+
+    def test_a_campaigns_private_fleet_stays_hidden_from_its_allies(self):
+        campaign = self.ally_campaign(self.associate)
+        fleet = self.alliance_fleet(campaign=campaign, invite_only=True)
+        self.assert_hidden(self.associate, fleet)
 
     def test_pilot_without_affiliation_is_unchanged(self):
         self.assert_visible(
