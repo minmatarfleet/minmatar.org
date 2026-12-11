@@ -554,6 +554,30 @@ class CharacterRouterTestCase(TestCase):
         self.assertEqual(char_id, new_char.token.character_id)
         self.assertEqual("Old hash", new_char.token.character_owner_hash)
 
+    def test_readd_from_another_account_moves_despite_fewer_scopes(self):
+        char_id = 4568
+        old_owner = User.objects.create_user(username="old-discord-account")
+        char = self.make_character(old_owner, char_id, f"TestChar {char_id}")
+        add_scopes(TokenType.DIRECTOR, char.token)
+        old_token_id = char.token_id
+
+        token = self.make_token(char_id)
+        add_scopes(TokenType.BASIC, token)
+        self.assertLess(
+            token.scopes.count(),
+            Token.objects.get(pk=old_token_id).scopes.count(),
+        )
+
+        handle_add_character_esi_callback(
+            self.make_request(), token, TokenType.BASIC
+        )
+
+        moved = EveCharacter.objects.get(character_id=char_id)
+        self.assertEqual(self.user, moved.user)
+        self.assertEqual(token.pk, moved.token_id)
+        self.assertFalse(Token.objects.filter(pk=old_token_id).exists())
+        self.assertEqual(moved, user_primary_character(self.user))
+
     def test_add_industry_token_replaces_director_with_upgraded_token(self):
         char_id = 99001
         char = self.make_character(self.user, char_id, f"TestChar {char_id}")
