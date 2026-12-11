@@ -105,12 +105,15 @@ describe('remove_report_dialog_call', () => {
     it('names the battle and posts the removal to the partial', () => {
         const call = remove_report_dialog_call(
             battle({ id: 7, solar_system_name: '<Amamake>' } as Partial<CampaignBattle>),
-            (key) => (key === 'campaigns.battles.remove_title' ? 'Remove ~NAME?' : key),
+            (key) => (key === 'campaigns.battles.remove_target' ? 'The report for ~NAME' : key),
             '/partials/campaign_battles_component?slug=spw',
             '#campaign-battles',
         )
-        const args = JSON.parse(call.slice('show_confirm_dialog('.length, -1))
-        expect(args.title).toBe('Remove <Amamake>?')
+        const args = JSON.parse(call.slice('show_destructive_confirm('.length, -1))
+        // The dialog shows the target as text, so the name needs no escaping.
+        expect(args.target).toBe('The report for <Amamake>')
+        expect(args.action_label).toBe('campaigns.battles.remove_title')
+        expect(args.consequence).toBe('campaigns.battles.remove_confirm')
         expect(args.hx).toEqual({
             method: 'post',
             url: '/partials/campaign_battles_component?slug=spw&op=remove_report&battle_id=7',

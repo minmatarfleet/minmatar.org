@@ -1,4 +1,5 @@
 ---
+import { destructive_confirm_attributes } from '@helpers/confirm_dialog'
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
@@ -68,7 +69,7 @@ import Textarea from '@components/blocks/Textarea.astro'
         hx-target="closest .intel-bloc-settings"
         hx-swap="outerHTML"
         hx-disabled-elt="find button"
-        hx-confirm={fill(t('intel.affiliations.bloc.merge_confirm'), { name: bloc.name })}
+        {...destructive_confirm_attributes({ action_label: t('intel.affiliations.bloc.merge_action'), target: bloc.name, consequence: t('intel.affiliations.bloc.merge_confirm') })}
     >
         <label class="[ intel-bloc-settings__field ]" for={`${id_prefix}-merge`}>
             <span>{t('intel.affiliations.bloc.merge')}</span>

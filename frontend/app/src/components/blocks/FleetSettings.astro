@@ -32,7 +32,22 @@ const STATE_URL = `${translatePath('/partials/fleet_state_button_component')}?${
     fleet_id: fleet.id,
     status: cancelled ? 'pending' : 'cancelled',
 })}`
-const HIDE_NAMES_URL = `${translatePath('/partials/fleet_hide_names_component')}?${query_string({ fleet_id: fleet.id })}`
+const state_hx = { method: 'patch', url: STATE_URL, target: '#fleet-settings-sink', swap: 'innerHTML' }
+// Restoring is a plain question; cancelling names the fleet and what happens.
+const state_confirm = cancelled ? {
+    title: t('restore_fleet_dialog_title'),
+    content: t('restore_fleet_dialog_text'),
+    accept_label: t('restore_fleet'),
+    cancel_label: t('cancel'),
+    hx: state_hx,
+} : {
+    action_label: t('cancel_fleet_dialog_title'),
+    target: t('fleet_target').replace('~ID', String(fleet.id)),
+    consequence: t('cancel_fleet_dialog_text'),
+    cancel_label: t('keep_fleet'),
+    hx: state_hx,
+}
+const HIDE_NAMES_URL =`${translatePath('/partials/fleet_hide_names_component')}?${query_string({ fleet_id: fleet.id })}`
 
 // A private fleet stays private until its FC or a Strategic FC declassifies
 // it, once it's over (docs/fleets/private-fleets.md).
@@ -91,16 +106,7 @@ import Flexblock from '@components/compositions/Flexblock.astro'
                             size="sm"
                             color="transparent"
                             class="[ fleet-settings__cancel ]"
-                            x-on:click={`show_confirm_dialog({
-                                title: ${JSON.stringify(cancelled ? t('restore_fleet_dialog_title') : t('cancel_fleet_dialog_title'))},
-                                content: ${JSON.stringify(cancelled ? t('restore_fleet_dialog_text') : t('cancel_fleet_dialog_text'))},
-                                hx: {
-                                    method: 'patch',
-                                    url: ${JSON.stringify(STATE_URL)},
-                                    target: '#fleet-settings-sink',
-                                    swap: 'innerHTML'
-                                }
-                            })`}
+                            x-on:click={`${cancelled ? 'show_confirm_dialog' : 'show_destructive_confirm'}(${JSON.stringify(state_confirm)})`}
                         >
                             {cancelled ? t('restore_fleet') : t('cancel_fleet')}
                         </Button>
@@ -125,9 +131,11 @@ import Flexblock from '@components/compositions/Flexblock.astro'
                             <Button
                                 type="button"
                                 size="sm"
-                                x-on:click={`show_confirm_dialog({
-                                    title: ${JSON.stringify(t('fleets.private.declassify_confirm_title'))},
-                                    content: ${JSON.stringify(t('fleets.private.declassify_confirm_text'))},
+                                x-on:click={`show_destructive_confirm({
+                                    action_label: ${JSON.stringify(t('fleets.private.declassify'))},
+                                    target: ${JSON.stringify(t('fleet_target').replace('~ID', String(fleet.id)))},
+                                    consequence: ${JSON.stringify(t('fleets.private.declassify_confirm_text'))},
+                                    cancel_label: ${JSON.stringify(t('fleets.private.keep_private'))},
                                     hx: {
                                         method: 'post',
                                         url: ${JSON.stringify(DECLASSIFY_URL)},

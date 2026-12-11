@@ -22,9 +22,11 @@ import Button from '@components/blocks/Button.astro';
     size='sm'
     x-data={`{
         show_remove_fleet_dialog() {
-            show_confirm_dialog({
-                title: '${t('remove_fleet_dialog_title')}',
-                content: '${t('remove_fleet_dialog_text')}',
+            show_destructive_confirm({
+                action_label: ${JSON.stringify(t('remove_fleet_dialog_title'))},
+                target: ${JSON.stringify(t('fleet_target').replace('~ID', String(fleet_id)))},
+                consequence: ${JSON.stringify(t('remove_fleet_dialog_text'))},
+                cancel_label: ${JSON.stringify(t('keep_fleet'))},
                 hx: {
                     method: 'delete',
                     url: '${FLEET_REMOVE_BUTTON_PARTIAL_URL}?${query_string({

@@ -323,13 +323,13 @@ The words and flows pilots meet (#3224). Longer reference content (doctrine guid
 
 - **Plain words first:** pilot words before ESI or schema words ("Log in with EVE again", not "Fix ESI token").
 - **One primary action per view.** It never rotates, times out or depends on hover. Destructive actions never share the primary's colour. `Button` takes `variant`: `primary` for that one action, `secondary` (the default) for the rest, `tertiary` for text-like actions such as Cancel, and `danger` for anything that deletes or removes. The legacy `color` and `outline` props still work (`outline` is `secondary`, `transparent` is `tertiary`, any other colour keeps its fill); new code uses `variant`.
-- **Consequences before commit:** anything that moves ISK, roles, access or data names the target and amount. Prefer prevention, then undo, then a specific confirmation (the site `ConfirmDialog`); never the browser's `hx-confirm` or a bare Yes/No.
+- **Consequences before commit:** anything that moves ISK, roles, access or data names the target and amount. Prefer prevention, then undo, then a specific confirmation; never the browser's `hx-confirm` or a bare Yes/No. A destructive action uses `DestructiveConfirm` (or `show_destructive_confirm` / `destructive_confirm_attributes`): it requires `action_label`, `target` and `consequence`, takes `amount`, `affected_count` and `type_to_confirm`, and its accept button is the danger fill. Anything else uses `ConfirmDialog` through `show_confirm_dialog` or `confirm_attributes` (for htmx), which require `title`, `accept_label` and `cancel_label`: verbs, never Yes/No.
 - **Never ask for what we know:** fields ESI, Discord or the account can answer are pre-filled or removed. Validate on blur, not on submit.
 - **Times show local, EVE and countdown together.**
 - **Deep links orient:** a page opened from a Discord ping says what it is, which pilot you act as, and what you can do.
 - **Synced data shows its age:** anything read from ESI shows when it last updated.
 
-The `multiple_primary_buttons` rule fails a page, partial or component with more than one `variant="primary"` Button. Ratchets in `testing/conventions/rules.ts`: `unused_i18n_key` (a `ui.ts` key nothing references), `native_confirm` (`hx-confirm=`), `vague_error_copy` ("An error occurred"), `proceed_copy` ("Proceed"), `are_you_sure_copy`, `happy_talk` ("Welcome", "Please note", "In order to") and `long_lead` (a lead over 15 words).
+`native_confirm` (`hx-confirm=`) in `testing/conventions/rules.ts` is absolute: no file may use it. The `multiple_primary_buttons` rule fails a page, partial or component with more than one `variant="primary"` Button. Ratchets: `unused_i18n_key` (a `ui.ts` key nothing references), `vague_error_copy` ("An error occurred"), `proceed_copy` ("Proceed"), `are_you_sure_copy`, `happy_talk` ("Welcome", "Please note", "In order to") and `long_lead` (a lead over 15 words).
 
 ## 7. Verification
 

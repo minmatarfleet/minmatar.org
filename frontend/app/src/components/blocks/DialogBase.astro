@@ -5,7 +5,8 @@
  * It owns what they all repeated: the backdrop, Escape, the focus trap (and its
  * restore to the trigger), `role="dialog"` + `aria-modal`, the label/description
  * wiring, the hx-* attributes of the partial region and closing. The caller
- * supplies the buttons in the default slot.
+ * supplies the buttons in the default slot and, when titled, anything between
+ * the content and the buttons in the `body` slot.
  *
  * It is driven by the body-scope state `<name>_*` and `show_<name>()` from
  * AlpineScripts, which return a promise that settles on the first click on an
@@ -130,9 +131,10 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                 <Flexblock gap="var(--space-s)">
                     <h3 id={title_id} x-text={`${name}_title`}></h3>
                     <div id={content_id} class:list={[ `[ ${css}-content dialog-base-content ]` ]} {...content_attributes}></div>
+                    <slot name="body" />
                 </Flexblock>
 
-                <FlexInline justification='flex-end'>
+                <FlexInline justification='flex-end' class="[ dialog-base-actions ]">
                     <slot />
                 </FlexInline>
             </Flexblock>

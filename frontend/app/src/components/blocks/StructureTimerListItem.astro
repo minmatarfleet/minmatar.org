@@ -109,6 +109,8 @@ const eve_time_text = eve_time.toLocaleDateString(lang, JSON.parse(import.meta.e
                                             message: t('verify_structure_timer_dialog_text')
                                         })}',
                                         return_on_accept: true,
+                                        accept_label: ${JSON.stringify(t('verify_timer'))},
+                                        cancel_label: ${JSON.stringify(t('cancel'))},
                                         hx: {
                                             method: 'post',
                                             url: '${STRUCTURE_TIMER_LIST_ITEM_PARTIAL_URL}?${query_string({

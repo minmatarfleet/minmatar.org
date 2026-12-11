@@ -116,6 +116,8 @@ import ButtonCeoToken from '@components/blocks/ButtonCeoToken.astro';
                                         message: ''
                                     })}',
                                     return_on_accept: ${corporation.corporation_id},
+                                    accept_label: ${JSON.stringify(t('corporation_join_request_accept'))},
+                                    cancel_label: ${JSON.stringify(t('cancel'))},
                                     hx: {
                                         method: 'post',
                                         url: '${CORPORATION_REQUEST_STATUS_PARTIAL_URL}?${query_string({

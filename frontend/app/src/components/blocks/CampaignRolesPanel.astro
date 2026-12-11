@@ -1,4 +1,5 @@
 ---
+import { destructive_confirm_attributes } from '@helpers/confirm_dialog'
 /**
  * A campaign's Roles tab: Coordinator, FC, Diplomat, Recon and IT, held on the
  * coordination Discord, with who holds each. A row opens to its holders
@@ -162,7 +163,7 @@ import LocalTime from '@components/blocks/LocalTime.astro'
                                                 {can_change &&
                                                     <Button type="button" size="sm" color="transparent" narrow
                                                         {...action({ op: 'remove', kind: role.kind, member_id: String(member.id) })}
-                                                        hx-confirm={t('campaigns.roles.remove_confirm').replace('{name}', member_name(member))}
+                                                        {...destructive_confirm_attributes({ action_label: t('campaigns.roles.remove_action'), target: member_name(member), consequence: t('campaigns.roles.remove_confirm') })}
                                                         aria-label={t('campaigns.roles.remove').replace('{name}', member_name(member))}>
                                                         {t('campaigns.roles.remove_short')}
                                                     </Button>
