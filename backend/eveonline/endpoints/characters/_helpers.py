@@ -281,10 +281,6 @@ def apply_token_to_existing_character(
 ):
     owner = user if user is not None else token.user
     group_name = token_type_str(token_type)
-    merged_groups = merge_scope_groups(
-        getattr(character, "esi_scope_groups", None),
-        *scope_groups_granted(token, token_type, extra_groups),
-    )
 
     new_scope_count = token.scopes.count()
     old_token = character.token
@@ -293,6 +289,12 @@ def apply_token_to_existing_character(
     # ownership, so it wins even when the old account's token held more
     # scopes (that token may be long dead).
     moves_owner = owner is not None and character.user_id != owner.pk
+    # A transfer starts from what the new owner granted: the old account's
+    # scope groups would show as missing ("Needs refresh") on the new one.
+    merged_groups = merge_scope_groups(
+        None if moves_owner else getattr(character, "esi_scope_groups", None),
+        *scope_groups_granted(token, token_type, extra_groups),
+    )
     keeps_new_token = (
         moves_owner
         or old_token is None

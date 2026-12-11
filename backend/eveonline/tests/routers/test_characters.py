@@ -559,6 +559,8 @@ class CharacterRouterTestCase(TestCase):
         old_owner = User.objects.create_user(username="old-discord-account")
         char = self.make_character(old_owner, char_id, f"TestChar {char_id}")
         add_scopes(TokenType.DIRECTOR, char.token)
+        char.esi_scope_groups = [token_type_str(TokenType.DIRECTOR)]
+        char.save()
         old_token_id = char.token_id
 
         token = self.make_token(char_id)
@@ -577,6 +579,10 @@ class CharacterRouterTestCase(TestCase):
         self.assertEqual(token.pk, moved.token_id)
         self.assertFalse(Token.objects.filter(pk=old_token_id).exists())
         self.assertEqual(moved, user_primary_character(self.user))
+        # The old account's Director grant doesn't follow the character.
+        self.assertNotIn(
+            token_type_str(TokenType.DIRECTOR), moved.esi_scope_groups or []
+        )
 
     def test_add_industry_token_replaces_director_with_upgraded_token(self):
         char_id = 99001
