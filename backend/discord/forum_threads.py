@@ -13,6 +13,8 @@ import logging
 from dataclasses import dataclass
 from typing import Any, Callable
 
+from django.conf import settings
+
 from discord.client import DiscordClient
 from discord.models import DiscordChannel
 
@@ -21,6 +23,15 @@ logger = logging.getLogger(__name__)
 # Post, let message traffic settle, then archive: a post that lands after the
 # archive makes Discord reopen the thread.
 THREAD_ARCHIVE_DELAY_SECONDS = 5
+
+
+def discord_thread_url(thread_id: int | None) -> str | None:
+    if not thread_id:
+        return None
+    guild_id = getattr(settings, "DISCORD_GUILD_ID", None)
+    if not guild_id:
+        return None
+    return f"https://discord.com/channels/{guild_id}/{int(thread_id)}"
 
 
 def flagged_channel_row(flag: str) -> tuple[int, int] | None:

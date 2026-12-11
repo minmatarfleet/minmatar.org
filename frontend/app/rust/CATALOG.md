@@ -458,6 +458,15 @@ A heading plus a paragraph stacked with a tight gap.
 - Slots: `outside`, `default`
 - Stories (6): `frontend/app/rust/stories/components/data-display/TextGroup.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-data-display-textgroup--docs: Default, Without title, Full, Outside slot (custom body), Passthrough attributes on the paragraph, Root Class
 
+### DescriptionList
+
+The label/value list (`<dl>`) for a short block of facts about one thing: a pilot's kill counts, a fleet's form-up and doctrine, an order's totals.
+
+- Import: `import DescriptionList from '@components/blocks/DescriptionList.astro'`
+- Props: `layout?: 'inline' | 'stacked' = 'inline'`, `columns?: number = 2`, `gap?: spaces | string`
+- Slots: `default`
+- Stories (11): `frontend/app/rust/stories/components/data-display/DescriptionList.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-data-display-descriptionlist--docs: Inline (default), Inline: values right of their labels, Inline: pairs wrapped in a div lay out the same, Rich value (icon and name), Stacked: label over value, two columns, Stacked: pairs side by side, Stacked: four columns, Stacked: no gap, for a caller's own dividers, Inline: long labels and values at 390px, Stacked: long labels and values at 390px, Passthrough attributes, class and style
+
 ### Square
 
 A small solid color swatch (a 5px-padded inline block) used as a legend key next to a label, such as the red/green markers beside fleet-result numbers.

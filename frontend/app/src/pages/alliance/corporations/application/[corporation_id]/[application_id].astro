@@ -26,7 +26,7 @@ if (!valid_request)
     return HTTP_404_Not_Found()
 
 import type { ApplicationDetail, CorporationBasic } from '@dtypes/layout_components'
-import { get_application_by_id } from '@helpers/fetching/applications'
+import { get_application_by_id, get_application_recruiter_context } from '@helpers/fetching/applications'
 import { get_corporation_by_id } from '@helpers/api.minmatar.org/corporations'
 
 let application:ApplicationDetail | null = null
@@ -48,11 +48,9 @@ const corporation_name = application
     ? (await get_corporation_by_id(auth_token as string, corporation_id).catch(() => null))?.corporation_name ?? ''
     : ''
 
-// Recruiters of the corporation see the applicant's alliance history (#3198).
-import { get_application_history } from '@helpers/api.minmatar.org/exits'
-const history = application
-    ? await get_application_history(auth_token as string, application_id).catch(() => null)
-    : null
+const { history, show_activity } = application
+    ? await get_application_recruiter_context(auth_token as string, application_id)
+    : { history: null, show_activity: false }
 
 import { query_string } from '@helpers/string';
 const corporation:CorporationBasic = {
@@ -146,6 +144,7 @@ const page_title = `${application?.character_name ?? ''} ${t('application').toLo
                         corporation_id={corporation_id}
                         corporation_name={corporation_name}
                         history={history}
+                        show_activity={show_activity}
                     />
                 </ComponentBlock>
                 </>

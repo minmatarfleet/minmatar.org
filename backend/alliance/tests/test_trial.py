@@ -349,6 +349,8 @@ class TrialEndpointsTestCase(TestCase):
             {"solo": 0, "small_gang": 1, "fleet": 0, "losses": 0},
         )
         self.assertEqual(data["kills"]["top_ship_type_id"], HURRICANE)
+        # kill_breakdown's last_loss_at stays out of the insights response.
+        self.assertNotIn("last_loss_at", data["kills"])
 
     def test_member_insights_404_outside_corp(self):
         boss = User.objects.create(username="boss", is_superuser=True)

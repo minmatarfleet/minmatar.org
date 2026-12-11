@@ -9,7 +9,7 @@ character ids.
 from __future__ import annotations
 
 from collections import Counter, defaultdict
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Any, Optional
 
 from django.db.models import Count
@@ -169,30 +169,63 @@ def ships_summary(fleets: list[dict], academy: bool) -> dict[str, Any]:
     }
 
 
+def _weekly_counts(
+    event_times: list[datetime], now: datetime, weeks: int = 13
+) -> list[int]:
+    counts = [0] * weeks
+    for km_time in event_times:
+        age_days = max(0, (now - km_time).days)
+        bucket = weeks - 1 - (age_days // 7)
+        if 0 <= bucket < weeks:
+            counts[bucket] += 1
+    return counts
+
+
+def _gang_buckets(
+    recent_ids: list[int], attackers: dict[int, int]
+) -> tuple[int, int, int]:
+    solo = small = fleet = 0
+    for killmail_id in recent_ids:
+        size = attackers.get(killmail_id, 1)
+        if size <= SOLO_MAX_ATTACKERS:
+            solo += 1
+        elif size <= SMALL_GANG_MAX_ATTACKERS:
+            small += 1
+        else:
+            fleet += 1
+    return solo, small, fleet
+
+
 def kill_breakdown(
     characters: list[EveCharacter], days: int = WINDOW_DAYS
 ) -> dict[str, Any]:
-    """Kills by gang size, losses, the hull on kills and the last kill.
+    """Kills by gang size, losses, the hull on kills, weekly activity,
+    most active solar system, and the last kill and loss.
 
     A mail counts once per person, however many of their alts were on it.
     """
     character_ids = [character.character_id for character in characters]
-    cutoff = timezone.now() - timedelta(days=days)
+    now = timezone.now()
+    cutoff = now - timedelta(days=days)
     attacker_rows = list(
         EveCharacterKillmailAttacker.objects.filter(
             character_id__in=character_ids
         ).values_list("killmail_id", "ship_type_id")
     )
     killmail_ids = list({killmail_id for killmail_id, _ in attacker_rows})
-    recent: dict = {}
+    recent: dict[int, datetime] = {}
+    recent_systems: dict[int, int] = {}
     for chunk in _chunks(killmail_ids):
-        recent.update(
+        for km_id, km_time, sys_id in (
             EveCharacterKillmail.objects.filter(
                 id__in=chunk, killmail_time__gte=cutoff
             )
             .exclude(victim_character_id__in=character_ids)
-            .values_list("id", "killmail_time")
-        )
+            .values_list("id", "killmail_time", "solar_system_id")
+        ):
+            recent[km_id] = km_time
+            if sys_id:
+                recent_systems[km_id] = sys_id
     attackers: dict = {}
     for chunk in _chunks(list(recent)):
         attackers.update(
@@ -201,15 +234,7 @@ def kill_breakdown(
             .annotate(n=Count("id"))
             .values_list("killmail_id", "n")
         )
-    solo = small = fleet = 0
-    for killmail_id in recent:
-        size = attackers.get(killmail_id, 1)
-        if size <= SOLO_MAX_ATTACKERS:
-            solo += 1
-        elif size <= SMALL_GANG_MAX_ATTACKERS:
-            small += 1
-        else:
-            fleet += 1
+    solo, small, fleet = _gang_buckets(list(recent), attackers)
     hulls = Counter(
         ship_type_id
         for killmail_id, ship_type_id in {
@@ -218,24 +243,40 @@ def kill_breakdown(
             if killmail_id in recent and ship_type_id
         }
     )
-    losses = (
-        EveCharacterKillmail.objects.filter(
-            character__in=characters,
-            victim_character_id__in=character_ids,
-            killmail_time__gte=cutoff,
-        )
-        .values("killmail_id")
-        .distinct()
-        .count()
+    loss_rows: dict[int, tuple[datetime, Optional[int]]] = {}
+    for km_id, km_time, sys_id in EveCharacterKillmail.objects.filter(
+        character__in=characters,
+        victim_character_id__in=character_ids,
+        killmail_time__gte=cutoff,
+    ).values_list("killmail_id", "killmail_time", "solar_system_id"):
+        loss_rows.setdefault(km_id, (km_time, sys_id))
+
+    event_times = list(recent.values()) + [
+        km_time for km_time, _ in loss_rows.values()
+    ]
+    systems = Counter(
+        [
+            *recent_systems.values(),
+            *(sys_id for _, sys_id in loss_rows.values() if sys_id),
+        ]
     )
+    top_system = systems.most_common(1)
     top = hulls.most_common(1)
     return {
         "solo": solo,
         "small_gang": small,
         "fleet": fleet,
-        "losses": losses,
+        "losses": len(loss_rows),
         "top_ship_type_id": top[0][0] if top else None,
+        "top_solar_system_id": top_system[0][0] if top_system else None,
+        "weekly": _weekly_counts(event_times, now),
+        "event_times": event_times,
         "last_kill_at": max(recent.values()) if recent else None,
+        "last_loss_at": (
+            max(km_time for km_time, _ in loss_rows.values())
+            if loss_rows
+            else None
+        ),
     }
 
 
@@ -308,7 +349,7 @@ def member_insights(
     fleets = fleet_ships([c.character_id for c in characters])
     payload = latest_payload() if user else None
     kills = kill_breakdown(characters)
-    kills["top_ship_name"] = _type_name(kills["top_ship_type_id"])
+    kills["top_ship_name"] = type_name(kills["top_ship_type_id"])
     return {
         "trial": (
             trial_progress(payload, user.id, corporation_id) if user else None
@@ -320,7 +361,7 @@ def member_insights(
     }
 
 
-def _type_name(type_id: Optional[int]) -> Optional[str]:
+def type_name(type_id: Optional[int]) -> Optional[str]:
     # Imported here: eveuniverse models load late in some management paths.
     from eveuniverse.models import (  # pylint: disable=import-outside-toplevel
         EveType,
