@@ -281,16 +281,23 @@ def apply_token_to_existing_character(
 ):
     owner = user if user is not None else token.user
     group_name = token_type_str(token_type)
-    merged_groups = merge_scope_groups(
-        getattr(character, "esi_scope_groups", None),
-        *scope_groups_granted(token, token_type, extra_groups),
-    )
 
     new_scope_count = token.scopes.count()
     old_token = character.token
     level = _linked_token_level(token, group_name)
+    # A login from another account is a transfer: the new SSO proves
+    # ownership, so it wins even when the old account's token held more
+    # scopes (that token may be long dead).
+    moves_owner = owner is not None and character.user_id != owner.pk
+    # A transfer starts from what the new owner granted: the old account's
+    # scope groups would show as missing ("Needs refresh") on the new one.
+    merged_groups = merge_scope_groups(
+        None if moves_owner else getattr(character, "esi_scope_groups", None),
+        *scope_groups_granted(token, token_type, extra_groups),
+    )
     keeps_new_token = (
-        old_token is None
+        moves_owner
+        or old_token is None
         or old_token == token
         or new_scope_count >= old_token.scopes.count()
     )
@@ -309,7 +316,7 @@ def apply_token_to_existing_character(
     character.esi_scope_groups = merged_groups
     character.esi_token_level = level
     character.esi_suspended = False
-    if old_token != token:
+    if old_token != token or moves_owner:
         logger.info("Replacing token for %s", token.character_id)
         character.token = token
         character.user = owner

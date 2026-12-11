@@ -25,6 +25,16 @@ After appending, **fold any new durable rule into [SKILL.md](SKILL.md)**
 (Known failure classes or the workflow). If the rule already lives there,
 do not duplicate it — one clarifying clause at most.
 
+## 2026-12-11 — Morning triage: lost Discord account follow-up
+
+**Category:** pulse.technology (decision owner answered in-thread)
+**Verdict:** bug (fixed)
+**Discord:** reply with the PR link and the self-service steps, with the auto-close line
+**PR:** product fix + skill
+**Symptom vs cause:** After the decision owner suggested unlinking the old account so the characters could be claimed, the code showed claiming already works by re-adding each character through SSO on the new account, except when the new grant has fewer scopes than the old account's token: the narrower-token guard in `apply_token_to_existing_character` ran before the ownership move, deleted the new token and left the character on the old account with no error. A transfer now always takes the new token. Production data was not reachable this run (no read-only credentials).
+**Durable rule:** before agreeing to an admin workaround for account ownership, trace the self-service path end to end, including guards that discard a token silently.
+**Skill update:** lost Discord account row notes the transfer fix and that characters need no staff action.
+
 ## 2026-12-11 — Morning triage: rejection reasons on corp applications
 
 **Category:** pulse.technology (one new ticket; the maintainer's note-to-self skipped)
