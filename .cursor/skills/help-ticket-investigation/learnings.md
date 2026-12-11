@@ -35,6 +35,16 @@ do not duplicate it — one clarifying clause at most.
 **Durable rule:** before agreeing to an admin workaround for account ownership, trace the self-service path end to end, including guards that discard a token silently.
 **Skill update:** lost Discord account row notes the transfer fix and that characters need no staff action.
 
+## 2026-12-11 — Morning triage: rejection reasons on corp applications
+
+**Category:** pulse.technology (one new ticket; the maintainer's note-to-self skipped)
+**Verdict:** feature request (issue)
+**Discord:** one reply with the issue link, with the auto-close line
+**PR:** skill only
+**Symptom vs cause:** A recruiter asked to capture a reason (picklist or short note) when rejecting a corporation application. Reject stores only the status and who processed it. Filed as #3539 with the open questions (visibility across corporations, whether a reason is required, the starting list). Production data was not reachable this run (no read-only credentials); none was needed.
+**Durable rule:** a reason or note on an applicant can be sensitive (security concerns); file it with the visibility question for the decision owner rather than guessing who reads it.
+**Skill update:** added the rejection-reason row.
+
 ## 2026-12-10 — Morning triage: lost Discord account, planner feedback closed
 
 **Category:** pulse.technology (one ticket worked; one auto-closed; the maintainer's note-to-self skipped)
