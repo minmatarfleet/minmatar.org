@@ -2,6 +2,7 @@
 applicant's characters and kills, for the corporation's recruiters only."""
 
 from datetime import timedelta
+from zoneinfo import ZoneInfo
 
 from django.contrib.auth.models import User
 from django.db import connection
@@ -564,7 +565,11 @@ class ApplicationActivityTest(TestCase):
         self.assertEqual(body["sync_warning"], "token_suspended")
 
     def test_gang_split_weekly_activity_and_active_tz(self):
-        base = self.now.replace(hour=21, minute=0, second=0, microsecond=0)
+        # 21:00 in London on every day, so the inferred timezone doesn't
+        # change with daylight saving time.
+        base = self.now.astimezone(ZoneInfo("Europe/London")).replace(
+            hour=21, minute=0, second=0, microsecond=0
+        )
         self._kill(self.main, 2, attackers=1, when=base - timedelta(days=2))
         self._kill(self.main, 3, attackers=4, when=base - timedelta(days=3))
         self._kill(self.alt, 10, attackers=12, when=base - timedelta(days=10))
