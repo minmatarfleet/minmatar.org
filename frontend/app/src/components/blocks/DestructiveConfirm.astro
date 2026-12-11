@@ -1,0 +1,86 @@
+---
+/**
+ * A button for an action that removes, ends or cannot be undone. Its hx-*
+ * request waits for the site's ConfirmDialog, which names the action (a verb),
+ * the target and the consequence, and can ask the pilot to type a name first.
+ * It replaces the browser's `hx-confirm`.
+ *
+ * Pass the request as on any Button: `hx-post`, `hx-target`, `hx-swap`,
+ * `hx-vals`. With `type_to_confirm`, the typed text is sent as `confirm_text`
+ * so the server can check it too. On a form or another element, spread
+ * `destructive_confirm_attributes()` (@helpers/confirm_dialog) instead.
+ */
+import { destructive_confirm_attributes } from '@helpers/confirm_dialog'
+import type { ButtonColors, ButtonSizes } from '@dtypes/layout_components'
+
+import Button from '@components/blocks/Button.astro'
+
+interface Props {
+    /** A verb phrase: the accept button and the dialog title ("Delete order"). */
+    action_label:       string;
+    /** What it acts on, by name. */
+    target:             string;
+    /** What happens when it goes ahead. */
+    consequence:        string;
+    /** An amount at stake, pre-formatted ("42.5M ISK"). */
+    amount?:            string;
+    /** How many things or people it touches. */
+    affected_count?:    number;
+    /** What goes with it, one line each. */
+    losses?:            string[];
+    /** The accept button stays disabled until this is typed. */
+    type_to_confirm?:   string;
+    /** The dialog's cancel button; "Cancel" by default. */
+    cancel_label?:      string;
+    size?:              ButtonSizes;
+    color?:             ButtonColors;
+    narrow?:            boolean;
+    outline?:           boolean;
+    [propName: string]: any;
+}
+
+const {
+    action_label,
+    target,
+    consequence,
+    amount,
+    affected_count,
+    losses,
+    type_to_confirm,
+    cancel_label,
+    size = 'sm',
+    color = 'fleet-red',
+    narrow = false,
+    outline = false,
+    ...attributes
+} = Astro.props
+
+delete attributes.class
+
+// Throws when a required prop is missing: a destructive action names its verb, target and consequence.
+const confirm = destructive_confirm_attributes({
+    action_label,
+    target,
+    consequence,
+    amount,
+    affected_count,
+    losses,
+    type_to_confirm,
+    cancel_label,
+})
+---
+
+<Button
+    type="button"
+    size={size}
+    color={color}
+    narrow={narrow}
+    outline={outline}
+    class:list={['[ destructive-confirm-trigger ]', Astro.props.class]}
+    data-destructive-confirm
+    {...attributes}
+    {...confirm}
+>
+    <slot name="icon" slot="icon" />
+    {Astro.slots.has('default') ? <slot /> : action_label}
+</Button>

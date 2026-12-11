@@ -1,4 +1,5 @@
 ---
+import { destructive_confirm_attributes } from '@helpers/confirm_dialog'
 import { i18n, t_key } from '@helpers/i18n'
 const { t, lang, translatePath } = i18n(Astro.url)
 
@@ -129,7 +130,7 @@ import ManageTable from '@components/blocks/manage/ManageTable.astro'
                                         color="transparent"
                                         hx-post={RETIRE}
                                         hx-vals={JSON.stringify({ id: row.location_id })}
-                                        hx-confirm={t('structures.retire_confirm').replace('~NAME', row.short_name)}
+                                        {...destructive_confirm_attributes({ action_label: t('structures.retire_action'), target: row.short_name, consequence: t('structures.retire_confirm') })}
                                         hx-target={`#structure-location-${row.location_id}`}
                                         hx-swap="outerHTML"
                                         disabled={retire_blocked(row) !== undefined}

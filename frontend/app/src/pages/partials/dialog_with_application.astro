@@ -12,7 +12,7 @@ const message = Astro.url.searchParams.get('message')
 ---
 
 <Flexblock>
-    <p set:html={sanitize_html(message)} />
+    {message && <p set:html={sanitize_html(message)} />}
 
     <ApplicationBadge
         character={{

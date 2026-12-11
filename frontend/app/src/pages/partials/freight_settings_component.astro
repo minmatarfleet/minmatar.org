@@ -258,9 +258,20 @@ const ROMAN = ['0', 'I', 'II', 'III', 'IV', 'V']
 const millions = (value: number | null | undefined) => value == null ? '' : isk_input_text(value * 1e6)
 const percent = (share: number | null | undefined) => share_to_percent(share)
 const names = (rows: { name: string }[]) => rows.map((row) => row.name).join(', ')
-const confirm = (title: string, content: string, url: string, target: string) => `show_confirm_dialog(${JSON.stringify({
+// A labelled question for a change that can be undone.
+const confirm = (title: string, content: string, url: string, target: string, accept_label: string) => `show_confirm_dialog(${JSON.stringify({
     title,
     content,
+    accept_label,
+    cancel_label: t('cancel'),
+    hx: { method: 'post', url, target, swap: 'outerHTML' },
+})})`
+// DestructiveConfirm for one that takes something away: names the action, the target and what happens.
+const destructive = (action_label: string, name: string, consequence: string, url: string, target: string) => `show_destructive_confirm(${JSON.stringify({
+    action_label,
+    target: name,
+    consequence,
+    cancel_label: t('cancel'),
     hx: { method: 'post', url, target, swap: 'outerHTML' },
 })})`
 
@@ -466,8 +477,9 @@ import FreightDiscountCodeDetail from '@components/blocks/freight/FreightDiscoun
                                         narrow={true}
                                         aria-label={t('manage.freight.remove_for').replace('~NAME', corporation.name)}
                                         x-data
-                                        x-on:click={confirm(
-                                            t('manage.freight.remove_corporation_title').replace('~NAME', corporation.name),
+                                        x-on:click={destructive(
+                                            t('manage.freight.remove_corporation_accept'),
+                                            corporation.name,
                                             t('manage.freight.remove_corporation_text').replace('~NAME', corporation.name),
                                             self_url({ action: 'remove_corporation', id: String(corporation.corporation_id), fragment: 'corporations' }),
                                             '#freight-corporations',
@@ -813,8 +825,9 @@ import FreightDiscountCodeDetail from '@components/blocks/freight/FreightDiscoun
                                                     type="button"
                                                     class="[ freight-systems__remove ]"
                                                     aria-label={t('manage.freight.remove_for').replace('~NAME', system.name)}
-                                                    x-on:click={confirm(
-                                                        t('manage.freight.remove_title').replace('~NAME', system.name),
+                                                    x-on:click={destructive(
+                                                        t('manage.freight.remove_accept'),
+                                                        system.name,
                                                         t('manage.freight.remove_text').replace('~NAME', system.name),
                                                         self_url({ action: 'remove', id: String(system.solar_system_id) }),
                                                         '#freight-systems',
@@ -895,6 +908,7 @@ import FreightDiscountCodeDetail from '@components/blocks/freight/FreightDiscoun
                                                             .replace('~NAME', row.name),
                                                         self_url({ action: 'unblock', id: String(row.id) }),
                                                         '#freight-blocked',
+                                                        t('manage.freight.unblock'),
                                                     )}
                                                 >{t('manage.freight.unblock')}</Button>
                                             )

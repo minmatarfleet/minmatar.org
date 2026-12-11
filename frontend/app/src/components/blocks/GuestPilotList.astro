@@ -119,14 +119,11 @@ delete attributes.class
                         x-data={`{
                             show_remove_character_dialog() {
                                 const root_data = Alpine.$data(document.body)
-                                if (!root_data || !root_data.show_confirm_dialog) return Promise.resolve(false)
-                                return root_data.show_confirm_dialog({
-                                    title: ${JSON.stringify(t('remove_pilot_dialog_title'))},
-                                    partial: ${JSON.stringify(`${translatePath('/partials/dialog_with_character/')}?${query_string({
-                                        id: pilot.character_id.toString(),
-                                        character_name: pilot.character_name,
-                                        message: t('remove_pilot_dialog_text'),
-                                    })}`)},
+                                if (!root_data || !root_data.show_destructive_confirm) return Promise.resolve(false)
+                                return root_data.show_destructive_confirm({
+                                    action_label: ${JSON.stringify(t('remove_pilot_dialog_title'))},
+                                    target: ${JSON.stringify(pilot.character_name)},
+                                    consequence: ${JSON.stringify(t('remove_pilot_dialog_text'))},
                                     return_on_accept: ${pilot.character_id},
                                     hx: {
                                         method: 'delete',

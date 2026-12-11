@@ -640,8 +640,8 @@ const RULE_DEFINITIONS: ConventionRule[] = [
     },
     {
         id: 'native_confirm',
-        kind: 'ratchet',
-        why: 'docs/frontend-design.md, Usability: consequences before commit. The browser\'s hx-confirm dialog says Yes/No; open the site ConfirmDialog (show_confirm_dialog with an hx action) and name the target and what changes.',
+        kind: 'absolute',
+        why: 'docs/frontend-design.md, Usability: consequences before commit. The browser\'s hx-confirm dialog says OK/Cancel and names nothing. Use DestructiveConfirm (or destructive_confirm_attributes) for a destructive action, or confirm_attributes for a labelled ConfirmDialog, so the dialog names the action, the target and what changes.',
         find: (file) => hits_in(file, code_regions(file), /hx-confirm\s*=\s*(?![{]?\s*["'`]unset["'`])/g),
     },
     {

@@ -1,4 +1,5 @@
 ---
+import { destructive_confirm_attributes } from '@helpers/confirm_dialog'
 /**
  * The Coordinators section of a campaign's Settings tab: who helps run the
  * campaign, with which role, and the coordination Discord's members to
@@ -213,7 +214,7 @@ import Tag from '@components/blocks/Tag.astro'
                                 }
                                 <Button type="button" size="sm" color="transparent" narrow
                                     {...remove({ op: 'remove_role', kind: role.kind, member_id: String(member.id) })}
-                                    hx-confirm={t('campaigns.roles.remove_confirm').replace('{name}', name)}
+                                    {...destructive_confirm_attributes({ action_label: t('campaigns.roles.remove_action'), target: name, consequence: t('campaigns.roles.remove_confirm') })}
                                     aria-label={t('campaigns.coordinators.remove').replace('{name}', name)}
                                 >{t('campaigns.roles.remove_short')}</Button>
                             </span>

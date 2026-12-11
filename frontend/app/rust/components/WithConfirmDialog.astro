@@ -1,0 +1,9 @@
+---
+// Story decorator: the page layout's ConfirmDialog next to the story, so a
+// DestructiveConfirm (or anything spreading confirm_attributes) opens the real
+// dialog. Use it inside PageScope: `decorators: [WithConfirmDialog, PageScope]`.
+import ConfirmDialog from '@components/blocks/ConfirmDialog.astro'
+---
+
+<slot />
+<ConfirmDialog />

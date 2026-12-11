@@ -77,6 +77,8 @@ import CampaignReadinessTable from '@components/blocks/CampaignReadinessTable.as
                     x-on:click.prevent={`show_confirm_dialog({
                         title: ${JSON.stringify(t('campaigns.you.leave_confirm_title'))},
                         content: ${JSON.stringify(`<p>${t('campaigns.you.leave_confirm_text')}</p>`)},
+                        accept_label: ${JSON.stringify(t('campaigns.leave_campaign'))},
+                        cancel_label: ${JSON.stringify(t('campaigns.you.stay_enlisted'))},
                         hx: {
                             method: 'post',
                             url: ${JSON.stringify(`${PARTIAL_URL}&action=leave`)},
