@@ -455,9 +455,7 @@ class CampaignAllyRepublishTest(VoiceTestCase):
         self.assertTrue(self.republished(set_status(CampaignStatus.ACTIVE)))
         # Saving an active campaign again changes no access.
         self.assertFalse(self.republished(set_status(CampaignStatus.ACTIVE)))
-        self.assertTrue(
-            self.republished(set_status(CampaignStatus.COMPLETED))
-        )
+        self.assertTrue(self.republished(set_status(CampaignStatus.COMPLETED)))
 
     def test_a_campaign_without_allies_starting_republishes_nothing(self):
         campaign = make_campaign(status=CampaignStatus.SCHEDULED)
