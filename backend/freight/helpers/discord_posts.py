@@ -51,7 +51,7 @@ from freight.models import (
 logger = logging.getLogger(__name__)
 
 # Only contracts issued this recently are announced, so turning alerts on
-# (or a deploy) never posts a backlog. Syncs run every 10 minutes.
+# (or a deploy) never posts a backlog. Syncs run every 5 minutes.
 ANNOUNCE_WINDOW = timedelta(hours=2)
 # Amber, for cargo; distinct from the fleet red and tribe blue embeds.
 FREIGHT_COLOR = 0xE8A33D

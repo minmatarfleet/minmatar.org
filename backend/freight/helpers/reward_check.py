@@ -50,7 +50,7 @@ UNCHECKED = "unchecked"
 # before the sync saw the contract, and the isotope price moves.
 TOLERANCE = 0.01
 # Only contracts issued this recently are checked, so a deploy never
-# quotes old contracts at today's prices. Syncs run every 10 minutes.
+# quotes old contracts at today's prices. Syncs run every 5 minutes.
 CHECK_WINDOW = timedelta(hours=2)
 
 
