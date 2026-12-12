@@ -40,6 +40,7 @@ class UserState:
     channel: int
     name: str
     priority: bool
+    suppressed: bool = False
 
 
 def load_slice():
@@ -103,6 +104,7 @@ class IceServer:
                 channel=u.channel,
                 name=u.name,
                 priority=u.prioritySpeaker,
+                suppressed=u.suppress,
             )
             for session, u in self.server.getUsers().items()
         }
@@ -160,6 +162,14 @@ class IceServer:
         try:
             state = self.server.getState(session)
             state.prioritySpeaker = bool(value)
+            self.server.setState(state)
+        except self.M.InvalidSessionException:
+            pass
+
+    def unsuppress(self, session):
+        try:
+            state = self.server.getState(session)
+            state.suppress = False
             self.server.setState(state)
         except self.M.InvalidSessionException:
             pass
