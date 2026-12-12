@@ -1,6 +1,7 @@
 """Every access rule in voice.access."""
 
 from datetime import timedelta
+from unittest.mock import patch
 
 from django.utils import timezone
 
@@ -290,3 +291,173 @@ class FleetAccessTest(VoiceTestCase):
             name="enemy",
         )
         self.assertFalse(voice_record(enemy.character_id).admitted)
+
+
+class CampaignAllyCommunityTest(VoiceTestCase):
+    """Allies of an active campaign get community voice like members."""
+
+    def ally_party(self, campaign, **kw):
+        defaults = {"kind": PartyKind.CHARACTER, "side": PartySide.ALLY}
+        defaults.update(kw)
+        return CampaignParty.objects.create(
+            campaign=campaign, name="party", **defaults
+        )
+
+    def test_an_ally_joins_the_community_without_a_fleet(self):
+        campaign = make_campaign(status=CampaignStatus.ACTIVE)
+        _, ally = self.pilot("ally", user=False)
+        self.ally_party(campaign, character_id=ally.character_id)
+        record = voice_record(ally.character_id)
+        self.assertTrue(record.admitted)
+        self.assertEqual(record.server_groups, [channels.GROUP_COMMUNITY])
+        self.assertEqual(record.branches, {})
+
+    def test_an_allied_corporation_or_alliance_counts(self):
+        campaign = make_campaign(status=CampaignStatus.ACTIVE)
+        _, corp_ally = self.pilot("corp ally", user=False, ticker="CRP")
+        self.ally_party(
+            campaign,
+            kind=PartyKind.CORPORATION,
+            corporation_id=corp_ally.corporation_id,
+        )
+        self.assertTrue(voice_record(corp_ally.character_id).admitted)
+
+        _, guest = self.pilot("alliance ally", user=False)
+        VoiceIdentity.objects.create(
+            character_id=guest.character_id,
+            character_name="alliance ally",
+            alliance_id=99_000_123,
+        )
+        self.ally_party(
+            campaign, kind=PartyKind.ALLIANCE, alliance_id=99_000_123
+        )
+        self.assertIn(
+            channels.GROUP_COMMUNITY,
+            voice_record(guest.character_id).server_groups,
+        )
+
+    def test_a_site_guest_ally_gets_in(self):
+        _, guest = self.pilot("site guest", "Guest")
+        self.assertFalse(voice_record(guest.character_id).admitted)
+        campaign = make_campaign(status=CampaignStatus.ACTIVE)
+        self.ally_party(campaign, character_id=guest.character_id)
+        self.assertTrue(voice_record(guest.character_id).admitted)
+
+    def test_only_active_campaigns_count(self):
+        _, ally = self.pilot("ally", user=False)
+        for status in (
+            CampaignStatus.DRAFT,
+            CampaignStatus.SCHEDULED,
+            CampaignStatus.PAUSED,
+            CampaignStatus.COMPLETED,
+            CampaignStatus.ARCHIVED,
+        ):
+            with self.subTest(status=status):
+                campaign = make_campaign(
+                    status=status, slug=f"c-{status}", short_code=status[:3]
+                )
+                self.ally_party(campaign, character_id=ally.character_id)
+                self.assertFalse(voice_record(ally.character_id).admitted)
+
+    def test_enemies_third_parties_and_factions_stay_out(self):
+        campaign = make_campaign(status=CampaignStatus.ACTIVE)
+        _, enemy = self.pilot("enemy", user=False)
+        _, third = self.pilot("third", user=False)
+        _, faction = self.pilot("faction", user=False)
+        self.ally_party(
+            campaign, side=PartySide.ENEMY, character_id=enemy.character_id
+        )
+        self.ally_party(
+            campaign,
+            side=PartySide.THIRD_PARTY,
+            character_id=third.character_id,
+        )
+        self.ally_party(campaign, kind=PartyKind.FACTION, faction_id=500002)
+        for character in (enemy, third, faction):
+            with self.subTest(character=character.character_name):
+                self.assertFalse(voice_record(character.character_id).admitted)
+
+    def test_a_banned_ally_or_an_alt_stays_out(self):
+        campaign = make_campaign(status=CampaignStatus.ACTIVE)
+        user, main = self.pilot("main", "Guest")
+        alt = self.alt(user, "alt")
+        _, banned = self.pilot("banned", user=False)
+        for character in (alt, banned):
+            self.ally_party(campaign, character_id=character.character_id)
+        VoiceBan.objects.create(character_id=banned.character_id)
+        self.assertFalse(voice_record(alt.character_id).admitted)
+        self.assertFalse(voice_record(banned.character_id).admitted)
+        self.assertFalse(voice_record(main.character_id).admitted)
+
+
+class CampaignAllyRepublishTest(VoiceTestCase):
+    """Ally and campaign status changes republish voice records."""
+
+    def setUp(self):
+        super().setUp()
+        _, self.ally = self.pilot("ally", user=False)
+        self.identity(self.ally)
+
+    def republished(self, change) -> bool:
+        with patch(
+            "voice.signals.publish_all_identities"
+        ) as task, self.captureOnCommitCallbacks(execute=True):
+            change()
+        return task.apply_async.called
+
+    def test_adding_or_removing_an_ally_of_an_active_campaign(self):
+        campaign = make_campaign(status=CampaignStatus.ACTIVE)
+        party = {}
+
+        def add():
+            party["row"] = CampaignParty.objects.create(
+                campaign=campaign,
+                kind=PartyKind.CHARACTER,
+                side=PartySide.ALLY,
+                character_id=self.ally.character_id,
+                name="ally",
+            )
+
+        self.assertTrue(self.republished(add))
+        self.assertTrue(self.republished(party["row"].delete))
+
+    def test_parties_of_an_inactive_campaign_change_nothing(self):
+        campaign = make_campaign(status=CampaignStatus.DRAFT)
+        self.assertFalse(
+            self.republished(
+                lambda: CampaignParty.objects.create(
+                    campaign=campaign,
+                    kind=PartyKind.CHARACTER,
+                    side=PartySide.ALLY,
+                    character_id=self.ally.character_id,
+                    name="ally",
+                )
+            )
+        )
+
+    def test_a_campaign_with_allies_starting_or_ending(self):
+        campaign = make_campaign(status=CampaignStatus.SCHEDULED)
+        CampaignParty.objects.create(
+            campaign=campaign,
+            kind=PartyKind.CHARACTER,
+            side=PartySide.ALLY,
+            character_id=self.ally.character_id,
+            name="ally",
+        )
+
+        def set_status(status):
+            def change():
+                campaign.status = status
+                campaign.save()
+
+            return change
+
+        self.assertTrue(self.republished(set_status(CampaignStatus.ACTIVE)))
+        # Saving an active campaign again changes no access.
+        self.assertFalse(self.republished(set_status(CampaignStatus.ACTIVE)))
+        self.assertTrue(self.republished(set_status(CampaignStatus.COMPLETED)))
+
+    def test_a_campaign_without_allies_starting_republishes_nothing(self):
+        campaign = make_campaign(status=CampaignStatus.SCHEDULED)
+        campaign.status = CampaignStatus.ACTIVE
+        self.assertFalse(self.republished(campaign.save))
