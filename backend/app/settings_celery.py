@@ -176,8 +176,9 @@ CELERYBEAT_CORPORATIONS = [
         "[Corporations] Sync freight contracts",
         {
             "task": "eveonline.tasks.corporations.sync_freight_contracts",
-            "schedule": crontab(minute="*/10"),
-            "options": {"expire_seconds": 10 * 60},
+            # ESI caches corporation contracts for 5 minutes: no faster.
+            "schedule": crontab(minute="*/5"),
+            "options": {"expire_seconds": 5 * 60},
         },
     ),
     (
