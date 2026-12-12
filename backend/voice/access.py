@@ -1,7 +1,8 @@
 """Who may connect to Mumble, and with what rights: every rule lives here.
 
 ``voice_record(character_id)`` is the only entry point. It reads standing
-access from existing data (affiliation, features, the Capitals tribe) and
+access from existing data (affiliation, features, the Capitals tribe,
+active campaigns' allies) and
 fleet-scoped access from stored ``VoiceGrant`` rows, and returns what the
 voice service needs at login and on every reconcile.
 """
@@ -196,33 +197,32 @@ def _active_grants(character_id: int, now):
     )
 
 
-def _allied_fleet_ids(leases, *, character_id, corporation_id, alliance_id):
-    """Leased fleets whose active campaign lists this pilot as an ally.
+def _ally_campaign_ids(*, character_id, corporation_id, alliance_id) -> set:
+    """Active campaigns that list this pilot as an ally.
 
     Character, corporation and alliance entries count; faction entries never
     grant access.
     """
-    campaign_fleets: dict[int, list[int]] = {}
-    for fleet_id, lease in leases.items():
-        campaign = lease.fleet.campaign
-        if campaign is not None and campaign.status == CampaignStatus.ACTIVE:
-            campaign_fleets.setdefault(campaign.id, []).append(fleet_id)
-    if not campaign_fleets:
-        return set()
     match = Q(kind=PartyKind.CHARACTER, character_id=character_id)
     if corporation_id:
         match |= Q(kind=PartyKind.CORPORATION, corporation_id=corporation_id)
     if alliance_id:
         match |= Q(kind=PartyKind.ALLIANCE, alliance_id=alliance_id)
-    allied_campaigns = set(
+    return set(
         CampaignParty.objects.filter(
-            match, side=PartySide.ALLY, campaign_id__in=campaign_fleets
+            match,
+            side=PartySide.ALLY,
+            campaign__status=CampaignStatus.ACTIVE,
         ).values_list("campaign_id", flat=True)
     )
+
+
+def _allied_fleet_ids(leases, ally_campaigns: set) -> set:
+    """Leased fleets of the campaigns the pilot is an ally of."""
     return {
         fleet_id
-        for campaign_id in allied_campaigns
-        for fleet_id in campaign_fleets[campaign_id]
+        for fleet_id, lease in leases.items()
+        if lease.fleet.campaign_id in ally_campaigns
     }
 
 
@@ -286,12 +286,11 @@ def voice_record(character_id: int, *, now=None) -> VoiceRecord:
     leases = {
         lease.fleet_id: lease
         for lease in VoiceChannelLease.active()
-        .select_related("fleet__campaign")
+        .select_related("fleet")
         .order_by("branch")
     }
 
-    allied_fleets = _allied_fleet_ids(
-        leases,
+    ally_campaigns = _ally_campaign_ids(
         character_id=character_id,
         corporation_id=(
             (character.corporation_id if character else None)
@@ -302,6 +301,11 @@ def voice_record(character_id: int, *, now=None) -> VoiceRecord:
             or (identity.alliance_id if identity else None)
         ),
     )
+    # An ally of an active campaign gets the community's voice (Lobby, Open
+    # 1-2, Fleet 1), like alliance members, and that campaign's fleets.
+    if ally_campaigns:
+        standing["community"] = True
+    allied_fleets = _allied_fleet_ids(leases, ally_campaigns)
 
     grants_by_fleet: dict[int, list] = {}
     for grant in _active_grants(character_id, now):

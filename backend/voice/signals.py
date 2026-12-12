@@ -4,10 +4,15 @@ Everything here is cheap when nobody uses voice: work is only queued for
 pilots with a ``VoiceIdentity`` or fleets holding a branch.
 """
 
-from django.db.models.signals import post_delete, post_save
+from django.db.models.signals import post_delete, post_save, pre_save
 from django.dispatch import receiver
 
-from campaigns.models import CampaignParty
+from campaigns.models import (
+    Campaign,
+    CampaignParty,
+    CampaignStatus,
+    PartySide,
+)
 from discord.outbox import on_commit_enqueue
 from eveonline.models import EveCharacter, EvePlayer
 from fleets.models import (
@@ -71,19 +76,55 @@ def fleet_signup_changed(
         )
 
 
+def _republish_allies(campaign_id):
+    if VoiceIdentity.objects.exists():
+        on_commit_enqueue(
+            publish_all_identities,
+            (),
+            context=f"voice campaign {campaign_id} allies",
+        )
+
+
+# Allies of an active campaign get community voice and its fleets' branches.
 @receiver([post_save, post_delete], sender=CampaignParty)
 def campaign_party_changed(
     sender, instance, **kwargs
 ):  # pylint: disable=unused-argument
+    campaign_id = instance.campaign_id
     if (
-        VoiceChannelLease.active()
-        .filter(fleet__campaign_id=instance.campaign_id)
+        Campaign.objects.filter(
+            id=campaign_id, status=CampaignStatus.ACTIVE
+        ).exists()
+        or VoiceChannelLease.active()
+        .filter(fleet__campaign_id=campaign_id)
         .exists()
     ):
+        _republish_allies(campaign_id)
 
-        on_commit_enqueue(
-            publish_all_identities, (), context="voice campaign allies"
-        )
+
+@receiver(pre_save, sender=Campaign, dispatch_uid="voice_campaign_status")
+def campaign_status_before(
+    sender, instance, **kwargs
+):  # pylint: disable=unused-argument
+    instance._voice_was_active = (  # pylint: disable=protected-access
+        instance.pk is not None
+        and Campaign.objects.filter(
+            pk=instance.pk, status=CampaignStatus.ACTIVE
+        ).exists()
+    )
+
+
+@receiver(post_save, sender=Campaign, dispatch_uid="voice_campaign_status")
+def campaign_status_changed(
+    sender, instance, **kwargs
+):  # pylint: disable=unused-argument
+    was_active = getattr(instance, "_voice_was_active", False)
+    if was_active == (instance.status == CampaignStatus.ACTIVE):
+        return
+    if CampaignParty.objects.filter(
+        campaign_id=instance.id, side=PartySide.ALLY
+    ).exists():
+        _republish_allies(instance.id)
 
 
 @receiver([post_save, post_delete], sender=VoiceBan)
