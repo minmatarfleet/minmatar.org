@@ -90,9 +90,37 @@ class SyncTests(TestCase):
         self.assertEqual(target.synced_on, date(2026, 4, 1))
         month.reset_mock(side_effect=True)
         sync.run(today=date(2026, 12, 10))
-        self.assertEqual(month.call_args_list[0].args[1], date(2026, 3, 1))
+        self.assertEqual(month.call_args_list[0].args[1], date(2026, 4, 1))
         target.refresh_from_db()
         self.assertEqual(target.synced_on, date(2026, 12, 10))
+
+    def test_a_slow_previous_month_does_not_starve_this_one(
+        self, step, month, *_
+    ):
+        self.target(history_complete=True, synced_on=date(2026, 12, 5))
+
+        def read(_, when):
+            if when == date(2026, 11, 1):
+                return
+            raise sync.OutOfTime
+
+        month.side_effect = read
+        sync.run(today=date(2026, 12, 10))
+        month.reset_mock()
+        sync.run(today=date(2026, 12, 10))
+        self.assertEqual(
+            [c.args[1] for c in month.call_args_list], [date(2026, 12, 1)]
+        )
+
+    def test_a_throttle_ends_the_run_at_once(self, step, month, activity, *_):
+        self.target(history_complete=True, synced_on=date(2026, 12, 10))
+        self.member(5)
+        pilot = self.member(6)
+        activity.side_effect = zkill.ZkillThrottled("x")
+        self.assertTrue(sync.run(today=date(2026, 12, 10))["failed"])
+        activity.assert_called_once()
+        pilot.refresh_from_db()
+        self.assertIsNone(pilot.failed_at)
 
     def test_history_leaves_time_for_the_pilot_reads(
         self, step, month, activity, *_

@@ -21,6 +21,10 @@ class ZkillUnavailable(Exception):
     """zKill didn't answer; whatever was read so far is kept."""
 
 
+class ZkillThrottled(Exception):
+    """zKill is limiting or has banned us: ask nothing more this run."""
+
+
 class ZkillRejected(Exception):
     """zKill answered, but not with what this one path should give."""
 
@@ -30,6 +34,10 @@ def fetch(path: str):
         response = zkill_get(f"{ZKILL_API_BASE}/{path}/")
         response.raise_for_status()
         data = response.json()
+    except requests.HTTPError as error:
+        if getattr(error.response, "status_code", None) in (403, 429):
+            raise ZkillThrottled(path) from error
+        raise ZkillUnavailable(path) from error
     except (requests.RequestException, ValueError) as error:
         raise ZkillUnavailable(path) from error
     finally:

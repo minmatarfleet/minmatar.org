@@ -54,7 +54,7 @@ QUEUES: dict[str, QueueSpec] = {
         ),
         QueueSpec(
             "intel",
-            "Intel affiliation database: sightings, zKill investigations",
+            "Intel affiliation database: sightings, zKill investigations, capital pilots",
             max_wait_seconds=30 * 60,
             dedupe_ttl_seconds=60 * 60,
         ),

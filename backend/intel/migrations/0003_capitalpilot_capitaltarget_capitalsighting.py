@@ -131,8 +131,8 @@ class Migration(migrations.Migration):
             options={
                 "indexes": [
                     models.Index(
-                        fields=["alliance_id"],
-                        name="intel_capit_allianc_0c849d_idx",
+                        fields=["alliance_id", "pilot"],
+                        name="capital_sighting_alliance",
                     )
                 ],
                 "constraints": [

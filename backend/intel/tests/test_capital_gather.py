@@ -4,6 +4,8 @@ from unittest.mock import patch
 from django.test import TestCase
 from django.utils import timezone
 
+import requests
+
 from eveonline.client import EsiResponse
 from intel.capitals import activity, affiliation, history, zkill
 from intel.models import CapitalPilot, CapitalTarget
@@ -38,6 +40,16 @@ class FetchTests(TestCase):
         )
         with self.assertRaises(zkill.ZkillRejected):
             zkill.fetch_mails("kills/characterID/1/groupID/485")
+
+    @patch.object(zkill.time, "sleep")
+    @patch.object(zkill, "zkill_get")
+    def test_a_throttle_is_not_an_ordinary_failure(self, get, _):
+        for code in (403, 429):
+            answer = requests.Response()
+            answer.status_code = code
+            get.return_value = answer
+            with self.assertRaises(zkill.ZkillThrottled):
+                zkill.fetch_mails("kills/allianceID/1")
 
     @patch.object(zkill.time, "sleep")
     @patch.object(zkill, "zkill_get")
@@ -116,6 +128,19 @@ class AffiliationTests(TestCase):
         pilot = CapitalPilot.objects.get(character_id=1)
         self.assertEqual(pilot.corporation_name, "Corp Nine")
         self.assertEqual(pilot.alliance_name, "Alliance Five")
+
+    def test_a_refused_id_is_not_asked_for_its_name(self):
+        CapitalPilot.objects.create(character_id=3)
+        CapitalPilot.objects.create(character_id=4)
+        found = {4: {"alliance_id": 500, "corporation_id": 9}}
+        with patch.object(
+            affiliation, "_lookup_splitting", return_value=found
+        ):
+            with patch.object(
+                affiliation, "esi_names", return_value={}
+            ) as names:
+                affiliation.refresh_affiliations()
+        names.assert_called_once_with([4])
 
     def test_a_name_esi_cannot_give_keeps_the_stored_one(self):
         CapitalPilot.objects.create(

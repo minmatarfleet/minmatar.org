@@ -12,7 +12,7 @@ from intel.endpoints.capitals.common import (
     pilot_rows,
 )
 from intel.endpoints.capitals.schemas import PilotListResponse
-from intel.models import CapitalPilot, CapitalTarget
+from intel.models import CapitalPilot, CapitalSighting, CapitalTarget
 
 
 @endpoint(
@@ -31,10 +31,13 @@ def get_pilots(request, alliance_id: int):
     if target is None:
         return 404, ErrorResponse(detail="That alliance isn't tracked.")
     members = list(CapitalPilot.objects.filter(alliance_id=alliance_id))
+    # A subquery: joining the sightings would read one row per killmail.
     moved = list(
-        CapitalPilot.objects.filter(sightings__alliance_id=alliance_id)
-        .exclude(alliance_id=alliance_id)
-        .distinct()
+        CapitalPilot.objects.filter(
+            pk__in=CapitalSighting.objects.filter(
+                alliance_id=alliance_id
+            ).values("pilot_id")
+        ).exclude(alliance_id=alliance_id)
     )
     return PilotListResponse(
         alliance_id=alliance_id,

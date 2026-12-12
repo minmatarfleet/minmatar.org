@@ -29,7 +29,11 @@ from intel.capitals.history import (
     read_month,
     read_pilot_history,
 )
-from intel.capitals.zkill import ZkillRejected, ZkillUnavailable
+from intel.capitals.zkill import (
+    ZkillRejected,
+    ZkillThrottled,
+    ZkillUnavailable,
+)
 from intel.models import CapitalPilot, CapitalSighting, CapitalTarget
 
 logger = logging.getLogger(__name__)
@@ -79,10 +83,16 @@ def _increment(run_: _Run, target: CapitalTarget, today: date) -> bool:
     """Every month since the last sync, oldest first, so a gap is filled.
 
     Progress is saved month by month: a gap longer than one run's budget
-    carries on instead of starting over.
+    carries on instead of starting over. A first of the month in
+    ``synced_on`` means the month before is done, so a run that stops there
+    doesn't read it again instead of this one.
     """
     this_month = today.replace(day=1)
-    month = previous_month((target.synced_on or today).replace(day=1))
+    synced = target.synced_on
+    if synced and synced.day == 1:
+        month = synced
+    else:
+        month = previous_month((synced or today).replace(day=1))
     while month <= this_month:
         if not run_.attempt(read_month, target, month):
             return False
@@ -188,7 +198,7 @@ def run(
         _history(run_, targets, today, stats, run_.deadline)
     except OutOfTime:
         pass
-    except ZkillUnavailable as error:
+    except (ZkillThrottled, ZkillUnavailable) as error:
         logger.warning("zKill unavailable gathering capital pilots: %s", error)
         stats["failed"] = True
     return stats

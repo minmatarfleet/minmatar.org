@@ -69,7 +69,14 @@ def refresh_affiliations(limit: int = CHUNK) -> int:
     except EsiDown:
         # Leave them all due.
         return 0
-    names = esi_names([p.character_id for p in pilots if not p.name])
+    # One id ESI refuses would fail the whole batch of names.
+    names = esi_names(
+        [
+            p.character_id
+            for p in pilots
+            if not p.name and p.character_id in found
+        ]
+    )
     # Corporations and alliances are named here, so the page never asks ESI.
     group_names = names_for(
         i

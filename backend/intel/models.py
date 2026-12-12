@@ -342,7 +342,12 @@ class CapitalSighting(models.Model):
                 fields=["pilot", "killmail_id"], name="capital_sighting_unique"
             )
         ]
-        indexes = [models.Index(fields=["alliance_id"])]
+        indexes = [
+            models.Index(
+                fields=["alliance_id", "pilot"],
+                name="capital_sighting_alliance",
+            )
+        ]
 
     def __str__(self) -> str:
         return f"{self.pilot_id} {self.killmail_id}"

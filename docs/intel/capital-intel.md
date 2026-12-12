@@ -54,7 +54,8 @@ with whatever time is left.
 
 All zKill calls go through `feed/helpers/zkill_client.py`, one at a time, 2.2 s apart. A failure keeps what was
 read and retries on the next run. A refused or failed answer for one pilot sets them aside for a day, so it can't hold
-up the rest; a failed month is tried again next run; three failures in a row end the run. Run time per chunk is capped so affiliation investigations still get the queue.
+up the rest; a failed month is tried again next run; three failures in a row end the run. A 403 or 429 (zKill
+limiting us) ends the run at once. Run time per chunk is capped so affiliation investigations still get the queue.
 
 ### Load (estimates, large alliance with 600 capital pilots)
 | Step | Requests | Time at best |
