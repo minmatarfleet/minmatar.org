@@ -42,18 +42,23 @@ def _missing_offer_cache_key(blueprint_type_id: int) -> str:
 
 
 # Faction Warfare militia LP stores (bootstrap defaults).
+MINMATAR_MILITIA_CORPORATION_ID = 1000182  # Tribal Liberation Force
+AMARR_MILITIA_CORPORATION_ID = 1000179  # 24th Imperial Crusade
+CALDARI_MILITIA_CORPORATION_ID = 1000180  # State Protectorate
+GALLENTE_MILITIA_CORPORATION_ID = 1000181  # Federal Defense Union
+
 MILITIA_CORPORATION_IDS: tuple[int, ...] = (
-    1000182,  # Tribal Liberation Force
-    1000179,  # 24th Imperial Crusade
-    1000180,  # State Protectorate
-    1000181,  # Federal Defense Union
+    MINMATAR_MILITIA_CORPORATION_ID,
+    AMARR_MILITIA_CORPORATION_ID,
+    CALDARI_MILITIA_CORPORATION_ID,
+    GALLENTE_MILITIA_CORPORATION_ID,
 )
 
 MILITIA_DEFAULT_NAMES: dict[int, str] = {
-    1000182: "Tribal Liberation Force",
-    1000179: "24th Imperial Crusade",
-    1000180: "State Protectorate",
-    1000181: "Federal Defense Union",
+    MINMATAR_MILITIA_CORPORATION_ID: "Tribal Liberation Force",
+    AMARR_MILITIA_CORPORATION_ID: "24th Imperial Crusade",
+    CALDARI_MILITIA_CORPORATION_ID: "State Protectorate",
+    GALLENTE_MILITIA_CORPORATION_ID: "Federal Defense Union",
 }
 
 

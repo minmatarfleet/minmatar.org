@@ -1,0 +1,451 @@
+---
+import { i18n } from '@helpers/i18n'
+import { get_request_user } from '@helpers/request_user'
+const { lang, t, translatePath } = i18n(Astro.url)
+
+import type { ApplicationActivity } from '@dtypes/api.minmatar.org'
+import { get_application_activity } from '@helpers/api.minmatar.org/applications'
+import { days_since } from '@helpers/corporations/detail'
+import { format_date } from '@helpers/date'
+import { get_zkillboard_character_link } from '@helpers/eve'
+import { HTTP_403_Forbidden } from '@helpers/http_responses'
+import { format_number, number_thousand_separator } from '@helpers/numbers'
+import { safe_href } from '@helpers/safe_html'
+import { format_standing } from '@helpers/standings'
+import { query_string } from '@helpers/string'
+
+import Context from '@components/layout/Context.astro'
+import BlockList from '@components/compositions/BlockList.astro'
+import Flexblock from '@components/compositions/Flexblock.astro'
+import FlexInline from '@components/compositions/FlexInline.astro'
+import Grid from '@components/compositions/Grid.astro'
+import ComponentBlock from '@components/blocks/ComponentBlock.astro'
+import Chart from '@components/blocks/Chart.astro'
+import DescriptionList from '@components/blocks/DescriptionList.astro'
+import ItemPicture from '@components/blocks/ItemPicture.astro'
+import PilotBadge from '@components/blocks/PilotBadge.astro'
+import StatCard from '@components/blocks/StatCard.astro'
+import TimezoneTags from '@components/blocks/TimezoneTags.astro'
+import Button from '@components/blocks/Button.astro'
+import ExternalLink from '@components/blocks/ExternalLink.astro'
+import Tag from '@components/blocks/Tag.astro'
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+
+/**
+ * Recruiter-only panel below the character column on the application page:
+ * 90-day kills and losses, weekly activity, kill style, top space, and active
+ * TZ, plus out-of-band updates for the character column (zKillboard link, age,
+ * skill points, Minmatar standing, sec status, and cyno tags), recent
+ * corporation and militia history, and Discord thread / wait metadata—all from
+ * one API call. A failed fetch leaves the page's existing layout untouched; a
+ * refusal (403 for applicants and outsiders) swaps nothing.
+ */
+const { auth_token } = get_request_user(Astro)
+if (!auth_token) return HTTP_403_Forbidden()
+
+const params = Astro.url.searchParams
+const corporation_id = parseInt(params.get('corporation_id') ?? '')
+const application_id = parseInt(params.get('application_id') ?? '')
+if (!corporation_id || !application_id) return HTTP_403_Forbidden()
+const delay = parseInt(params.get('delay') ?? '0')
+
+const PARTIAL_URL = translatePath(`/partials/corporation_application_activity_component/?${query_string({
+    corporation_id: String(corporation_id),
+    application_id: String(application_id),
+})}`)
+
+let activity: ApplicationActivity | null = null
+let fetch_error: Error | false = false
+try {
+    activity = await get_application_activity(auth_token, corporation_id, application_id)
+} catch (error) {
+    fetch_error = error as Error
+}
+if (!activity && !fetch_error) return HTTP_403_Forbidden()
+
+const now = new Date()
+
+const character_line = (row: ApplicationActivity['characters'][number]) => {
+    return [
+        row.days_old !== null ? t('corporations.application.days_old').replace('{days}', number_thousand_separator(row.days_old)) : null,
+        row.skill_points !== null ? t('corporations.application.skill_points').replace('{sp}', format_number(row.skill_points)) : null,
+    ].filter(Boolean).join(' · ')
+}
+
+const format_sec = (value: number) => `${value >= 0 ? '+' : ''}${value.toFixed(1)}`
+
+const cyno_labels: Record<string, string> = {
+    hard: t('corporations.application.cyno_hard'),
+    covert: t('corporations.application.cyno_covert'),
+    indy: t('corporations.application.cyno_indy'),
+}
+
+const space_labels: Record<string, string> = {
+    pochven: t('corporations.application.space.pochven'),
+    wormhole: t('corporations.application.space.wormhole'),
+    highsec: t('corporations.application.space.highsec'),
+    lowsec: t('corporations.application.space.lowsec'),
+    nullsec: t('corporations.application.space.nullsec'),
+}
+
+const faction_labels: Record<string, string> = {
+    minmatar_fleet: t('corporations.application.faction.minmatar_fleet'),
+    minmatar_militia: t('corporations.application.faction.minmatar_militia'),
+    amarr_militia: t('corporations.application.faction.amarr_militia'),
+    caldari_militia: t('corporations.application.faction.caldari_militia'),
+    gallente_militia: t('corporations.application.faction.gallente_militia'),
+}
+
+const format_space = (space: ApplicationActivity['top_space']) => {
+    if (!space) return null
+    const label = space_labels[space.space_type] ?? space.space_type
+    if (space.space_type === 'pochven' || !space.region_name) return label
+    return t('corporations.application.space_region')
+        .replace('{region}', space.region_name)
+        .replace('{space}', label)
+}
+
+const format_active_tz = (tz: ApplicationActivity['active_tz']) => {
+    if (!tz) return null
+    const start = String(tz.start_hour).padStart(2, '0')
+    const end = String(tz.end_hour).padStart(2, '0')
+    if (tz.bracket) {
+        return t('corporations.application.tz_window_bracket')
+            .replace('{start}', start)
+            .replace('{end}', end)
+            .replace('{bracket}', tz.bracket)
+    }
+    return t('corporations.application.tz_window')
+        .replace('{start}', start)
+        .replace('{end}', end)
+}
+
+const character_rows = (activity?.characters ?? []).map((row) => {
+    const standing = row.minmatar_standing ?? null
+    const sec = row.security_status ?? null
+    const cyno_tags = (row.cyno_types ?? [])
+        .map((code) => cyno_labels[code])
+        .filter((label): label is string => Boolean(label))
+    return {
+        ...row,
+        line: character_line(row),
+        standing,
+        sec,
+        standing_low: standing !== null && standing <= -5,
+        sec_low: sec !== null && sec <= -5,
+        cyno_tags,
+    }
+})
+
+const days_ago = (iso: string) => {
+    const days = days_since(iso, now) ?? 0
+    if (days <= 0) return t('corporations.members.today')
+    if (days === 1) return t('corporations.members.yesterday')
+    return t('corporations.members.days_ago').replace('~COUNT', String(days))
+}
+
+const weekly = activity?.weekly_activity ?? []
+const weekly_active = weekly.filter((count) => count > 0).length
+const weekly_labels = weekly.map((_, index) =>
+    t('corporations.application.activity_week_label').replace('{number}', String(index + 1))
+)
+
+const solo = activity?.solo ?? 0
+const small_gang = activity?.small_gang ?? 0
+const fleet = activity?.fleet ?? 0
+const total_kills = activity?.kills ?? 0
+
+const top_space_label = format_space(activity?.top_space ?? null)
+const stored_timezone = activity?.timezone ?? null
+const has_stored_timezone = Boolean(stored_timezone?.brackets?.length)
+const active_tz_label = format_active_tz(activity?.active_tz ?? null)
+
+const corp_history = (activity?.corp_history ?? []).map((entry) => ({
+    ...entry,
+    display_name: entry.corporation_name ?? t('corporations.application.unknown_corporation').replace('{id}', String(entry.corporation_id)),
+    faction_label: entry.faction_code ? (faction_labels[entry.faction_code] ?? null) : null,
+}))
+const corp_history_12m = activity?.corp_history_12m_count ?? 0
+const corp_history_12m_label = corp_history_12m === 1
+    ? t('corporations.application.corp_history_12m_one')
+    : t('corporations.application.corp_history_12m_many').replace('{count}', String(corp_history_12m))
+
+const discord_href = safe_href(activity?.discord_thread_url)
+const has_meta = Boolean(discord_href || activity?.transferred_at || activity?.nudges_paused_until)
+const sync_warning = activity?.sync_warning ?? null
+---
+
+{activity &&
+    <Context id="application-characters" hx-swap-oob="true">
+        {character_rows.map((row) => (
+            <PilotBadge
+                character_id={row.character_id}
+                character_name={row.character_name}
+            >
+                <FlexInline gap="var(--space-3xs)" class="[ items-center ]">
+                    <small>{row.is_main ? t('main_character') : t('alt_character')}</small>
+                    <small aria-hidden="true">·</small>
+                    <small>
+                        <ExternalLink
+                            href={get_zkillboard_character_link(row.character_id)}
+                            class="[ application-activity__muted ]"
+                            aria-label={`${row.character_name} — ${t('corporations.members.zkillboard')}`}
+                        >{t('corporations.members.zkillboard')}</ExternalLink>
+                    </small>
+                </FlexInline>
+                {row.line &&
+                    <small class="[ application-activity__line ]">{row.line}</small>
+                }
+                {(row.standing !== null || row.sec !== null || row.cyno_tags.length > 0) &&
+                    <FlexInline gap="var(--space-3xs)" class="[ application-activity__metrics ]">
+                        {row.standing !== null &&
+                            <Tag
+                                text={t('corporations.application.standing_minmatar').replace('{value}', format_standing(row.standing))}
+                                color={row.standing_low ? 'fleet-red' : undefined}
+                                variant={row.standing_low ? 'fill' : 'outline'}
+                                narrow={true}
+                                title={t('corporations.members.standing_title')}
+                            />
+                        }
+                        {row.sec !== null &&
+                            <Tag
+                                text={t('corporations.application.sec_status').replace('{value}', format_sec(row.sec))}
+                                color={row.sec_low ? 'fleet-red' : undefined}
+                                variant={row.sec_low ? 'fill' : 'outline'}
+                                narrow={true}
+                                title={t('sde.security_status')}
+                            />
+                        }
+                        {row.cyno_tags.map((cyno_label) => (
+                            <Tag
+                                text={cyno_label}
+                                variant="outline"
+                                color="fleet-yellow"
+                                narrow={true}
+                            />
+                        ))}
+                    </FlexInline>
+                }
+            </PilotBadge>
+        ))}
+    </Context>
+}
+
+{activity && has_meta &&
+    <FlexInline id="application-activity-meta" hx-swap-oob="true" gap="var(--space-2xs)" class="[ items-center ]">
+        {activity.transferred_at &&
+            <small class="[ application-activity__muted ]">
+                {t('corporations.application.transferred').replace('{when}', days_ago(activity.transferred_at))}
+            </small>
+        }
+        {activity.nudges_paused_until &&
+            <small class="[ application-activity__muted ]">
+                {t('corporations.application.nudges_paused').replace('{date}', format_date(lang, activity.nudges_paused_until))}
+            </small>
+        }
+        {discord_href &&
+            <Button size="sm" variant="secondary" href={discord_href} external={true} new_tab={true}>
+                {t('corporations.application.discord_thread')}
+            </Button>
+        }
+    </FlexInline>
+}
+
+{activity && corp_history.length > 0 &&
+    <div id="application-corp-history" hx-swap-oob="true">
+        <ComponentBlock>
+            <Flexblock gap="var(--space-s)">
+                <Flexblock gap="var(--space-3xs)">
+                    <h3>{t('corporations.application.corp_history_title')}</h3>
+                    {corp_history_12m > 0 &&
+                        <small class="[ application-activity__muted ]">{corp_history_12m_label}</small>
+                    }
+                </Flexblock>
+                <BlockList gap="var(--space-xs)" role="list">
+                    {corp_history.map((entry) => (
+                        <FlexInline justification="space-between" gap="var(--space-2xs)" class="[ items-center ]" role="listitem">
+                            <FlexInline gap="var(--space-2xs)" class="[ items-center ]">
+                                <strong>{entry.display_name}</strong>
+                                <small class="[ application-activity__muted ]">
+                                    {format_date(lang, entry.start_date)} – {entry.end_date ? format_date(lang, entry.end_date) : t('corporations.application.corp_history_present')}
+                                </small>
+                            </FlexInline>
+                            {entry.faction_label &&
+                                <Tag
+                                    text={entry.faction_label}
+                                    variant="outline"
+                                    narrow={true}
+                                />
+                            }
+                        </FlexInline>
+                    ))}
+                </BlockList>
+            </Flexblock>
+        </ComponentBlock>
+    </div>
+}
+
+<Flexblock id="application-activity" gap="var(--space-s)" class="[ application-activity ]">
+    {fetch_error &&
+        <ErrorRefetch
+            args={{
+                partial: PARTIAL_URL,
+                error: fetch_error,
+                delay: delay,
+                target: '#application-activity',
+            }}
+        />
+    }
+    {activity && sync_warning &&
+        <ComponentBlock padding_block="var(--space-2xs)" padding_inline="var(--space-s)" role="note">
+            <FlexInline gap="var(--space-2xs)" class="[ items-center ]">
+                <Tag color="fleet-yellow" narrow={true} text={t('corporations.application.sync_warning_tag')} />
+                <small>
+                    {sync_warning === 'token_suspended'
+                        ? t('corporations.application.sync_suspended')
+                        : t('corporations.application.sync_unsynced')}
+                </small>
+            </FlexInline>
+        </ComponentBlock>
+    }
+    {activity &&
+        <ComponentBlock padding_block="var(--space-s)" padding_inline="var(--space-s)" role="region" aria-labelledby="application-activity-title">
+            <Flexblock gap="var(--space-s)">
+                <h3 id="application-activity-title">{t('corporations.application.activity_title')}</h3>
+
+                <Grid min_item_width="6rem" row_gap="var(--space-2xs)" column_gap="var(--space-2xs)">
+                    <StatCard variant="compact" label={t('corporations.application.activity_kills')} value={activity.kills} />
+                    <StatCard variant="compact" label={t('trial.kills_losses')} value={activity.losses} />
+                </Grid>
+
+                {weekly.length > 0 &&
+                    <Flexblock gap="var(--space-3xs)">
+                        <FlexInline justification="space-between" gap="var(--space-2xs)">
+                            <small class="[ application-activity__muted ]">{t('corporations.application.activity_weekly')}</small>
+                            <small>
+                                {t('corporations.application.activity_weekly_active')
+                                    .replace('{active}', String(weekly_active))
+                                    .replace('{total}', String(weekly.length))}
+                            </small>
+                        </FlexInline>
+                        {weekly_active > 0 &&
+                        <Chart
+                            type="bar"
+                            labels={weekly_labels}
+                            datasets={[{ label: t('corporations.application.activity_weekly'), data: weekly, tone: 'fleet-yellow' }]}
+                            height="var(--space-2xl)"
+                            legend={false}
+                            aria_label={t('corporations.application.activity_weekly_aria')
+                                .replace('{active}', String(weekly_active))
+                                .replace('{total}', String(weekly.length))}
+                            options={{
+                                scales: {
+                                    x: { display: false },
+                                    y: { display: false, beginAtZero: true },
+                                },
+                                plugins: {
+                                    legend: { display: false },
+                                },
+                            }}
+                        />
+                        }
+                    </Flexblock>
+                }
+
+                <DescriptionList>
+                    <dt>{t('corporations.application.activity_top_ship')}</dt>
+                    {(activity.top_ship_name || activity.top_ship_type_id) ?
+                        <dd>
+                            <FlexInline gap="var(--space-3xs)" justification="flex-end" class="[ items-center ]">
+                                {activity.top_ship_type_id &&
+                                    <ItemPicture
+                                        item_id={activity.top_ship_type_id}
+                                        item_name={activity.top_ship_name ?? t('unknown_ship')}
+                                        size={24}
+                                        icon_quality={32}
+                                    />
+                                }
+                                {/* A hull whose type isn't stored yet has an id but no name. */}
+                                <span>{activity.top_ship_name ?? t('unknown_ship')}</span>
+                            </FlexInline>
+                        </dd>
+                        : <dd>{t('trial.kills_none')}</dd>
+                    }
+                    {top_space_label &&
+                        <><dt>{t('corporations.application.activity_top_space')}</dt><dd>{top_space_label}</dd></>
+                    }
+                    {(has_stored_timezone || active_tz_label) &&
+                        <>
+                            <dt>{t('corporations.application.activity_active_tz')}</dt>
+                            <dd>
+                                {has_stored_timezone ?
+                                    <TimezoneTags timezone={stored_timezone} />
+                                    : active_tz_label
+                                }
+                            </dd>
+                        </>
+                    }
+                    <dt>{t('corporations.members.last_active')}</dt>
+                    <dd>{activity.last_active_at ? days_ago(activity.last_active_at) : t('corporations.members.not_in_90')}</dd>
+                    {activity.synced_at &&
+                        <><dt>{t('corporations.application.activity_refreshed')}</dt><dd>{days_ago(activity.synced_at)}</dd></>
+                    }
+                </DescriptionList>
+
+                {total_kills > 0 &&
+                    <Flexblock gap="var(--space-3xs)">
+                        <FlexInline justification="space-between" gap="var(--space-2xs)">
+                            <small class="[ application-activity__muted ]">{t('corporations.application.activity_kill_style')}</small>
+                            <small>
+                                {t('corporations.application.activity_kill_style_counts')
+                                    .replace('{solo}', String(solo))
+                                    .replace('{small}', String(small_gang))
+                                    .replace('{fleet}', String(fleet))}
+                            </small>
+                        </FlexInline>
+                        <Chart
+                            type="bar"
+                            labels={[t('corporations.application.activity_kill_style')]}
+                            datasets={[
+                                { label: t('trial.kills_solo'), data: [solo], tone: 'fleet-yellow' },
+                                { label: t('trial.kills_small_gang'), data: [small_gang], tone: 'alliance-blue' },
+                                { label: t('trial.kills_fleet'), data: [fleet], tone: 'militia-purple' },
+                            ]}
+                            height="var(--space-m)"
+                            legend={false}
+                            aria_label={t('corporations.application.activity_kill_style_aria')
+                                .replace('{solo}', String(solo))
+                                .replace('{small}', String(small_gang))
+                                .replace('{fleet}', String(fleet))}
+                            options={{
+                                indexAxis: 'y',
+                                scales: {
+                                    x: { stacked: true, display: false, max: total_kills },
+                                    y: { stacked: true, display: false },
+                                },
+                                plugins: {
+                                    legend: { display: false },
+                                },
+                            }}
+                        />
+                    </Flexblock>
+                }
+            </Flexblock>
+        </ComponentBlock>
+    }
+</Flexblock>
+
+<style lang="scss">
+    .application-activity {
+        margin-block-start: var(--space-m);
+    }
+
+    .application-activity__line,
+    .application-activity__muted {
+        color: var(--faded);
+    }
+
+    .application-activity__metrics {
+        margin-block-start: var(--space-3xs);
+    }
+</style>

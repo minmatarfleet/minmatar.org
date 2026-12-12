@@ -344,10 +344,14 @@ class _Data:
         ]
         self.kill_months = _kill_months(pks, max(months)) if months else {}
         self.skill_points = (
-            _skill_points(pks) if Rule.KIND_SKILL_POINTS in kinds else {}
+            character_skill_points(pks)
+            if Rule.KIND_SKILL_POINTS in kinds
+            else {}
         )
         self.born = (
-            _first_seen(pks) if Rule.KIND_CHARACTER_AGE in kinds else {}
+            character_first_seen(pks)
+            if Rule.KIND_CHARACTER_AGE in kinds
+            else {}
         )
         self.brackets = (
             _brackets(user_ids) if Rule.KIND_PRIME_TIME in kinds else {}
@@ -411,7 +415,7 @@ class _Data:
         return _Outcome(MET if min(dates) <= cutoff else UNMET)
 
 
-def _skill_points(pks) -> dict[int, int]:
+def character_skill_points(pks) -> dict[int, int]:
     if not pks:
         return {}
     return dict(
@@ -422,7 +426,7 @@ def _skill_points(pks) -> dict[int, int]:
     )
 
 
-def _first_seen(pks) -> dict:
+def character_first_seen(pks) -> dict:
     """Character pk -> earliest corporation history date (its birthday)."""
     if not pks:
         return {}

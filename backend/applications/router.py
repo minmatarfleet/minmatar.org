@@ -11,11 +11,10 @@ from pydantic import BaseModel
 from app.errors import ErrorResponse
 from authentication import AuthBearer
 from eveonline.helpers.corporations.applications import (
-    can_review_applications,
-    user_holds_application_review_permission,
+    can_review_corporation_applications,
 )
 from eveonline.helpers.characters.identity import primary_character_for_user
-from eveonline.models import EveCharacter, EveCorporation
+from eveonline.models import EveCorporation
 
 from exits.endpoints.schemas import FlaggedApplicantResponse
 from exits.tasks import alert_application
@@ -24,6 +23,8 @@ from exits.helpers.acceptance import (
     flags_blocking,
     record_acceptance,
 )
+from .applicants import applicant_characters
+from .endpoints import router as endpoints_router
 from .l3arn import (
     is_l3arn_corporation,
     validate_application_description,
@@ -46,6 +47,7 @@ from .tasks import notify_application_transferred_task
 
 router = Router(tags=["Applications"])
 router.add_router("", requirements_router)
+router.add_router("", endpoints_router)
 logger = logging.getLogger(__name__)
 
 
@@ -110,17 +112,6 @@ def get_my_open_corporation_application(request):
     }
 
 
-def _may_review(user, corporation_id: int) -> bool:
-    corporation = EveCorporation.objects.filter(
-        corporation_id=corporation_id
-    ).first()
-    if corporation is None:
-        # A staff permission still decides an application whose corporation
-        # row has not been synced. Alliance membership does not.
-        return user_holds_application_review_permission(user)
-    return can_review_applications(user, corporation)
-
-
 def _locked_application(corporation_id: int, application_id: int):
     """The application row, locked until the transaction ends, so two
     reviewers can't both decide it (#3453). Call inside atomic()."""
@@ -148,7 +139,7 @@ def get_corporation_applications(request, corporation_id: int):
     applications = EveCorporationApplication.objects.filter(
         corporation_id=corporation_id
     )
-    if not _may_review(request.user, corporation_id):
+    if not can_review_corporation_applications(request.user, corporation_id):
         applications = applications.filter(user_id=request.user.id)
     applications = applications.values_list(
         "id", "status", "user_id", "corporation_id", "created_at", "updated_at"
@@ -280,11 +271,13 @@ def get_corporation_application_by_id(
     if not application:
         return 404, ErrorResponse(detail="Application not found.")
     is_applicant = application.user_id == request.user.id
-    if not is_applicant and not _may_review(request.user, corporation_id):
+    if not is_applicant and not can_review_corporation_applications(
+        request.user, corporation_id
+    ):
         return 403, ErrorResponse(
             detail="You do not have permission to view this application."
         )
-    characters = EveCharacter.objects.filter(token__user=application.user)
+    characters = applicant_characters(application.user)
     character_list = [
         {
             "character_id": c.character_id,
@@ -323,7 +316,7 @@ def accept_corporation_application(
     application_id: int,
     confirm_flags: bool = False,
 ):
-    if not _may_review(request.user, corporation_id):
+    if not can_review_corporation_applications(request.user, corporation_id):
         return 403, {
             "detail": "You do not have permission to accept applications."
         }
@@ -374,7 +367,7 @@ def accept_corporation_application(
 def reject_corporation_application(
     request, corporation_id: int, application_id: int
 ):
-    if not _may_review(request.user, corporation_id):
+    if not can_review_corporation_applications(request.user, corporation_id):
         return 403, {
             "detail": "You do not have permission to accept applications."
         }
@@ -421,7 +414,7 @@ def transfer_corporation_application(
     application_id: int,
     payload: TransferCorporationApplicationRequest,
 ):
-    if not _may_review(request.user, corporation_id):
+    if not can_review_corporation_applications(request.user, corporation_id):
         return 403, {
             "detail": "You do not have permission to transfer applications."
         }

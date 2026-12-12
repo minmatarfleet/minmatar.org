@@ -791,6 +791,35 @@
         "title": "ActiveSurveySchema",
         "type": "object"
       },
+      "ActiveTimezoneWindow": {
+        "properties": {
+          "bracket": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bracket"
+          },
+          "end_hour": {
+            "title": "End Hour",
+            "type": "integer"
+          },
+          "start_hour": {
+            "title": "Start Hour",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "start_hour",
+          "end_hour"
+        ],
+        "title": "ActiveTimezoneWindow",
+        "type": "object"
+      },
       "ActivityFocus": {
         "description": "What the Members tab measures (#3266): PvP fleets (the default),\nthe mining ledger and buyback contracts, or both. The API schemas\nuse this type too, so the choices are written once.",
         "enum": [
@@ -1689,6 +1718,315 @@
           }
         },
         "title": "Answers",
+        "type": "object"
+      },
+      "ApplicantCharacterActivity": {
+        "properties": {
+          "character_id": {
+            "title": "Character Id",
+            "type": "integer"
+          },
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          },
+          "cyno_types": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Cyno Types",
+            "type": "array"
+          },
+          "days_old": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days Old"
+          },
+          "is_main": {
+            "title": "Is Main",
+            "type": "boolean"
+          },
+          "minmatar_standing": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minmatar Standing"
+          },
+          "security_status": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Security Status"
+          },
+          "skill_points": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skill Points"
+          }
+        },
+        "required": [
+          "character_id",
+          "character_name",
+          "is_main"
+        ],
+        "title": "ApplicantCharacterActivity",
+        "type": "object"
+      },
+      "ApplicantCorpHistoryEntry": {
+        "properties": {
+          "corporation_id": {
+            "title": "Corporation Id",
+            "type": "integer"
+          },
+          "corporation_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corporation Name"
+          },
+          "end_date": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Date"
+          },
+          "faction_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Faction Code"
+          },
+          "start_date": {
+            "format": "date-time",
+            "title": "Start Date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "corporation_id",
+          "start_date"
+        ],
+        "title": "ApplicantCorpHistoryEntry",
+        "type": "object"
+      },
+      "ApplicationActivityResponse": {
+        "properties": {
+          "active_tz": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ActiveTimezoneWindow"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "characters": {
+            "items": {
+              "$ref": "#/components/schemas/ApplicantCharacterActivity"
+            },
+            "title": "Characters",
+            "type": "array"
+          },
+          "corp_history": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ApplicantCorpHistoryEntry"
+            },
+            "title": "Corp History",
+            "type": "array"
+          },
+          "corp_history_12m_count": {
+            "default": 0,
+            "title": "Corp History 12M Count",
+            "type": "integer"
+          },
+          "discord_thread_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discord Thread Url"
+          },
+          "fleet": {
+            "default": 0,
+            "title": "Fleet",
+            "type": "integer"
+          },
+          "kills": {
+            "title": "Kills",
+            "type": "integer"
+          },
+          "last_active_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Active At"
+          },
+          "losses": {
+            "title": "Losses",
+            "type": "integer"
+          },
+          "nudges_paused_until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nudges Paused Until"
+          },
+          "small_gang": {
+            "default": 0,
+            "title": "Small Gang",
+            "type": "integer"
+          },
+          "solo": {
+            "default": 0,
+            "title": "Solo",
+            "type": "integer"
+          },
+          "sync_warning": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sync Warning"
+          },
+          "synced_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Synced At"
+          },
+          "timezone": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TimezoneTag"
+              }
+            ]
+          },
+          "top_ship_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Top Ship Name"
+          },
+          "top_ship_type_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Top Ship Type Id"
+          },
+          "top_space": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TopSpaceSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "transferred_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transferred At"
+          },
+          "weekly_activity": {
+            "default": [],
+            "items": {
+              "type": "integer"
+            },
+            "title": "Weekly Activity",
+            "type": "array"
+          }
+        },
+        "required": [
+          "characters",
+          "kills",
+          "losses"
+        ],
+        "title": "ApplicationActivityResponse",
         "type": "object"
       },
       "ApplicationRequirements": {
@@ -57115,6 +57453,30 @@
         "title": "TokenType",
         "type": "string"
       },
+      "TopSpaceSummary": {
+        "properties": {
+          "region_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region Name"
+          },
+          "space_type": {
+            "title": "Space Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "space_type"
+        ],
+        "title": "TopSpaceSummary",
+        "type": "object"
+      },
       "TrackedRequest": {
         "properties": {
           "tracked": {
@@ -63142,6 +63504,73 @@
         ],
         "summary": "Accept a corporation application",
         "tags": [
+          "Applications"
+        ]
+      }
+    },
+    "/api/applications/corporations/{corporation_id}/applications/{application_id}/activity": {
+      "get": {
+        "operationId": "applications_endpoints_get_application_activity_get_application_activity",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "corporation_id",
+            "required": true,
+            "schema": {
+              "title": "Corporation Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "title": "Application Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationActivityResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "An applicant's characters and kills (the corporation's recruiters only)",
+        "tags": [
+          "Applications",
           "Applications"
         ]
       }

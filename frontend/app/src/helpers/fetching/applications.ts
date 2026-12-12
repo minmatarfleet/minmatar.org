@@ -2,12 +2,13 @@ import { useTranslations } from '@i18n/utils';
 
 const t = useTranslations('en');
 
-import type { Corporation, EveCharacterProfile } from '@dtypes/api.minmatar.org'
+import type { Corporation, EveCharacterProfile, HistoryEntry } from '@dtypes/api.minmatar.org'
 import type { CorporationApplications, ApplicationBasic, ApplicationDetail, CorporationStatusType } from '@dtypes/layout_components'
 import {
     get_corporation_applications,
     get_corporation_applications_by_id,
 } from '@helpers/api.minmatar.org/applications'
+import { get_application_history } from '@helpers/api.minmatar.org/exits'
 import { get_user_character, get_users_character } from '@helpers/fetching/characters'
 import { get_alliance_corporations_with_extraction } from '@helpers/fetching/corporations'
 import { unique_values } from '@helpers/array'
@@ -87,4 +88,22 @@ export async function get_application_by_id(access_token:string, corporation_id:
         updated_at: api_application.updated_at,
         alts: api_application.characters.filter( (i) => i.character_id !== character?.character_id )
     } as ApplicationDetail
+}
+
+/**
+ * Recruiters of the corporation see the applicant's alliance history (#3198)
+ * and the lazy recruiter activity panel. A 403/404 from history returns null
+ * (not a recruiter); a thrown error is a transient failure, so keep the
+ * activity partial enabled (its own endpoint enforces 403).
+ */
+export async function get_application_recruiter_context(
+    access_token: string,
+    application_id: number,
+): Promise<{ history: HistoryEntry[] | null; show_activity: boolean }> {
+    try {
+        const history = await get_application_history(access_token, application_id)
+        return { history, show_activity: history !== null }
+    } catch {
+        return { history: null, show_activity: true }
+    }
 }

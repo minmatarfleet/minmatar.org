@@ -22,14 +22,13 @@ if (!valid_request)
     return HTTP_404_Not_Found()
 
 import type { ApplicationDetail, Alert } from '@dtypes/layout_components'
-import { get_application_by_id } from '@helpers/fetching/applications'
+import { get_application_by_id, get_application_recruiter_context } from '@helpers/fetching/applications'
 import {
     accept_corporation_applications,
     reject_corporation_applications,
     transfer_corporation_application,
 } from '@helpers/api.minmatar.org/applications'
 import { query_string } from '@helpers/string'
-import { get_application_history } from '@helpers/api.minmatar.org/exits'
 
 let application_action_error
 let action
@@ -97,10 +96,9 @@ try {
     get_corporation_application_error = error
 }
 
-// Recruiters of the corporation see the applicant's alliance history (#3198).
-const history = application
-    ? await get_application_history(auth_token as string, application_id).catch(() => null)
-    : null
+const { history, show_activity } = application
+    ? await get_application_recruiter_context(auth_token as string, application_id)
+    : { history: null, show_activity: false }
 
 if (application_action_error) {
     const dialog_title = action === 'accept'
@@ -164,5 +162,6 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
         alert={alert}
         redirect_url={redirect_url}
         history={history}
+        show_activity={show_activity}
     />
 }

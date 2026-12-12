@@ -124,6 +124,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/applications/corporations/{corporation_id}/applications/{application_id}/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** An applicant's characters and kills (the corporation's recruiters only) */
+        get: operations["applications_endpoints_get_application_activity_get_application_activity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/applications/corporations/{corporation_id}/applications/{application_id}/reject": {
         parameters: {
             query?: never;
@@ -13277,6 +13294,15 @@ export interface components {
              */
             has_responded?: boolean;
         };
+        /** ActiveTimezoneWindow */
+        ActiveTimezoneWindow: {
+            /** Bracket */
+            bracket?: string | null;
+            /** End Hour */
+            end_hour: number;
+            /** Start Hour */
+            start_hour: number;
+        };
         /**
          * ActivityFocus
          * @description What the Members tab measures (#3266): PvP fleets (the default),
@@ -13603,6 +13629,102 @@ export interface components {
              * @default
              */
             why_text?: string;
+        };
+        /** ApplicantCharacterActivity */
+        ApplicantCharacterActivity: {
+            /** Character Id */
+            character_id: number;
+            /** Character Name */
+            character_name: string;
+            /**
+             * Cyno Types
+             * @default []
+             */
+            cyno_types?: string[];
+            /** Days Old */
+            days_old?: number | null;
+            /** Is Main */
+            is_main: boolean;
+            /** Minmatar Standing */
+            minmatar_standing?: number | null;
+            /** Security Status */
+            security_status?: number | null;
+            /** Skill Points */
+            skill_points?: number | null;
+        };
+        /** ApplicantCorpHistoryEntry */
+        ApplicantCorpHistoryEntry: {
+            /** Corporation Id */
+            corporation_id: number;
+            /** Corporation Name */
+            corporation_name?: string | null;
+            /** End Date */
+            end_date?: string | null;
+            /** Faction Code */
+            faction_code?: string | null;
+            /**
+             * Start Date
+             * Format: date-time
+             */
+            start_date: string;
+        };
+        /** ApplicationActivityResponse */
+        ApplicationActivityResponse: {
+            active_tz?: components["schemas"]["ActiveTimezoneWindow"] | null;
+            /** Characters */
+            characters: components["schemas"]["ApplicantCharacterActivity"][];
+            /**
+             * Corp History
+             * @default []
+             */
+            corp_history?: components["schemas"]["ApplicantCorpHistoryEntry"][];
+            /**
+             * Corp History 12M Count
+             * @default 0
+             */
+            corp_history_12m_count?: number;
+            /** Discord Thread Url */
+            discord_thread_url?: string | null;
+            /**
+             * Fleet
+             * @default 0
+             */
+            fleet?: number;
+            /** Kills */
+            kills: number;
+            /** Last Active At */
+            last_active_at?: string | null;
+            /** Losses */
+            losses: number;
+            /** Nudges Paused Until */
+            nudges_paused_until?: string | null;
+            /**
+             * Small Gang
+             * @default 0
+             */
+            small_gang?: number;
+            /**
+             * Solo
+             * @default 0
+             */
+            solo?: number;
+            /** Sync Warning */
+            sync_warning?: string | null;
+            /** Synced At */
+            synced_at?: string | null;
+            timezone?: components["schemas"]["TimezoneTag"];
+            /** Top Ship Name */
+            top_ship_name?: string | null;
+            /** Top Ship Type Id */
+            top_ship_type_id?: number | null;
+            top_space?: components["schemas"]["TopSpaceSummary"] | null;
+            /** Transferred At */
+            transferred_at?: string | null;
+            /**
+             * Weekly Activity
+             * @default []
+             */
+            weekly_activity?: number[];
         };
         /** ApplicationRequirements */
         ApplicationRequirements: {
@@ -35824,6 +35946,13 @@ export interface components {
          * @enum {string}
          */
         TokenType: "Director" | "Public" | "Basic" | "Industry" | "Market" | "Executor" | "FleetCommander" | "FactionWarfare" | "Desktop" | "Campaign";
+        /** TopSpaceSummary */
+        TopSpaceSummary: {
+            /** Region Name */
+            region_name?: string | null;
+            /** Space Type */
+            space_type: string;
+        };
         /** TrackedRequest */
         TrackedRequest: {
             /** Tracked */
@@ -38308,6 +38437,47 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FlaggedApplicantResponse"];
+                };
+            };
+        };
+    };
+    applications_endpoints_get_application_activity_get_application_activity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                corporation_id: number;
+                application_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplicationActivityResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };

@@ -12,7 +12,6 @@ from buyback.discord_tasks import (
     notify_buyback_purchase_created_task,
     notify_buyback_purchase_status_changed_task,
 )
-from buyback.helpers.purchase_discord import discord_thread_url
 from buyback.helpers.purchase_fill import PurchaseFill, fill_purchase
 from buyback.helpers.remaining import remaining_sale_quantities
 from buyback.helpers.sell_pricing import contract_total_isk, line_total
@@ -22,6 +21,7 @@ from buyback.models import (
     BuybackPurchaseOrderLine,
     EveBuybackSettings,
 )
+from discord.forum_threads import discord_thread_url
 from eveonline.helpers.characters import user_primary_character
 from eveonline.models import EveCharacter, EveCorporation
 
