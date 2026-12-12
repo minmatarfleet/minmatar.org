@@ -17,7 +17,12 @@ from django.utils import timezone
 from app.celery import app
 from fleets.models import EveFleet, EveFleetInstance
 from voice import grants, leases, publisher, store, tickers
-from voice.models import VoiceChannelLease, VoiceGrant, VoiceIdentity
+from voice.models import (
+    VoiceChannelLease,
+    VoiceExemption,
+    VoiceGrant,
+    VoiceIdentity,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -79,9 +84,28 @@ def expire_grants():
         changed = grants.sync_fleet(lease.fleet)
         if changed:
             publisher.publish_characters(changed)
+    _republish_expired_exemptions()
     if publisher.records_missing():
         logger.warning("Voice records missing from Redis: rebuilding")
         publisher.rebuild_all()
+
+
+# Covers a late or skipped tick; publishing twice is harmless, and the
+# hourly rebuild catches anything older.
+EXEMPTION_EXPIRY_WINDOW = timedelta(minutes=5)
+
+
+def _republish_expired_exemptions(now=None):
+    """Republish pilots whose exemption ran out in the last few minutes,
+    so it ends within a minute rather than at the hourly rebuild."""
+    now = now or timezone.now()
+    expired = VoiceExemption.objects.filter(
+        lifted_at__isnull=True,
+        expires_at__gt=now - EXEMPTION_EXPIRY_WINDOW,
+        expires_at__lte=now,
+    ).values_list("character_id", flat=True)
+    if expired:
+        publisher.publish_characters(expired)
 
 
 @app.task(expires=60 * 60)

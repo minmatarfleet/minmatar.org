@@ -31,8 +31,11 @@ Worked out on read (`voice_record(character_id)`), never stored:
 | Fleet commander | feature `voice.commander` (`pulse.fleet-commanders`) | Commanders in every Mumble fleet branch |
 | Capitals on standby | active member of any active group of tribe `capitals` | `capitals` in every branch |
 | Campaign ally | a character, corporation or alliance listed as an ally of an active campaign (factions never count) | the same as Community, plus that campaign's fleet branches |
+| Personal exemption | an active `VoiceExemption` (Django admin: Voice → Voice exemptions), for one named pilot without standing access | the same as Community |
 | Voice admin | feature `voice.admin` (superusers) or a Strategic FC | `voiceadmin`: move, mute, kick anywhere |
 | Ban | `VoiceBan` | refuses everything; checked first |
+
+**Personal exemptions** are shaped like bans: character, reason, who added it (set by the admin), an optional expiry and a lifted date. Adding, editing, lifting or deleting one republishes that pilot's record (`voice/signals.py`) and is written to the audit log (kind `exemption`); `expire_grants` republishes pilots whose exemption ran out in the last five minutes, so an expiry takes effect within a minute. A ban still wins and the main-only rule below still applies. The pilot still signs in on `/voice` and connects once to bind a certificate.
 
 **Main only.** A character on a site account connects only when it is that account's main (`voice.access`): an alt is refused (`reason: not_main`) even through the guest sign-in, and fleet grants earned on an alt (in the in-game fleet, volunteering, boss) go to the main. Characters with no site account count as their own main.
 

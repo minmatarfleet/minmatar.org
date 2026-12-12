@@ -2,7 +2,7 @@
 
 ``voice_record(character_id)`` is the only entry point. It reads standing
 access from existing data (affiliation, features, the Capitals tribe,
-active campaigns' allies) and
+active campaigns' allies, personal exemptions) and
 fleet-scoped access from stored ``VoiceGrant`` rows, and returns what the
 voice service needs at login and on every reconcile.
 """
@@ -33,6 +33,7 @@ from voice import channels, tickers
 from voice.models import (
     VoiceBan,
     VoiceChannelLease,
+    VoiceExemption,
     VoiceGrant,
     VoiceIdentity,
 )
@@ -162,6 +163,12 @@ def display_name(
 
 def is_banned(character_id: int) -> bool:
     return VoiceBan.active().filter(character_id=character_id).exists()
+
+
+def is_exempt(character_id: int, now=None) -> bool:
+    return (
+        VoiceExemption.active(now).filter(character_id=character_id).exists()
+    )
 
 
 def _in_capitals_tribe(user) -> bool:
@@ -304,6 +311,9 @@ def voice_record(character_id: int, *, now=None) -> VoiceRecord:
     # An ally of an active campaign gets the community's voice (Lobby, Open
     # 1-2, Fleet 1), like alliance members, and that campaign's fleets.
     if ally_campaigns:
+        standing["community"] = True
+    # A personal exemption (added by ops) gives the same community voice.
+    if not standing["community"] and is_exempt(character_id, now):
         standing["community"] = True
     allied_fleets = _allied_fleet_ids(leases, ally_campaigns)
 

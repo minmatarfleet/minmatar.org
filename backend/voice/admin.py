@@ -5,6 +5,7 @@ from voice.models import (
     VoiceBan,
     VoiceCertificate,
     VoiceChannelLease,
+    VoiceExemption,
     VoiceGrant,
     VoiceIdentity,
 )
@@ -35,6 +36,50 @@ class VoiceBanAdmin(admin.ModelAdmin):
         "lifted_at",
     )
     search_fields = ("character_name", "character_id")
+
+
+@admin.register(VoiceExemption)
+class VoiceExemptionAdmin(admin.ModelAdmin):
+    """Community voice for one pilot without standing access. A ban still
+    wins, and only an account's main can use it."""
+
+    list_display = (
+        "character_name",
+        "character_id",
+        "reason",
+        "created_by",
+        "created_at",
+        "expires_at",
+        "lifted_at",
+    )
+    search_fields = ("character_name", "character_id")
+    readonly_fields = ("created_by", "created_at")
+
+    def save_model(self, request, obj, form, change):
+        if not change and obj.created_by_id is None:
+            obj.created_by = request.user
+        super().save_model(request, obj, form, change)
+        VoiceAuditEvent.record(
+            VoiceAuditEvent.KIND_EXEMPTION,
+            character_id=obj.character_id,
+            actor=request.user,
+            action="changed" if change else "added",
+            expires_at=obj.expires_at.isoformat() if obj.expires_at else None,
+            lifted=obj.lifted_at is not None,
+        )
+
+    def delete_model(self, request, obj):
+        VoiceAuditEvent.record(
+            VoiceAuditEvent.KIND_EXEMPTION,
+            character_id=obj.character_id,
+            actor=request.user,
+            action="deleted",
+        )
+        super().delete_model(request, obj)
+
+    def delete_queryset(self, request, queryset):
+        for obj in queryset:
+            self.delete_model(request, obj)
 
 
 @admin.register(VoiceGrant)

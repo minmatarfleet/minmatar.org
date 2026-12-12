@@ -151,6 +151,7 @@ All of these change state: say what will happen and get a yes first.
 |---|---|
 | Republish every record to Redis and show status | $DC exec -T app python3 manage.py voice_status --rebuild |
 | Turn Mumble on or off for fleets | $DC exec -T app python3 manage.py shell -c 'from fleets.models import FleetVoiceOption as O; print(O.objects.filter(kind="mumble").update(is_active=True))' (False to turn off; never change is_default without asking) |
+| Let one pilot without standing access on voice | Django admin → Voice → Voice exemptions: add their character id and a reason (optional expiry). They get community voice; a ban still wins and alts stay out. They sign in on /voice and connect once, then join from the server list. Lift it by setting Lifted at. |
 | Kick or reset a pilot's certificate | Revoke it from the website's certificate API (DELETE /api/voice/certificates/{id}, what /voice uses). It unpublishes the certificate and kicks the session. |
 | Restart voice | $DC restart voice-murmur voice-auth (drops everyone connected) |
 | Force a certificate renewal (testing the reload) | certbot renew --cert-name voice.minmatar.org --force-renewal (counts against Let's Encrypt's weekly duplicate limit) |
