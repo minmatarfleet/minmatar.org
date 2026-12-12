@@ -165,3 +165,49 @@ class ExemptionAdminTest(VoiceTestCase):
         self.assertEqual(event.character_id, character.character_id)
         self.assertEqual(event.actor, admin_user)
         self.assertEqual(event.detail["action"], "added")
+
+    def _admin(self):
+        admin_user = User.objects.create_superuser("ops", password="x")
+        request = RequestFactory().post("/")
+        request.user = admin_user
+        return request, VoiceExemptionAdmin(VoiceExemption, AdminSite())
+
+    def test_the_pilot_cannot_be_changed_on_an_existing_exemption(self):
+        _, character = self.pilot("exempt", user=False)
+        request, model_admin = self._admin()
+        exemption = VoiceExemption.objects.create(
+            character_id=character.character_id, reason="guest FC"
+        )
+        self.assertNotIn(
+            "character_id", model_admin.get_readonly_fields(request)
+        )
+        self.assertIn(
+            "character_id",
+            model_admin.get_readonly_fields(request, exemption),
+        )
+
+    def test_lifting_and_deleting_are_audited(self):
+        _, first = self.pilot("first", user=False)
+        _, second = self.pilot("second", user=False)
+        request, model_admin = self._admin()
+        exemption = VoiceExemption.objects.create(
+            character_id=first.character_id, reason="guest FC"
+        )
+        exemption.lifted_at = timezone.now()
+        model_admin.save_model(request, exemption, form=None, change=True)
+        changed = VoiceAuditEvent.objects.get(
+            kind=VoiceAuditEvent.KIND_EXEMPTION, detail__action="changed"
+        )
+        self.assertTrue(changed.detail["lifted"])
+        VoiceExemption.objects.create(
+            character_id=second.character_id, reason="guest FC"
+        )
+        model_admin.delete_queryset(request, VoiceExemption.objects.all())
+        self.assertFalse(VoiceExemption.objects.exists())
+        deleted = VoiceAuditEvent.objects.filter(
+            kind=VoiceAuditEvent.KIND_EXEMPTION, detail__action="deleted"
+        )
+        self.assertEqual(
+            set(deleted.values_list("character_id", flat=True)),
+            {first.character_id, second.character_id},
+        )

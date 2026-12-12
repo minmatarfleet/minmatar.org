@@ -55,6 +55,13 @@ class VoiceExemptionAdmin(admin.ModelAdmin):
     search_fields = ("character_name", "character_id")
     readonly_fields = ("created_by", "created_at")
 
+    def get_readonly_fields(self, request, obj=None):
+        # Moving an exemption to another pilot would leave the first one
+        # with voice until the hourly rebuild: lift it and add a new one.
+        if obj is not None:
+            return (*self.readonly_fields, "character_id")
+        return self.readonly_fields
+
     def save_model(self, request, obj, form, change):
         if not change and obj.created_by_id is None:
             obj.created_by = request.user
