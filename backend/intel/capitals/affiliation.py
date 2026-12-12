@@ -46,6 +46,13 @@ def _lookup_splitting(ids: list[int]) -> dict[int, dict]:
     }
 
 
+def _group_name(
+    names: dict, new_id: int | None, old_id: int | None, old_name: str
+) -> str:
+    """An ESI blip leaves an unchanged corporation or alliance its name."""
+    return names.get(new_id) or (old_name if new_id == old_id else "")
+
+
 def refresh_affiliations(limit: int = CHUNK) -> int:
     stale = timezone.now() - timedelta(hours=AFFILIATION_REFRESH_HOURS)
     pilots = list(
@@ -77,10 +84,22 @@ def refresh_affiliations(limit: int = CHUNK) -> int:
         # No row among rows: ESI refuses this id, so the alliance on an old
         # killmail no longer counts. No rows at all says nothing.
         if found:
-            pilot.corporation_id = (row or {}).get("corporation_id")
-            pilot.alliance_id = (row or {}).get("alliance_id")
-            pilot.corporation_name = group_names.get(pilot.corporation_id, "")
-            pilot.alliance_name = group_names.get(pilot.alliance_id, "")
+            corporation_id = (row or {}).get("corporation_id")
+            alliance_id = (row or {}).get("alliance_id")
+            pilot.corporation_name = _group_name(
+                group_names,
+                corporation_id,
+                pilot.corporation_id,
+                pilot.corporation_name,
+            )
+            pilot.alliance_name = _group_name(
+                group_names,
+                alliance_id,
+                pilot.alliance_id,
+                pilot.alliance_name,
+            )
+            pilot.corporation_id = corporation_id
+            pilot.alliance_id = alliance_id
         pilot.name = pilot.name or names.get(pilot.character_id, "")
         # Local check matches names: ask for a missing one again in an hour.
         pilot.affiliation_checked_at = (

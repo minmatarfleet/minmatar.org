@@ -67,7 +67,9 @@ def _track(alliance_id: int, name: str, user) -> CapitalTarget:
     if not target.is_active:
         # What was read stays; the sync fills in the time away.
         target.is_active = True
-        target.save(update_fields=["is_active"])
+        target.stopped_by = None
+        target.stopped_at = None
+        target.save(update_fields=["is_active", "stopped_by", "stopped_at"])
     return target
 
 

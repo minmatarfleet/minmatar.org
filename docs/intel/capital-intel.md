@@ -108,7 +108,7 @@ Pilot Alpha  Example Corp   Dread, Titan  Nov 2026      Dec 2026     EU
 Time zone: most frequent capital sighting hour, EU 15-22, US 23-06, AU 07-14 UTC (as cap-track).
 
 ## Access
-New pilot feature `intel.capitals`, tribe membership scope, default `pulse.fleet-commanders`. Checked by every
+New pilot feature `intel.capitals`, tribe membership scope, default `pulse.fleet-commanders` and `intel.scouts`. Checked by every
 endpoint and by the page and nav gate. Superusers pass as for every feature.
 
 ## Tests

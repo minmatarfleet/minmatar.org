@@ -39,8 +39,8 @@ test('changes keep the reason the backend gives, reads get a label', async () =>
 })
 
 test('months read in EVE time, and a missing one is a dash', () => {
-    expect(day_label('2026-12-10')).toBe('Dec 10, 2026')
-    expect(day_label(null)).toBe('—')
+    expect(day_label('en', '2026-12-10')).toBe('Dec 10, 2026')
+    expect(day_label('en', null)).toBe('—')
     expect(month_label('2026-12-01')).toBe('Dec 2026')
     expect(month_label('2026-11-30T23:30:00Z')).toBe('Nov 2026')
     expect(month_label(null)).toBe('—')

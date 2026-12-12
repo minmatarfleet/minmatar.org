@@ -1,6 +1,6 @@
 ---
 import { i18n, t_key } from '@helpers/i18n'
-const { t, translatePath } = i18n(Astro.url)
+const { lang, t, translatePath } = i18n(Astro.url)
 
 import { HTTP_403_Forbidden, HTTP_404_Not_Found, login_redirect } from '@helpers/http_responses'
 import { get_request_user } from '@helpers/request_user'
@@ -140,7 +140,7 @@ const chip_groups = [
             <div x-data={filters}>
                 <Flexblock gap="var(--space-s)">
                     {data?.partial && <p class="[ capital-pilots__partial ]">{t('capital_intel.partial')}</p>}
-                    {data?.synced_on && <small class="[ capital-pilots__sub ]">{t('capital_intel.targets.updated')} {day_label(data.synced_on)}</small>}
+                    {data?.synced_on && <small class="[ capital-pilots__sub ]">{t('capital_intel.targets.updated')} {day_label(lang, data.synced_on)}</small>}
 
                     {chip_groups.map(group =>
                         <ChipGroup aria_label={group.label}>

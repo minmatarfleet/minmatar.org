@@ -247,6 +247,15 @@ class CapitalApiTests(TestCase):
         self.assertEqual(self.target.stopped_by, self.fc)
         self.assertIsNotNone(self.target.stopped_at)
 
+    def test_tracking_again_no_longer_reads_as_stopped(self, _):
+        self.client.delete(f"{BASE}/targets/1", **auth_headers(self.fc))
+        self.esi(found=1)
+        self.post("/targets", {"name": "Foes"}, self.fc)
+        self.target.refresh_from_db()
+        self.assertTrue(self.target.is_active)
+        self.assertIsNone(self.target.stopped_by)
+        self.assertIsNone(self.target.stopped_at)
+
     def test_an_intel_scout_may_look(self, _):
         tribe = Tribe.objects.create(slug="intel", name="Intel")
         group = TribeGroup.objects.create(

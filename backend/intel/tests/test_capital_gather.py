@@ -117,6 +117,36 @@ class AffiliationTests(TestCase):
         self.assertEqual(pilot.corporation_name, "Corp Nine")
         self.assertEqual(pilot.alliance_name, "Alliance Five")
 
+    def test_a_name_esi_cannot_give_keeps_the_stored_one(self):
+        CapitalPilot.objects.create(
+            character_id=1,
+            corporation_id=9,
+            corporation_name="Corp Nine",
+            alliance_id=500,
+            alliance_name="Alliance Five",
+        )
+        CapitalPilot.objects.create(
+            character_id=2,
+            corporation_id=9,
+            corporation_name="Corp Nine",
+            alliance_id=500,
+            alliance_name="Alliance Five",
+        )
+        found = {
+            1: {"alliance_id": 500, "corporation_id": 9},
+            2: {"alliance_id": 501, "corporation_id": 10},
+        }
+        with patch.object(affiliation, "names_for", return_value={}):
+            with patch.object(affiliation, "_lookup", return_value=found):
+                with patch.object(affiliation, "esi_names", return_value={}):
+                    affiliation.refresh_affiliations()
+        stayed = CapitalPilot.objects.get(character_id=1)
+        self.assertEqual(stayed.corporation_name, "Corp Nine")
+        self.assertEqual(stayed.alliance_name, "Alliance Five")
+        moved = CapitalPilot.objects.get(character_id=2)
+        self.assertEqual(moved.corporation_name, "")
+        self.assertEqual(moved.alliance_name, "")
+
     def test_a_bad_id_does_not_block_the_others(self):
         for character_id in (1, 2, 3, 4):
             CapitalPilot.objects.create(character_id=character_id)
