@@ -1,0 +1,501 @@
+---
+/**
+ * The intel tasks board (/intel/tasks/): open and taken tasks, the last week's
+ * done ones and scout activity. GET renders it (?part=structures: the new task form's structure list);
+ * POST ?action=... takes, hands back, finishes, cancels or delivers, then
+ * renders it again. The report, timer and d-scan dialogs are the site's own,
+ * given the task id: report and timer send `intel-tasks-changed` (each card
+ * refetches its deliveries, so the open dialog stays), a d-scan sends
+ * `intel-tasks-reload` (the whole board).
+ */
+import { i18n, t_key } from '@helpers/i18n'
+const { t, translatePath, lang } = i18n(Astro.url)
+
+import { HTTP_400_Bad_Request, HTTP_403_Forbidden } from '@helpers/http_responses'
+import { get_request_user } from '@helpers/request_user'
+import { get_gates, can } from '@helpers/gates'
+
+const { auth_token } = get_request_user(Astro)
+if (!auth_token) return HTTP_403_Forbidden()
+
+const gates = await get_gates(Astro)
+const can_manage = can(gates, 'intel.tasks.manage')
+if (!can(gates, 'intel.tasks') && !can_manage) return HTTP_403_Forbidden()
+const can_report = can(gates, 'universe.structures')
+const can_scan = can(gates, 'intel.report')
+
+import type { IntelTask, IntelTaskActivity, IntelTaskCreate, IntelTaskDelivery, IntelTaskList, UniverseStructure } from '@dtypes/api.minmatar.org'
+import { act_on_intel_task, add_intel_task_note, create_intel_tasks, get_intel_task_activity, get_intel_tasks } from '@helpers/api.minmatar.org/intel_tasks'
+import { confirm_universe_structure, get_universe_structures } from '@helpers/api.minmatar.org/universe'
+import { age_parts } from '@helpers/manage'
+
+const URL_PATH = translatePath('/partials/intel_tasks_component/')
+const part = Astro.url.searchParams.get('part')
+const action = Astro.url.searchParams.get('action')
+const action_task = parseInt(Astro.url.searchParams.get('task') ?? '')
+const delay = parseInt(Astro.url.searchParams.get('delay') ?? '0')
+// A card refetching its deliveries.
+const refreshing = Astro.url.searchParams.has('refresh')
+
+/** The refusal of a new task or a note: shown inside its form, which stays open. */
+let form_error: string | null = null
+/** The refusal of a card's button: shown on that card, after the board reloads. */
+let action_error: string | null = null
+let not_posted = false
+
+if (Astro.request.method === 'POST') {
+    const form = await Astro.request.formData().catch(() => new FormData())
+    const text = (name: string) => String(form.get(name) ?? '').trim()
+    const in_form = action === 'create' || action === 'note'
+    const is_id = (value: string) => /^[1-9]\d*$/.test(value)
+    // Every action but create is about one task; none goes to the API without its id.
+    if (action !== 'create' && !is_id(Astro.url.searchParams.get('task') ?? '')) return HTTP_400_Bad_Request()
+    // Reported structures have negative ids.
+    if (action === 'still' && !/^-?[1-9]\d*$/.test(text('structure_id'))) return HTTP_400_Bad_Request()
+    try {
+        if (action === 'create') {
+            const kind = text('kind')
+            const task: IntelTaskCreate = { kind, instructions: text('instructions'), urgency: form.has('urgent') ? 'urgent' : 'normal' }
+            if (kind === 'check_structure') task.structure_id = parseInt(text('structure_id')) || null
+            else if (form.has('whole_constellation')) task.constellation = text('where')
+            else task.system_names = text('where').split(',').map((name) => name.trim()).filter(Boolean)
+            not_posted = !(await create_intel_tasks(auth_token, task)).posted_to_discord
+        } else if (action === 'note') {
+            await add_intel_task_note(auth_token, action_task, text('note'))
+        } else if (action === 'still') {
+            const confirmed = await confirm_universe_structure(auth_token, parseInt(text('structure_id')), action_task)
+            if (confirmed.task_linked === false) action_error = t('intel.tasks.not_attached')
+        } else if (action === 'take' || action === 'hand_back' || action === 'done' || action === 'cancel') {
+            await act_on_intel_task(auth_token, action_task, action)
+        } else {
+            return HTTP_400_Bad_Request()
+        }
+        if (in_form) {
+            // The dialog goes with the board it hangs off.
+            Astro.response.headers.set('HX-Retarget', '#intel-tasks')
+            Astro.response.headers.set('HX-Reswap', 'outerHTML')
+        }
+    } catch (error) {
+        if (in_form) form_error = error.message
+        else action_error = error.message
+    }
+}
+
+let board: IntelTaskList | null = null
+let activity: IntelTaskActivity | null = null
+let activity_error: string | null = null
+let fetch_error: Error | null = null
+let structures: UniverseStructure[] = []
+let structures_error: string | null = null
+
+if (part === 'structures') {
+    if (!can_manage) return HTTP_403_Forbidden()
+    try {
+        structures = (await get_universe_structures(auth_token)).structures
+    } catch (error) {
+        structures_error = error.message
+    }
+} else if (!form_error) {
+    const [tasks_result, activity_result] = await Promise.allSettled([
+        get_intel_tasks(auth_token),
+        get_intel_task_activity(auth_token),
+    ])
+    if (tasks_result.status === 'fulfilled') board = tasks_result.value
+    else fetch_error = tasks_result.reason
+    if (activity_result.status === 'fulfilled') activity = activity_result.value
+    else activity_error = activity_result.reason.message
+    // Not a 200, so htmx keeps the deliveries already shown.
+    if (fetch_error && refreshing) return new Response(null, { status: 502 })
+}
+
+const age = (iso: string) => {
+    const parts = age_parts(iso)
+    return parts ? t(t_key('intel.tasks.age.', parts.unit)).replace('~N', String(parts.value)) : ''
+}
+
+const heading = (task: IntelTask) => t(t_key('intel.tasks.heading.', task.kind))
+    .replace('~STRUCTURE', task.structure?.type_name ?? t('intel.tasks.a_structure'))
+    .replace('~SYSTEM', task.system_name)
+
+const meta = (task: IntelTask) => {
+    const instructions = task.instructions ? `"${task.instructions}"` : ''
+    const name = task.structure?.name
+    const asked = task.created_by ? t('intel.tasks.asked_by').replace('~NAME', task.created_by) : ''
+    const hidden = task.hidden_structure ? `${t('intel.tasks.hidden')}${task.status === 'open' ? ` ${t('intel.tasks.status_open')}` : ''}` : ''
+    const taken = task.status !== 'taken' ? ''
+        : task.taken_by_me ? t('intel.tasks.taken_by_you')
+        : t('intel.tasks.taken_by').replace('~NAME', task.taken_by ?? '')
+    return [name, hidden, taken, asked, age(task.created_at), instructions].filter(Boolean).join(' · ')
+}
+
+const delivery_line = (task: IntelTask, delivery: IntelTaskDelivery) => {
+    const a_structure = delivery.label ?? delivery.structure?.name ?? t('intel.tasks.a_structure')
+    const what = delivery.kind === 'report' ? [t('intel.tasks.delivery.report').replace('~SYSTEM', task.system_name)]
+        : delivery.kind === 'note' ? [t('intel.tasks.delivery.note'), `"${delivery.note}"`]
+        : delivery.kind === 'timer' ? [t('intel.tasks.delivery.timer'), delivery.timer?.name ?? a_structure]
+        : [t('intel.tasks.delivery.structure'), a_structure]
+    return {
+        text: [t('intel.tasks.delivered'), ...what, age(delivery.at)].filter(Boolean).join(' · '),
+        report_url: delivery.report_id ? translatePath(`/dscan/${encodeURIComponent(delivery.report_id)}/`) : null,
+    }
+}
+
+const done_meta = (task: IntelTask) => {
+    const count = task.deliveries.length
+    const last = task.deliveries[count - 1]?.at
+    return [
+        task.taken_by,
+        count === 1 ? t('intel.tasks.one_delivery') : t('intel.tasks.deliveries').replace('~N', String(count)),
+        last ? age(last) : '',
+    ].filter(Boolean).join(' · ')
+}
+
+const action_url = (name: string, task: IntelTask) => `${URL_PATH}?action=${name}&task=${task.id}`
+/** Buttons that change the board and render it again. */
+const post = (name: string, task: IntelTask) => ({
+    'hx-post': action_url(name, task),
+    'hx-target': '#intel-tasks',
+    'hx-swap': 'outerHTML',
+    'hx-disabled-elt': 'this',
+    'hx-indicator': '.loader',
+})
+/** Dialog forms: a refusal lands under the form. */
+const in_dialog = {
+    // Or the lazy structure list inherits these and htmx throws.
+    'hx-disinherit': '*',
+    'hx-target': 'find .intel-tasks__error',
+    'hx-swap': 'innerHTML',
+    'hx-disabled-elt': 'find button[type=submit]',
+}
+
+const live = board?.open ?? []
+const done = board?.done ?? []
+// One primary per view: New task for those who have it, else the first task to take.
+const primary_take = can_manage ? null : live.find((task) => task.status === 'open')?.id
+const error_on_card = live.some((task) => task.id === action_task)
+const month = activity ? new Date(`${activity.month}-01T00:00:00Z`).toLocaleDateString(lang, { month: 'long', timeZone: 'UTC' }) : ''
+const kinds = ['scan_system', 'check_structure', 'other'] as const
+
+import Flexblock from '@components/compositions/Flexblock.astro'
+import FlexInline from '@components/compositions/FlexInline.astro'
+import Button from '@components/blocks/Button.astro'
+import ChipGroup from '@components/blocks/ChipGroup.astro'
+import CollapsibleBlock from '@components/blocks/CollapsibleBlock.astro'
+import ComponentBlock from '@components/blocks/ComponentBlock.astro'
+import DialogButton from '@components/blocks/DialogButton.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import FilterChip from '@components/blocks/FilterChip.astro'
+import Input from '@components/blocks/Input.astro'
+import LazyPartial from '@components/blocks/LazyPartial.astro'
+import LocalTime from '@components/blocks/LocalTime.astro'
+import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
+import Select from '@components/blocks/Select.astro'
+import Tag from '@components/blocks/Tag.astro'
+import Textarea from '@components/blocks/Textarea.astro'
+import ManageField from '@components/blocks/manage/ManageField.astro'
+import ConfirmAction from '@components/blocks/manage/ConfirmAction.astro'
+import StructureReportDialog from '@components/blocks/structures/StructureReportDialog.astro'
+import TimerAddDialog from '@components/blocks/structures/TimerAddDialog.astro'
+---
+
+{form_error ?
+    <p class="[ intel-tasks__alert ]" role="alert">{form_error}</p>
+: part === 'structures' ?
+    structures_error ?
+        <p class="[ intel-tasks__alert ]" role="alert">{structures_error}</p>
+    :
+        <ManageField label={t('intel.tasks.structure')} for="intel-task-structure">
+            <Select id="intel-task-structure" name="structure_id" size="sm" x-bind:required="kind === 'check_structure'">
+                <option value="">{t('intel.tasks.pick_structure')}</option>
+                {[...structures]
+                    .sort((a, b) => a.system_name.localeCompare(b.system_name) || a.name.localeCompare(b.name))
+                    .map((structure) => <option value={structure.id}>{[structure.system_name, structure.type_name, structure.name].join(' · ')}</option>)}
+            </Select>
+        </ManageField>
+: !board ?
+    <div id="intel-tasks">
+        <ErrorRefetch args={{ error: fetch_error as Error, partial: URL_PATH, delay: delay, target: '#intel-tasks' }} />
+    </div>
+:
+    <div id="intel-tasks" class="[ intel-tasks ]" hx-get={URL_PATH} hx-trigger="intel-tasks-reload from:body" hx-target="this" hx-swap="outerHTML">
+        <Flexblock gap="var(--space-s)">
+            {can_manage &&
+                <FlexInline justification="flex-end">
+                    <DialogButton variant="primary" size="sm" max_width="32rem">
+                        {t('intel.tasks.new')}
+                        <form slot="dialog" hx-post={`${URL_PATH}?action=create`} {...in_dialog} x-data="{ kind: 'scan_system' }">
+                            <Flexblock gap="var(--space-s)">
+                                <h2 class="[ intel-tasks__heading ]">{t('intel.tasks.new')}</h2>
+                                <ChipGroup aria_label={t('intel.tasks.kind')} wrap={true}>
+                                    {kinds.map((kind) => (
+                                        <FilterChip type="radio" name="kind" value={kind} checked={kind === 'scan_system'} input_attributes={{ 'x-model': 'kind' }}>
+                                            {t(t_key('intel.tasks.kind.', kind))}
+                                        </FilterChip>
+                                    ))}
+                                </ChipGroup>
+                                <div x-show="kind !== 'check_structure'">
+                                    <Flexblock gap="var(--space-s)">
+                                        <ManageField label={t('intel.tasks.where')} for="intel-task-where" hint={t('intel.tasks.where_hint')}>
+                                            <Input id="intel-task-where" name="where" autocomplete="off" x-bind:required="kind !== 'check_structure'" />
+                                        </ManageField>
+                                        <RadioCheckInput type="checkbox" name="whole_constellation" label={t('intel.tasks.constellation')} />
+                                    </Flexblock>
+                                </div>
+                                <div x-show="kind === 'check_structure'" x-cloak style="display: none">
+                                    <LazyPartial url={`${URL_PATH}?part=structures`} trigger="reveal">
+                                        <p>{t('loading')}</p>
+                                    </LazyPartial>
+                                </div>
+                                <ManageField label={t('intel.tasks.instructions')} for="intel-task-instructions" hint={t('intel.tasks.instructions_hint')}>
+                                    <Textarea id="intel-task-instructions" name="instructions" rows="3" maxlength="500" />
+                                </ManageField>
+                                <RadioCheckInput type="checkbox" name="urgent" label={t('intel.tasks.urgent_ping')} />
+                                <div class="[ intel-tasks__error ]" aria-live="polite"></div>
+                                <FlexInline gap="var(--space-2xs)" justification="flex-end">
+                                    <Button type="button" size="sm" variant="tertiary" x-on:click="close_dialog()">{t('cancel')}</Button>
+                                    <Button type="submit" size="sm">{t('intel.tasks.post')}</Button>
+                                </FlexInline>
+                            </Flexblock>
+                        </form>
+                    </DialogButton>
+                </FlexInline>
+            }
+            {not_posted && <p class="[ intel-tasks__notice ]" role="status">{t('intel.tasks.not_posted')}</p>}
+            {action_error && !error_on_card && <p class="[ intel-tasks__alert ]" role="alert">{action_error}</p>}
+
+            <h2 class="[ intel-tasks__heading ]">{t('intel.tasks.live').replace('~COUNT', String(live.length))}</h2>
+            {live.length === 0 && <EmptyState title={t('intel.tasks.empty')} />}
+            {live.map((task) => (
+                <div id={`intel-task-${task.id}`} class:list={['[ intel-tasks__card ]', { urgent: task.urgency === 'urgent', mine: task.taken_by_me }]}>
+                    <ComponentBlock padding_inline="var(--space-s)" padding_block="var(--space-s)">
+                        <Flexblock gap="var(--space-xs)">
+                            <FlexInline justification="space-between" gap="var(--space-s)">
+                                <Flexblock gap="var(--space-3xs)" class="[ intel-tasks__title ]">
+                                    <FlexInline gap="var(--space-2xs)">
+                                        <h3>{heading(task)}</h3>
+                                        {task.urgency === 'urgent' && <Tag text={t('intel.tasks.urgent')} variant="outline" narrow />}
+                                        {task.taken_by_me && <Tag text={t('intel.tasks.yours')} color="fleet-yellow" variant="outline" narrow />}
+                                        {task.structure?.is_target && <Tag text={t('universe.structures.target')} color="fleet-yellow" variant="outline" narrow />}
+                                        {task.structure?.condition && <Tag text={t(`universe.structures.condition.${task.structure.condition}`)} variant="outline" narrow />}
+                                    </FlexInline>
+                                    <small>{meta(task)}</small>
+                                    <small id={`intel-task-${task.id}-times`}>
+                                        {task.claim_lapses_at ?
+                                            <Fragment>{t('intel.tasks.lapses')} <LocalTime eve_time={new Date(task.claim_lapses_at)} /></Fragment>
+                                        :
+                                            <Fragment>{t('intel.tasks.expires')} <LocalTime eve_time={new Date(task.expires_at)} /></Fragment>
+                                        }
+                                    </small>
+                                    {task.structure?.target_note && <small>{t('universe.structures.target')}: {task.structure.target_note}</small>}
+                                </Flexblock>
+                                <FlexInline gap="var(--space-2xs)">
+                                    {task.status === 'open' &&
+                                        <Button type="button" size="sm" variant={task.id === primary_take ? 'primary' : 'secondary'} {...post('take', task)}>{t('intel.tasks.take')}</Button>
+                                    }
+                                    {task.taken_by_me &&
+                                        <Fragment>
+                                            <Button type="button" size="sm" {...post('hand_back', task)}>{t('intel.tasks.hand_back')}</Button>
+                                            <ConfirmAction
+                                                label={t('intel.tasks.done')}
+                                                title={t('intel.tasks.done_title').replace('~TASK', heading(task))}
+                                                consequence={t('intel.tasks.done_body')}
+                                                confirm_label={t('intel.tasks.done_confirm')}
+                                                url={action_url('done', task)}
+                                                target="#intel-tasks"
+                                                variant="secondary"
+                                            />
+                                        </Fragment>
+                                    }
+                                    {task.status === 'taken' && !task.taken_by_me && <small>{t('intel.tasks.in_progress')}</small>}
+                                    {can_manage &&
+                                        <ConfirmAction
+                                            label={t('intel.tasks.cancel')}
+                                            title={t('intel.tasks.cancel_title').replace('~TASK', heading(task))}
+                                            consequence={t('intel.tasks.cancel_body')}
+                                            confirm_label={t('intel.tasks.cancel')}
+                                            url={action_url('cancel', task)}
+                                            target="#intel-tasks"
+                                            variant="tertiary"
+                                        />
+                                    }
+                                </FlexInline>
+                            </FlexInline>
+
+                            {action_error && task.id === action_task && <p class="[ intel-tasks__alert ]" role="alert">{action_error}</p>}
+
+                            {task.taken_by_me &&
+                                <FlexInline gap="var(--space-2xs)">
+                                    {can_report &&
+                                        <StructureReportDialog
+                                            form_id={`intel-task-${task.id}-report`}
+                                            label={t('intel.tasks.report')}
+                                            variant="secondary"
+                                            system_name={task.system_name}
+                                            task_id={task.id}
+                                        />
+                                    }
+                                    {can_report && task.structure &&
+                                        <Button type="button" size="sm" {...post('still', task)} hx-vals={JSON.stringify({ structure_id: task.structure.id })}>{t('intel.tasks.still')}</Button>
+                                    }
+                                    <TimerAddDialog label={t('intel.tasks.timer')} variant="secondary" task_id={task.id} />
+                                    {can_scan &&
+                                        <DialogButton variant="secondary" size="sm" max_width="32rem">
+                                            {t('intel.tasks.scan')}
+                                            <form slot="dialog" hx-post={translatePath('/partials/dscan_share_component/')} {...in_dialog}>
+                                                <Flexblock gap="var(--space-s)">
+                                                    <h2 class="[ intel-tasks__heading ]">{t('intel.tasks.scan')}</h2>
+                                                    <input type="hidden" name="task_id" value={task.id} />
+                                                    <ManageField label={t('dscan.paste_label')} for={`intel-task-${task.id}-scan`}>
+                                                        <Textarea id={`intel-task-${task.id}-scan`} name="text" rows="6" spellcheck="false" autocomplete="off" required />
+                                                    </ManageField>
+                                                    <ManageField label={t('dscan.system')} for={`intel-task-${task.id}-system`}>
+                                                        <Input id={`intel-task-${task.id}-system`} name="system" value={task.system_name} maxlength="64" autocomplete="off" />
+                                                    </ManageField>
+                                                    <ManageField label={t('dscan.note')} for={`intel-task-${task.id}-scan-note`}>
+                                                        <Input id={`intel-task-${task.id}-scan-note`} name="note" maxlength="200" autocomplete="off" />
+                                                    </ManageField>
+                                                    <div class="[ intel-tasks__error ]" aria-live="polite"></div>
+                                                    <FlexInline gap="var(--space-2xs)" justification="flex-end">
+                                                        <Button type="button" size="sm" variant="tertiary" x-on:click="close_dialog()">{t('cancel')}</Button>
+                                                        <Button type="submit" size="sm">{t('dscan.share')}</Button>
+                                                    </FlexInline>
+                                                </Flexblock>
+                                            </form>
+                                        </DialogButton>
+                                    }
+                                    <DialogButton variant="secondary" size="sm" max_width="32rem">
+                                        {t('intel.tasks.note')}
+                                        <form slot="dialog" hx-post={action_url('note', task)} {...in_dialog}>
+                                            <Flexblock gap="var(--space-s)">
+                                                <h2 class="[ intel-tasks__heading ]">{t('intel.tasks.note')}</h2>
+                                                <ManageField label={t('intel.tasks.note_label')} for={`intel-task-${task.id}-note`}>
+                                                    <Textarea id={`intel-task-${task.id}-note`} name="note" rows="4" maxlength="500" required />
+                                                </ManageField>
+                                                <div class="[ intel-tasks__error ]" aria-live="polite"></div>
+                                                <FlexInline gap="var(--space-2xs)" justification="flex-end">
+                                                    <Button type="button" size="sm" variant="tertiary" x-on:click="close_dialog()">{t('cancel')}</Button>
+                                                    <Button type="submit" size="sm">{t('intel.tasks.note')}</Button>
+                                                </FlexInline>
+                                            </Flexblock>
+                                        </form>
+                                    </DialogButton>
+                                </FlexInline>
+                            }
+
+                            <ul
+                                id={`intel-task-${task.id}-deliveries`}
+                                class="[ intel-tasks__deliveries ]"
+                                {...(task.taken_by_me ? {
+                                    'hx-get': `${URL_PATH}?refresh=1`,
+                                    'hx-trigger': 'intel-tasks-changed from:body',
+                                    'hx-select': `#intel-task-${task.id}-deliveries`,
+                                    // The delivery moved the claim's lapse time.
+                                    'hx-select-oob': `#intel-task-${task.id}-times`,
+                                    'hx-target': 'this',
+                                    'hx-swap': 'outerHTML',
+                                } : {})}
+                            >
+                                {task.deliveries.map((delivery) => delivery_line(task, delivery)).map((line) => (
+                                    <li>{line.text}{line.report_url && <Fragment> · <a href={line.report_url}>{t('intel.tasks.open_report')}</a></Fragment>}</li>
+                                ))}
+                            </ul>
+                        </Flexblock>
+                    </ComponentBlock>
+                </div>
+            ))}
+
+            <h2 class="[ intel-tasks__heading ]">{t('intel.tasks.done_heading')}</h2>
+            {done.length === 0 && <EmptyState title={t('intel.tasks.done_empty')} />}
+            {done.map((task) => (
+                <div id={`intel-task-${task.id}`} class="[ intel-tasks__card ]">
+                    <ComponentBlock padding_inline="var(--space-s)" padding_block="var(--space-s)">
+                        <Flexblock gap="var(--space-3xs)" class="[ intel-tasks__title ]">
+                            <h3>{heading(task)}</h3>
+                            <small>{done_meta(task)}</small>
+                            <CollapsibleBlock>
+                                <span slot="head">{t('intel.tasks.show_deliveries')}</span>
+                                <ul class="[ intel-tasks__deliveries ]">
+                                    {task.deliveries.map((delivery) => delivery_line(task, delivery)).map((line) => (
+                                        <li>{line.text}{line.report_url && <Fragment> · <a href={line.report_url}>{t('intel.tasks.open_report')}</a></Fragment>}</li>
+                                    ))}
+                                </ul>
+                            </CollapsibleBlock>
+                        </Flexblock>
+                    </ComponentBlock>
+                </div>
+            ))}
+
+            {activity_error && <p class="[ intel-tasks__alert ]" role="alert">{activity_error}</p>}
+            {activity &&
+                <Fragment>
+                    <h2 class="[ intel-tasks__heading ]">{t('intel.tasks.activity').replace('~MONTH', month)}</h2>
+                    {activity.scouts.length === 0 ?
+                        <EmptyState title={t('intel.tasks.activity_empty')} />
+                    :
+                        <ComponentBlock padding_inline="var(--space-s)" padding_block="var(--space-s)">
+                            <Flexblock gap="var(--space-2xs)">
+                                {activity.scouts.map((scout) => (
+                                    <FlexInline justification="space-between">
+                                        <span>{scout.name}</span>
+                                        <strong>{scout.done}</strong>
+                                    </FlexInline>
+                                ))}
+                            </Flexblock>
+                        </ComponentBlock>
+                    }
+                </Fragment>
+            }
+        </Flexblock>
+    </div>
+}
+
+<style lang="scss" is:global>
+    .intel-tasks__heading {
+        margin: 0;
+        font-family: var(--heading-font);
+        font-size: var(--step-0);
+        text-transform: uppercase;
+        color: var(--highlight);
+    }
+
+    .intel-tasks__card {
+        border-inline-start: 3px solid transparent;
+        overflow-wrap: anywhere;
+
+        &.urgent { border-color: var(--fleet-red); }
+        &.mine:not(.urgent) { border-color: var(--fleet-yellow); }
+    }
+
+    .intel-tasks__title {
+        flex: 1 1 40ch;
+        min-width: 0;
+
+        h3 {
+            margin: 0;
+            font-size: var(--step-0);
+            color: var(--highlight);
+        }
+
+        small { color: var(--faded); }
+    }
+
+    .intel-tasks__deliveries {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        font-size: var(--step--1);
+
+        &:empty { display: none; }
+    }
+
+    .intel-tasks__alert {
+        margin: 0;
+        color: var(--fleet-red-blind);
+    }
+
+    .intel-tasks__notice {
+        margin: 0;
+        color: var(--fleet-yellow);
+    }
+</style>

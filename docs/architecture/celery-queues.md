@@ -8,7 +8,7 @@ How background work is split across queues and workers, the rules every task fol
 | --- | --- | --- | --- | --- |
 | `celery` (default) | Fast lane: critical, user-facing work that finishes in seconds | `celery` | 2 × 4 | 1 min |
 | `feed` | zKillboard feed: live poll, rollups, clusters, affiliations | `celery-feed` | 1 × 4 | 2 min |
-| `intel` | Intel affiliation database: sightings, zKill investigations; also the admin's fleet history backfill (`fleets.tasks.backfill_fleet_history`), a long zKill walk kept off `fleets` | `celery-intel` | 1 × 2 | 30 min |
+| `intel` | Intel affiliation database: sightings, zKill investigations, intel task Discord posts (a 429 retry can hold a worker for minutes); also the admin's fleet history backfill (`fleets.tasks.backfill_fleet_history`), a long zKill walk kept off `fleets` | `celery-intel` | 1 × 2 | 30 min |
 | `fleets` | Fleet tracking, implants, NPSI calendars, fleet reports | `celery-fleets` | 1 × 4 | 2 min |
 | `campaigns` | FW campaigns: sweeps, polls, stats, lifecycle | `celery-campaigns` | 1 × 4 | 15 min |
 | `eveonline` | ESI sync for characters, corporations, structures, tokens, SDE | `celery-eveonline` | 4 × 4 | 30 min |

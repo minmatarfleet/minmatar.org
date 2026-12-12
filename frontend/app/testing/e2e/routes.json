@@ -23,6 +23,7 @@
         { "path": "/intel/", "expect": { "anonymous": 200, "member": 200, "admin": 200 } },
         { "path": "/intel/affiliations/", "expect": { "anonymous": 200, "outsider": 403, "member": 403, "admin": 200 }, "phone": "admin" },
         { "path": "/dscan/", "expect": { "anonymous": 200, "outsider": 403, "member": 200 } },
+        { "path": "/intel/tasks/", "expect": { "anonymous": 200, "outsider": 403, "member": 403, "admin": 200 }, "phone": "admin" },
         { "path": "/account/", "expect": { "anonymous": 200, "outsider": 200, "member": 200, "admin": 200 } },
         { "path": "/alliance/", "expect": { "anonymous": 200, "outsider": 200, "member": 200, "admin": 200 } },
         { "path": "/alliance/affiliation-types/", "expect": { "member": 403, "admin": 200 } },

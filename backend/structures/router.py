@@ -14,6 +14,7 @@ from pydantic import BaseModel
 from app.errors import ErrorResponse
 from authentication import AuthBearer
 from groups.helpers.feature_access import can_use_feature
+from intel.services.tasks import claimed_task, delivery_label, link_delivery
 
 from audit.models import AuditEntry
 from feed.models import FeedMonitoredSystem
@@ -81,6 +82,9 @@ class EveStructureTimerRequest(BaseModel):
     timer: datetime = None
     campaign_id: int | None = None
     fitting: str | None = None
+    # The intel task this timer is for. A taken task also lets its scout add
+    # a timer for its system without the timers feature.
+    task_id: int | None = None
 
 
 class EveStructureTimerVerificationRequest(BaseModel):
@@ -108,6 +112,13 @@ class EveStructureTimerResponse(BaseModel):
     structure_id: int | None = None
     campaign_id: int | None = None
     fitting: str | None = None
+
+
+class CreatedTimerResponse(EveStructureTimerResponse):
+    """POST /timers. With a task_id, ``task_linked`` says whether the task
+    took the timer; it is saved either way."""
+
+    task_linked: bool | None = None
 
 
 class EveStructureTimerAlreadyReportedResponse(BaseModel):
@@ -188,7 +199,7 @@ def get_structure_timers(request, active: bool = True):
         "that timer."
     ),
     response={
-        200: EveStructureTimerResponse,
+        200: CreatedTimerResponse,
         403: ErrorResponse,
         400: ErrorResponse,
         409: EveStructureTimerAlreadyReportedResponse,
@@ -208,9 +219,8 @@ def create_structure_timer(request, payload: EveStructureTimerRequest):
 
     Parse this and create an EveStructureTimer
     """
-    if not can_use_feature(
-        request.user, "structures.timers.manage"
-    ) and not _campaign_timer_editor(request.user, payload.campaign_id):
+    allowed, task = _timer_permission(request.user, payload)
+    if not allowed:
         return 403, ErrorResponse(detail="Permission denied")
 
     # Parse the request
@@ -236,7 +246,15 @@ def create_structure_timer(request, payload: EveStructureTimerRequest):
     if invalid:
         return 400, ErrorResponse(detail=invalid)
 
-    existing = _already_reported_timer(structure_response)
+    # Before the duplicate check, so a task only reaches its own system.
+    if task and not _in_system(structure_response.location, task.system_name):
+        return 403, ErrorResponse(
+            detail=f"Your task only covers {task.system_name}."
+        )
+
+    # Not for a task-only caller: a 409 would tell them a timer they may not
+    # see exists. A duplicate on the board is the lesser harm.
+    existing = None if task else _already_reported_timer(structure_response)
     if existing:
         visible = can_use_feature(request.user, "structures.timers.view") or (
             payload.campaign_id is not None
@@ -270,8 +288,23 @@ def create_structure_timer(request, payload: EveStructureTimerRequest):
         return 400, ErrorResponse(detail=str(e))
 
     logger.info("Timer %d submitted by %s", timer.id, request.user.username)
+    delivery = link_delivery(
+        request.user,
+        payload.task_id,
+        timer=timer,
+        label=delivery_label(
+            structure_response.location,
+            payload.type.value.replace("_", " ").title(),
+            structure_response.structure_name,
+        ),
+    )
 
-    return _timer_response(timer)
+    return {
+        **_timer_response(timer),
+        "task_linked": (
+            None if payload.task_id is None else delivery is not None
+        ),
+    }
 
 
 # Two reports of one structure's timer differ by how the pilot read or typed
@@ -306,15 +339,26 @@ def _already_reported_timer(structure_response):
 TIMER_PAST_GRACE = timedelta(hours=1)
 
 
+def _system_names(location: str) -> list[str]:
+    """The system names a location may mean. A skyhook's location is its
+    planet ("I-MGAB VI"), so also try without a trailing planet numeral."""
+    location = (location or "").strip()
+    planet_system = re.sub(r"\s+[IVXLC]+$", "", location)
+    return list(dict.fromkeys([location, planet_system or location]))
+
+
+def _in_system(location: str, system_name: str) -> bool:
+    return system_name.lower() in (
+        name.lower() for name in _system_names(location)
+    )
+
+
 def _known_solar_system(location: str) -> bool:
     """Whether the location is in a real solar system (monitored, local or
-    ESI). A skyhook's location is its planet ("I-MGAB VI"), so a trailing
-    planet numeral is dropped when the full name isn't a system."""
-    location = (location or "").strip()
-    if not location:
+    ESI)."""
+    if not (location or "").strip():
         return False
-    planet_system = re.sub(r"\s+[IVXLC]+$", "", location)
-    names = list(dict.fromkeys([location, planet_system or location]))
+    names = _system_names(location)
     monitored = Q()
     for name in names:
         monitored |= Q(name__iexact=name)
@@ -343,8 +387,22 @@ def _timer_input_error(payload, structure_response) -> str | None:
         )
     location = (structure_response.location or "").strip()
     if not _known_solar_system(location):
-        return f"That is an unknown solar system: {location or '(none)'!r}."
+        shown = location or "(none)"
+        return f"That is an unknown solar system: {shown!r}."
     return None
+
+
+def _timer_permission(user, payload):
+    """``(allowed, task)``: ``task`` is set when only a taken intel task lets
+    them add the timer. A task never covers a timer on a campaign."""
+    if can_use_feature(
+        user, "structures.timers.manage"
+    ) or _campaign_timer_editor(user, payload.campaign_id):
+        return True, None
+    if payload.campaign_id:
+        return False, None
+    task = claimed_task(user, payload.task_id)
+    return task is not None, task
 
 
 def _campaign_timer_editor(user, campaign_id: int | None) -> bool:
@@ -525,10 +583,11 @@ def update_structure_timer(
         timer.updated_by = request.user
         timer.updated_at = datetime.now()
         timer.save()
+        details = "; ".join(changed)
         _audit(
             request.user,
             _with_reason(
-                f"Corrected {_timer_label(timer)}: {'; '.join(changed)}",
+                f"Corrected {_timer_label(timer)}: {details}",
                 reason,
             ),
         )

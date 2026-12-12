@@ -1,4 +1,4 @@
-import type { StructurePing, StructureTimer, StructureTimerAlreadyReported, StructureTimerPatch, StructureTimerRequest, VerifyStructureTimerRequest } from '@dtypes/api.minmatar.org'
+import type { StructurePing, StructureTimer, StructureTimerAlreadyReported, CreatedStructureTimer, StructureTimerPatch, StructureTimerRequest, VerifyStructureTimerRequest } from '@dtypes/api.minmatar.org'
 import { api_request, api_response, api_status_is, read_json } from '@helpers/api.minmatar.org/client'
 
 const API_ENDPOINT = `${import.meta.env.API_URL}/api/structures/`
@@ -35,7 +35,7 @@ export async function create_structure_timer(access_token:string, timer:Structur
         const reported = await read_json<StructureTimerAlreadyReported>(response)
         throw new TimerAlreadyReportedError(reported.timer)
     }
-    return await read_json<StructureTimer>(response)
+    return await read_json<CreatedStructureTimer>(response)
 }
 
 export async function verify_structure_timer(access_token:string, timer_id:number, request:VerifyStructureTimerRequest) {

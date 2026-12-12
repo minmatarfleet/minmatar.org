@@ -5,6 +5,11 @@ from django.db.migrations.executor import MigrationExecutor
 from django.test import TransactionTestCase, tag
 
 
+def restore_schema():
+    executor = MigrationExecutor(connection)
+    executor.migrate(executor.loader.graph.leaf_nodes())
+
+
 @tag("migration")
 class MetenoxMoonUniqueMigrationTest(TransactionTestCase):
     def test_keeps_the_most_recently_confirmed_drill(self):
@@ -12,6 +17,8 @@ class MetenoxMoonUniqueMigrationTest(TransactionTestCase):
         migrate_from = [("structures", "0026_evestructure_moon")]
         migrate_to = [("structures", "0027_unique_metenox_per_moon")]
 
+        # Later tests need the newest schema, not the one tested here.
+        self.addCleanup(restore_schema)
         executor.migrate(migrate_from)
         apps = executor.loader.project_state(migrate_from).apps
         structure_model = apps.get_model("structures", "EveStructure")

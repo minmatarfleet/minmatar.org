@@ -48,6 +48,9 @@ class TribeGroupPublishingSchema(BaseModel):
     freight_notifications_available: bool = False
     freight_contract_alerts: bool = False
     freight_daily_summary: bool = False
+    # Intel task posts: only the intel group can turn them on.
+    intel_task_alerts_available: bool = False
+    intel_task_alerts: bool = False
     roundup_enabled: bool = False
     roundup_hour: int = 20
     # Discord ids are strings: they don't fit a JavaScript number.
@@ -74,6 +77,8 @@ class TribeGroupPublishingPatch(BaseModel):
     # The freight group only (freight_notifications_available).
     freight_contract_alerts: Optional[bool] = None
     freight_daily_summary: Optional[bool] = None
+    # The intel group only (intel_task_alerts_available).
+    intel_task_alerts: Optional[bool] = None
     roundup_enabled: Optional[bool] = None
     # EVE hour of the daily roundup.
     roundup_hour: Optional[int] = Field(default=None, ge=0, le=23)

@@ -968,6 +968,10 @@ export interface FleetUsers {
 }
 
 export type StructureTimer = ApiResponse<'EveStructureTimerResponse'>
+// A new timer or a delivered structure also says whether its intel task took it.
+export type CreatedStructureTimer = ApiResponse<'CreatedTimerResponse'>
+export type DeliveredStructure = ApiResponse<'DeliveredStructure'>
+export type UniverseStructureReported = ApiResponse<'StructureReportResponse'>
 export type StructureTimerAlreadyReported = ApiResponse<'EveStructureTimerAlreadyReportedResponse'>
 export type StructureTimerPatch = ApiRequest<'EveStructureTimerPatch'>
 export type StructurePing = ApiResponse<'EveStructurePingResponse'>
@@ -2849,6 +2853,7 @@ export type IntelReport = Omit<ApiResponse<'ReportResponse'>, 'kind' | 'summary'
     kind:               'dscan' | 'local';
     summary:            IntelDscanSummary | IntelLocalSummary;
 }
+export type IntelSharedReport = IntelReport & Pick<ApiResponse<'SharedReportResponse'>, 'task_linked'>
 export type IntelPreview = Omit<ApiResponse<'PreviewResponse'>, 'kind' | 'summary'> & {
     kind:               'dscan' | 'local';
     summary:            IntelDscanSummary | IntelLocalSummary;
@@ -3111,6 +3116,17 @@ export type StagingLocation = ApiResponse<'StagingLocation'>
 export type Stagings = ApiResponse<'Stagings'>
 export type StructureLocationUsers = ApiResponse<'LocationUsers'>
 export type UniverseStructure = ApiResponse<'UniverseStructure'>
+export type UniverseStructureTarget = ApiRequest<'StructureTargetRequest'>
+export type UniverseStructureCondition = ApiRequest<'StructureConditionRequest'>
+/** The intel tasks board (/intel/tasks/). */
+export type IntelTask = ApiResponse<'TaskSchema'>
+export type IntelTaskList = ApiResponse<'TaskListResponse'>
+export type IntelTaskDelivery = ApiResponse<'TaskDeliverySchema'>
+export type IntelTaskAction = ApiRequest<'TaskAction'>
+export type IntelTaskCreate = ApiRequest<'CreateTasksRequest'>
+export type IntelTaskCreated = ApiResponse<'CreateTasksResponse'>
+export type IntelTaskActivity = ApiResponse<'TaskActivityResponse'>
+
 export type UniverseStructureList = ApiResponse<'UniverseStructureList'>
 export type UniverseStructureMatch = ApiResponse<'StructureMatchResponse'>
 export type UniverseStructureReport = ApiRequest<'StructureReportRequest'>

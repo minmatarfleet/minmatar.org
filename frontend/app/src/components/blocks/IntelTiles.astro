@@ -8,6 +8,7 @@ interface Props {
     can_view_moons?:            boolean;
     can_add_moons?:             boolean;
     can_view_affiliations?:     boolean;
+    can_view_tasks?:            boolean;
 }
 
 const {
@@ -16,6 +17,7 @@ const {
     can_view_moons = false,
     can_add_moons = false,
     can_view_affiliations = false,
+    can_view_tasks = false,
 } = Astro.props
 
 import Wrapper from '@components/compositions/Wrapper.astro';
@@ -45,6 +47,20 @@ import FitsEvEIcon from '@components/icons/FitsEvEIcon.astro';
         column_gap="var(--space-3xs)"
         min_item_width="580px"
     >           
+        {can_view_tasks &&
+            <Tile
+                title={t('intel.tasks.title')}
+                description={t('intel.tasks.lead')}
+                cover='/images/sigs-tile-background.webp'
+            >
+                <LogEVEIcon class="[ ml-[-6px] ]" slot="icon" />
+
+                <Button size='sm' href={translatePath('/intel/tasks/')}>
+                    {t('browse')}
+                </Button>
+            </Tile>
+        }
+
         {can_view_timers &&
             <Tile
                 title={t('structure_timers')}
