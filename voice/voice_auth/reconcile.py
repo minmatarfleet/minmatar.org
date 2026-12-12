@@ -11,6 +11,10 @@ Runs every few seconds and whenever Django announces a change on
    branch groups (fleet, commanders, capitals) in step, places them once
    per lease, and marks commanders as priority speakers where they command.
 
+Command's ACL lets only commanders enter, so a pilot without command who is
+in it was dragged there by an FC: they stay. Only a commander who loses
+command while in it is moved down to Mainline.
+
 Placement state is kept per lease in Redis (``voice:placed:<lease>``,
 ``voice:lastchannel:<lease>``), so it resets with the branch.
 """
@@ -84,7 +88,9 @@ class Reconciler:
             return None
         return access
 
-    def _sync_groups(self, user, record, leases, is_new):
+    def _sync_groups(self, user, record, leases, is_new) -> set[int]:
+        """Apply branch groups; returns the branches where command was lost."""
+        lost_command = set()
         for branch, command in self.ids.branches.items():
             access = self._access(record, branch, leases)
             want = set(access["groups"]) if access else set()
@@ -94,27 +100,38 @@ class Reconciler:
                 self.ice.add_group(command, user.session, group)
             for group in sorted(have - want):
                 self.ice.remove_group(command, user.session, group)
+            if L.GROUP_COMMANDERS in have - want:
+                lost_command.add(branch)
             if not is_new and L.GROUP_COMMANDERS in want - have and have:
                 self.ice.message(
                     user.session,
                     f"You're now a commander of {L.branch_name(branch)}.",
                 )
             self.applied[key] = want
+        return lost_command
 
-    def _guard_channel(self, user, record, leases) -> bool:
-        """Move a pilot out of a channel they lost. False if kicked."""
+    def _leave_command(self, user, branch):
+        mainline = self.ids.subchannels[branch][L.MAINLINE]
+        self.ice.move(user.session, mainline)
+        self.ice.message(user.session, MSG_LOST_CHANNEL.format(L.MAINLINE))
+        user.channel = mainline
+
+    def _guard_channel(self, user, record, leases, lost_command) -> bool:
+        """Move a pilot out of a channel they lost. False if kicked.
+
+        A pilot in Command without command was dragged there by an FC
+        (only commanders may enter it), so only losing command moves them.
+        """
         branch = self.ids.branch_of(user.channel)
         if branch is None:
             return True
         access = self._access(record, branch, leases)
         community = L.GROUP_COMMUNITY in (record.get("server_groups") or [])
+        in_command = user.channel == self.ids.branches[branch]
         if access is None and community and branch == L.OPEN_BRANCH:
-            # The open branch: any community member, but not in Command.
-            if user.channel == self.ids.branches[branch]:
-                mainline = self.ids.subchannels[branch][L.MAINLINE]
-                self.ice.move(user.session, mainline)
-                self.ice.message(user.session, MSG_LOST_CHANNEL.format(L.MAINLINE))
-                user.channel = mainline
+            # The open branch: any community member may stay in it.
+            if in_command and branch in lost_command:
+                self._leave_command(user, branch)
             return True
         if access is None:
             if community:
@@ -124,11 +141,8 @@ class Reconciler:
                 return True
             self.ice.kick(user.session, MSG_NO_ACCESS)
             return False
-        if user.channel == self.ids.branches[branch] and not access.get("commander"):
-            mainline = self.ids.subchannels[branch][L.MAINLINE]
-            self.ice.move(user.session, mainline)
-            self.ice.message(user.session, MSG_LOST_CHANNEL.format(L.MAINLINE))
-            user.channel = mainline
+        if in_command and not access.get("commander") and branch in lost_command:
+            self._leave_command(user, branch)
         return True
 
     def _place(self, user, record, leases, is_new):
@@ -216,8 +230,8 @@ class Reconciler:
         if not record.get("admitted") or record.get("banned"):
             self.ice.kick(user.session, MSG_NO_ACCESS)
             return
-        self._sync_groups(user, record, leases, is_new)
-        if self._guard_channel(user, record, leases):
+        lost_command = self._sync_groups(user, record, leases, is_new)
+        if self._guard_channel(user, record, leases, lost_command):
             self._place(user, record, leases, is_new)
             self._priority(user, record, leases)
 

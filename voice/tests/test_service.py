@@ -450,8 +450,31 @@ class ReconcileTest(unittest.TestCase):
         users = self.murmur.users()
         self.assertEqual(users[30].channel, mainline)
         self.assertEqual(users[31].channel, self.ids.lobby)
-        self.assertEqual(users[32].channel, mainline)
+        # Only an FC's drag gets a member into Command: they stay.
+        self.assertEqual(users[32].channel, self.ids.branches[L.OPEN_BRANCH])
         self.assertEqual(self.murmur.kicked, [])
+
+    def test_a_pilot_an_fc_drags_into_command_stays(self):
+        self.murmur.connect(10, self.fc["identity_id"], self.ids.lobby)
+        self.murmur.connect(11, 2, self.ids.lobby)
+        self.reconciler.tick()
+        command = self.ids.branches[1]
+        self.murmur.move(11, command)  # the FC drags the pilot up
+        self.murmur.messages.clear()
+        self.reconciler.tick()
+        self.reconciler.tick()
+        users = self.murmur.users()
+        self.assertEqual(users[11].channel, command)
+        self.assertFalse(users[11].priority)
+        self.assertEqual(self.murmur.messages, [])
+        # Reconnecting doesn't put a pilot back into Command on their own.
+        self.murmur.user_map.pop(11)
+        self.reconciler.tick()
+        self.murmur.connect(12, 2, self.ids.lobby)
+        self.reconciler.tick()
+        self.assertEqual(
+            self.murmur.users()[12].channel, self.ids.subchannels[1][L.MAINLINE]
+        )
 
     def test_losing_commander_moves_out_of_command(self):
         self.murmur.connect(10, self.fc["identity_id"], self.ids.lobby)
