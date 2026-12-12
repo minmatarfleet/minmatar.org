@@ -408,6 +408,10 @@ class ReconcileTest(unittest.TestCase):
         self.murmur.move(11, quiet)
         self.reconciler.tick()
         self.assertEqual(self.murmur.users()[11].channel, quiet)
+        # Listen-only stays listen-only: only Command guests are unsuppressed.
+        self.murmur.user_map[11].suppressed = True
+        self.reconciler.tick()
+        self.assertTrue(self.murmur.users()[11].suppressed)
         self.murmur.user_map.pop(11)
         self.reconciler.tick()
         self.murmur.connect(12, 2, self.ids.lobby)
@@ -452,6 +456,7 @@ class ReconcileTest(unittest.TestCase):
         self.assertEqual(users[31].channel, self.ids.lobby)
         # Only an FC's drag gets a member into Command: they stay.
         self.assertEqual(users[32].channel, self.ids.branches[L.OPEN_BRANCH])
+        self.assertFalse(users[32].suppressed)
         self.assertEqual(self.murmur.kicked, [])
 
     def test_a_pilot_an_fc_drags_into_command_stays(self):
@@ -466,7 +471,12 @@ class ReconcileTest(unittest.TestCase):
         users = self.murmur.users()
         self.assertEqual(users[11].channel, command)
         self.assertFalse(users[11].priority)
+        self.assertFalse(users[11].suppressed)  # they may speak
         self.assertEqual(self.murmur.messages, [])
+        # Murmur re-suppresses them on an ACL check: the next tick undoes it.
+        self.murmur.user_map[11].suppressed = True
+        self.reconciler.tick()
+        self.assertFalse(self.murmur.users()[11].suppressed)
         # Reconnecting doesn't put a pilot back into Command on their own.
         self.murmur.user_map.pop(11)
         self.reconciler.tick()

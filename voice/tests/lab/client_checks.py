@@ -7,6 +7,7 @@ import time
 
 import redis
 import pymumble_py3 as pm
+from pymumble_py3.messages import MoveCmd
 from pymumble_py3.constants import (
     PYMUMBLE_CONN_STATE_CONNECTED,
     PYMUMBLE_CONN_STATE_FAILED,
@@ -152,6 +153,20 @@ if ok:
     child_channel(m, "Fleet 1", "Quiet").move_in()
     results["moves into Quiet and stays"] = channel_name(m) == "Quiet"
     results["suppressed in Quiet"] = bool(m.users.myself.get("suppress"))
+    # An FC drags the pilot into Command: they stay there and may speak.
+    fc, fc_ok = connect("Lab FC", "fc-token")
+    results["FC accepted"] = fc_ok
+    if fc_ok:
+        results["FC placed in Command"] = channel_name(fc) == "Fleet 1"
+        fleet_1 = next(c for c in fc.channels.values() if c["name"] == "Fleet 1")
+        # User.move_in() always moves the caller; a drag names the pilot.
+        fc.execute_command(MoveCmd(m.users.myself_session, fleet_1["channel_id"]))
+        results["dragged into Command and stays"] = channel_name(m) == "Fleet 1"
+        results["not suppressed in Command"] = not m.users.myself.get("suppress")
+        results["FC sees them unsuppressed"] = not fc.users[
+            m.users.myself_session
+        ].get("suppress")
+        fc.stop()
 m.stop()
 m, ok = connect("Replay", "good-token")
 results["spent token refused"] = not ok

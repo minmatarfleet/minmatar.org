@@ -12,8 +12,10 @@ Runs every few seconds and whenever Django announces a change on
    per lease, and marks commanders as priority speakers where they command.
 
 Command's ACL lets only commanders enter, so a pilot without command who is
-in it was dragged there by an FC: they stay. Only a commander who loses
-command while in it is moved down to Mainline.
+in it was dragged there by an FC: they stay, and may speak. Command gives
+only commanders Speak, so Murmur suppresses them; each tick unsuppresses
+them again, because Murmur re-suppresses on its own ACL checks. Only a
+commander who loses command while in Command is moved down to Mainline.
 
 Placement state is kept per lease in Redis (``voice:placed:<lease>``,
 ``voice:lastchannel:<lease>``), so it resets with the branch.
@@ -185,6 +187,18 @@ class Reconciler:
         self.redis.hset(placed_key, ident, "1")
         self.redis.hset(last_key, ident, placement)
 
+    def _let_guest_speak(self, user, record, leases):
+        """A pilot an FC dragged into Command may speak there."""
+        branch = self.ids.branch_of(user.channel)
+        if branch is None or user.channel != self.ids.branches[branch]:
+            return
+        access = self._access(record, branch, leases)
+        if access and access.get("commander"):
+            return  # Command's ACL lets them speak
+        if user.suppressed:
+            self.ice.unsuppress(user.session)
+            user.suppressed = False
+
     def _priority(self, user, record, leases):
         branch = self.ids.branch_of(user.channel)
         access = self._access(record, branch, leases) if branch else None
@@ -233,6 +247,7 @@ class Reconciler:
         lost_command = self._sync_groups(user, record, leases, is_new)
         if self._guard_channel(user, record, leases, lost_command):
             self._place(user, record, leases, is_new)
+            self._let_guest_speak(user, record, leases)
             self._priority(user, record, leases)
 
     def tick(self) -> int:
