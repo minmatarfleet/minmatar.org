@@ -58,6 +58,11 @@ class Reconciler:
         self.known_leases: dict[int, int] | None = None
         self.applied: dict[tuple[int, int], set[str]] = {}
         self.sessions: set[int] = set()
+        # (session, branch) of pilots who must leave Command: they lost
+        # command, or were found there without it when first seen (after a
+        # restart this process can't tell a demoted commander from a guest).
+        # Kept until the move succeeds, so one failed tick can't leave them.
+        self.demoted: set[tuple[int, int]] = set()
 
     # -- leases ---------------------------------------------------------
 
@@ -74,6 +79,7 @@ class Reconciler:
         for key in list(self.applied):
             if key[1] == branch:
                 del self.applied[key]
+        self.demoted = {key for key in self.demoted if key[1] != branch}
         self.redis.delete(
             PLACED_KEY.format(lease_id), LAST_CHANNEL_KEY.format(lease_id)
         )
@@ -90,35 +96,44 @@ class Reconciler:
             return None
         return access
 
-    def _sync_groups(self, user, record, leases, is_new) -> set[int]:
-        """Apply branch groups; returns the branches where command was lost."""
-        lost_command = set()
+    def _sync_groups(self, user, record, leases, is_new) -> None:
+        """Apply branch groups, and mark pilots who must leave Command."""
         for branch, command in self.ids.branches.items():
             access = self._access(record, branch, leases)
             want = set(access["groups"]) if access else set()
             key = (user.session, branch)
+            if (
+                key not in self.applied
+                and branch in leases  # without a fleet nobody had command
+                and user.channel == command
+                and L.GROUP_COMMANDERS not in want
+            ):
+                self.demoted.add(key)
             have = self.applied.get(key, set())
             for group in sorted(want - have):
                 self.ice.add_group(command, user.session, group)
             for group in sorted(have - want):
                 self.ice.remove_group(command, user.session, group)
             if L.GROUP_COMMANDERS in have - want:
-                lost_command.add(branch)
+                self.demoted.add(key)
+            if L.GROUP_COMMANDERS in want or user.channel != command:
+                # Command regained, or they left it: a later drag is a guest.
+                self.demoted.discard(key)
             if not is_new and L.GROUP_COMMANDERS in want - have and have:
                 self.ice.message(
                     user.session,
                     f"You're now a commander of {L.branch_name(branch)}.",
                 )
             self.applied[key] = want
-        return lost_command
 
     def _leave_command(self, user, branch):
         mainline = self.ids.subchannels[branch][L.MAINLINE]
         self.ice.move(user.session, mainline)
-        self.ice.message(user.session, MSG_LOST_CHANNEL.format(L.MAINLINE))
         user.channel = mainline
+        self.demoted.discard((user.session, branch))
+        self.ice.message(user.session, MSG_LOST_CHANNEL.format(L.MAINLINE))
 
-    def _guard_channel(self, user, record, leases, lost_command) -> bool:
+    def _guard_channel(self, user, record, leases) -> bool:
         """Move a pilot out of a channel they lost. False if kicked.
 
         A pilot in Command without command was dragged there by an FC
@@ -130,9 +145,10 @@ class Reconciler:
         access = self._access(record, branch, leases)
         community = L.GROUP_COMMUNITY in (record.get("server_groups") or [])
         in_command = user.channel == self.ids.branches[branch]
+        demoted = (user.session, branch) in self.demoted
         if access is None and community and branch == L.OPEN_BRANCH:
             # The open branch: any community member may stay in it.
-            if in_command and branch in lost_command:
+            if in_command and demoted:
                 self._leave_command(user, branch)
             return True
         if access is None:
@@ -143,7 +159,7 @@ class Reconciler:
                 return True
             self.ice.kick(user.session, MSG_NO_ACCESS)
             return False
-        if in_command and not access.get("commander") and branch in lost_command:
+        if in_command and not access.get("commander") and demoted:
             self._leave_command(user, branch)
         return True
 
@@ -244,8 +260,8 @@ class Reconciler:
         if not record.get("admitted") or record.get("banned"):
             self.ice.kick(user.session, MSG_NO_ACCESS)
             return
-        lost_command = self._sync_groups(user, record, leases, is_new)
-        if self._guard_channel(user, record, leases, lost_command):
+        self._sync_groups(user, record, leases, is_new)
+        if self._guard_channel(user, record, leases):
             self._place(user, record, leases, is_new)
             self._let_guest_speak(user, record, leases)
             self._priority(user, record, leases)
@@ -261,6 +277,7 @@ class Reconciler:
         live = set(users)
         for key in [k for k in self.applied if k[0] not in live]:
             del self.applied[key]
+        self.demoted = {key for key in self.demoted if key[0] in live}
         for user in users.values():
             # One pilot's failure (a record that can't be read, a session
             # that just ended) must not stop the pilots after them.
