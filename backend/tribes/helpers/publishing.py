@@ -114,7 +114,11 @@ def publishable_groups(user, kind: str) -> list[TribeGroup]:
     if not _authenticated(user):
         return []
     member_ids = active_member_group_ids(user)
-    groups = TribeGroup.objects.filter(is_active=True).select_related("tribe")
+    groups = (
+        TribeGroup.objects.filter(is_active=True)
+        .select_related("tribe")
+        .prefetch_related("chief_seats")
+    )
     with feature_batch(user):
         return [
             group

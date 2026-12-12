@@ -41,7 +41,7 @@ On a fleet that isn't invite only, an invite is a nudge, not access: the fleet s
 
 ## What leaves out an undeclassified private fleet
 
-- `fleets.helpers.visibility.alliance_fleets_q` (fleet metrics, results, FC stats, surveys) and `visible_fleets_q` (v3 lists, the desktop app's Recent tab).
+- `fleets.helpers.visibility.alliance_fleets_q` (fleet metrics, results, FC stats, surveys) and `visible_fleets_q` (v3 lists, the desktop app's Recent tab; for viewers limited to their own groups also metrics, the campaign Fleets tab and role guides, see `docs/tribes/tribe-publishing.md`).
 - `groups.helpers.feature_access.fleet_hidden_from`, so every `can_use_feature(..., fleet=...)` check fails for people who can't see it.
 - The #schedule message (`fleets.tasks.update_fleet_schedule`, even once declassified), the public feed (`feed.router.members_only_fleet_ids`) and the corp pages' attendance (`eveonline.helpers.corporations.about`).
 - Pre-pings (`send_discord_pre_ping`) and the audience start ping (`EveFleet.notify_discord`).

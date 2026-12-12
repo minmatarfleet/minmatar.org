@@ -1,6 +1,8 @@
 """Who may publish as a tribe group, and who sees members-only items."""
 
 from django.contrib.auth.models import AnonymousUser
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 
 from app.test import TestCase
 from tribes.helpers.publishing import (
@@ -90,6 +92,21 @@ class CanPublishTests(TestCase):
             TribeGroup.POLICY_MEMBERS,
             {"chief", "tribe_chief", "chosen", "member"},
         )
+
+    def test_publishable_groups_queries_do_not_grow_with_groups(self):
+        def count():
+            with CaptureQueriesContext(connection) as queries:
+                publishable_groups(self.outsider, "fleet")
+            return len(queries)
+
+        count()  # warm the feature cache
+        before = count()
+        for number in range(3):
+            make_tribe_group(
+                f"Extra {number}", f"capitals.extra{number}", role_id=None
+            )
+        count()
+        self.assertEqual(count(), before)
 
     def test_superuser_and_anonymous(self):
         admin = make_user("admin")

@@ -19,17 +19,9 @@ const can_view_fleets = can(gates, 'fleets.view')
 if (!can_view_fleets)
     return HTTP_403_Forbidden()
 
-// An allied FC (campaign FC role, no fleets.create) schedules their
-// campaign's fleets from the same button (docs/campaigns/ally-fleets.md).
-import { get_campaign_hosts } from '@helpers/api.minmatar.org/fleets'
-let can_host_campaign_fleets = false
-if (!can_add_fleets) {
-    try {
-        can_host_campaign_fleets = (await get_campaign_hosts(auth_token as string)).length > 0
-    } catch (error) {
-        console.log(`Skipping fleet campaign hosts: ${error.message}`)
-    }
-}
+import { can_schedule_fleets } from '@helpers/fetching/fleet_scheduling'
+const can_schedule_promise = can_schedule_fleets(auth_token as string, gates)
+can_schedule_promise.catch(() => null)
 
 import type { Alert } from '@dtypes/layout_components'
 import { parse_host_filter } from '@helpers/fleet_hosts'
@@ -60,6 +52,8 @@ try {
 } catch (error) {
     fetch_audiences_error = error
 }
+
+const can_schedule = await can_schedule_promise
 
 // The schedule loads after the page, behind a skeleton: the shell no longer
 // waits for it. The partial also fades the cover to a live fleet's location.
@@ -138,7 +132,7 @@ const page_title = t('fleets.upcoming.page_title');
                 </Flexblock>
             </FlexInline>
             <PageActions>
-                {(can_add_fleets || can_host_campaign_fleets) &&
+                {can_schedule &&
                     <Button variant="primary" href={translatePath('/fleets/add/')}>
                         <AddIcon slot="icon" />
                         {t('schedule_fleet')}

@@ -3,6 +3,8 @@
 from groups.helpers.feature_access import require_feature
 from app.errors import ErrorResponse
 from authentication import AuthBearer
+from fleets.helpers.visibility import limited_to_own_groups, visible_fleets_q
+from fleets.models import EveFleet
 from onboarding.srp_gate import require_current_srp_onboarding
 from srp.endpoints.resolve.schemas import (
     CandidateFleetResponse,
@@ -47,6 +49,10 @@ def resolve_killmail_for_srp(request, payload: ResolveKillmailRequest):
         return details
 
     fleets_qs = get_candidate_fleets_queryset(details.timestamp)
+    # Associates don't learn of fleets outside their own groups.
+    if limited_to_own_groups(request.user):
+        seen = EveFleet.objects.filter(visible_fleets_q(request.user))
+        fleets_qs = fleets_qs.filter(pk__in=seen.values("pk"))
     candidate_fleets = [
         CandidateFleetResponse.model_validate(d)
         for d in serialize_candidate_fleets(fleets_qs)

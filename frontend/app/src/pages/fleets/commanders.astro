@@ -15,7 +15,9 @@ const gates = await get_gates(Astro)
 if (!can(gates, 'fleets.view'))
     return HTTP_403_Forbidden()
 
-const can_add_fleets = can(gates, 'fleets.create')
+import { can_schedule_fleets } from '@helpers/fetching/fleet_scheduling'
+// Resolved after the page's own load has started; it never rejects.
+const can_schedule_promise = can_schedule_fleets(auth_token as string, gates)
 
 import { get_fleet_commanders } from '@helpers/api.minmatar.org/fleets'
 import type { FleetCommander } from '@dtypes/api.minmatar.org'
@@ -28,6 +30,8 @@ try {
 } catch (error) {
     fetch_commanders_error = error
 }
+
+const can_schedule = await can_schedule_promise
 
 const page_title = t('fleets.commanders.page_title')
 
@@ -75,7 +79,7 @@ import AddIcon from '@components/icons/buttons/AddIcon.astro'
                 }
             </Flexblock>
             <PageActions>
-                {can_add_fleets &&
+                {can_schedule &&
                     <Button variant="primary" href={translatePath('/fleets/add/')}>
                         <AddIcon slot="icon" />
                         {t('schedule_fleet')}
