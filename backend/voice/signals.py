@@ -22,7 +22,12 @@ from fleets.models import (
 )
 from groups.models import UserAffiliation, UserCommunityStatus
 from tribes.models import TribeGroupMembership
-from voice.models import VoiceBan, VoiceChannelLease, VoiceIdentity
+from voice.models import (
+    VoiceBan,
+    VoiceChannelLease,
+    VoiceExemption,
+    VoiceIdentity,
+)
 from voice.tasks import (
     publish_all_identities,
     publish_character_task,
@@ -137,4 +142,18 @@ def ban_changed(sender, instance, **kwargs):  # pylint: disable=unused-argument
             publish_character_task,
             (instance.character_id,),
             context=f"voice ban {instance.character_id}",
+        )
+
+
+@receiver([post_save, post_delete], sender=VoiceExemption)
+def exemption_changed(
+    sender, instance, **kwargs
+):  # pylint: disable=unused-argument
+    if VoiceIdentity.objects.filter(
+        character_id=instance.character_id
+    ).exists():
+        on_commit_enqueue(
+            publish_character_task,
+            (instance.character_id,),
+            context=f"voice exemption {instance.character_id}",
         )

@@ -153,6 +153,34 @@ class VoiceBan(models.Model):
         return f"ban {self.character_id}"
 
 
+class VoiceExemption(models.Model):
+    """Community voice for one named pilot who has no standing access.
+
+    Added by ops in the admin. A ban still wins, and the main-only rule
+    still applies: an exemption never lets an alt in.
+    """
+
+    character_id = models.BigIntegerField(db_index=True)
+    character_name = models.CharField(max_length=255, blank=True, default="")
+    reason = models.CharField(max_length=255, blank=True, default="")
+    created_by = models.ForeignKey(
+        User, on_delete=models.SET_NULL, null=True, blank=True
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField(null=True, blank=True, db_index=True)
+    lifted_at = models.DateTimeField(null=True, blank=True)
+
+    @classmethod
+    def active(cls, now=None):
+        now = now or timezone.now()
+        return cls.objects.filter(lifted_at__isnull=True).filter(
+            models.Q(expires_at__isnull=True) | models.Q(expires_at__gt=now)
+        )
+
+    def __str__(self):
+        return f"exemption {self.character_id}"
+
+
 class VoiceConnectToken(models.Model):
     """One-time Mumble password: hashed, 10 minutes, bound to the identity."""
 
@@ -176,6 +204,7 @@ class VoiceAuditEvent(models.Model):
     KIND_CO_FC = "co_fc"
     KIND_KICK = "kick"
     KIND_BAN = "ban"
+    KIND_EXEMPTION = "exemption"
     KIND_LEASE = "lease"
     KIND_RELEASE = "release"
     KIND_WINGS = "wings"
