@@ -87,6 +87,7 @@ def outside_own_groups(user, fleet) -> bool:
         return False
     if (
         fleet.campaign_id
+        and (fleet.host_group_id is None or fleet.open_to_alliance)
         and not is_hidden_private(fleet)
         and fleet.campaign_id in _campaign_ids(user)
     ):
@@ -189,8 +190,10 @@ def visible_fleets_q(user) -> Q:
         # private one is listed as for anyone else (listed_private_q).
         invited = Q(pk__in=_invited_ids(user)) & ~private_hidden_q()
         flown = Q(pk__in=_flown_ids(user)) & alliance_fleets_q()
-        # A campaign they are in lists its fleets, whatever their audience.
-        campaign = Q(campaign_id__in=_campaign_ids(user)) & ~private_hidden_q()
+        # A campaign they are in shows its fleets, never a members-only or
+        # private one. Only the campaign Fleets tab ignores the fleet's
+        # audience; the hub list and the fleet page still apply it.
+        campaign = Q(campaign_id__in=_campaign_ids(user)) & alliance_fleets_q()
         return (
             own
             | forwarded

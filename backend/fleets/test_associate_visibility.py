@@ -15,7 +15,11 @@ from django.utils import timezone
 import factory
 
 from app.testing import make_token
-from campaigns.models import CampaignParty, PartySide
+from campaigns.models import (
+    CampaignCoordinator,
+    CampaignParty,
+    PartySide,
+)
 from campaigns.tests.helpers import make_campaign
 from capabilities.endpoints.get_roles import get_roles
 from discord.models import DiscordGuild
@@ -23,6 +27,7 @@ from eveonline.models import EveCharacter, EveCorporation, EvePlayer
 from feed.models import FeedEvent, FeedEventFleetLink
 from fleets.helpers.visibility import (
     limited_to_own_groups,
+    outside_own_groups,
     visible_fleets_q,
 )
 from fleets.models import (
@@ -391,6 +396,34 @@ class AssociateVisibilityTests(GroupFleetTestBase):
         )
         self.assertEqual(response.status_code, 200, response.content)
         self.assertEqual([row["id"] for row in response.json()], [fleet.id])
+
+    def test_an_allied_pilot_does_not_see_a_members_only_group_fleet(self):
+        campaign = self.ally_campaign(self.associate)
+        fleet = self.group_fleet(
+            host_group=self.other_group, campaign=campaign
+        )
+        self.assert_hidden(self.associate, fleet)
+        response = Client().get(
+            f"/api/campaigns/{campaign.slug}/fleets",
+            HTTP_AUTHORIZATION=f"Bearer {make_token(self.associate)}",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(response.json(), [])
+        self.assertTrue(outside_own_groups(self.associate, fleet))
+
+    def test_a_campaign_coordinator_sees_the_campaigns_fleets(self):
+        with factory.django.mute_signals(signals.post_save):
+            campaign = make_campaign(visibility="public")
+            character = EveCharacter.objects.create(
+                character_id=990900,
+                character_name="Coordinator",
+                user=self.lone,
+            )
+        CampaignCoordinator.objects.create(
+            campaign=campaign, character_id=character.character_id
+        )
+        fleet = self.alliance_fleet(campaign=campaign)
+        self.assert_visible(self.lone, fleet)
 
     def test_a_pilot_in_no_campaign_still_sees_nothing_of_it(self):
         campaign = self.ally_campaign(self.associate)
