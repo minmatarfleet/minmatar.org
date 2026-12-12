@@ -88,7 +88,9 @@ often not a site user. A reward within 1% of the Express quote, or above
 it, is Express by its price (`express`); that contract, and one tagged
 `EXPRESS` (even when the reward doesn't cover the fee, so it shows
 Underpaid), is compared with the Express quote, and any other with the
-standard one. A standard contract paid a little over stays standard. The
+standard one. A standard contract paid a little over stays standard; one
+overpaid by the Express fee or more is Express and pings the Freighters,
+whatever its own windows say: the price alone decides (owner's call). The
 check runs before the Discord posts, so a contract's first post already
 knows. The quote is stored once in `FreightContractCheck`
 (`expected_reward`, `kind` core/freeform, `express`, or an `error_code` such as
