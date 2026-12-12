@@ -128,6 +128,11 @@
             "parity": "superuser_gain",
             "note": "Intel page add-moon tile."
         },
+        "intel.capitals": {
+            "feature": "intel.capitals",
+            "legacy": { "perms": [], "superuser": true, "or_feature": true },
+            "note": "Capital pilot intel for fleet commanders and intel scouts."
+        },
         "intel.affiliations": {
             "feature": "intel.affiliations",
             "legacy": { "perms": ["intel.change_intelaffiliation"], "superuser": true },

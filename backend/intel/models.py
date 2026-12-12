@@ -256,3 +256,93 @@ class IntelAffiliation(models.Model):
 
     def __str__(self) -> str:
         return f"{self.entity} → {self.bloc} ({self.relation})"
+
+
+class CapitalTarget(models.Model):
+    """An alliance whose capital pilots FCs track.
+
+    Removing one only turns it off: its pilots stay known.
+    """
+
+    alliance_id = models.BigIntegerField(unique=True)
+    name = models.CharField(max_length=128)
+    added_by = models.ForeignKey(
+        "auth.User", on_delete=models.SET_NULL, null=True, blank=True
+    )
+    is_active = models.BooleanField(default=True)
+    # Who stopped tracking it, and when, so a vanished target can be traced.
+    stopped_by = models.ForeignKey(
+        "auth.User",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    stopped_at = models.DateTimeField(null=True, blank=True)
+    founded_on = models.DateField(null=True, blank=True)
+    # The oldest month read so far; history is walked newest first.
+    history_cursor = models.DateField(null=True, blank=True)
+    history_complete = models.BooleanField(default=False)
+    synced_on = models.DateField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["name"]
+
+    def __str__(self) -> str:
+        return str(self.name)
+
+
+class CapitalPilot(models.Model):
+    """A character seen flying a capital. Kept whatever alliance they join."""
+
+    character_id = models.BigIntegerField(unique=True)
+    name = models.CharField(max_length=128, blank=True, default="")
+    corporation_id = models.BigIntegerField(null=True, blank=True)
+    alliance_id = models.BigIntegerField(null=True, blank=True, db_index=True)
+    # Named by the affiliation job, so a page never waits on ESI for them.
+    corporation_name = models.CharField(max_length=128, blank=True, default="")
+    alliance_name = models.CharField(max_length=128, blank=True, default="")
+    # The latest month with a kill or loss in any ship.
+    activity_month = models.DateField(null=True, blank=True)
+    activity_checked_at = models.DateTimeField(null=True, blank=True)
+    history_read_at = models.DateTimeField(null=True, blank=True)
+    affiliation_checked_at = models.DateTimeField(null=True, blank=True)
+    # Capital ship group ids this pilot has lost, from zKill's stats.
+    lost_groups = models.JSONField(default=list, blank=True)
+    # Summed up from the sightings, so a page never reads them all.
+    hull_groups = models.JSONField(default=list, blank=True)
+    last_capital_at = models.DateTimeField(null=True, blank=True)
+    time_zone = models.CharField(max_length=2, blank=True, default="")
+    # zKill refused this pilot; leave them alone for a while.
+    failed_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self) -> str:
+        return str(self.name or self.character_id)
+
+
+class CapitalSighting(models.Model):
+    """One killmail on which a pilot flew a capital."""
+
+    pilot = models.ForeignKey(
+        CapitalPilot, on_delete=models.CASCADE, related_name="sightings"
+    )
+    killmail_id = models.BigIntegerField()
+    ship_type_id = models.BigIntegerField()
+    group_id = models.IntegerField()
+    killed_at = models.DateTimeField()
+    is_loss = models.BooleanField(default=False)
+    # The alliance flown for on that mail.
+    alliance_id = models.BigIntegerField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["pilot", "killmail_id"], name="capital_sighting_unique"
+            )
+        ]
+        indexes = [models.Index(fields=["alliance_id"])]
+
+    def __str__(self) -> str:
+        return f"{self.pilot_id} {self.killmail_id}"

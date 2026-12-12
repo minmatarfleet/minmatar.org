@@ -37,7 +37,7 @@ Unless noted, features deny community statuses `on_leave` and `alumni` on the sc
 | `structures.locations.manage` | `tribe_chief` | `eveonline.change_evelocation` | Freighters tribe group (`supply.freighters`). Every timezone chief of the group and that tribe's chief approve, edit and retire structures, and see restricted ones. Switching Market or Price tracking, or retiring a structure with either on, also needs `market.manage`. Seeing or changing a deployment's campaign, including its name in the structure's history, also needs `eveonline.change_evelocation` or `campaigns.manage`. |
 | `structures.timers.view` | `affiliation` | `structures.view_evestructuretimer` | Alliance, Associate |
 | `structures.timers.manage` | `affiliation` | `structures.add_evestructuretimer` | Alliance |
-| `structures.timers.correct` | `tribe_membership` | `structures.change_evestructuretimer` | Fleet Commanders (`pulse.fleet-commanders`) |
+| `structures.timers.correct` | `tribe_membership` | `structures.change_evestructuretimer` | Fleet Commanders (`pulse.fleet-commanders`), Intel Scouts (`intel.scouts`) |
 | `moons.view` | `affiliation` | `moons.view_evemoon` | Alliance |
 | `moons.manage` | `staff` | `moons.add_evemoon` | staff permission |
 
@@ -98,6 +98,7 @@ In Freight Routes, managers can enable **Shadow contracts** for one direction. T
 | `intel.view` | `affiliation` | `intel.view_intelreport` | Alliance, Associate |
 | `intel.report` | `affiliation` | `intel.add_intelreport` | Alliance, Associate |
 | `intel.affiliations` | `staff` | `intel.change_intelaffiliation` | staff permission |
+| `intel.capitals` | `tribe_membership` | | Fleet Commanders (`pulse.fleet-commanders`) |
 
 ## Staff / administration
 

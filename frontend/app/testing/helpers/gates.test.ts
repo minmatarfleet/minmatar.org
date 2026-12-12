@@ -89,6 +89,8 @@ const INLINE: Partial<Record<GateKey, Inline>> = {
     'universe.structures': (is_superuser, user_permissions) => is_superuser || user_permissions.includes('structures.view_evestructure'),
     'moons.view#strict': (_is_superuser, user_permissions) => user_permissions.includes('moons.view_evemoon'),
     'moons.manage#strict': (_is_superuser, user_permissions) => user_permissions.includes('moons.add_evemoon'),
+    // New gate (capital intel): legacy mode also reads the feature (or_feature).
+    'intel.capitals': (is_superuser) => is_superuser,
     'intel.affiliations': (is_superuser, user_permissions) => is_superuser || user_permissions.includes('intel.change_intelaffiliation'),
     'intel.view': (is_superuser, user_permissions) => is_superuser || user_permissions.includes('intel.view_intelreport'),
     'intel.report': (is_superuser, user_permissions) => is_superuser || user_permissions.includes('intel.add_intelreport'),
@@ -169,6 +171,10 @@ describe('gates manifest', () => {
         const member = context({ features: ['market.fitting_buy_orders.create'] })
         expect(can(member, 'market.fitting_buy_orders.create')).toBe(true)
         expect(can(context({}), 'market.fitting_buy_orders.create')).toBe(false)
+
+        const fc = context({ features: ['intel.capitals'] })
+        expect(can(fc, 'intel.capitals')).toBe(true)
+        expect(can(context({}), 'intel.capitals')).toBe(false)
     })
 
     it('names a parity class on every gate that can differ from its feature', () => {

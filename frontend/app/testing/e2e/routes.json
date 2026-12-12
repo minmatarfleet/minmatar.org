@@ -22,6 +22,7 @@
         { "path": "/structures/", "expect": { "member": 200 } },
         { "path": "/intel/", "expect": { "anonymous": 200, "member": 200, "admin": 200 } },
         { "path": "/intel/affiliations/", "expect": { "anonymous": 200, "outsider": 403, "member": 403, "admin": 200 }, "phone": "admin" },
+        { "path": "/intel/capitals/", "expect": { "outsider": 403, "member": 403, "fc": 200, "admin": 200 }, "phone": "fc" },
         { "path": "/dscan/", "expect": { "anonymous": 200, "outsider": 403, "member": 200 } },
         { "path": "/account/", "expect": { "anonymous": 200, "outsider": 200, "member": 200, "admin": 200 } },
         { "path": "/alliance/", "expect": { "anonymous": 200, "outsider": 200, "member": 200, "admin": 200 } },

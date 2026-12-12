@@ -1,0 +1,133 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { HTTP_403_Forbidden } from '@helpers/http_responses'
+import { get_request_user } from '@helpers/request_user'
+import { get_gates, can } from '@helpers/gates'
+
+// The tracked alliances: add by name or bloc, stop tracking, and loading progress.
+const { auth_token } = get_request_user(Astro)
+if (!auth_token) return HTTP_403_Forbidden()
+
+const gates = await get_gates(Astro)
+if (!can(gates, 'intel.capitals')) return HTTP_403_Forbidden()
+
+import type { CapitalTargets } from '@dtypes/api.minmatar.org'
+import { add_capital_target, get_capital_targets, remove_capital_target } from '@helpers/api.minmatar.org/capital_intel'
+import { day_label, month_label } from '@helpers/capital_intel'
+
+let error: string | null = null
+let notice: string | null = null
+
+if (Astro.request.method === 'POST') {
+    const remove = Number(Astro.url.searchParams.get('remove'))
+    try {
+        if (remove) {
+            await remove_capital_target(auth_token, remove)
+        } else {
+            const form = await Astro.request.formData()
+            const bloc_id = Number(form.get('bloc_id'))
+            const name = String(form.get('name') ?? '').trim()
+            const result = await add_capital_target(auth_token, bloc_id ? { bloc_id } : { name })
+            notice = `${t('capital_intel.targets.added')} ${result.added.join(', ')}`
+        }
+    } catch (failure) {
+        if ((failure as Error).cause === 403) return HTTP_403_Forbidden()
+        error = (failure as Error).message
+    }
+}
+
+let data: CapitalTargets | null = null
+let fetch_error: Error | null = null
+try {
+    data = await get_capital_targets(auth_token)
+} catch (failure) {
+    fetch_error = failure as Error
+}
+
+const targets = [...(data?.targets ?? [])].sort((a, b) => a.name.localeCompare(b.name))
+const blocs = data?.blocs ?? []
+const PARTIAL_URL = translatePath('/partials/capital_targets_component')
+
+const progress = (target: (typeof targets)[number]) => {
+    if (target.history_complete)
+        return target.partial ? t('capital_intel.targets.pilots_loading') : t('capital_intel.targets.complete')
+
+    return target.history_cursor ?
+        `${t('capital_intel.targets.back_to')} ${month_label(target.history_cursor)}` :
+        t('capital_intel.targets.waiting')
+}
+
+import Flexblock from '@components/compositions/Flexblock.astro'
+import FlexInline from '@components/compositions/FlexInline.astro'
+import Button from '@components/blocks/Button.astro'
+import DataTable from '@components/blocks/DataTable.astro'
+import DestructiveConfirm from '@components/blocks/DestructiveConfirm.astro'
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import Input from '@components/blocks/Input.astro'
+import Select from '@components/blocks/Select.astro'
+---
+
+<div id="capital-targets">
+    {fetch_error ?
+        <ErrorRefetch args={{ partial: PARTIAL_URL, delay: Number(Astro.url.searchParams.get('delay') ?? 0), error: fetch_error }} />
+        :
+        <Flexblock gap="var(--space-m)">
+            <form hx-post={PARTIAL_URL} hx-target="#capital-targets" hx-swap="outerHTML" hx-disabled-elt="find button">
+                <FlexInline gap="var(--space-xs)">
+                    <Input type="text" size="sm" name="name" maxlength="128" aria-label={t('capital_intel.targets.name')} placeholder={t('capital_intel.targets.name')} />
+                    {blocs.length > 0 &&
+                        <Select name="bloc_id" aria-label={t('capital_intel.targets.bloc')}>
+                            <option value="">{t('capital_intel.targets.bloc')}</option>
+                            {blocs.map(bloc => <option value={bloc.id}>{bloc.name}</option>)}
+                        </Select>
+                    }
+                    <Button type="submit" size="sm" variant="primary">{t('capital_intel.targets.track')}</Button>
+                </FlexInline>
+            </form>
+
+            {error && <p class="[ capital-targets__error ]" role="alert">{error}</p>}
+            {notice && <p class="[ capital-targets__notice ]" role="status">{notice}</p>}
+
+            <DataTable
+                caption={t('capital_intel.tab.targets')}
+                variant="report"
+                columns={[
+                    { key: 'name', label: t('capital_intel.col.alliance') },
+                    { key: 'progress', label: t('capital_intel.targets.progress') },
+                    { key: 'updated', label: t('capital_intel.targets.updated'), hide_below: '48rem' },
+                    { key: 'remove', label: t('capital_intel.targets.stop'), hidden_label: true },
+                ]}
+                is_empty={targets.length === 0}
+                empty_title={t('capital_intel.targets.empty')}
+            >
+                {targets.map(target =>
+                    <tr>
+                        <td>{target.name}</td>
+                        <td>{progress(target)}</td>
+                        <td>{day_label(target.synced_on)}</td>
+                        <td class="data-table__actions">
+                            <DestructiveConfirm
+                                action_label={t('capital_intel.targets.stop')}
+                                target={target.name}
+                                consequence={t('capital_intel.targets.stop_text')}
+                                hx-post={`${PARTIAL_URL}?remove=${target.alliance_id}`}
+                                hx-target="#capital-targets"
+                                hx-swap="outerHTML"
+                            />
+                        </td>
+                    </tr>
+                )}
+            </DataTable>
+        </Flexblock>
+    }
+</div>
+
+<style lang="scss">
+    .capital-targets__error,
+    .capital-targets__notice {
+        margin: 0;
+        color: var(--highlight);
+    }
+</style>
