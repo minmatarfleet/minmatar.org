@@ -172,6 +172,11 @@ try {
     if (failure instanceof TimerAlreadyReportedError) {
         // The API added nothing: point at the timer already on the board.
         already_reported = { id: failure.timer?.id ?? null }
+        not_attached = failure.task_linked === false
+        if (failure.task_linked) {
+            already_reported.attached = true
+            Astro.response.headers.set('HX-Trigger', 'intel-tasks-changed')
+        }
     } else {
         error = (failure as Error).message
     }

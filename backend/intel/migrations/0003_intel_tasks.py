@@ -30,6 +30,7 @@ class Migration(migrations.Migration):
                 ("channel_id", models.BigIntegerField()),
                 ("message_id", models.BigIntegerField(blank=True, null=True)),
                 ("gone", models.BooleanField(default=False)),
+                ("sending_at", models.DateTimeField(blank=True, null=True)),
             ],
         ),
         migrations.CreateModel(

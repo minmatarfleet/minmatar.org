@@ -21820,6 +21820,17 @@
             "title": "Detail",
             "type": "string"
           },
+          "task_linked": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task Linked"
+          },
           "timer": {
             "anyOf": [
               {

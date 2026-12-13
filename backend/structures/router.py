@@ -128,6 +128,8 @@ class EveStructureTimerAlreadyReportedResponse(BaseModel):
 
     detail: str
     timer: EveStructureTimerResponse | None = None
+    # Whether the caller's intel task took the timer; null without a task.
+    task_linked: bool | None = None
 
 
 @router.get(
@@ -252,10 +254,12 @@ def create_structure_timer(request, payload: EveStructureTimerRequest):
             detail=f"Your task only covers {task.system_name}."
         )
 
-    # Not for a task-only caller: a 409 would tell them a timer they may not
-    # see exists. A duplicate on the board is the lesser harm.
-    existing = None if task else _already_reported_timer(structure_response)
+    existing = _already_reported_timer(structure_response)
     if existing:
+        # The scout still found it, so it counts for their task.
+        delivery = _deliver_timer(
+            request.user, payload, structure_response, existing
+        )
         visible = can_use_feature(request.user, "structures.timers.view") or (
             payload.campaign_id is not None
             and existing.campaign_id == payload.campaign_id
@@ -263,6 +267,9 @@ def create_structure_timer(request, payload: EveStructureTimerRequest):
         return 409, EveStructureTimerAlreadyReportedResponse(
             detail="Already reported",
             timer=_timer_response(existing) if visible else None,
+            task_linked=(
+                None if payload.task_id is None else delivery is not None
+            ),
         )
 
     # Create the structure timer. A campaign that cannot take it (a system
@@ -288,8 +295,20 @@ def create_structure_timer(request, payload: EveStructureTimerRequest):
         return 400, ErrorResponse(detail=str(e))
 
     logger.info("Timer %d submitted by %s", timer.id, request.user.username)
-    delivery = link_delivery(
-        request.user,
+    delivery = _deliver_timer(request.user, payload, structure_response, timer)
+
+    return {
+        **_timer_response(timer),
+        "task_linked": (
+            None if payload.task_id is None else delivery is not None
+        ),
+    }
+
+
+def _deliver_timer(user, payload, structure_response, timer):
+    """Link a timer to the caller's intel task, labelled with their words."""
+    return link_delivery(
+        user,
         payload.task_id,
         timer=timer,
         label=delivery_label(
@@ -298,13 +317,6 @@ def create_structure_timer(request, payload: EveStructureTimerRequest):
             structure_response.structure_name,
         ),
     )
-
-    return {
-        **_timer_response(timer),
-        "task_linked": (
-            None if payload.task_id is None else delivery is not None
-        ),
-    }
 
 
 # Two reports of one structure's timer differ by how the pilot read or typed

@@ -37,6 +37,8 @@ export interface TimerAddState {
 export interface TimerAddReported {
     /** Null when the pilot may not see that timer. */
     id:                 number | null;
+    /** The pilot's intel task took it as a delivery. */
+    attached?:          boolean;
 }
 
 interface Props {
@@ -128,6 +130,8 @@ import StylessButton from '@components/blocks/StylessButton.astro'
             {reported_url && <a href={reported_url}>{t('timers.add.already_reported_link')}</a>}
         </p>
     }
+    {already_reported?.attached && <p role="status">{t('intel.tasks.attached')}</p>}
+    {already_reported && not_attached && <p class="[ manage-field__error ]" role="alert">{t('intel.tasks.reported_not_attached')}</p>}
 
     {step === 'paste' &&
         <div class="[ structure-add__body ]">

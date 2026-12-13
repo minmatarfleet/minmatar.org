@@ -16,10 +16,13 @@ export async function get_structure_timers(access_token:string, active:boolean =
  */
 export class TimerAlreadyReportedError extends Error {
     timer: StructureTimer | null
+    /** Whether the pilot's intel task took the timer; null without a task. */
+    task_linked: boolean | null
 
-    constructor(timer:StructureTimer | null) {
+    constructor(timer:StructureTimer | null, task_linked:boolean | null = null) {
         super('Already reported')
         this.timer = timer
+        this.task_linked = task_linked
     }
 }
 
@@ -33,7 +36,7 @@ export async function create_structure_timer(access_token:string, timer:Structur
     })
     if (response.status === 409) {
         const reported = await read_json<StructureTimerAlreadyReported>(response)
-        throw new TimerAlreadyReportedError(reported.timer)
+        throw new TimerAlreadyReportedError(reported.timer, reported.task_linked ?? null)
     }
     return await read_json<CreatedStructureTimer>(response)
 }

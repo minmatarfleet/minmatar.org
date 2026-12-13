@@ -12,6 +12,7 @@ from collections.abc import Sequence
 from datetime import datetime, timedelta
 
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from discord.outbox import on_commit_enqueue
@@ -29,10 +30,13 @@ CLAIM_HOURS = 24
 TASK_DAYS = 7
 
 TAKE_FEATURE = "intel.tasks"
-# Strategic FCs; the site's "intel.tasks.manage" gate names the same feature.
-MANAGE_FEATURE = "fleets.manage_any"
+# Fleet commanders. Strategic FCs may too.
+MANAGE_FEATURE = "intel.tasks.manage"
+STRATEGIC_FEATURE = "fleets.manage_any"
 
 MAX_TEXT = 500
+# A sender silent for this long has died. Longer than Discord's 429 backoff.
+SEND_CLAIM = timedelta(minutes=5)
 LIVE = (IntelTask.Status.OPEN, IntelTask.Status.TAKEN)
 
 
@@ -42,8 +46,13 @@ class TaskError(Exception):
         self.status_code = status_code
 
 
+MAX_SYSTEMS = 50
+
+
 def can_manage(user) -> bool:
-    return can_use_feature(user, MANAGE_FEATURE)
+    return can_use_feature(user, MANAGE_FEATURE) or can_use_feature(
+        user, STRATEGIC_FEATURE
+    )
 
 
 def can_take(user) -> bool:
@@ -73,6 +82,9 @@ def create_tasks(
     instructions = (instructions or "").strip()
     if len(instructions) > MAX_TEXT:
         raise TaskError(400, f"Keep instructions to {MAX_TEXT} characters.")
+
+    if len(system_names) > MAX_SYSTEMS:
+        raise TaskError(400, f"Name up to {MAX_SYSTEMS} systems.")
 
     constellation = (constellation or "").strip()
     structure = None
@@ -329,6 +341,11 @@ def _link(
         return None
     if structure is not None and not _fits(user, task, structure):
         return None
+    if timer is not None:
+        # Sent twice, the timer is still one delivery.
+        earlier = task.deliveries.filter(user=user, timer=timer).first()
+        if earlier:
+            return earlier
     return task.deliveries.create(
         user=user,
         kind=kind,
@@ -379,18 +396,22 @@ def lapse(now: datetime | None = None) -> dict[str, list[int]]:
 
 
 def _retry_first_posts(skip) -> None:
-    """Queue the batches with an open task whose first post never went out.
+    """Queue the batches with an open task whose first post never went out,
+    and the posts whose sender died.
 
-    The sync takes the post's row lock, so a batch still gets one message.
+    The sync claims the post, so a batch still gets one message.
     """
-    unposted = IntelTaskPost.objects.filter(
+    unposted = Q(
         message_id__isnull=True,
-        gone=False,
         batch__in=IntelTask.objects.filter(
             status=IntelTask.Status.OPEN
         ).values("batch"),
+    )
+    abandoned = Q(sending_at__lte=timezone.now() - SEND_CLAIM)
+    stuck = IntelTaskPost.objects.filter(
+        unposted | abandoned, gone=False
     ).exclude(batch__in=skip)
-    for batch in unposted.values_list("batch", flat=True):
+    for batch in stuck.values_list("batch", flat=True):
         _queue_post_sync(batch)
 
 

@@ -123,6 +123,9 @@ FAST_TASKS = frozenset(
         # Discord outbox and notification delivery
         "discord.outbox.post_discord_message_task",
         "discord.outbox.send_discord_dm_task",
+        # A new or taken intel task: one Discord call, scouts and the asker
+        # are waiting, and the intel queue runs minutes of zKill work.
+        "intel.tasks.sync_intel_task_post",
         "notifications.tasks.deliver_notification",
         # Discord threads for something a pilot just did
         "applications.tasks.sync_application_thread_task",

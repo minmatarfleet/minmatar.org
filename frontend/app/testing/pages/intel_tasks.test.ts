@@ -496,3 +496,32 @@ test('the empty done list and an unposted task say what they mean', async () => 
     expect(html).toContain('Nothing done in 7 days.')
     expect(html).toContain('the Scouts group needs a Discord channel and the post switch on')
 })
+
+test('a fleet commander posts and removes tasks', async () => {
+    features = ['intel.tasks.manage']
+    const { response } = await render(TasksPage, 'http://localhost/intel/tasks/')
+    expect(response.status).toBe(200)
+    const { html } = await board_page()
+    expect(html).toContain('New task')
+    expect(html).toContain('Remove task')
+})
+
+test("a card's refetch asks for no scout activity", async () => {
+    await board_page('?refresh=1')
+    expect(calls.some((call) => call.url.pathname === '/api/intel/tasks/activity')).toBe(false)
+})
+
+test('a timer already on the board counts for the task and refreshes it', async () => {
+    answers['POST /api/structures/timers'] = () => json({ detail: 'Already reported', timer: null, task_linked: true }, 409)
+    const { response, html } = await render(TimerPartial, TIMER_URL, { ...TIMER, task_id: '2' })
+    expect(response.headers.get('HX-Trigger')).toBe('intel-tasks-changed')
+    expect(html).toContain('Already reported.')
+    expect(html).toContain('Added to your task.')
+})
+
+test('a timer already on the board that the task did not take says so', async () => {
+    answers['POST /api/structures/timers'] = () => json({ detail: 'Already reported', timer: null, task_linked: false }, 409)
+    const { response, html } = await render(TimerPartial, TIMER_URL, { ...TIMER, task_id: '2' })
+    expect(response.headers.get('HX-Trigger')).toBeNull()
+    expect(html).toContain('Not attached to your task.')
+})

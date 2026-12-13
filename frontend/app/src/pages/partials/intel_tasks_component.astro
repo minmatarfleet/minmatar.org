@@ -14,12 +14,13 @@ const { t, translatePath, lang } = i18n(Astro.url)
 import { HTTP_400_Bad_Request, HTTP_403_Forbidden } from '@helpers/http_responses'
 import { get_request_user } from '@helpers/request_user'
 import { get_gates, can } from '@helpers/gates'
+import { can_manage_intel_tasks } from '@helpers/intel_tasks_access'
 
 const { auth_token } = get_request_user(Astro)
 if (!auth_token) return HTTP_403_Forbidden()
 
 const gates = await get_gates(Astro)
-const can_manage = can(gates, 'intel.tasks.manage')
+const can_manage = can_manage_intel_tasks(gates)
 if (!can(gates, 'intel.tasks') && !can_manage) return HTTP_403_Forbidden()
 const can_report = can(gates, 'universe.structures')
 const can_scan = can(gates, 'intel.report')
@@ -96,9 +97,10 @@ if (part === 'structures') {
         structures_error = error.message
     }
 } else if (!form_error) {
+    // A card refetches only its own deliveries: no activity to fetch.
     const [tasks_result, activity_result] = await Promise.allSettled([
         get_intel_tasks(auth_token),
-        get_intel_task_activity(auth_token),
+        refreshing ? Promise.resolve(null) : get_intel_task_activity(auth_token),
     ])
     if (tasks_result.status === 'fulfilled') board = tasks_result.value
     else fetch_error = tasks_result.reason
@@ -450,7 +452,7 @@ import TimerAddDialog from '@components/blocks/structures/TimerAddDialog.astro'
     </div>
 }
 
-<style lang="scss" is:global>
+<style lang="scss">
     .intel-tasks__heading {
         margin: 0;
         font-family: var(--heading-font);
@@ -460,25 +462,26 @@ import TimerAddDialog from '@components/blocks/structures/TimerAddDialog.astro'
     }
 
     .intel-tasks__card {
-        border-inline-start: 3px solid transparent;
+        border-inline-start: var(--space-3xs) solid transparent;
         overflow-wrap: anywhere;
 
         &.urgent { border-color: var(--fleet-red); }
         &.mine:not(.urgent) { border-color: var(--fleet-yellow); }
     }
 
-    .intel-tasks__title {
+    // Flexblock renders this element, so scoping can't reach it.
+    .intel-tasks__card :global(.intel-tasks__title) {
         flex: 1 1 40ch;
         min-width: 0;
-
-        h3 {
-            margin: 0;
-            font-size: var(--step-0);
-            color: var(--highlight);
-        }
-
-        small { color: var(--faded); }
     }
+
+    .intel-tasks__card h3 {
+        margin: 0;
+        font-size: var(--step-0);
+        color: var(--highlight);
+    }
+
+    .intel-tasks__card small { color: var(--faded); }
 
     .intel-tasks__deliveries {
         margin: 0;

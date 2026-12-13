@@ -21958,6 +21958,8 @@ export interface components {
         EveStructureTimerAlreadyReportedResponse: {
             /** Detail */
             detail: string;
+            /** Task Linked */
+            task_linked?: boolean | null;
             timer?: components["schemas"]["EveStructureTimerResponse"] | null;
         };
         /**

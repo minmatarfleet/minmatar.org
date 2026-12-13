@@ -1724,6 +1724,8 @@ export const ui = {
         'intel.tasks.delivery.timer': "Timer",
         'intel.tasks.open_report': "open report",
         'intel.tasks.not_attached': "Saved, but not attached to the task.",
+        'intel.tasks.attached': "Added to your task.",
+        'intel.tasks.reported_not_attached': "Not attached to your task.",
         'intel.tasks.show_deliveries': "Show deliveries",
         'intel.tasks.one_delivery': "1 delivery",
         'intel.tasks.deliveries': "~N deliveries",

@@ -399,17 +399,27 @@ class TaskTimerTests(DeliveryTestCase):
         tasks.take(self.other, task.pk)
         self.assert_refused(self.add_timer(task.pk))
 
-    def test_an_already_reported_timer_reads_like_a_new_one(self):
-        self.timer(name=TYPED)
+    def test_re_sending_a_reported_timer_adds_no_row_and_still_counts(self):
+        existing = self.timer(name=TYPED)
         EveStructureTimer.objects.update(timer=self.when)
         task = self.taken()
-        matched = self.ok(self.add_timer(task.pk)).json()
-        new = self.ok(self.add_timer(task.pk, name="ZZOTHERFORT")).json()
-        self.assertEqual(matched.keys(), new.keys())
-        for field in ("id", "name", "created_at"):
-            del matched[field], new[field]
-        self.assertEqual(matched, new)
-        self.assertEqual(task.deliveries.count(), 2)
+
+        for _ in range(2):
+            response = self.add_timer(task.pk)
+            self.assertEqual(response.status_code, 409, response.content)
+            self.assertEqual(
+                response.json(),
+                {
+                    "detail": "Already reported",
+                    "timer": None,
+                    "task_linked": True,
+                },
+            )
+
+        self.assertEqual(EveStructureTimer.objects.count(), 1)
+        delivery = task.deliveries.get()
+        self.assertEqual(delivery.timer_id, existing.pk)
+        self.assertIn(TYPED, delivery.label)
 
     def test_an_out_of_range_task_id_is_refused(self):
         self.assert_refused(self.add_timer(10**30))

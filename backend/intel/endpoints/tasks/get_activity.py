@@ -10,11 +10,12 @@ from django.utils import timezone
 
 from app.errors import ErrorResponse
 from authentication import AuthBearer
+from groups.helpers.feature_access import can_use_feature
 from intel.constants import INTEL_SCOUTS_CODE
 from intel.endpoints.tasks.common import endpoint, user_names
 from intel.endpoints.tasks.schemas import TaskActivityResponse
 from intel.models import IntelTask
-from intel.services.tasks import can_manage
+from intel.services.tasks import STRATEGIC_FEATURE
 from tribes.models import TribeGroup
 
 MONTH = re.compile(r"^(\d{4})-(0[1-9]|1[0-2])$")
@@ -22,7 +23,7 @@ MONTH = re.compile(r"^(\d{4})-(0[1-9]|1[0-2])$")
 
 def _may_view(user) -> bool:
     return (
-        can_manage(user)
+        can_use_feature(user, STRATEGIC_FEATURE)
         or TribeGroup.objects.filter(
             code=INTEL_SCOUTS_CODE, tribe__chief=user
         ).exists()

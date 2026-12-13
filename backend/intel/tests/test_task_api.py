@@ -1,6 +1,7 @@
 """The intel task API: who may call it and what it tells each viewer."""
 
 from datetime import datetime, timedelta, timezone as dt_timezone
+from io import StringIO
 from unittest.mock import patch
 
 from django.contrib.auth.models import Group
@@ -12,13 +13,20 @@ from django.utils.dateparse import parse_datetime
 from app.testing import auth_headers
 from eveonline.models import EveCharacter
 from eveonline.helpers.characters import set_primary_character
+from groups.helpers.feature_access import (
+    can_use_feature,
+    clear_feature_cache,
+)
+from groups.management.commands.sync_pilot_features import (
+    Command as SyncCommand,
+)
 from groups.models import AffiliationType, UserAffiliation
 from intel.constants import INTEL_SCOUTS_CODE
 from intel.models import IntelReport, IntelTask
 from intel.services import tasks
 from structures.models import EveStructure, EveStructureTimer
 from structures.reported import ReportDetails, record_report
-from tribes.models import TribeGroup
+from tribes.models import Tribe, TribeGroup, TribeGroupMembership
 from universe.access import visible_structures
 
 from .test_task_rules import AMAMAKE, TaskTestCase, user_with
@@ -485,3 +493,54 @@ class QueryCountTests(TaskApiTestCase):
 
     def test_activity(self):
         self.assert_flat("/activity", "scouts")
+
+
+class FleetCommanderTests(TaskApiTestCase):
+    """Any fleet commander posts and cancels, not only Strategic FCs."""
+
+    def setUp(self):
+        super().setUp()
+        tribe, _ = Tribe.objects.get_or_create(
+            slug="pulse", defaults={"name": "Pulse"}
+        )
+        group, _ = TribeGroup.objects.get_or_create(
+            code="pulse.fleet-commanders",
+            defaults={"tribe": tribe, "name": "Fleet Commanders"},
+        )
+        SyncCommand(stdout=StringIO()).handle()
+        clear_feature_cache()
+        self.commander = user_with("commander")
+        TribeGroupMembership.objects.create(
+            user=self.commander,
+            tribe_group=group,
+            status=TribeGroupMembership.STATUS_ACTIVE,
+        )
+        self.assertFalse(can_use_feature(self.commander, "fleets.manage_any"))
+
+    def test_creates_and_cancels_a_task(self):
+        response = self.post(
+            "",
+            self.commander,
+            {"kind": "scan_system", "system_names": ["Amamake"]},
+        )
+        self.assertEqual(response.status_code, 201, response.content)
+        task_id = response.json()["tasks"][0]["id"]
+        cancelled = self.post(f"/{task_id}/actions/cancel", self.commander)
+        self.assertEqual(cancelled.status_code, 200, cancelled.content)
+        self.assertEqual(
+            IntelTask.objects.get(pk=task_id).status,
+            IntelTask.Status.CANCELLED,
+        )
+
+    def test_does_not_see_scout_activity(self):
+        response = self.get("/activity", self.commander)
+        self.assertEqual(response.status_code, 403, response.content)
+
+    def test_too_many_systems_are_refused(self):
+        response = self.post(
+            "",
+            self.commander,
+            {"kind": "scan_system", "system_names": ["Amamake"] * 51},
+        )
+        self.assertEqual(response.status_code, 400, response.content)
+        self.assertFalse(IntelTask.objects.exists())

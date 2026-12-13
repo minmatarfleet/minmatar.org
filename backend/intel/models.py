@@ -329,7 +329,7 @@ class IntelTask(models.Model):
 class IntelTaskPost(models.Model):
     """The Discord message for one batch of tasks.
 
-    Only the post sync locks these rows; pilots' actions never do.
+    Only the post sync locks these rows, briefly; pilots' actions never do.
     """
 
     batch = models.CharField(max_length=16, unique=True)
@@ -338,6 +338,8 @@ class IntelTaskPost(models.Model):
     # Never post it again: the message was deleted in Discord, or the first
     # post was refused or may have gone through.
     gone = models.BooleanField(default=False)
+    # Set while a sync is calling Discord, so only one sends at a time.
+    sending_at = models.DateTimeField(null=True, blank=True)
 
 
 class IntelTaskDelivery(models.Model):

@@ -5,6 +5,7 @@ from unittest.mock import MagicMock, patch
 
 import requests
 from django.contrib.auth.models import Group
+from django.db import connection
 from django.utils import timezone
 from ratelimit import RateLimitException
 from urllib3.exceptions import (
@@ -75,9 +76,72 @@ class TaskPostTestCase(TaskApiTestCase):
 
 
 class PostTests(TaskPostTestCase):
-    def test_sync_runs_off_the_fast_lane(self):
-        # A Discord 429 retry can hold its worker for minutes.
-        self.assertEqual(queue_for_task(sync_intel_task_post.name), "intel")
+    def test_sync_runs_on_the_fast_lane(self):
+        # A person is waiting on the ping, and zKill work runs for minutes.
+        self.assertEqual(queue_for_task(sync_intel_task_post.name), "celery")
+
+    def test_discord_is_called_outside_the_row_lock(self):
+        depth = len(connection.atomic_blocks)
+        seen = []
+
+        def create(*args, **kwargs):
+            seen.append(len(connection.atomic_blocks) - depth)
+            response = MagicMock()
+            response.json.return_value = {"id": "111"}
+            return response
+
+        self.discord.create_message.side_effect = create
+        self.create_committed()
+
+        self.assertEqual(seen, [0])
+
+    def test_a_change_made_during_a_send_reaches_the_message(self):
+        created = self.create_committed()
+        task = created[0]
+
+        def edit(*args, **kwargs):
+            # The task changes, and its sync runs, while this one is talking
+            # to Discord.
+            if self.discord.update_message.call_count == 1:
+                IntelTask.objects.filter(pk=task.pk).update(
+                    status=IntelTask.Status.CANCELLED
+                )
+                sync_intel_task_post(task.batch)
+
+        self.discord.update_message.side_effect = edit
+        self.run_committed(tasks.take, self.scout, task.pk)
+
+        self.assertEqual(self.discord.update_message.call_count, 2)
+        self.assertIn("**Amamake**: cancelled", self.description())
+        self.assertIsNone(IntelTaskPost.objects.get().sending_at)
+
+    def test_a_sync_during_the_first_post_makes_no_second_message(self):
+        batch = []
+
+        def create(*args, **kwargs):
+            sync_intel_task_post(batch[0])
+            response = MagicMock()
+            response.json.return_value = {"id": "111"}
+            return response
+
+        self.discord.create_message.side_effect = create
+        task = self.create()[0]
+        batch.append(task.batch)
+        sync_intel_task_post(task.batch)
+
+        self.discord.create_message.assert_called_once()
+
+    def test_a_sender_that_died_is_taken_over(self):
+        created = self.create_committed()
+        IntelTaskPost.objects.update(
+            sending_at=timezone.now() - timedelta(minutes=10)
+        )
+        self.run_committed(lapse_intel_tasks)
+
+        self.discord.update_message.assert_called_once()
+        self.assertIsNone(
+            IntelTaskPost.objects.get(batch=created[0].batch).sending_at
+        )
 
     def test_one_message_for_a_batch(self):
         created = self.create_committed(system_names=SYSTEMS)
