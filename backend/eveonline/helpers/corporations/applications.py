@@ -68,6 +68,20 @@ def can_review_applications(user: User, corporation: EveCorporation) -> bool:
     return user_holds_application_review_permission(user)
 
 
+def can_review_corporation_applications(
+    user: User, corporation_id: int
+) -> bool:
+    """can_review_applications by corporation id. A staff permission still
+    decides an application whose corporation row has not been synced;
+    alliance membership does not."""
+    corporation = EveCorporation.objects.filter(
+        corporation_id=corporation_id
+    ).first()
+    if corporation is None:
+        return user_holds_application_review_permission(user)
+    return can_review_applications(user, corporation)
+
+
 def application_process(corporation_id: int) -> dict:
     applications = EveCorporationApplication.objects.filter(
         corporation_id=corporation_id

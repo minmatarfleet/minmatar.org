@@ -274,6 +274,9 @@ class FreightContractCheck(models.Model):
         default=0, db_default=0
     )
     discount = models.BigIntegerField(default=0, db_default=0)
+    # The reward reached the Express quote, tagged EXPRESS or not: the
+    # contract is Express by its price (``contract_kind``).
+    express = models.BooleanField(default=False, db_default=False)
     computed_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):

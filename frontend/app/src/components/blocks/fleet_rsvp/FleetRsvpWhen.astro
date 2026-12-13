@@ -4,6 +4,7 @@ const { t } = i18n(Astro.url)
 
 import type { RsvpFleet } from '@dtypes/api.minmatar.org'
 import { countdown_text, eve_when_text } from '@helpers/fleet_rsvp'
+import DescriptionList from '@components/blocks/DescriptionList.astro'
 import Tag from '@components/blocks/Tag.astro'
 
 /**
@@ -80,16 +81,16 @@ const has_slot = Astro.slots.has('default')
         <Tag variant="outline" color="fleet-yellow" text={countdown} x-text="countdown" />
     </div>
     {variant === 'form' &&
-        <dl class="[ rsvp-when__facts ]">
+        <DescriptionList layout="stacked" columns={2} gap="0" class="[ rsvp-when__facts ]">
             <div>
-                <dt class="[ fleet-rsvp__muted ]">{t('fleets.rsvp.formup')}</dt>
+                <dt>{t('fleets.rsvp.formup')}</dt>
                 <dd>{fleet.formup || t('fleets.rsvp.not_set')}</dd>
             </div>
             <div>
-                <dt class="[ fleet-rsvp__muted ]">{t('fleets.rsvp.doctrine')}</dt>
+                <dt>{t('fleets.rsvp.doctrine')}</dt>
                 <dd>{fleet.doctrine || t('fleets.rsvp.not_set')}</dd>
             </div>
-        </dl>
+        </DescriptionList>
     }
     {has_slot && <div class="[ rsvp-when__rows ]"><slot /></div>}
 </div>
@@ -127,28 +128,16 @@ const has_slot = Astro.slots.has('default')
         color: var(--highlight);
     }
 
+    /* The facts are a stacked DescriptionList; the card adds its own rules and cell padding. */
     .rsvp-when__facts {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        margin: 0;
         border-top: 1px solid var(--border-color);
 
         > div {
-            display: flex;
-            flex-direction: column;
-            gap: var(--space-3xs);
             padding: var(--space-xs) var(--space-s);
-            min-width: 0;
         }
 
         > div + div {
             border-left: 1px solid var(--border-color);
-        }
-
-        dd {
-            margin: 0;
-            font-weight: 600;
-            overflow-wrap: anywhere;
         }
     }
 

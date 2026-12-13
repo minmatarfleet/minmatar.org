@@ -408,6 +408,10 @@ class ReconcileTest(unittest.TestCase):
         self.murmur.move(11, quiet)
         self.reconciler.tick()
         self.assertEqual(self.murmur.users()[11].channel, quiet)
+        # Listen-only stays listen-only: only Command guests are unsuppressed.
+        self.murmur.user_map[11].suppressed = True
+        self.reconciler.tick()
+        self.assertTrue(self.murmur.users()[11].suppressed)
         self.murmur.user_map.pop(11)
         self.reconciler.tick()
         self.murmur.connect(12, 2, self.ids.lobby)
@@ -450,8 +454,37 @@ class ReconcileTest(unittest.TestCase):
         users = self.murmur.users()
         self.assertEqual(users[30].channel, mainline)
         self.assertEqual(users[31].channel, self.ids.lobby)
-        self.assertEqual(users[32].channel, mainline)
+        # Only an FC's drag gets a member into Command: they stay.
+        self.assertEqual(users[32].channel, self.ids.branches[L.OPEN_BRANCH])
+        self.assertFalse(users[32].suppressed)
         self.assertEqual(self.murmur.kicked, [])
+
+    def test_a_pilot_an_fc_drags_into_command_stays(self):
+        self.murmur.connect(10, self.fc["identity_id"], self.ids.lobby)
+        self.murmur.connect(11, 2, self.ids.lobby)
+        self.reconciler.tick()
+        command = self.ids.branches[1]
+        self.murmur.move(11, command)  # the FC drags the pilot up
+        self.murmur.messages.clear()
+        self.reconciler.tick()
+        self.reconciler.tick()
+        users = self.murmur.users()
+        self.assertEqual(users[11].channel, command)
+        self.assertFalse(users[11].priority)
+        self.assertFalse(users[11].suppressed)  # they may speak
+        self.assertEqual(self.murmur.messages, [])
+        # Murmur re-suppresses them on an ACL check: the next tick undoes it.
+        self.murmur.user_map[11].suppressed = True
+        self.reconciler.tick()
+        self.assertFalse(self.murmur.users()[11].suppressed)
+        # Reconnecting doesn't put a pilot back into Command on their own.
+        self.murmur.user_map.pop(11)
+        self.reconciler.tick()
+        self.murmur.connect(12, 2, self.ids.lobby)
+        self.reconciler.tick()
+        self.assertEqual(
+            self.murmur.users()[12].channel, self.ids.subchannels[1][L.MAINLINE]
+        )
 
     def test_losing_commander_moves_out_of_command(self):
         self.murmur.connect(10, self.fc["identity_id"], self.ids.lobby)
@@ -463,6 +496,55 @@ class ReconcileTest(unittest.TestCase):
             self.murmur.users()[10].channel, self.ids.subchannels[1][L.MAINLINE]
         )
         self.assertFalse(self.murmur.users()[10].priority)
+
+    def test_a_failed_move_out_of_command_is_retried(self):
+        self.murmur.connect(10, self.fc["identity_id"], self.ids.lobby)
+        self.reconciler.tick()
+        branch = dict(self.fc["branches"]["1"], commander=False, groups=["fleet"])
+        publish(self.redis, {**self.fc, "branches": {"1": branch}})
+        move = self.murmur.move
+
+        def time_out(session, channel_id):
+            self.murmur.move = move
+            raise TimeoutError("ice timed out")
+
+        self.murmur.move = time_out
+        self.reconciler.tick()  # the move fails; the tick logs and goes on
+        self.assertEqual(self.murmur.users()[10].channel, self.ids.branches[1])
+        self.reconciler.tick()
+        self.assertEqual(
+            self.murmur.users()[10].channel, self.ids.subchannels[1][L.MAINLINE]
+        )
+        self.assertFalse(self.murmur.users()[10].priority)
+
+    def test_a_demoted_commander_who_left_command_may_be_dragged_back(self):
+        self.murmur.connect(10, self.fc["identity_id"], self.ids.lobby)
+        self.reconciler.tick()
+        mainline = self.ids.subchannels[1][L.MAINLINE]
+        self.murmur.move(10, mainline)  # they leave Command themselves
+        branch = dict(self.fc["branches"]["1"], commander=False, groups=["fleet"])
+        publish(self.redis, {**self.fc, "branches": {"1": branch}})
+        self.reconciler.tick()
+        command = self.ids.branches[1]
+        self.murmur.move(10, command)  # an FC drags them back up
+        self.reconciler.tick()
+        self.assertEqual(self.murmur.users()[10].channel, command)
+
+    def test_after_a_restart_a_pilot_in_command_without_command_is_moved(self):
+        self.murmur.connect(11, 2, self.ids.lobby)
+        self.reconciler.tick()
+        command = self.ids.branches[1]
+        self.murmur.move(11, command)
+        self.reconciler.tick()
+        self.assertEqual(self.murmur.users()[11].channel, command)
+        # A restarted service can't tell a demoted commander from a guest.
+        restarted = Reconciler(
+            self.murmur, self.store, self.redis, self.ids, self.layout
+        )
+        restarted.tick()
+        self.assertEqual(
+            self.murmur.users()[11].channel, self.ids.subchannels[1][L.MAINLINE]
+        )
 
     def test_lease_end_kicks_the_branch_and_resets_it(self):
         self.murmur.connect(11, 2, self.ids.lobby)

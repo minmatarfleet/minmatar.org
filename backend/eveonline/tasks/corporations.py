@@ -246,13 +246,14 @@ def refresh_corporation_profile_stats(corporation_id=None):
     return refreshed
 
 
-@app.task(expires=10 * 60, exclusive=10 * 60)
+@app.task(expires=5 * 60, exclusive=5 * 60)
 def sync_freight_contracts() -> int:
-    """Refresh the freight corporation's contracts every 10 minutes.
+    """Refresh the freight corporation's contracts every 5 minutes.
 
     Freight reads EveCorporationContract for this one corporation; the
     hourly update_corporation fan-out is too slow for pilots waiting on a
-    courier. ESI caches corporation contracts for 5 minutes.
+    courier. ESI caches corporation contracts for 5 minutes, so a faster
+    poll would only read the cache.
     """
     # pylint: disable=import-outside-toplevel
     from freight.models import FREIGHT_CORPORATION_ID

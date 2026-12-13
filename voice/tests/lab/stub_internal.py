@@ -6,7 +6,7 @@ import redis
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 r = redis.Redis(host="lab-redis", db=3)
-TOKENS = {"good-token": 7, "good-token-2": 7, "banned-token": 9}
+TOKENS = {"good-token": 7, "good-token-2": 7, "banned-token": 9, "fc-token": 8}
 
 
 class H(BaseHTTPRequestHandler):

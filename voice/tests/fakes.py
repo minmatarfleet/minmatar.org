@@ -65,6 +65,7 @@ class FakeUser:
     channel: int
     name: str = ""
     priority: bool = False
+    suppressed: bool = False
 
 
 class FakeMurmur:
@@ -102,11 +103,26 @@ class FakeMurmur:
         return {s: FakeUser(**vars(u)) for s, u in self.user_map.items()}
 
     def connect(self, session, userid, channel):
-        self.user_map[session] = FakeUser(session, userid, channel)
+        self.user_map[session] = FakeUser(
+            session, userid, channel, suppressed=self.is_command(channel)
+        )
 
     def move(self, session, channel_id):
-        self.user_map[session].channel = channel_id
+        user = self.user_map[session]
+        user.channel = channel_id
+        # Murmur suppresses a pilot entering a channel where they can't
+        # speak; here only Command, for anyone not a commander of it.
+        user.suppressed = self.is_command(channel_id) and not (
+            "commanders" in self.groups.get((channel_id, session), set())
+        )
         self.moves.append((session, channel_id))
+
+    def is_command(self, channel_id):
+        name, parent = self.chans.get(channel_id, ("", -1))
+        return parent == 0 and name.startswith("Fleet ")
+
+    def unsuppress(self, session):
+        self.user_map[session].suppressed = False
 
     def set_priority(self, session, value):
         self.user_map[session].priority = value
