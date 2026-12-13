@@ -90,18 +90,6 @@ export interface FittingGroups {
     fittables:  Fittable[];
 }
 
-export interface StructureListItem {
-    timer:        string;
-    id:           number;
-    type:         string;
-    name:         string;
-    system:       string;
-    region:       string;
-    alliance_id:  number;
-    alliance:     string;
-    href?:        string;
-}
-
 export interface Structure {
     timer:          string;
     id:             number;
