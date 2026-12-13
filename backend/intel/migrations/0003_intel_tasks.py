@@ -86,7 +86,12 @@ class Migration(migrations.Migration):
                 ),
                 (
                     "batch",
-                    models.CharField(blank=True, default="", max_length=16),
+                    models.CharField(
+                        blank=True,
+                        db_index=True,
+                        default="",
+                        max_length=16,
+                    ),
                 ),
                 ("created_at", models.DateTimeField(auto_now_add=True)),
                 ("taken_at", models.DateTimeField(blank=True, null=True)),

@@ -5,7 +5,8 @@ from unittest.mock import MagicMock, patch
 
 import requests
 from django.contrib.auth.models import Group
-from django.db import connection
+from django.db import DatabaseError, connection
+from django.db.models import QuerySet
 from django.utils import timezone
 from ratelimit import RateLimitException
 from urllib3.exceptions import (
@@ -130,6 +131,31 @@ class PostTests(TaskPostTestCase):
         sync_intel_task_post(task.batch)
 
         self.discord.create_message.assert_called_once()
+
+    def test_a_first_post_whose_sender_died_is_never_repeated(self):
+        task = self.create()[0]
+        IntelTaskPost.objects.update(
+            sending_at=timezone.now() - timedelta(minutes=10)
+        )
+        sync_intel_task_post(task.batch)
+
+        self.discord.create_message.assert_not_called()
+        post = IntelTaskPost.objects.get()
+        self.assertEqual((post.gone, post.sending_at), (True, None))
+
+    def test_a_message_whose_id_was_not_saved_is_not_posted_again(self):
+        real = QuerySet.update
+
+        def update(queryset, **fields):
+            if "message_id" in fields:
+                raise DatabaseError("write failed")
+            return real(queryset, **fields)
+
+        with patch.object(QuerySet, "update", update):
+            self.create_committed()
+
+        self.discord.create_message.assert_called_once()
+        self.assertTrue(IntelTaskPost.objects.get().gone)
 
     def test_a_sender_that_died_is_taken_over(self):
         created = self.create_committed()

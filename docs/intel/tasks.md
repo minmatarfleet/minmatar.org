@@ -52,7 +52,7 @@ A new task, or batch of tasks, gets one message when the Scouts group is active,
 
 - The message has the type, urgency, each system and its status, who asked, and a link. It never names a structure or carries instructions. It lists up to 40 systems.
 - Urgent tasks ping the group's Discord role, unless the message is first posted after none of its tasks are open.
-- One sync sends at a time: it marks the post (`sending_at`) under a row lock, calls Discord with no lock held, then reads the tasks again before letting go. A sender silent for 5 minutes is taken over by the next sync or the lapse run. The sync runs on the fast queue.
+- One sync sends at a time: it marks the post (`sending_at`) under a row lock, calls Discord with no lock held, then reads the tasks again before letting go. A sender silent for 5 minutes is taken over by the next sync or the lapse run; if it died during the first post, the batch is never posted, since the message may exist. A failed edit waits for the next status change. The sync runs on the fast queue.
 - The same message is edited on take, hand back, done, cancel, lapse and expiry. If someone deletes it, it is not posted again.
 - If the first post fails without creating a message (429, 503, no connection), the 15-minute lapse run tries again while the batch has an open task and the post switch is on. After any other failure it is never posted.
 

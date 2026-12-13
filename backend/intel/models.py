@@ -298,7 +298,9 @@ class IntelTask(models.Model):
         max_length=16, choices=Status.choices, default=Status.OPEN
     )
     # Tasks created together share one Discord post.
-    batch = models.CharField(max_length=16, blank=True, default="")
+    batch = models.CharField(
+        max_length=16, blank=True, default="", db_index=True
+    )
     created_by = models.ForeignKey(
         User,
         on_delete=models.SET_NULL,

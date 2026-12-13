@@ -82,10 +82,6 @@ def score_intel_affiliations() -> dict:
     return stats
 
 
-# Edits one run makes before it hands on to a fresh one.
-MAX_SENDS = 5
-
-
 def _nothing_was_posted(error: Exception) -> bool:
     """Whether a failed create surely left no message, and may work later.
 
@@ -110,11 +106,11 @@ def sync_intel_task_post(batch: str) -> None:
 
     One sync sends at a time: it claims the post (``sending_at``) under the
     row lock and calls Discord outside it. A sync that finds the claim leaves,
-    and the sender reads the tasks again before it lets go, so there is one
-    message and it ends up with the newest status.
+    and the sender reads the tasks again before it lets go, so a change made
+    during a send is not lost. A failed edit waits for the next change.
     """
     claim, sent = None, None
-    for _ in range(MAX_SENDS):
+    while True:  # ends once a read finds nothing new to send
         with transaction.atomic():
             post = _locked_post(batch, claim)
             if post is None:
@@ -130,11 +126,6 @@ def sync_intel_task_post(batch: str) -> None:
         if not _send(post, payload):
             break
         sent = rendered
-    else:
-        # Still changing after several edits: hand on to a fresh run.
-        _release(batch, claim)
-        sync_intel_task_post.delay(batch)
-        return
     _release(batch, claim)
 
 
@@ -147,6 +138,13 @@ def _locked_post(batch: str, claim) -> IntelTaskPost | None:
         return None
     if post.sending_at not in (None, claim):
         if post.sending_at > timezone.now() - SEND_CLAIM:
+            return None
+        if post.message_id is None:
+            # A sender died during the first post, which may have gone
+            # through: never post it again.
+            post.gone = True
+            post.sending_at = None
+            post.save(update_fields=["gone", "sending_at"])
             return None
     return post
 
@@ -194,8 +192,10 @@ def _send(post: IntelTaskPost, payload: dict) -> bool:
             response = DiscordClient().create_message(
                 post.channel_id, payload=payload
             )
-            post.message_id = int(response.json()["id"])
-            row.update(message_id=post.message_id)
+            message_id = int(response.json()["id"])
+            row.update(message_id=message_id)
+            # Only once saved: a failed write counts as a failed create.
+            post.message_id = message_id
         else:
             DiscordClient().update_message(
                 post.channel_id, post.message_id, payload=payload
