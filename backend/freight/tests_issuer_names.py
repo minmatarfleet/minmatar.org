@@ -11,6 +11,7 @@ from django.utils import timezone
 from app.test import TestCase
 from app.testing import auth_headers
 from eveonline.client import EsiResponse
+from eveonline.helpers import universe_names
 from eveonline.models import (
     EveCharacter,
     EveCorporation,
@@ -203,7 +204,7 @@ class IssuerNamesTestCase(TestCase):
     def test_no_esi_call_while_error_limited(self):
         self._contract(1, 77777)
         with patch.object(
-            issuer_names.esi_gate, "pause_remaining", return_value=30
+            universe_names.esi_gate, "pause_remaining", return_value=30
         ):
             fill_issuer_names()
 

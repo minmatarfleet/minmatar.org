@@ -1,15 +1,26 @@
-"""Sync ESI character corporation history with join-time alliance/faction enrichment."""
+"""Sync ESI character corporation history with join-time alliance/faction enrichment.
+
+The history holds corporation ids only. ``store_corporation_names`` keeps a
+name for each corporation the site has none for (any corporation outside our
+alliances, NPC corporations included) in eveuniverse's ``EveEntity``, where
+the applicant page reads it (``applications/applicants.py``). The names are
+fetched here, each time a character's history is synced, never by a page
+request.
+"""
 
 from __future__ import annotations
 
 import logging
 from datetime import datetime, timedelta
-from typing import Optional
+from typing import Iterable, Optional
 
+from django.db import transaction
 from django.utils import timezone
+from eveuniverse.models import EveEntity
 
 from eveonline.client import esi_public, live_esi_allowed
 from eveonline.helpers.esi import parse_esi_date, raise_if_esi_error_limited
+from eveonline.helpers.universe_names import resolve_names
 from eveonline.models import (
     EveCharacter,
     EveCharacterCorporationHistory,
@@ -22,6 +33,108 @@ logger = logging.getLogger(__name__)
 
 CORPORATION_HISTORY_TTL = timedelta(hours=24)
 ALLIANCE_HISTORY_TTL = timedelta(hours=1)
+# 404s spent per sync while isolating ids ESI doesn't know: enough to isolate
+# one id in a full batch of 1,000 (11), so every sync makes progress. A sync
+# makes at most 23 names calls (see resolve_names), normally one or none.
+CORPORATION_NAMES_MAX_NOT_FOUND = 12
+_ENTITY_NAME_MAX_LENGTH = EveEntity._meta.get_field("name").max_length
+_ENTITY_CATEGORIES = frozenset(dict(EveEntity.CATEGORY_CHOICES))
+
+
+def _militia_corporation_ids() -> set[int]:
+    """The militia corporations, named by MILITIA_DEFAULT_NAMES."""
+    # industry imports eveonline's models: import it when called.
+    # pylint: disable-next=import-outside-toplevel
+    from industry.helpers.loyalty_store import MILITIA_DEFAULT_NAMES
+
+    return set(MILITIA_DEFAULT_NAMES)
+
+
+def _entity_name_and_category(
+    row: Optional[dict],
+) -> tuple[str, Optional[str]]:
+    """What to store for an id: ESI's name and category, whatever kind of
+    entity it is, or ``("", None)`` when ESI gave no usable answer."""
+    if row:
+        name = row.get("name")
+        category = row.get("category")
+        if name and category in _ENTITY_CATEGORIES:
+            return str(name)[:_ENTITY_NAME_MAX_LENGTH], category
+    return "", None
+
+
+def store_corporation_names(corporation_ids: Iterable[int]) -> int:
+    """Store ESI's name for each corporation the site has no name for.
+
+    Skips the militia corporations, corporations in ``EveCorporation`` with a
+    name, and every id already in ``EveEntity``, so a stored id is never
+    asked about again.
+
+    ``EveEntity`` is shared with eveuniverse, so a row says what ESI said:
+    the entity's own name and category, even when it is not a corporation
+    (``applications.applicants`` reads corporations only). An id ESI answers
+    404 for on its own, or answers without a name or a known category, is
+    stored with ``name=""`` and no category: eveuniverse's own form for an
+    unresolved entity. The page keeps its fallback label for it.
+    (eveuniverse's resolvers would ask ESI for such rows again; nothing here
+    runs them.)
+
+    Ids ESI didn't answer for (a timeout, a 5xx, the error limit) have no
+    row, and are asked about the next time a history holding them is synced.
+    Returns how many rows were stored.
+    """
+    wanted = {
+        corporation_id
+        for corporation_id in (int(i) for i in corporation_ids if i)
+        if corporation_id > 0
+    }
+    wanted -= _militia_corporation_ids()
+    if wanted:
+        wanted -= set(
+            EveCorporation.objects.filter(corporation_id__in=wanted)
+            .exclude(name="")
+            .values_list("corporation_id", flat=True)
+        )
+    if wanted:
+        wanted -= set(
+            EveEntity.objects.filter(id__in=wanted).values_list(
+                "id", flat=True
+            )
+        )
+    if not wanted or not live_esi_allowed():
+        return 0
+
+    answered = resolve_names(
+        sorted(wanted),
+        esi_public(),
+        max_not_found=CORPORATION_NAMES_MAX_NOT_FOUND,
+    )
+    if not answered:
+        return 0
+    entities = []
+    for entity_id, row in answered.items():
+        name, category = _entity_name_and_category(row)
+        entities.append(EveEntity(id=entity_id, name=name, category=category))
+    # Insert only: ids with a row were filtered out above. ignore_conflicts
+    # covers another worker storing the same id first. A savepoint, so a
+    # database error caught by store_corporation_names_quietly never leaves
+    # a surrounding transaction unusable.
+    with transaction.atomic():
+        EveEntity.objects.bulk_create(
+            entities, batch_size=500, ignore_conflicts=True
+        )
+    return len(entities)
+
+
+def store_corporation_names_quietly(corporation_ids: Iterable[int]) -> int:
+    """store_corporation_names for a caller that must not fail on it: the
+    names are an extra, and whatever went wrong (ESI or the database) is
+    tried again on the next sync."""
+    try:
+        return store_corporation_names(corporation_ids)
+    except Exception:  # pylint: disable=broad-exception-caught
+        logger.warning("Storing corporation names failed", exc_info=True)
+        return 0
 
 
 def character_corporation_history_is_stale(
@@ -264,4 +377,6 @@ def sync_character_corporation_history(
         character.summary(),
         len(seen_record_ids),
     )
+    # After the history is saved: a failed name lookup never fails the sync.
+    store_corporation_names_quietly(row["corporation_id"] for row in parsed)
     return True

@@ -38,6 +38,7 @@ Limits imposed by ESI, Discord, zKillboard and the infrastructure are in [extern
 
 | Pattern | Use it for | Doc / rule | Code | Enforced by |
 | --- | --- | --- | --- | --- |
+| EVE id names | Names of EVE ids outside our own tables that many rows share (outside and NPC corporations in character histories): `resolve_names` asks `POST /universe/names/` from a task or sync, never a page, splitting 404 batches; each id is stored once in eveuniverse's `EveEntity`, an id ESI doesn't know as a blank row (a tombstone, never asked again). A name that belongs to one row stays on that row, as freight's `issuer_name` does | [external-limits.md](external-limits.md), [character-sync.md](character-sync.md) | `resolve_names` in `backend/eveonline/helpers/universe_names.py`, `store_corporation_names` in `backend/eveonline/helpers/characters/corporation_history.py`; per-row beside it: `backend/freight/helpers/issuer_names.py` | review |
 | Soft delete | Domain rows that are removed but kept | `.claude/rules/soft-delete.md` | `MinmatarSoftDeleteModel` in `backend/app/models/soft_delete.py` | review |
 | Expand, then contract migrations | Schema changes during zero-downtime deploys: add in one release, drop in a later one | [deploys.md](deploys.md) | `backend/*/migrations/` | review, migration tests |
 | One file per endpoint | New endpoint packages | `.claude/rules/one-file-per-endpoint.md` | `backend/*/endpoints/` | `backend/app/tests/test_one_file_per_endpoint.py` |

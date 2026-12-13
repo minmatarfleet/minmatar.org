@@ -219,9 +219,9 @@ def _corporation_names(corp_ids: set[int]) -> dict[int, str]:
         if corp_id in corp_ids
     }
     names.update(
-        EveCorporation.objects.filter(corporation_id__in=corp_ids).values_list(
-            "corporation_id", "name"
-        )
+        EveCorporation.objects.filter(corporation_id__in=corp_ids)
+        .exclude(name="")
+        .values_list("corporation_id", "name")
     )
     missing = corp_ids - set(names)
     if missing:
@@ -229,8 +229,11 @@ def _corporation_names(corp_ids: set[int]) -> dict[int, str]:
             EveEntity,
         )
 
+        # EveEntity holds every kind of entity: corporations only.
         names.update(
-            EveEntity.objects.filter(id__in=missing)
+            EveEntity.objects.filter(
+                id__in=missing, category=EveEntity.CATEGORY_CORPORATION
+            )
             .exclude(name="")
             .values_list("id", "name")
         )

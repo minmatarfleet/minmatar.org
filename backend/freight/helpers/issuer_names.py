@@ -14,32 +14,16 @@ from __future__ import annotations
 
 import logging
 
-from eveonline import esi_budget as esi_gate
 from eveonline.client import EsiClient
+from eveonline.helpers.universe_names import resolve_names
 from eveonline.models import EveCharacter
 from freight.models import FreightContract
 
 logger = logging.getLogger(__name__)
 
-# POST /universe/names/ takes at most 1000 ids.
-UNIVERSE_NAMES_CHUNK = 1000
-# "Ensure all IDs are valid before resolving": one unknown id fails the
-# whole call with a 404.
-NOT_FOUND = 404
-# 404s spent per run while isolating unknown ids. Splitting goes depth
-# first, so isolating one id in a full batch takes at most 11 (1000 -> 1),
-# and every run stores at least one; the rest wait for the next sync. A
-# backlog of deleted ids never spends a large share of the 100-a-minute
-# error limit at once.
+# 404s spent per run while isolating unknown ids (see resolve_names): every
+# run stores at least one, and the rest wait for the next sync.
 MAX_NOT_FOUND_PER_RUN = 25
-
-
-def _esi_available() -> bool:
-    """False while ESI is error-limiting us, or close to it."""
-    return (
-        esi_gate.pause_remaining() == 0
-        and esi_gate.error_budget() > esi_gate.ERROR_BUDGET_FLOOR
-    )
 
 
 def _local_names(issuer_ids: set[int]) -> dict[int, str]:
@@ -50,43 +34,26 @@ def _local_names(issuer_ids: set[int]) -> dict[int, str]:
     )
 
 
+def _character_name(row: dict | None) -> str:
+    if row and row.get("category") == "character" and row.get("name"):
+        return str(row["name"])
+    return ""
+
+
 def _esi_names(issuer_ids: list[int]) -> dict[int, str]:
     """Names ESI knows, and "" for ids it has no character name for.
 
-    Stops at the first failure other than a 404, when the error budget runs
-    low, or after MAX_NOT_FOUND_PER_RUN 404s; the next sync goes on. A 404
-    batch is split in half until the unknown id is alone, so one bad id
-    never blanks the others and is not asked about again.
+    ``resolve_names`` stops at the first failure other than a 404, when the
+    error budget runs low, or after MAX_NOT_FOUND_PER_RUN 404s; the next
+    sync goes on. It splits a 404 batch until the unknown id is alone, so
+    one bad id never blanks the others and is not asked about again.
     """
-    client = EsiClient(None)
-    found: dict[int, str] = {}
-    not_found = 0
-    pending = [
-        issuer_ids[start : start + UNIVERSE_NAMES_CHUNK]
-        for start in range(0, len(issuer_ids), UNIVERSE_NAMES_CHUNK)
-    ]
-    while pending and not_found < MAX_NOT_FOUND_PER_RUN and _esi_available():
-        chunk = pending.pop()
-        response = client.resolve_universe_names(chunk)
-        if response.success():
-            for row in response.results() or []:
-                if row.get("category") == "character" and row.get("name"):
-                    found[int(row["id"])] = str(row["name"])
-            for issuer_id in chunk:
-                found.setdefault(issuer_id, "")
-            continue
-        if response.response_code != NOT_FOUND:
-            logger.info(
-                "Freight issuer names stopped: %s", response.error_text()
-            )
-            break
-        not_found += 1
-        if len(chunk) == 1:
-            found[chunk[0]] = ""
-            continue
-        middle = len(chunk) // 2
-        pending.extend([chunk[:middle], chunk[middle:]])
-    return found
+    answered = resolve_names(
+        issuer_ids, EsiClient(None), max_not_found=MAX_NOT_FOUND_PER_RUN
+    )
+    return {
+        issuer_id: _character_name(row) for issuer_id, row in answered.items()
+    }
 
 
 def fill_issuer_names() -> int:

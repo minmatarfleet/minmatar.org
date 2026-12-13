@@ -2,6 +2,7 @@
 applicant's characters and kills, for the corporation's recruiters only."""
 
 from datetime import timedelta
+from unittest.mock import patch
 from zoneinfo import ZoneInfo
 
 from django.contrib.auth.models import User
@@ -24,6 +25,7 @@ from eveuniverse.models import (
 from app.test import TestCase
 from app.testing import auth_headers
 from applications.models import EveCorporationApplication
+from eveonline.client import EsiResponse
 from eveonline.character_sync import KILLMAILS
 from eveonline.models import EveCharacter, EveCorporation, EvePlayer
 from eveonline.models.character_sync import EveCharacterSyncState
@@ -702,6 +704,111 @@ class ApplicationActivityTest(TestCase):
         amarr_row = recruiter_body["corp_history"][2]
         self.assertEqual(amarr_row["faction_code"], "amarr_militia")
         self.assertEqual(self._get(self.user).status_code, 403)
+
+    def test_corp_history_shows_the_names_the_history_sync_stored(self):
+        """A corporation outside the alliance and an NPC corporation are
+        named from what store_corporation_names kept in EveEntity; the page
+        makes no ESI call. A corporation of ours whose own row has no name
+        yet is named the same way. An id ESI has no name for (a blank row)
+        stays unnamed, so the page shows its "Corporation #id" label."""
+        # pylint: disable-next=import-outside-toplevel
+        from eveonline.helpers.characters.corporation_history import (
+            store_corporation_names,
+        )
+
+        known = {
+            1000044: "School of Applied Knowledge",
+            98638996: "Regiment Of Naga Association",
+            98999003: "Late Named Corp",
+        }
+
+        def resolve(ids):
+            if any(i not in known for i in ids):
+                return EsiResponse(response_code=404)
+            return EsiResponse(
+                response_code=200,
+                data=[
+                    {"id": i, "name": known[i], "category": "corporation"}
+                    for i in ids
+                ],
+            )
+
+        EveCorporation.objects.create(corporation_id=98999003, name="")
+        history = (1000044, 98638996, 98999004, 98999003)
+        for record_id, corporation_id in enumerate(history, start=1):
+            EveCharacterCorporationHistory.objects.create(
+                character=self.main,
+                record_id=record_id,
+                corporation_id=corporation_id,
+                start_date=self.now - timedelta(days=100 - record_id),
+            )
+        with override_settings(ALLOW_LIVE_ESI_IN_TESTS=True), patch(
+            "eveonline.helpers.characters.corporation_history.esi_public"
+        ) as esi_public:
+            esi_public.return_value.resolve_universe_names.side_effect = (
+                resolve
+            )
+            store_corporation_names(history)
+
+        with patch(
+            "eveonline.client.EsiClient.resolve_universe_names"
+        ) as names:
+            body = self._get(self.recruiter).json()
+
+        names.assert_not_called()
+        self.assertEqual(
+            {
+                entry["corporation_id"]: entry["corporation_name"]
+                for entry in body["corp_history"]
+            },
+            {
+                1000044: "School of Applied Knowledge",
+                98638996: "Regiment Of Naga Association",
+                98999004: None,
+                98999003: "Late Named Corp",
+            },
+        )
+        self.assertEqual(EveEntity.objects.get(id=98999004).name, "")
+
+    def test_corp_history_never_shows_an_entity_that_is_not_a_corporation(
+        self,
+    ):
+        """EveEntity holds every kind of entity under one id space: a
+        character or alliance stored under a history's corporation id is not
+        shown as the corporation's name."""
+        stored = {
+            98999011: ("A Pilot", EveEntity.CATEGORY_CHARACTER),
+            98999012: ("A Bloc", EveEntity.CATEGORY_ALLIANCE),
+            98999013: ("Uncategorised", None),
+            98999014: ("A Real Corp", EveEntity.CATEGORY_CORPORATION),
+        }
+        for record_id, (entity_id, (name, category)) in enumerate(
+            stored.items(), start=1
+        ):
+            EveEntity.objects.create(
+                id=entity_id, name=name, category=category
+            )
+            EveCharacterCorporationHistory.objects.create(
+                character=self.main,
+                record_id=record_id,
+                corporation_id=entity_id,
+                start_date=self.now - timedelta(days=100 - record_id),
+            )
+
+        body = self._get(self.recruiter).json()
+
+        self.assertEqual(
+            {
+                entry["corporation_id"]: entry["corporation_name"]
+                for entry in body["corp_history"]
+            },
+            {
+                98999011: None,
+                98999012: None,
+                98999013: None,
+                98999014: "A Real Corp",
+            },
+        )
 
     def test_cyno_capabilities_are_detected_and_private_to_recruiters(self):
         covert_alt = self._character(2003, "Covert Alt")
