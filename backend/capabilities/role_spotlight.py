@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-from django.db.models import Count
+from django.db.models import Count, Q
 from django.utils import timezone
 
 from app.cache import cache_get, cache_set
@@ -43,13 +43,7 @@ def role_spotlight(capabilities: list[str], ship_type_ids: list[int]) -> dict:
     cached = cache_get(key)
     if cached is not None:
         return cached
-    fleets, days = _fleets(ship_type_ids, RECENT_DAYS), RECENT_DAYS
-    if not fleets:
-        # A quiet role still shows real fights: widen to the year.
-        fleets, days = (
-            _fleets(ship_type_ids, FLEETS_FALLBACK_DAYS),
-            FLEETS_FALLBACK_DAYS,
-        )
+    fleets, days = _recent_fleets(ship_type_ids)
     result = {
         "mentors": _mentors(ship_type_ids),
         "pilots": _pilots(ship_type_ids),
@@ -59,6 +53,25 @@ def role_spotlight(capabilities: list[str], ship_type_ids: list[int]) -> dict:
     }
     cache_set(key, result, CACHE_SECONDS)
     return result
+
+
+def role_fleets_for(ship_type_ids: list[int], only: Q) -> tuple[list, int]:
+    """The recent fleets and their window for a pilot who sees only the
+    fleets matching ``only``: filtered before the top-five cut, uncached."""
+    return _recent_fleets(sorted(set(ship_type_ids))[:24], only)
+
+
+def _recent_fleets(
+    ship_type_ids: list[int], only: Q | None = None
+) -> tuple[list, int]:
+    fleets = _fleets(ship_type_ids, RECENT_DAYS, only)
+    if fleets:
+        return fleets, RECENT_DAYS
+    # A quiet role still shows real fights: widen to the year.
+    return (
+        _fleets(ship_type_ids, FLEETS_FALLBACK_DAYS, only),
+        FLEETS_FALLBACK_DAYS,
+    )
 
 
 def _pilots(ship_type_ids: list[int]) -> list[dict]:
@@ -152,12 +165,16 @@ def _visible_fleets():
     )
 
 
-def _fleets(ship_type_ids: list[int], days: int) -> list[dict]:
+def _fleets(
+    ship_type_ids: list[int], days: int, only: Q | None = None
+) -> list[dict]:
     """Recent finished fleets where pilots flew these hulls, most first."""
     if not ship_type_ids:
         return []
     since = timezone.now() - timedelta(days=days)
     visible = _visible_fleets()
+    if only is not None:
+        visible = visible.filter(only)
     counts = (
         EveFleetInstanceMember.objects.filter(
             ship_type_id__in=ship_type_ids,

@@ -2,7 +2,8 @@
 
 from authentication import AuthBearer
 from capabilities.endpoints.schemas import RoleSpotlightResponse
-from capabilities.role_spotlight import role_spotlight
+from capabilities.role_spotlight import role_fleets_for, role_spotlight
+from fleets.helpers.visibility import limited_to_own_groups, visible_fleets_q
 
 PATH = "/roles"
 METHOD = "get"
@@ -17,4 +18,9 @@ def get_roles(request, capabilities: str, type_ids: str):
     """capabilities: comma-separated classes; type_ids: the ladder hulls."""
     names = [c.strip() for c in capabilities.split(",") if c.strip()]
     ids = [int(p) for p in type_ids.split(",") if p.strip().isdigit()]
-    return 200, role_spotlight(names, ids)
+    spotlight = role_spotlight(names, ids)
+    # The cached answer is everyone's; associates get their own fleets.
+    if limited_to_own_groups(request.user):
+        fleets, days = role_fleets_for(ids, visible_fleets_q(request.user))
+        spotlight = {**spotlight, "fleets": fleets, "fleets_days": days}
+    return 200, spotlight

@@ -15,6 +15,8 @@ import typing
 from django.http import Http404
 from ninja import Router
 
+from groups.helpers.feature_access import feature_batch
+
 from fleets.endpoints.active import _ROUTES as active_routes
 from fleets.endpoints.catalog import _ROUTES as catalog_routes
 from fleets.endpoints.fleet import _ROUTES as fleet_routes
@@ -27,23 +29,31 @@ from fleets.endpoints.reference import _ROUTES as reference_routes
 router = Router(tags=["Fleets"])
 
 
-def _hide_private_fleets(view_func):
-    """A private fleet the caller can't see is a 404 on every fleet route,
+def _hide_unseen_fleets(view_func):
+    """A private fleet the caller can't see, or one outside a limited
+    caller's own tribe groups, is a 404 on every fleet route,
     the same answer as a fleet that doesn't exist (a 403 would confirm it
     does). See docs/fleets/private-fleets.md."""
 
     @functools.wraps(view_func)
     def wrapper(request, *args, **kwargs):
         fleet_id = kwargs.get("fleet_id")
-        if fleet_id is not None:
-            # pylint: disable=import-outside-toplevel
-            from fleets.helpers.private_visibility import (
-                private_fleet_hidden_from,
-            )
+        if fleet_id is None:
+            return view_func(request, *args, **kwargs)
+        # pylint: disable=import-outside-toplevel
+        from fleets.helpers.private_visibility import (
+            private_fleet_hidden_from,
+        )
+        from fleets.helpers.visibility import outside_own_groups_by_id
 
-            if private_fleet_hidden_from(request.user, fleet_id):
+        # This check and the view's own feature checks share one lookup of
+        # the pilot's affiliation and groups.
+        with feature_batch(request.user):
+            if private_fleet_hidden_from(
+                request.user, fleet_id
+            ) or outside_own_groups_by_id(request.user, fleet_id):
                 raise Http404
-        return view_func(request, *args, **kwargs)
+            return view_func(request, *args, **kwargs)
 
     # Ninja reads the parameter types off the wrapper. String annotations
     # (``from __future__ import annotations``) must resolve in the view's
@@ -73,6 +83,6 @@ for routes in (
     fleet_routes,
 ):
     for method, path, spec, view in routes:
-        getattr(router, method)(path, **spec)(_hide_private_fleets(view))
+        getattr(router, method)(path, **spec)(_hide_unseen_fleets(view))
 
 __all__ = ["router"]

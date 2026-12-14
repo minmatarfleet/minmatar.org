@@ -20,6 +20,10 @@ const can_view_fleets = can(gates, 'fleets.view')
 if (!can_view_fleets)
     return HTTP_403_Forbidden()
 
+import { can_schedule_fleets } from '@helpers/fetching/fleet_scheduling'
+// Resolved alongside the page's own loads below; it never rejects.
+const can_schedule_promise = can_schedule_fleets(auth_token as string, gates)
+
 const fleet_id = parseInt(Astro.params.fleet_id ?? '0')
 
 if (isNaN(fleet_id))
@@ -81,7 +85,10 @@ try {
 } catch (error) {
     if (error?.cause === 403)
         return HTTP_403_Forbidden()
-    
+    // Missing, or one the viewer may not know about: retrying won't help.
+    if (error?.cause === 404)
+        return HTTP_404_Not_Found()
+
     fetch_fleets_error = error
 }
 
@@ -145,6 +152,7 @@ if (fleet?.tracking) {
 }
 
 composition = await composition_promise
+const can_schedule = await can_schedule_promise
 
 const can_remove_fleet = can(gates, 'fleets.delete') ||
                          user_character?.character_id === fleet?.fleet_commander_id
@@ -227,10 +235,12 @@ const breadcrumbs = [
                     <FleetIcon slot="icon" />
                     {t('fleet_history')}
                 </Button>
-                <Button variant="primary" href={translatePath('/fleets/add/')}>
-                    <AddIcon slot="icon" />
-                    {t('schedule_fleet')}
-                </Button>
+                {can_schedule &&
+                    <Button variant="primary" href={translatePath('/fleets/add/')}>
+                        <AddIcon slot="icon" />
+                        {t('schedule_fleet')}
+                    </Button>
+                }
             </PageActions>
         </FlexInline>
 
