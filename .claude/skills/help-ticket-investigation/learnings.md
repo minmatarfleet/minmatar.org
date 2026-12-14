@@ -25,6 +25,16 @@ After appending, **fold any new durable rule into [SKILL.md](SKILL.md)**
 (Known failure classes or the workflow). If the rule already lives there,
 do not duplicate it — one clarifying clause at most.
 
+## 2026-12-13 — Morning triage: fleet voice options
+
+**Category:** pulse.technology (one new ticket; non-technology tickets and the maintainer's note-to-self skipped)
+**Verdict:** feature request (issue)
+**Discord:** one reply with the current workaround and the issue link, with the auto-close line
+**PR:** skill only
+**Symptom vs cause:** An FC asked for militia comms and "no comms" on the fleet form's Voice picker. The choices are admin-managed `FleetVoiceOption` rows with only `discord` and `mumble` kinds, and the MOTD always has a Voice line. Militia comms is admin data; no comms is a code change. Filed as #3552 for the decision owner. The ticket body was readable as an embed in `read_messages` this run. Production data was not reachable this run (no read-only credentials, no pipenv); none was needed.
+**Durable rule:** when a pilot asks for a new choice in a picker, check whether the choices are admin data before calling it a code change; say which part an admin can add today.
+**Skill update:** added the fleet voice options row.
+
 ## 2026-12-11 — Morning triage: lost Discord account follow-up
 
 **Category:** pulse.technology (decision owner answered in-thread)
