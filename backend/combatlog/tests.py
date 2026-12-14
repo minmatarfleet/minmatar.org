@@ -1,3 +1,7 @@
+import gzip
+import io
+import zipfile
+
 from django.test import Client, SimpleTestCase
 from app.test import TestCase
 from app.testing import time_limit
@@ -13,7 +17,10 @@ from .combatlog import (
     total_damage,
     update_location,
     repair_events,
+    whole_number,
 )
+from combatlog.models import CombatLog
+from .upload import MAX_LOG_BYTES, MAX_LOG_LINES, TOO_LARGE, TOO_LONG
 
 
 class ParseCombatLogTest(SimpleTestCase):
@@ -221,6 +228,66 @@ class DamageParseTest(SimpleTestCase):
         dmg_events = damage_events(events)
         self.assertEqual(0, len(dmg_events))
 
+    def test_name_with_from_in_it(self):
+        logs = "[ 2024.09.07 14:58:50 ] (combat) 567 to Man from Mars - Pea Shooter - Hits"
+
+        dmg_events = damage_events(parse(logs))
+
+        self.assertEqual(1, len(dmg_events))
+        self.assertEqual(567, dmg_events[0].damage)
+        self.assertEqual("to", dmg_events[0].direction)
+        self.assertEqual("Man from Mars", dmg_events[0].entity)
+
+    def test_name_with_to_in_it(self):
+        logs = "[ 2024.09.07 14:58:50 ] (combat) 456 from Road to Hell - Pea Shooter - Hits"
+
+        dmg_events = damage_events(parse(logs))
+
+        self.assertEqual(1, len(dmg_events))
+        self.assertEqual(456, dmg_events[0].damage)
+        self.assertEqual("from", dmg_events[0].direction)
+        self.assertEqual("Road to Hell", dmg_events[0].entity)
+
+    def test_name_that_opens_with_a_number(self):
+        logs = "[ 2024.09.07 14:58:50 ] (combat) 567 to 123 from Mars - Pea Shooter - Hits"
+
+        dmg_events = damage_events(parse(logs))
+
+        self.assertEqual(567, dmg_events[0].damage)
+        self.assertEqual("to", dmg_events[0].direction)
+        self.assertEqual("123 from Mars", dmg_events[0].entity)
+
+    def test_line_whose_amount_is_not_a_number_is_skipped(self):
+        many_digits = "9" * 5000
+        logs = (
+            "[ 2024.09.07 14:58:50 ] (combat) 5x to Bad Guy - Pea Shooter - Hits\n"
+            "[ 2024.09.07 14:58:51 ] (combat) 5 > 3 to Bad Guy - Pea Shooter - Hits\n"
+            "[ 2024.09.07 14:58:52 ] (combat) 1_000 from Bad Guy - Pea Shooter - Hits\n"
+            f"[ 2024.09.07 14:58:53 ] (combat) {many_digits} to Bad Guy - Pea Shooter - Hits\n"
+            "[ 2024.09.07 14:58:54 ] (combat) 567 to Bad Guy - Pea Shooter - Hits\n"
+        )
+
+        dmg_events = damage_events(parse(logs))
+
+        self.assertEqual([567], [event.damage for event in dmg_events])
+
+
+class WholeNumberTest(SimpleTestCase):
+    def test_digits_are_a_number(self):
+        self.assertEqual(567, whole_number("567"))
+        self.assertEqual(567, whole_number(" 567 "))
+        self.assertEqual(0, whole_number("0"))
+        self.assertEqual(999_999_999_999, whole_number("9" * 12))
+
+    def test_anything_else_is_not(self):
+        for text in ("", " ", "5x", "5.5", "+5", "-5", "1_000", "5 6", "٥"):
+            with self.subTest(text=text):
+                self.assertIsNone(whole_number(text))
+
+    def test_more_digits_than_an_amount_has_is_not(self):
+        self.assertIsNone(whole_number("9" * 13))
+        self.assertIsNone(whole_number("9" * 5000))
+
 
 class RemoteRepsParseTest(SimpleTestCase):
 
@@ -265,6 +332,40 @@ class RemoteRepsParseTest(SimpleTestCase):
             "Medium S95a Scoped Remote Shield Booster", event.module
         )
 
+    def test_rep_whose_amount_is_not_a_number_is_skipped(self):
+        logs = (
+            "[ 2024.09.07 14:58:50 ] (combat) 22x remote armor repaired to Big Duck - Tankface - Small Remote Armor Repairer II\n"
+            "[ 2024.09.07 14:58:51 ] (combat) 5 5 remote shield boosted to Big Duck - Tankface - Small Remote Shield Booster II\n"
+            "[ 2024.09.07 14:58:52 ] (combat) 220 remote armor repaired to Big Duck - Tankface - Small Remote Armor Repairer II\n"
+        )
+
+        rep_events = repair_events(parse(logs))
+
+        self.assertEqual([220], [event.repaired for event in rep_events])
+        self.assertEqual("armor", rep_events[0].rep_type)
+        self.assertEqual("Big Duck - Tankface", rep_events[0].entity)
+
+    def test_rep_by_someone_else(self):
+        logs = "[ 2024.09.07 14:58:50 ] (combat) 220 remote armor repaired by Big Duck - Tankface - Small Remote Armor Repairer II"
+
+        rep_events = repair_events(parse(logs))
+
+        self.assertEqual(220, rep_events[0].repaired)
+        self.assertEqual("Big Duck - Tankface", rep_events[0].entity)
+
+
+FIGHT = (
+    "[ 2024.01.01 09:00:00 ] (combat) 567 to [P-1]Bad Guy - Pea Shooter - Hits\n"
+    "[ 2024.01.01 09:00:10 ] (combat) 456 from [P-1]Bad Guy - Pea Shooter - Hits\n"
+)
+
+
+def zipped(name: str, data: bytes) -> bytes:
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr(name, data)
+    return buffer.getvalue()
+
 
 class CombatLogRouterTest(TestCase):
     """Test the CombatLog API endpoints"""
@@ -305,6 +406,99 @@ class CombatLogRouterTest(TestCase):
         self.assertEqual(3, analysis["logged_events"])
         self.assertEqual(567, analysis["damage_done"])
         self.assertEqual(456, analysis["damage_taken"])
+
+    def test_gzip_log_is_analysed(self):
+        response = self.client.post(
+            "/api/combatlog", gzip.compress(FIGHT.encode()), "application/gzip"
+        )
+        self.assertEqual(200, response.status_code)
+        self.assertEqual(567, response.json()["damage_done"])
+        self.assertEqual(456, response.json()["damage_taken"])
+
+    def test_zip_log_is_analysed(self):
+        response = self.client.post(
+            "/api/combatlog",
+            zipped("fight.txt", FIGHT.encode()),
+            "application/zip",
+        )
+        self.assertEqual(200, response.status_code)
+        self.assertEqual(567, response.json()["damage_done"])
+        self.assertEqual(456, response.json()["damage_taken"])
+
+    def test_upload_that_inflates_past_the_limit_is_refused(self):
+        """A few kilobytes that inflate to 32 MB get a 400, not the memory."""
+        bomb = b"\0" * (4 * MAX_LOG_BYTES)
+        uploads = (
+            (gzip.compress(bomb), "application/gzip"),
+            (zipped("fight.txt", bomb), "application/zip"),
+        )
+        for body, content_type in uploads:
+            with self.subTest(content_type=content_type):
+                self.assertLess(len(body), 100_000)
+                with time_limit(30):
+                    response = self.client.post(
+                        "/api/combatlog", body, content_type
+                    )
+                self.assertEqual(400, response.status_code)
+                self.assertEqual(TOO_LARGE, response.json()["detail"])
+
+    def test_log_with_too_many_lines_is_refused(self):
+        body = gzip.compress(b"a\n" * (MAX_LOG_LINES + 1))
+        response = self.client.post("/api/combatlog", body, "application/gzip")
+        self.assertEqual(400, response.status_code)
+        self.assertEqual(TOO_LONG, response.json()["detail"])
+
+    def test_upload_that_can_not_be_read_is_refused(self):
+        newer_zip = bytearray(zipped("fight.txt", FIGHT.encode()))
+        newer_zip[newer_zip.index(b"PK\x01\x02") + 6] = 99
+        many_parts = gzip.compress(b"") * 1_000
+        uploads = (
+            (bytes(newer_zip), "application/zip", "not a zip file"),
+            (many_parts, "application/gzip", "too many parts"),
+            (FIGHT.encode(), "application/gzip", "not a gzip file"),
+            (gzip.compress(FIGHT.encode())[:20], "application/gzip", "cut"),
+            (FIGHT.encode(), "application/zip", "not a zip file"),
+            (zipped("logs/", b""), "application/zip", "no log in it"),
+            (b"\xff\xfe5\x006\x00", "text/plain", "not UTF-8"),
+            (gzip.compress(b"\xff\xfe"), "application/gzip", "not UTF-8"),
+            (b"{}", "application/json", "Content type not supported"),
+        )
+        for body, content_type, reason in uploads:
+            with self.subTest(content_type=content_type, reason=reason):
+                response = self.client.post(
+                    "/api/combatlog", body, content_type
+                )
+                self.assertEqual(400, response.status_code)
+                self.assertIn(reason, response.json()["detail"])
+
+    def test_refused_upload_is_not_stored(self):
+        response = self.client.post(
+            "/api/combatlog?store=true",
+            gzip.compress(b"\0" * (MAX_LOG_BYTES + 1)),
+            "application/gzip",
+            HTTP_AUTHORIZATION=f"Bearer {self.token}",
+        )
+        self.assertEqual(400, response.status_code)
+        self.assertEqual(0, CombatLog.objects.count())
+
+    def test_log_with_odd_amounts_and_names_is_analysed(self):
+        """Lines the analyser can't read as damage are left out, not fatal."""
+        log = (
+            "[ 2024.01.01 09:00:00 ] (combat) 567 to Man from Mars - Pea Shooter - Hits\n"
+            "[ 2024.01.01 09:00:10 ] (combat) 456 from Road to Hell - Pea Shooter - Hits\n"
+            "[ 2024.01.01 09:00:20 ] (combat) 5x to Bad Guy - Pea Shooter - Hits\n"
+            "[ 2024.01.01 09:00:30 ] (combat) 22x remote armor repaired to Big Duck - Tankface - Small Remote Armor Repairer II\n"
+        )
+        response = self.client.post("/api/combatlog", log, "text/plain")
+        self.assertEqual(200, response.status_code)
+        analysis = response.json()
+        self.assertEqual(567, analysis["damage_done"])
+        self.assertEqual(456, analysis["damage_taken"])
+        self.assertEqual(
+            ["Man from Mars", "Road to Hell"],
+            [enemy["name"] for enemy in analysis["enemies"]],
+        )
+        self.assertEqual([], analysis["repairs"])
 
     def test_save_logs(self):
         log = "[ 2024.01.01 09:00:00 ] (combat) 567 to [P-1]Bad Guy - Inferno Rage Compiler Error - Hits\n"

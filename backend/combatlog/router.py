@@ -1,7 +1,4 @@
-import gzip
-import io
 import logging
-import zipfile
 from typing import List
 
 from ninja import Router
@@ -15,6 +12,7 @@ from fleets.models import EveFleet
 from .combatlog import LogAnalysis, analyze_parsed_log
 
 from .models import CombatLog
+from .upload import UnreadableLog, read_log
 from groups.helpers.feature_access import can_use_feature
 
 router = Router(tags=["Combat Logs"])
@@ -57,22 +55,10 @@ def analyze_logs(
             detail="Cannot store without user ID",
         )
 
-    if request.content_type == "text/plain":
-        content = request.body.decode("utf-8")
-    elif request.content_type == "application/zip":
-        zipdata = io.BytesIO(request.body)
-        with zipfile.ZipFile(zipdata) as z:
-            zip_bytes = z.read(z.infolist()[0])
-        content = zip_bytes.decode("utf-8")
-    elif request.content_type == "application/gzip":
-        zipdata = io.BytesIO(request.body)
-        gzip_bytes = gzip.decompress(zipdata.read())
-        content = gzip_bytes.decode("utf-8")
-    else:
-        return 400, ErrorResponse(
-            status=400,
-            detail="Content type not supported: " + request.content_type,
-        )
+    try:
+        content = read_log(request.content_type, request.body)
+    except UnreadableLog as error:
+        return 400, ErrorResponse(detail=str(error))
 
     analysis = analyze_parsed_log(content)
 

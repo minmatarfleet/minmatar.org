@@ -10,6 +10,9 @@ log = logging.getLogger(__name__)
 # skipped in one step and a line costs one pass, however it is written.
 TAG = re.compile(r"<[^<>]*>")
 
+# Hit points fit in far fewer digits; a longer run of them is not an amount.
+MAX_AMOUNT_DIGITS = 12
+
 
 class LogEvent(BaseModel):
     raw_log: str = None
@@ -168,6 +171,21 @@ def strip_html(text):
     return TAG.sub("", text.strip())
 
 
+DAMAGE_MARKERS = ((" to ", "to"), (" from ", "from"))
+REPAIR_MARKERS = (
+    (" remote armor repaired", "armor"),
+    (" remote shield boosted", "shield"),
+)
+
+
+def whole_number(text: str) -> int | None:
+    """The amount a combat line opens with, or None when it isn't one."""
+    text = text.strip()
+    if text.isascii() and text.isdigit() and len(text) <= MAX_AMOUNT_DIGITS:
+        return int(text)
+    return None
+
+
 def repair_events(events: List[LogEvent]) -> List[RepairEvent]:
     rep_events = []
 
@@ -187,19 +205,17 @@ def repair_events(events: List[LogEvent]) -> List[RepairEvent]:
         repair_event.event_time = event.event_time
         repair_event.location = event.location
 
-        pos = text.find(" remote armor repaired")
-        if pos >= 0:
-            repair_event.repaired = int(text[0:pos])
+        for marker, rep_type in REPAIR_MARKERS:
+            pos = text.find(marker)
+            amount = whole_number(text[0:pos]) if pos >= 0 else None
+            if amount is None:
+                continue
+            repair_event.repaired = amount
             repair_event.direction = "to"
-            repair_event.rep_type = "armor"
-            text = text[pos + 26 :]
-
-        pos = text.find(" remote shield boosted")
-        if pos >= 0:
-            repair_event.repaired = int(text[0:pos])
-            repair_event.direction = "to"
-            repair_event.rep_type = "shield"
-            text = text[pos + 26 :]
+            repair_event.rep_type = rep_type
+            # The marker is followed by " to " or " by ".
+            text = text[pos + len(marker) + 4 :]
+            break
 
         if repair_event.rep_type != "":
             mod_split = text.rfind(" - ")
@@ -230,17 +246,17 @@ def damage_events(events: List[LogEvent]) -> List[DamageEvent]:
 
         text = event.text
 
-        pos = text.find(" to ")
-        if pos >= 0:
-            damage_event.damage = int(text[0:pos])
-            damage_event.direction = "to"
-            text = text[pos + 4 :]
-
-        pos = text.find(" from ")
-        if pos >= 0:
-            damage_event.damage = int(text[0:pos])
-            damage_event.direction = "from"
-            text = text[pos + 6 :]
+        # The amount comes first, then the direction. A name further along
+        # the line may hold " to " or " from " too ("Road to Hell").
+        for marker, direction in DAMAGE_MARKERS:
+            pos = text.find(marker)
+            amount = whole_number(text[0:pos]) if pos >= 0 else None
+            if amount is None:
+                continue
+            damage_event.damage = amount
+            damage_event.direction = direction
+            text = text[pos + len(marker) :]
+            break
 
         parts = text.split(" - ")
         if len(parts) >= 1:
