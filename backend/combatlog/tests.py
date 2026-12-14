@@ -292,7 +292,7 @@ class CombatLogRouterTest(TestCase):
         self.assertEqual(456, analysis["damage_taken"])
 
     def test_log_with_an_unclosed_tag_is_analysed(self):
-        """A log line whose tag never closes gets an answer, signed in or not."""
+        """A log line whose tag never closes still gets an answer."""
         log = (
             "[ 2024.01.01 09:00:00 ] (combat) 567 to [P-1]Bad Guy - Pea Shooter - Hits\n"
             "[ 2024.01.01 09:00:10 ] (combat) <b\n"
