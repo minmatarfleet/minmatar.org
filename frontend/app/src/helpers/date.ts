@@ -31,12 +31,13 @@ export const eve_day = (date:Date | string | number):string => new Date(date).to
 /** HH:MM in EVE time, e.g. 18:05. */
 export const eve_clock = (date:Date | string | number):string => new Date(date).toISOString().slice(11, 16)
 
-/** Short EVE-time day label: "Oct 17", or "Sat, Oct 17" with `weekday` (word order follows the locale). */
-export const eve_day_short = (locale:string, date:Date | string | number, options:{ weekday?: boolean } = {}):string =>
+/** Short EVE-time day label: "Oct 17", "Sat, Oct 17" with `weekday`, "Oct 17, 2026" with `year` (word order follows the locale). */
+export const eve_day_short = (locale:string, date:Date | string | number, options:{ weekday?: boolean, year?: boolean } = {}):string =>
     new Date(date).toLocaleDateString(locale, {
         ...(options.weekday ? { weekday: 'short' as const } : {}),
         month: 'short',
         day: 'numeric',
+        ...(options.year ? { year: 'numeric' as const } : {}),
         timeZone: 'UTC',
     })
 

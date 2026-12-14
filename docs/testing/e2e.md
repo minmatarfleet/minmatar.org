@@ -30,8 +30,9 @@ Both listen on `127.0.0.1` (ports 8090 and 4390; `--backend-port`, `--frontend-p
 | `member` | an alliance pilot with a main character and no extra rights |
 | `admin` | superuser, CEO of the member corporation, FC of the seeded fleets |
 | `coordinator` | a pilot from another alliance, invited as a coordinator of the `e2e-push` campaign |
+| `fc` | an alliance pilot in Pulse / Fleet Commanders, not a superuser |
 
-The data: the alliance and a member corporation, the Homebase staging, a doctrine fitting, a live fleet (123, "Whelp fleet", which runs the AC Rifter so a pilot can pick a ship) and a finished one (124), a live disclosed campaign (`e2e-push`, "E2E Push") with Battles on, a produced industry product (the Rifter, 587) so the order form renders, and a standard freight route (Jita Depot → Amamake Freeport) so the freight calculator can price a haul. Add what a new test needs to `seed_e2e`, not to the test.
+The data: the alliance and a member corporation, the Homebase staging, a doctrine fitting, a live fleet (123, "Whelp fleet", which runs the AC Rifter so a pilot can pick a ship) and a finished one (124), a live disclosed campaign (`e2e-push`, "E2E Push") with Battles on, a produced industry product (the Rifter, 587) so the order form renders, and a standard freight route (Jita Depot → Amamake Freeport) so the freight calculator can price a haul, and a tracked alliance ("E2E Hostiles") with four capital pilots. Add what a new test needs to `seed_e2e`, not to the test.
 
 ## What every page load checks
 

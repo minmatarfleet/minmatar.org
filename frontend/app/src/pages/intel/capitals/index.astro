@@ -1,0 +1,164 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { HTTP_403_Forbidden, login_redirect } from '@helpers/http_responses'
+import { get_request_user } from '@helpers/request_user'
+import { get_gates, can } from '@helpers/gates'
+
+const { auth_token, user } = get_request_user(Astro)
+if (!auth_token || !user) return login_redirect(Astro)
+
+const gates = await get_gates(Astro)
+if (!can(gates, 'intel.capitals')) return HTTP_403_Forbidden()
+
+import type { CapitalTargets } from '@dtypes/api.minmatar.org'
+import { get_capital_targets } from '@helpers/api.minmatar.org/capital_intel'
+import { CAPITAL_HULLS } from '@helpers/capital_intel'
+
+let data: CapitalTargets | null = null
+let data_fetching_error: Error | null = null
+try {
+    data = await get_capital_targets(auth_token)
+} catch (error) {
+    if ((error as Error).cause === 403) return HTTP_403_Forbidden()
+    data_fetching_error = error as Error
+}
+
+const targets = data?.targets ?? []
+const CHECK_URL = translatePath('/partials/capital_check_component')
+const TARGETS_URL = translatePath('/partials/capital_targets_component')
+
+const tabs = [
+    { id: 'alliances', label: t('capital_intel.tab.alliances'), meta: String(targets.length) },
+    { id: 'check', label: t('capital_intel.tab.check') },
+    { id: 'targets', label: t('capital_intel.tab.targets') },
+]
+
+const page_title = t('capital_intel.page_title')
+const breadcrumbs = [
+    { page_title: t('intel.page_title'), accumulated_path: '/intel/' },
+    { page_title: page_title, accumulated_path: '/intel/capitals/' },
+]
+
+import Viewport from '@layouts/Viewport.astro'
+import PageWide from '@components/page/PageWide.astro'
+import PageTitle from '@components/page/PageTitle.astro'
+import Flexblock from '@components/compositions/Flexblock.astro'
+import Button from '@components/blocks/Button.astro'
+import DataTable from '@components/blocks/DataTable.astro'
+import LazyPartial from '@components/blocks/LazyPartial.astro'
+import SectionTabs from '@components/blocks/SectionTabs.astro'
+import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
+import Textarea from '@components/blocks/Textarea.astro'
+---
+
+<Viewport title={page_title} meta_description={t('page_finder.intel.capitals.description')} components={{ confirm_dialog: true }}>
+    <PageWide
+        cover={{
+            image: '/images/intel-cover.jpg',
+            image_990: '/images/intel-cover-990.jpg',
+            alt: t('intel.cover_alt'),
+            animated: false,
+            scrollable: true,
+            overlay: true,
+        }}
+        breadcrumbs={breadcrumbs}
+    >
+        <Flexblock slot="header" gap="var(--space-3xs)">
+            <PageTitle>{page_title}</PageTitle>
+            <small class="[ capital-intel__sensitive ]">{t('capital_intel.sensitive')}</small>
+        </Flexblock>
+
+        <Flexblock gap="var(--space-l)">
+            <p class="[ capital-intel__lead ]">{t('capital_intel.leading_text')}</p>
+
+            {data_fetching_error ?
+                <p class="[ capital-intel__lead ]" role="alert">{data_fetching_error.message}</p>
+                :
+                <SectionTabs aria_label={page_title} id_prefix="capital-intel" tabs={tabs}>
+                    <SectionTabPanel id="alliances" id_prefix="capital-intel" is_default={true}>
+                        <Flexblock gap="var(--space-s)">
+                            <DataTable
+                                caption={t('capital_intel.tab.alliances')}
+                                variant="report"
+                                columns={[
+                                    { key: 'name', label: t('capital_intel.col.alliance'), sortable: true },
+                                    { key: 'active', label: t('capital_intel.status.active'), sortable: true, numeric: true },
+                                    { key: 'pilots', label: t('capital_intel.col.pilots'), sortable: true, numeric: true },
+                                    ...CAPITAL_HULLS.map(hull => ({ key: hull.key, label: t(`capital_intel.hull.${hull.key}`), sortable: true, numeric: true })),
+                                    { key: 'zone', label: t('capital_intel.col.time_zone'), sortable: true },
+                                ]}
+                                is_empty={targets.length === 0}
+                                empty_title={t('capital_intel.targets.empty')}
+                            >
+                                {targets.map(target =>
+                                    <tr>
+                                        <td>
+                                            <a class="[ capital-intel__name ]" href={translatePath(`/intel/capitals/${target.alliance_id}/`)}>{target.name}</a>
+                                            {target.bloc_name && <small class="[ capital-intel__sub ]">{target.bloc_name}</small>}
+                                            {target.partial && <small class="[ capital-intel__partial ]">{t('capital_intel.partial')}</small>}
+                                        </td>
+                                        <td class="data-table__numeric">{target.active}</td>
+                                        <td class="data-table__numeric">{target.pilots}</td>
+                                        {CAPITAL_HULLS.map(hull => <td class="data-table__numeric">{target.hulls[hull.id] ?? 0}</td>)}
+                                        <td>{target.time_zone ?? '—'}</td>
+                                    </tr>
+                                )}
+                            </DataTable>
+                            <small class="[ capital-intel__sub ]">{t('capital_intel.hull_hint')}</small>
+                        </Flexblock>
+                    </SectionTabPanel>
+
+                    <SectionTabPanel id="check" id_prefix="capital-intel">
+                        <Flexblock gap="var(--space-s)">
+                            <form hx-post={CHECK_URL} hx-target="#capital-check-result" hx-swap="innerHTML" hx-disabled-elt="find button">
+                                <Flexblock gap="var(--space-xs)">
+                                    <label class="[ capital-intel__sub ]" for="capital-check-text">{t('capital_intel.check.label')}</label>
+                                    <Textarea id="capital-check-text" name="text" rows="8" required></Textarea>
+                                    <div><Button type="submit" size="sm" variant="primary">{t('capital_intel.check.button')}</Button></div>
+                                </Flexblock>
+                            </form>
+                            <div id="capital-check-result" aria-live="polite"></div>
+                        </Flexblock>
+                    </SectionTabPanel>
+
+                    <SectionTabPanel id="targets" id_prefix="capital-intel">
+                        <LazyPartial url={TARGETS_URL} trigger="reveal">
+                            <p class="[ capital-intel__sub ]">{t('loading')}</p>
+                        </LazyPartial>
+                    </SectionTabPanel>
+                </SectionTabs>
+            }
+        </Flexblock>
+    </PageWide>
+</Viewport>
+
+<style lang="scss">
+    .capital-intel__sensitive {
+        font-size: var(--step--1);
+        color: var(--fleet-red);
+        filter: brightness(1.4);
+    }
+
+    .capital-intel__lead {
+        margin: 0;
+        max-width: var(--max-text-width);
+        color: var(--foreground);
+    }
+
+    .capital-intel__name {
+        color: var(--highlight);
+    }
+
+    .capital-intel__sub,
+    .capital-intel__partial {
+        display: block;
+        font-size: var(--step--1);
+        color: var(--faded);
+    }
+
+    .capital-intel__partial {
+        color: var(--fleet-yellow);
+    }
+</style>

@@ -10,6 +10,7 @@ signs in as:
 - admin: superuser, CEO of the member corporation, FC of the fleets.
 - member: an alliance pilot with a main character and no extra rights.
 - outsider: signed in, with no character.
+- fc: an alliance pilot in Pulse / Fleet Commanders, no superuser.
 
 Prints {"personas": {name: {"user_id", "token"}}} as JSON on the last line.
 Run it on an empty, migrated database; it refuses one that has users.
@@ -39,6 +40,12 @@ from eveonline.constants import MINMATAR_FLEET_ALLIANCE_ID as ALLIANCE_ID
 from eveonline.models import EveAlliance, EveCharacter, EveCorporation
 from fittings.models import EveFitting
 from fleets.models import EveFleet, EveFleetFitting
+from intel.models import (
+    CapitalPilot,
+    CapitalSighting,
+    CapitalTarget,
+    IntelEntity,
+)
 from groups.models import AffiliationType
 from groups.tasks import update_affiliation
 from groups.helpers.feature_access import clear_feature_cache
@@ -49,6 +56,9 @@ from tech import testdata
 from users.jwt_auth import encode_jwt
 
 MEMBER_ID = 2
+CAPITAL_ALLIANCE_ID = 99000901
+FC_ID = 5
+FC_CHARACTER_ID = 123460
 OUTSIDER_ID = 3
 # A tribe group with one skill requirement, for the Chiefs tab specs.
 TRIBE_ID = 901
@@ -209,7 +219,9 @@ class Command(BaseCommand):
             character_name="Front Coordinator",
         )
 
-        for user in (admin, member, outsider, coordinator):
+        fc = seed_fleet_commander(corp)
+
+        for user in (admin, member, outsider, coordinator, fc):
             DiscordUser.objects.create(
                 id=900000000000000000 + user.id,
                 user=user,
@@ -219,10 +231,12 @@ class Command(BaseCommand):
         seed_tribe_group()
         seed_industry_product()
         seed_freight_route()
+        seed_capital_intel()
 
         seed_affiliations(EveAlliance.objects.get(alliance_id=ALLIANCE_ID))
-        for user in (admin, member, outsider, coordinator):
+        for user in (admin, member, outsider, coordinator, fc):
             update_affiliation(user.id)
+        join_fleet_commanders(fc)
 
         clear_feature_cache()
         SyncPilotFeatures(stdout=sys.stderr, stderr=sys.stderr).handle()
@@ -235,8 +249,123 @@ class Command(BaseCommand):
                 ("member", member),
                 ("outsider", outsider),
                 ("coordinator", coordinator),
+                ("fc", fc),
             )
         }
+
+
+def seed_fleet_commander(corp: EveCorporation) -> User:
+    """An FC who is no superuser, so FC-only pages are shown to open for
+    the tribe group and not just for admins."""
+    user = User.objects.create(id=FC_ID, username="FleetCommander")
+    character = EveCharacter.objects.create(
+        character_id=FC_CHARACTER_ID, character_name="Fleet Commander"
+    )
+    testdata.setup_char(character, corp, user)
+    character.save()
+    set_primary_character(user, character)
+    return user
+
+
+def join_fleet_commanders(user: User):
+    """After the affiliation pass, which removes tribe memberships from a
+    user who has no affiliation yet."""
+    # pylint: disable=import-outside-toplevel
+    from tribes.models import Tribe, TribeGroup, TribeGroupMembership
+
+    tribe, _ = Tribe.objects.get_or_create(
+        slug="pulse", defaults={"name": "Pulse"}
+    )
+    group, _ = TribeGroup.objects.get_or_create(
+        code="pulse.fleet-commanders",
+        defaults={"tribe": tribe, "name": "Fleet Commanders"},
+    )
+    TribeGroupMembership.objects.create(
+        user=user,
+        tribe_group=group,
+        status=TribeGroupMembership.STATUS_ACTIVE,
+    )
+
+
+def seed_capital_intel():
+    """One tracked alliance with an active, an inactive, a not yet checked
+    and a moved-on capital pilot, for the capital intel spec."""
+    now = timezone.now()
+    this_month = now.date().replace(day=1)
+    CapitalTarget.objects.create(
+        alliance_id=CAPITAL_ALLIANCE_ID,
+        name="E2E Hostiles",
+        history_complete=True,
+        synced_on=now.date(),
+    )
+    entity_names = {}
+    for entity_id, kind, name in (
+        (CAPITAL_ALLIANCE_ID, "alliance", "E2E Hostiles"),
+        (99000902, "alliance", "E2E Elsewhere"),
+        (98000901, "corporation", "Hostile Heavy Industries"),
+        (98000902, "corporation", "Somewhere Else Inc"),
+    ):
+        IntelEntity.objects.create(eve_id=entity_id, kind=kind, name=name)
+        entity_names[entity_id] = name
+    # character id, name, current alliance, corporation, months since
+    # active (None: not checked yet), hulls, time zone.
+    for character_id, name, alliance_id, corp_id, idle, hulls, zone in (
+        (
+            95000001,
+            "Dread Active",
+            CAPITAL_ALLIANCE_ID,
+            98000901,
+            0,
+            [485, 547],
+            "EU",
+        ),
+        (
+            95000002,
+            "Titan Sleeper",
+            CAPITAL_ALLIANCE_ID,
+            98000901,
+            14,
+            [30],
+            "US",
+        ),
+        (
+            95000003,
+            "Fax Unchecked",
+            CAPITAL_ALLIANCE_ID,
+            98000901,
+            None,
+            [1538],
+            "",
+        ),
+        (95000004, "Carrier Gone", 99000902, 98000902, 1, [547], "AU"),
+    ):
+        seen = now - timedelta(days=30 * (idle or 0) + 3)
+        pilot = CapitalPilot.objects.create(
+            character_id=character_id,
+            name=name,
+            alliance_id=alliance_id,
+            corporation_id=corp_id,
+            corporation_name=entity_names[corp_id],
+            alliance_name=entity_names[alliance_id],
+            activity_month=(
+                None
+                if idle is None
+                else (this_month - timedelta(days=30 * idle)).replace(day=1)
+            ),
+            activity_checked_at=None if idle is None else now,
+            history_read_at=now,
+            hull_groups=hulls,
+            last_capital_at=seen,
+            time_zone=zone,
+        )
+        CapitalSighting.objects.create(
+            pilot=pilot,
+            killmail_id=character_id,
+            ship_type_id=19720,
+            group_id=hulls[0],
+            killed_at=seen,
+            alliance_id=CAPITAL_ALLIANCE_ID,
+        )
 
 
 def seed_freight_route():
