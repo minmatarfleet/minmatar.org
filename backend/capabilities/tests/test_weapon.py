@@ -2,7 +2,6 @@
 
 from django.test import SimpleTestCase
 
-from capabilities.engine import sde as sde_mod
 from capabilities.engine.weapon import extract_primary_weapon
 from capabilities.tests.helpers import fixture_eft, fixture_sde
 
@@ -130,103 +129,35 @@ class RealFitsTest(SimpleTestCase):
         self.assertIsNone(extract_primary_weapon(SDE, "[Not A Ship, x]\n"))
 
 
-# A made-up snapshot: the fixture subset has no large artillery. No skills,
-# so the numbers below are the base values.
-SHIP, GUN, QUAKE, TREMOR, PASTE, SMALL_GUN = 1, 2, 3, 4, 5, 6
-GUN_ATTRS = {
-    51: 20000.0,
-    54: 24000.0,
-    64: 10.0,
-    128: 3.0,
-    158: 43800.0,
-    604: 83.0,
-    605: 372.0,
-    1795: 10000.0,
-}
-ARTILLERY_SDE = sde_mod.SdeData(
-    {
-        "build": 1,
-        "types": {
-            sde_mod.CHARACTER_TYPE_ID: ["Character", 1],
-            SHIP: ["Maelstrom", 27],
-            GUN: ["1400mm Howitzer Artillery II", 55],
-            QUAKE: ["Quake L", 372],
-            TREMOR: ["Tremor L", 372],
-            PASTE: ["Nanite Repair Paste", 916],
-            SMALL_GUN: ["1200mm Artillery Cannon II", 55],
-        },
-        "groups": {
-            1: ["Character", 1],
-            27: ["Battleship", sde_mod.CAT_SHIP],
-            55: ["Projectile Weapon", sde_mod.CAT_MODULE],
-            372: ["Advanced Artillery Ammo", sde_mod.CAT_CHARGE],
-            916: ["Nanite Repair Paste", sde_mod.CAT_CHARGE],
-        },
-        "type_attrs": {
-            GUN: GUN_ATTRS,
-            SMALL_GUN: GUN_ATTRS,
-            QUAKE: {116: 36.0, 117: 20.0, 120: 0.25, 128: 3.0},
-            TREMOR: {116: 20.0, 117: 12.0, 120: 1.8, 128: 3.0},
-        },
-        "type_effects": {QUAKE: [596], TREMOR: [596]},
-        "effects": {
-            596: [
-                "ammoInfluenceRange",
-                0,
-                [
-                    {
-                        "domain": "otherID",
-                        "func": "ItemModifier",
-                        "modifiedAttributeID": 54,
-                        "modifyingAttributeID": 120,
-                        "operation": 0,
-                    }
-                ],
-            ]
-        },
-        "attributes": {},
-        "certificates": {},
-        "masteries": {},
-        "traits": {},
-    }
-)
-MAELSTROM_EFT = """[Maelstrom, Artillery]
-1400mm Howitzer Artillery II, Quake L
-1400mm Howitzer Artillery II, Quake L
-1400mm Howitzer Artillery II, Quake L
-1400mm Howitzer Artillery II, Quake L
-1400mm Howitzer Artillery II, Quake L
-1400mm Howitzer Artillery II, Quake L
-
-Tremor L x2000
-Quake L x2000
-Nanite Repair Paste x100
-"""
+MAELSTROM_EFT = fixture_eft("maelstrom")
 
 
 class ArtilleryTest(SimpleTestCase):
+    """Large artillery and rapid launchers from the real static data, every
+    skill at V as fixture_sde() has none trained."""
+
     def test_artillery_with_loaded_and_cargo_ammo(self):
-        found = extract_primary_weapon(ARTILLERY_SDE, MAELSTROM_EFT)
+        found = extract_primary_weapon(SDE, MAELSTROM_EFT)
 
         self.assertEqual(
             {
-                "type_id": GUN,
+                "type_id": 2961,
                 "name": "1400mm Howitzer Artillery II",
                 "count": 6,
-                "cycle_s": 20.0,
+                "cycle_s": 28.92,
                 "reload_s": 10.0,
                 "charges": [
                     {
-                        "type_id": QUAKE,
+                        "type_id": 12761,
                         "name": "Quake L",
-                        "optimal_km": 6.0,
+                        "optimal_km": 15.0,
                         "falloff_km": 43.8,
                         "damage_types": ["explosive", "kinetic"],
                     },
                     {
-                        "type_id": TREMOR,
+                        "type_id": 12765,
                         "name": "Tremor L",
-                        "optimal_km": 43.2,
+                        "optimal_km": 108.0,
                         "falloff_km": 43.8,
                         "damage_types": ["explosive", "kinetic"],
                     },
@@ -235,13 +166,36 @@ class ArtilleryTest(SimpleTestCase):
             found,
         )
 
+    def test_rapid_launchers_take_thirty_five_seconds_to_reload(self):
+        found = weapon("rlml_caracal")
+
+        self.assertEqual(
+            (1877, "Rapid Light Missile Launcher II", 5, 35.0),
+            (
+                found["type_id"],
+                found["name"],
+                found["count"],
+                found["reload_s"],
+            ),
+        )
+        self.assertEqual(
+            [
+                "Caldari Navy Scourge Light Missile",
+                "Scourge Fury Light Missile",
+            ],
+            [c["name"] for c in found["charges"]],
+        )
+        for missile in found["charges"]:
+            self.assertEqual(0.0, missile["falloff_km"])
+            self.assertEqual(["kinetic"], missile["damage_types"])
+
     def test_the_most_fitted_weapon_wins(self):
         # Two smaller guns listed first that load the same ammo.
         eft = MAELSTROM_EFT.replace(
             "1400mm Howitzer Artillery II,", "1200mm Artillery Cannon II,", 2
         )
-        found = extract_primary_weapon(ARTILLERY_SDE, eft)
-        self.assertEqual(GUN, found["type_id"])
+        found = extract_primary_weapon(SDE, eft)
+        self.assertEqual(2961, found["type_id"])
 
     def test_offline_guns_do_not_count_towards_the_most_fitted(self):
         # Four big guns to two small ones, but three of the big are offline.
@@ -253,5 +207,7 @@ class ArtilleryTest(SimpleTestCase):
             "1400mm Howitzer Artillery II, Quake L /OFFLINE\n",
             3,
         )
-        found = extract_primary_weapon(ARTILLERY_SDE, eft)
-        self.assertEqual(SMALL_GUN, found["type_id"])
+        self.assertEqual(3, eft.count("/OFFLINE"))
+        found = extract_primary_weapon(SDE, eft)
+        self.assertEqual(2865, found["type_id"])
+        self.assertEqual(2, found["count"])

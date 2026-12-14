@@ -115,6 +115,9 @@ on_weapon(next => {
     weapon = next || { active: false }
     const w = shown_weapon()
     const key = w ? w.key : null
+    // A drag on the fit that was on show ends with it: its slots are redrawn, and the rack must not keep
+    // taking EVE's clicks (data-interactive) waiting for a release that never comes.
+    if (key !== ui.key || !w) end_press()
     if (key !== ui.key) {   // another fit on show: its own tray, if any, starts closed
         ui.key = key
         ui.open = null

@@ -100,7 +100,8 @@ test("the rack window, weapon.css and windows.js agree on its height and the row
     assert.equal(ROW_CY_TOP - SLOT_SIZE / 2, 7)
     const def = window_def('fc_weapon')
     assert.deepEqual(def.size, { width: RACK_WIDTH, height: RACK_HEIGHT })
-    assert.deepEqual(def.min_size, { width: RACK_WIDTH, height: RACK_HEIGHT })
+    // The minimum is the smallest rack main.js sets (any UI scale or DPI), so Windows never stretches it.
+    assert.deepEqual(def.min_size, { width: 64, height: 32 })
     const css = fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'weapon.css'), 'utf8')
     assert.match(css, new RegExp(`--row: ${ROW_CY_BOTTOM};`))
     assert.match(css, new RegExp(`body\\.is-top \\{ --row: ${ROW_CY_TOP}; \\}`))

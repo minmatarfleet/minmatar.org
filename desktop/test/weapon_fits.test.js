@@ -5,17 +5,25 @@ const assert = require('node:assert/strict')
 const { WeaponFits, picker_bounds, PICKER_SIZE, CATALOG_MS } = require('../src/main/weapon_fits')
 const { ApiError } = require('../src/main/api')
 
-const gun = (key, ship_type_id, ship_name, name = 'Gun', role = 'primary') => ({
-    key, ship_name, ship_type_id, role, type_id: 2961, name, cycle_s: 20, reload_s: 10,
-    charges: [{ type_id: 21894, name: 'Ammo', optimal_km: 25, falloff_km: 43.8, damage_types: ['thermal'] }],
-})
+// Real type ids and all-V stats (the backend's extract_primary_weapon on each hull).
+const PHASED_PLASMA = { type_id: 21918, name: 'Republic Fleet Phased Plasma L', optimal_km: 30, falloff_km: 43.8, damage_types: ['thermal', 'kinetic'] }
+const ARTILLERY = { type_id: 2961, name: '1400mm Howitzer Artillery II', cycle_s: 18.07, charges: [PHASED_PLASMA] }
+const AUTOCANNON = { type_id: 2913, name: '425mm AutoCannon II', cycle_s: 3.93, charges: [{ type_id: 12777, name: 'Hail M', optimal_km: 1.5, falloff_km: 15.2, damage_types: ['explosive', 'kinetic'] }] }
+const MAELSTROM_ARTILLERY = { ...ARTILLERY, cycle_s: 28.92 }
+const MAELSTROM_AUTOCANNON = { type_id: 2929, name: '800mm Repeating Cannon II', cycle_s: 5.67, charges: [{ type_id: 12779, name: 'Hail L', optimal_km: 3, falloff_km: 19.4, damage_types: ['explosive', 'kinetic'] }] }
+const gun = (key, ship_type_id, ship_name, weapon = ARTILLERY, role = 'primary') => ({ key, ship_name, ship_type_id, role, reload_s: 10, ...weapon })
 const TFI = gun('f:1', 17732, 'Tempest Fleet Issue')
-const SLEIPNIR = gun('f:2', 22444, 'Sleipnir', '425mm AutoCannon II', 'support')
-const OWN = gun('m:9', 24694, "FC's own Maelstrom")
-const row = (id, ship_type_id, name, ship_group = 'Battleship') => ({
-    key: `f:${id}`, fitting_id: id, name, ship_type_id, ship_name: name, ship_group, weapon_type_id: 2961, weapon_name: 'Gun',
+const SLEIPNIR = gun('f:2', 22444, 'Sleipnir', AUTOCANNON, 'support')
+const OWN = gun('m:9', 24694, "FC's own Maelstrom", MAELSTROM_ARTILLERY)
+const row = (id, ship_type_id, name, ship_group = 'Battleship', [weapon_type_id, weapon_name] = [2961, '1400mm Howitzer Artillery II']) => ({
+    key: `f:${id}`, fitting_id: id, name, ship_type_id, ship_name: name, ship_group, weapon_type_id, weapon_name,
 })
-const CATALOG = [row(30, 24694, '[FL33T] Maelstrom'), row(31, 24694, '[FL33T] Maelstrom Autocannon'), row(1, 17732, '[FL33T] Tempest Fleet Issue'), row(50, 587, '[FL33T] Rifter', 'Frigate')]
+const CATALOG = [
+    row(30, 24694, '[FL33T] Maelstrom'),
+    row(31, 24694, '[FL33T] Maelstrom Autocannon', 'Battleship', [2929, '800mm Repeating Cannon II']),
+    row(1, 17732, '[FL33T] Tempest Fleet Issue'),
+    row(50, 587, '[FL33T] Rifter', 'Frigate', [2889, '200mm AutoCannon II']),
+]
 const MONITOR = 45534
 const fleet_of = ({ weapons = [TFI, SLEIPNIR], ship = null, id = 7 } = {}) => ({
     mode: 'fc', fleet: { id }, weapons, you: ship ? { character_id: 5000, ship_type_id: ship } : null,
@@ -25,7 +33,7 @@ const fleet_of = ({ weapons = [TFI, SLEIPNIR], ship = null, id = 7 } = {}) => ({
 function setup({ catalog = CATALOG, details = {}, fail = {} } = {}) {
     const calls = { catalog: 0, detail: [] }
     const clock = { now: 1_000_000 }
-    const state = { catalog, details: { 30: gun('f:30', 24694, 'Maelstrom', '1400mm Howitzer Artillery II', ''), 31: gun('f:31', 24694, 'Maelstrom', '800mm Repeating Cannon II', ''), ...details }, fail }
+    const state = { catalog, details: { 30: gun('f:30', 24694, 'Maelstrom', MAELSTROM_ARTILLERY, ''), 31: gun('f:31', 24694, 'Maelstrom', MAELSTROM_AUTOCANNON, ''), ...details }, fail }
     const fits = new WeaponFits({
         api: {
             async weapon_fittings() {
@@ -89,7 +97,7 @@ test('following fleet doctrine: the mainline, whatever the FC flies that is not 
     assert.deepEqual([s.last().selected, s.last().source, s.last().follow], ['f:1', 'mainline', true])
     assert.equal(s.last().weapon, TFI)
     assert.deepEqual(s.last().fleet_fits, [
-        { key: 'f:1', ship_name: 'Tempest Fleet Issue', ship_type_id: 17732, name: 'Gun' },
+        { key: 'f:1', ship_name: 'Tempest Fleet Issue', ship_type_id: 17732, name: '1400mm Howitzer Artillery II' },
         { key: 'f:2', ship_name: 'Sleipnir', ship_type_id: 22444, name: '425mm AutoCannon II' },
     ])
     // A Monitor (no guns), an off-doctrine Maelstrom (one the catalog has fittings for), and the fleet's
@@ -258,7 +266,7 @@ test('a picked fitting that has no weapon after all, or would not load, says so 
     assert.deepEqual([t.calls.detail, t.last().selected], [[30, 30], 'f:30'])
 
     // A body that is not a weapon (no ammo) counts as none.
-    const u = await up({ details: { 30: { ...gun('f:30', 24694, 'Maelstrom'), charges: [] } } })
+    const u = await up({ details: { 30: { ...gun('f:30', 24694, 'Maelstrom', MAELSTROM_ARTILLERY, ''), charges: [] } } })
     u.fits.pick('f:30')
     await u.tick()
     assert.deepEqual([u.last().selected, u.last().follow], ['f:1', true])

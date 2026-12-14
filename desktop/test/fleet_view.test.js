@@ -51,7 +51,7 @@ const LOSS = { killmail_id: 77, killmail_time: '2026-10-16T20:01:00Z', ship_type
 const all_html = parts => Object.values(parts).filter(v => typeof v === 'string').join('')
 
 test('FC overview: a Weapon timer switch on the Doctrine heading, whatever the doctrine', () => {
-    const GUNS = [{ key: 'f:1', ship_name: 'Hurricane Fleet Issue', ship_type_id: 33157, role: 'primary', type_id: 2929, name: '425mm AutoCannon II', cycle_s: 3.4, reload_s: 10, charges: [{ type_id: 12779, name: 'Hail M' }] }]
+    const GUNS = [{ key: 'f:1', ship_name: 'Hurricane Fleet Issue', ship_type_id: 33157, role: 'primary', type_id: 2913, name: '425mm AutoCannon II', cycle_s: 3.93, reload_s: 10, charges: [{ type_id: 12777, name: 'Hail M' }] }]
     const overview = (fleet, ui) => fleet_tab(snapshot({ fleet }), { fc_view: 'overview', ...ui }).main
     const armed = fleet_view_of({ weapons: GUNS })
     // Off: one click turns the window on. It sits on the Doctrine heading, before "flying / signed up".
@@ -367,7 +367,7 @@ function fleets_window() {
 }
 
 test('the Weapon timer switch follows the window, and a click turns it on or off like Settings does', () => {
-    const GUNS = [{ key: 'f:1', ship_name: 'Hurricane Fleet Issue', ship_type_id: 33157, role: 'primary', type_id: 2929, name: '425mm AutoCannon II', cycle_s: 3.4, reload_s: 10, charges: [{ type_id: 12779, name: 'Hail M' }] }]
+    const GUNS = [{ key: 'f:1', ship_name: 'Hurricane Fleet Issue', ship_type_id: 33157, role: 'primary', type_id: 2913, name: '425mm AutoCannon II', cycle_s: 3.93, reload_s: 10, charges: [{ type_id: 12777, name: 'Hail M' }] }]
     const w = fleets_window()
     const windows = timer => [{ id: 'fleets', enabled: true, hidden: false }, ...(timer ? [{ id: 'fc_weapon', ...timer }] : [])]
     w.fleet(snapshot({ fleet: fleet_view_of({ weapons: GUNS }) }))

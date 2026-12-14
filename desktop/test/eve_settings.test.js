@@ -139,6 +139,29 @@ test('picks up a moved notification badge as soon as EVE rewrites the file', asy
     }
 })
 
+test('a new UI scale in core_public__.yaml alone, with the character files untouched, is picked up', () => {
+    const { root, dir } = fake_eve_install()
+    fs.writeFileSync(path.join(dir, 'core_char_111.dat'), settings_file(setting('windowTransparency', float64(0.5))))
+    const yaml = path.join(dir, 'core_public__.yaml')
+    const scale = n => `device:\r\n  UIScaleWindowed: [134366345551403519, ${n}]\r\n  WindowMode: [134366334128151575, 2]\r\n`
+    fs.writeFileSync(yaml, scale('1.0'))
+    const watcher = new EveWindowSettings({ local_app_data: root, poll_ms: 1e9 })
+    const seen = []
+    watcher.on('change', value => seen.push(value.ui_scale))
+    watcher.poll()
+    assert.equal(watcher.current.ui_scale, 1)
+    // EVE saves the new scale (seconds later: move the mtime on, as a kernel tick may not).
+    fs.writeFileSync(yaml, scale('0.9'))
+    const later = new Date(Date.now() + 2000)
+    fs.utimesSync(yaml, later, later)
+    watcher.poll()
+    assert.equal(watcher.current.ui_scale, 0.9)
+    assert.deepEqual(seen, [1, 0.9])
+    // Nothing new: no change, and no second read.
+    watcher.poll()
+    assert.deepEqual(seen, [1, 0.9])
+})
+
 // ---- the ship HUD's position, for the FC Weapon Timer's rack (ship_hud.js)
 
 const int16 = n => { const b = Buffer.alloc(3); b[0] = 0x05; b.writeInt16LE(n, 1); return b }

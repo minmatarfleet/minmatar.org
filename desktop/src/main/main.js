@@ -526,7 +526,8 @@ function update_hud_overlays() {
         const client = hud_client()
         if (!win || win.isDestroyed() || !client || (drag && drag.win === win)) continue
         const physical = weapon_rack_rect(client, { ...hud_options(), nudge: window_saved(def.id).nudge })
-        const dip = screen.screenToDipRect(win, physical)
+        // null: convert with the DPI of the monitor the client is on, not the one the rack was on before.
+        const dip = screen.screenToDipRect(null, physical)
         const bounds = { x: Math.round(dip.x), y: Math.round(dip.y), width: Math.max(64, Math.round(dip.width)), height: Math.max(32, Math.round(dip.height)) }
         const at = win.getBounds()
         if (['x', 'y', 'width', 'height'].every(k => at[k] === bounds[k])) continue

@@ -593,9 +593,14 @@ Answered in round 2:
 3. **Admin.** Read-only lists for requirement sets (with the panel),
    readiness, capabilities, accounts, account links and SDE builds.
 4. **Tests** (`capabilities/tests/`).
-   - The golden checks and the fit check run on a real SDE subset:
-     `fixtures/sde_subset.json.gz`, every skill plus six doctrine fits. To
-     regenerate it: `python -m capabilities.tests.make_fixture <zip>`.
+   - The golden checks, the fit check and the desktop weapon timer's
+     weapon and ammo numbers run on a real SDE subset:
+     `fixtures/sde_subset.json.gz`, every skill plus the types in the
+     `fixtures/*.eft` fits (doctrine fits, large artillery and rapid light
+     missiles). To regenerate it: `python -m capabilities.tests.make_fixture
+     <zip>`, or `make_fixture.subset(current_sde().raw, fixture_names())`
+     from a loaded snapshot. A fit name that the SDE does not have raises
+     an error, unless it is listed in `make_fixture.UNRESOLVED`.
    - Services, triggers, account inference, SDE updates and the admin are
      covered too.
 5. **Not built yet:** UI, API endpoints and Readiness tribe cards.

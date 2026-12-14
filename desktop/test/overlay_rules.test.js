@@ -3,7 +3,7 @@ const assert = require('node:assert/strict')
 const { overlay_should_show, client_on_screen, hide_instantly, window_has_content, fc_live_fleet } = require('../src/main/overlay_rules')
 const { window_def } = require('../src/main/windows')
 
-const client = { hwnd: '7', title: 'EVE - Kaleb Snowden', min: false }
+const client = { hwnd: '7', title: 'EVE - Kaleb Snowden', min: false, x: 0, y: 0, w: 1920, h: 1080 }
 const base = { helper_ready: true, eve_running: true, own_pids: new Set([42]), active_client: client }
 const fg = (extra) => ({ hwnd: '100', pid: 7, proc: 'chrome', cls: 'Chrome_WidgetWin_1', client: false, ...extra })
 
@@ -19,11 +19,17 @@ test('another app in front: stays on the client underneath while it is logged in
     assert.equal(overlay_should_show({ ...base, active_client: null, foreground: fg() }), false)
 })
 
-test('client_on_screen needs a logged-in, unminimised client', () => {
+test('client_on_screen needs a logged-in, unminimised client with a real rect', () => {
     assert.equal(client_on_screen(client), true)
     assert.equal(client_on_screen({ ...client, min: true }), false)
     assert.equal(client_on_screen({ ...client, title: 'EVE' }), false)
     assert.equal(client_on_screen(null), false)
+    // A rect Windows has not filled in yet (a client being created or restored) is not on screen.
+    for (const rect of [{ w: 0, h: 0 }, { w: 1920, h: 0 }, { w: -1, h: 1080 }, { x: undefined }, { y: null }, { x: NaN }, { w: undefined }]) {
+        assert.equal(client_on_screen({ ...client, ...rect }), false, JSON.stringify(rect))
+    }
+    // Off the primary monitor (negative coordinates) is still on screen.
+    assert.equal(client_on_screen({ ...client, x: -1920, y: -200 }), true)
 })
 
 test('screenshot tools keep the overlay where it is (so it is in the capture)', () => {

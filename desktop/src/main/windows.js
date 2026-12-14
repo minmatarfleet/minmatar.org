@@ -41,7 +41,9 @@ const OVERLAY_WINDOWS = [
         description: 'A row of gun slots just above your high slots while you are the FC of a live fleet: a weapon fit you pick or the doctrine\'s, grouped as you like, with each group\'s ammo, ranges and your own cycle and reload countdown.',
         page: 'weapon.html',
         size: { width: 444, height: 260 },
-        min_size: { width: 444, height: 260 },
+        // The rack is sized from EVE's UI scale and the monitor's DPI (main.js update_hud_overlays), and can be
+        // well under 444x260 DIPs: a larger minimum would make Windows stretch it past the high slots.
+        min_size: { width: 64, height: 32 },
         default_enabled: false,
         fleet_data: true,
         shows: 'fc_live',

@@ -101,6 +101,11 @@ function read_int_pair_setting(buffer, key) {
 }
 
 // core_public__.yaml lines look like `  UIScaleWindowed: [134366345551403519, 1.0]` (saved-at, value).
+// When EVE last wrote the profile's core_public__.yaml, or '' when it has none.
+function public_mtime(profile_dir) {
+    try { return fs.statSync(path.join(profile_dir, 'core_public__.yaml')).mtimeMs } catch (e) { return '' }
+}
+
 function read_public_settings(profile_dir) {
     const out = {}
     let text = ''
@@ -217,7 +222,8 @@ class EveWindowSettings extends EventEmitter {
         const mine = this.character_id ? files.filter(f => f.character_id === this.character_id) : files
         const latest = mine.sort((a, b) => b.mtime - a.mtime)[0]
         const user = latest ? latest_user_file(path.dirname(latest.file)) : null
-        const key = latest ? `${latest.file}|${latest.mtime}|${user ? `${user.file}|${user.mtime}` : ''}` : 'none'
+        // core_public__.yaml holds the UI scale and window mode: a change there alone is a change too.
+        const key = latest ? `${latest.file}|${latest.mtime}|${user ? `${user.file}|${user.mtime}` : ''}|${public_mtime(path.dirname(latest.file))}` : 'none'
         if (key === this.seen) return
         this.seen = key
 

@@ -3,6 +3,10 @@ Regenerate tests/fixtures/sde_subset.json.gz from a CCP JSONL zip:
 
     python -m capabilities.tests.make_fixture <eve-online-static-data-*-jsonl.zip>
 
+or, from a snapshot already loaded (load_sde_snapshot):
+
+    subset(capabilities.services.current_sde().raw, fixture_names())
+
 The subset keeps every skill plus the types in the fixture fits, so the
 golden tests run the real dogma offline.
 """
@@ -19,16 +23,29 @@ FIXTURES = Path(__file__).parent / "fixtures"
 EXTRA_TYPES = (
     "Medium Remote Armor Repairer I",
     "Large Remote Armor Repairer I",
+    # Two of these beside the Maelstrom's 1400mm guns: the mixed-rack tests.
+    "1200mm Artillery Cannon II",
 )
+
+# Names in the fixture fits that are meant not to resolve, so the fits stay as
+# pilots pasted them. Any other name that does not resolve is a typo.
+UNRESOLVED = {
+    # Deployables are not in sde.KEPT_CATEGORIES.
+    "Mobile Depot",
+    # Its name before CCP renamed it; a fit pasted from an old export.
+    "Energized Adaptive Nano Membrane II",
+}
 
 
 def subset(snapshot: dict, names: set[str]) -> dict:
     data = sde_mod.SdeData(snapshot)
     keep = {sde_mod.CHARACTER_TYPE_ID}
-    for name in names:
-        tid = data.resolve(name)
-        if tid:
-            keep.add(tid)
+    names = set(names) - UNRESOLVED
+    missing = sorted(name for name in names if not data.resolve(name))
+    if missing:
+        # A typo in a fixture fit would otherwise drop the type silently.
+        raise ValueError(f"Not in the SDE: {', '.join(missing)}")
+    keep |= {data.resolve(name) for name in names}
     keep |= {
         t
         for t, (_, g) in data.types.items()

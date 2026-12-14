@@ -11,7 +11,6 @@ from django.utils import timezone
 from app.test import TestCase
 from app.testing import make_token
 from capabilities.tests.helpers import fixture_eft, store_fixture_snapshot
-from capabilities.tests.test_weapon import ARTILLERY_SDE, MAELSTROM_EFT
 from eveonline.helpers.characters import set_primary_character
 from eveonline.models import EveCharacter
 from fittings.models import EveDoctrine, EveDoctrineFitting, EveFitting
@@ -402,24 +401,21 @@ class FleetWindowTestCase(TestCase):
         self.assertEqual(1, len(rocket["damage_types"]))
 
     def test_artillery_reloads_in_ten_seconds(self):
-        # The fixture subset has no large artillery: a made-up snapshot.
-        self._fit_as("Maelstrom", 24694, MAELSTROM_EFT, "primary")
+        store_fixture_snapshot()
+        self._fit_as("Maelstrom", 24694, fixture_eft("maelstrom"), "primary")
 
-        with patch(
-            "capabilities.services.current_sde", return_value=ARTILLERY_SDE
-        ):
-            weapon = self._window(self.fc_auth)["weapons"][0]
+        weapon = self._window(self.fc_auth)["weapons"][0]
 
         self.assertEqual("1400mm Howitzer Artillery II", weapon["name"])
-        self.assertEqual(20.0, weapon["cycle_s"])
+        self.assertEqual(28.92, weapon["cycle_s"])
         self.assertEqual(10.0, weapon["reload_s"])
         quake, tremor = weapon["charges"]
         self.assertEqual(
-            ("Quake L", 6.0, 43.8),
+            ("Quake L", 15.0, 43.8),
             (quake["name"], quake["optimal_km"], quake["falloff_km"]),
         )
         self.assertEqual(
-            ("Tremor L", 43.2, 43.8),
+            ("Tremor L", 108.0, 43.8),
             (tremor["name"], tremor["optimal_km"], tremor["falloff_km"]),
         )
         self.assertEqual(["explosive", "kinetic"], quake["damage_types"])

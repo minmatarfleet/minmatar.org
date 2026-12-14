@@ -12,22 +12,25 @@ const {
 const RENDERER = path.join(__dirname, '..', 'src', 'renderer')
 const TFI = {
     key: 'f:1', ship_name: 'Tempest Fleet Issue', ship_type_id: 17732, role: 'primary',
-    type_id: 2961, name: '1400mm Howitzer Artillery II', cycle_s: 20.25, reload_s: 10,
+    type_id: 2961, name: '1400mm Howitzer Artillery II', cycle_s: 18.07, reload_s: 10,
     charges: [
-        { type_id: 21894, name: 'Republic Fleet Phased Plasma L', optimal_km: 25, falloff_km: 43.8, damage_types: ['thermal', 'kinetic'] },
-        { type_id: 12767, name: 'Tremor <L>', optimal_km: 43.2, falloff_km: 43.8, damage_types: ['explosive', 'kinetic'] },
+        { type_id: 21918, name: 'Republic Fleet Phased Plasma L', optimal_km: 30, falloff_km: 43.8, damage_types: ['thermal', 'kinetic'] },
+        { type_id: 12765, name: 'Tremor L', optimal_km: 108, falloff_km: 43.8, damage_types: ['explosive', 'kinetic'] },
     ],
 }
+// For the escaping tests only: no real ammo has markup in its name.
+const ESCAPING = { ...TFI, charges: [TFI.charges[0], { ...TFI.charges[1], name: 'Tremor <L>' }] }
 const SLEIPNIR = {
     key: 'f:2', ship_name: 'Sleipnir', ship_type_id: 22444, role: 'support',
-    type_id: 2929, name: '425mm AutoCannon II', cycle_s: 3.4, reload_s: 10,
-    charges: [{ type_id: 12779, name: 'Hail M', optimal_km: 1.5, falloff_km: 12.9, damage_types: ['explosive', 'kinetic'] }],
+    type_id: 2913, name: '425mm AutoCannon II', cycle_s: 3.93, reload_s: 10,
+    charges: [{ type_id: 12777, name: 'Hail M', optimal_km: 1.5, falloff_km: 15.2, damage_types: ['explosive', 'kinetic'] }],
 }
 const CATALOG = [
     { key: 'f:30', fitting_id: 30, name: '[FL33T] Maelstrom', ship_type_id: 24694, ship_name: 'Maelstrom', ship_group: 'Battleship', weapon_type_id: 2961, weapon_name: '1400mm Howitzer Artillery II' },
     { key: 'f:1', fitting_id: 1, name: '[FL33T] Tempest <Fleet> Issue', ship_type_id: 17732, ship_name: 'Tempest Fleet Issue', ship_group: 'Battleship', weapon_type_id: 2961, weapon_name: '1400mm Howitzer Artillery II' },
-    { key: 'f:40', fitting_id: 40, name: '[FL33T] Mystery', ship_type_id: 99, ship_name: 'Mystery', ship_group: '', weapon_type_id: 5, weapon_name: 'Gun' },
-    { key: 'f:2', fitting_id: 2, name: '[FL33T] Sleipnir', ship_type_id: 22444, ship_name: 'Sleipnir', ship_group: 'Command Ship', weapon_type_id: 2929, weapon_name: '425mm AutoCannon II' },
+    // No hull class sent: it folds under Other.
+    { key: 'f:40', fitting_id: 40, name: '[FL33T] Caracal', ship_type_id: 621, ship_name: 'Caracal', ship_group: '', weapon_type_id: 1877, weapon_name: 'Rapid Light Missile Launcher II' },
+    { key: 'f:2', fitting_id: 2, name: '[FL33T] Sleipnir', ship_type_id: 22444, ship_name: 'Sleipnir', ship_group: 'Command Ship', weapon_type_id: 2913, weapon_name: '425mm AutoCannon II' },
 ]
 const brief = w => ({ key: w.key, ship_name: w.ship_name, ship_type_id: w.ship_type_id, name: w.name })
 const T0 = 1_000_000
@@ -61,8 +64,8 @@ test('the readout names ammo without its faction or size', () => {
 })
 
 test('reach: optimal plus falloff for guns, flight range alone for missiles; damage types short', () => {
-    assert.equal(reach({ optimal_km: 25, falloff_km: 43.8 }), '25 + 43.8 km')
-    assert.equal(reach({ optimal_km: 9.4, falloff_km: 0 }), '9.4 km')
+    assert.equal(reach({ optimal_km: 30, falloff_km: 43.8 }), '30 + 43.8 km')
+    assert.equal(reach({ optimal_km: 8.4, falloff_km: 0 }), '8.4 km')
     assert.equal(reach({}), '0 km')
     assert.equal(damage_label(['thermal', 'kinetic']), 'Therm/Kin')
     assert.equal(damage_label(['em']), 'EM')
@@ -93,15 +96,15 @@ const NAPOC = {
     type_id: 3057, name: 'Mega Pulse Laser II', count: 8, cycle_s: 5.07, reload_s: 0,
     charges: [
         { type_id: 12820, name: 'Scorch L', optimal_km: 66.2, falloff_km: 12.5, damage_types: ['em', 'thermal'] },
-        { type_id: 12814, name: 'Conflagration L', optimal_km: 26.5, falloff_km: 12.5, damage_types: ['em', 'thermal'] },
+        { type_id: 12816, name: 'Conflagration L', optimal_km: 23.6, falloff_km: 12.5, damage_types: ['em', 'thermal'] },
     ],
 }
 const BIFROST = {
     key: 'f:5', ship_name: 'Bifrost', ship_type_id: 37480, role: 'primary',
     type_id: 10631, name: 'Rocket Launcher II', count: 5, cycle_s: 3.06, reload_s: 10,
     charges: [
-        { type_id: 24473, name: 'Nova Rage Rocket', optimal_km: 9.4, falloff_km: 0, damage_types: ['explosive'] },
-        { type_id: 2516, name: 'Scourge Rocket', optimal_km: 7.1, falloff_km: 0, damage_types: ['kinetic'] },
+        { type_id: 24473, name: 'Nova Rage Rocket', optimal_km: 8.4, falloff_km: 0, damage_types: ['explosive'] },
+        { type_id: 266, name: 'Scourge Rocket', optimal_km: 10.1, falloff_km: 0, damage_types: ['kinetic'] },
     ],
 }
 const slots_of = html => [...html.matchAll(/data-group="(\d+)" data-col="(\d+)"/g)].map(m => [Number(m[1]), Number(m[2])])
@@ -117,30 +120,30 @@ test("gun count: the fit's online guns, 1 to 8, and 1 from an older backend", ()
 test('clicking the weapon starts a cycle; an ammo from the tray loads it and starts a reload', () => {
     const view = view_of()
     const cycling = ammo_cycle(null, TFI, T0)
-    assert.deepEqual(cycling, { fits: { 'f:1': fit(TFI, [group(21894, cycle(T0, 20.25))]) } })
+    assert.deepEqual(cycling, { fits: { 'f:1': fit(TFI, [group(21918, cycle(T0, 18.07))]) } })
     let html = strip(view, cycling, T0 + 5000)
-    assert.match(html, new RegExp(`class="wp-slot is-cycle" data-timer data-timer-started="${T0}" data-timer-until="${T0 + 20250}"`))
-    assert.match(html, /data-timer-text role="timer">16s</)
+    assert.match(html, new RegExp(`class="wp-slot is-cycle" data-timer data-timer-started="${T0}" data-timer-until="${T0 + 18070}"`))
+    assert.match(html, /data-timer-text role="timer">14s</)
     assert.match(readout(view, cycling, null, T0 + 5000), /wp-readout__state">Cycling</)
 
     // An ammo, mid-cycle: it is loaded, and the reload replaces the cycle from now.
-    const reloading = ammo_load(cycling, TFI, 12767, T0 + 5000)
-    assert.deepEqual(reloading.fits['f:1'], fit(TFI, [group(12767, reload(T0 + 5000, 10))]))
+    const reloading = ammo_load(cycling, TFI, 12765, T0 + 5000)
+    assert.deepEqual(reloading.fits['f:1'], fit(TFI, [group(12765, reload(T0 + 5000, 10))]))
     html = strip(view, reloading, T0 + 5000)
     assert.match(html, /class="wp-slot is-reload"/)
     assert.match(html, /data-timer-text role="timer">10s</)
     const tray = ammo_tray(view, reloading, 0)
-    assert.match(tray, /data-ammo="12767" data-ammo-group="0" data-tip-charge="12767" aria-pressed="true"/)
-    assert.match(tray, /data-ammo="21894" data-ammo-group="0" data-tip-charge="21894" aria-pressed="false"/)
+    assert.match(tray, /data-ammo="12765" data-ammo-group="0" data-tip-charge="12765" aria-pressed="true"/)
+    assert.match(tray, /data-ammo="21918" data-ammo-group="0" data-tip-charge="21918" aria-pressed="false"/)
     assert.match(readout(view, reloading, null, T0 + 5000), /wp-readout__state">Reloading</)
 
     // Clicking again while it runs starts over cleanly; the ammo already loaded reloads too.
-    assert.deepEqual(ammo_load(reloading, TFI, 12767, T0 + 9000).fits['f:1'].groups[0].timer, reload(T0 + 9000, 10))
-    assert.deepEqual(ammo_cycle(reloading, TFI, T0 + 9000).fits['f:1'].groups[0].timer, cycle(T0 + 9000, 20.25))
+    assert.deepEqual(ammo_load(reloading, TFI, 12765, T0 + 9000).fits['f:1'].groups[0].timer, reload(T0 + 9000, 10))
+    assert.deepEqual(ammo_cycle(reloading, TFI, T0 + 9000).fits['f:1'].groups[0].timer, cycle(T0 + 9000, 18.07))
     // An ammo this weapon doesn't have (another fit's), no weapon on show, or a group it doesn't have: no change.
-    assert.equal(ammo_load(reloading, TFI, 12779, T0 + 9000), reloading)
-    assert.equal(ammo_load(reloading, null, 12767, T0 + 9000), reloading)
-    assert.equal(ammo_load(reloading, TFI, 12767, 1, T0 + 9000), reloading)
+    assert.equal(ammo_load(reloading, TFI, 12777, T0 + 9000), reloading)
+    assert.equal(ammo_load(reloading, null, 12765, T0 + 9000), reloading)
+    assert.equal(ammo_load(reloading, TFI, 12765, 1, T0 + 9000), reloading)
     assert.equal(ammo_cycle(reloading, null, T0 + 9000), reloading)
     assert.equal(ammo_cycle(reloading, TFI, 3, T0 + 9000), reloading)
     assert.equal(ammo_cycle(reloading, TFI, -1, T0 + 9000), reloading)
@@ -149,7 +152,7 @@ test('clicking the weapon starts a cycle; an ammo from the tray loads it and sta
     // Time up: ready again, the ammo stays loaded, and the view drops the countdown (and goes quiet).
     assert.equal(ammo_settle(reloading, T0 + 14999), reloading)
     const ready = ammo_settle(reloading, T0 + 15000)
-    assert.deepEqual(ready.fits['f:1'], fit(TFI, [group(12767)]))
+    assert.deepEqual(ready.fits['f:1'], fit(TFI, [group(12765)]))
     assert.doesNotMatch(strip(view, ready, T0 + 15000), /data-timer-started|is-reload/)
     assert.equal(readout(view, ready, null, T0 + 15000), '')
     assert.equal(ammo_settle(null), null)
@@ -159,23 +162,23 @@ test('clicking the weapon starts a cycle; an ammo from the tray loads it and sta
 
 test('a weapon with no reload time (lasers) swaps ammo with no countdown', () => {
     const laser = { ...TFI, reload_s: 0 }
-    const swapped = ammo_load(ammo_cycle(null, laser, T0), laser, 12767, T0 + 1000)
-    assert.deepEqual(swapped.fits['f:1'], fit(laser, [group(12767)]))
+    const swapped = ammo_load(ammo_cycle(null, laser, T0), laser, 12765, T0 + 1000)
+    assert.deepEqual(swapped.fits['f:1'], fit(laser, [group(12765)]))
 })
 
 test('each fit keeps its own groups, ammo and countdowns: another fit on show never wipes them', () => {
     // A reload on the Tempest Fleet Issue, then the Sleipnir comes on show (picked, or the FC's other client
     // in front) and a cycle starts there.
-    let state = ammo_load(null, TFI, 12767, T0)
+    let state = ammo_load(null, TFI, 12765, T0)
     const on_sleipnir = view_of({ weapon: SLEIPNIR })
     assert.doesNotMatch(strip(on_sleipnir, state, T0 + 1000), /data-timer-started/)
     state = ammo_cycle(state, SLEIPNIR, T0 + 1000)
     assert.deepEqual(Object.keys(state.fits), ['f:1', 'f:2'])
-    assert.match(strip(on_sleipnir, state, T0 + 2000), new RegExp(`is-cycle" data-timer data-timer-started="${T0 + 1000}" data-timer-until="${T0 + 4400}"`))
+    assert.match(strip(on_sleipnir, state, T0 + 2000), new RegExp(`is-cycle" data-timer data-timer-started="${T0 + 1000}" data-timer-until="${T0 + 4930}"`))
     // Back to the first: its reload is where it really is, with the ammo that was called.
     const back = strip(view_of(), state, T0 + 4000)
     assert.match(back, new RegExp(`is-reload" data-timer data-timer-started="${T0}" data-timer-until="${T0 + 10000}"`))
-    assert.match(ammo_tray(view_of(), state, 0), /data-ammo="12767" [^>]*aria-pressed="true"/)
+    assert.match(ammo_tray(view_of(), state, 0), /data-ammo="12765" [^>]*aria-pressed="true"/)
     // Countdowns end on every fit, shown or not.
     const done = ammo_settle(state, T0 + 10000)
     assert.equal(done.fits['f:1'].groups[0].timer, null)
@@ -183,23 +186,23 @@ test('each fit keeps its own groups, ammo and countdowns: another fit on show ne
 })
 
 test('a fit starts over when its weapon, its gun count or a loaded ammo is gone', () => {
-    const state = ammo_load(null, TFI, 12767, T0)
+    const state = ammo_load(null, TFI, 12765, T0)
     // The fit was edited mid-fleet: another gun, or the ammo that was loaded is no longer carried.
-    const regunned = view_of({ weapon: { ...TFI, type_id: 5 } })
+    const regunned = view_of({ weapon: { ...TFI, type_id: 2865 } })
     assert.doesNotMatch(strip(regunned, state, T0), /data-timer-started/)
-    assert.match(ammo_tray(regunned, state, 0), /data-ammo="21894" [^>]*aria-pressed="true"/)
+    assert.match(ammo_tray(regunned, state, 0), /data-ammo="21918" [^>]*aria-pressed="true"/)
     const fewer = view_of({ weapon: { ...TFI, charges: [TFI.charges[0]] } })
-    assert.match(ammo_tray(fewer, state, 0), /data-ammo="21894" [^>]*aria-pressed="true"/)
+    assert.match(ammo_tray(fewer, state, 0), /data-ammo="21918" [^>]*aria-pressed="true"/)
     assert.doesNotMatch(strip(fewer, state, T0), /data-timer-started/)
     // A click then starts from the fresh fit.
-    assert.deepEqual(ammo_cycle(state, regunned.weapon, T0).fits['f:1'], { weapon_type_id: 5, count: 1, groups: [group(21894, cycle(T0, 20.25))] })
+    assert.deepEqual(ammo_cycle(state, regunned.weapon, T0).fits['f:1'], { weapon_type_id: 2865, count: 1, groups: [group(21918, cycle(T0, 18.07))] })
     // Grouped, then a gun goes offline (seven, not eight): eight single guns again, none grouped.
     const grouped = group_all(null, NAPOC)
     const seven = { ...NAPOC, count: 7 }
     assert.deepEqual(slots_of(strip(view_of({ weapon: seven }), grouped, T0)).length, 7)
     assert.deepEqual(group_merge(grouped, seven, 0, 1).fits['f:8'].groups.map(g => g.size), [2, 1, 1, 1, 1, 1])
     // State another version (or a bug) left in a bad shape is never drawn: the fit starts over.
-    for (const groups of [[], [group(12820, null, 7)], [group(12820, null, 0), group(12820, null, 8)], [group(99, null, 8)], [{ ...group(12820), size: 1.5 }], null]) {
+    for (const groups of [[], [group(12820, null, 7)], [group(12820, null, 0), group(12820, null, 8)], [group(12777, null, 8)], [{ ...group(12820), size: 1.5 }], null]) {
         const odd = { fits: { 'f:8': { weapon_type_id: 3057, count: 8, groups } } }
         assert.equal(slots_of(strip(view_of({ weapon: NAPOC }), odd, T0)).length, 8, JSON.stringify(groups))
     }
@@ -221,12 +224,12 @@ test('eight lasers: eight slots over High Slots 1-8, five launchers five, an old
 
 test('drag one gun onto another to group them; the stack keeps the ammo and countdown it was dropped on', () => {
     // Slot 3 cycling with Conflagration, slot 1 idle with Scorch.
-    let state = ammo_load(null, NAPOC, 12814, 2, T0)
+    let state = ammo_load(null, NAPOC, 12816, 2, T0)
     state = ammo_cycle(state, NAPOC, 2, T0)
     state = group_merge(state, NAPOC, 0, 2)
     let groups = state.fits['f:8'].groups
     assert.deepEqual(groups.map(g => g.size), [1, 2, 1, 1, 1, 1, 1])
-    assert.deepEqual(groups[1], group(12814, cycle(T0, 5.07), 2))
+    assert.deepEqual(groups[1], group(12816, cycle(T0, 5.07), 2))
     // The stack shows EVE's group count; the slots close up from High Slot 1.
     const html = strip(view_of({ weapon: NAPOC }), state, T0 + 1000)
     assert.deepEqual(slots_of(html), Array.from({ length: 7 }, (_, i) => [i, i]))
@@ -249,12 +252,12 @@ test('drag one gun onto another to group them; the stack keeps the ammo and coun
 })
 
 test('ungroup a stack where it stands, and Group All / Ungroup All as in EVE', () => {
-    let state = ammo_load(null, BIFROST, 2516, 1, T0)                           // slot 2: Scourge, reloading
+    let state = ammo_load(null, BIFROST, 266, 1, T0)                           // slot 2: Scourge, reloading
     state = group_merge(state, BIFROST, 2, 1)
-    assert.deepEqual(state.fits['f:5'].groups.map(g => [g.size, g.loaded_charge_id]), [[1, 24473], [2, 2516], [1, 24473], [1, 24473]])
+    assert.deepEqual(state.fits['f:5'].groups.map(g => [g.size, g.loaded_charge_id]), [[1, 24473], [2, 266], [1, 24473], [1, 24473]])
     // Ungroup: two single launchers where the stack was, each with its ammo and the running reload.
     const split = group_split(state, BIFROST, 1)
-    assert.deepEqual(split.fits['f:5'].groups, [group(24473), group(2516, reload(T0, 10)), group(2516, reload(T0, 10)), group(24473), group(24473)])
+    assert.deepEqual(split.fits['f:5'].groups, [group(24473), group(266, reload(T0, 10)), group(266, reload(T0, 10)), group(24473), group(24473)])
     assert.notEqual(split.fits['f:5'].groups[1].timer, split.fits['f:5'].groups[2].timer)   // copies, not shared
     for (const i of [0, 4, 9, -1]) assert.equal(group_split(state, BIFROST, i), state, String(i))
     // Group All: every launcher in one stack, with the first group's ammo and countdown.
@@ -273,8 +276,8 @@ test('ungroup a stack where it stands, and Group All / Ungroup All as in EVE', (
     assert.equal(group_all(state, TFI), state)
     assert.equal(group_all(state, null), state)
     // The whole stack takes an ammo and reloads at once.
-    const loaded = ammo_load(all, BIFROST, 2516, 0, T0 + 2000)
-    assert.deepEqual(loaded.fits['f:5'].groups, [group(2516, reload(T0 + 2000, 10), 5)])
+    const loaded = ammo_load(all, BIFROST, 266, 0, T0 + 2000)
+    assert.deepEqual(loaded.fits['f:5'].groups, [group(266, reload(T0 + 2000, 10), 5)])
 })
 
 test("the ammo menu: Reload, one labelled row per ammo, then All groups and Ungroup, as EVE's right-click menu", () => {
@@ -286,24 +289,24 @@ test("the ammo menu: Reload, one labelled row per ammo, then All groups and Ungr
     assert.match(tray, /^<div class="wp-tray" data-interactive data-pop-col="1" role="group" aria-label="Ammo for High Slot 2: reload, or click an ammo to load it, and start the reload countdown">/)
     assert.match(tray, /^<div[^>]*><button class="wp-menu__item wp-menu__item--reload" data-interactive data-ammo-reload="1" aria-label="Reload Nova Rage Rocket"><span class="wp-menu__name">Reload<\/span><span class="wp-menu__aside">10s<\/span><\/button>/)
     assert.equal((tray.match(/data-ammo="/g) || []).length, 2)
-    assert.match(tray, /<button class="wp-menu__item" data-interactive data-ammo="24473" data-ammo-group="1" data-tip-charge="24473" aria-pressed="true" aria-label="Reload Nova Rage Rocket"><img class="wp-icon" src="[^"]*types\/24473\/icon[^"]*" alt="" width="18" height="18"[^>]*><span class="wp-menu__name">Nova Rage Rocket<\/span><span class="wp-menu__aside">9\.4 km · Exp<\/span><\/button>/)
-    assert.match(tray, /aria-pressed="false" aria-label="Load Scourge Rocket">.*?<span class="wp-menu__name">Scourge Rocket<\/span><span class="wp-menu__aside">7\.1 km · Kin<\/span>/)
+    assert.match(tray, /<button class="wp-menu__item" data-interactive data-ammo="24473" data-ammo-group="1" data-tip-charge="24473" aria-pressed="true" aria-label="Reload Nova Rage Rocket"><img class="wp-icon" src="[^"]*types\/24473\/icon[^"]*" alt="" width="18" height="18"[^>]*><span class="wp-menu__name">Nova Rage Rocket<\/span><span class="wp-menu__aside">8\.4 km · Exp<\/span><\/button>/)
+    assert.match(tray, /aria-pressed="false" aria-label="Load Scourge Rocket">.*?<span class="wp-menu__name">Scourge Rocket<\/span><span class="wp-menu__aside">10\.1 km · Kin<\/span>/)
     assert.match(tray, /<button class="wp-menu__item wp-menu__item--action" data-interactive data-ammo-all aria-pressed="false" title="Apply to every weapon group"><span class="wp-menu__name">All groups<\/span><span class="wp-menu__aside"><\/span><\/button>/)
     assert.doesNotMatch(tray, /data-group-split/)
     assert.match(ammo_tray(view, state, 1, { all: true }), /data-ammo-all aria-pressed="true" [^>]*><span class="wp-menu__name">All groups<\/span><span class="wp-menu__aside">on<\/span>/)
     // In order: Reload, the ammo, then the group actions.
     const at = text => tray.indexOf(text)
-    assert.ok(at('data-ammo-reload') < at('data-ammo="24473"') && at('data-ammo="2516"') < at('data-ammo-all'))
+    assert.ok(at('data-ammo-reload') < at('data-ammo="24473"') && at('data-ammo="266"') < at('data-ammo-all'))
     // The stack: Ungroup too, last.
     tray = ammo_tray(view, state, 2)
     assert.match(tray, /aria-label="Ammo for 2 grouped weapons: /)
     assert.match(tray, /<button class="wp-menu__item wp-menu__item--action" data-interactive data-group-split="2" title="Ungroup these 2 weapons"><span class="wp-menu__name">Ungroup<\/span><span class="wp-menu__aside">×2<\/span><\/button><\/div>$/)
     // Faction ammo is named short in the row; its full name is in the label and in the readout on hover.
     const tfi = ammo_tray(view_of(), null, 0)
-    assert.match(tfi, /aria-label="Reload Republic Fleet Phased Plasma L">.*?<span class="wp-menu__name">Phased Plasma<\/span><span class="wp-menu__aside">25 \+ 43\.8 km · Therm\/Kin<\/span>/)
+    assert.match(tfi, /aria-label="Reload Republic Fleet Phased Plasma L">.*?<span class="wp-menu__name">Phased Plasma<\/span><span class="wp-menu__aside">30 \+ 43\.8 km · Therm\/Kin<\/span>/)
     // 'all' loads every group at once.
-    state = ammo_load(state, BIFROST, 2516, 'all', T0)
-    assert.deepEqual(state.fits['f:5'].groups.map(g => [g.size, g.loaded_charge_id, g.timer.until_ms]), [[1, 2516, T0 + 10000], [1, 2516, T0 + 10000], [2, 2516, T0 + 10000], [1, 2516, T0 + 10000]])
+    state = ammo_load(state, BIFROST, 266, 'all', T0)
+    assert.deepEqual(state.fits['f:5'].groups.map(g => [g.size, g.loaded_charge_id, g.timer.until_ms]), [[1, 266, T0 + 10000], [1, 266, T0 + 10000], [2, 266, T0 + 10000], [1, 266, T0 + 10000]])
     // One group, no All groups; no menu for a group that isn't there, no fit, or nothing open.
     assert.doesNotMatch(ammo_tray(view, group_all(null, BIFROST), 0), /data-ammo-all/)
     for (const open of [null, undefined, 4, -1, '1', 1.5]) assert.equal(ammo_tray(view, state, open), '', String(open))
@@ -311,9 +314,13 @@ test("the ammo menu: Reload, one labelled row per ammo, then All groups and Ungr
     assert.equal(ammo_tray(OFF, null, 0), '')
     // Every control takes the mouse, names are escaped, nothing is styled inline.
     for (const tag of tfi.match(/<button[^>]*>/g)) assert.match(tag, /data-interactive/)
-    assert.match(tfi, /aria-label="Load Tremor &lt;L&gt;"/)
-    assert.match(tfi, /<span class="wp-menu__name">Tremor &lt;L&gt;<\/span>/)
-    assert.doesNotMatch(tfi + tray, /style=|undefined|NaN|Tremor <L>/)
+    assert.match(tfi, /aria-label="Load Tremor L">.*?<span class="wp-menu__name">Tremor<\/span>/)
+    assert.doesNotMatch(tfi + tray, /style=|undefined|NaN/)
+    // Escaping: a name with markup in it is drawn as text.
+    const escaped = ammo_tray(view_of({ weapon: ESCAPING }), null, 0)
+    assert.match(escaped, /aria-label="Load Tremor &lt;L&gt;"/)
+    assert.match(escaped, /<span class="wp-menu__name">Tremor &lt;L&gt;<\/span>/)
+    assert.doesNotMatch(escaped, /Tremor <L>/)
 })
 
 test('lasers swap crystals at once: no Reload row, and Reload does nothing for them', () => {
@@ -331,23 +338,23 @@ test("Reload: the group's own loaded ammo again, and with all, every group its o
     // Five launchers in three groups on two ammo: [Nova x1, Scourge x2, Nova x2].
     let state = group_merge(null, BIFROST, 2, 1)
     state = group_merge(state, BIFROST, 3, 2)
-    state = ammo_load(state, BIFROST, 2516, 1, T0 - 60_000)
+    state = ammo_load(state, BIFROST, 266, 1, T0 - 60_000)
     state = ammo_settle(state, T0)
     const before = state.fits['f:5'].groups.map(g => [g.size, g.loaded_charge_id, g.timer])
-    assert.deepEqual(before, [[1, 24473, null], [2, 2516, null], [2, 24473, null]])
+    assert.deepEqual(before, [[1, 24473, null], [2, 266, null], [2, 24473, null]])
     // One group: its own ammo, a reload countdown on it alone.
     const one = ammo_reload(state, BIFROST, 1, T0)
     assert.deepEqual(one.fits['f:5'].groups.map(g => [g.size, g.loaded_charge_id, g.timer]),
-        [[1, 24473, null], [2, 2516, reload(T0, 10)], [2, 24473, null]])
+        [[1, 24473, null], [2, 266, reload(T0, 10)], [2, 24473, null]])
     // Every group: each reloads what it has, none takes another's ammo.
     const all = ammo_reload(state, BIFROST, 'all', T0)
     assert.deepEqual(all.fits['f:5'].groups.map(g => [g.size, g.loaded_charge_id, g.timer]),
-        [[1, 24473, reload(T0, 10)], [2, 2516, reload(T0, 10)], [2, 24473, reload(T0, 10)]])
+        [[1, 24473, reload(T0, 10)], [2, 266, reload(T0, 10)], [2, 24473, reload(T0, 10)]])
     // Reload while a cycle runs replaces it, as any new countdown does.
     const cycling = ammo_cycle(state, BIFROST, 0, T0)
     assert.deepEqual(ammo_reload(cycling, BIFROST, 0, T0 + 500).fits['f:5'].groups[0].timer, reload(T0 + 500, 10))
     // A fresh fit reloads its first ammo; a group that isn't there, or no weapon, changes nothing.
-    assert.deepEqual(ammo_reload(null, TFI, 0, T0).fits['f:1'].groups, [group(21894, reload(T0, 10))])
+    assert.deepEqual(ammo_reload(null, TFI, 0, T0).fits['f:1'].groups, [group(21918, reload(T0, 10))])
     for (const i of [3, -1, 1.5, '0', null]) assert.equal(ammo_reload(state, BIFROST, i, T0), state, String(i))
     assert.equal(ammo_reload(state, null, 0, T0), state)
 })
@@ -360,7 +367,7 @@ test('the rack: one slot per group with its ammo in the corner, the hull badge, 
     // sweep ring, and no countdown yet.
     assert.match(html, /<button class="wp-slot" data-interactive data-group="0" data-col="0" data-ammo-cycle data-tip-group="0" aria-label="1400mm Howitzer Artillery II, Republic Fleet Phased Plasma L loaded\. Start a cycle countdown">/)
     assert.match(html, /types\/2961\/icon\?size=64" alt="" width="32" height="32"/)
-    assert.match(html, /<span class="wp-slot__charge" data-ammo-open="0" title="Change ammo"><img class="wp-icon" src="[^"]*types\/21894\/icon\?size=64" alt="" width="14" height="14"/)
+    assert.match(html, /<span class="wp-slot__charge" data-ammo-open="0" title="Change ammo"><img class="wp-icon" src="[^"]*types\/21918\/icon\?size=64" alt="" width="14" height="14"/)
     assert.match(html, /class="wp-slot__sweep"/)
     assert.match(html, /<span class="wp-slot__time" data-timer-text role="timer"><\/span>/)
     assert.doesNotMatch(html, /data-timer-started/)
@@ -372,7 +379,7 @@ test('the rack: one slot per group with its ammo in the corner, the hull badge, 
     assert.ok(html.indexOf('class="wp-hull"') < html.indexOf('class="wp-slot'))
     // The ammo is in the tray, not on the rack; names only where a screen reader finds them, escaped.
     assert.doesNotMatch(html, /class="wp-tile"|data-ammo="/)
-    const tremor = strip(view_of(), ammo_load(null, TFI, 12767, T0 - 20000), T0)
+    const tremor = strip(view_of({ weapon: ESCAPING }), ammo_load(null, ESCAPING, 12765, T0 - 20000), T0)
     assert.match(tremor, /Tremor &lt;L&gt; loaded/)
     assert.doesNotMatch(tremor, /Tremor <L>/)
     // Everything clickable is marked for the overlay's hit-testing, and nothing is styled inline (CSP).
@@ -382,7 +389,7 @@ test('the rack: one slot per group with its ammo in the corner, the hull badge, 
     const picked = strip(view_of({ weapon: SLEIPNIR, follow: false }), null, T0)
     assert.match(picked, /<button class="wp-hull is-picked" [^>]*aria-label="Sleipnir\. Choose a weapon fit">/)
     assert.match(picked, /types\/22444\/icon/)
-    assert.match(picked, /types\/2929\/icon/)
+    assert.match(picked, /types\/2913\/icon/)
 })
 
 test('no fit to show yet (a fleet without a doctrine): an empty slot, the badge to pick one, and how', () => {
@@ -415,16 +422,17 @@ test('the readout: quiet when idle; the ship, an ammo or a group under the curso
     // Nothing under the cursor and nothing counting: no line at all, so the space over EVE stays clear.
     assert.equal(readout(view, null, null, T0), '')
     // On an ammo tile: that ammo (escaped), short enough for one line: no faction, no size.
-    assert.equal(text(view, null, 'c12767'), 'Tremor &lt;L&gt; · 43.2 + 43.8 km · Exp/Kin')
-    assert.equal(text(view, null, 12767), 'Tremor &lt;L&gt; · 43.2 + 43.8 km · Exp/Kin')
+    assert.equal(text(view, null, 'c12765'), 'Tremor · 108 + 43.8 km · Exp/Kin')
+    assert.equal(text(view, null, 12765), 'Tremor · 108 + 43.8 km · Exp/Kin')
+    assert.equal(text(view_of({ weapon: ESCAPING }), null, 'c12765'), 'Tremor &lt;L&gt; · 108 + 43.8 km · Exp/Kin')   // escaping
     // On a gun: its loaded ammo. On the hull badge: the ship, how many guns and which.
-    assert.equal(text(view, null, 'g0'), 'Phased Plasma · 25 + 43.8 km · Therm/Kin')
+    assert.equal(text(view, null, 'g0'), 'Phased Plasma · 30 + 43.8 km · Therm/Kin')
     assert.equal(text(view, null, 'fit'), 'Tempest Fleet Issue · 1400mm Howitzer Artillery II')
     assert.equal(text(view_of({ weapon: NAPOC }), null, 'fit'), 'Apocalypse Navy Issue · 8× Mega Pulse Laser II')
     const sleipnir = view_of({ weapon: SLEIPNIR })
-    assert.equal(text(sleipnir, null, 'g0'), 'Hail · 1.5 + 12.9 km · Exp/Kin')
+    assert.equal(text(sleipnir, null, 'g0'), 'Hail · 1.5 + 15.2 km · Exp/Kin')
     // The cursor was on a tile or slot of the fit before: quiet again.
-    assert.equal(readout(sleipnir, null, 'c12767', T0), '')
+    assert.equal(readout(sleipnir, null, 'c12765', T0), '')
     assert.equal(readout(sleipnir, null, 'g4', T0), '')
     // A stack says how many; a running countdown takes the place of the damage types.
     const napoc = view_of({ weapon: NAPOC })
@@ -434,15 +442,15 @@ test('the readout: quiet when idle; the ship, an ammo or a group under the curso
     assert.equal(readout(napoc, state, 'g0', T0), '<span class="wp-readout__text">Scorch · 66.2 + 12.5 km · ×2</span><span class="wp-readout__state">Cycling</span>')
     // Not hovered: the newest countdown; the open tray's group comes first.
     // Lasers swap crystals with no reload: a load starts no countdown, so the cycle is still the newest.
-    state = ammo_load(state, NAPOC, 12814, 3, T0 - 500)
-    assert.equal(state.fits['f:8'].groups[3].loaded_charge_id, 12814)
+    state = ammo_load(state, NAPOC, 12816, 3, T0 - 500)
+    assert.equal(state.fits['f:8'].groups[3].loaded_charge_id, 12816)
     assert.equal(readout(napoc, state, null, T0), '<span class="wp-readout__text">Scorch · 66.2 + 12.5 km · ×2</span><span class="wp-readout__state">Cycling</span>')
-    state = ammo_load(state, BIFROST, 2516, 2, T0 - 500)
+    state = ammo_load(state, BIFROST, 266, 2, T0 - 500)
     const bifrost = view_of({ weapon: BIFROST })
-    assert.equal(readout(bifrost, state, null, T0), '<span class="wp-readout__text">Scourge Rocket · 7.1 km</span><span class="wp-readout__state">Reloading</span>')
-    assert.equal(text(bifrost, state, null, 0), 'Nova Rage Rocket · 9.4 km · Exp')
+    assert.equal(readout(bifrost, state, null, T0), '<span class="wp-readout__text">Scourge Rocket · 10.1 km</span><span class="wp-readout__state">Reloading</span>')
+    assert.equal(text(bifrost, state, null, 0), 'Nova Rage Rocket · 8.4 km · Exp')
     // On a tile or the badge it is that, even while a countdown runs.
-    assert.equal(readout(bifrost, state, 'c2516', T0), '<span class="wp-readout__text">Scourge Rocket · 7.1 km · Kin</span><span class="wp-readout__state"></span>')
+    assert.equal(readout(bifrost, state, 'c266', T0), '<span class="wp-readout__text">Scourge Rocket · 10.1 km · Kin</span><span class="wp-readout__state"></span>')
     assert.equal(readout(bifrost, state, 'fit', T0), '<span class="wp-readout__text">Bifrost · 5× Rocket Launcher II</span><span class="wp-readout__state"></span>')
     // Long faction ammo names lose the faction and the size, which is what keeps the line short.
     for (const name of ['Republic Fleet Depleted Uranium L', 'Imperial Navy Multifrequency XL', 'Federation Navy Antimatter Charge L']) {
@@ -450,8 +458,8 @@ test('the readout: quiet when idle; the ship, an ammo or a group under the curso
         assert.match(readout(long, null, 'g0', T0), /wp-readout__text">(Depleted Uranium|Multifrequency|Antimatter Charge) · 25\.5 \+ 43\.8 km · Exp\/Therm</)
     }
     // A missile has no falloff; ammo with no damage types listed has no trailing dot.
-    const rocket = { type_id: 24473, name: 'Nova Rage Rocket', optimal_km: 9.4, falloff_km: 0, damage_types: [] }
-    assert.match(readout(view_of({ weapon: { ...TFI, charges: [rocket] } }), null, 'g0', T0), /wp-readout__text">Nova Rage Rocket · 9\.4 km</)
+    const rocket = { type_id: 24473, name: 'Nova Rage Rocket', optimal_km: 8.4, falloff_km: 0, damage_types: [] }
+    assert.match(readout(view_of({ weapon: { ...TFI, charges: [rocket] } }), null, 'g0', T0), /wp-readout__text">Nova Rage Rocket · 8\.4 km</)
     assert.doesNotMatch(readout(view, null, 'g0', T0) + readout(view, null, 'fit', T0), /style=|undefined|NaN/)
 })
 
@@ -697,7 +705,7 @@ test('a click cycles one group; a right-click or the ammo corner opens its tray,
     w.click_group(3)
     assert.equal(w.timers().length, 1)
     assert.match(w.strip.html, /class="wp-slot is-cycle" data-timer [^>]*data-group="3"/)
-    assert.match(w.readout.html, /Nova Rage Rocket · 9\.4 km<\/span><span class="wp-readout__state">Cycling/)
+    assert.match(w.readout.html, /Nova Rage Rocket · 8\.4 km<\/span><span class="wp-readout__state">Cycling/)
 
     // Right-click on slot 2: its tray, and the game's menu is not asked for.
     assert.equal(w.right_click(1).prevented, true)
@@ -707,12 +715,12 @@ test('a click cycles one group; a right-click or the ammo corner opens its tray,
     w.click_corner(1)
     assert.match(w.tray.html, /data-pop-col="1"/)
     // The tray's group shows in the readout while it is open.
-    assert.equal(w.text(), 'Nova Rage Rocket · 9.4 km · Exp')
-    w.click_ammo(2516, 1)
+    assert.equal(w.text(), 'Nova Rage Rocket · 8.4 km · Exp')
+    w.click_ammo(266, 1)
     assert.equal(w.tray.html, '')                         // picked: it closes
     assert.equal(w.timers().length, 2)
     assert.match(w.strip.html, /class="wp-slot is-reload" data-timer [^>]*data-group="1"/)
-    assert.match(w.readout.html, /Scourge Rocket · 7\.1 km<\/span><span class="wp-readout__state">Reloading/)
+    assert.match(w.readout.html, /Scourge Rocket · 10\.1 km<\/span><span class="wp-readout__state">Reloading/)
     assert.equal(w.sent.length, 0)                        // nothing leaves the window
 
     // A right-click on nothing of ours is left alone; a click on anything else of ours closes the tray.
@@ -748,7 +756,7 @@ test('All, or Shift, loads every group; Ungroup in the tray splits a stack; Grou
     w.right_click(2)
     w.click({ ammoAll: '' })
     assert.match(w.tray.html, /data-ammo-all aria-pressed="true"/)
-    w.click_ammo(2516, 2)
+    w.click_ammo(266, 2)
     assert.equal(w.timers().length, 5)
     assert.equal((w.strip.html.match(/is-reload/g) || []).length, 5)
     // The toggle is forgotten once used; Shift on a tile does the same once.
@@ -781,7 +789,7 @@ test("Reload in the menu reloads that group's ammo; with All groups or Shift, ev
     const w = strip_window(view_of({ weapon: BIFROST }))
     // Group 1 on Scourge, the rest on Nova; let that reload run out.
     w.right_click(1)
-    w.click_ammo(2516, 1)
+    w.click_ammo(266, 1)
     w.clock.now = T0 + 60_000
     w.tickers.at(-1)()
     assert.equal(w.timers().length, 0)
@@ -928,12 +936,39 @@ test('a press on a slot captures the pointer and lets it go on release, cancel o
     assert.deepEqual(w.strip.attrs, {})
 })
 
+test('another fit coming on show mid-drag ends the drag: the rack gives EVE its clicks back', () => {
+    for (const next of [view_of({ weapon: BIFROST }), view_of({ weapon: null, fleet: [] }), OFF]) {
+        const w = strip_window(view_of({ weapon: NAPOC }))
+        const source = w.slot(0)
+        const calls = []
+        source.setPointerCapture = id => calls.push(['set', id])
+        source.releasePointerCapture = id => calls.push(['release', id])
+        w.fire('pointerdown', source, { pointerId: 4, clientX: 100, clientY: 50 })
+        w.fire('pointermove', source, { pointerId: 4, clientX: 130, clientY: 50 })
+        assert.deepEqual(w.strip.attrs, { 'data-interactive': '' })
+        w.weapon(next)
+        assert.deepEqual(w.strip.attrs, {}, JSON.stringify(next.weapon && next.weapon.key))
+        assert.deepEqual(calls, [['set', 4], ['release', 4]])
+        // The release then lands on the new fit's slots: no merge there.
+        w.document.point = w.slot(1)
+        w.fire('pointerup', source, { pointerId: 4, clientX: 130, clientY: 50 })
+        w.document.point = null
+        assert.doesNotMatch(w.strip.html, /×2|is-dragging|is-drop-target/)
+    }
+    // The same fit again (a poll) leaves the drag alone.
+    const w = strip_window(view_of({ weapon: NAPOC }))
+    w.fire('pointerdown', w.slot(0), { pointerId: 5, clientX: 100, clientY: 50 })
+    w.fire('pointermove', w.slot(0), { pointerId: 5, clientX: 130, clientY: 50 })
+    w.weapon(view_of({ weapon: NAPOC }))
+    assert.deepEqual(w.strip.attrs, { 'data-interactive': '' })
+})
+
 test('with no fit on show the slot does nothing, and the badge still opens the picker', () => {
     const w = strip_window(view_of({ weapon: null, fleet: [] }))
     assert.equal(w.text(), 'Pick a weapon fit')
     w.click_group(0)
     w.right_click(0)
-    w.click_ammo(21894)
+    w.click_ammo(21918)
     w.drag(0, 1)
     assert.equal(w.timers().length, 0)
     assert.equal(w.tray.html, '')
@@ -953,12 +988,12 @@ test('the readout follows the cursor and goes quiet when it leaves or the window
     const strip_html = w.strip.html
     w.right_click(0)
     w.click({})                                           // open and close: the slots are drawn the same
-    w.hover('c12767')
-    assert.equal(w.text(), 'Tremor &lt;L&gt; · 43.2 + 43.8 km · Exp/Kin')
+    w.hover('c12765')
+    assert.equal(w.text(), 'Tremor · 108 + 43.8 km · Exp/Kin')
     w.hover('fit')
     assert.equal(w.text(), 'Tempest Fleet Issue · 1400mm Howitzer Artillery II')
     w.hover('g0')
-    assert.equal(w.text(), 'Phased Plasma · 25 + 43.8 km · Therm/Kin')
+    assert.equal(w.text(), 'Phased Plasma · 30 + 43.8 km · Therm/Kin')
     // Only the readout is rewritten: the slots under the cursor stay the same elements.
     assert.equal(w.strip.html, strip_html)
     w.hover(null)
@@ -977,23 +1012,23 @@ test('a poll with nothing new keeps the running sweep; coming back into view set
     const w = strip_window(view_of())
     w.click_group(0)
     const [sweep] = w.timers()
-    assert.equal(sweep.props['--wp-timer-ms'], '20250ms')
+    assert.equal(sweep.props['--wp-timer-ms'], '18070ms')
     assert.equal(sweep.props['--wp-timer-delay'], '0ms')
 
     // Hidden for a moment within the same second: the slot's HTML is the same, so the element stays.
     w.visibility(false)
-    w.clock.now = T0 + 200
+    w.clock.now = T0 + 50
     w.visibility(true)
     assert.equal(w.timers()[0], sweep)
     assert.equal(sweep.__timed, true)
-    assert.equal(sweep.props['--wp-timer-delay'], '-200ms')
+    assert.equal(sweep.props['--wp-timer-delay'], '-50ms')
 
     // The same view again while it stays in view leaves the running sweep alone, and so does a tray.
-    w.clock.now = T0 + 210
+    w.clock.now = T0 + 60
     w.weapon(view_of())
     w.right_click(0)
     assert.equal(w.timers()[0], sweep)
-    assert.equal(sweep.props['--wp-timer-delay'], '-200ms')
+    assert.equal(sweep.props['--wp-timer-delay'], '-50ms')
 })
 
 test('a draw reads the clock once: a countdown ends on its last millisecond, never half-way', () => {
@@ -1004,16 +1039,16 @@ test('a draw reads the clock once: a countdown ends on its last millisecond, nev
     // The clock moves on between every reading. One millisecond before the end the countdown is still drawn,
     // and it is still running by the same reading.
     w.visibility(false)
-    w.clock.now = T0 + 20249
+    w.clock.now = T0 + 18069
     w.clock.step = 1
     w.visibility(true)
     assert.equal(w.timers().length, 1)
-    assert.equal(w.timers()[0].props['--wp-timer-delay'], '-20249ms')
+    assert.equal(w.timers()[0].props['--wp-timer-delay'], '-18069ms')
     assert.equal(w.timers()[0].querySelector().textContent, '1s')
 
     // On the end exactly: the ticker finds it over and the slot is ready again, with nothing left counting.
     w.clock.step = 0
-    w.clock.now = T0 + 20250
+    w.clock.now = T0 + 18070
     w.tickers[0]()
     assert.equal(w.timers().length, 0)
     assert.doesNotMatch(w.strip.html, /is-cycle|data-timer-started/)

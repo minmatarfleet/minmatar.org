@@ -48,7 +48,11 @@ class FakeWindow extends EventEmitter {
     isVisible() { return this.visible }
     isDestroyed() { return this.destroyed }
     getBounds() { return { ...this.bounds } }
-    setBounds(bounds) { this.bounds = { ...this.bounds, ...bounds } }
+    // Like Electron on Windows: never smaller than the window's minimum size.
+    setBounds(bounds) {
+        const next = { ...this.bounds, ...bounds }
+        this.bounds = { ...next, width: Math.max(next.width, this.options.minWidth || 0), height: Math.max(next.height, this.options.minHeight || 0) }
+    }
     setIgnoreMouseEvents() {}
     setAlwaysOnTop() {}
     moveTop() {}
@@ -73,6 +77,22 @@ Object.assign(app, {
 })
 
 const display = { workArea: { x: 0, y: 0, width: 1920, height: 1040 } }
+// The monitors screenToDipRect and dipToScreenRect convert on: the primary at 100%, and a 2880x1620 one to its
+// right at 150% (1920x1080 DIPs). A window converts on the monitor it is on, a rect alone (null) on its own.
+const MONITORS = [
+    { physical: { x: 0, y: 0, width: 1920, height: 1080 }, dip: { x: 0, y: 0 }, scale: 1 },
+    { physical: { x: 1920, y: 0, width: 2880, height: 1620 }, dip: { x: 1920, y: 0 }, scale: 1.5 },
+]
+const monitor_at = (x, area) => MONITORS.find(m => x >= m[area].x && x < m[area].x + (area === 'dip' ? m.physical.width / m.scale : m.physical.width)) || MONITORS[0]
+const centre = r => r.x + r.width / 2
+const to_dip = (win, r) => {
+    const m = win ? monitor_at(centre(win.getBounds()), 'dip') : monitor_at(centre(r), 'physical')
+    return { x: m.dip.x + (r.x - m.physical.x) / m.scale, y: m.dip.y + (r.y - m.physical.y) / m.scale, width: r.width / m.scale, height: r.height / m.scale }
+}
+const to_screen = (win, r) => {
+    const m = monitor_at(centre(win ? win.getBounds() : r), 'dip')
+    return { x: m.physical.x + (r.x - m.dip.x) * m.scale, y: m.physical.y + (r.y - m.dip.y) * m.scale, width: r.width * m.scale, height: r.height * m.scale }
+}
 const electron = {
     app,
     BrowserWindow: FakeWindow,
@@ -81,7 +101,7 @@ const electron = {
     safeStorage: { isEncryptionAvailable: () => true, encryptString: s => Buffer.from(s), decryptString: b => b.toString() },
     screen: {
         getPrimaryDisplay: () => display, getAllDisplays: () => [display], getDisplayNearestPoint: () => display,
-        getCursorScreenPoint: () => ({ x: 0, y: 0 }), screenToDipRect: (w, r) => r, dipToScreenRect: (w, r) => r,
+        getCursorScreenPoint: () => ({ x: 0, y: 0 }), screenToDipRect: to_dip, dipToScreenRect: to_screen,
     },
     Tray: class extends EventEmitter {
         constructor() { super(); tray = this }
@@ -253,7 +273,8 @@ test('the FC Weapon Timer is off by default, and opens right above the high slot
     assert.ok(timer)
     assert.equal(item('Windows').submenu[3].checked, true)
     assert.deepEqual(timer.getBounds(), RACK)
-    assert.equal(timer.options.minHeight, 260)
+    // Small enough for the smallest rack (UI scale and monitor DPI): Windows never stretches it.
+    assert.deepEqual([timer.options.minWidth, timer.options.minHeight], [64, 32])
     // Clear of where the Fleets window opens.
     assert.ok(by_page('fleets.html')[0].getBounds().y + 520 < timer.getBounds().y)
     // No glass on the rack (it draws its own see-through slots); every other window keeps it.
@@ -577,6 +598,51 @@ test('the rack follows the EVE client and its HUD settings, keeps a drag as a nu
     fake_eve.clients[0] = client
     fake_eve.emit('change')
     send('weapon:snap', timer)
+    current_fleet = null
+    await refresh()
+})
+
+test('the rack shrinks with UI scale and monitor DPI, follows the client onto another monitor, and leaves the picker open', async () => {
+    const { weapon_rack_rect } = require('../src/main/ship_hud')
+    current_fleet = FC_FLEET
+    await refresh()
+    const [timer] = by_page('weapon.html')
+    const client = fake_eve.clients[0]
+    const ui = { transparency: 1, character_id: null, found: true, badge_offset: null, ui_scale: 0.9, ship_ui_offset: 0, ship_ui_top: false }
+
+    // UI scale 0.9 on the 100% monitor: 400x234 DIPs, under 444x260, and not stretched back up to it.
+    fake_eve_window.emit('change', ui)
+    await flush()
+    const small = weapon_rack_rect(client, { offset: 0, top: false, scale: 0.9 })
+    assert.deepEqual(timer.getBounds(), { ...small, width: 400, height: 234 })
+    // An open picker stays open while nothing moves: the rack is already where it should be.
+    send('weapon:picker', timer)
+    await settle()
+    assert.equal(by_page('weapon_picker.html').length, 1)
+    for (let poll = 0; poll < 3; poll++) {
+        fake_eve.emit('change')
+        await flush()
+    }
+    assert.equal(by_page('weapon_picker.html').length, 1)
+    assert.deepEqual(timer.getBounds(), { ...small, width: 400, height: 234 })
+    send('weapon:picker', timer)
+    await settle()
+
+    // The client goes to the 150% monitor (UI scale 1): the rack converts on that monitor, not the one it was
+    // on, so it is 444x260 physical pixels (296x173 DIPs) over the high slots there, inside its 1080 DIPs.
+    fake_eve_window.emit('change', { ...ui, ui_scale: 1 })
+    fake_eve.clients[0] = { ...client, x: 1920, y: 0, w: 2880, h: 1620 }
+    fake_eve.emit('change')
+    await flush()
+    const physical = weapon_rack_rect(fake_eve.clients[0], { offset: 0, top: false, scale: 1 })
+    assert.deepEqual(timer.getBounds(), {
+        x: Math.round(1920 + (physical.x - 1920) / 1.5), y: Math.round(physical.y / 1.5), width: 296, height: 173,
+    })
+    assert.ok(timer.getBounds().y + timer.getBounds().height <= 1080)
+
+    fake_eve.clients[0] = client
+    fake_eve_window.emit('change', { ...ui, ui_scale: 1 })
+    fake_eve.emit('change')
     current_fleet = null
     await refresh()
 })

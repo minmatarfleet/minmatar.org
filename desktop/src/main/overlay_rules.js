@@ -28,9 +28,11 @@ function is_logged_in_client(foreground) {
     return !!foreground.client && /^EVE - \S/.test(foreground.title || '')
 }
 
-// An EVE client from the helper's client list that is logged in and not minimised.
+// An EVE client from the helper's client list that is logged in and not minimised, with a real rect: Windows
+// can report 0x0 or no position while a client is being created or restored.
 function client_on_screen(client) {
     return !!client && !client.min && /^EVE - \S/.test(client.title || '')
+        && Number.isFinite(client.x) && Number.isFinite(client.y) && client.w > 0 && client.h > 0
 }
 
 function is_passthrough_window(foreground) {
