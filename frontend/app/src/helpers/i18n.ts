@@ -45,3 +45,14 @@ export function t_key<P extends string, S extends string = ''>(
 export function dynamic_key(key: DynamicPart): TranslationKey {
     return key as TranslationKey
 }
+
+/**
+ * The translated message for an error code read from the URL (`?error=DENIED`), or null when the code has
+ * no translation. Callers render a non-null result with `set:html` and fall back to the code as escaped
+ * text: the URL is attacker-controlled, so it must never reach `set:html` itself.
+ */
+export function query_error_html(t: (key: TranslationKey) => string | undefined, code: string | null): string | null {
+    if (!code) return null
+    const message = t(dynamic_key(code))
+    return typeof message === 'string' && message !== '' ? message : null
+}
