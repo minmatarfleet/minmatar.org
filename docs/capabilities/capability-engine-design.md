@@ -19,6 +19,7 @@ Code map:
 | `capabilities/engine/fit.py` | EFT to typed items: modules, loadable ammo, required drones, kit |
 | `capabilities/engine/requirements.py` | Requirement rows per fitting (R1–R13, R17) |
 | `capabilities/engine/readiness.py` | One character against one fitting, and "train next" |
+| `capabilities/engine/weapon.py` | A fit's primary weapon, online gun count, cycle and reload times, and each ammo's reach and damage at All Skills V, for the desktop FC Weapon Timer |
 | `capabilities/services.py` | Loads inputs from the database and stores results |
 | `capabilities/tasks.py`, `signals.py` | When it all runs (§8) |
 
@@ -406,8 +407,20 @@ once: one character per account.
 
 ## 8. How heavy is it, and when does it run
 
-**Nothing here runs in a request**, and none of it is heavy. These are
-measured on MySQL with prod-scale data (51 fittings, about 3,400 characters,
+**Readiness and requirement recomputation never run in a request**: they
+stay in Celery, and none of it is heavy. Two lightweight, read-only endpoints
+do read the SDE snapshot (`current_sde()`) on demand in web workers, and cache
+their results in Redis:
+
+- `capabilities/skill_plan.py`, for `GET /api/fittings/{id}/skill-plan`.
+- `capabilities/engine/weapon.py`, for the FC's fleet window (`weapons`) and
+  `GET /api/fleets/window/weapon-fittings` and
+  `/api/fleets/window/weapon-fittings/{fitting_id}`.
+
+The snapshot costs about 37 MB per web worker and about 135 ms to load, once
+per worker lifetime; after that a read takes about 0.9 ms.
+
+The background work below is measured on MySQL with prod-scale data (51 fittings, about 3,400 characters,
 530k skill rows, a year of fleet seats):
 
 | Work | When | Measured |

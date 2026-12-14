@@ -18,7 +18,7 @@ from app.cache import cache_get, cache_set
 from eveuniverse.models import EveType
 from fittings.models import EveFitting
 
-INDEX_KEY = "fleets:window:weapon_fittings"
+INDEX_KEY = "fleets:window:weapon_fittings:v1"
 INDEX_CACHE_SECONDS = 3600
 WEAPON_CACHE_SECONDS = 86400
 
@@ -28,7 +28,7 @@ def _iso(value):
 
 
 def _weapon_key(fitting_id: int) -> str:
-    return f"fleets:window:weapon_fitting:{fitting_id}"
+    return f"fleets:window:weapon_fitting:v2:{fitting_id}"
 
 
 def _hulls(ship_ids) -> dict[int, tuple[str, str]]:
@@ -49,7 +49,7 @@ def _ship_name(fitting, hulls) -> str:
 def _build_index(sde) -> list[dict]:
     # pylint: disable=import-outside-toplevel
     from capabilities.engine.fit import parse_fit
-    from capabilities.engine.weapon import _pick
+    from capabilities.engine.weapon import pick_primary_weapon
 
     fittings = list(
         EveFitting.objects.exclude(eft_format="").only(
@@ -60,7 +60,7 @@ def _build_index(sde) -> list[dict]:
     rows = []
     for fitting in fittings:
         fit = parse_fit(sde, fitting.eft_format)
-        picked = _pick(sde, fit) if fit.hull else None
+        picked = pick_primary_weapon(sde, fit) if fit.hull else None
         if not picked:
             continue
         rows.append(
@@ -120,12 +120,7 @@ def weapon_fitting(fitting_id: int) -> dict | None:
         return None
     stamp = [sde.build, _iso(fitting.updated_at)]
     cached = cache_get(_weapon_key(fitting.id))
-    # An entry cached before weapons carried a gun count is rebuilt.
-    if (
-        cached is not None
-        and cached["stamp"] == stamp
-        and (cached["data"] is None or "count" in cached["data"])
-    ):
+    if cached is not None and cached["stamp"] == stamp:
         return cached["data"]
     weapon = extract_primary_weapon(sde, fitting.eft_format or "")
     data = None

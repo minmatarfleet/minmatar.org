@@ -105,9 +105,9 @@ test('fleet window, member: the pilot sees their own ship and the FC, never the 
     assert.ok(parts.main.includes(window.fleet.fc_name))
     // A pilot in the fleet sees the round being fought.
     assert.match(parts.main, /Fighting now/)
-    // The window carries the doctrine's weapons, but the FC Weapon Timer is the FC's: no switch for it in
+    // The FC Weapon Timer is the FC's: a pilot's window carries no weapons, there is no switch for it in
     // the Fleets window, and its window stays off screen.
-    assert.ok(window.weapons.length)
+    assert.deepEqual(window.weapons, [])
     assert.doesNotMatch(fleet_tab(s, { weapon_timer: false }).main, /data-window-toggle/)
     assert.equal(fc_live_fleet(s), null)
     assert.equal(window_has_content(window_def('fc_weapon'), s), false)

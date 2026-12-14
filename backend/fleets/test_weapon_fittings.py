@@ -19,6 +19,7 @@ NAPOC_ID = 17726
 BIFROST_ID = 37480
 PUNISHER_ID = 597
 URL = f"{BASE_URL}/window/weapon-fittings"
+COLD_WEAPON_QUERIES = 4
 
 
 def hull(type_id, name, group_id, group_name):
@@ -250,22 +251,43 @@ class WeaponFittingsTestCase(TestCase):
                 self.napoc.updated_at
             ),
         ]
-        # Cached by a release whose weapons had no gun count.
+        # Cached by a release whose weapons had no gun count, under the
+        # unversioned key it used.
+        old_key = f"fleets:window:weapon_fitting:{self.napoc.id}"
         cache.set(
-            weapon_fittings._weapon_key(  # pylint: disable=protected-access
-                self.napoc.id
-            ),
+            old_key,
             {
                 "stamp": stamp,
                 "data": {"key": f"f:{self.napoc.id}", "name": "Old"},
             },
             60,
         )
+        self.assertNotEqual(
+            old_key,
+            weapon_fittings._weapon_key(  # pylint: disable=protected-access
+                self.napoc.id
+            ),
+        )
 
         weapon = self._weapon(self.napoc.id).json()
 
         self.assertEqual("Mega Pulse Laser II", weapon["name"])
         self.assertEqual(8, weapon["count"])
+
+    def test_one_fittings_weapon_reads_a_fixed_number_of_queries(self):
+        store_fixture_snapshot()
+        # Load the static data into this process and the signed-in user once.
+        self._weapon(self.napoc.id)
+
+        # Cold cache: the sign-in, the fitting, the static data's build and
+        # the hull's name.
+        cache.clear()
+        with self.assertNumQueries(COLD_WEAPON_QUERIES):
+            self.assertEqual(200, self._weapon(self.napoc.id).status_code)
+
+        # Warm cache: the hull is not read again.
+        with self.assertNumQueries(COLD_WEAPON_QUERIES - 1):
+            self.assertEqual(200, self._weapon(self.napoc.id).status_code)
 
     def test_the_index_reads_a_fixed_number_of_queries(self):
         store_fixture_snapshot()

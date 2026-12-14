@@ -43,7 +43,9 @@ def _all_v(sde: SdeData) -> dict[int, int]:
     }
 
 
-def _pick(sde: SdeData, fit: ParsedFit) -> tuple[int, int, list[int]] | None:
+def pick_primary_weapon(
+    sde: SdeData, fit: ParsedFit
+) -> tuple[int, int, list[int]] | None:
     """(weapon type, how many fitted, the damaging charges it can load).
 
     Only an online module with ammo that does damage counts, which leaves
@@ -123,7 +125,7 @@ def extract_primary_weapon(sde: SdeData, eft: str) -> dict | None:
     if key in cache:
         return cache[key]
     fit = parse_fit(sde, eft or "")
-    picked = _pick(sde, fit) if fit.hull else None
+    picked = pick_primary_weapon(sde, fit) if fit.hull else None
     weapon = None
     if picked:
         module, count, charges = picked

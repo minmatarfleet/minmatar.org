@@ -318,8 +318,8 @@ class FleetWindowTestCase(TestCase):
         self.assertEqual(["em", "thermal"], scorch["damage_types"])
         self.assertGreater(scorch["optimal_km"], 50)
         self.assertGreater(scorch["falloff_km"], 0)
-        # Doctrine fits are public: pilots in fleet get it too.
-        self.assertEqual(weapons, self._window()["weapons"])
+        # The FC Weapon Timer is the FC's: a pilot in the same fleet gets none.
+        self.assertEqual([], self._window()["weapons"])
 
     def test_every_fit_with_a_weapon_is_listed_mainline_first(self):
         store_fixture_snapshot()

@@ -765,6 +765,7 @@ def fleet_window(fleet, user, shared=None) -> dict:
         "feed": shared.get("feed", []) if is_fc else [],
         # Rounds for the FC and pilots in the fleet, as on the web.
         "fights": shared.get("fights") if mode in ("fc", "member") else None,
-        # .get: a build cached before the field existed has none.
-        "weapons": shared.get("weapons", []),
+        # FC only (the FC Weapon Timer never shows for members). .get: a build
+        # cached before the field existed has none.
+        "weapons": shared.get("weapons", []) if is_fc else [],
     }
