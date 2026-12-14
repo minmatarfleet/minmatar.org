@@ -413,7 +413,11 @@ class DiscordClient(DiscordBaseClient):
             "name": title,
             "message": {
                 "content": message,
-                "allowed_mentions": allowed_mentions or TEXT_ALLOWED_MENTIONS,
+                "allowed_mentions": (
+                    TEXT_ALLOWED_MENTIONS
+                    if allowed_mentions is None
+                    else allowed_mentions
+                ),
             },
         }
         if components:
@@ -472,7 +476,10 @@ class DiscordClient(DiscordBaseClient):
         if not message and not payload:
             raise ValueError("Must have message or payload specified")
         if not payload:
-            payload = {"content": message}
+            payload = {
+                "content": message,
+                "allowed_mentions": TEXT_ALLOWED_MENTIONS,
+            }
         return self.patch(
             f"{BASE_URL}/channels/{channel_id}/messages/{message_id}",
             json=payload,

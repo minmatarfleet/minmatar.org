@@ -28,6 +28,13 @@ describe('parse_eve_html', () => {
         expect(html).toContain('<span>y</span>')
     })
 
+    test('drops images and embeds, keeping their text', () => {
+        const html = parse_eve_html('see <img src="https://tracker.example/p.gif"><iframe src="https://www.youtube.com/embed/x"></iframe><i>me</i>')
+        expect(html).not.toContain('<img')
+        expect(html).not.toContain('<iframe')
+        expect(html).toBe('see <i>me</i>')
+    })
+
     test('returns the bio, not a whole HTML document', () => {
         expect(parse_eve_html('hello')).toBe('hello')
     })

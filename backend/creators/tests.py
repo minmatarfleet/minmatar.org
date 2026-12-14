@@ -469,9 +469,7 @@ class CreatorAccountsTestCase(TestCase):
             HTTP_AUTHORIZATION=f"Bearer {self.token}",
         )
         self.assertEqual(response.status_code, 400)
-        self.assertEqual(
-            "redirect_url_not_allowed", response.json()["detail"]
-        )
+        self.assertEqual("redirect_url_not_allowed", response.json()["detail"])
         self.assertNotIn(
             "creators_oauth_redirect_url", self.client.session.keys()
         )

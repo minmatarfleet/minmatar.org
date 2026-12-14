@@ -70,10 +70,7 @@ def discord_logout(request: HttpRequest):
 
 
 def discord_login_redirect(request: HttpRequest):
-    logger.debug(
-        "[DISCORD VIEW] :: Recived discord callback with code: %s",
-        request.GET.get("code"),
-    )
+    logger.debug("[DISCORD VIEW] :: Received discord callback")
     code = request.GET.get("code")
     try:
         user = discord.complete_oauth_login(

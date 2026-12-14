@@ -51,6 +51,21 @@ class PlainTextMentionsTestCase(SimpleTestCase):
         message = client.post.call_args.kwargs["json"]["message"]
         self.assertEqual(allowed, message["allowed_mentions"])
 
+    def test_edited_plain_text_message_cannot_ping_everyone(self):
+        client = DiscordClient()
+        client.patch = Mock()
+        client.update_message(123, 456, message="@everyone edited")
+
+        payload = client.patch.call_args.kwargs["json"]
+        self.assertEqual(TEXT_ALLOWED_MENTIONS, payload["allowed_mentions"])
+
+    def test_forum_thread_empty_allowlist_pings_nobody(self):
+        client = self._client()
+        client.create_forum_thread(123, "Title", "hi", allowed_mentions={})
+
+        message = client.post.call_args.kwargs["json"]["message"]
+        self.assertEqual({}, message["allowed_mentions"])
+
 
 class DiscordSecretNotLoggedTestCase(SimpleTestCase):
     @override_settings(DISCORD_CLIENT_SECRET="very-secret-value")
@@ -61,9 +76,7 @@ class DiscordSecretNotLoggedTestCase(SimpleTestCase):
         profile_response.json.return_value = {"id": "1"}
         with (
             patch("discord.client._assert_discord_http_allowed"),
-            patch(
-                "discord.client.requests.post", return_value=token_response
-            ),
+            patch("discord.client.requests.post", return_value=token_response),
             patch(
                 "discord.client.requests.get", return_value=profile_response
             ),
