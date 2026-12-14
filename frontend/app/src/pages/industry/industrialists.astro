@@ -1,5 +1,5 @@
 ---
-import { i18n, dynamic_key } from '@helpers/i18n'
+import { i18n, query_error_html } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
 import { HTTP_404_Not_Found, login_redirect } from '@helpers/http_responses'
@@ -40,7 +40,8 @@ try {
     fetching_error = error
 }
 
-const fix_esi_token_error = Astro.url.searchParams.get('error') as string
+const fix_esi_token_error = Astro.url.searchParams.get('error')
+const fix_esi_token_error_html = query_error_html(t, fix_esi_token_error)
 
 const INDUSTRIALISTS_PARTIAL_URL = translatePath('/partials/industrialists_component')
 
@@ -73,7 +74,9 @@ const page_title = t('industry.industrialists.page_title');
         }}
     >
         {fix_esi_token_error &&
-            <div class="[ toast ][ animate-fade-in-up ]" set:html={t(dynamic_key(fix_esi_token_error)) ?? fix_esi_token_error} x-on:click="$el.remove()"></div>
+            (fix_esi_token_error_html
+                ? <div class="[ toast ][ animate-fade-in-up ]" set:html={fix_esi_token_error_html} x-on:click="$el.remove()"></div>
+                : <div class="[ toast ][ animate-fade-in-up ]" x-on:click="$el.remove()">{fix_esi_token_error}</div>)
         }
         
         <FlexInline slot="header" justification='space-between' class="[ w-full ]">

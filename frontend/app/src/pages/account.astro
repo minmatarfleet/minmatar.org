@@ -1,5 +1,5 @@
 ---
-import { i18n, dynamic_key } from '@helpers/i18n'
+import { i18n, query_error_html } from '@helpers/i18n'
 const { lang, t, translatePath } = i18n(Astro.url)
 
 import { get_request_user } from '@helpers/request_user'
@@ -108,7 +108,8 @@ const ACCOUNT_REFERRALS_PARTIAL_URL = translatePath('/partials/account_referrals
 const TRAINING_PARTIAL_URL = translatePath('/partials/training_component/')
 const TRIAL_PARTIAL_URL = translatePath('/partials/trial_component/')
 
-const fix_esi_token_error = Astro.url.searchParams.get('error') as string
+const fix_esi_token_error = Astro.url.searchParams.get('error')
+const fix_esi_token_error_html = query_error_html(t, fix_esi_token_error)
 
 import Viewport from '@layouts/Viewport.astro';
 
@@ -164,7 +165,9 @@ const page_title = t('account.page_title');
         x-init={`typeof set_character_errors_count === 'function' && set_character_errors_count(${character_errors.length})`}
     >
         {fix_esi_token_error &&
-            <div class="[ toast ][ animate-fade-in-up ]" set:html={t(dynamic_key(fix_esi_token_error)) ?? fix_esi_token_error} x-on:click="$el.remove()"></div>
+            (fix_esi_token_error_html
+                ? <div class="[ toast ][ animate-fade-in-up ]" set:html={fix_esi_token_error_html} x-on:click="$el.remove()"></div>
+                : <div class="[ toast ][ animate-fade-in-up ]" x-on:click="$el.remove()">{fix_esi_token_error}</div>)
         }
 
         <!-- Masthead: the same on every tab -->
