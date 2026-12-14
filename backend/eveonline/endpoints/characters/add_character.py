@@ -2,6 +2,7 @@
 
 from typing import Optional
 
+from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from esi.decorators import token_required
 from eveonline.endpoints.characters._helpers import (
@@ -13,6 +14,7 @@ from eveonline.endpoints.characters._helpers import (
 from eveonline.helpers.characters import scopes_for_token_add
 from eveonline.models import EveCharacter
 from eveonline.scopes import TokenType, parse_scope_groups
+from users.redirects import safe_login_redirect_url
 
 PATH = "add"
 METHOD = "get"
@@ -30,6 +32,10 @@ def add_character(
     scope_groups: Optional[str] = None,
 ):
     reset_api_session_if_unbound_for_esi_add(request)
+    # The SSO trip ends with a redirect here: only to our own website or apps.
+    redirect_url = safe_login_redirect_url(
+        redirect_url, f"{settings.WEB_LINK_URL.rstrip('/')}/account"
+    )
     request.session["redirect_url"] = redirect_url
     set_or_remove_session_value(request, "add_character_id", character_id)
     mismatch = discord_account_mismatch_redirect(

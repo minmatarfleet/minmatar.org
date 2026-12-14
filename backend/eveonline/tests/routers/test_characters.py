@@ -3,6 +3,7 @@ import factory
 from django.db.models import signals
 from django.http import HttpRequest
 from django.test import Client
+from django.conf import settings
 from django.contrib.auth.models import User
 
 from esi.models import Token, Scope, CallbackRedirect
@@ -480,6 +481,26 @@ class CharacterRouterTestCase(TestCase):
         )
         self.assertEqual(response.status_code, 302)
         self.assertIn("error=wrong_discord_account", response.url)
+
+    def test_add_character_endpoint_returns_only_to_our_website(self):
+        website = f"{settings.WEB_LINK_URL.rstrip('/')}"
+        self.client.force_login(self.user)
+        for target, expected in (
+            (f"{website}/fleets/upcoming", f"{website}/fleets/upcoming"),
+            ("https://evil.example/", f"{website}/account"),
+            ("//evil.example/", f"{website}/account"),
+            ("javascript:alert(1)", f"{website}/account"),
+        ):
+            session = self.client.session
+            session[ESI_ADD_READY_SESSION_KEY] = True
+            session.save()
+            self.client.get(
+                f"{BASE_URL}add",
+                {"redirect_url": target, "token_type": "Basic"},
+            )
+            self.assertEqual(
+                expected, self.client.session["redirect_url"], target
+            )
 
     def test_add_character_endpoint_remembers_picked_groups(self):
         self.client.force_login(self.user)

@@ -5,7 +5,7 @@ from unittest.mock import patch, Mock, MagicMock
 from django.contrib.auth.models import User, Group
 from django.conf import settings
 from django.db import transaction
-from django.test import SimpleTestCase, Client
+from django.test import RequestFactory, SimpleTestCase, Client
 from django.db.models import signals
 from ratelimit import RateLimitException
 from requests.exceptions import HTTPError
@@ -46,7 +46,7 @@ from discord.signals import (
 )
 from discord.tasks import sync_discord_nickname, sync_discord_user
 from discord.testing import reconnect_discord_group_signals
-from discord.views import discord_login_redirect, fake_login
+from discord.views import discord_login, discord_login_redirect, fake_login
 from users.helpers import offboard_user
 
 
@@ -468,6 +468,38 @@ class DiscordTests(TestCase):
         ).first()
         self.assertIsNotNone(new_discord_user)
         self.assertEqual("http://avatar.gif", new_discord_user.avatar)
+
+    def test_admin_login_keeps_only_a_page_of_this_backend(self):
+        factory = RequestFactory()
+        for target, expected in (
+            ("/admin/eveonline/", "/admin/eveonline/"),
+            ("https://evil.example/", None),
+            ("//evil.example/", None),
+            ("/\\evil.example/", None),
+            ("javascript:alert(1)", None),
+        ):
+            request = factory.get("/oauth2/login", {"next": target})
+            request.session = {}
+            with patch("discord.views.fake_login_user_id", return_value=None):
+                discord_login(request)
+            self.assertEqual(expected, request.session["next"], target)
+
+    def test_admin_login_ignores_an_outside_next_in_the_session(self):
+        with patch("discord.views.login"), patch(
+            "discord.views.discord"
+        ) as discord_client_mock:
+            discord_client_mock.complete_oauth_login.return_value = {
+                "id": 12346,
+                "username": "nextuser",
+                "discriminator": "123",
+                "avatar": "http://avatar.gif",
+            }
+            request = RequestFactory().get(
+                "/oauth2/login/redirect", {"code": "x"}
+            )
+            request.session = {"next": "https://evil.example/"}
+            response = discord_login_redirect(request)
+        self.assertEqual("/admin", response.url)
 
     def test_discord_login_redirect_exchange_error(self):
         """Backend OAuth failures redirect to the frontend auth error page."""

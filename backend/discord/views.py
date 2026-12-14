@@ -7,6 +7,7 @@ from django.contrib.auth import login, logout
 from django.contrib.auth.models import User
 from django.http import HttpRequest
 from django.shortcuts import redirect
+from django.utils.http import url_has_allowed_host_and_scheme
 
 from app.dev_switches import fake_login_user_id
 
@@ -43,13 +44,25 @@ def discord_login(request: HttpRequest):  # pylint: disable=unused-argument
     if fake_user_id:
         return fake_login(request, int(fake_user_id))
 
-    # get next and store in session
+    # get next and store in session: only a page of this backend.
     logger.debug("Adding redirect URL to session: %s", request.GET.get("next"))
-    request.session["next"] = request.GET.get("next")
+    request.session["next"] = _local_next(request, request.GET.get("next"))
     logger.info(
         "Redirecting to Discord for backend login %s", auth_url_discord
     )
     return redirect(auth_url_discord)
+
+
+def _local_next(request: HttpRequest, next_url):
+    """``next`` when it is a page of this host, else None (no open redirect
+    after the admin login)."""
+    if next_url and url_has_allowed_host_and_scheme(
+        next_url,
+        allowed_hosts={request.get_host()},
+        require_https=request.is_secure(),
+    ):
+        return next_url
+    return None
 
 
 def discord_logout(request: HttpRequest):
@@ -81,10 +94,8 @@ def discord_login_redirect(request: HttpRequest):
 
     login(request, django_user)
 
-    if request.session.get("next"):
-        next_url = request.session["next"]
-    else:
-        next_url = "/admin"
+    # Checked again: a session may hold a value stored before the check.
+    next_url = _local_next(request, request.session.get("next")) or "/admin"
 
     logger.info(
         "[DISCORD VIEW] :: backend logon successful for %s, next = %s",

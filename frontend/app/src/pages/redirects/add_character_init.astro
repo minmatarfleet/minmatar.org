@@ -14,5 +14,5 @@ const redirect_path = local_path(Astro.url.searchParams.get('redirect'), transla
 const account_user_query = account_user_id_query(get_request_user(Astro).auth_token)
 const chosen = chosen_scope_groups(Astro.cookies.get(SCOPE_GROUPS_COOKIE)?.value)
 
-return Astro.redirect(`${get_public_api_url()}/api/eveonline/characters/add?redirect_url=${get_app_url()}${redirect_path}&token_type=Basic${scope_groups_query(chosen)}${account_user_query}`)
+return Astro.redirect(`${get_public_api_url()}/api/eveonline/characters/add?redirect_url=${encodeURIComponent(get_app_url(redirect_path))}&token_type=Basic${scope_groups_query(chosen)}${account_user_query}`)
 ---

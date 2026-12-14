@@ -4,6 +4,7 @@ const { t, translatePath } = i18n(Astro.url)
 
 import type { User } from '@dtypes/jwt'
 import { decode_user } from '@helpers/request_user'
+import { site_return_path } from '@helpers/site_return'
 
 import { get_characters } from '@helpers/api.minmatar.org/characters'
 
@@ -42,7 +43,8 @@ const session_cookie = { path: '/', expires: in_180_days, sameSite: 'lax' as con
 Astro.cookies.set('auth_token', token, { ...session_cookie, httpOnly: true })
 Astro.cookies.set('avatar', user?.avatar ?? '', session_cookie)
 
-const redirect = Astro.cookies.has('redirect_after_auth') ? (Astro.cookies.get('redirect_after_auth')?.value as string) : translatePath('/account/')
+// Checked again here: the cookie may have been written before the check existed, or by hand.
+const redirect = site_return_path(Astro.cookies.get('redirect_after_auth')?.value, Astro.url.origin) ?? translatePath('/account/')
 Astro.cookies.delete('redirect_after_auth', { path: '/' })
 
 return Astro.redirect(redirect)
