@@ -1855,9 +1855,6 @@ export const ui = {
         'intel.tutrial.page_title': 'How to scan structures?',
         'intel.tutrial.leading_text': 'Learn to gather structure intel and pass it to a fleet commander.',
 
-        'intel.structures.page_title': 'Structure list',
-        'intel.structures.empty_message': 'There are no structures available. Be the one adding the first one.',
-
         'intel.timers.page_title': 'Active structure timers',
         'intel.timers.leading_text': 'Offensive and defensive timers our pilots report. They usually become fleets.',
 
@@ -1866,7 +1863,6 @@ export const ui = {
         'intel.timers.history.page_title': 'Structure timers history',
 
         'intel.add_structure.no_matches': 'No matches',
-        'intel.add_structure.submit': 'Report structure',
 
         'intel.moon_tracking.page_title': 'Moon tracking',
         'intel.moon_tracking.leading_text': 'Information on moons within our sphere of influence. Critical for passive income sources.',
@@ -6221,9 +6217,6 @@ export const ui = {
 
         'upcoming_fleets': 'View upcoming fleets',
         'fleet_history': 'View fleet history',
-        'how_to_scan': 'How to scan structures',
-        'view_structures': 'View Structures',
-        'add_structure': 'Add structure',
         'standard_freight': 'Standard Freight',
         'wormhole_freight': 'Wormhole Freight',
         '30_day_summary': '30 day summary',
@@ -6272,7 +6265,6 @@ export const ui = {
         'system': 'System',
         'alliance': 'Alliance',
         'delete': 'Delete',
-        'structure_information': 'Structure information',
         'fitting': 'Fitting',
         'constellation': 'Constellation',
         'corporation': 'Corporation',
