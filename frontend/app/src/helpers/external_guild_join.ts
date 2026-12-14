@@ -7,6 +7,7 @@
  * index turn that code into an alert so the pilot sees what happened.
  */
 import type { TranslationKey } from '@helpers/i18n'
+import { local_path } from '@helpers/local_path'
 
 export const EXTERNAL_GUILD_PARAM = 'external_guild'
 
@@ -69,8 +70,9 @@ export function with_external_guild_result(url:string, code:string, origin:strin
 
 /**
  * A caller-supplied return URL, only when it stays on this site, as a path.
- * Anything else (another host, `//host`, `javascript:`) is null so the page
- * can't be used as an open redirect.
+ * A full URL of this site is read as its path. Anything else (another host,
+ * `//host`, `javascript:`) is null so the page can't be used as an open
+ * redirect.
  */
 export function local_return_url(raw:string | null, origin:string):string | null {
     if (!raw)
@@ -86,5 +88,5 @@ export function local_return_url(raw:string | null, origin:string):string | null
     if (target.origin !== origin)
         return null
 
-    return `${target.pathname}${target.search}${target.hash}`
+    return local_path(`${target.pathname}${target.search}${target.hash}`, '') || null
 }

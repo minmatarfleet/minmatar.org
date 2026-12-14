@@ -98,6 +98,8 @@ The website keeps the token in the `auth_token` cookie (`guest_auth_token` for g
 
 Requests with neither header don't come from a browser page and pass. Partials and pages that change something need nothing extra: htmx requests and the site's own forms are same-origin. Don't add a route that another site must POST to; take a GET callback, as the sign-in flows do.
 
+**A path from the URL stays on the site** (`frontend/app/src/helpers/local_path.ts`). `/redirect?route=`, `/auth/logout?redirect=`, `/redirects/add_character_init?redirect=`, the onboarding `?return=` and the tribe Discord join return take a site path from the URL and redirect to it. `local_path()` keeps a path on this site and returns the fallback for anything else (a scheme such as `https:` or `javascript:`, another host, a relative path). A new page that redirects to a path from the URL uses it too.
+
 ## `AuthBearer`
 
 `backend/authentication.py`. It validates the bearer token on Django Ninja endpoints and sets `request.user`. `AuthOptional` lets requests without a token through as `AnonymousUser`.
@@ -143,6 +145,7 @@ pipenv run python manage.py service_account --revoke <user_id>
 | Admin Discord login | `backend/discord/views.py` |
 | Website token intake | `frontend/app/src/pages/auth/login.astro` |
 | Cross-site write guard | `frontend/app/src/helpers/same_origin.ts`, `frontend/app/src/middleware.ts` |
+| Website redirects to a path from the URL | `frontend/app/src/helpers/local_path.ts` |
 | Desktop login | `desktop/src/main/auth.js` |
 | Tests | `backend/users/test_jwt_auth.py`, `backend/users/tests.py` |
 
