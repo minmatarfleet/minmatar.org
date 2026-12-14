@@ -106,7 +106,7 @@ const BIFROST = {
 }
 const slots_of = html => [...html.matchAll(/data-group="(\d+)" data-col="(\d+)"/g)].map(m => [Number(m[1]), Number(m[2])])
 
-test('gun count: the fit\'s online guns, 1 to 8, and 1 from an older backend', () => {
+test("gun count: the fit's online guns, 1 to 8, and 1 from an older backend", () => {
     assert.equal(gun_count(NAPOC), 8)
     assert.equal(gun_count(BIFROST), 5)
     assert.equal(gun_count(TFI), 1)                          // no count sent
@@ -277,7 +277,7 @@ test('ungroup a stack where it stands, and Group All / Ungroup All as in EVE', (
     assert.deepEqual(loaded.fits['f:5'].groups, [group(2516, reload(T0 + 2000, 10), 5)])
 })
 
-test('the ammo menu: Reload, one labelled row per ammo, then All groups and Ungroup, as EVE\'s right-click menu', () => {
+test("the ammo menu: Reload, one labelled row per ammo, then All groups and Ungroup, as EVE's right-click menu", () => {
     const view = view_of({ weapon: BIFROST })
     let state = group_merge(null, BIFROST, 3, 2)                                  // [1, 1, 2, 1]
     // Single launcher: Reload first (with the reload time), its ammo rows, the loaded one pressed, and
@@ -327,7 +327,7 @@ test('lasers swap crystals at once: no Reload row, and Reload does nothing for t
     }
 })
 
-test('Reload: the group\'s own loaded ammo again, and with all, every group its own', () => {
+test("Reload: the group's own loaded ammo again, and with all, every group its own", () => {
     // Five launchers in three groups on two ammo: [Nova x1, Scourge x2, Nova x2].
     let state = group_merge(null, BIFROST, 2, 1)
     state = group_merge(state, BIFROST, 3, 2)
@@ -777,7 +777,7 @@ test('All, or Shift, loads every group; Ungroup in the tray splits a stack; Grou
     assert.equal(w.sent.length, 0)
 })
 
-test('Reload in the menu reloads that group\'s ammo; with All groups or Shift, every group its own', () => {
+test("Reload in the menu reloads that group's ammo; with All groups or Shift, every group its own", () => {
     const w = strip_window(view_of({ weapon: BIFROST }))
     // Group 1 on Scourge, the rest on Nova; let that reload run out.
     w.right_click(1)
@@ -810,7 +810,7 @@ test('Reload in the menu reloads that group\'s ammo; with All groups or Shift, e
     assert.equal(w.sent.length, 0)                        // nothing leaves the window
 })
 
-test('the menu takes the readout\'s place while it is open; a notice keeps it', () => {
+test("the menu takes the readout's place while it is open; a notice keeps it", () => {
     const w = strip_window(view_of({ weapon: BIFROST }))
     w.right_click(0)
     assert.equal(w.readout.classList.contains('is-notice'), false)
@@ -891,6 +891,41 @@ test('drag a gun onto another to group them; a short wobble is still a click', (
     w.fire('pointermove', w.slot(0), { clientX: 300 })
     assert.deepEqual(w.strip.attrs, {})
     assert.equal(w.sent.length, 0)
+})
+
+test('a press on a slot captures the pointer and lets it go on release, cancel or a short click', () => {
+    const w = strip_window(view_of({ weapon: NAPOC }))
+    const captured = slot => {
+        const calls = []
+        slot.setPointerCapture = id => calls.push(['set', id])
+        slot.releasePointerCapture = id => calls.push(['release', id])
+        return calls
+    }
+    // A drag onto another slot: captured on press, released on the drop.
+    let source = w.slot(0)
+    let calls = captured(source)
+    w.fire('pointerdown', source, { pointerId: 7, clientX: 100, clientY: 50 })
+    w.document.point = w.slot(3)
+    w.fire('pointermove', source, { pointerId: 7, clientX: 120, clientY: 50 })
+    w.fire('pointerup', source, { pointerId: 7, clientX: 120, clientY: 50 })
+    w.document.point = null
+    assert.deepEqual(calls, [['set', 7], ['release', 7]])
+    assert.deepEqual(w.strip.attrs, {})
+    // A short click (no drag) still lets it go.
+    source = w.slot(1)
+    calls = captured(source)
+    w.fire('pointerdown', source, { pointerId: 8, clientX: 100, clientY: 50 })
+    w.fire('pointerup', source, { pointerId: 8, clientX: 102, clientY: 50 })
+    assert.deepEqual(calls, [['set', 8], ['release', 8]])
+    // A cancelled drag clears the rack and lets it go.
+    source = w.slot(2)
+    calls = captured(source)
+    w.fire('pointerdown', source, { pointerId: 9, clientX: 100, clientY: 50 })
+    w.fire('pointermove', source, { pointerId: 9, clientX: 130, clientY: 50 })
+    assert.deepEqual(w.strip.attrs, { 'data-interactive': '' })
+    w.fire('pointercancel', source, { pointerId: 9 })
+    assert.deepEqual(calls, [['set', 9], ['release', 9]])
+    assert.deepEqual(w.strip.attrs, {})
 })
 
 test('with no fit on show the slot does nothing, and the badge still opens the picker', () => {
@@ -985,7 +1020,7 @@ test('a draw reads the clock once: a countdown ends on its last millisecond, nev
     assert.equal(w.readout.html, '')
 })
 
-test('nothing the rack draws is styled inline (the window\'s CSP is style-src \'self\')', () => {
+test("nothing the rack draws is styled inline (the window's CSP is style-src 'self')", () => {
     const w = strip_window(view_of({ weapon: NAPOC }))
     const seen = []
     const look = () => seen.push(w.strip.html, w.tray.html, w.readout.html)

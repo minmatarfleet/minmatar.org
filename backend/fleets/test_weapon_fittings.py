@@ -266,3 +266,27 @@ class WeaponFittingsTestCase(TestCase):
 
         self.assertEqual("Mega Pulse Laser II", weapon["name"])
         self.assertEqual(8, weapon["count"])
+
+    def test_the_index_reads_a_fixed_number_of_queries(self):
+        store_fixture_snapshot()
+        # Load the static data into this process and the signed-in user once.
+        self._index()
+
+        # Cold cache: the sign-in, the static data's build, the catalog's
+        # stamp, the fittings and their hulls.
+        cache.clear()
+        with self.assertNumQueries(5):
+            self.assertEqual(3, len(self._index()))
+
+        # Two more fittings on another hull and an existing one: still one
+        # read for the fittings and one for the hulls, none per fitting.
+        hull(17738, "Machariel", 27, "Battleship")
+        self._fitting("[FL33T] Machariel", 17738, "napoc")
+        self._fitting("[FL33T] Second Bifrost", BIFROST_ID, "mjfg_bifrost")
+        cache.clear()
+        with self.assertNumQueries(5):
+            self.assertEqual(5, len(self._index()))
+
+        # Warm cache: only the sign-in, the build and the catalog's stamp.
+        with self.assertNumQueries(3):
+            self.assertEqual(5, len(self._index()))

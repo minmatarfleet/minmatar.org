@@ -106,7 +106,7 @@ test('following fleet doctrine: the mainline, whatever the FC flies that is not 
     assert.equal(s.fits.hull, 22444)
 })
 
-test('following fleet doctrine: in one of the fleet\'s mainline hulls, that hull\'s fit', async () => {
+test("following fleet doctrine: in one of the fleet's mainline hulls, that hull's fit", async () => {
     // Two mainline fits: the FC in the second one's hull sees it.
     const SLEIPNIR_PRIMARY = { ...SLEIPNIR, role: 'primary' }
     const s = await up({}, fleet_of({ weapons: [SLEIPNIR_PRIMARY, TFI], ship: 17732 }))
@@ -131,7 +131,7 @@ test('following fleet doctrine: in one of the fleet\'s mainline hulls, that hull
     assert.deepEqual(s.calls.detail, [])
 })
 
-test('following, in a fleet with no weapon fit: the first catalog fitting for the FC\'s hull', async () => {
+test("following, in a fleet with no weapon fit: the first catalog fitting for the FC's hull", async () => {
     const s = await up({}, fleet_of({ weapons: [], ship: 24694 }))
     assert.deepEqual(s.calls.detail, [30])                  // the first Maelstrom by name, read once
     assert.deepEqual([s.last().selected, s.last().source, s.last().follow, s.last().loading], ['f:30', 'ship', true, false])

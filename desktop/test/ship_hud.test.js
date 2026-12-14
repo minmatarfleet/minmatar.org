@@ -91,7 +91,7 @@ test('a drag becomes a nudge in UI units, and the nudge puts the rack back where
     assert.deepEqual(nudge_from_drag({ x: 0, y: 0, w: 1920, h: 1080 }, weapon_rack_rect({ x: 0, y: 0, w: 1920, h: 1080 })), { x: 0, y: 0 })
 })
 
-test('the rack window, weapon.css and windows.js agree on its height and the row\'s place in it', () => {
+test("the rack window, weapon.css and windows.js agree on its height and the row's place in it", () => {
     assert.equal(RACK_HEIGHT, 260)
     assert.equal(ROW_CY_BOTTOM, 232)
     assert.equal(ROW_CY_TOP, 28)

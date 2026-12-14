@@ -14,7 +14,7 @@ ship that is not in it.
 
 from django.db.models import Count, Max
 
-from eveonline.helpers.corporations.safe_cache import cache_get, cache_set
+from app.cache import cache_get, cache_set
 from eveuniverse.models import EveType
 from fittings.models import EveFitting
 

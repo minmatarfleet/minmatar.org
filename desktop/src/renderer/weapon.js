@@ -192,7 +192,11 @@ function mark(cls, el) {
 function end_press() {
     const press = ui.press
     ui.press = null
-    if (!press || !press.dragging) return
+    if (!press) return
+    if (press.source.releasePointerCapture && press.pointerId != null) {
+        try { press.source.releasePointerCapture(press.pointerId) } catch (_) { /* already released */ }
+    }
+    if (!press.dragging) return
     press.source.classList.remove('is-dragging')
     mark('is-dragging', null)
     mark('is-drop-target', null)
@@ -208,7 +212,9 @@ document.addEventListener('pointerdown', event => {
     if (event.button !== 0 || !event.target.closest || event.target.closest('[data-ammo-open]')) return
     const slot = event.target.closest('[data-group]')
     if (!slot || !shown_weapon()) return
-    ui.press = { index: Number(slot.dataset.group), x: event.clientX, y: event.clientY, dragging: false, source: slot }
+    // Capture the pointer: the gap between slots stays ours mid-press, and the release reaches us even over EVE.
+    if (slot.setPointerCapture && event.pointerId != null) slot.setPointerCapture(event.pointerId)
+    ui.press = { index: Number(slot.dataset.group), x: event.clientX, y: event.clientY, dragging: false, source: slot, pointerId: event.pointerId }
 })
 document.addEventListener('pointermove', event => {
     const press = ui.press
@@ -223,7 +229,7 @@ document.addEventListener('pointermove', event => {
 })
 document.addEventListener('pointerup', event => {
     const press = ui.press
-    if (!press || !press.dragging) return void (ui.press = null)
+    if (!press || !press.dragging) return void end_press()
     const target = drop_target(event)
     end_press()
     ui.dragged = true
