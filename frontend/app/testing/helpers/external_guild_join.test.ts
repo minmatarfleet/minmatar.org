@@ -67,6 +67,12 @@ describe('local_return_url', () => {
         expect(local_return_url('javascript:alert(1)', ORIGIN)).toBeNull()
         expect(local_return_url(null, ORIGIN)).toBeNull()
     })
+
+    it('refuses a path that resolves to another host', () => {
+        expect(local_return_url('/.//evil.example/path', ORIGIN)).toBeNull()
+        expect(local_return_url(`${ORIGIN}/x/..//evil.example`, ORIGIN)).toBeNull()
+        expect(local_return_url('/\\evil.example/path', ORIGIN)).toBeNull()
+    })
 })
 
 describe('with_external_guild_result', () => {

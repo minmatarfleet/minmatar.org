@@ -2,13 +2,13 @@ import {
     get_onboarding_status,
     SRP_ONBOARDING_PROGRAM_TYPE,
 } from '@helpers/api.minmatar.org/onboarding'
+import { local_path } from '@helpers/local_path'
 
+/** Where onboarding sends the pilot back to: a path on this site with no `..`, or `fallback`. */
 export function safe_onboarding_return_path(raw: string | null, fallback: string): string {
-    if (raw === null || raw === undefined || typeof raw !== 'string') return fallback
-    const trimmed = raw.trim()
-    if (!trimmed.startsWith('/') || trimmed.startsWith('//')) return fallback
+    const trimmed = raw?.trim() ?? ''
     if (trimmed.includes('..')) return fallback
-    return trimmed
+    return local_path(trimmed, fallback)
 }
 
 /** Non-superuser accounts with `srp.change_evefleetshipreimbursement` only (matches backend gate). */
