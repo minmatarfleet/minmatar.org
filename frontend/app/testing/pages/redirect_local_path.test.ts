@@ -18,6 +18,10 @@ vi.mock('@helpers/env', async (original) => ({
 import RedirectPage from '@/pages/redirect.astro'
 import LogoutPage from '@/pages/auth/logout.astro'
 import AddCharacterInitPage from '@/pages/redirects/add_character_init.astro'
+import AuthInitPage from '@/pages/redirects/auth_init.astro'
+import AddPrimaryInitPage from '@/pages/redirects/add_primary_character_init.astro'
+import AddPrimaryPage from '@/pages/redirects/add_primary_character.astro'
+import AddCeoTokenInitPage from '@/pages/redirects/add_ceo_token_init.astro'
 
 const SITE = 'https://my.minmatar.org'
 const SESSION_COOKIES = ['auth_token', 'avatar', 'primary_pilot', 'subscription_id']
@@ -235,5 +239,83 @@ describe('/redirects/add_character_init', () => {
     test('anything else returns to the account page', async () => {
         for (const target of [null, '', 'account', 'https://evil.example/', '//evil.example/', '/\\evil.example/', '/.//evil.example/'])
             expect(await return_url(target), String(target)).toBe(`${SITE}/account`)
+    })
+})
+
+const OFF_SITE = ['https://evil.example/', '//evil.example/', '/\\evil.example/', '/.//evil.example/', 'javascript:alert(1)']
+
+/** The value a response sets for `name`, or null when it sets none. */
+function cookie_value(cookies: string[], name: string): string | null {
+    const cookie = cookies.find((c) => c.startsWith(`${name}=`))
+    return cookie ? decodeURIComponent(cookie.slice(name.length + 1).split(';')[0]) : null
+}
+
+async function location_from(page: any, url: string, cookie = '') {
+    const container = await AstroContainer.create()
+    const response = await container.renderToResponse(page, {
+        request: new Request(`http://localhost${url}`, { headers: { cookie } }),
+    })
+    expect(response.status).toBe(302)
+    return response.headers.get('location')!
+}
+
+describe('/redirects/add_character_init (query)', () => {
+    test('a target with its own query stays inside redirect_url', async () => {
+        const target = '/account?x=1&scope_groups=director&account_user_id=1&token_type=Director'
+        const location = new URL(await location_from(AddCharacterInitPage, `/redirects/add_character_init?redirect=${encodeURIComponent(target)}`))
+
+        expect(location.searchParams.get('redirect_url')).toBe(`${SITE}${target}`)
+        expect(location.searchParams.getAll('token_type')).toEqual(['Basic'])
+        expect(location.searchParams.getAll('scope_groups').join(',')).not.toContain('director')
+        expect(location.searchParams.getAll('account_user_id')).not.toContain('1')
+    })
+})
+
+describe('/redirects/auth_init', () => {
+    const saved = async (target: string) =>
+        cookie_value((await render(AuthInitPage, `/redirects/auth_init?redirect_url=${encodeURIComponent(target)}`)).cookies, 'redirect_after_auth')
+
+    test('a page of this site is remembered for after sign-in', async () => {
+        expect(await saved(`${SITE}/fleets/upcoming`)).toBe('/fleets/upcoming')
+        expect(await saved('/account')).toBe('/account')
+    })
+
+    test('anywhere else is not remembered', async () => {
+        for (const target of OFF_SITE)
+            expect(await saved(target), target).toBeNull()
+    })
+})
+
+describe('/redirects/add_primary_character_init and /redirects/add_primary_character', () => {
+    test('a page of this site is remembered, and the return goes there', async () => {
+        const { cookies } = await render(AddPrimaryInitPage, `/redirects/add_primary_character_init?redirect=${encodeURIComponent(`${SITE}/account`)}`)
+        expect(cookie_value(cookies, 'redirect_after_add_primary_pilot')).toBe('/account')
+
+        expect(await location_from(AddPrimaryPage, '/redirects/add_primary_character', 'redirect_after_add_primary_pilot=%2Fposts')).toBe('/posts')
+    })
+
+    test('anywhere else is not remembered, and an outside cookie returns to the account page', async () => {
+        for (const target of OFF_SITE) {
+            const { cookies } = await render(AddPrimaryInitPage, `/redirects/add_primary_character_init?redirect=${encodeURIComponent(target)}`)
+            expect(cookie_value(cookies, 'redirect_after_add_primary_pilot'), target).toBeNull()
+
+            const location = await location_from(AddPrimaryPage, '/redirects/add_primary_character', `redirect_after_add_primary_pilot=${encodeURIComponent(target)}`)
+            expect(location, target).toBe('/account/')
+        }
+    })
+})
+
+describe('/redirects/add_ceo_token_init', () => {
+    const return_url = async (target: string) =>
+        new URL(await location_from(AddCeoTokenInitPage, `/redirects/add_ceo_token_init?redirect=${encodeURIComponent(target)}`))
+            .searchParams.get('redirect_url')
+
+    test('the corporation page goes round the trip, hash included', async () => {
+        expect(await return_url(`${SITE}/alliance/corporations/fl33t/#projects`)).toBe(`${SITE}/alliance/corporations/fl33t/#projects`)
+    })
+
+    test('anywhere else returns to the account page', async () => {
+        for (const target of OFF_SITE)
+            expect(await return_url(target), target).toBe(`${SITE}/account`)
     })
 })

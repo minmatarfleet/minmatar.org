@@ -106,6 +106,8 @@ Requests with neither header don't come from a browser page and pass. Partials a
 
 **A path from the URL stays on the site** (`frontend/app/src/helpers/local_path.ts`). `/redirect?route=`, `/auth/logout?redirect=`, `/redirects/add_character_init?redirect=`, the onboarding `?return=` and the tribe Discord join return take a site path from the URL and redirect to it. `local_path()` keeps a path on this site and returns the fallback for anything else (a scheme such as `https:` or `javascript:`, another host, a relative path). A new page that redirects to a path from the URL uses it too.
 
+**A return URL from a link or cookie stays on the site** (`frontend/app/src/helpers/site_return.ts`). The sign-in (`/redirects/auth_init?redirect_url=` → `redirect_after_auth` → `/auth/login`), add-main-pilot (`/redirects/add_primary_character_init?redirect=` → `/redirects/add_primary_character`) and Director token (`/redirects/add_ceo_token_init?redirect=`) round trips carry a full URL of this site. `site_return_path()` reads it as its path when it is on this site (the request's origin or `APP_URL`), and gives null otherwise. The value is checked when the cookie is written and again when it is read. On the backend, `GET /api/eveonline/characters/add` keeps `redirect_url` only when `users.redirects.is_allowed_login_redirect` accepts it (else `<WEB_LINK_URL>/account`), and the admin login keeps `?next=` only when it is a page of the backend (`url_has_allowed_host_and_scheme`, else `/admin`).
+
 ## `AuthBearer`
 
 `backend/authentication.py`. It validates the bearer token on Django Ninja endpoints and sets `request.user`. `AuthOptional` lets requests without a token through as `AnonymousUser`.
@@ -152,6 +154,7 @@ pipenv run python manage.py service_account --revoke <user_id>
 | Website token intake | `frontend/app/src/pages/auth/login.astro` |
 | Cross-site write guard | `frontend/app/src/helpers/same_origin.ts`, `frontend/app/src/middleware.ts` |
 | Website redirects to a path from the URL | `frontend/app/src/helpers/local_path.ts` |
+| Website return URLs from a link or cookie | `frontend/app/src/helpers/site_return.ts` |
 | Desktop login | `desktop/src/main/auth.js` |
 | Tests | `backend/users/test_jwt_auth.py`, `backend/users/tests.py` |
 
