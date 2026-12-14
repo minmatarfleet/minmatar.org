@@ -77,6 +77,7 @@ python3 scripts/verify_test_plan.py --body-file body.md
 - **The whole suite runs on every pull request** (`.github/workflows/pr-check.yml`, `frontend.yml`, `desktop.yml`), and the e2e smoke matrix on every website or backend change.
 - **Nightly**, the e2e tests run on `main` (`.github/workflows/e2e.yml`); a failure opens an issue.
 - **Production-sized costs.** An endpoint that lists rows gets an `assertNumQueries` test, so a query in a loop fails before it reaches production data (see `backend-review`).
+- **A hang fails the test.** Code that reads text from outside (a pasted log, an uploaded file) is tested inside `time_limit(seconds)` (`backend/app/testing.py`), with input as long as a request body can be. A parser stuck in a loop then fails its test instead of stalling the run.
 - **Contracts.** The desktop and API contract files (`.claude/rules/desktop-release.md`, `.claude/rules/api-types.md`) pin what released clients read.
 
 ## Changed-line coverage

@@ -1,9 +1,14 @@
 from typing import Dict, List
 import logging
+import re
 
 from pydantic import BaseModel
 
 log = logging.getLogger(__name__)
+
+# A tag holds no "<" or ">" of its own, so a "<" that is never closed is
+# skipped in one step and a line costs one pass, however it is written.
+TAG = re.compile(r"<[^<>]*>")
 
 
 class LogEvent(BaseModel):
@@ -159,17 +164,8 @@ def character_name(events: List[LogEvent]) -> str:
 
 
 def strip_html(text):
-    text = text.strip()
-    start = text.find("<")
-    while start >= 0:
-        end = text.find(">")
-        if start > 0:
-            text = text[0:start] + text[end + 1 :]
-        else:
-            text = text[end + 1 :]
-        start = text.find("<")
-
-    return text
+    """The text without its `<...>` tags. A `<` that is never closed stays."""
+    return TAG.sub("", text.strip())
 
 
 def repair_events(events: List[LogEvent]) -> List[RepairEvent]:
