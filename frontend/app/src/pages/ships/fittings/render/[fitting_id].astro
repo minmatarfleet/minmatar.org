@@ -233,7 +233,7 @@ import FlexInlineSiblings from '@components/compositions/FlexInlineSiblings.astr
                             <FitsEvEIcon />
                             <h3>{t('eft_format')}</h3>
                         </FlexInline>
-                        <pre class="[ eve-html ]" set:html={fitting?.eft_format} />
+                        <pre class="[ eve-html ]">{fitting?.eft_format}</pre>
                     </CollapsibleBlock>
 
                     {(fitting_parsed?.drones?.length ?? 0) > 0 &&

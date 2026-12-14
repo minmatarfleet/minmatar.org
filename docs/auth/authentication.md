@@ -10,7 +10,7 @@ Access decisions (what you may do) are authorization: see [authorization.md](aut
 |-------------|---------|-------------------|----------|-------|
 | `GET /api/users/login?redirect_url=` → Discord → `GET /api/users/callback` | Website, desktop app | Discord OAuth (`identify` + `guilds.join`) | `redirect_url?token=` | User token (`issue_discord_user_jwt`) |
 | `GET /api/users/login/eve?redirect_url=` → EVE SSO → `GET /api/users/eve/complete/` | Mobile app | EVE SSO via django-esi (`publicData`) | `redirect_url?token=` (default `mobile://auth/callback`) | Character token (`issue_eve_character_jwt`) |
-| `GET /admin/login/` or `/oauth2/login/` → Discord → `/oauth2/login/redirect` | Django admin, ESI token flows on the backend | Discord OAuth | Django session cookie, no JWT | None |
+| `GET /admin/login/` or `/oauth2/login/` → Discord → `/oauth2/login/redirect` | Django admin, ESI token flows on the backend | Discord OAuth | `?next=` when it stays on the backend host, else `/admin`; Django session cookie, no JWT | None |
 | Any of the above with `FAKE_LOGIN_USER_ID` set | Local development only | None | `redirect_url?token=` (or `/admin` for the admin login) | User token for that user id (`issue_fake_login_jwt`) |
 
 Errors come back as `redirect_url?error=<CODE>&id=<error id>` instead of `?token=`.
@@ -72,6 +72,12 @@ Every login appends the token to `redirect_url`, so `users/redirects.py` only le
 - the Expo Go schemes `exp://` and `exps://`, only on loopback or private-network hosts (mobile development).
 
 Anything else (other hosts, other schemes, URLs with credentials) falls back to the default: `<WEB_LINK_URL>/auth/login` for Discord logins, `mobile://auth/callback` for EVE logins. **To add a client**, add its origin to `CORS_ALLOWED_ORIGINS` or its scheme to `APP_SCHEMES` and `DeepLinkRedirect.allowed_schemes`, and extend the redirect tests in `users/tests.py`.
+
+The same allowlist guards the return URLs that carry no token, so none of them is an open redirect after a real login:
+
+- `GET /api/eveonline/characters/add?redirect_url=`: also accepts the next `/api/eveonline/characters/add` step on the backend's own host (campaign readiness "Update all" chains them; each step checks its own `redirect_url`). Anything else falls back to `<WEB_LINK_URL>/account/`.
+- `GET /api/creators/{provider}/connect?redirect_url=`: anything else answers 400 `redirect_url_not_allowed`.
+- `GET /api/reddit/connect` and the external guild join keep their own site-only checks.
 
 ## Tokens
 

@@ -1,8 +1,11 @@
 """GET /add - add character using EVE Online SSO."""
 
 from typing import Optional
+from urllib.parse import urlsplit
 
 from django.contrib.auth.decorators import login_required
+from django.utils.http import url_has_allowed_host_and_scheme
+from app.links import site_url
 from esi.decorators import token_required
 from eveonline.endpoints.characters._helpers import (
     discord_account_mismatch_redirect,
@@ -13,12 +16,30 @@ from eveonline.endpoints.characters._helpers import (
 from eveonline.helpers.characters import scopes_for_token_add
 from eveonline.models import EveCharacter
 from eveonline.scopes import TokenType, parse_scope_groups
+from users.redirects import safe_login_redirect_url
 
 PATH = "add"
 METHOD = "get"
 ROUTE_SPEC = {
     "summary": "Add character using EVE Online SSO",
 }
+
+
+def add_character_return_url(request, url: str) -> str:
+    """Where to send the pilot after EVE login: our website or apps, or the
+    next add-character step on this API (campaign "Update all" chains them;
+    that step checks its own return URL). Anything else would make this an
+    open redirect after a real EVE login, so it goes to the account page.
+    """
+    if (
+        isinstance(url, str)
+        and urlsplit(url).path.rstrip("/")
+        == f"/api/eveonline/characters/{PATH}"
+        and urlsplit(url).netloc
+        and url_has_allowed_host_and_scheme(url, {request.get_host()})
+    ):
+        return url
+    return safe_login_redirect_url(url, site_url("/account/"))
 
 
 def add_character(
@@ -30,6 +51,7 @@ def add_character(
     scope_groups: Optional[str] = None,
 ):
     reset_api_session_if_unbound_for_esi_add(request)
+    redirect_url = add_character_return_url(request, redirect_url)
     request.session["redirect_url"] = redirect_url
     set_or_remove_session_value(request, "add_character_id", character_id)
     mismatch = discord_account_mismatch_redirect(
