@@ -131,6 +131,16 @@ class ApiClient {
         return this.request('POST', `/api/fleets/${Number(fleet_id)}/refresh-motd`)
     }
 
+    // The FC Weapon Timer's picker (weapon_fits.js): the catalog fittings that have a weapon, read again
+    // every ten minutes with an ETag, and one fitting's weapon and ammo, read once per fitting.
+    weapon_fittings() {
+        return this.request('GET', '/api/fleets/window/weapon-fittings', { etag: true })
+    }
+
+    weapon_fitting(fitting_id) {
+        return this.request('GET', `/api/fleets/window/weapon-fittings/${Number(fitting_id)}`, { etag: true })
+    }
+
     // Recent fleets (with the pilot's own losses and their SRP state) and ship sign-ups. Polled.
     my_fleets() {
         return this.request('GET', '/api/fleets/window/mine', { etag: true })

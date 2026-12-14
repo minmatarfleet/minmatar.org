@@ -191,7 +191,14 @@
             : `<span class="fw-warn">No ${(ROLE_LABELS[r.role] || esc(r.role)).toLowerCase()}</span>`).join('')}</div>`
     }
 
-    function fc_overview(v) {
+    // The switch for the FC Weapon Timer window (weapon.html), on the FC's Doctrine heading, so they find it
+    // without opening Settings. on: the window is up; null when this app has no such window.
+    function weapon_timer_toggle(on) {
+        if (on == null) return ''
+        return `<button class="fw-section__toggle" data-interactive data-window-toggle="fc_weapon" aria-pressed="${!!on}" title="${on ? 'Hide' : 'Show'} the FC Weapon Timer: a weapon fit's ammo ranges and your own reload countdown, in a small strip">Weapon timer</button>`
+    }
+
+    function fc_overview(v, ui = {}) {
         const ships = v.ships.map(ship => `<div class="fw-row">
                 ${ship_icon(ship.ship_type_id, 24)}
                 <span class="fw-row__name">${esc(ship.ship_name)}</span>
@@ -202,7 +209,11 @@
                 <span class="fw-dot" aria-hidden="true"></span>
                 <span class="fw-row__name"><span class="fw-attention__label">${esc(ATTENTION_LABELS[group.reason] || group.reason)}</span> <span class="eve-dim">${esc(group.names.join(', '))}</span></span>
             </div>`).join('')
-        return (v.ships.length ? section('Doctrine', 'flying / signed up') + ships + roles_line(v.roles) : '')
+        // A fleet without a doctrine keeps the heading for the switch: the timer takes any fitting.
+        const toggle = weapon_timer_toggle(ui.weapon_timer)
+        const doctrine = v.ships.length || toggle
+            ? `<div class="fw-section"><span>Doctrine</span>${toggle}<span class="fw-section__aside">${v.ships.length ? 'flying / signed up' : 'none set'}</span></div>` : ''
+        return doctrine + (v.ships.length ? ships + roles_line(v.roles) : '')
             + section('Needs a nudge', people ? plural(people, 'pilot') : '')
             + (attention || '<div class="fw-quiet">Everyone is in a doctrine ship with the fleet.</div>')
     }
@@ -447,7 +458,8 @@
 
     // ------------------------------------------------------------ Fleet tab
 
-    // { main, actions, site_id } for the Fleet tab. ui = { fc_view, compact }.
+    // { main, actions, site_id } for the Fleet tab. ui = { fc_view, compact, weapon_timer }: weapon_timer is
+    // whether the FC Weapon Timer window is up (null when the app has none).
     function fleet_tab(s, ui = {}) {
         const focus = s.focus || { kind: 'none' }
         const v = focus.fleet
@@ -456,7 +468,7 @@
             if (v.mode === 'fc') {
                 if (ui.compact) return { main: fc_compact(v), actions: '', site_id: v.fleet.id, compact: true }
                 const view = ['pilots', 'kills'].includes(ui.fc_view) ? ui.fc_view : 'overview'
-                const body = view === 'pilots' ? fc_pilots(v) : view === 'kills' ? fc_kills(v) : fc_overview(v)
+                const body = view === 'pilots' ? fc_pilots(v) : view === 'kills' ? fc_kills(v) : fc_overview(v, ui)
                 return {
                     main: `${v.loss ? loss_card(v) : ''}${fc_head(v, view)}${body}`,
                     actions: button('fleet:refresh-motd', s.busy === 'motd' ? 'Refreshing…' : 'Refresh MOTD', { primary: true, disabled: !!s.busy }),

@@ -1,6 +1,7 @@
 const { test } = require('node:test')
 const assert = require('node:assert/strict')
-const { overlay_should_show, client_on_screen, hide_instantly } = require('../src/main/overlay_rules')
+const { overlay_should_show, client_on_screen, hide_instantly, window_has_content, fc_live_fleet } = require('../src/main/overlay_rules')
+const { window_def } = require('../src/main/windows')
 
 const client = { hwnd: '7', title: 'EVE - Kaleb Snowden', min: false }
 const base = { helper_ready: true, eve_running: true, own_pids: new Set([42]), active_client: client }
@@ -60,4 +61,26 @@ test('switching to a client at character select hides instantly; other apps fade
     assert.equal(hide_instantly(fg({ client: true, proc: 'exefile', title: 'EVE' })), true)
     assert.equal(hide_instantly(fg({ client: true, proc: 'exefile', title: 'EVE - Kaleb Snowden' })), false)
     assert.equal(hide_instantly(fg()), false)
+})
+
+test('the FC Weapon Timer is only on screen while the pilot is the FC of a live fleet, doctrine or not', () => {
+    const def = window_def('fc_weapon')
+    assert.deepEqual([def.size, def.default_enabled, def.title, def.shows], [{ width: 444, height: 260 }, false, 'FC Weapon Timer', 'fc_live'])
+    const snapshot = (fleet, kind = 'current') => ({ focus: { kind, id: 7, fleet } })
+    const fc = { mode: 'fc', fleet: { id: 7 }, weapons: [{ key: 'f:1', charges: [{ type_id: 1 }] }] }
+    assert.equal(fc_live_fleet(snapshot(fc)), fc)
+    assert.equal(window_has_content(def, snapshot(fc)), true)
+    // No doctrine, no weapon in it, or an older backend that sends none: still up, so the FC can pick a fit.
+    for (const weapons of [[], null, undefined]) assert.equal(window_has_content(def, snapshot({ ...fc, weapons })), true)
+    // A pilot in the fleet or someone looking at it: never.
+    for (const mode of ['member', 'viewer']) {
+        assert.equal(fc_live_fleet(snapshot({ ...fc, mode })), null)
+        assert.equal(window_has_content(def, snapshot({ ...fc, mode })), false)
+    }
+    // Only the live fleet: not the pre-flight, a wrap-up, a form-up, the next fleet, or no fleet at all.
+    for (const kind of ['prep', 'wrapup', 'formup', 'next', 'none']) assert.equal(window_has_content(def, snapshot(fc, kind)), false, kind)
+    for (const none of [snapshot(null), { focus: null }, {}, null, undefined]) assert.equal(window_has_content(def, none), false)
+    // The other windows always have something to show.
+    for (const id of ['fleets', 'campaigns', 'intel']) assert.equal(window_has_content(window_def(id), null), true)
+    assert.equal(window_has_content(null, null), true)
 })

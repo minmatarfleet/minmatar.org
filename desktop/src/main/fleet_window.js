@@ -293,6 +293,7 @@ class FleetWindow extends EventEmitter {
             after_action: win.after_action,
             feed: win.feed || [],
             fights: win.fights || null,
+            weapons: win.weapons || [],   // every doctrine fit with a weapon, mainline first; older backends send none
             loss: last && !this.done_losses.has(last.killmail_id) ? last : null,
             you: this.you(win),
             signed_up_key: signed_character ? (win.me.ship_volunteers[signed_character] || null) : null,
