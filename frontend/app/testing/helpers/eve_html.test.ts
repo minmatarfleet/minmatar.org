@@ -35,6 +35,10 @@ describe('parse_eve_html', () => {
         expect(html).toBe('see <i>me</i>')
     })
 
+    test('drops site classes, so a bio cannot restyle the page', () => {
+        expect(parse_eve_html('<p class="fixed inset-0">a</p><span class="toast">b</span>')).toBe('<p>a</p><span>b</span>')
+    })
+
     test('returns the bio, not a whole HTML document', () => {
         expect(parse_eve_html('hello')).toBe('hello')
     })

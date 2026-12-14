@@ -70,8 +70,7 @@ const EVE_HTML_OPTIONS: sanitize.IOptions = {
     allowedTags: ['b', 'i', 'u', 'strong', 'em', 'br', 'p', 'span', 'a'],
     allowedAttributes: {
         a: ['href', 'title', 'target', 'rel'],
-        span: ['class', 'style'],
-        p: ['class'],
+        span: ['style'],
     },
     allowedIframeHostnames: [],
     exclusiveFilter: undefined,
