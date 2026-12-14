@@ -25,6 +25,11 @@ def _quote_all(value) -> str:
 GUILD_ID = settings.DISCORD_GUILD_ID
 BASE_URL = "https://discord.com/api/v9"
 
+# Plain text a message is built from can hold text a pilot wrote (an
+# application, a post title). It may ping the people and roles it names,
+# never @everyone or @here: those need an explicit allowed_mentions payload.
+TEXT_ALLOWED_MENTIONS = {"parse": ["users", "roles"]}
+
 # Default giveup_log_level is ERROR and creates Sentry issues (CELERY-JT).
 _DISCORD_RATE_LIMIT_RETRY = {
     "max_tries": 8,
@@ -305,7 +310,6 @@ class DiscordClient(DiscordBaseClient):
             "redirect_uri": redirect_uri,
             "scope": DISCORD_OAUTH_SCOPES,
         }
-        logger.debug("Discord OAuth2 Token Body: %s", data)
         headers = {"Content-Type": "application/x-www-form-urlencoded"}
         response = requests.post(
             "https://discord.com/api/oauth2/token",
@@ -318,7 +322,6 @@ class DiscordClient(DiscordBaseClient):
             raise DiscordError.for_response(
                 "Error exchanging token", "EXCHG_CODE", response
             )
-        logger.debug("Discord OAuth2 Token Response: %s", response.json())
         credentials = response.json()
         access_token = credentials["access_token"]
         response = requests.get(
@@ -396,17 +399,21 @@ class DiscordClient(DiscordBaseClient):
         message,
         applied_tags=None,
         components=None,
+        allowed_mentions=None,
     ):
         """Create a forum thread in a discord channel.
 
         applied_tags: optional list of forum tag snowflake ids. Required by
         Discord when the forum channel has the REQUIRE_TAG flag enabled.
         components: optional Discord message component rows (buttons).
+        allowed_mentions: who the starter message may ping; defaults to
+        TEXT_ALLOWED_MENTIONS (no @everyone or @here).
         """
         payload = {
             "name": title,
             "message": {
                 "content": message,
+                "allowed_mentions": allowed_mentions or TEXT_ALLOWED_MENTIONS,
             },
         }
         if components:
@@ -431,7 +438,10 @@ class DiscordClient(DiscordBaseClient):
         if not message and not payload:
             raise ValueError("Must have message or payload specified")
         if not payload:
-            payload = {"content": message}
+            payload = {
+                "content": message,
+                "allowed_mentions": TEXT_ALLOWED_MENTIONS,
+            }
         return self.post(
             f"{BASE_URL}/channels/{channel_id}/messages",
             json=payload,

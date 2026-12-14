@@ -284,5 +284,6 @@ Now right click the timestamp of the message in discord, `copy message id` and u
 
 - **Never commit tokens or secrets** to version control
 - Use environment variables for all secrets
+- **Pilot-written text can't ping everyone.** `DiscordClient.create_message(channel, "text")` and `create_forum_thread` send `allowed_mentions` `{"parse": ["users", "roles"]}` (`TEXT_ALLOWED_MENTIONS`), so an `@everyone` or `@here` in the text doesn't notify. A message meant to ping everyone builds a `payload` with its own `allowed_mentions` (as the fleet start pings do). When the text holds what a pilot wrote, pass an explicit list of the users and roles it may ping, as the application thread does (`applications.discord.application_starter_mentions`).
 
 For Discord API documentation: https://discord.com/developers/docs

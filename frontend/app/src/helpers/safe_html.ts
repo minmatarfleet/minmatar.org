@@ -61,6 +61,28 @@ export function sanitize_html(html: string | null | undefined): string {
     return html ? sanitize(html, OPTIONS) : ''
 }
 
+// EVE in-game bios: the formatting above plus the colour, size and font that
+// `parse_eve_html` moves from <font> onto a <span> style, and nothing else.
+const EVE_HTML_OPTIONS: sanitize.IOptions = {
+    ...OPTIONS,
+    allowedAttributes: {
+        ...OPTIONS.allowedAttributes,
+        span: ['class', 'style'],
+    },
+    allowedStyles: {
+        span: {
+            'color': [/^#[0-9a-f]{3,8}$/i],
+            'font-size': [/^\d{1,3}(\.\d+)?px$/],
+            'font-family': [/^[\w\s,'"-]+$/],
+        },
+    },
+}
+
+/** HTML from an EVE bio (anyone in EVE writes one), safe to `set:html`. */
+export function sanitize_eve_html(html: string | null | undefined): string {
+    return html ? sanitize(html, EVE_HTML_OPTIONS) : ''
+}
+
 export interface RenderMarkdownOptions {
     inline?:    boolean;
     breaks?:    boolean;

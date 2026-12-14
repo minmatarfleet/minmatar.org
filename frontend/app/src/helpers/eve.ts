@@ -1,6 +1,7 @@
 import type { Locales, CharacterRaces, Damage } from '@dtypes/layout_components'
 import * as cheerio from 'cheerio';
 import { decode_unicode_escapes, get_parenthesis_content_last } from '@helpers/string'
+import { sanitize_eve_html } from '@helpers/safe_html'
 import type { CombatLogItem } from '@dtypes/api.minmatar.org'
 import { get_item_id } from '@helpers/sde/items'
 import { SHIP_GROUP_NAMES, ship_group_icon } from '@helpers/ship_groups'
@@ -68,7 +69,9 @@ export const parse_eve_html = (html:string):string => {
         el.tagName = 'span'
     })
 
-    return $.html()
+    // Any EVE player writes their own bio, and the unicode decoding above
+    // turns typed "\u003c" into "<": sanitize before it reaches set:html.
+    return sanitize_eve_html($('body').html())
 }
 
 const STRUCTURE_TYPE_BY_ID:Record<string, number> = {

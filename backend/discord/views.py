@@ -7,6 +7,7 @@ from django.contrib.auth import login, logout
 from django.contrib.auth.models import User
 from django.http import HttpRequest
 from django.shortcuts import redirect
+from django.utils.http import url_has_allowed_host_and_scheme
 
 from app.dev_switches import fake_login_user_id
 
@@ -45,11 +46,22 @@ def discord_login(request: HttpRequest):  # pylint: disable=unused-argument
 
     # get next and store in session
     logger.debug("Adding redirect URL to session: %s", request.GET.get("next"))
-    request.session["next"] = request.GET.get("next")
+    request.session["next"] = safe_next_url(request, request.GET.get("next"))
     logger.info(
         "Redirecting to Discord for backend login %s", auth_url_discord
     )
     return redirect(auth_url_discord)
+
+
+def safe_next_url(request: HttpRequest, url: str | None) -> str | None:
+    """``url`` when it stays on this site, else None (no open redirect)."""
+    if url and url_has_allowed_host_and_scheme(
+        url,
+        allowed_hosts={request.get_host()},
+        require_https=request.is_secure(),
+    ):
+        return url
+    return None
 
 
 def discord_logout(request: HttpRequest):
@@ -81,10 +93,7 @@ def discord_login_redirect(request: HttpRequest):
 
     login(request, django_user)
 
-    if request.session.get("next"):
-        next_url = request.session["next"]
-    else:
-        next_url = "/admin"
+    next_url = safe_next_url(request, request.session.get("next")) or "/admin"
 
     logger.info(
         "[DISCORD VIEW] :: backend logon successful for %s, next = %s",

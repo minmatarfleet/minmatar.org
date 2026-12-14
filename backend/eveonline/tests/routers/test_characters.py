@@ -1,5 +1,6 @@
 import factory
 
+from app.links import site_url
 from django.db.models import signals
 from django.http import HttpRequest
 from django.test import Client
@@ -480,6 +481,29 @@ class CharacterRouterTestCase(TestCase):
         )
         self.assertEqual(response.status_code, 302)
         self.assertIn("error=wrong_discord_account", response.url)
+
+    def test_add_character_refuses_off_site_redirect(self):
+        self.client.force_login(self.user)
+        session = self.client.session
+        session[ESI_ADD_READY_SESSION_KEY] = True
+        session.save()
+        response = self.client.get(
+            f"{BASE_URL}add",
+            {"redirect_url": "https://evil.example/phish"},
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(
+            site_url("/account/"), self.client.session["redirect_url"]
+        )
+
+    def test_add_character_keeps_site_redirect(self):
+        self.client.force_login(self.user)
+        session = self.client.session
+        session[ESI_ADD_READY_SESSION_KEY] = True
+        session.save()
+        target = site_url("/friend")
+        self.client.get(f"{BASE_URL}add", {"redirect_url": target})
+        self.assertEqual(target, self.client.session["redirect_url"])
 
     def test_add_character_endpoint_remembers_picked_groups(self):
         self.client.force_login(self.user)

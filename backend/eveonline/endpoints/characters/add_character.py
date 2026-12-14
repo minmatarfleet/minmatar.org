@@ -3,6 +3,7 @@
 from typing import Optional
 
 from django.contrib.auth.decorators import login_required
+from app.links import site_url
 from esi.decorators import token_required
 from eveonline.endpoints.characters._helpers import (
     discord_account_mismatch_redirect,
@@ -13,6 +14,7 @@ from eveonline.endpoints.characters._helpers import (
 from eveonline.helpers.characters import scopes_for_token_add
 from eveonline.models import EveCharacter
 from eveonline.scopes import TokenType, parse_scope_groups
+from users.redirects import safe_login_redirect_url
 
 PATH = "add"
 METHOD = "get"
@@ -30,6 +32,9 @@ def add_character(
     scope_groups: Optional[str] = None,
 ):
     reset_api_session_if_unbound_for_esi_add(request)
+    # Only our website or our apps: anything else would make this an open
+    # redirect after a real EVE login.
+    redirect_url = safe_login_redirect_url(redirect_url, site_url("/account/"))
     request.session["redirect_url"] = redirect_url
     set_or_remove_session_value(request, "add_character_id", character_id)
     mismatch = discord_account_mismatch_redirect(

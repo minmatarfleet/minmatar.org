@@ -106,6 +106,24 @@ def application_starter_message(application, corporation=None) -> str:
     return message
 
 
+def application_starter_mentions(application, corporation=None) -> dict:
+    """Who the starter post pings: the applicant and the recruiters, only.
+
+    The applicant writes the description in the post, so a mention typed
+    into it (@everyone, a role, another member) must not ping anyone.
+    """
+    if corporation is None:
+        corporation = EveCorporation.objects.filter(
+            corporation_id=application.corporation_id
+        ).first()
+    role_id = recruiter_role_id(corporation)
+    return {
+        "parse": [],
+        "users": [str(application.user.discord_user.id)],
+        "roles": [str(role_id)] if role_id else [],
+    }
+
+
 def create_application_thread(application) -> int:
     """Create the Discord forum thread for an application and return its id."""
     corporation = EveCorporation.objects.filter(
@@ -115,6 +133,9 @@ def create_application_thread(application) -> int:
         channel_id=APPLICATION_CHANNEL_ID,
         title=application_thread_title(application, corporation),
         message=application_starter_message(application, corporation),
+        allowed_mentions=application_starter_mentions(
+            application, corporation
+        ),
     )
     return int(response.json()["id"])
 
