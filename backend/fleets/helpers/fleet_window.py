@@ -441,6 +441,46 @@ def _fights(fleet) -> dict | None:
     }
 
 
+def _weapons(composition) -> list[dict]:
+    """Every fit that has a weapon, with its ammo: mainline fits first.
+
+    Among the mainline fits the one with the most guns leads, so the
+    first weapon is the fleet's damage ship and not a mainline logi's
+    single gun. The rest keep the order the composition lists them in.
+    """
+    # pylint: disable=import-outside-toplevel
+    from capabilities.engine.weapon import extract_primary_weapon
+    from capabilities.services import current_sde
+
+    fits = [e for e in composition if e.eft_format]
+    sde = current_sde() if fits else None
+    if sde is None:
+        return []
+    found = []
+    for entry in fits:
+        weapon = extract_primary_weapon(sde, entry.eft_format)
+        if weapon:
+            found.append((entry, weapon))
+    # A stable sort: ties keep the composition's order.
+    found.sort(
+        key=lambda pair: (
+            (0, -pair[1].get("count", 1))
+            if pair[0].role == "primary"
+            else (1, 0)
+        )
+    )
+    return [
+        {
+            "key": entry.key,
+            "ship_name": entry.ship_name or entry.name,
+            "ship_type_id": entry.ship_id,
+            "role": entry.role,
+            **weapon,
+        }
+        for entry, weapon in found
+    ]
+
+
 def _build_shared(fleet, instance) -> dict:
     # pylint: disable=import-outside-toplevel
     from srp.helpers import srp_program_amounts
@@ -588,6 +628,7 @@ def _build_shared(fleet, instance) -> dict:
         ),
         "after_action": after_action,
         "fights": _fights(fleet) if instance else None,
+        "weapons": _weapons(composition),
     }
 
 
@@ -724,4 +765,6 @@ def fleet_window(fleet, user, shared=None) -> dict:
         "feed": shared.get("feed", []) if is_fc else [],
         # Rounds for the FC and pilots in the fleet, as on the web.
         "fights": shared.get("fights") if mode in ("fc", "member") else None,
+        # .get: a build cached before the field existed has none.
+        "weapons": shared.get("weapons", []),
     }

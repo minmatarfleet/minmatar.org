@@ -27620,6 +27620,43 @@
         "title": "FleetWindowAttention",
         "type": "object"
       },
+      "FleetWindowCharge": {
+        "description": "One ammo the doctrine weapon can load, from the fit or its cargo.",
+        "properties": {
+          "damage_types": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Damage Types",
+            "type": "array"
+          },
+          "falloff_km": {
+            "title": "Falloff Km",
+            "type": "number"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "optimal_km": {
+            "title": "Optimal Km",
+            "type": "number"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type_id",
+          "name",
+          "optimal_km",
+          "falloff_km",
+          "damage_types"
+        ],
+        "title": "FleetWindowCharge",
+        "type": "object"
+      },
       "FleetWindowCounts": {
         "properties": {
           "in_fleet": {
@@ -28335,6 +28372,14 @@
             },
             "title": "Ships",
             "type": "array"
+          },
+          "weapons": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/FleetWindowWeaponResponse"
+            },
+            "title": "Weapons",
+            "type": "array"
           }
         },
         "required": [
@@ -28507,6 +28552,68 @@
           "signed_up"
         ],
         "title": "FleetWindowShip",
+        "type": "object"
+      },
+      "FleetWindowWeaponResponse": {
+        "description": "One fit's weapon, with every skill at V.",
+        "properties": {
+          "charges": {
+            "items": {
+              "$ref": "#/components/schemas/FleetWindowCharge"
+            },
+            "title": "Charges",
+            "type": "array"
+          },
+          "count": {
+            "default": 1,
+            "title": "Count",
+            "type": "integer"
+          },
+          "cycle_s": {
+            "title": "Cycle S",
+            "type": "number"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "reload_s": {
+            "title": "Reload S",
+            "type": "number"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "ship_name": {
+            "title": "Ship Name",
+            "type": "string"
+          },
+          "ship_type_id": {
+            "title": "Ship Type Id",
+            "type": "integer"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "key",
+          "ship_name",
+          "ship_type_id",
+          "role",
+          "type_id",
+          "name",
+          "cycle_s",
+          "reload_s",
+          "charges"
+        ],
+        "title": "FleetWindowWeaponResponse",
         "type": "object"
       },
       "FormResponse": {
@@ -62933,6 +63040,72 @@
         "title": "WaypointRequest",
         "type": "object"
       },
+      "WeaponFittingRow": {
+        "description": "One catalog fitting that has a weapon.",
+        "properties": {
+          "fitting_id": {
+            "title": "Fitting Id",
+            "type": "integer"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "ship_group": {
+            "title": "Ship Group",
+            "type": "string"
+          },
+          "ship_name": {
+            "title": "Ship Name",
+            "type": "string"
+          },
+          "ship_type_id": {
+            "title": "Ship Type Id",
+            "type": "integer"
+          },
+          "weapon_name": {
+            "title": "Weapon Name",
+            "type": "string"
+          },
+          "weapon_type_id": {
+            "title": "Weapon Type Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "key",
+          "fitting_id",
+          "name",
+          "ship_type_id",
+          "ship_name",
+          "ship_group",
+          "weapon_type_id",
+          "weapon_name"
+        ],
+        "title": "WeaponFittingRow",
+        "type": "object"
+      },
+      "WeaponFittingsResponse": {
+        "description": "The catalog fittings with a weapon, by hull class then name.",
+        "properties": {
+          "fittings": {
+            "items": {
+              "$ref": "#/components/schemas/WeaponFittingRow"
+            },
+            "title": "Fittings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "fittings"
+        ],
+        "title": "WeaponFittingsResponse",
+        "type": "object"
+      },
       "WeekObjectiveRowOut": {
         "description": "One row of the week's objectives, as the website table and the\ndesktop window draw it (campaigns/services/objectives.py).\n\nProgress reads higher-is-better on 0-100. ``change_week`` is the move\nsince the week opened (None when the system changed hands: ``flipped``\nsays which way); ``change_24h`` is the last day's.",
         "properties": {
@@ -80317,6 +80490,81 @@
           }
         ],
         "summary": "Get My Fleets",
+        "tags": [
+          "Fleets"
+        ]
+      }
+    },
+    "/api/fleets/window/weapon-fittings": {
+      "get": {
+        "description": "Every fitting in the catalog that has a weapon, by hull class then name, for the desktop FC Weapon Timer's fit picker. Names the fit, its hull and its weapon; the ammo and ranges of one fitting are at /window/weapon-fittings/{fitting_id}. Sends an ETag; a matching If-None-Match gets 304.",
+        "operationId": "fleets_endpoints_active_get_weapon_fittings_get_weapon_fittings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeaponFittingsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "304": {
+            "description": "Not Modified"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Get Weapon Fittings",
+        "tags": [
+          "Fleets"
+        ]
+      }
+    },
+    "/api/fleets/window/weapon-fittings/{fitting_id}": {
+      "get": {
+        "description": "The weapon of one catalog fitting and the ammo it carries, with every skill at V, in the same shape as an entry of the fleet window's weapons. 404 when the fitting does not exist or has no weapon. Sends an ETag; a matching If-None-Match gets 304.",
+        "operationId": "fleets_endpoints_active_get_weapon_fitting_get_weapon_fitting",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fitting_id",
+            "required": true,
+            "schema": {
+              "title": "Fitting Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FleetWindowWeaponResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "304": {
+            "description": "Not Modified"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Get Weapon Fitting",
         "tags": [
           "Fleets"
         ]
