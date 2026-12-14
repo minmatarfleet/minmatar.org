@@ -40,11 +40,6 @@ afterEach(() => {
     vi.restoreAllMocks()
 })
 
-const PAGES = [
-    ['/account/', AccountPage],
-    ['/industry/industrialists/', IndustrialistsPage],
-] as const
-
 async function render(page: any, path: string, error: string) {
     const container = await AstroContainer.create()
     const response = await container.renderToResponse(page, {
@@ -53,20 +48,29 @@ async function render(page: any, path: string, error: string) {
     return response.text()
 }
 
-for (const [path, page] of PAGES) {
-    test(`${path} shows an untranslated ?error= code as text, not HTML`, async () => {
-        const html = await render(page, path, MARKUP)
+async function expect_escaped(page: any, path: string) {
+    const html = await render(page, path, MARKUP)
 
-        expect(html).not.toContain(MARKUP)
-        expect(html).toContain('&lt;b class=&quot;injected&quot;&gt;x&lt;/b&gt;')
-    })
-
-    test(`${path} still renders a translated ?error= code as its message`, async () => {
-        const html = await render(page, path, 'wrong_discord_account')
-
-        expect(html).toContain('You authorized Discord as a different Minmatar account')
-    })
+    expect(html).not.toContain(MARKUP)
+    expect(html).toContain('&lt;b class=&quot;injected&quot;&gt;x&lt;/b&gt;')
 }
+
+async function expect_translated(page: any, path: string) {
+    const html = await render(page, path, 'wrong_discord_account')
+
+    expect(html).toContain('You authorized Discord as a different Minmatar account')
+}
+
+test('account page shows an untranslated error code as text, not HTML', () => expect_escaped(AccountPage, '/account/'))
+
+test('industrialists page shows an untranslated error code as text, not HTML', () =>
+    expect_escaped(IndustrialistsPage, '/industry/industrialists/'))
+
+test('account page still renders a translated error code as its message', () =>
+    expect_translated(AccountPage, '/account/'))
+
+test('industrialists page still renders a translated error code as its message', () =>
+    expect_translated(IndustrialistsPage, '/industry/industrialists/'))
 
 test('query_error_html returns only translations, never the code', () => {
     const t = useTranslations('en')
