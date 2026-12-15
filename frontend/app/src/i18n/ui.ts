@@ -1138,6 +1138,7 @@ export const ui = {
         'brand.components_title': 'Components',
         'brand.components_text': 'Rust is the component library this website is built from: every shared button, form field, panel, menu and layout, with live examples, the props each one takes, and the rules for using it.',
         'brand.components_link': 'Open Rust',
+        'brand.sounds_title': 'Soundboard',
 
         'warzone.reports.section_title': 'Warzone Reports',
         'warzone.reports.section_leading_text': 'Monthly Amarr–Minmatar warzone reports: who won, where we fought, what sold.',

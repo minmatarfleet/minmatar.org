@@ -6,6 +6,7 @@ import {
     animatedLogo,
     brandColors,
     brandFont,
+    brandSounds,
     logoAssets,
     mascotAssetColumns,
     mascotAssets,
@@ -17,6 +18,7 @@ import PageTitle from '@components/page/PageTitle.astro'
 import TextBox from '@components/layout/TextBox.astro'
 import Wrapper from '@components/compositions/Wrapper.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
+import Grid from '@components/compositions/Grid.astro'
 import BrandAssets from '@components/blocks/brand/BrandAssets.astro'
 import Button from '@components/blocks/Button.astro'
 
@@ -105,6 +107,28 @@ const page_description = t('brand.leading_text')
                             >Rat comic</a>.
                         </p>
                     </BrandAssets>
+
+                    {/* One clip at a time: pressing a button stops whatever is playing. */}
+                    <section
+                        class="[ brand-section ]"
+                        id="sounds"
+                        x-data="{
+                            play(index) {
+                                this.$root.querySelectorAll('audio').forEach((audio) => { audio.pause(); audio.currentTime = 0 })
+                                this.$refs[`sound_${index}`].play().catch(() => {})
+                            }
+                        }"
+                    >
+                        <h2>{t('brand.sounds_title')}</h2>
+                        <Grid min_item_width="12rem" row_gap="var(--space-2xs)" column_gap="var(--space-2xs)">
+                            {brandSounds.map(({ name, url }, index) => (
+                                <div>
+                                    <Button size="sm" class="[ w-full ]" x-on:click={`play(${index})`}>{name}</Button>
+                                    <audio x-ref={`sound_${index}`} src={url} preload="none" />
+                                </div>
+                            ))}
+                        </Grid>
+                    </section>
 
                     <section class="[ brand-section ]">
                         <h2>GIFs</h2>
