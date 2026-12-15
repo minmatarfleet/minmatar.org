@@ -1,0 +1,44 @@
+---
+/**
+ * "How are these counted?": a plain text link beside the Overview's
+ * "Active pilots · last 30 days" caption that opens a dialog saying what
+ * the Sides numbers mean. Same look as CampaignCountingExplainer.
+ *
+ * Every sentence follows the backend: `campaigns/services/theatre.py`
+ * (`compute_active_pilots`: 30 days, killer or victim, per party, a side
+ * counts a pilot once) and `services/battles.py` (every in-scope mail,
+ * enlisted or not). Change the text when those change.
+ */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import Button from '@components/blocks/Button.astro'
+import DialogButton from '@components/blocks/DialogButton.astro'
+import Flexblock from '@components/compositions/Flexblock.astro'
+import FlexInline from '@components/compositions/FlexInline.astro'
+---
+
+<DialogButton styless={true} class="[ highlight campaign-active-explainer ]" max_width="32rem">
+    {t('campaigns.overview.how_counted')}
+    <h3 slot="header">{t('campaigns.overview.how_counted_title')}</h3>
+    <Flexblock slot="dialog" gap="var(--space-s)">
+        <p>{t('campaigns.overview.how_counted_pilots')}</p>
+        <p>{t('campaigns.overview.how_counted_party')}</p>
+        <p>{t('campaigns.overview.how_counted_dash')}</p>
+    </Flexblock>
+    <FlexInline slot="footer" justification="flex-end">
+        <Button type="button" size="sm" color="transparent" x-on:click="close_dialog()">
+            {t('close')}
+        </Button>
+    </FlexInline>
+</DialogButton>
+
+<style lang="scss">
+    :global(.campaign-active-explainer) {
+        font-size: var(--step--2);
+    }
+
+    p {
+        margin: 0;
+    }
+</style>
