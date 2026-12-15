@@ -1246,6 +1246,16 @@ class CampaignBattleOut(Schema):
     killmail_count: int = 0
     pilot_count: int = 0
     isk_destroyed: int = 0
+    # "battle": BATTLE_MIN_SIDE pilots on each side; "kills": smaller.
+    kind: Literal["battle", "kills"] = "battle"
+    # Our side was an NPSI fleet with a few of our allies in it.
+    npsi: bool = False
+    # No ally on any of its mails: never counted toward the war.
+    third_party: bool = False
+    # Pilots on our side (in a third party's fight, the bigger side) and
+    # on the side they fought.
+    our_pilot_count: int = 0
+    their_pilot_count: int = 0
     # Friendly alliances on it: ours first, then most killmails.
     allies: list[CampaignSideAllianceOut] = []
     # br.evetools related page for the busiest system, at its busiest hour
