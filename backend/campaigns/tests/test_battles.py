@@ -1,15 +1,18 @@
 """War totals by side, battles, and battle reports (services/battles.py)."""
 
 from datetime import datetime, timedelta, timezone as dt_timezone
+from io import StringIO
 from unittest import mock
 
 from django.contrib.auth.models import User
+from django.core.management import CommandError, call_command
 from django.db import connection
 from django.test import Client, TestCase
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from campaigns.models import (
+    BattleKind,
     BattleReportStatus,
     BattleSource,
     CampaignBattle,
@@ -31,6 +34,10 @@ ENEMY = 1988009451
 GOONS = 1354830081
 XHQ = 30003730
 KBP = 30003731
+ALLY_PILOT = 2_000_000
+ENEMY_PILOT = 3_000_000
+GOON_PILOT = 4_000_000
+NPSI_PILOT = 6_000_000
 
 
 def _one_constellation(*system_ids):
@@ -61,24 +68,36 @@ def _killmail(
     system=KAMELA,
     isk=100_000_000,
     base=None,
+    victim_character=None,
+    attacker_characters=None,
 ):
+    """One feed mail. Pilots get ids of their own unless
+    ``victim_character``/``attacker_characters`` (one per alliance in
+    ``attacker_alliances``) name them, so a test can put the same pilots
+    on several mails."""
     moment = (base or timezone.now() - timedelta(hours=1)) + timedelta(
         minutes=minutes
     )
+    characters = attacker_characters or [
+        5000 + killmail_id * 10 + index
+        for index in range(len(attacker_alliances))
+    ]
     attackers = [
         {
-            "character_id": 5000 + killmail_id * 10 + index,
+            "character_id": character_id,
             "alliance_id": alliance_id,
             "final_blow": index == 0,
         }
-        for index, alliance_id in enumerate(attacker_alliances)
+        for index, (character_id, alliance_id) in enumerate(
+            zip(characters, attacker_alliances)
+        )
     ]
     raw = {
         "killmail_id": killmail_id,
         "killmail_time": moment.isoformat(),
         "solar_system_id": system,
         "victim": {
-            "character_id": 9000 + killmail_id,
+            "character_id": victim_character or 9000 + killmail_id,
             "alliance_id": victim_alliance,
         },
         "attackers": attackers,
@@ -167,15 +186,27 @@ class BattlesTestCase(TestCase):
         )
         self.assertFalse(CampaignSideKillmail.objects.exists())
 
-    def _fight(self, start_id, count, minutes_apart=5, offset=0):
+    def _fight(
+        self, start_id, count, minutes_apart=5, offset=0, pilots=5, **kwargs
+    ):
+        """Allies and enemies trading kills: ``pilots`` a side, every one
+        of them on every mail their side wins."""
+        allies = [ALLY_PILOT + n for n in range(pilots)]
+        enemies = [ENEMY_PILOT + n for n in range(pilots)]
         for index in range(count):
+            ally_wins = index % 2
             attribute_feed_killmail(
                 _killmail(
                     start_id + index,
-                    victim_alliance=ENEMY if index % 2 else ALLY,
-                    attacker_alliances=[ALLY] if index % 2 else [ENEMY],
+                    victim_alliance=ENEMY if ally_wins else ALLY,
+                    victim_character=(enemies if ally_wins else allies)[
+                        index % pilots
+                    ],
+                    attacker_alliances=[ALLY if ally_wins else ENEMY] * pilots,
+                    attacker_characters=allies if ally_wins else enemies,
                     minutes=offset + index * minutes_apart,
                     base=timezone.now() - timedelta(hours=6),
+                    **kwargs,
                 )
             )
 
@@ -189,21 +220,44 @@ class BattlesTestCase(TestCase):
         self.assertEqual(first.isk_destroyed, 400_000_000)
         self.assertEqual(first.solar_system_id, KAMELA)
         self.assertEqual(first.ally_alliance_ids, [ALLY])
+        self.assertEqual(first.kind, BattleKind.BATTLE)
+        self.assertEqual(
+            (first.our_pilot_count, first.their_pilot_count), (5, 5)
+        )
+        self.assertFalse(first.npsi)
+        self.assertFalse(first.third_party)
         self.assertEqual(battles.war_totals(self.campaign)["battles"], 2)
 
-    def test_rebuild_is_stable_and_drops_small_fights(self):
+    def test_rebuild_is_stable_and_lists_small_fights_as_kills(self):
         self._fight(1, 4)
-        self._fight(100, 2, offset=120)
+        self._fight(100, 2, offset=120, pilots=4)
         battles.rebuild_feed_battles(self.campaign)
         battles.rebuild_feed_battles(self.campaign)
         self.assertEqual(
-            list(
+            sorted(
                 CampaignBattle.objects.values_list(
-                    "anchor_killmail_id", flat=True
+                    "anchor_killmail_id", "kind"
                 )
             ),
+            [(1, BattleKind.BATTLE), (100, BattleKind.KILLS)],
+        )
+        self.assertEqual(
+            [
+                b.anchor_killmail_id
+                for b in battles.visible_battles(self.campaign)
+            ],
             [1],
         )
+        self.assertEqual(
+            [
+                b.anchor_killmail_id
+                for b in battles.visible_battles(
+                    self.campaign, kind=BattleKind.KILLS
+                )
+            ],
+            [100],
+        )
+        self.assertEqual(battles.war_totals(self.campaign)["battles"], 1)
 
     def _record(self, killmail_id, *, system, victim, attackers, minutes):
         return battles.record_feed_killmail(
@@ -252,22 +306,344 @@ class BattlesTestCase(TestCase):
         self.assertEqual(sorted(battle.system_ids), sorted([KAMELA, KBP]))
         self.assertEqual(battle.killmail_count, 4)
 
-    def test_too_few_kills_once_other_systems_are_left_out(self):
+    def test_small_fight_is_kills_once_other_systems_are_left_out(self):
         _one_constellation(KAMELA, KBP)
-        self._fight(1, 2)
+        self._fight(1, 2, pilots=1)
         self._record(
             70, system=KBP, victim=GOONS, attackers=[ENEMY], minutes=3
+        )
+        result = battles.rebuild_feed_battles(self.campaign)
+        self.assertEqual(result["battles"], 1)
+        kills = CampaignBattle.objects.get()
+        self.assertEqual(kills.kind, BattleKind.KILLS)
+        self.assertEqual(kills.system_ids, [KAMELA])
+        self.assertEqual(kills.killmail_count, 2)
+        self.assertEqual(battles.war_totals(self.campaign)["battles"], 0)
+
+    def _skirmish(self, start_id, *, ours, theirs, system, minutes=0):
+        """Each of ``theirs`` killed by all of ``ours``, then each of
+        ``ours`` killed by all of ``theirs``. Pilots are (id, alliance)."""
+        killmail_id = start_id
+        for victims, attackers in ((theirs, ours), (ours, theirs)):
+            for character_id, alliance_id in victims:
+                self._record_pilots(
+                    killmail_id,
+                    system=system,
+                    victim=(character_id, alliance_id),
+                    attackers=attackers,
+                    minutes=minutes,
+                )
+                killmail_id += 1
+                minutes += 1
+
+    def _record_pilots(
+        self, killmail_id, *, system, victim, attackers, minutes
+    ):
+        return battles.record_feed_killmail(
+            self.campaign,
+            _killmail(
+                killmail_id,
+                victim_character=victim[0],
+                victim_alliance=victim[1],
+                attacker_characters=[c for c, _ in attackers],
+                attacker_alliances=[a for _, a in attackers],
+                minutes=minutes,
+                system=system,
+                base=timezone.now() - timedelta(hours=6),
+            ),
+            sides=self.sides,
+        )
+
+    def test_third_party_battle_is_listed_but_never_counted(self):
+        _one_constellation(KAMELA, KBP)
+        self._fight(1, 4)
+        # Goons and the enemy, 5v5 next door, no ally on any mail.
+        self._skirmish(
+            50,
+            ours=[(GOON_PILOT + n, GOONS) for n in range(5)],
+            theirs=[(ENEMY_PILOT + 10 + n, ENEMY) for n in range(6)],
+            system=KBP,
+            minutes=2,
+        )
+        battles.rebuild_feed_battles(self.campaign)
+        ours = CampaignBattle.objects.get(anchor_killmail_id=1)
+        third = CampaignBattle.objects.get(anchor_killmail_id=50)
+        self.assertFalse(ours.third_party)
+        self.assertEqual(ours.system_ids, [KAMELA])
+        self.assertTrue(third.third_party)
+        self.assertEqual(third.kind, BattleKind.BATTLE)
+        self.assertEqual(third.system_ids, [KBP])
+        self.assertEqual(
+            (third.our_pilot_count, third.their_pilot_count), (6, 5)
+        )
+        self.assertFalse(third.npsi)
+        self.assertEqual(third.ally_alliance_ids, [])
+
+        self.assertEqual(
+            [b.id for b in battles.visible_battles(self.campaign)], [ours.id]
+        )
+        self.assertEqual(
+            {
+                b.id
+                for b in battles.visible_battles(
+                    self.campaign, third_party=True
+                )
+            },
+            {ours.id, third.id},
+        )
+        totals = battles.war_totals(self.campaign)
+        self.assertEqual(totals["battles"], 1)
+        self.assertEqual(totals["kills"], 2)
+        self.assertEqual(totals["losses"], 2)
+
+    def test_small_third_party_fight_is_left_out(self):
+        _one_constellation(KAMELA, KBP)
+        self._skirmish(
+            50,
+            ours=[(GOON_PILOT + n, GOONS) for n in range(4)],
+            theirs=[(ENEMY_PILOT + n, ENEMY) for n in range(6)],
+            system=KBP,
         )
         result = battles.rebuild_feed_battles(self.campaign)
         self.assertEqual(result["battles"], 0)
         self.assertFalse(CampaignBattle.objects.exists())
 
-    def test_side_alliances_put_ours_first(self):
-        sides = battles.side_alliances(self.campaign)
-        self.assertEqual(
-            sides["ally"][0].alliance_id, MINMATAR_FLEET_ALLIANCE_ID
+    def test_npsi_fleet_with_a_few_allies(self):
+        # Two of ours in a fleet of seven; the other five are in no party.
+        fleet = [(ALLY_PILOT, ALLY), (ALLY_PILOT + 1, ALLY)] + [
+            (NPSI_PILOT + n, None) for n in range(5)
+        ]
+        self._skirmish(
+            1,
+            ours=fleet,
+            theirs=[(ENEMY_PILOT + n, ENEMY) for n in range(5)],
+            system=KAMELA,
         )
-        self.assertEqual([p.alliance_id for p in sides["enemy"]], [ENEMY])
+        battles.rebuild_feed_battles(self.campaign)
+        battle = CampaignBattle.objects.get()
+        self.assertEqual(battle.kind, BattleKind.BATTLE)
+        self.assertTrue(battle.npsi)
+        self.assertFalse(battle.third_party)
+        self.assertEqual(
+            (battle.our_pilot_count, battle.their_pilot_count), (7, 5)
+        )
+
+    def test_legacy_mails_are_reclassified_after_backfill(self):
+        # Three kills, one pilot a side, recorded before the sides were.
+        self._fight(1, 3, pilots=1)
+        CampaignSideKillmail.objects.update(
+            participants_recorded=False,
+            victim_character_id=None,
+            attacker_character_ids=[],
+            ally_character_ids=[],
+        )
+        battles.rebuild_feed_battles(self.campaign, hours=None)
+        battle = CampaignBattle.objects.get()
+        # The old rule: three kills make a battle.
+        self.assertEqual(battle.kind, BattleKind.BATTLE)
+
+        result = battles.backfill_participants(self.campaign)
+        self.assertEqual(result, {"feed": 3, "esi": 0, "missing": 0})
+        self.assertFalse(
+            CampaignSideKillmail.objects.filter(
+                participants_recorded=False
+            ).exists()
+        )
+        battles.rebuild_feed_battles(self.campaign, hours=None)
+        battle.refresh_from_db()
+        self.assertEqual(battle.kind, BattleKind.KILLS)
+        self.assertEqual(
+            (battle.our_pilot_count, battle.their_pilot_count), (1, 1)
+        )
+
+    def test_backfill_from_esi_once_the_feed_purged_the_mail(self):
+        self._fight(1, 3, pilots=1)
+        raws = {
+            fk.killmail_id: fk.raw_killmail
+            for fk in FeedKillmail.objects.all()
+        }
+        CampaignSideKillmail.objects.update(
+            participants_recorded=False,
+            victim_character_id=None,
+            attacker_character_ids=[],
+            ally_character_ids=[],
+        )
+        FeedKillmail.objects.all().delete()
+
+        def fetch(killmail_id, killmail_hash):
+            self.assertEqual(killmail_hash, "h")
+            if killmail_id == 2:
+                return None
+            if killmail_id == 3:
+                raise RuntimeError("ESI down")
+            return raws[killmail_id]
+
+        with self.assertLogs(
+            "campaigns.services.battles", "WARNING"
+        ), mock.patch("campaigns.services.battles.time.sleep") as sleep:
+            result = battles.backfill_participants(
+                self.campaign, fetch_esi=fetch
+            )
+        self.assertEqual(result, {"feed": 0, "esi": 1, "missing": 2})
+        # Paced: a pause before every read but the first.
+        self.assertEqual(sleep.call_count, 2)
+        row = CampaignSideKillmail.objects.get(killmail_id=1)
+        self.assertTrue(row.participants_recorded)
+        self.assertEqual(row.victim_character_id, ALLY_PILOT)
+        self.assertEqual(row.attacker_character_ids, [ENEMY_PILOT])
+        self.assertEqual(row.ally_character_ids, [ALLY_PILOT])
+        # Without ESI the rest stay to retry.
+        self.assertEqual(
+            battles.backfill_participants(self.campaign),
+            {"feed": 0, "esi": 0, "missing": 2},
+        )
+
+    def test_backfill_stops_asking_esi_when_its_budget_is_spent(self):
+        self._fight(1, 3, pilots=1)
+        CampaignSideKillmail.objects.update(participants_recorded=False)
+        FeedKillmail.objects.all().delete()
+        fetch = mock.Mock(return_value=None)
+        with mock.patch(
+            "campaigns.services.battles.esi_budget.can_spend",
+            side_effect=[True, False],
+        ), self.assertLogs("campaigns.services.battles", "WARNING"):
+            result = battles.backfill_participants(
+                self.campaign, fetch_esi=fetch, esi_sleep_seconds=0
+            )
+        self.assertEqual(fetch.call_count, 1)
+        self.assertEqual(result, {"feed": 0, "esi": 0, "missing": 3})
+
+    def test_rebuild_command_reclassifies_every_campaign(self):
+        self._fight(1, 3, pilots=1)
+        raws = {
+            fk.killmail_id: fk.raw_killmail
+            for fk in FeedKillmail.objects.all()
+        }
+        CampaignSideKillmail.objects.update(participants_recorded=False)
+        battles.rebuild_feed_battles(self.campaign, hours=None)
+        # The feed purged them: only ESI still has the mails.
+        FeedKillmail.objects.all().delete()
+        out = StringIO()
+        with mock.patch(
+            "campaigns.management.commands.rebuild_campaign_battles"
+            ".fetch_esi_killmail",
+            side_effect=lambda killmail_id, _hash: raws[killmail_id],
+        ) as fetch, mock.patch("campaigns.services.battles.time.sleep"):
+            call_command("rebuild_campaign_battles", "--all", stdout=out)
+        self.assertEqual(fetch.call_count, 3)
+        self.assertIn("war: ", out.getvalue())
+        self.assertIn("'esi': 3", out.getvalue())
+        self.assertEqual(CampaignBattle.objects.get().kind, BattleKind.KILLS)
+        with self.assertRaises(CommandError):
+            call_command("rebuild_campaign_battles", stdout=out)
+
+
+class SplitSidesTestCase(TestCase):
+    """``battles.split_sides`` on hand-written participant records."""
+
+    @staticmethod
+    def _mail(victim, attackers, allies=()):
+        return {
+            "victim_character_id": victim,
+            "attacker_character_ids": list(attackers),
+            "ally_character_ids": [
+                pilot for pilot in [victim, *attackers] if pilot in allies
+            ],
+            "participants_recorded": True,
+        }
+
+    def _trade(self, ours, theirs, allies):
+        """Each side kills each pilot of the other once."""
+        return [self._mail(v, ours, allies) for v in theirs] + [
+            self._mail(v, theirs, allies) for v in ours
+        ]
+
+    def test_five_a_side_is_a_battle(self):
+        ours, theirs = range(1, 6), range(11, 16)
+        found, against, allies = battles.split_sides(
+            self._trade(ours, theirs, allies=set(ours))
+        )
+        self.assertEqual(found, set(ours))
+        self.assertEqual(against, set(theirs))
+        self.assertEqual(allies, set(ours))
+        self.assertTrue(battles.is_battle(found, against))
+
+    def test_four_against_six_is_kills(self):
+        ours, theirs = range(1, 5), range(11, 17)
+        found, against, _ = battles.split_sides(
+            self._trade(ours, theirs, allies=set(ours))
+        )
+        self.assertEqual((len(found), len(against)), (4, 6))
+        self.assertFalse(battles.is_battle(found, against))
+
+    def test_npsi_fleet_counts_its_other_pilots_on_our_side(self):
+        allies = {1, 2}
+        fleet = [1, 2, 21, 22, 23, 24, 25]
+        found, against, on_our_side = battles.split_sides(
+            self._trade(fleet, range(11, 16), allies=allies)
+        )
+        self.assertEqual(found, set(fleet))
+        self.assertEqual(on_our_side, allies)
+        self.assertEqual(len(against), 5)
+
+    def test_friendly_fire_keeps_both_on_our_side(self):
+        ours, theirs = range(1, 6), range(11, 16)
+        mails = self._trade(ours, theirs, allies=set(ours))
+        mails.append(self._mail(1, [2], allies=set(ours)))
+        found, against, _ = battles.split_sides(mails)
+        self.assertEqual(found, set(ours))
+        self.assertEqual(against, set(theirs))
+
+    def test_a_third_party_on_both_sides_mails_keeps_the_sides_apart(self):
+        # Pilot 99 whores on a kill of each side: the 6 v 6 stays a battle.
+        ours, theirs = list(range(1, 7)), list(range(11, 17))
+        mails = [self._mail(11, [*ours[:5], 99], allies=set(ours))]
+        mails.append(self._mail(6, [*theirs[1:], 99], allies=set(ours)))
+        mails += self._trade(ours, theirs, allies=set(ours))
+        found, against, _ = battles.split_sides(mails)
+        self.assertTrue(set(ours) <= found)
+        self.assertTrue(set(theirs) <= against)
+        self.assertFalse(found & against)
+        self.assertTrue(battles.is_battle(found, against))
+
+    def test_a_third_party_alone_with_each_side_keeps_the_sides_apart(self):
+        # The only link between the sides' fleets is one pilot who helped both.
+        ours, theirs = list(range(1, 6)), list(range(11, 16))
+        mails = [
+            self._mail(31, [*ours, 99], allies=set(ours)),
+            self._mail(32, [*theirs, 99], allies=set(ours)),
+            self._mail(99, [41], allies=set(ours)),
+            self._mail(1, theirs, allies=set(ours)),
+        ]
+        found, against, _ = battles.split_sides(mails)
+        self.assertTrue(set(ours) <= found)
+        self.assertTrue(set(theirs) <= against)
+        self.assertTrue(battles.is_battle(found, against))
+
+    def test_allies_on_separate_mails_are_one_side(self):
+        # Allies 1 and 2 never shared a mail, but both are ours.
+        mails = [self._mail(11, [1], {1, 2}), self._mail(12, [2], {1, 2})]
+        found, against, _ = battles.split_sides(mails)
+        self.assertEqual(found, {1, 2})
+        self.assertEqual(against, {11, 12})
+
+    def test_third_party_fight_puts_the_bigger_side_first(self):
+        found, against, allies = battles.split_sides(
+            self._trade(range(1, 6), range(11, 18), allies=set())
+        )
+        self.assertEqual(found, set(range(11, 18)))
+        self.assertEqual(against, set(range(1, 6)))
+        self.assertEqual(allies, set())
+
+    def test_unrecorded_or_empty_mails_have_no_sides(self):
+        legacy = self._mail(11, [1, 2], {1, 2})
+        legacy["participants_recorded"] = False
+        self.assertEqual(battles.split_sides([legacy]), (set(), set(), set()))
+        self.assertEqual(battles.split_sides([]), (set(), set(), set()))
+        # An NPC kill: a victim and no player attacker.
+        self.assertEqual(
+            battles.split_sides([self._mail(11, [])]), (set(), set(), set())
+        )
 
 
 class BattleReportTestCase(TestCase):
@@ -508,7 +884,9 @@ class BattleReportTestCase(TestCase):
 
         battle_reports.remove_report(battle)
         row.refresh_from_db()
-        self.assertIsNone(row.battle_id)
+        # Back to the feed: one kill of ours is listed under kills.
+        self.assertEqual(row.battle.source, BattleSource.FEED)
+        self.assertEqual(row.battle.kind, BattleKind.KILLS)
 
 
 class BattleEndpointsTestCase(TestCase):
@@ -529,6 +907,77 @@ class BattleEndpointsTestCase(TestCase):
         )
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json(), [])
+
+    def _battle(self, anchor, *, minute=0, **fields):
+        return CampaignBattle.objects.create(
+            campaign=self.campaign,
+            source=BattleSource.FEED,
+            anchor_killmail_id=anchor,
+            started_at=datetime(
+                2026, 11, 30, 18, minute, tzinfo=dt_timezone.utc
+            ),
+            solar_system_id=KAMELA,
+            system_ids=[KAMELA],
+            killmail_count=1,
+            **fields,
+        )
+
+    def _ids(self, query=""):
+        response = self.client.get(f"/api/campaigns/war/battles{query}")
+        self.assertEqual(response.status_code, 200)
+        return [row["id"] for row in response.json()]
+
+    def test_battles_filter_by_kind_and_third_party(self):
+        battle = self._battle(
+            1, minute=3, our_pilot_count=7, their_pilot_count=5, npsi=True
+        )
+        kills = self._battle(
+            2,
+            minute=2,
+            kind=BattleKind.KILLS,
+            our_pilot_count=2,
+            their_pilot_count=1,
+        )
+        third = self._battle(3, minute=1, third_party=True)
+
+        response = self.client.get("/api/campaigns/war/battles")
+        rows = response.json()
+        self.assertEqual([row["id"] for row in rows], [battle.id])
+        self.assertEqual(rows[0]["kind"], "battle")
+        self.assertTrue(rows[0]["npsi"])
+        self.assertFalse(rows[0]["third_party"])
+        self.assertEqual(rows[0]["our_pilot_count"], 7)
+        self.assertEqual(rows[0]["their_pilot_count"], 5)
+
+        kill_rows = self.client.get(
+            "/api/campaigns/war/battles?kind=kills"
+        ).json()
+        self.assertEqual([row["id"] for row in kill_rows], [kills.id])
+        self.assertEqual(kill_rows[0]["kind"], "kills")
+        self.assertEqual(self._ids("?third_party=true"), [battle.id, third.id])
+        self.assertEqual(
+            self.client.get(
+                "/api/campaigns/war/battles?kind=nope"
+            ).status_code,
+            422,
+        )
+        self.assertEqual(
+            self.client.get("/api/campaigns/war/war").json()["battles"], 1
+        )
+
+    def test_battles_page_by_offset_in_a_stable_order(self):
+        # Two share a start: the id breaks the tie.
+        first = self._battle(1, minute=5)
+        tied = [self._battle(2, minute=3), self._battle(3, minute=3)]
+        last = self._battle(4, minute=1)
+        self._battle(5, minute=9, kind=BattleKind.KILLS)
+        order = [first.id, tied[1].id, tied[0].id, last.id]
+
+        self.assertEqual(self._ids(), order)
+        self.assertEqual(self._ids("?limit=2"), order[:2])
+        self.assertEqual(self._ids("?limit=2&offset=2"), order[2:])
+        self.assertEqual(self._ids("?limit=2&offset=4"), [])
+        self.assertEqual(self._ids("?limit=2&offset=-3"), order[:2])
 
     def test_battle_links_brtools_for_its_busiest_system(self):
         CampaignBattle.objects.create(

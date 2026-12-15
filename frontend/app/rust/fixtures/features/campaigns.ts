@@ -732,6 +732,11 @@ const battle = (overrides: Partial<CampaignBattle>): CampaignBattle => ({
     killmail_count: 65,
     pilot_count: 78,
     isk_destroyed: 11_520_000_000,
+    kind: 'battle',
+    npsi: false,
+    third_party: false,
+    our_pilot_count: 41,
+    their_pilot_count: 37,
     allies: [camelot],
     brtools_url: 'https://br.evetools.org/related/30003729/202611301700',
     brtools_links: [
@@ -831,4 +836,33 @@ export const battles_typical: CampaignBattle[] = [
         systems: [{ solar_system_id: 30003069, solar_system_name: 'Kamela', started_at: iso(-30 * HOUR), isk_destroyed: 250_000_000, allies: [fl33t], brtools_url: 'https://br.evetools.org/related/30003069/202611291200' }],
     }),
     battle_pending,
+]
+
+/** Our side mostly pilots outside our alliances: NPSI, with our alliances after it. */
+export const battle_npsi = battle({
+    id: 5, npsi: true, solar_system_name: 'TXW-EI', solar_system_id: 30003731, allies: [fl33t, front],
+    brtools_url: 'https://br.evetools.org/related/30003731/202611301500',
+    brtools_links: [{ solar_system_id: 30003731, solar_system_name: 'TXW-EI', url: 'https://br.evetools.org/related/30003731/202611301500' }],
+    systems: [{ solar_system_id: 30003731, solar_system_name: 'TXW-EI', started_at: iso(-12 * HOUR), isk_destroyed: 5_900_000_000, allies: [fl33t, front], brtools_url: 'https://br.evetools.org/related/30003731/202611301500' }],
+})
+
+/** No ally on any mail: listed, never counted. */
+export const battle_third_party = battle({
+    id: 6, third_party: true, solar_system_name: 'PNQY-Y', solar_system_id: 30003732, allies: [cryonic],
+    brtools_url: 'https://br.evetools.org/related/30003732/202611291400',
+    brtools_links: [{ solar_system_id: 30003732, solar_system_name: 'PNQY-Y', url: 'https://br.evetools.org/related/30003732/202611291400' }],
+    systems: [{ solar_system_id: 30003732, solar_system_name: 'PNQY-Y', started_at: iso(-28 * HOUR), isk_destroyed: 6_100_000_000, allies: [cryonic], brtools_url: 'https://br.evetools.org/related/30003732/202611291400' }],
+})
+
+/** The Battles filter: ours, NPSI and a third party's fight. */
+export const battles_with_npsi: CampaignBattle[] = [battle_npsi, battle_feed, battle_third_party]
+
+/** The Kills filter: our smaller fights. */
+export const battles_kills: CampaignBattle[] = [
+    battle({
+        id: 7, kind: 'kills', solar_system_name: 'Kamela', solar_system_id: 30003069, pilot_count: 6, our_pilot_count: 4, their_pilot_count: 2, isk_destroyed: 180_000_000, allies: [fl33t],
+        brtools_url: 'https://br.evetools.org/related/30003069/202611291200',
+        brtools_links: [{ solar_system_id: 30003069, solar_system_name: 'Kamela', url: 'https://br.evetools.org/related/30003069/202611291200' }],
+        systems: [{ solar_system_id: 30003069, solar_system_name: 'Kamela', started_at: iso(-30 * HOUR), isk_destroyed: 180_000_000, allies: [fl33t], brtools_url: 'https://br.evetools.org/related/30003069/202611291200' }],
+    }),
 ]

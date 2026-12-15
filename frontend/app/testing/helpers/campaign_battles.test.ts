@@ -146,6 +146,12 @@ describe('campaign battle API helpers', () => {
 
         await get_campaign_battles('spw', false, 10)
         expect(last_call(fetch_mock)[0]).toMatch(/\/api\/campaigns\/spw\/battles\?limit=10$/)
+
+        await get_campaign_battles('spw', false, 25, { kind: 'battle', third_party: true })
+        expect(last_call(fetch_mock)[0]).toMatch(/\/battles\?limit=25&kind=battle&third_party=true$/)
+
+        await get_campaign_battles('spw', false, 25, { kind: 'kills', offset: 50 })
+        expect(last_call(fetch_mock)[0]).toMatch(/\/battles\?limit=25&kind=kills&offset=50$/)
     })
 
     it('reads the structure losses and the active pilots', async () => {

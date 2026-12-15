@@ -136,8 +136,22 @@ export async function get_campaign_war(slug:string, access_token:string | false 
     })
 }
 
-export async function get_campaign_battles(slug:string, access_token:string | false = false, limit:number = 50) {
-    return await api_request<CampaignBattle[]>(`${API_ENDPOINT}/${slug}/battles?limit=${limit}`, {
+type CampaignBattlesQuery = {
+    /** "battle" (the default): five or more pilots a side; "kills": our smaller fights. */
+    kind?:          CampaignBattle['kind'];
+    /** Also list third parties' fights in the campaign's area (they never count). */
+    third_party?:   boolean;
+    /** Rows to skip: a full page means there may be more. */
+    offset?:        number;
+}
+
+/** Without `query` the API's defaults: battles only, ours only, the first page. */
+export async function get_campaign_battles(slug:string, access_token:string | false = false, limit:number = 50, query:CampaignBattlesQuery = {}) {
+    const params = new URLSearchParams({ limit: String(limit) })
+    if (query.kind) params.set('kind', query.kind)
+    if (query.third_party) params.set('third_party', 'true')
+    if (query.offset) params.set('offset', String(query.offset))
+    return await api_request<CampaignBattle[]>(`${API_ENDPOINT}/${slug}/battles?${params}`, {
         token: access_token,
         error: 'Error fetching campaign battles',
     })

@@ -5086,6 +5086,20 @@
             "title": "Killmail Count",
             "type": "integer"
           },
+          "kind": {
+            "default": "battle",
+            "enum": [
+              "battle",
+              "kills"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "npsi": {
+            "default": false,
+            "title": "Npsi",
+            "type": "boolean"
+          },
           "other_system_names": {
             "default": [],
             "items": {
@@ -5093,6 +5107,11 @@
             },
             "title": "Other System Names",
             "type": "array"
+          },
+          "our_pilot_count": {
+            "default": 0,
+            "title": "Our Pilot Count",
+            "type": "integer"
           },
           "pilot_count": {
             "default": 0,
@@ -5152,6 +5171,16 @@
             },
             "title": "Systems",
             "type": "array"
+          },
+          "their_pilot_count": {
+            "default": 0,
+            "title": "Their Pilot Count",
+            "type": "integer"
+          },
+          "third_party": {
+            "default": false,
+            "title": "Third Party",
+            "type": "boolean"
           }
         },
         "required": [
@@ -67383,7 +67412,7 @@
     },
     "/api/campaigns/{slug}/battles": {
       "get": {
-        "description": "The campaign's battles, newest first: fights found in the killfeed\nand battle reports coordinators added.",
+        "description": "The campaign's battles, newest first: fights found in the killfeed\n(five or more pilots on each side) and battle reports coordinators\nadded. ``kind=kills`` lists our smaller fights instead. Third parties'\nfights in the campaign's area (no ally on any mail) come only with\n``third_party=true``; they never count toward the war. Page with\n``offset`` (as the killmails endpoint does): a full page means there\nmay be more.",
         "operationId": "campaigns_endpoints_get_battles_get_campaign_battles",
         "parameters": [
           {
@@ -67403,6 +67432,40 @@
               "default": 50,
               "title": "Limit",
               "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "default": "battle",
+              "enum": [
+                "battle",
+                "kills"
+              ],
+              "title": "Kind",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "third_party",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Third Party",
+              "type": "boolean"
             }
           }
         ],

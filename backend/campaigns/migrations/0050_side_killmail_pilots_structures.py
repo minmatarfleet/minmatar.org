@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("campaigns", "0048_role_member_grant_error"),
+        ("campaigns", "0049_battle_sides"),
     ]
 
     operations = [

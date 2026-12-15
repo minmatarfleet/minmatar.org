@@ -1052,7 +1052,12 @@ export interface paths {
         /**
          * Get Campaign Battles
          * @description The campaign's battles, newest first: fights found in the killfeed
-         *     and battle reports coordinators added.
+         *     (five or more pilots on each side) and battle reports coordinators
+         *     added. ``kind=kills`` lists our smaller fights instead. Third parties'
+         *     fights in the campaign's area (no ally on any mail) come only with
+         *     ``third_party=true``; they never count toward the war. Page with
+         *     ``offset`` (as the killmails endpoint does): a full page means there
+         *     may be more.
          */
         get: operations["campaigns_endpoints_get_battles_get_campaign_battles"];
         put?: never;
@@ -15033,10 +15038,26 @@ export interface components {
              */
             killmail_count?: number;
             /**
+             * Kind
+             * @default battle
+             * @enum {string}
+             */
+            kind?: "battle" | "kills";
+            /**
+             * Npsi
+             * @default false
+             */
+            npsi?: boolean;
+            /**
              * Other System Names
              * @default []
              */
             other_system_names?: string[];
+            /**
+             * Our Pilot Count
+             * @default 0
+             */
+            our_pilot_count?: number;
             /**
              * Pilot Count
              * @default 0
@@ -15071,6 +15092,16 @@ export interface components {
              * @default []
              */
             systems?: components["schemas"]["CampaignBattleSystemOut"][];
+            /**
+             * Their Pilot Count
+             * @default 0
+             */
+            their_pilot_count?: number;
+            /**
+             * Third Party
+             * @default false
+             */
+            third_party?: boolean;
         };
         /** CampaignBattleReportRequest */
         CampaignBattleReportRequest: {
@@ -40979,6 +41010,9 @@ export interface operations {
         parameters: {
             query?: {
                 limit?: number;
+                offset?: number;
+                kind?: "battle" | "kills";
+                third_party?: boolean;
             };
             header?: never;
             path: {
