@@ -47,8 +47,6 @@ const members = composition.reduce(
 
             if (this.remove_dscan_class_timer) clearTimeout(this.remove_dscan_class_timer)
 
-            setTimeout(() => { play_sound('/sounds/dscan.mp3') } )
-
             this.remove_dscan_class_timer = setTimeout( () => { this.dscan_active = false }, this.DSCAN_DURATION_MS)
         }
     }`}
