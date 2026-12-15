@@ -8386,7 +8386,7 @@ export const ui = {
         'campaigns.manage.undisclosed': 'Undisclosed',
         'campaigns.manage.undisclosed_hint': 'Only managers and coordinators see it. Once disclosed, anyone can read its briefing, news, sides and battles.',
         'campaigns.manage.ally_fleet_audience': 'Allied fleets ping',
-        'campaigns.manage.ally_fleet_audience_hint': 'Allied fleets, scheduled and new, go on this alliance schedule and ping this channel. The campaign channels always get the ping.',
+        'campaigns.manage.ally_fleet_audience_hint': 'Campaign channels always get the ping. #schedule lists them either way.',
         'campaigns.manage.ally_fleet_audience_none': 'Campaign channels only',
         'campaigns.manage.ally_fleet_srp': 'SRP covers allied fleets',
         'campaigns.manage.ally_fleet_srp_hint': 'Our pilots can file SRP for losses on a fleet an allied FC runs.',
