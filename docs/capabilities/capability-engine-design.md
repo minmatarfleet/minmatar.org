@@ -415,10 +415,16 @@ their results in Redis:
 - `capabilities/skill_plan.py`, for `GET /api/fittings/{id}/skill-plan`.
 - `capabilities/engine/weapon.py`, for the FC's fleet window (`weapons`) and
   `GET /api/fleets/window/weapon-fittings` and
-  `/api/fleets/window/weapon-fittings/{fitting_id}`.
+  `/api/fleets/window/weapon-fittings/{fitting_id}`. The fleet window reads
+  it on the FC's poll only (a pilot's poll never touches the SDE), cached
+  per fleet against the SDE build and each fit's EFT. Within a worker, the
+  last 64 fits' weapons are kept on the snapshot, least recently used
+  evicted first.
 
 The snapshot costs about 37 MB per web worker and about 135 ms to load, once
-per worker lifetime; after that a read takes about 0.9 ms.
+per worker lifetime and again after a new SDE build; after that a read takes
+about 0.9 ms. FC polls reach every Gunicorn worker (8 in production), so
+expect about 300 MB in all on the app container while fleets run.
 
 The background work below is measured on MySQL with prod-scale data (51 fittings, about 3,400 characters,
 530k skill rows, a year of fleet seats):

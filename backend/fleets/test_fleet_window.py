@@ -10,6 +10,7 @@ from django.utils import timezone
 
 from app.test import TestCase
 from app.testing import make_token
+from capabilities.engine.weapon import extract_primary_weapon
 from capabilities.tests.helpers import fixture_eft, store_fixture_snapshot
 from eveonline.helpers.characters import set_primary_character
 from eveonline.models import EveCharacter
@@ -45,6 +46,8 @@ from users.helpers import add_user_permission
 
 RIFTER_ID = 587
 NAPOC_ID = 17726
+# A warm poll of the FC's window, the weapons' stamp included.
+WARM_FC_POLL_QUERIES = 14
 BIFROST_ID = 37480
 PUNISHER_ID = 597
 CAPSULE_ID = 670
@@ -472,6 +475,58 @@ class FleetWindowTestCase(TestCase):
         )
 
         self.assertEqual([], self._window(self.fc_auth)["weapons"])
+
+    def test_member_poll_skips_weapons_and_fc_poll_caches_them(self):
+        store_fixture_snapshot()
+        napoc = self._fit_as(
+            "Navy Apocalypse", NAPOC_ID, fixture_eft("napoc"), "primary"
+        )
+        self._live_fleet()
+        cache.clear()
+        real = fleet_window._weapons  # pylint: disable=protected-access
+
+        # A pilot's poll, on a cold cache, never reads a weapon.
+        with patch.object(
+            fleet_window, "_weapons", wraps=real
+        ) as weapons, patch(
+            "capabilities.engine.weapon.extract_primary_weapon",
+            wraps=extract_primary_weapon,
+        ) as extract:
+            member = self._window()
+        self.assertEqual("member", member["mode"])
+        self.assertEqual([], member["weapons"])
+        self.assertEqual(0, weapons.call_count)
+        self.assertEqual(0, extract.call_count)
+
+        with patch.object(fleet_window, "_weapons", wraps=real) as weapons:
+            self._window(self.fc_auth)
+            found = self._window(self.fc_auth)["weapons"]
+            # The second FC poll reads them from the cache.
+            self.assertEqual(1, weapons.call_count)
+            self.assertEqual(1, len(found))
+
+            # Editing the fit shows on the next poll.
+            napoc.eft_format = fixture_eft("mjfg_bifrost")
+            napoc.save()
+            found = self._window(self.fc_auth)["weapons"]
+            self.assertEqual(2, weapons.call_count)
+            self.assertEqual("Rocket Launcher II", found[0]["name"])
+
+        # A warm FC poll reads a fixed number of queries, however many fits:
+        # the composition's (to stamp the fits), never one per fit.
+        self._fit_as("Maelstrom", 24694, fixture_eft("maelstrom"), "primary")
+        self._window(self.fc_auth)
+        with self.assertNumQueries(WARM_FC_POLL_QUERIES):
+            self._window(self.fc_auth)
+        self._fit_as(
+            "Punisher",
+            PUNISHER_ID,
+            fixture_eft("tackle_punisher"),
+            "secondary",
+        )
+        self._window(self.fc_auth)
+        with self.assertNumQueries(WARM_FC_POLL_QUERIES):
+            self._window(self.fc_auth)
 
     def test_a_member_sees_their_ship_but_never_the_roster(self):
         self._live_fleet()

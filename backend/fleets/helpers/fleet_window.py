@@ -16,6 +16,7 @@ characters in each, cached for everyone, so the common answer ("none")
 costs one query for the caller's character ids.
 """
 
+import hashlib
 from datetime import datetime, timedelta
 
 from django.db.models import Q
@@ -441,7 +442,7 @@ def _fights(fleet) -> dict | None:
     }
 
 
-def _weapons(composition) -> list[dict]:
+def _weapons(fits, sde) -> list[dict]:
     """Every fit that has a weapon, with its ammo: mainline fits first.
 
     Among the mainline fits the one with the most guns leads, so the
@@ -450,12 +451,7 @@ def _weapons(composition) -> list[dict]:
     """
     # pylint: disable=import-outside-toplevel
     from capabilities.engine.weapon import extract_primary_weapon
-    from capabilities.services import current_sde
 
-    fits = [e for e in composition if e.eft_format]
-    sde = current_sde() if fits else None
-    if sde is None:
-        return []
     found = []
     for entry in fits:
         weapon = extract_primary_weapon(sde, entry.eft_format)
@@ -479,6 +475,49 @@ def _weapons(composition) -> list[dict]:
         }
         for entry, weapon in found
     ]
+
+
+def _weapons_key(fleet_id: int) -> str:
+    return f"fleets:window:weapons:v1:{fleet_id}"
+
+
+def _fleet_weapons(fleet) -> list[dict]:
+    """The FC Weapon Timer's fits, for the FC's poll only.
+
+    Cached per fleet against the static data build and every fit's EFT,
+    so editing a doctrine fit or the fleet's own shows on the next poll
+    and repeated polls skip the dogma.
+    """
+    # pylint: disable=import-outside-toplevel
+    from capabilities.services import current_sde
+
+    sde = current_sde()
+    if sde is None:
+        return []
+    fits = [e for e in fleet_composition(fleet) if e.eft_format]
+    stamp = [
+        sde.build,
+        [
+            [
+                e.key,
+                e.role,
+                e.ship_id,
+                e.ship_name or e.name,
+                hashlib.sha256(e.eft_format.encode()).hexdigest()[:16],
+            ]
+            for e in fits
+        ],
+    ]
+    cached = cache_get(_weapons_key(fleet.id))
+    if cached is not None and cached["stamp"] == stamp:
+        return cached["data"]
+    data = _weapons(fits, sde)
+    cache_set(
+        _weapons_key(fleet.id),
+        {"stamp": stamp, "data": data},
+        SHARED_CACHE_SECONDS,
+    )
+    return data
 
 
 def _build_shared(fleet, instance) -> dict:
@@ -628,7 +667,6 @@ def _build_shared(fleet, instance) -> dict:
         ),
         "after_action": after_action,
         "fights": _fights(fleet) if instance else None,
-        "weapons": _weapons(composition),
     }
 
 
@@ -765,7 +803,7 @@ def fleet_window(fleet, user, shared=None) -> dict:
         "feed": shared.get("feed", []) if is_fc else [],
         # Rounds for the FC and pilots in the fleet, as on the web.
         "fights": shared.get("fights") if mode in ("fc", "member") else None,
-        # FC only (the FC Weapon Timer never shows for members). .get: a build
-        # cached before the field existed has none.
-        "weapons": shared.get("weapons", []) if is_fc else [],
+        # FC only (the FC Weapon Timer never shows for members), so member
+        # polls never touch the static data.
+        "weapons": _fleet_weapons(fleet) if is_fc else [],
     }

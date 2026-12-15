@@ -1,13 +1,15 @@
 """The main weapon of a doctrine fit and how far each ammo it carries reaches.
 
-Read by the desktop fleet window's FC ammo helper. Numbers are for one
-ship with every skill at V, no implants, boosts or heat, and only passive
-and online effects (a tracking computer's range bonus is not counted).
+Read by the desktop FC Weapon Timer, through fleets.helpers.fleet_window
+(the fleet's doctrine and own fits) and fleets.helpers.weapon_fittings
+(the fittings catalog). Numbers are for one ship with every skill at V, no
+implants, boosts or heat, and only passive and online effects (a tracking
+computer's range bonus is not counted).
 """
 
 from __future__ import annotations
 
-from collections import Counter
+from collections import Counter, OrderedDict
 
 from capabilities.engine.dogma import Dogma
 from capabilities.engine.fit import ParsedFit, can_load, parse_fit
@@ -120,9 +122,10 @@ def extract_primary_weapon(sde: SdeData, eft: str) -> dict | None:
     is 0. count is how many of the weapon are fitted online.
     """
     # Kept on the snapshot, so a new static data build starts empty.
-    cache = sde.__dict__.setdefault("_weapon_cache", {})
+    cache = sde.__dict__.setdefault("_weapon_cache", OrderedDict())
     key = eft or ""
     if key in cache:
+        cache.move_to_end(key)
         return cache[key]
     fit = parse_fit(sde, eft or "")
     picked = pick_primary_weapon(sde, fit) if fit.hull else None
@@ -140,7 +143,9 @@ def extract_primary_weapon(sde: SdeData, eft: str) -> dict | None:
             "reload_s": round(rows[0][2], 1),
             "charges": [row for row, _, _ in rows],
         }
-    if len(cache) >= _CACHE_SIZE:
-        cache.clear()
+    # Least recently used goes first, so an FC browsing the catalog keeps
+    # the fleet's own fits warm.
     cache[key] = weapon
+    if len(cache) > _CACHE_SIZE:
+        cache.popitem(last=False)
     return weapon

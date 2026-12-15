@@ -1,4 +1,6 @@
-"""The doctrine weapon and ammo the desktop FC ammo helper reads."""
+"""The doctrine weapon and ammo the desktop FC Weapon Timer reads."""
+
+from unittest.mock import patch
 
 from django.test import SimpleTestCase
 
@@ -211,3 +213,24 @@ class ArtilleryTest(SimpleTestCase):
         found = extract_primary_weapon(SDE, eft)
         self.assertEqual(2865, found["type_id"])
         self.assertEqual(2, found["count"])
+
+    def test_cache_evicts_least_recently_used_entry(self):
+        # A fresh snapshot, so the shared SDE's cache is left alone.
+        fresh_sde = fixture_sde()
+        a, b, c, d = (
+            fixture_eft(name)
+            for name in (
+                "napoc",
+                "maelstrom",
+                "mjfg_bifrost",
+                "tackle_punisher",
+            )
+        )
+        with patch("capabilities.engine.weapon._CACHE_SIZE", 3):
+            for eft in (a, b, c):
+                extract_primary_weapon(fresh_sde, eft)
+            # Read again: a is now the most recently used, b the least.
+            extract_primary_weapon(fresh_sde, a)
+            extract_primary_weapon(fresh_sde, d)
+
+        self.assertEqual([c, a, d], list(fresh_sde.__dict__["_weapon_cache"]))
