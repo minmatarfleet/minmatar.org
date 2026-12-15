@@ -498,6 +498,47 @@ def refresh_corporations_action(modeladmin, request, queryset):
 refresh_corporations_action.short_description = "Refresh selected corporations"
 
 
+class EveCorporationTrackedFilter(admin.SimpleListFilter):
+    """Tracked corporations unless the filter says otherwise: untracked rows
+    are outside and NPC corporations kept for pilots' histories, thousands
+    of them, and would bury the list admins use."""
+
+    title = "tracked"
+    parameter_name = "tracked"
+    ALL = "all"
+    UNTRACKED = "untracked"
+
+    def lookups(self, request, model_admin):
+        return (
+            (self.UNTRACKED, "Untracked (names only)"),
+            (self.ALL, "All"),
+        )
+
+    def choices(self, changelist):
+        yield {
+            "selected": self.value() is None,
+            "query_string": changelist.get_query_string(
+                remove=[self.parameter_name]
+            ),
+            "display": "Tracked",
+        }
+        for lookup, title in self.lookup_choices:
+            yield {
+                "selected": self.value() == lookup,
+                "query_string": changelist.get_query_string(
+                    {self.parameter_name: lookup}
+                ),
+                "display": title,
+            }
+
+    def queryset(self, request, queryset):
+        if self.value() == self.ALL:
+            return queryset
+        if self.value() == self.UNTRACKED:
+            return queryset.filter(tracked=False)
+        return queryset.filter(tracked=True)
+
+
 class EveCorporationMediaInline(admin.TabularInline):
     model = EveCorporationMedia
     extra = 0
@@ -517,6 +558,7 @@ class EveCorporationAdmin(admin.ModelAdmin):
     )
     search_fields = ("name", "ticker")
     list_filter = (
+        EveCorporationTrackedFilter,
         "alliance",
         "trial",
         "track_exits",
@@ -549,6 +591,18 @@ class EveCorporationAdmin(admin.ModelAdmin):
     inlines = [EveCorporationMediaInline]
     actions = [refresh_corporations_action]
     change_form_template = "admin/eveonline/evecorporation/change_form.html"
+
+    def get_search_results(self, request, queryset, search_term):
+        """Every admin's corporation autocomplete (contracts, jobs, Reddit,
+        recruitment) offers tracked corporations only. The list keeps its
+        filter, and an untracked row's own page still opens."""
+        queryset, may_have_duplicates = super().get_search_results(
+            request, queryset, search_term
+        )
+        match = getattr(request, "resolver_match", None)
+        if match is not None and match.url_name == "autocomplete":
+            queryset = queryset.filter(tracked=True)
+        return queryset, may_have_duplicates
 
     def get_urls(self):
         urls = super().get_urls()
@@ -656,7 +710,11 @@ class EveCorporationIndustryJobAdmin(admin.ModelAdmin):
         "end_date",
         "updated_at",
     )
-    list_filter = ("status", "activity_id", "corporation")
+    list_filter = (
+        "status",
+        "activity_id",
+        ("corporation", admin.RelatedOnlyFieldListFilter),
+    )
     search_fields = ("job_id", "corporation__name")
     readonly_fields = ("updated_at",)
     autocomplete_fields = ("corporation",)
@@ -675,7 +733,11 @@ class EveCorporationWalletJournalEntryAdmin(admin.ModelAdmin):
         "first_party_id",
         "second_party_id",
     )
-    list_filter = ("ref_type", "corporation", "division")
+    list_filter = (
+        "ref_type",
+        ("corporation", admin.RelatedOnlyFieldListFilter),
+        "division",
+    )
     search_fields = ("ref_id", "corporation__name", "description")
     readonly_fields = ("updated_at",)
     autocomplete_fields = ("corporation",)
@@ -722,7 +784,10 @@ class EveCorporationBlueprintAdmin(admin.ModelAdmin):
         "runs",
         "updated_at",
     )
-    list_filter = ("corporation", "location_flag")
+    list_filter = (
+        ("corporation", admin.RelatedOnlyFieldListFilter),
+        "location_flag",
+    )
     search_fields = ("corporation__name", "item_id", "type_id")
     readonly_fields = ("updated_at",)
     autocomplete_fields = ("corporation",)

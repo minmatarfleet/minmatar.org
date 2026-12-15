@@ -35,7 +35,7 @@ def post_manage_service_corporation(
     text = payload.name.strip()
     corporation = (
         EveCorporation.objects.filter(
-            Q(name__iexact=text) | Q(ticker__iexact=text)
+            Q(name__iexact=text) | Q(ticker__iexact=text), tracked=True
         )
         .order_by("corporation_id")
         .first()

@@ -1,4 +1,5 @@
 import logging
+import time
 import zlib
 from datetime import timedelta
 
@@ -15,8 +16,11 @@ from eveonline.helpers.characters import (
 from eveonline.helpers.alliances import tracked_alliance_ids
 from eveonline.helpers.characters.corporation_history import (
     CORPORATION_HISTORY_TTL,
+    corporation_history_ids_without_a_name,
+    store_corporation_names,
     sync_character_corporation_history,
 )
+from eveonline.helpers.universe_names import esi_available
 from eveonline.models import EveCharacter, EveCharacterSyncState
 from eveonline.utils import get_esi_downtime_countdown
 
@@ -162,6 +166,54 @@ def queue_stale_character_corporation_history(
         len(character_ids),
     )
     return len(character_ids)
+
+
+# The one-off backfill of corporation names for stored histories
+# (manage.py backfill_corporation_history_names): 1,000 ids a batch (one
+# POST /universe/names/ call when ESI knows them all), a second between
+# batches, and at most BACKFILL_NAMES_MAX_BATCHES a run.
+BACKFILL_NAMES_BATCH = 1000
+BACKFILL_NAMES_PAUSE_SECONDS = 1
+BACKFILL_NAMES_MAX_BATCHES = 100
+
+
+@app.task(exclusive=60 * 60, expires=60 * 60)
+def backfill_corporation_history_names(
+    batch_size: int = BACKFILL_NAMES_BATCH,
+    max_batches: int = BACKFILL_NAMES_MAX_BATCHES,
+) -> dict:
+    """Name the corporations in stored histories that have no name yet.
+
+    Queued once by an operator after a deploy; there is no schedule. Each
+    id is asked about once a run, in id order. It returns, without queueing
+    itself again, at ESI's daily downtime, when the error budget is low, or
+    after ``max_batches``: run the command again to go on. Histories synced
+    from now on name their own corporations (store_corporation_names).
+    """
+    after = 0
+    totals = {"batches": 0, "asked": 0, "named": 0, "stopped": "done"}
+    while totals["batches"] < max_batches:
+        if get_esi_downtime_countdown() > 0:
+            totals["stopped"] = "downtime"
+            break
+        if not esi_available():
+            totals["stopped"] = "esi_unavailable"
+            break
+        batch = corporation_history_ids_without_a_name(
+            after=after, limit=batch_size
+        )
+        if not batch:
+            break
+        if totals["batches"]:
+            time.sleep(BACKFILL_NAMES_PAUSE_SECONDS)
+        totals["named"] += store_corporation_names(batch)
+        totals["asked"] += len(batch)
+        totals["batches"] += 1
+        after = batch[-1]
+    else:
+        totals["stopped"] = "max_batches"
+    logger.info("Corporation history names backfill: %s", totals)
+    return totals
 
 
 @app.task

@@ -31,21 +31,21 @@ def get_corporations(
 ):
     if corporation_type:
         logger.debug("Getting corporations of type %s", corporation_type)
+    # Untracked rows are corporations kept for their name only.
+    corporations = EveCorporation.objects.filter(tracked=True).select_related(
+        "alliance", "faction"
+    )
     match corporation_type:
         case CorporationType.ALLIANCE:
-            corporations = EveCorporation.objects.filter(
+            corporations = corporations.filter(
                 alliance__alliance_id=MINMATAR_FLEET_ALLIANCE_ID
             )
         case CorporationType.ASSOCIATE:
-            corporations = EveCorporation.objects.filter(
+            corporations = corporations.filter(
                 alliance__alliance_id=MINMATAR_FLEET_ASSOCIATES_ALLIANCE_ID
             )
         case CorporationType.MILITIA:
-            corporations = EveCorporation.objects.filter(
-                faction__id=MINMATAR_FACTION_ID
-            )
-        case _:
-            corporations = EveCorporation.objects.all()
+            corporations = corporations.filter(faction__id=MINMATAR_FACTION_ID)
     response = []
     for corporation in corporations:
         payload = {

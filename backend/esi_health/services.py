@@ -440,7 +440,13 @@ def pilots_report() -> list[PilotHealth]:
         ).select_related("primary_character", "user")
     }
     tickers = dict(
-        EveCorporation.objects.values_list("corporation_id", "ticker")
+        EveCorporation.objects.filter(
+            corporation_id__in={
+                player.primary_character.corporation_id
+                for player in players.values()
+                if player.primary_character
+            }
+        ).values_list("corporation_id", "ticker")
     )
     statuses = _statuses(user_ids)
     last = last_messages(user_ids)

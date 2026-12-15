@@ -40,7 +40,7 @@ def corporation_for_slug(slug: str) -> EveCorporation | None:
     if cached_id is not None:
         corporation = (
             EveCorporation.objects.select_related("alliance")
-            .filter(corporation_id=cached_id)
+            .filter(corporation_id=cached_id, tracked=True)
             .first()
         )
         if corporation and corporation_slug(corporation.name) == slug:
@@ -70,7 +70,7 @@ def _find_by_slug(slug: str) -> EveCorporation | None:
     candidates = [
         corporation
         for corporation in EveCorporation.objects.filter(
-            name__iregex=pattern
+            name__iregex=pattern, tracked=True
         ).select_related("alliance")
         if corporation_slug(corporation.name) == slug
     ]

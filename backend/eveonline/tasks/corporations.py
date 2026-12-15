@@ -147,6 +147,10 @@ def update_corporation(corporation_id):
     if not corporation:
         logger.warning("Corporation %s not found", corporation_id)
         return
+    if not corporation.tracked:
+        # Kept for its name only: never synced from ESI.
+        logger.info("Corporation %s is untracked, skipping", corporation_id)
+        return
     logger.info(
         "Updating corporation %s (%s)",
         corporation.name or corporation_id,
@@ -220,7 +224,7 @@ def refresh_corporation_profile_stats(corporation_id=None):
         RecentKills,
     )
 
-    corporations = EveCorporation.objects.all()
+    corporations = EveCorporation.objects.filter(tracked=True)
     if corporation_id is not None:
         corporations = corporations.filter(corporation_id=corporation_id)
     else:

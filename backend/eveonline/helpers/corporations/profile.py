@@ -33,10 +33,11 @@ _BARE_YOUTUBE_ID = re.compile(r"^[A-Za-z0-9_-]{6,}$")
 
 
 def load_corporation(corporation_id: int) -> EveCorporation | None:
+    """A tracked corporation, for its pages and their endpoints. None for an
+    untracked one (kept for its name only), as for an unknown id."""
     return (
-        EveCorporation.objects.select_related(
-            "ceo", "alliance", "faction", "discord_guild"
-        )
+        EveCorporation.objects.filter(tracked=True)
+        .select_related("ceo", "alliance", "faction", "discord_guild")
         .prefetch_related("directors", "recruiters", "stewards", "media")
         .filter(corporation_id=corporation_id)
         .first()

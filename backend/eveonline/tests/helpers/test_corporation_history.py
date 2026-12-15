@@ -9,7 +9,6 @@ from django.db.models import signals
 from django.test import override_settings
 from django.utils import timezone
 from esi.exceptions import ESIErrorLimitException
-from eveuniverse.models import EveEntity
 
 from app.test import TestCase
 from eveonline.client import EsiResponse
@@ -21,6 +20,8 @@ from eveonline.helpers.characters.corporation_history import (
     alliance_id_at,
     character_corporation_history_is_stale,
     ensure_corporation_alliance_history,
+    CORPORATION_ID_MAX,
+    corporation_history_ids_without_a_name,
     store_corporation_names,
     sync_character_corporation_history,
 )
@@ -488,8 +489,8 @@ class EsiCorporationIsAuthoritativeTests(TestCase):
 
 @override_settings(ALLOW_LIVE_ESI_IN_TESTS=True)
 class CorporationNamesTests(TestCase):
-    """Corporations the site has no name for are named in EveEntity by the
-    history sync, never by a page."""
+    """Corporations the site has no name for are stored as untracked
+    EveCorporation rows by the history sync, never by a page."""
 
     @factory.django.mute_signals(signals.pre_save, signals.post_save)
     def setUp(self):
@@ -504,16 +505,21 @@ class CorporationNamesTests(TestCase):
         self.addCleanup(esi.stop)
         self.names = self.esi.resolve_universe_names
 
-    def _entity_names(self):
-        return dict(EveEntity.objects.values_list("id", "name"))
+    def _names(self, **filters):
+        return dict(
+            EveCorporation.objects.filter(**filters).values_list(
+                "corporation_id", "name"
+            )
+        )
 
-    def _esi_history(self, corporation_ids):
+    def _esi_history(self, corporation_ids, deleted=()):
         self.esi.get_character_corporation_history.return_value = (
             _history_response(
                 [
                     {
                         "record_id": index + 1,
                         "corporation_id": corporation_id,
+                        "is_deleted": index in deleted,
                         "start_date": (
                             timezone.now() - timedelta(days=30 * (index + 1))
                         ).isoformat(),
@@ -526,7 +532,7 @@ class CorporationNamesTests(TestCase):
             _history_response([])
         )
 
-    def test_sync_stores_the_names_of_unknown_corporations(self):
+    def test_sync_stores_outside_and_npc_corporations_untracked(self):
         self._esi_history([98638996, 1000044])
         self.names.side_effect = _names_resolver(
             {
@@ -539,44 +545,169 @@ class CorporationNamesTests(TestCase):
 
         self.names.assert_called_once_with([1000044, 98638996])
         self.assertEqual(
-            self._entity_names(),
-            {
-                1000044: "School of Applied Knowledge",
-                98638996: "Regiment Of Naga Association",
-            },
-        )
-        self.assertEqual(
-            set(EveEntity.objects.values_list("category", flat=True)),
-            {EveEntity.CATEGORY_CORPORATION},
+            list(
+                EveCorporation.objects.order_by("corporation_id").values_list(
+                    "corporation_id", "name", "tracked", "recruitment_active"
+                )
+            ),
+            [
+                (1000044, "School of Applied Knowledge", False, False),
+                (98638996, "Regiment Of Naga Association", False, False),
+            ],
         )
 
     def test_corporations_with_a_name_are_not_asked_about(self):
-        """The militia corporations, our own corporations and every id
-        already in EveEntity (tombstones included) cost no ESI call."""
+        """The militia corporations and every corporation with a name,
+        tracked or not, cost no ESI call."""
         EveCorporation.objects.create(corporation_id=98000001, name="Ours")
-        EveEntity.objects.create(
-            id=98000002,
-            name="Stored Corp",
-            category=EveEntity.CATEGORY_CORPORATION,
-        )
-        EveEntity.objects.create(
-            id=98000003, name="", category=EveEntity.CATEGORY_CORPORATION
+        EveCorporation.objects.create(
+            corporation_id=98000002, name="Stored", tracked=False
         )
 
         stored = store_corporation_names(
-            [MINMATAR_MILITIA_CORPORATION_ID, 98000001, 98000002, 98000003]
+            [MINMATAR_MILITIA_CORPORATION_ID, 98000001, 98000002]
         )
 
         self.assertEqual(stored, 0)
         self.names.assert_not_called()
 
-    def test_a_corporation_of_ours_without_a_name_is_asked_about(self):
-        EveCorporation.objects.create(corporation_id=98000004, name="")
-        self.names.side_effect = _names_resolver({98000004: "Not Yet Named"})
+    def test_a_corporation_of_ours_without_a_name_gets_the_name_only(self):
+        """A tracked row with a blank name is named and stays tracked, with
+        its other fields as they were; an untracked one stays untracked."""
+        ours = EveCorporation.objects.create(
+            corporation_id=98000004,
+            name="",
+            recruitment_active=True,
+            trial=True,
+        )
+        EveCorporation.objects.create(
+            corporation_id=98000005,
+            name="",
+            tracked=False,
+            recruitment_active=False,
+        )
+        self.names.side_effect = _names_resolver(
+            {98000004: "Not Yet Named", 98000005: "Shell"}
+        )
 
-        self.assertEqual(store_corporation_names([98000004]), 1)
+        self.assertEqual(store_corporation_names([98000004, 98000005]), 2)
 
-        self.assertEqual(self._entity_names(), {98000004: "Not Yet Named"})
+        ours.refresh_from_db()
+        self.assertEqual(ours.name, "Not Yet Named")
+        self.assertTrue(ours.tracked)
+        self.assertTrue(ours.recruitment_active)
+        self.assertTrue(ours.trial)
+        self.assertEqual(self._names(tracked=False), {98000005: "Shell"})
+        self.assertEqual(EveCorporation.objects.count(), 2)
+
+    def test_a_corporation_only_in_deleted_history_rows_is_not_asked_about(
+        self,
+    ):
+        """ESI marks a closed corporation's history rows deleted: an id
+        whose every row is deleted costs no lookup."""
+        self._esi_history([98000020, 98000021, 98000020], deleted={1, 2})
+        self.names.side_effect = _names_resolver({98000020: "Open Corp"})
+
+        self.assertTrue(sync_character_corporation_history(self.character))
+
+        self.names.assert_called_once_with([98000020])
+        self.assertEqual(self._names(), {98000020: "Open Corp"})
+
+    def test_ids_a_corporation_can_not_have_are_never_asked_about(self):
+        """Zero, negative, and past EveCorporation's 32-bit corporation_id."""
+        self.names.side_effect = _names_resolver(
+            {CORPORATION_ID_MAX: "Largest"}
+        )
+
+        self.assertEqual(
+            store_corporation_names(
+                [0, -5, None, CORPORATION_ID_MAX + 1, CORPORATION_ID_MAX]
+            ),
+            1,
+        )
+
+        self.names.assert_called_once_with([CORPORATION_ID_MAX])
+        self.assertEqual(self._names(), {CORPORATION_ID_MAX: "Largest"})
+
+    def test_an_entity_that_is_not_a_corporation_is_not_stored(self):
+        """POST /universe/names/ names any kind of id: a character or an
+        alliance is not a corporation, and no row is made for it."""
+        self.names.return_value = EsiResponse(
+            response_code=200,
+            data=[
+                {"id": 98000006, "name": "A Pilot", "category": "character"},
+                {"id": 98000007, "name": "A Bloc", "category": "alliance"},
+                {"id": 98000008, "name": "Real", "category": "corporation"},
+            ],
+        )
+
+        self.assertEqual(
+            store_corporation_names([98000006, 98000007, 98000008]), 1
+        )
+
+        self.assertEqual(self._names(), {98000008: "Real"})
+
+    def test_an_answer_without_a_name_is_not_stored(self):
+        self.names.return_value = EsiResponse(
+            response_code=200,
+            data=[
+                {"id": 98000009, "name": "", "category": "corporation"},
+                {"id": 98000010, "category": "corporation"},
+            ],
+        )
+
+        self.assertEqual(store_corporation_names([98000009, 98000010]), 0)
+
+        self.assertFalse(EveCorporation.objects.exists())
+
+    def test_a_404_stores_nothing_and_the_others_still_get_names(self):
+        """One id ESI doesn't know fails the whole call: the batch is split,
+        the others are named, and the unknown id gets no row (no blank
+        tombstone), so it is asked again on its history's next sync."""
+        self.names.side_effect = _names_resolver(
+            {98000011: "A", 98000012: "B", 98000014: "D"}
+        )
+
+        stored = store_corporation_names(
+            [98000011, 98000012, 98000013, 98000014]
+        )
+
+        self.assertEqual(stored, 3)
+        self.assertEqual(
+            self._names(), {98000011: "A", 98000012: "B", 98000014: "D"}
+        )
+
+        self.names.reset_mock()
+        store_corporation_names([98000013])
+        self.names.assert_called_once_with([98000013])
+
+    def test_404s_per_call_are_capped(self):
+        """Many unknown ids never spend more than the cap in one call."""
+        ids = list(range(98001000, 98001064))
+        self.names.side_effect = _names_resolver({})
+
+        self.assertEqual(store_corporation_names(ids), 0)
+
+        self.assertEqual(
+            self.names.call_count,
+            corporation_history.CORPORATION_NAMES_MAX_NOT_FOUND,
+        )
+        self.assertFalse(EveCorporation.objects.exists())
+
+    def test_a_long_name_is_cut_to_fit(self):
+        self.names.return_value = EsiResponse(
+            response_code=200,
+            data=[
+                {"id": 98000015, "name": "N" * 300, "category": "corporation"}
+            ],
+        )
+
+        store_corporation_names([98000015])
+
+        self.assertEqual(
+            EveCorporation.objects.get(corporation_id=98000015).name,
+            "N" * EveCorporation._meta.get_field("name").max_length,
+        )
 
     def test_a_failed_lookup_leaves_the_history_synced(self):
         """A 5xx, a timeout or the error limit on the names call: the
@@ -615,11 +746,11 @@ class CorporationNamesTests(TestCase):
                     ),
                     [98638996],
                 )
-                self.assertFalse(EveEntity.objects.exists())
+                self.assertFalse(EveCorporation.objects.exists())
 
         self.names.side_effect = _names_resolver({98638996: "Back Again"})
         sync_character_corporation_history(self.character, force=True)
-        self.assertEqual(self._entity_names(), {98638996: "Back Again"})
+        self.assertEqual(self._names(), {98638996: "Back Again"})
 
     def test_no_lookup_while_esi_is_error_limiting(self):
         with patch(
@@ -629,121 +760,7 @@ class CorporationNamesTests(TestCase):
             self.assertEqual(store_corporation_names([98638996]), 0)
 
         self.names.assert_not_called()
-        self.assertFalse(EveEntity.objects.exists())
-
-    def test_a_lone_404_is_stored_blank_and_not_asked_again(self):
-        self.names.side_effect = _names_resolver({})
-
-        self.assertEqual(store_corporation_names([98000005]), 1)
-
-        entity = EveEntity.objects.get(id=98000005)
-        self.assertEqual(entity.name, "")
-        self.assertIsNone(entity.category)
-
-        self.names.reset_mock()
-        self.assertEqual(store_corporation_names([98000005]), 0)
-        self.names.assert_not_called()
-
-    def test_a_404_batch_is_split_until_the_unknown_id_is_alone(self):
-        """One id ESI doesn't know fails the whole call: the others still
-        get their names, and only the unknown one is stored blank."""
-        self.names.side_effect = _names_resolver(
-            {98000011: "A", 98000012: "B", 98000014: "D"}
-        )
-
-        stored = store_corporation_names(
-            [98000011, 98000012, 98000013, 98000014]
-        )
-
-        self.assertEqual(stored, 4)
-        self.assertEqual(
-            self._entity_names(),
-            {98000011: "A", 98000012: "B", 98000013: "", 98000014: "D"},
-        )
-
-    def test_404s_per_call_are_capped(self):
-        """Many unknown ids never spend more than the cap in one call; the
-        ones not isolated yet have no row and wait for the next run."""
-        ids = list(range(98001000, 98001064))
-        self.names.side_effect = _names_resolver({})
-
-        stored = store_corporation_names(ids)
-
-        self.assertEqual(
-            self.names.call_count,
-            corporation_history.CORPORATION_NAMES_MAX_NOT_FOUND,
-        )
-        self.assertGreater(stored, 0)
-        self.assertLess(stored, len(ids))
-        self.assertEqual(EveEntity.objects.exclude(name="").count(), 0)
-
-    def test_an_entity_of_another_category_keeps_its_own_category(self):
-        """EveEntity is shared with eveuniverse: an id that turns out to be
-        a character or an alliance is stored as what it is, never as a
-        corporation without a name, and is not asked about again."""
-        self.names.return_value = EsiResponse(
-            response_code=200,
-            data=[
-                {"id": 98000006, "name": "A Pilot", "category": "character"},
-                {"id": 98000007, "name": "A Bloc", "category": "alliance"},
-            ],
-        )
-
-        self.assertEqual(store_corporation_names([98000006, 98000007]), 2)
-
-        self.assertEqual(
-            set(EveEntity.objects.values_list("id", "name", "category")),
-            {
-                (98000006, "A Pilot", EveEntity.CATEGORY_CHARACTER),
-                (98000007, "A Bloc", EveEntity.CATEGORY_ALLIANCE),
-            },
-        )
-
-        self.names.reset_mock()
-        self.assertEqual(store_corporation_names([98000006, 98000007]), 0)
-        self.names.assert_not_called()
-
-    def test_an_answer_esi_gave_no_usable_name_for_is_stored_blank(self):
-        """No name, or a category EveEntity doesn't have: a blank row with
-        no category, like a 404."""
-        self.names.return_value = EsiResponse(
-            response_code=200,
-            data=[
-                {"id": 98000008, "name": "", "category": "corporation"},
-                {"id": 98000009, "name": "Odd", "category": "wormhole"},
-                {"id": 98000010, "name": "No Category"},
-            ],
-        )
-
-        self.assertEqual(
-            store_corporation_names([98000008, 98000009, 98000010]), 3
-        )
-
-        self.assertEqual(
-            set(EveEntity.objects.values_list("id", "name", "category")),
-            {(98000008, "", None), (98000009, "", None), (98000010, "", None)},
-        )
-
-    def test_a_long_name_is_cut_to_fit(self):
-        self.names.return_value = EsiResponse(
-            response_code=200,
-            data=[
-                {"id": 98000015, "name": "N" * 300, "category": "corporation"}
-            ],
-        )
-
-        store_corporation_names([98000015])
-
-        self.assertEqual(
-            EveEntity.objects.get(id=98000015).name,
-            "N" * EveEntity._meta.get_field("name").max_length,
-        )
-
-    def test_zero_and_negative_ids_are_never_asked_about(self):
-        self.assertEqual(store_corporation_names([0, -5, None]), 0)
-
-        self.names.assert_not_called()
-        self.assertFalse(EveEntity.objects.exists())
+        self.assertFalse(EveCorporation.objects.exists())
 
     def test_a_database_error_storing_the_names_is_rolled_back_to_a_savepoint(
         self,
@@ -754,11 +771,11 @@ class CorporationNamesTests(TestCase):
         self.names.side_effect = _names_resolver({98638996: "A Corp"})
 
         def failing_insert(*_args, **_kwargs):
-            EveEntity.objects.create(id=98638996, name="A Corp")
-            EveEntity.objects.create(id=98638996, name="A Corp")
+            EveCorporation.objects.create(corporation_id=98638996, name="A")
+            EveCorporation.objects.create(corporation_id=98638996, name="A")
 
         with patch.object(
-            EveEntity.objects, "bulk_create", side_effect=failing_insert
+            EveCorporation.objects, "bulk_create", side_effect=failing_insert
         ), self.assertLogs(
             corporation_history.logger, level="WARNING"
         ) as logs:
@@ -768,18 +785,16 @@ class CorporationNamesTests(TestCase):
         # Without the savepoint these queries raise TransactionManagementError.
         self.character.refresh_from_db()
         self.assertIsNotNone(self.character.corporation_history_synced_at)
-        self.assertFalse(EveEntity.objects.exists())
+        self.assertFalse(EveCorporation.objects.exists())
 
     def test_a_database_error_storing_the_names_leaves_the_history_synced(
         self,
     ):
-        """The names are stored after the history is saved: a database error
-        or timeout while storing them is logged, and the sync still counts."""
         self._esi_history([98638996])
         self.names.side_effect = _names_resolver({98638996: "A Corp"})
 
         with patch.object(
-            EveEntity.objects,
+            EveCorporation.objects,
             "bulk_create",
             side_effect=OperationalError(1205, "Lock wait timeout"),
         ), self.assertLogs(corporation_history.logger, level="WARNING"):
@@ -793,4 +808,43 @@ class CorporationNamesTests(TestCase):
             ).count(),
             1,
         )
-        self.assertFalse(EveEntity.objects.exists())
+        self.assertFalse(EveCorporation.objects.exists())
+
+    @factory.django.mute_signals(signals.pre_save, signals.post_save)
+    def test_backfill_batch_is_stored_history_ids_without_a_name(self):
+        """Distinct ids, in order, after the cursor: not deleted-only, not
+        named, not militia, within 32 bits."""
+        EveCorporation.objects.create(corporation_id=98000031, name="Named")
+        EveCorporation.objects.create(corporation_id=98000032, name="")
+        other = EveCharacter.objects.create(
+            character_id=91000003, character_name="Other Pilot"
+        )
+        rows = [
+            (self.character, 98000030, False),
+            (other, 98000030, False),
+            (self.character, 98000031, False),
+            (self.character, 98000032, False),
+            (self.character, 98000033, True),
+            (self.character, MINMATAR_MILITIA_CORPORATION_ID, False),
+            (self.character, CORPORATION_ID_MAX + 1, False),
+            (self.character, 98000034, False),
+        ]
+        for record_id, (character, corporation_id, deleted) in enumerate(
+            rows, start=1
+        ):
+            EveCharacterCorporationHistory.objects.create(
+                character=character,
+                record_id=record_id,
+                corporation_id=corporation_id,
+                is_deleted=deleted,
+                start_date=timezone.now() - timedelta(days=record_id),
+            )
+
+        self.assertEqual(
+            corporation_history_ids_without_a_name(),
+            [98000030, 98000032, 98000034],
+        )
+        self.assertEqual(
+            corporation_history_ids_without_a_name(after=98000030, limit=1),
+            [98000032],
+        )

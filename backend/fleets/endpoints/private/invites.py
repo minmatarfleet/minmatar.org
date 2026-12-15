@@ -481,7 +481,7 @@ def _group_candidates(fleet, q: str, codes=None) -> List[InviteCandidate]:
     )
     corps = list(
         EveCorporation.objects.filter(
-            Q(name__icontains=q) | Q(ticker__iexact=q)
+            Q(name__icontains=q) | Q(ticker__iexact=q), tracked=True
         ).order_by("name")[:6]
     )
     group_members: dict[int, set[int]] = defaultdict(set)

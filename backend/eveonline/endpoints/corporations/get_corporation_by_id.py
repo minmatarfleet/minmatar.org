@@ -1,5 +1,6 @@
 """GET /corporations/{corporation_id} - get a corporation by ID."""
 
+from django.http import Http404
 from eveuniverse.models import EveFaction
 from ninja import Router
 
@@ -13,7 +14,7 @@ from eveonline.helpers.corporations.profile import (
     split_requirements,
     split_timezones,
 )
-from eveonline.models import EveAlliance, EveCharacter, EveCorporation
+from eveonline.models import EveAlliance, EveCharacter
 
 router = Router(tags=["Corporations"])
 
@@ -27,7 +28,8 @@ router = Router(tags=["Corporations"])
 def get_corporation_by_id(request, corporation_id: int):
     corporation = load_corporation(corporation_id)
     if corporation is None:
-        corporation = EveCorporation.objects.get(corporation_id=corporation_id)
+        # Unknown, or kept for its name only (untracked): no page.
+        raise Http404("Corporation not found")
     response = {
         "corporation_id": corporation.corporation_id,
         "corporation_name": corporation.name,

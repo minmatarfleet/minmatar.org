@@ -42,6 +42,23 @@ class EveCorporation(models.Model):
         default=False,
         help_text="Whether this corporation is on trial with the alliance.",
     )
+    # False for a row kept only for its name: an outside or NPC corporation
+    # in a character's corporation history (store_corporation_names). Such a
+    # row is never synced from ESI, listed, searched or given a page; it is
+    # read by corporation_id for a label only. db_default keeps inserts from
+    # code that predates this column working, and existing rows tracked.
+    # Indexed: once name rows outnumber ours, tracked=True picks a few
+    # percent of the table.
+    tracked = models.BooleanField(
+        default=True,
+        db_default=True,
+        db_index=True,
+        help_text=(
+            "Untick only for a corporation kept for its name (an outside or "
+            "NPC corporation in a pilot's history): it is never synced, "
+            "listed or given a page."
+        ),
+    )
     # db_default keeps inserts from code that predates this column working (#3198).
     track_exits = models.BooleanField(
         default=False,

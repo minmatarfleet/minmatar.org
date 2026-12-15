@@ -136,7 +136,24 @@ def sync_alliance_corporations_from_esi() -> int:
                     corporation.name,
                     corporation_id,
                 )
+            elif not corporation.tracked:
+                _promote_corporation(corporation)
     return total_created
+
+
+def _promote_corporation(corporation: EveCorporation) -> None:
+    """A corporation kept only for its name (untracked) that joined one of
+    our alliances: track it like one created here, and fill in its ticker,
+    alliance and CEO."""
+    corporation.tracked = True
+    corporation.recruitment_active = True
+    corporation.save(update_fields=["tracked", "recruitment_active"])
+    logger.info(
+        "Tracking corporation %s (%s): it joined one of our alliances",
+        corporation.name,
+        corporation.corporation_id,
+    )
+    corporation.populate()
 
 
 def _all_roles_for_member(role_data):
@@ -231,6 +248,13 @@ def update_corporation_populate(corporation_id: int) -> None:
     if not corporation:
         logger.warning(
             "Corporation %s not found, skipping populate", corporation_id
+        )
+        return
+    if not corporation.tracked:
+        # Kept for its name only. populate() would also delete an NPC
+        # corporation (ceo_id 1), and with it the name.
+        logger.info(
+            "Corporation %s is untracked, skipping populate", corporation_id
         )
         return
     corporation.populate()

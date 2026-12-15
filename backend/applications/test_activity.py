@@ -707,10 +707,10 @@ class ApplicationActivityTest(TestCase):
 
     def test_corp_history_shows_the_names_the_history_sync_stored(self):
         """A corporation outside the alliance and an NPC corporation are
-        named from what store_corporation_names kept in EveEntity; the page
-        makes no ESI call. A corporation of ours whose own row has no name
-        yet is named the same way. An id ESI has no name for (a blank row)
-        stays unnamed, so the page shows its "Corporation #id" label."""
+        named from the untracked EveCorporation rows store_corporation_names
+        made; the page makes no ESI call. A corporation of ours whose own
+        row has no name yet is named the same way. An id ESI has no name for
+        has no row, so the page shows its "Corporation #id" label."""
         # pylint: disable-next=import-outside-toplevel
         from eveonline.helpers.characters.corporation_history import (
             store_corporation_names,
@@ -750,12 +750,10 @@ class ApplicationActivityTest(TestCase):
             )
             store_corporation_names(history)
 
-        with patch(
-            "eveonline.client.EsiClient.resolve_universe_names"
-        ) as names:
+        with patch("eveonline.client.EsiClient") as esi:
             body = self._get(self.recruiter).json()
 
-        names.assert_not_called()
+        esi.assert_not_called()
         self.assertEqual(
             {
                 entry["corporation_id"]: entry["corporation_name"]
@@ -768,46 +766,46 @@ class ApplicationActivityTest(TestCase):
                 98999003: "Late Named Corp",
             },
         )
-        self.assertEqual(EveEntity.objects.get(id=98999004).name, "")
+        self.assertEqual(
+            dict(
+                EveCorporation.objects.filter(
+                    corporation_id__in=history
+                ).values_list("corporation_id", "tracked")
+            ),
+            {1000044: False, 98638996: False, 98999003: True},
+        )
 
-    def test_corp_history_never_shows_an_entity_that_is_not_a_corporation(
-        self,
-    ):
-        """EveEntity holds every kind of entity under one id space: a
-        character or alliance stored under a history's corporation id is not
-        shown as the corporation's name."""
-        stored = {
-            98999011: ("A Pilot", EveEntity.CATEGORY_CHARACTER),
-            98999012: ("A Bloc", EveEntity.CATEGORY_ALLIANCE),
-            98999013: ("Uncategorised", None),
-            98999014: ("A Real Corp", EveEntity.CATEGORY_CORPORATION),
-        }
-        for record_id, (entity_id, (name, category)) in enumerate(
-            stored.items(), start=1
-        ):
-            EveEntity.objects.create(
-                id=entity_id, name=name, category=category
-            )
-            EveCharacterCorporationHistory.objects.create(
-                character=self.main,
-                record_id=record_id,
-                corporation_id=entity_id,
-                start_date=self.now - timedelta(days=100 - record_id),
-            )
+    def test_corp_history_names_take_the_same_queries_for_many(self):
+        """Every corporation's name is read in one query, however many
+        corporations the history holds."""
 
-        body = self._get(self.recruiter).json()
+        def add_history(corporation_ids, first_record):
+            for offset, corporation_id in enumerate(corporation_ids):
+                EveCorporation.objects.create(
+                    corporation_id=corporation_id,
+                    name=f"Outside {corporation_id}",
+                    tracked=False,
+                    recruitment_active=False,
+                )
+                EveCharacterCorporationHistory.objects.create(
+                    character=self.main,
+                    record_id=first_record + offset,
+                    corporation_id=corporation_id,
+                    start_date=self.now
+                    - timedelta(days=300 - first_record - offset),
+                )
+
+        add_history([98999101, 98999102], 1)
+        with CaptureQueriesContext(connection) as two:
+            self._get(self.recruiter)
+        add_history([98999103, 98999104], 3)
+
+        with self.assertNumQueries(len(two)):
+            body = self._get(self.recruiter).json()
 
         self.assertEqual(
-            {
-                entry["corporation_id"]: entry["corporation_name"]
-                for entry in body["corp_history"]
-            },
-            {
-                98999011: None,
-                98999012: None,
-                98999013: None,
-                98999014: "A Real Corp",
-            },
+            [f"Outside {i}" for i in range(98999104, 98999100, -1)],
+            [entry["corporation_name"] for entry in body["corp_history"]],
         )
 
     def test_cyno_capabilities_are_detected_and_private_to_recruiters(self):

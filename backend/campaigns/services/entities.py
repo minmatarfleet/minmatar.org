@@ -82,7 +82,10 @@ def _local_rows(kind: str, needle: str):
         ).order_by("character_name")[:LIMIT]
     query = Q(name__icontains=needle) | Q(ticker__icontains=needle)
     if kind == "corporation":
-        return EveCorporation.objects.filter(query).order_by("name")[:LIMIT]
+        # Untracked rows are names only; ESI's search finds the rest.
+        return EveCorporation.objects.filter(query, tracked=True).order_by(
+            "name"
+        )[:LIMIT]
     return EveAlliance.objects.filter(query).order_by("name")[:LIMIT]
 
 

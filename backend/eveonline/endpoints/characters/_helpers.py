@@ -333,8 +333,10 @@ def maybe_populate_ceo_corporation(character, token_type):
         return
     if not character.corporation_id:
         return
+    # Not a corporation kept for its name only (untracked): populate() would
+    # delete an NPC corporation, and with it the name.
     corp = EveCorporation.objects.filter(
-        corporation_id=character.corporation_id
+        corporation_id=character.corporation_id, tracked=True
     ).first()
     if corp:
         corp.populate()

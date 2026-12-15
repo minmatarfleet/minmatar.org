@@ -31,7 +31,11 @@ class EveStructureAdmin(SafeDeleteAdmin):
         "fuel_expires_days",
         "deleted",
     )
-    list_filter = (SafeDeleteAdminFilter, "type_name", "corporation")
+    list_filter = (
+        SafeDeleteAdminFilter,
+        "type_name",
+        ("corporation", admin.RelatedOnlyFieldListFilter),
+    )
     list_per_page = 50
     search_fields = ("name", "system_name", "corporation__name", "type_name")
     list_display_links = ("highlight_deleted_field", "system_name")

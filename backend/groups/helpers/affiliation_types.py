@@ -81,9 +81,11 @@ def search_corporations(affiliation: AffiliationType, query: str):
     query = query.strip()
     if len(query) < SEARCH_MIN_LENGTH:
         return []
-    matches = EveCorporation.objects.filter(
-        name__icontains=query
-    ) | EveCorporation.objects.filter(ticker__iexact=query)
+    # Tracked only: untracked rows are names kept for pilots' histories.
+    tracked = EveCorporation.objects.filter(tracked=True)
+    matches = tracked.filter(name__icontains=query) | tracked.filter(
+        ticker__iexact=query
+    )
     return list(
         matches.exclude(pk__in=affiliation.corporations.values("pk"))
         .exclude(name__isnull=True)

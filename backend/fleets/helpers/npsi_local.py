@@ -147,7 +147,7 @@ def ensure_fc_user_for_source(source: NpsiEventSource) -> User:
             "Log in via local dev auth or grant fleet create access first."
         )
 
-    corp = EveCorporation.objects.first()
+    corp = EveCorporation.objects.filter(tracked=True).first()
     if corp is None:
         corp = EveCorporation.objects.create(
             corporation_id=987654321,
