@@ -16,6 +16,7 @@ from fleets.helpers.active_clones import (
     members_to_poll,
     poll_fleet_member_implants as poll_member_implants_impl,
 )
+from fleets.helpers.ally_fleets import on_schedule_without_audience
 from fleets.helpers.npsi_ingest import poll_npsi_sources
 from fleets.models import CAMPAIGN_FLEET_TYPES, EveFleet, EveFleetInstance
 from tribes.helpers.publishing import group_page_path
@@ -96,7 +97,11 @@ def update_fleet_schedule():
                 tribe_fleets.append(fleet)
             continue
         audience = fleet.effective_audience
-        if audience and audience.add_to_schedule:
+        if (
+            audience.add_to_schedule
+            if audience
+            else on_schedule_without_audience(fleet)
+        ):
             location_name = (
                 fleet.formup_location.location_name
                 if fleet.formup_location

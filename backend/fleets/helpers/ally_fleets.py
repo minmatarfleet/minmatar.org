@@ -9,8 +9,10 @@ while it is scheduled, active or paused (``can_host_for``).
 Such a fleet has no audience of its own: it pings, is scheduled in and is
 shown to its campaign's ``ally_fleet_audience``, read live
 (``EveFleet.effective_audience``), and pings the campaign's Discord channels
-as every campaign fleet does. It is never private, never sends invite waves,
-stays out of alliance metrics and gets SRP only when the campaign says so.
+as every campaign fleet does. With no audience picked it still goes on the
+alliance #schedule while the campaign runs (``on_schedule_without_audience``).
+It is never private, never sends invite waves, stays out of alliance metrics
+and gets SRP only when the campaign says so.
 When its FC can no longer host it (role gone, campaign over) it is cancelled
 (``cancel_orphaned_ally_fleets``). See docs/campaigns/ally-fleets.md.
 """
@@ -68,6 +70,18 @@ def hostable_campaigns(user) -> list:
         .select_related("ally_fleet_audience")
         .order_by("start_at", "id")
     )
+
+
+def on_schedule_without_audience(fleet) -> bool:
+    """An allied fleet whose campaign picked no alliance audience still goes
+    on the alliance #schedule while its campaign is scheduled, active or
+    paused, unless the campaign is undisclosed. Without an audience it only
+    pings the campaign's own channels. A picked audience decides instead.
+    """
+    if not fleet.ally_fleet or fleet.campaign_id is None:
+        return False
+    campaign = fleet.campaign
+    return campaign.status in OPEN_STATUSES and not campaign.undisclosed
 
 
 def resolve_host_campaign(user, campaign_id):
