@@ -49,7 +49,7 @@ All in `backend/campaigns/`. Every task names the test that shows it: it passes 
 ### Task 1: Third-party fights no longer join our battle
 
 `rebuild_feed_battles` chains mails in one constellation with no gap over `BATTLE_GAP` (30 min). Then
-`_engagements` (`services/battles.py`) keeps every mail in any system where an ally appeared anywhere in the
+`_engagements` (`backend/campaigns/services/battles.py`) keeps every mail in any system where an ally appeared anywhere in the
 chain. So a third party's fight hours later in "our" system becomes part of our battle, with the br.evetools link
 on its hour.
 
@@ -58,7 +58,7 @@ on its hour.
       third-party battle when `is_battle(*split_sides(rest)[:2])`, as today.
 - [ ] The rest pile can now hold mails from systems we fought in. Split it into runs on the same gap rule, so
       two unrelated third-party fights don't merge either.
-- [ ] Tests (`tests/test_battles.py`):
+- [ ] Tests (`backend/campaigns/tests/test_battles.py`):
   - An ally kill at 17:55 and a third-party brawl (5 v 5) at 20:00 in the same system, in one chain, give two
     battles. The 20:00 one is `third_party=True`, and our battle's ISK, systems and pilots leave it out.
   - An ally kill and a third-party kill 10 minutes apart in the same system stay in one battle (unchanged).
@@ -133,7 +133,7 @@ Tests:
 
 ### Task 6: API: list, filters, sort and stats
 
-`GET /api/campaigns/{slug}/battles` (`endpoints/get_battles.py`) gains query parameters; the defaults keep today's
+`GET /api/campaigns/{slug}/battles` (`backend/campaigns/endpoints/get_battles.py`) gains query parameters; the defaults keep today's
 behaviour:
 
 - `sort`: `newest` (default), `isk` (by `isk_ours`) or `pilots`.
@@ -148,7 +148,7 @@ behaviour:
 `CampaignBattleOut` gains `isk_ours`, `mixed_sides`, `allied_count`, `near_battle` (id, start and our alliances),
 `undisclosed_phase`, `sides_known`, a `size` tier, and per-system `isk_ours` and `ended_at`.
 
-New endpoint, `GET /api/campaigns/{slug}/battles/stats` (its own file, `endpoints/get_battle_stats.py`),
+New endpoint, `GET /api/campaigns/{slug}/battles/stats` (its own file, `get_battle_stats.py` in `backend/campaigns/endpoints/`),
 with the same access check and filters:
 
 - Header numbers: battles, ISK we destroyed, ISK of all sides, and the largest battle.
@@ -160,7 +160,7 @@ Then:
 
 - [ ] Regenerate `openapi.json` and `api.d.ts` (`.claude/rules/api-types.md`), and alias the new types in
       `src/types/api.minmatar.org.ts`.
-- [ ] Tests (`tests/test_api.py`, `tests/test_public_view.py`):
+- [ ] Tests (`backend/campaigns/tests/test_api.py`, `backend/campaigns/tests/test_public_view.py`):
   - Each filter and sort.
   - `third_party=true` still works.
   - The stats endpoint matches the list, and its facet counts add up.

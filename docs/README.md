@@ -33,6 +33,7 @@ Other entry points: the [root README](../README.md) (local setup, quickstart), [
 | [architecture/celery-queues.md](architecture/celery-queues.md) | current | Celery queues and workers, task standards (dedupe, routing, fast lane), Sentry queue monitoring |
 | [architecture/cached-aggregates.md](architecture/cached-aggregates.md) | current | Heavy aggregates: computed by Celery, read from the cache (`CachedRollup`), Redis-tolerant |
 | [mumble-architecture.md](mumble-architecture.md) | current | Fleet voice on Mumble: access rules, leases, sign-in, the voice service and its Redis contract |
+| [campaigns/battles-redesign-plan.md](campaigns/battles-redesign-plan.md) | current | Build plan (not started): fixes from the campaign battles fact check and the Battles tab redesign |
 | [campaigns/ally-fleets.md](campaigns/ally-fleets.md) | current | Allied FCs scheduling fleets for a campaign: who may, pings, live audience, auto-cancel, SRP |
 | [architecture/monitoring.md](architecture/monitoring.md) | current | Website error monitoring: the browser Sentry tunnel (`/api/relay`), what the SDK filters and why, the opaque user id |
 | [architecture/deploys.md](architecture/deploys.md) | current | Production deploys without downtime: `docker rollout`, the Traefik `edge` proxy, healthchecks, migration rules |
