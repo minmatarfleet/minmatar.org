@@ -116,3 +116,18 @@ export const mascotAssets: BrandAssetRow[] = [
         png512: '/images/sneak-teaching.png',
     },
 ]
+
+// The soundboard on /brand: the clips the fleet pages used to play.
+export const brandSounds = [
+    { name: 'D-scan', url: '/sounds/dscan.mp3' },
+    { name: 'Wow!', url: '/sounds/wow.mp3' },
+    { name: 'What are you doing', url: '/sounds/1162202323502780416.ogg' },
+    { name: 'Just pump the titan', url: '/sounds/1162206878210723910.ogg' },
+    { name: 'Space scrotum', url: '/sounds/1162207169584832512.ogg' },
+    { name: "I'm arising", url: '/sounds/1162372932845179060.ogg' },
+    { name: 'Check me out on TV', url: '/sounds/1180238591381737482.ogg' },
+    { name: 'Yo!', url: '/sounds/1185658748757356675.ogg' },
+    { name: 'Look at these idiots', url: '/sounds/1189627562859704340.ogg' },
+    { name: 'Here we go again', url: '/sounds/1189629201519755265.ogg' },
+    { name: 'I ran out of stront', url: '/sounds/1193306194295668886.ogg' },
+] as const
