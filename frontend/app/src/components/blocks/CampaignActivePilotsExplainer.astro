@@ -1,44 +1,77 @@
 ---
 /**
- * "How are these counted?": a plain text link beside the Overview's
- * "Active pilots · last 30 days" caption that opens a dialog saying what
- * the Sides numbers mean. Same look as CampaignCountingExplainer.
+ * "How this is calculated" beside the Overview's "Active pilots · last 30
+ * days" caption. The same link and dialog look as the War block's
+ * (`pages/partials/campaign_war_component.astro`), and the same words: its
+ * Active pilots and Where kills count sections, plus what the dash means.
  *
- * Every sentence follows the backend: `campaigns/services/theatre.py`
- * (`compute_active_pilots`: 30 days, killer or victim, per party, a side
- * counts a pilot once) and `services/battles.py` (every in-scope mail,
- * enlisted or not). Change the text when those change.
+ * The text follows `campaigns/services/theatre.py` (`compute_active_pilots`).
  */
 import { i18n } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
 
-import Button from '@components/blocks/Button.astro'
+interface Props {
+    [propName: string]: any;
+}
+
+const { ...attributes } = Astro.props
+
+delete attributes.class
+
+const SECTIONS = [
+    { title: t('campaigns.war.how.pilots_title'), text: `${t('campaigns.war.how.pilots')} ${t('campaigns.overview.pilots_dash')}` },
+    { title: t('campaigns.war.how.where_title'), text: t('campaigns.war.how.where') },
+]
+
 import DialogButton from '@components/blocks/DialogButton.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
-import FlexInline from '@components/compositions/FlexInline.astro'
 ---
 
-<DialogButton styless={true} class="[ highlight campaign-active-explainer ]" max_width="32rem">
-    {t('campaigns.overview.how_counted')}
-    <h3 slot="header">{t('campaigns.overview.how_counted_title')}</h3>
-    <Flexblock slot="dialog" gap="var(--space-s)">
-        <p>{t('campaigns.overview.how_counted_pilots')}</p>
-        <p>{t('campaigns.overview.how_counted_party')}</p>
-        <p>{t('campaigns.overview.how_counted_dash')}</p>
+<DialogButton styless={true} class:list={['[ campaign-pilots-how ]', Astro.props.class]} aria-haspopup="dialog" max_width="40rem" {...attributes}>
+    <span class="[ campaign-pilots-how__mark ]" aria-hidden="true">?</span>
+    {t('campaigns.war.how')}
+    <h2 slot="header">{t('campaigns.war.how')}</h2>
+    <Flexblock slot="dialog" gap="var(--space-m)" class="[ campaign-pilots-how__body ]">
+        {SECTIONS.map((section) =>
+            <section>
+                <h3>{section.title}</h3>
+                <p>{section.text}</p>
+            </section>
+        )}
     </Flexblock>
-    <FlexInline slot="footer" justification="flex-end">
-        <Button type="button" size="sm" color="transparent" x-on:click="close_dialog()">
-            {t('close')}
-        </Button>
-    </FlexInline>
 </DialogButton>
 
 <style lang="scss">
-    :global(.campaign-active-explainer) {
-        font-size: var(--step--2);
+    :global(.campaign-pilots-how) {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-2xs);
+        min-height: 2.75rem;
+        color: var(--highlight);
+        font-size: var(--step--1);
+        font-weight: 600;
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
     }
 
-    p {
+    .campaign-pilots-how__mark {
+        display: inline-grid;
+        place-items: center;
+        inline-size: 1.25em;
+        block-size: 1.25em;
+        border: 1px solid currentColor;
+        border-radius: 50%;
+        font-size: var(--step--2);
+        line-height: 1;
+        text-decoration: none;
+    }
+
+    :global(.campaign-pilots-how__body h3) {
+        margin-block-end: var(--space-3xs);
+        font-size: var(--step-0);
+    }
+
+    :global(.campaign-pilots-how__body p) {
         margin: 0;
     }
 </style>

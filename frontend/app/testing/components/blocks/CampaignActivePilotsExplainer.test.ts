@@ -7,18 +7,19 @@ async function render() {
   return container.renderToString(CampaignActivePilotsExplainer);
 }
 
-test("A text link opens a dialog explaining the Sides pilot counts", async () => {
+test("The Sides counts get the same How this is calculated link as the War block", async () => {
   const html = await render();
 
-  expect(html).toMatch(/<button type="button"[^>]*class="[^"]*styless-button[^"]*highlight[^"]*"[^>]*>\s*How are these counted\?/);
-  expect(html).toContain("How active pilots are counted");
+  expect(html).toMatch(/<button type="button"[^>]*class="[^"]*campaign-pilots-how[^"]*"[^>]*>[\s\S]*?How this is calculated/);
+  expect(html).toContain('aria-haspopup="dialog"');
 });
 
-test("Says what a pilot is, who counts and why a side is not the sum of its alliances", async () => {
+test("The dialog says who an active pilot is, why a side is not the sum of its alliances, and what the dash means", async () => {
   const html = await render();
 
-  expect(html).toContain("in the last 30 days, as the killer or the victim");
-  expect(html).toContain("whether or not they enlisted");
-  expect(html).toContain("counts each pilot once, so it can be less than its alliances added up");
-  expect(html).toContain("A dash means nobody from it was on a killmail");
+  expect(html).toContain("Active pilots");
+  expect(html).toContain("in the last 30 days, killer or victim");
+  expect(html).toContain("it can be lower than its alliances added up");
+  expect(html).toContain("A dash means no killmails in those 30 days");
+  expect(html).toContain("Where kills count");
 });

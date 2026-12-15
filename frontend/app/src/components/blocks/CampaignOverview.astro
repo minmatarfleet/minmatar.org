@@ -337,9 +337,10 @@ import CampaignPanelSkeleton from '@components/blocks/CampaignPanelSkeleton.astr
 
     .campaign-overview__sides-head {
         display: flex;
+        flex-wrap: wrap;
         align-items: baseline;
         justify-content: space-between;
-        gap: var(--space-s);
+        gap: var(--space-3xs) var(--space-s);
     }
 
     .campaign-overview__sides-note {
@@ -348,6 +349,10 @@ import CampaignPanelSkeleton from '@components/blocks/CampaignPanelSkeleton.astr
         align-items: baseline;
         justify-content: flex-end;
         column-gap: var(--space-xs);
+
+        .campaign-overview__caption {
+            white-space: nowrap;
+        }
     }
 
     .campaign-overview__caption {
