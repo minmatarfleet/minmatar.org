@@ -1,4 +1,4 @@
-import type { CampaignChoices, CampaignCoordination, CampaignCoordinationPut, CampaignBattle, CampaignWar, CampaignDiscordLink, CampaignRoles, CampaignRoleSuggestions, CampaignTimer,
+import type { CampaignChoices, CampaignCoordination, CampaignCoordinationPut, CampaignBattle, CampaignWar, CampaignStructureLoss, CampaignActivePilots, CampaignDiscordLink, CampaignRoles, CampaignRoleSuggestions, CampaignTimer,
     CampaignPeople,
     CampaignContent,
 } from '@dtypes/api.minmatar.org'
@@ -154,6 +154,20 @@ export async function get_campaign_battles(slug:string, access_token:string | fa
     return await api_request<CampaignBattle[]>(`${API_ENDPOINT}/${slug}/battles?${params}`, {
         token: access_token,
         error: 'Error fetching campaign battles',
+    })
+}
+
+export async function get_campaign_structure_losses(slug:string, access_token:string | false = false, limit:number = 3) {
+    return await api_request<CampaignStructureLoss[]>(`${API_ENDPOINT}/${slug}/structure-losses?limit=${limit}`, {
+        token: access_token,
+        error: 'Error fetching campaign structure losses',
+    })
+}
+
+export async function get_campaign_active_pilots(slug:string, access_token:string | false = false) {
+    return await api_request<CampaignActivePilots>(`${API_ENDPOINT}/${slug}/active-pilots`, {
+        token: access_token,
+        error: 'Error fetching campaign active pilots',
     })
 }
 

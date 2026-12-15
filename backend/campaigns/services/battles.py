@@ -48,6 +48,7 @@ from campaigns.models import (
     PartySide,
     SideOutcome,
 )
+from campaigns.services.structures import is_structure_type
 from eveonline import esi_budget
 from eveonline.constants import MINMATAR_FLEET_ALLIANCE_ID
 from eveuniverse.models import EveSolarSystem
@@ -152,14 +153,35 @@ def score(raw: dict, sides: Sides) -> dict:
             if entity.get("character_id")
         }
     )
+    ship_type_id = victim.get("ship_type_id")
     return {
         "victim_alliance_id": victim.get("alliance_id"),
         "victim_side": victim_side,
         "outcome": outcome,
         "ally_alliance_ids": ally_alliances,
         "character_ids": character_ids,
+        "pilots": pilot_rows([victim, *players]),
+        "victim_ship_type_id": int(ship_type_id) if ship_type_id else None,
+        "is_structure": is_structure_type(ship_type_id),
         **participants(raw, sides),
     }
+
+
+def pilot_rows(entities: list[dict]) -> list[list[int]]:
+    """[character, corporation, alliance, faction] for each player, once,
+    as they flew on this mail; 0 where they had none."""
+    rows: dict[int, list[int]] = {}
+    for entity in entities:
+        character_id = entity.get("character_id")
+        if not character_id or int(character_id) in rows:
+            continue
+        rows[int(character_id)] = [
+            int(character_id),
+            int(entity.get("corporation_id") or 0),
+            int(entity.get("alliance_id") or 0),
+            int(entity.get("faction_id") or 0),
+        ]
+    return [rows[key] for key in sorted(rows)]
 
 
 def record_feed_killmail(

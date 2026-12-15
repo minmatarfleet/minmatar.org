@@ -1210,6 +1210,49 @@ class CampaignWarOut(Schema):
     can_add_report: bool = False
 
 
+class CampaignStructureLossOut(Schema):
+    """A structure a Hostile lost in the campaign's scope."""
+
+    killmail_id: int
+    killmail_time: datetime
+    solar_system_id: int
+    solar_system_name: str = ""
+    type_id: int | None = None
+    type_name: str = ""
+    alliance_id: int | None = None
+    alliance_name: str = ""
+    alliance_ticker: str = ""
+    isk_value: int = 0
+    # "us": a pilot on our side was on the killmail. "third_party": nobody
+    # on our side was, so it doesn't count toward ISK destroyed.
+    killed_by: Literal["us", "third_party"]
+    zkillboard_url: str
+
+
+class CampaignActivePilotsSidesOut(Schema):
+    enemy: int = 0
+    ally: int = 0
+    third_party: int = 0
+
+
+class CampaignActivePilotPartyOut(Schema):
+    party_id: int
+    pilots: int
+
+
+class CampaignActivePilotsOut(Schema):
+    """Distinct pilots on a killmail in the campaign's scope in the last
+    ``days`` days, killer or victim. Each pilot counts once per side and
+    for the party they flew for on the mail. ``ready`` is false while the
+    first count is still being made."""
+
+    ready: bool = False
+    days: int = 30
+    sides: CampaignActivePilotsSidesOut = CampaignActivePilotsSidesOut()
+    # Parties with nobody active are left out.
+    parties: list[CampaignActivePilotPartyOut] = []
+
+
 class CampaignBattleBrtoolsLinkOut(Schema):
     solar_system_id: int
     solar_system_name: str

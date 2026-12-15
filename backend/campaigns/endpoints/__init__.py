@@ -30,6 +30,8 @@ from campaigns.endpoints import get_timers  # noqa: F401
 from campaigns.endpoints import get_destruction  # noqa: F401
 from campaigns.endpoints import get_war  # noqa: F401
 from campaigns.endpoints import get_battles  # noqa: F401
+from campaigns.endpoints import get_structure_losses  # noqa: F401
+from campaigns.endpoints import get_active_pilots  # noqa: F401
 from campaigns.endpoints import post_battle_report  # noqa: F401
 from campaigns.endpoints import delete_battle_report  # noqa: F401
 from campaigns.endpoints import get_coordination  # noqa: F401
