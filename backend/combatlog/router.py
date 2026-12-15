@@ -21,6 +21,32 @@ router = Router(tags=["Combat Logs"])
 
 log = logging.getLogger(__name__)
 
+# The most text a zip or gzip upload may unpack to. A long session's log is a
+# few MB; the request itself is capped at 10 MB by the proxy.
+MAX_LOG_BYTES = 32 * 1024 * 1024
+
+
+class LogTooLarge(Exception):
+    pass
+
+
+def _read_capped(stream) -> bytes:
+    """Read at most MAX_LOG_BYTES from ``stream``, refusing anything more."""
+    data = stream.read(MAX_LOG_BYTES + 1)
+    if len(data) > MAX_LOG_BYTES:
+        raise LogTooLarge()
+    return data
+
+
+def _unpack(content_type: str, body: bytes) -> bytes:
+    """The log text inside a zip (its first file) or gzip upload."""
+    if content_type == "application/zip":
+        with zipfile.ZipFile(io.BytesIO(body)) as archive:
+            with archive.open(archive.infolist()[0]) as first:
+                return _read_capped(first)
+    with gzip.GzipFile(fileobj=io.BytesIO(body)) as unpacked:
+        return _read_capped(unpacked)
+
 
 @router.post(
     "",
@@ -59,15 +85,21 @@ def analyze_logs(
 
     if request.content_type == "text/plain":
         content = request.body.decode("utf-8")
-    elif request.content_type == "application/zip":
-        zipdata = io.BytesIO(request.body)
-        with zipfile.ZipFile(zipdata) as z:
-            zip_bytes = z.read(z.infolist()[0])
-        content = zip_bytes.decode("utf-8")
-    elif request.content_type == "application/gzip":
-        zipdata = io.BytesIO(request.body)
-        gzip_bytes = gzip.decompress(zipdata.read())
-        content = gzip_bytes.decode("utf-8")
+    elif request.content_type in ("application/zip", "application/gzip"):
+        try:
+            content = _unpack(request.content_type, request.body).decode(
+                "utf-8"
+            )
+        except LogTooLarge:
+            return 400, ErrorResponse(
+                status=400,
+                detail="Combat log is too large once unpacked",
+            )
+        except (zipfile.BadZipFile, gzip.BadGzipFile, EOFError, IndexError):
+            return 400, ErrorResponse(
+                status=400,
+                detail="Combat log archive could not be read",
+            )
     else:
         return 400, ErrorResponse(
             status=400,
