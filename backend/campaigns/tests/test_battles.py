@@ -594,6 +594,32 @@ class SplitSidesTestCase(TestCase):
         self.assertEqual(found, set(ours))
         self.assertEqual(against, set(theirs))
 
+    def test_a_third_party_on_both_sides_mails_keeps_the_sides_apart(self):
+        # Pilot 99 whores on a kill of each side: the 6 v 6 stays a battle.
+        ours, theirs = list(range(1, 7)), list(range(11, 17))
+        mails = [self._mail(11, [*ours[:5], 99], allies=set(ours))]
+        mails.append(self._mail(6, [*theirs[1:], 99], allies=set(ours)))
+        mails += self._trade(ours, theirs, allies=set(ours))
+        found, against, _ = battles.split_sides(mails)
+        self.assertTrue(set(ours) <= found)
+        self.assertTrue(set(theirs) <= against)
+        self.assertFalse(found & against)
+        self.assertTrue(battles.is_battle(found, against))
+
+    def test_a_third_party_alone_with_each_side_keeps_the_sides_apart(self):
+        # The only link between the sides' fleets is one pilot who helped both.
+        ours, theirs = list(range(1, 6)), list(range(11, 16))
+        mails = [
+            self._mail(31, [*ours, 99], allies=set(ours)),
+            self._mail(32, [*theirs, 99], allies=set(ours)),
+            self._mail(99, [41], allies=set(ours)),
+            self._mail(1, theirs, allies=set(ours)),
+        ]
+        found, against, _ = battles.split_sides(mails)
+        self.assertTrue(set(ours) <= found)
+        self.assertTrue(set(theirs) <= against)
+        self.assertTrue(battles.is_battle(found, against))
+
     def test_allies_on_separate_mails_are_one_side(self):
         # Allies 1 and 2 never shared a mail, but both are ours.
         mails = [self._mail(11, [1], {1, 2}), self._mail(12, [2], {1, 2})]

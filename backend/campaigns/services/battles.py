@@ -217,25 +217,55 @@ def ally_systems(rows) -> set[int]:
 
 
 class _Camps:
-    """Union-find over pilots: each camp is pilots known to fly together."""
+    """Union-find over pilots: each camp is pilots known to fly together,
+    with the camps each one has fought."""
 
     def __init__(self):
         self.parent: dict[int, int] = {}
+        self.enemies: dict[int, set[int]] = {}
+        self.size: dict[int, int] = {}
 
     def find(self, pilot: int) -> int:
         parent = self.parent
-        parent.setdefault(pilot, pilot)
+        if pilot not in parent:
+            parent[pilot] = pilot
+            self.size[pilot] = 1
         while parent[pilot] != pilot:
             parent[pilot] = parent[parent[pilot]]
             pilot = parent[pilot]
         return pilot
 
-    def join(self, pilots) -> None:
+    def oppose(self, first: int, second: int) -> None:
+        first, second = self.find(first), self.find(second)
+        if first != second:
+            self.enemies.setdefault(first, set()).add(second)
+            self.enemies.setdefault(second, set()).add(first)
+
+    def _merge(self, keep: int, gone: int) -> None:
+        self.parent[gone] = keep
+        self.size[keep] += self.size.pop(gone)
+        for enemy in self.enemies.pop(gone, set()):
+            self.enemies[enemy].discard(gone)
+            self.enemies[enemy].add(keep)
+            self.enemies.setdefault(keep, set()).add(enemy)
+
+    def join(self, pilots, unless_opposed: bool = False) -> None:
+        """Put ``pilots`` in one camp, around the biggest camp among them.
+        With ``unless_opposed``, a pilot whose camp has fought that camp
+        stays where it is."""
         pilots = list(pilots)
+        if not pilots:
+            return
+        anchor = max(
+            pilots, key=lambda pilot: (self.size[self.find(pilot)], -pilot)
+        )
         for pilot in pilots:
-            self.find(pilot)
-        for pilot in pilots[1:]:
-            self.parent[self.find(pilot)] = self.find(pilots[0])
+            keep, gone = self.find(anchor), self.find(pilot)
+            if keep == gone:
+                continue
+            if unless_opposed and gone in self.enemies.get(keep, ()):
+                continue
+            self._merge(keep, gone)
 
 
 def _against(mails, camps: _Camps) -> dict[int, set[int]]:
@@ -275,17 +305,29 @@ def split_sides(mails) -> tuple[set[int], set[int], set[int]]:
     the allies; with none (a third party's fight), it is the bigger side.
     Pilots never linked to that fight (a lone kill next door) count for
     neither side; in a three-way fight the third camp joins whichever side
-    it met first. Mails without ``participants_recorded`` are skipped.
+    it met first. A pilot on attacker lists of both sides (a third party
+    shooting everyone) joins only one of them, so the two sides never merge.
+    Mails without ``participants_recorded`` are skipped.
     """
     mails = [mail for mail in mails if mail.get("participants_recorded")]
     camps = _Camps()
     allies: set[int] = set()
     for mail in mails:
-        camps.join(mail.get("attacker_character_ids") or [])
-        if mail.get("victim_character_id"):
-            camps.find(mail["victim_character_id"])
         allies.update(mail.get("ally_character_ids") or [])
+    # Allies first, so friendly fire between them doesn't split our side.
     camps.join(sorted(allies))
+    for mail in mails:
+        victim = mail.get("victim_character_id")
+        for attacker in mail.get("attacker_character_ids") or []:
+            camps.find(attacker)
+            if victim:
+                camps.oppose(victim, attacker)
+        if victim:
+            camps.find(victim)
+    for mail in mails:
+        camps.join(
+            mail.get("attacker_character_ids") or [], unless_opposed=True
+        )
     against = _against(mails, camps)
 
     if allies:
