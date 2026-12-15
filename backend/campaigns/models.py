@@ -2034,6 +2034,13 @@ class CampaignSideKillmail(models.Model):
     ally_alliance_ids = models.JSONField(default=list, blank=True)
     # Every player on the mail, for a battle's pilot count.
     character_ids = models.JSONField(default=list, blank=True)
+    # Every player on the mail with who they flew for then:
+    # [character_id, corporation_id, alliance_id, faction_id], 0 for none.
+    # The Overview's active pilots per side and party read it.
+    pilots = models.JSONField(default=list, blank=True)
+    victim_ship_type_id = models.BigIntegerField(null=True, blank=True)
+    # An Upwell structure, customs office or starbase died.
+    is_structure = models.BooleanField(default=False)
     # Counted only because a battle report brought it in.
     from_report = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -2049,6 +2056,10 @@ class CampaignSideKillmail(models.Model):
         indexes = [
             models.Index(fields=["campaign", "killmail_time"]),
             models.Index(fields=["campaign", "outcome"]),
+            models.Index(
+                fields=["campaign", "is_structure", "killmail_time"],
+                name="campaign_side_km_structure",
+            ),
         ]
 
     def __str__(self) -> str:

@@ -2,6 +2,7 @@
 // Typed with the API types, so `npm run check` fails when the API changes and a fixture no longer fits.
 import type {
     CampaignBattle,
+    CampaignStructureLoss,
     CampaignWar,
     CampaignPeople,
     CampaignDetail,
@@ -680,7 +681,7 @@ export const people_public: CampaignPeople = {
 }
 
 
-// CampaignWarProgress, CampaignBattleCard, CampaignBattlesTable
+// CampaignWarProgress, CampaignBattleCard, CampaignBattlesTable, CampaignStructureLossCard
 // From the Second Providence War's first days (killfeed, Dec 2026).
 
 const fl33t = { alliance_id: 99011978, name: 'Minmatar Fleet Alliance', ticker: 'FL33T' }
@@ -778,6 +779,46 @@ export const battle_pending = battle({
     brtools_url: '',
     brtools_links: [],
     systems: [],
+})
+
+const structure_loss = (overrides: Partial<CampaignStructureLoss>): CampaignStructureLoss => ({
+    killmail_id: 131_000_001,
+    killmail_time: iso(-6 * HOUR),
+    solar_system_id: 30003730,
+    solar_system_name: 'G-5EN2',
+    type_id: 35833,
+    type_name: 'Fortizar',
+    alliance_id: 1988009451,
+    alliance_name: 'Curatores Veritatis Alliance',
+    alliance_ticker: 'CVA',
+    isk_value: 13_400_000_000,
+    killed_by: 'us',
+    zkillboard_url: 'https://zkillboard.com/kill/131000001/',
+    ...overrides,
+})
+
+export const structure_loss_ours = structure_loss({})
+
+export const structure_loss_third_party = structure_loss({
+    killmail_id: 131_000_002,
+    killmail_time: iso(-20 * HOUR),
+    solar_system_name: 'JEIV-E',
+    type_id: 35832,
+    type_name: 'Astrahus',
+    isk_value: 1_900_000_000,
+    killed_by: 'third_party',
+    zkillboard_url: 'https://zkillboard.com/kill/131000002/',
+})
+
+export const structure_loss_unknown_owner = structure_loss({
+    killmail_id: 131_000_003,
+    solar_system_name: '',
+    type_id: null,
+    type_name: '',
+    alliance_id: null,
+    alliance_name: '',
+    alliance_ticker: '',
+    isk_value: 0,
 })
 
 export const battles_typical: CampaignBattle[] = [
