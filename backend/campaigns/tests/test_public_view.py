@@ -110,7 +110,7 @@ class PublicCampaignTests(TestCase):
         self.campaign.save()
         for label, headers in self.viewers:
             for key in (self.campaign.slug, self.campaign.public_key):
-                for path in ("/war", "/battles"):
+                for path in ("/war", "/battles", "/battles/stats"):
                     response = self.client.get(
                         f"{BASE}/{key}{path}", **headers
                     )
@@ -127,6 +127,6 @@ class PublicCampaignTests(TestCase):
     def test_a_draft_stays_hidden(self):
         self.campaign.status = CampaignStatus.DRAFT
         self.campaign.save()
-        for path in ("", "/war", "/battles"):
+        for path in ("", "/war", "/battles", "/battles/stats"):
             response = self.client.get(f"{BASE}/{self.campaign.slug}{path}")
             self.assertEqual(response.status_code, 404, path)

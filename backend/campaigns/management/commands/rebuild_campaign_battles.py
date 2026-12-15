@@ -72,6 +72,9 @@ class Command(BaseCommand):
                 campaign, fetch_esi=fetch_esi
             )
             rebuilt = battles.rebuild_feed_battles(campaign, hours=None)
+            # Reports keep their mails through a rebuild: recount their
+            # sides from the participants just backfilled.
+            battles.refresh_report_battles(campaign)
             self.stdout.write(
                 f"{campaign.slug}: swept={swept} "
                 f"backfilled={backfilled} battles={rebuilt}"

@@ -1053,11 +1053,16 @@ export interface paths {
          * Get Campaign Battles
          * @description The campaign's battles, newest first: fights found in the killfeed
          *     (five or more pilots on each side) and battle reports coordinators
-         *     added. ``kind=kills`` lists our smaller fights instead. Third parties'
-         *     fights in the campaign's area (no ally on any mail) come only with
-         *     ``third_party=true``; they never count toward the war. Page with
-         *     ``offset`` (as the killmails endpoint does): a full page means there
-         *     may be more.
+         *     added. ``kind=kills`` lists our smaller fights instead.
+         *
+         *     Filters: ``show`` (``ours``, the default; ``third_party``: fights in the
+         *     campaign's area with no ally on any mail, never counted toward the war;
+         *     ``all``; the old ``third_party=true`` still means ``all``), ``size`` (a
+         *     tier by ISK we destroyed, and those above it), ``with_alliance`` (any of
+         *     these ally alliances; repeat it), ``system``, ``day`` (an EVE date),
+         *     ``npsi``, ``report`` and ``multi_system``. ``sort``: ``newest``,
+         *     ``isk`` (ISK we destroyed) or ``pilots``. Page with ``offset`` (as the
+         *     killmails endpoint does): a full page means there may be more.
          */
         get: operations["campaigns_endpoints_get_battles_get_campaign_battles"];
         put?: never;
@@ -1083,6 +1088,30 @@ export interface paths {
          *     pulled from zKillboard in the background and count toward the war.
          */
         post: operations["campaigns_endpoints_post_battle_report_post_campaign_battle_report"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/campaigns/{slug}/battles/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Campaign Battle Stats
+         * @description The Battles tab's header for the battles the same filters as
+         *     ``GET /{slug}/battles`` show: how many, ISK we destroyed and ISK of all
+         *     sides, our largest battles, ISK per EVE day (ours and third parties')
+         *     and, for each filter value, how many battles picking it would show.
+         *     Readable by whoever may read the list.
+         */
+        get: operations["campaigns_endpoints_get_battle_stats_get_campaign_battle_stats"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -15002,8 +15031,132 @@ export interface components {
             /** Url */
             url: string;
         };
+        /**
+         * CampaignBattleDayOut
+         * @description ISK destroyed on one EVE day, for the Battles tab's day strip.
+         */
+        CampaignBattleDayOut: {
+            /**
+             * Battles
+             * @default 0
+             */
+            battles?: number;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /**
+             * Isk Ours
+             * @default 0
+             */
+            isk_ours?: number;
+            /**
+             * Isk Third Party
+             * @default 0
+             */
+            isk_third_party?: number;
+            /**
+             * Third Party Battles
+             * @default 0
+             */
+            third_party_battles?: number;
+        };
+        /** CampaignBattleFacetAllianceOut */
+        CampaignBattleFacetAllianceOut: {
+            /** Alliance Id */
+            alliance_id: number;
+            /**
+             * Count
+             * @default 0
+             */
+            count?: number;
+            /** Name */
+            name: string;
+            /**
+             * Ticker
+             * @default
+             */
+            ticker?: string;
+        };
+        /** CampaignBattleFacetSystemOut */
+        CampaignBattleFacetSystemOut: {
+            /**
+             * Count
+             * @default 0
+             */
+            count?: number;
+            /** Solar System Id */
+            solar_system_id: number;
+            /** Solar System Name */
+            solar_system_name: string;
+        };
+        /**
+         * CampaignBattleFacetsOut
+         * @description How many battles each filter value would show, every other filter
+         *     applied.
+         */
+        CampaignBattleFacetsOut: {
+            /**
+             * Alliances
+             * @default []
+             */
+            alliances?: components["schemas"]["CampaignBattleFacetAllianceOut"][];
+            /**
+             * Multi System
+             * @default 0
+             */
+            multi_system?: number;
+            /**
+             * Npsi
+             * @default 0
+             */
+            npsi?: number;
+            /**
+             * Report
+             * @default 0
+             */
+            report?: number;
+            /**
+             * Show
+             * @default {}
+             */
+            show?: {
+                [key: string]: number;
+            };
+            /**
+             * Size
+             * @default {}
+             */
+            size?: {
+                [key: string]: number;
+            };
+            /**
+             * Systems
+             * @default []
+             */
+            systems?: components["schemas"]["CampaignBattleFacetSystemOut"][];
+        };
+        /**
+         * CampaignBattleHourLinkOut
+         * @description br.evetools' related page for one system around one hour.
+         */
+        CampaignBattleHourLinkOut: {
+            /**
+             * Hour
+             * Format: date-time
+             */
+            hour: string;
+            /** Url */
+            url: string;
+        };
         /** CampaignBattleOut */
         CampaignBattleOut: {
+            /**
+             * Allied Count
+             * @default 0
+             */
+            allied_count?: number;
             /**
              * Allies
              * @default []
@@ -15034,6 +15187,11 @@ export interface components {
              */
             isk_destroyed?: number;
             /**
+             * Isk Ours
+             * @default 0
+             */
+            isk_ours?: number;
+            /**
              * Killmail Count
              * @default 0
              */
@@ -15044,6 +15202,12 @@ export interface components {
              * @enum {string}
              */
             kind?: "battle" | "kills";
+            /**
+             * Mixed Sides
+             * @default false
+             */
+            mixed_sides?: boolean;
+            near_battle?: components["schemas"]["CampaignNearBattleOut"] | null;
             /**
              * Npsi
              * @default false
@@ -15074,6 +15238,17 @@ export interface components {
              * @default
              */
             report_url?: string;
+            /**
+             * Sides Known
+             * @default true
+             */
+            sides_known?: boolean;
+            /**
+             * Size
+             * @default small
+             * @enum {string}
+             */
+            size?: "small" | "medium" | "large" | "huge";
             /** Solar System Id */
             solar_system_id?: number | null;
             /**
@@ -15103,11 +15278,53 @@ export interface components {
              * @default false
              */
             third_party?: boolean;
+            /**
+             * Undisclosed Phase
+             * @default false
+             */
+            undisclosed_phase?: boolean;
         };
         /** CampaignBattleReportRequest */
         CampaignBattleReportRequest: {
             /** Url */
             url: string;
+        };
+        /**
+         * CampaignBattleStatsOut
+         * @description The Battles tab's header for the battles the filters show.
+         */
+        CampaignBattleStatsOut: {
+            /**
+             * Battles
+             * @default 0
+             */
+            battles?: number;
+            /**
+             * Days
+             * @default []
+             */
+            days?: components["schemas"]["CampaignBattleDayOut"][];
+            facets: components["schemas"]["CampaignBattleFacetsOut"];
+            /**
+             * Isk All
+             * @default 0
+             */
+            isk_all?: number;
+            /**
+             * Isk Ours
+             * @default 0
+             */
+            isk_ours?: number;
+            /**
+             * Largest
+             * @default []
+             */
+            largest?: components["schemas"]["CampaignBattleOut"][];
+            /**
+             * Third Party Battles
+             * @default 0
+             */
+            third_party_battles?: number;
         };
         /**
          * CampaignBattleSystemOut
@@ -15124,11 +15341,23 @@ export interface components {
              * @default
              */
             brtools_url?: string;
+            /** Ended At */
+            ended_at?: string | null;
             /**
              * Isk Destroyed
              * @default 0
              */
             isk_destroyed?: number;
+            /**
+             * Isk Ours
+             * @default 0
+             */
+            isk_ours?: number;
+            /**
+             * Links
+             * @default []
+             */
+            links?: components["schemas"]["CampaignBattleHourLinkOut"][];
             /** Solar System Id */
             solar_system_id: number;
             /** Solar System Name */
@@ -15931,6 +16160,21 @@ export interface components {
              * @default false
              */
             undisclosed?: boolean;
+        };
+        /**
+         * CampaignNearBattleOut
+         * @description Our battle beside a third party's: same system, same time.
+         */
+        CampaignNearBattleOut: {
+            /**
+             * Allies
+             * @default []
+             */
+            allies?: components["schemas"]["CampaignSideAllianceOut"][];
+            /** Id */
+            id: number;
+            /** Started At */
+            started_at?: string | null;
         };
         /**
          * CampaignOverlay
@@ -41014,6 +41258,15 @@ export interface operations {
                 offset?: number;
                 kind?: "battle" | "kills";
                 third_party?: boolean;
+                show?: ("ours" | "third_party" | "all") | null;
+                size?: "all" | "small" | "medium" | "large" | "huge";
+                with_alliance?: number[];
+                system?: number | null;
+                day?: string | null;
+                npsi?: boolean;
+                report?: boolean;
+                multi_system?: boolean;
+                sort?: "newest" | "isk" | "pilots";
             };
             header?: never;
             path: {
@@ -41081,6 +41334,56 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    campaigns_endpoints_get_battle_stats_get_campaign_battle_stats: {
+        parameters: {
+            query?: {
+                kind?: "battle" | "kills";
+                third_party?: boolean;
+                show?: ("ours" | "third_party" | "all") | null;
+                size?: "all" | "small" | "medium" | "large" | "huge";
+                with_alliance?: number[];
+                system?: number | null;
+                day?: string | null;
+                npsi?: boolean;
+                report?: boolean;
+                multi_system?: boolean;
+                sort?: "newest" | "isk" | "pilots";
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignBattleStatsOut"];
                 };
             };
             /** @description Forbidden */

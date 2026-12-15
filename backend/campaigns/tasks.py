@@ -118,6 +118,13 @@ def refresh_campaign_active_pilots(campaign_id: int) -> dict:
     return theatre.refresh_active_pilots(campaign)
 
 
+@app.task(exclusive=10 * 60)
+def load_battle_systems(system_ids: list[int]) -> int:
+    """Load the solar systems battles name that the map lacks
+    (``battles.queue_missing_systems``)."""
+    return battles.load_systems(system_ids)
+
+
 @app.task(exclusive=30 * 60)
 def import_campaign_battle_report(battle_id: int) -> str:
     """Pull a coordinator's battle report from zKillboard and count it

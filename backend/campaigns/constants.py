@@ -10,6 +10,27 @@ RESERVED_SLUGS = frozenset(
     {"entities", "overlay", "payout-codes", "new", "event-codes"}
 )
 
+# --- Battle size tiers --------------------------------------------------------
+# By the ISK our side destroyed, smallest first: (tier, at least this ISK).
+# The Battles tab's Size filter keeps a tier and the ones above it; "large"
+# and up carry the MAJOR tag.
+BATTLE_SIZE_TIERS: tuple[tuple[str, int], ...] = (
+    ("small", 0),
+    ("medium", 1_000_000_000),
+    ("large", 10_000_000_000),
+    ("huge", 50_000_000_000),
+)
+
+
+def battle_size(isk_ours: int) -> str:
+    """The tier of a battle with ``isk_ours`` destroyed by our side."""
+    found = BATTLE_SIZE_TIERS[0][0]
+    for tier, floor in BATTLE_SIZE_TIERS:
+        if isk_ours >= floor:
+            found = tier
+    return found
+
+
 # --- Complex LP base tiers -------------------------------------------------
 # Base LP by complex class before the system multiplier, contested factor and
 # insurgency suppression are applied. Several classes collide on the same
