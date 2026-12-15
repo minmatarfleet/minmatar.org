@@ -1,0 +1,175 @@
+---
+/**
+ * One structure the other side lost, under Recent structures on the
+ * campaign Overview: system, time, the structure's render, ISK, its type and
+ * owner, and who killed it: Us (a pilot on our side was on the killmail) or
+ * Third parties. Links to the killmail on zKillboard.
+ */
+import { i18n } from '@helpers/i18n'
+const { lang, t } = i18n(Astro.url)
+
+import type { CampaignStructureLoss } from '@dtypes/api.minmatar.org'
+import { format_isk } from '@helpers/numbers'
+import { eve_date_time } from '@helpers/campaign_manage'
+import { get_type_render } from '@helpers/eve_image'
+
+interface Props {
+    loss:   CampaignStructureLoss;
+    [propName: string]: any;
+}
+
+const {
+    loss,
+    ...attributes
+} = Astro.props
+
+delete attributes.class
+
+const is_ours = loss.killed_by === 'us'
+const owner = loss.alliance_ticker || loss.alliance_name
+const caption = [loss.type_name, owner].filter(Boolean).join(' · ')
+---
+
+<article class:list={['[ campaign-structure-card ]', Astro.props.class]} {...attributes}>
+    <header class="[ campaign-structure-card__head ]">
+        <h4 class="[ campaign-structure-card__system ]">{loss.solar_system_name || loss.solar_system_id}</h4>
+        <time datetime={loss.killmail_time}>{eve_date_time(lang, loss.killmail_time)}</time>
+    </header>
+
+    <div class="[ campaign-structure-card__body ]">
+        {loss.type_id
+            ? <img src={get_type_render(loss.type_id, 128)} alt="" width="72" height="72" loading="lazy" />
+            : <span class="[ campaign-structure-card__blank ]" aria-hidden="true"></span>
+        }
+        <div class="[ campaign-structure-card__figures ]">
+            <span class="[ campaign-structure-card__isk ]">{format_isk(loss.isk_value)}</span>
+            {caption && <span class="[ campaign-structure-card__label ]">{caption}</span>}
+        </div>
+    </div>
+
+    <div class="[ campaign-structure-card__by ]">
+        <span class="[ campaign-structure-card__label ]">{t('campaigns.structure_losses.killed_by')}</span>
+        <span class="[ campaign-structure-card__tag ]" data-by={loss.killed_by}>
+            {is_ours ? t('campaigns.structure_losses.us') : t('campaigns.structure_losses.third_party')}
+        </span>
+    </div>
+
+    <footer class="[ campaign-structure-card__links ]">
+        <a href={loss.zkillboard_url} target="_blank" rel="noopener noreferrer">{t('campaigns.structure_losses.zkillboard')}</a>
+    </footer>
+</article>
+
+<style lang="scss">
+    .campaign-structure-card {
+        display: flex;
+        flex-direction: column;
+        min-inline-size: 0;
+        border: 1px solid var(--border-color-hover);
+        background: var(--light-transparency-background);
+    }
+
+    .campaign-structure-card__head {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: var(--space-2xs);
+        padding: var(--space-s) var(--space-m) 0;
+
+        time {
+            flex: none;
+            font-size: var(--step--2);
+            color: var(--faded);
+            font-variant-numeric: tabular-nums;
+        }
+    }
+
+    .campaign-structure-card__system {
+        min-inline-size: 0;
+        margin: 0;
+        font-family: var(--heading-font);
+        font-size: var(--step-0);
+        font-weight: 400;
+        text-transform: uppercase;
+        color: var(--highlight);
+    }
+
+    .campaign-structure-card__body {
+        display: flex;
+        align-items: center;
+        gap: var(--space-s);
+        padding: var(--space-s) var(--space-m) var(--space-2xs);
+
+        img,
+        .campaign-structure-card__blank {
+            flex: none;
+            inline-size: var(--space-2xl);
+            block-size: var(--space-2xl);
+        }
+
+        .campaign-structure-card__blank {
+            border: 1px dashed var(--border-color-hover);
+        }
+    }
+
+    .campaign-structure-card__figures {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3xs);
+        min-inline-size: 0;
+    }
+
+    .campaign-structure-card__isk {
+        font-family: var(--heading-font);
+        font-size: var(--step-3);
+        line-height: 1;
+        color: var(--highlight);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .campaign-structure-card__label {
+        font-size: var(--step--2);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--faded);
+    }
+
+    .campaign-structure-card__by {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2xs);
+        padding: var(--space-2xs) var(--space-m) var(--space-s);
+    }
+
+    .campaign-structure-card__tag {
+        padding: var(--space-3xs) var(--space-2xs);
+        font-family: var(--heading-font);
+        font-size: var(--step--2);
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        color: var(--highlight);
+        background: var(--militia-purple);
+
+        &[data-by="us"] {
+            background: var(--alliance-blue);
+        }
+    }
+
+    .campaign-structure-card__links {
+        display: flex;
+        gap: var(--space-2xs);
+        margin-block-start: auto;
+        padding: var(--space-2xs) var(--space-m);
+        border-top: 1px solid var(--border-color);
+        background: var(--surface-sunken);
+        font-size: var(--step--2);
+
+        a {
+            color: var(--faded);
+        }
+
+        a:hover,
+        a:focus-visible {
+            color: var(--highlight);
+        }
+    }
+</style>

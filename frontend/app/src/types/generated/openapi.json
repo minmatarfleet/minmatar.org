@@ -4810,6 +4810,82 @@
         "title": "BuybackUsedInProduct",
         "type": "object"
       },
+      "CampaignActivePilotPartyOut": {
+        "properties": {
+          "party_id": {
+            "title": "Party Id",
+            "type": "integer"
+          },
+          "pilots": {
+            "title": "Pilots",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "party_id",
+          "pilots"
+        ],
+        "title": "CampaignActivePilotPartyOut",
+        "type": "object"
+      },
+      "CampaignActivePilotsOut": {
+        "description": "Distinct pilots on a killmail in the campaign's scope in the last\n``days`` days, killer or victim. Each pilot counts once per side and\nfor the party they flew for on the mail. ``ready`` is false while the\nfirst count is still being made.",
+        "properties": {
+          "days": {
+            "default": 30,
+            "title": "Days",
+            "type": "integer"
+          },
+          "parties": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CampaignActivePilotPartyOut"
+            },
+            "title": "Parties",
+            "type": "array"
+          },
+          "ready": {
+            "default": false,
+            "title": "Ready",
+            "type": "boolean"
+          },
+          "sides": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CampaignActivePilotsSidesOut"
+              }
+            ],
+            "default": {
+              "ally": 0,
+              "enemy": 0,
+              "third_party": 0
+            }
+          }
+        },
+        "title": "CampaignActivePilotsOut",
+        "type": "object"
+      },
+      "CampaignActivePilotsSidesOut": {
+        "properties": {
+          "ally": {
+            "default": 0,
+            "title": "Ally",
+            "type": "integer"
+          },
+          "enemy": {
+            "default": 0,
+            "title": "Enemy",
+            "type": "integer"
+          },
+          "third_party": {
+            "default": 0,
+            "title": "Third Party",
+            "type": "integer"
+          }
+        },
+        "title": "CampaignActivePilotsSidesOut",
+        "type": "object"
+      },
       "CampaignAreaCreateRequest": {
         "properties": {
           "constellation_id": {
@@ -5010,6 +5086,20 @@
             "title": "Killmail Count",
             "type": "integer"
           },
+          "kind": {
+            "default": "battle",
+            "enum": [
+              "battle",
+              "kills"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "npsi": {
+            "default": false,
+            "title": "Npsi",
+            "type": "boolean"
+          },
           "other_system_names": {
             "default": [],
             "items": {
@@ -5017,6 +5107,11 @@
             },
             "title": "Other System Names",
             "type": "array"
+          },
+          "our_pilot_count": {
+            "default": 0,
+            "title": "Our Pilot Count",
+            "type": "integer"
           },
           "pilot_count": {
             "default": 0,
@@ -5076,6 +5171,16 @@
             },
             "title": "Systems",
             "type": "array"
+          },
+          "their_pilot_count": {
+            "default": 0,
+            "title": "Their Pilot Count",
+            "type": "integer"
+          },
+          "third_party": {
+            "default": false,
+            "title": "Third Party",
+            "type": "boolean"
           }
         },
         "required": [
@@ -7956,6 +8061,92 @@
           "name"
         ],
         "title": "CampaignSideAllianceOut",
+        "type": "object"
+      },
+      "CampaignStructureLossOut": {
+        "description": "A structure a Hostile lost in the campaign's scope.",
+        "properties": {
+          "alliance_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alliance Id"
+          },
+          "alliance_name": {
+            "default": "",
+            "title": "Alliance Name",
+            "type": "string"
+          },
+          "alliance_ticker": {
+            "default": "",
+            "title": "Alliance Ticker",
+            "type": "string"
+          },
+          "isk_value": {
+            "default": 0,
+            "title": "Isk Value",
+            "type": "integer"
+          },
+          "killed_by": {
+            "enum": [
+              "us",
+              "third_party"
+            ],
+            "title": "Killed By",
+            "type": "string"
+          },
+          "killmail_id": {
+            "title": "Killmail Id",
+            "type": "integer"
+          },
+          "killmail_time": {
+            "format": "date-time",
+            "title": "Killmail Time",
+            "type": "string"
+          },
+          "solar_system_id": {
+            "title": "Solar System Id",
+            "type": "integer"
+          },
+          "solar_system_name": {
+            "default": "",
+            "title": "Solar System Name",
+            "type": "string"
+          },
+          "type_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type Id"
+          },
+          "type_name": {
+            "default": "",
+            "title": "Type Name",
+            "type": "string"
+          },
+          "zkillboard_url": {
+            "title": "Zkillboard Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "killmail_id",
+          "killmail_time",
+          "solar_system_id",
+          "killed_by",
+          "zkillboard_url"
+        ],
+        "title": "CampaignStructureLossOut",
         "type": "object"
       },
       "CampaignStructureOut": {
@@ -68134,6 +68325,57 @@
         ]
       }
     },
+    "/api/campaigns/{slug}/active-pilots": {
+      "get": {
+        "description": "Pilots seen on a killmail in the campaign's scope in the last 30\ndays, per side and per party. Precomputed: ``ready`` is false until\nthe first count lands.",
+        "operationId": "campaigns_endpoints_get_active_pilots_get_campaign_active_pilots",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignActivePilotsOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthOptional": []
+          }
+        ],
+        "summary": "Get Campaign Active Pilots",
+        "tags": [
+          "Campaigns"
+        ]
+      }
+    },
     "/api/campaigns/{slug}/areas": {
       "post": {
         "description": "Add a constellation or region ops theater (guidance only).",
@@ -68330,7 +68572,7 @@
     },
     "/api/campaigns/{slug}/battles": {
       "get": {
-        "description": "The campaign's battles, newest first: fights found in the killfeed\nand battle reports coordinators added.",
+        "description": "The campaign's battles, newest first: fights found in the killfeed\n(five or more pilots on each side) and battle reports coordinators\nadded. ``kind=kills`` lists our smaller fights instead. Third parties'\nfights in the campaign's area (no ally on any mail) come only with\n``third_party=true``; they never count toward the war. Page with\n``offset`` (as the killmails endpoint does): a full page means there\nmay be more.",
         "operationId": "campaigns_endpoints_get_battles_get_campaign_battles",
         "parameters": [
           {
@@ -68350,6 +68592,40 @@
               "default": 50,
               "title": "Limit",
               "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "default": "battle",
+              "enum": [
+                "battle",
+                "kills"
+              ],
+              "title": "Kind",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "third_party",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Third Party",
+              "type": "boolean"
             }
           }
         ],
@@ -71586,6 +71862,81 @@
           }
         ],
         "summary": "Get Sites",
+        "tags": [
+          "Campaigns"
+        ]
+      }
+    },
+    "/api/campaigns/{slug}/structure-losses": {
+      "get": {
+        "description": "The newest structures a Hostile lost in the campaign's scope, and\nwhether our side or a third party killed it. Page with ``offset``: a\nfull page means there may be more.",
+        "operationId": "campaigns_endpoints_get_structure_losses_get_campaign_structure_losses",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 3,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CampaignStructureLossOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthOptional": []
+          }
+        ],
+        "summary": "Get Campaign Structure Losses",
         "tags": [
           "Campaigns"
         ]

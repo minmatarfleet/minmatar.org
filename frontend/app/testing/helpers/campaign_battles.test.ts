@@ -4,7 +4,9 @@ import type { CampaignBattle } from '@dtypes/api.minmatar.org'
 import { battle_href, battle_system_rows, brtools_system_links, battle_report_status_text, more_systems_text, remove_report_dialog_call } from '@helpers/campaign_battles'
 import {
     add_campaign_battle_report,
+    get_campaign_active_pilots,
     get_campaign_battles,
+    get_campaign_structure_losses,
     get_campaign_war,
     remove_campaign_battle_report,
 } from '@helpers/api.minmatar.org/campaigns'
@@ -144,6 +146,21 @@ describe('campaign battle API helpers', () => {
 
         await get_campaign_battles('spw', false, 10)
         expect(last_call(fetch_mock)[0]).toMatch(/\/api\/campaigns\/spw\/battles\?limit=10$/)
+
+        await get_campaign_battles('spw', false, 25, { kind: 'battle', third_party: true })
+        expect(last_call(fetch_mock)[0]).toMatch(/\/battles\?limit=25&kind=battle&third_party=true$/)
+
+        await get_campaign_battles('spw', false, 25, { kind: 'kills', offset: 50 })
+        expect(last_call(fetch_mock)[0]).toMatch(/\/battles\?limit=25&kind=kills&offset=50$/)
+    })
+
+    it('reads the structure losses and the active pilots', async () => {
+        const fetch_mock = stub_fetch({})
+        await get_campaign_structure_losses('spw')
+        expect(last_call(fetch_mock)[0]).toMatch(/\/api\/campaigns\/spw\/structure-losses\?limit=3$/)
+
+        await get_campaign_active_pilots('spw')
+        expect(last_call(fetch_mock)[0]).toMatch(/\/api\/campaigns\/spw\/active-pilots$/)
     })
 
     it('posts a report link and deletes a report', async () => {

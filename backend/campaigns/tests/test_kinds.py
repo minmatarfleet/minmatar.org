@@ -314,6 +314,50 @@ class StructureAttachTests(TestCase):
         recon = CampaignStructure.objects.get(campaign=self.campaign)
         self.assertEqual(recon.status, StructureStatus.DESTROYED)
 
+    def test_every_control_tower_is_a_starbase(self):
+        # The starbase type itself, a faction large tower and a small one.
+        for type_id in (20059, 27780, 16214):
+            self.assertEqual(
+                structure_service.structure_type_for_ship_type(type_id),
+                "player_owned_starbase",
+                type_id,
+            )
+            self.assertTrue(structure_service.is_structure_type(type_id))
+
+    def test_any_control_tower_killmail_closes_a_starbase(self):
+        """A starbase reported to a campaign is closed by the killmail of
+        whatever tower it was (here a faction large tower, 27780)."""
+        structure_service.attach_structure(
+            self.campaign,
+            name="Moon tower",
+            structure_type="player_owned_starbase",
+            system_name="Kamela",
+            solar_system_id=KAMELA,
+        )
+        FeedMonitoredSystem.objects.get_or_create(
+            solar_system_id=KAMELA,
+            defaults={
+                "name": "Kamela",
+                "source": FeedMonitoredSystem.Source.CAMPAIGN,
+                "is_active": True,
+            },
+        )
+        character = enlist(self.campaign, "fc", 9001)[1]
+        mail = make_feed_killmail(
+            killmail_id=44,
+            solar_system_id=KAMELA,
+            victim_character_id=None,
+            ship_type_id=27780,
+            attacker_ids=[character.character_id],
+        )
+
+        self.assertEqual(attribute_feed_killmail(mail), 1)
+        self.assertTrue(
+            self.campaign.killmails.get(killmail_id=44).is_structure
+        )
+        recon = CampaignStructure.objects.get(campaign=self.campaign)
+        self.assertEqual(recon.status, StructureStatus.DESTROYED)
+
 
 class StructureScoutApiTests(TestCase):
     """POST /api/campaigns/{slug}/structures scout reports."""

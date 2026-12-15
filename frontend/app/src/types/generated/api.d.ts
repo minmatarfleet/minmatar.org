@@ -963,6 +963,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/campaigns/{slug}/active-pilots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Campaign Active Pilots
+         * @description Pilots seen on a killmail in the campaign's scope in the last 30
+         *     days, per side and per party. Precomputed: ``ready`` is false until
+         *     the first count lands.
+         */
+        get: operations["campaigns_endpoints_get_active_pilots_get_campaign_active_pilots"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/campaigns/{slug}/areas": {
         parameters: {
             query?: never;
@@ -1030,7 +1052,12 @@ export interface paths {
         /**
          * Get Campaign Battles
          * @description The campaign's battles, newest first: fights found in the killfeed
-         *     and battle reports coordinators added.
+         *     (five or more pilots on each side) and battle reports coordinators
+         *     added. ``kind=kills`` lists our smaller fights instead. Third parties'
+         *     fights in the campaign's area (no ally on any mail) come only with
+         *     ``third_party=true``; they never count toward the war. Page with
+         *     ``offset`` (as the killmails endpoint does): a full page means there
+         *     may be more.
          */
         get: operations["campaigns_endpoints_get_battles_get_campaign_battles"];
         put?: never;
@@ -1895,6 +1922,28 @@ export interface paths {
         };
         /** Get Sites */
         get: operations["campaigns_endpoints_public_get_sites"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/campaigns/{slug}/structure-losses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Campaign Structure Losses
+         * @description The newest structures a Hostile lost in the campaign's scope, and
+         *     whether our side or a third party killed it. Page with ``offset``: a
+         *     full page means there may be more.
+         */
+        get: operations["campaigns_endpoints_get_structure_losses_get_campaign_structure_losses"];
         put?: never;
         post?: never;
         delete?: never;
@@ -14949,6 +14998,63 @@ export interface components {
             /** Type Id */
             type_id: number;
         };
+        /** CampaignActivePilotPartyOut */
+        CampaignActivePilotPartyOut: {
+            /** Party Id */
+            party_id: number;
+            /** Pilots */
+            pilots: number;
+        };
+        /**
+         * CampaignActivePilotsOut
+         * @description Distinct pilots on a killmail in the campaign's scope in the last
+         *     ``days`` days, killer or victim. Each pilot counts once per side and
+         *     for the party they flew for on the mail. ``ready`` is false while the
+         *     first count is still being made.
+         */
+        CampaignActivePilotsOut: {
+            /**
+             * Days
+             * @default 30
+             */
+            days?: number;
+            /**
+             * Parties
+             * @default []
+             */
+            parties?: components["schemas"]["CampaignActivePilotPartyOut"][];
+            /**
+             * Ready
+             * @default false
+             */
+            ready?: boolean;
+            /**
+             * @default {
+             *       "ally": 0,
+             *       "enemy": 0,
+             *       "third_party": 0
+             *     }
+             */
+            sides?: components["schemas"]["CampaignActivePilotsSidesOut"];
+        };
+        /** CampaignActivePilotsSidesOut */
+        CampaignActivePilotsSidesOut: {
+            /**
+             * Ally
+             * @default 0
+             */
+            ally?: number;
+            /**
+             * Enemy
+             * @default 0
+             */
+            enemy?: number;
+            /**
+             * Third Party
+             * @default 0
+             */
+            third_party?: number;
+        };
         /** CampaignAreaCreateRequest */
         CampaignAreaCreateRequest: {
             /** Constellation Id */
@@ -15036,10 +15142,26 @@ export interface components {
              */
             killmail_count?: number;
             /**
+             * Kind
+             * @default battle
+             * @enum {string}
+             */
+            kind?: "battle" | "kills";
+            /**
+             * Npsi
+             * @default false
+             */
+            npsi?: boolean;
+            /**
              * Other System Names
              * @default []
              */
             other_system_names?: string[];
+            /**
+             * Our Pilot Count
+             * @default 0
+             */
+            our_pilot_count?: number;
             /**
              * Pilot Count
              * @default 0
@@ -15074,6 +15196,16 @@ export interface components {
              * @default []
              */
             systems?: components["schemas"]["CampaignBattleSystemOut"][];
+            /**
+             * Their Pilot Count
+             * @default 0
+             */
+            their_pilot_count?: number;
+            /**
+             * Third Party
+             * @default false
+             */
+            third_party?: boolean;
         };
         /** CampaignBattleReportRequest */
         CampaignBattleReportRequest: {
@@ -16491,6 +16623,57 @@ export interface components {
              * @default
              */
             ticker?: string;
+        };
+        /**
+         * CampaignStructureLossOut
+         * @description A structure a Hostile lost in the campaign's scope.
+         */
+        CampaignStructureLossOut: {
+            /** Alliance Id */
+            alliance_id?: number | null;
+            /**
+             * Alliance Name
+             * @default
+             */
+            alliance_name?: string;
+            /**
+             * Alliance Ticker
+             * @default
+             */
+            alliance_ticker?: string;
+            /**
+             * Isk Value
+             * @default 0
+             */
+            isk_value?: number;
+            /**
+             * Killed By
+             * @enum {string}
+             */
+            killed_by: "us" | "third_party";
+            /** Killmail Id */
+            killmail_id: number;
+            /**
+             * Killmail Time
+             * Format: date-time
+             */
+            killmail_time: string;
+            /** Solar System Id */
+            solar_system_id: number;
+            /**
+             * Solar System Name
+             * @default
+             */
+            solar_system_name?: string;
+            /** Type Id */
+            type_id?: number | null;
+            /**
+             * Type Name
+             * @default
+             */
+            type_name?: string;
+            /** Zkillboard Url */
+            zkillboard_url: string;
         };
         /** CampaignStructureOut */
         CampaignStructureOut: {
@@ -41160,6 +41343,44 @@ export interface operations {
             };
         };
     };
+    campaigns_endpoints_get_active_pilots_get_campaign_active_pilots: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignActivePilotsOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     campaigns_endpoints_manage_create_area: {
         parameters: {
             query?: never;
@@ -41289,6 +41510,9 @@ export interface operations {
         parameters: {
             query?: {
                 limit?: number;
+                offset?: number;
+                kind?: "battle" | "kills";
+                third_party?: boolean;
             };
             header?: never;
             path: {
@@ -43420,6 +43644,47 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SiteOut"][];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    campaigns_endpoints_get_structure_losses_get_campaign_structure_losses: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignStructureLossOut"][];
                 };
             };
             /** @description Forbidden */

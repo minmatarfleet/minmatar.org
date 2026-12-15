@@ -1,3 +1,8 @@
+import gzip
+import io
+import zipfile
+from unittest.mock import patch
+
 from django.test import Client, SimpleTestCase
 from app.test import TestCase
 from app.testing import time_limit
@@ -305,6 +310,56 @@ class CombatLogRouterTest(TestCase):
         self.assertEqual(3, analysis["logged_events"])
         self.assertEqual(567, analysis["damage_done"])
         self.assertEqual(456, analysis["damage_taken"])
+
+    LINE = "[ 2024.01.01 09:00:00 ] (combat) 567 to [P-1]Bad Guy - Pea Shooter - Hits\n"
+
+    @staticmethod
+    def _zip(text):
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr("log.txt", text)
+        return buffer.getvalue()
+
+    def test_zip_and_gzip_logs_are_unpacked(self):
+        for body, content_type in (
+            (self._zip(self.LINE), "application/zip"),
+            (gzip.compress(self.LINE.encode()), "application/gzip"),
+        ):
+            response = self.client.post("/api/combatlog", body, content_type)
+            self.assertEqual(200, response.status_code, content_type)
+            self.assertEqual(567, response.json()["damage_done"])
+
+    @patch("combatlog.router.MAX_LOG_BYTES", 1000)
+    def test_a_log_too_large_once_unpacked_is_refused(self):
+        text = self.LINE * 50  # well over the patched 1,000 bytes
+        for body, content_type in (
+            (self._zip(text), "application/zip"),
+            (gzip.compress(text.encode()), "application/gzip"),
+        ):
+            response = self.client.post("/api/combatlog", body, content_type)
+            self.assertEqual(400, response.status_code, content_type)
+            self.assertIn("too large", response.json()["detail"])
+
+    @patch("combatlog.router.MAX_LOG_BYTES", 1000)
+    def test_a_log_exactly_at_the_cap_is_analysed(self):
+        text = "x" * 1000
+        response = self.client.post(
+            "/api/combatlog", gzip.compress(text.encode()), "application/gzip"
+        )
+        self.assertEqual(200, response.status_code)
+
+    def test_an_unreadable_archive_is_refused(self):
+        empty_zip = io.BytesIO()
+        with zipfile.ZipFile(empty_zip, "w"):
+            pass
+        for body, content_type in (
+            (b"not a zip", "application/zip"),
+            (empty_zip.getvalue(), "application/zip"),
+            (b"not gzip", "application/gzip"),
+            (gzip.compress(self.LINE.encode())[:20], "application/gzip"),
+        ):
+            response = self.client.post("/api/combatlog", body, content_type)
+            self.assertEqual(400, response.status_code, body[:12])
 
     def test_save_logs(self):
         log = "[ 2024.01.01 09:00:00 ] (combat) 567 to [P-1]Bad Guy - Inferno Rage Compiler Error - Hits\n"

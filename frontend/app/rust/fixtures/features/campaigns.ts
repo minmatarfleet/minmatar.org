@@ -2,6 +2,7 @@
 // Typed with the API types, so `npm run check` fails when the API changes and a fixture no longer fits.
 import type {
     CampaignBattle,
+    CampaignStructureLoss,
     CampaignWar,
     CampaignPeople,
     CampaignDetail,
@@ -680,7 +681,7 @@ export const people_public: CampaignPeople = {
 }
 
 
-// CampaignWarProgress, CampaignBattleCard, CampaignBattlesTable
+// CampaignWarProgress, CampaignBattleCard, CampaignBattlesTable, CampaignStructureLossCard
 // From the Second Providence War's first days (killfeed, Dec 2026).
 
 const fl33t = { alliance_id: 99011978, name: 'Minmatar Fleet Alliance', ticker: 'FL33T' }
@@ -731,6 +732,11 @@ const battle = (overrides: Partial<CampaignBattle>): CampaignBattle => ({
     killmail_count: 65,
     pilot_count: 78,
     isk_destroyed: 11_520_000_000,
+    kind: 'battle',
+    npsi: false,
+    third_party: false,
+    our_pilot_count: 41,
+    their_pilot_count: 37,
     allies: [camelot],
     brtools_url: 'https://br.evetools.org/related/30003729/202611301700',
     brtools_links: [
@@ -780,6 +786,64 @@ export const battle_pending = battle({
     systems: [],
 })
 
+const structure_loss = (overrides: Partial<CampaignStructureLoss>): CampaignStructureLoss => ({
+    killmail_id: 131_000_001,
+    killmail_time: iso(-6 * HOUR),
+    solar_system_id: 30003730,
+    solar_system_name: 'G-5EN2',
+    type_id: 35833,
+    type_name: 'Fortizar',
+    alliance_id: 1988009451,
+    alliance_name: 'Curatores Veritatis Alliance',
+    alliance_ticker: 'CVA',
+    isk_value: 13_400_000_000,
+    killed_by: 'us',
+    zkillboard_url: 'https://zkillboard.com/kill/131000001/',
+    ...overrides,
+})
+
+export const structure_loss_ours = structure_loss({})
+
+export const structure_loss_third_party = structure_loss({
+    killmail_id: 131_000_002,
+    killmail_time: iso(-20 * HOUR),
+    solar_system_name: 'JEIV-E',
+    type_id: 35832,
+    type_name: 'Astrahus',
+    isk_value: 1_900_000_000,
+    killed_by: 'third_party',
+    zkillboard_url: 'https://zkillboard.com/kill/131000002/',
+})
+
+export const structure_loss_unknown_owner = structure_loss({
+    killmail_id: 131_000_003,
+    solar_system_name: '',
+    type_id: null,
+    type_name: '',
+    alliance_id: null,
+    alliance_name: '',
+    alliance_ticker: '',
+    isk_value: 0,
+})
+
+// CampaignStructureLossList: a full page of 25, newest first, and a short last page.
+export const structure_losses_page: CampaignStructureLoss[] = Array.from({ length: 25 }, (_, index) => structure_loss({
+    killmail_id: 131_100_000 + index,
+    killmail_time: iso(-(index + 1) * HOUR),
+    solar_system_name: ['G-5EN2', 'JEIV-E', 'Amamake', 'Kamela'][index % 4],
+    type_id: index % 3 === 0 ? 35833 : 35832,
+    type_name: index % 3 === 0 ? 'Fortizar' : 'Astrahus',
+    isk_value: index % 3 === 0 ? 13_400_000_000 : 1_900_000_000,
+    killed_by: index % 4 === 1 ? 'third_party' : 'us',
+    zkillboard_url: `https://zkillboard.com/kill/${131_100_000 + index}/`,
+}))
+
+export const structure_losses_short: CampaignStructureLoss[] = [
+    structure_loss_ours,
+    structure_loss_third_party,
+    structure_loss_unknown_owner,
+]
+
 export const battles_typical: CampaignBattle[] = [
     battle_report,
     battle_feed,
@@ -790,4 +854,33 @@ export const battles_typical: CampaignBattle[] = [
         systems: [{ solar_system_id: 30003069, solar_system_name: 'Kamela', started_at: iso(-30 * HOUR), isk_destroyed: 250_000_000, allies: [fl33t], brtools_url: 'https://br.evetools.org/related/30003069/202611291200' }],
     }),
     battle_pending,
+]
+
+/** Our side mostly pilots outside our alliances: NPSI, with our alliances after it. */
+export const battle_npsi = battle({
+    id: 5, npsi: true, solar_system_name: 'TXW-EI', solar_system_id: 30003731, allies: [fl33t, front],
+    brtools_url: 'https://br.evetools.org/related/30003731/202611301500',
+    brtools_links: [{ solar_system_id: 30003731, solar_system_name: 'TXW-EI', url: 'https://br.evetools.org/related/30003731/202611301500' }],
+    systems: [{ solar_system_id: 30003731, solar_system_name: 'TXW-EI', started_at: iso(-12 * HOUR), isk_destroyed: 5_900_000_000, allies: [fl33t, front], brtools_url: 'https://br.evetools.org/related/30003731/202611301500' }],
+})
+
+/** No ally on any mail: listed, never counted. */
+export const battle_third_party = battle({
+    id: 6, third_party: true, solar_system_name: 'PNQY-Y', solar_system_id: 30003732, allies: [cryonic],
+    brtools_url: 'https://br.evetools.org/related/30003732/202611291400',
+    brtools_links: [{ solar_system_id: 30003732, solar_system_name: 'PNQY-Y', url: 'https://br.evetools.org/related/30003732/202611291400' }],
+    systems: [{ solar_system_id: 30003732, solar_system_name: 'PNQY-Y', started_at: iso(-28 * HOUR), isk_destroyed: 6_100_000_000, allies: [cryonic], brtools_url: 'https://br.evetools.org/related/30003732/202611291400' }],
+})
+
+/** The Battles filter: ours, NPSI and a third party's fight. */
+export const battles_with_npsi: CampaignBattle[] = [battle_npsi, battle_feed, battle_third_party]
+
+/** The Kills filter: our smaller fights. */
+export const battles_kills: CampaignBattle[] = [
+    battle({
+        id: 7, kind: 'kills', solar_system_name: 'Kamela', solar_system_id: 30003069, pilot_count: 6, our_pilot_count: 4, their_pilot_count: 2, isk_destroyed: 180_000_000, allies: [fl33t],
+        brtools_url: 'https://br.evetools.org/related/30003069/202611291200',
+        brtools_links: [{ solar_system_id: 30003069, solar_system_name: 'Kamela', url: 'https://br.evetools.org/related/30003069/202611291200' }],
+        systems: [{ solar_system_id: 30003069, solar_system_name: 'Kamela', started_at: iso(-30 * HOUR), isk_destroyed: 180_000_000, allies: [fl33t], brtools_url: 'https://br.evetools.org/related/30003069/202611291200' }],
+    }),
 ]

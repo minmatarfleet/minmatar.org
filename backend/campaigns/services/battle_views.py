@@ -6,6 +6,7 @@ from collections import Counter, defaultdict
 from datetime import datetime
 
 from campaigns.models import (
+    BattleKind,
     BattleSource,
     Campaign,
     CampaignBattle,
@@ -68,8 +69,22 @@ def war(campaign: Campaign, user) -> dict:
     }
 
 
-def battle_rows(campaign: Campaign, user, limit: int) -> list[dict]:
-    rows = list(battles.visible_battles(campaign)[:limit])
+def battle_rows(
+    campaign: Campaign,
+    user,
+    limit: int,
+    kind: str = BattleKind.BATTLE,
+    third_party: bool = False,
+    offset: int = 0,
+) -> list[dict]:
+    """A page of battles (or, with ``kind="kills"``, the smaller fights),
+    newest first, ties by id so pages never overlap; third parties' too
+    with ``third_party``."""
+    start = max(0, offset)
+    found = battles.visible_battles(
+        campaign, kind=kind, third_party=third_party
+    )
+    rows = list(found[start : start + limit])
     return battle_rows_for(rows, campaign, user)
 
 
@@ -202,6 +217,11 @@ def _row(
         "killmail_count": battle.killmail_count,
         "pilot_count": battle.pilot_count,
         "isk_destroyed": battle.isk_destroyed,
+        "kind": battle.kind,
+        "npsi": battle.npsi,
+        "third_party": battle.third_party,
+        "our_pilot_count": battle.our_pilot_count,
+        "their_pilot_count": battle.their_pilot_count,
         "allies": _alliances(list(battle.ally_alliance_ids or []), alliances),
         "brtools_url": links[0]["url"] if links else "",
         "brtools_links": links,

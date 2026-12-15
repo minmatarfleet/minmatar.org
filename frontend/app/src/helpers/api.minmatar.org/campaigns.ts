@@ -1,4 +1,4 @@
-import type { CampaignChoices, CampaignCoordination, CampaignCoordinationPut, CampaignBattle, CampaignWar, CampaignDiscordLink, CampaignRoles, CampaignRoleSuggestions, CampaignTimer,
+import type { CampaignChoices, CampaignCoordination, CampaignCoordinationPut, CampaignBattle, CampaignWar, CampaignStructureLoss, CampaignActivePilots, CampaignDiscordLink, CampaignRoles, CampaignRoleSuggestions, CampaignTimer,
     CampaignPeople,
     CampaignContent,
 } from '@dtypes/api.minmatar.org'
@@ -136,10 +136,40 @@ export async function get_campaign_war(slug:string, access_token:string | false 
     })
 }
 
-export async function get_campaign_battles(slug:string, access_token:string | false = false, limit:number = 50) {
-    return await api_request<CampaignBattle[]>(`${API_ENDPOINT}/${slug}/battles?limit=${limit}`, {
+type CampaignBattlesQuery = {
+    /** "battle" (the default): five or more pilots a side; "kills": our smaller fights. */
+    kind?:          CampaignBattle['kind'];
+    /** Also list third parties' fights in the campaign's area (they never count). */
+    third_party?:   boolean;
+    /** Rows to skip: a full page means there may be more. */
+    offset?:        number;
+}
+
+/** Without `query` the API's defaults: battles only, ours only, the first page. */
+export async function get_campaign_battles(slug:string, access_token:string | false = false, limit:number = 50, query:CampaignBattlesQuery = {}) {
+    const params = new URLSearchParams({ limit: String(limit) })
+    if (query.kind) params.set('kind', query.kind)
+    if (query.third_party) params.set('third_party', 'true')
+    if (query.offset) params.set('offset', String(query.offset))
+    return await api_request<CampaignBattle[]>(`${API_ENDPOINT}/${slug}/battles?${params}`, {
         token: access_token,
         error: 'Error fetching campaign battles',
+    })
+}
+
+export async function get_campaign_structure_losses(slug:string, access_token:string | false = false, limit:number = 3, offset:number = 0) {
+    const params = new URLSearchParams({ limit: String(limit) })
+    if (offset) params.set('offset', String(offset))
+    return await api_request<CampaignStructureLoss[]>(`${API_ENDPOINT}/${slug}/structure-losses?${params}`, {
+        token: access_token,
+        error: 'Error fetching campaign structure losses',
+    })
+}
+
+export async function get_campaign_active_pilots(slug:string, access_token:string | false = false) {
+    return await api_request<CampaignActivePilots>(`${API_ENDPOINT}/${slug}/active-pilots`, {
+        token: access_token,
+        error: 'Error fetching campaign active pilots',
     })
 }
 

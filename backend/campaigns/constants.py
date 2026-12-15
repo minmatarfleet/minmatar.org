@@ -81,8 +81,63 @@ FACTION_HULLS: dict[int, int] = {
 }
 
 
+# Every control tower (SDE group 365 "Control Tower": each race and faction,
+# small, medium and large) is a starbase, filed under the one starbase type.
+CONTROL_TOWER_TYPE_IDS: frozenset[int] = frozenset(
+    {
+        4361,
+        12235,
+        12236,
+        16213,
+        16214,
+        16286,
+        20059,
+        20060,
+        20061,
+        20062,
+        20063,
+        20064,
+        20065,
+        20066,
+        27530,
+        27532,
+        27533,
+        27535,
+        27536,
+        27538,
+        27539,
+        27540,
+        27589,
+        27591,
+        27592,
+        27594,
+        27595,
+        27597,
+        27598,
+        27600,
+        27601,
+        27603,
+        27604,
+        27606,
+        27607,
+        27609,
+        27610,
+        27612,
+        27780,
+        27782,
+        27784,
+        27786,
+        27788,
+        27790,
+    }
+)
+
+
 def hull_type_id(type_id: int | None) -> int | None:
-    """The hull a structure type is built on: 47513 -> 35833 (Fortizar)."""
+    """The hull a structure type is built on: 47513 -> 35833 (Fortizar),
+    and any control tower -> the starbase type."""
+    if type_id in CONTROL_TOWER_TYPE_IDS:
+        return STRUCTURE_TYPE_IDS["player_owned_starbase"]
     return FACTION_HULLS.get(type_id, type_id)
 
 

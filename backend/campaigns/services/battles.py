@@ -14,12 +14,22 @@ not anyone enlisted.
   sweep (``tasks.sweep_campaign_killmails``).
 - A battle keeps only the systems an ally fought in (``ally_systems``): a
   third party's kills next door are not our battle.
+- A fight is a battle only with ``BATTLE_MIN_SIDE`` pilots on each side
+  (``split_sides``); a smaller one of ours is listed as kills. Our side
+  can be an NPSI fleet with a few allies in it (``CampaignBattle.npsi``).
+- A third party's battle in the campaign's scope (no ally on any of its
+  mails) is listed too, marked ``third_party``, and never counted toward
+  the war.
+- Each mail keeps who stood where (``participants``), so a rebuild after
+  the feed purged its raw mail still finds the sides.
 - A coordinator's battle report (``services/battle_reports.py``) owns its
   mails; a rebuild never takes them back.
 """
 
 from __future__ import annotations
 
+import logging
+import time
 from collections import Counter
 from datetime import timedelta
 
@@ -27,6 +37,7 @@ from django.db.models import Count, Q, Sum
 from django.utils import timezone
 
 from campaigns.models import (
+    BattleKind,
     BattleSource,
     Campaign,
     CampaignBattle,
@@ -37,13 +48,23 @@ from campaigns.models import (
     PartySide,
     SideOutcome,
 )
+from campaigns.services.structures import is_structure_type
+from eveonline import esi_budget
 from eveonline.constants import MINMATAR_FLEET_ALLIANCE_ID
 from eveuniverse.models import EveSolarSystem
 
+logger = logging.getLogger(__name__)
+
 # Two kills further apart than this are two battles.
 BATTLE_GAP = timedelta(minutes=30)
-# A feed battle needs this many kills, one of them ours.
+# A battle needs this many pilots on each side; anything smaller is kills.
+BATTLE_MIN_SIDE = 5
+# Mails recorded before their participants were: a battle needs this many.
 BATTLE_MIN_KILLS = 3
+# Between ESI killmail reads in a backfill: 80 a minute, 2,400 of the
+# ``killmail`` group's 3,600 tokens per 15 minutes (a read costs 2), so the
+# live pollers and battle reports keep a third of it.
+ESI_BACKFILL_SLEEP = 0.75
 # How far back a scheduled rebuild looks.
 REBUILD_HOURS = 48
 
@@ -73,6 +94,29 @@ class Sides:
             if value and int(value) in self.by_kind[kind]:
                 return self.by_kind[kind][int(value)]
         return ""
+
+
+def participants(raw: dict, sides: Sides) -> dict:
+    """Who stood where on one killmail: its victim, its player attackers
+    and which of them are allies."""
+    victim = raw.get("victim") or {}
+    players = [a for a in raw.get("attackers") or [] if a.get("character_id")]
+    allies = [
+        int(entity["character_id"])
+        for entity in [victim, *players]
+        if entity.get("character_id")
+        and sides.side_of(entity) == PartySide.ALLY
+    ]
+    return {
+        "victim_character_id": (
+            int(victim["character_id"]) if victim.get("character_id") else None
+        ),
+        "attacker_character_ids": sorted(
+            {int(attacker["character_id"]) for attacker in players}
+        ),
+        "ally_character_ids": sorted(set(allies)),
+        "participants_recorded": True,
+    }
 
 
 def score(raw: dict, sides: Sides) -> dict:
@@ -109,13 +153,35 @@ def score(raw: dict, sides: Sides) -> dict:
             if entity.get("character_id")
         }
     )
+    ship_type_id = victim.get("ship_type_id")
     return {
         "victim_alliance_id": victim.get("alliance_id"),
         "victim_side": victim_side,
         "outcome": outcome,
         "ally_alliance_ids": ally_alliances,
         "character_ids": character_ids,
+        "pilots": pilot_rows([victim, *players]),
+        "victim_ship_type_id": int(ship_type_id) if ship_type_id else None,
+        "is_structure": is_structure_type(ship_type_id),
+        **participants(raw, sides),
     }
+
+
+def pilot_rows(entities: list[dict]) -> list[list[int]]:
+    """[character, corporation, alliance, faction] for each player, once,
+    as they flew on this mail; 0 where they had none."""
+    rows: dict[int, list[int]] = {}
+    for entity in entities:
+        character_id = entity.get("character_id")
+        if not character_id or int(character_id) in rows:
+            continue
+        rows[int(character_id)] = [
+            int(character_id),
+            int(entity.get("corporation_id") or 0),
+            int(entity.get("alliance_id") or 0),
+            int(entity.get("faction_id") or 0),
+        ]
+    return [rows[key] for key in sorted(rows)]
 
 
 def record_feed_killmail(
@@ -170,6 +236,223 @@ def involves_ally(row: dict) -> bool:
 def ally_systems(rows) -> set[int]:
     """The systems where an ally is on at least one of ``rows``."""
     return {row["solar_system_id"] for row in rows if involves_ally(row)}
+
+
+class _Camps:
+    """Union-find over pilots: each camp is pilots known to fly together,
+    with the camps each one has fought."""
+
+    def __init__(self):
+        self.parent: dict[int, int] = {}
+        self.enemies: dict[int, set[int]] = {}
+        self.size: dict[int, int] = {}
+
+    def find(self, pilot: int) -> int:
+        parent = self.parent
+        if pilot not in parent:
+            parent[pilot] = pilot
+            self.size[pilot] = 1
+        while parent[pilot] != pilot:
+            parent[pilot] = parent[parent[pilot]]
+            pilot = parent[pilot]
+        return pilot
+
+    def oppose(self, first: int, second: int) -> None:
+        first, second = self.find(first), self.find(second)
+        if first != second:
+            self.enemies.setdefault(first, set()).add(second)
+            self.enemies.setdefault(second, set()).add(first)
+
+    def _merge(self, keep: int, gone: int) -> None:
+        self.parent[gone] = keep
+        self.size[keep] += self.size.pop(gone)
+        for enemy in self.enemies.pop(gone, set()):
+            self.enemies[enemy].discard(gone)
+            self.enemies[enemy].add(keep)
+            self.enemies.setdefault(keep, set()).add(enemy)
+
+    def join(self, pilots, unless_opposed: bool = False) -> None:
+        """Put ``pilots`` in one camp, around the biggest camp among them.
+        With ``unless_opposed``, a pilot whose camp has fought that camp
+        stays where it is."""
+        pilots = list(pilots)
+        if not pilots:
+            return
+        anchor = max(
+            pilots, key=lambda pilot: (self.size[self.find(pilot)], -pilot)
+        )
+        for pilot in pilots:
+            keep, gone = self.find(anchor), self.find(pilot)
+            if keep == gone:
+                continue
+            if unless_opposed and gone in self.enemies.get(keep, ()):
+                continue
+            self._merge(keep, gone)
+
+
+def _against(mails, camps: _Camps) -> dict[int, set[int]]:
+    """{camp: the camps that shot it or that it shot}."""
+    against: dict[int, set[int]] = {}
+    for mail in mails:
+        victim = mail.get("victim_character_id")
+        if not victim:
+            continue
+        for attacker in mail.get("attacker_character_ids") or []:
+            first, second = camps.find(victim), camps.find(attacker)
+            if first != second:
+                against.setdefault(first, set()).add(second)
+                against.setdefault(second, set()).add(first)
+    return against
+
+
+def _colour(start: int, against: dict[int, set[int]]) -> dict[int, int]:
+    """Camps reachable from ``start``: 0 on its side, 1 on the other."""
+    colour = {start: 0}
+    queue = [start]
+    while queue:
+        camp = queue.pop()
+        for other in against.get(camp, ()):
+            if other not in colour:
+                colour[other] = 1 - colour[camp]
+                queue.append(other)
+    return colour
+
+
+def split_sides(mails) -> tuple[set[int], set[int], set[int]]:
+    """The two sides of a fight, from who shot whom.
+
+    Pilots on one mail's attacker list fly together, the campaign's allies
+    fly together, and a victim is on the other side from its attackers.
+    Returns (our side, their side, the allies on our side). Our side holds
+    the allies; with none (a third party's fight), it is the bigger side.
+    Pilots never linked to that fight (a lone kill next door) count for
+    neither side; in a three-way fight the third camp joins whichever side
+    it met first. A pilot on attacker lists of both sides (a third party
+    shooting everyone) joins only one of them, so the two sides never merge.
+    Mails without ``participants_recorded`` are skipped.
+    """
+    mails = [mail for mail in mails if mail.get("participants_recorded")]
+    camps = _Camps()
+    allies: set[int] = set()
+    for mail in mails:
+        allies.update(mail.get("ally_character_ids") or [])
+    # Allies first, so friendly fire between them doesn't split our side.
+    camps.join(sorted(allies))
+    for mail in mails:
+        victim = mail.get("victim_character_id")
+        for attacker in mail.get("attacker_character_ids") or []:
+            camps.find(attacker)
+            if victim:
+                camps.oppose(victim, attacker)
+        if victim:
+            camps.find(victim)
+    for mail in mails:
+        camps.join(
+            mail.get("attacker_character_ids") or [], unless_opposed=True
+        )
+    against = _against(mails, camps)
+
+    if allies:
+        start = camps.find(min(allies))
+    elif against:
+        size = Counter(camps.find(pilot) for pilot in camps.parent)
+        start = max(against, key=lambda camp: (size[camp], -camp))
+    else:
+        return set(), set(), set()
+
+    colour = _colour(start, against)
+    ours = {p for p in camps.parent if colour.get(camps.find(p)) == 0}
+    theirs = {p for p in camps.parent if colour.get(camps.find(p)) == 1}
+    if not allies and len(theirs) > len(ours):
+        ours, theirs = theirs, ours
+    return ours, theirs, allies & ours
+
+
+def is_battle(ours: set, theirs: set) -> bool:
+    return len(ours) >= BATTLE_MIN_SIDE and len(theirs) >= BATTLE_MIN_SIDE
+
+
+SIDE_FIELDS = (
+    "victim_character_id",
+    "attacker_character_ids",
+    "ally_character_ids",
+    "participants_recorded",
+)
+
+
+def backfill_participants(
+    campaign: Campaign,
+    fetch_esi=None,
+    *,
+    batch_size: int = 500,
+    esi_sleep_seconds: float = ESI_BACKFILL_SLEEP,
+) -> dict:
+    """Record who stood where on the campaign's older mails: from the feed
+    while it still holds the raw mail, else from ESI by hash when
+    ``fetch_esi`` is given (``feed.helpers.zkill_client.fetch_esi_killmail``).
+    A mail neither has stays unrecorded and counts as "missing"; running it
+    again retries those.
+
+    ESI reads are paced (``esi_sleep_seconds`` apart) and spend the shared
+    ``killmail`` budget; once ``esi_budget`` says it has no room (bucket
+    reserve, error budget, or a 420/429 pause) the rest of the run reads
+    the feed only, so a long history never runs the group dry.
+    """
+    # pylint: disable-next=import-outside-toplevel
+    from feed.models import FeedKillmail
+
+    sides = Sides(campaign)
+    pending = list(
+        CampaignSideKillmail.objects.filter(
+            campaign=campaign, participants_recorded=False
+        )
+        .order_by("id")
+        .values_list("id", "killmail_id", "killmail_hash")
+    )
+    result = {"feed": 0, "esi": 0, "missing": 0}
+    esi_calls = 0
+    for start in range(0, len(pending), batch_size):
+        batch = pending[start : start + batch_size]
+        raws = dict(
+            FeedKillmail.objects.filter(
+                killmail_id__in=[killmail_id for _, killmail_id, _ in batch]
+            ).values_list("killmail_id", "raw_killmail")
+        )
+        for row_id, killmail_id, killmail_hash in batch:
+            raw = raws.get(killmail_id)
+            source = "feed"
+            if not raw and fetch_esi and killmail_hash:
+                if not esi_budget.can_spend("killmail"):
+                    logger.warning(
+                        "ESI killmail budget spent: %s backfills from the "
+                        "feed only for the rest of this run",
+                        campaign.slug,
+                    )
+                    fetch_esi = None
+            if not raw and fetch_esi and killmail_hash:
+                source = "esi"
+                if esi_calls:
+                    time.sleep(esi_sleep_seconds)
+                esi_calls += 1
+                esi_budget.spend("killmail")
+                try:
+                    raw = fetch_esi(killmail_id, killmail_hash)
+                except Exception:  # pylint: disable=broad-exception-caught
+                    logger.warning(
+                        "No ESI killmail %s for campaign %s",
+                        killmail_id,
+                        campaign.slug,
+                        exc_info=True,
+                    )
+                    raw = None
+            if not raw:
+                result["missing"] += 1
+                continue
+            CampaignSideKillmail.objects.filter(id=row_id).update(
+                **participants(raw, sides)
+            )
+            result[source] += 1
+    return result
 
 
 def drop_systems_without_allies(battle: CampaignBattle) -> int:
@@ -239,6 +522,7 @@ def rebuild_feed_battles(
             "solar_system_id",
             "outcome",
             "victim_side",
+            *SIDE_FIELDS,
         )
     )
     constellation = _constellations({row["solar_system_id"] for row in rows})
@@ -259,15 +543,10 @@ def rebuild_feed_battles(
         groups.append(group)
 
     kept: list[CampaignBattle] = []
-    battle_ids_by_row: dict[int, int | None] = {}
-    for group in groups:
-        systems = ally_systems(group)
-        for row in group:
-            battle_ids_by_row[row["id"]] = None
-        group = [row for row in group if row["solar_system_id"] in systems]
-        ours = any(row["outcome"] != SideOutcome.OTHER for row in group)
-        if len(group) < BATTLE_MIN_KILLS or not ours:
-            continue
+    battle_ids_by_row: dict[int, int | None] = {
+        row["id"]: None for row in rows
+    }
+    for group in _engagements(groups):
         battle, _ = CampaignBattle.objects.get_or_create(
             campaign=campaign,
             anchor_killmail_id=group[0]["killmail_id"],
@@ -298,6 +577,49 @@ def rebuild_feed_battles(
     return {"battles": len(kept), "removed": removed, "killmails": len(rows)}
 
 
+def _engagements(groups: list[list[dict]]) -> list[list[dict]]:
+    """The mails of each group worth a row: ours, in the systems an ally
+    fought in, at any size; and a third party's, elsewhere, only when it
+    is a battle."""
+    found = []
+    for group in groups:
+        systems = ally_systems(group)
+        ours = [row for row in group if row["solar_system_id"] in systems]
+        rest = [row for row in group if row["solar_system_id"] not in systems]
+        if any(row["outcome"] != SideOutcome.OTHER for row in ours):
+            found.append(ours)
+        if rest and is_battle(*split_sides(rest)[:2]):
+            found.append(rest)
+    return found
+
+
+def classify(battle: CampaignBattle, mails: list[dict]) -> None:
+    """Set a battle's sides, kind, NPSI and third-party flags."""
+    ours, theirs, allies = split_sides(mails)
+    # One unrecorded mail (recorded before the sides were, and not yet
+    # backfilled) leaves the sides short: judge by the old rule instead.
+    recorded = all(mail.get("participants_recorded") for mail in mails)
+    battle.our_pilot_count = len(ours)
+    battle.their_pilot_count = len(theirs)
+    is_report = battle.source == BattleSource.REPORT
+    battle.third_party = not is_report and not any(
+        involves_ally(mail) for mail in mails
+    )
+    if is_report:
+        big = True
+    elif recorded:
+        big = is_battle(ours, theirs)
+    else:
+        big = len(mails) >= BATTLE_MIN_KILLS
+    battle.kind = BattleKind.BATTLE if big else BattleKind.KILLS
+    battle.npsi = (
+        big
+        and not battle.third_party
+        and bool(ours)
+        and len(allies) * 2 < len(ours)
+    )
+
+
 def refresh_battle(battle: CampaignBattle) -> CampaignBattle:
     """Recompute a battle's numbers from its killmails."""
     mails = list(
@@ -307,6 +629,9 @@ def refresh_battle(battle: CampaignBattle) -> CampaignBattle:
             "isk_value",
             "ally_alliance_ids",
             "character_ids",
+            "outcome",
+            "victim_side",
+            *SIDE_FIELDS,
         )
     )
     if not mails:
@@ -333,6 +658,7 @@ def refresh_battle(battle: CampaignBattle) -> CampaignBattle:
     battle.ally_alliance_ids = [
         alliance_id for alliance_id, _ in alliances.most_common()
     ]
+    classify(battle, mails)
     battle.save()
     return battle
 
@@ -353,16 +679,22 @@ def ours_first(alliance_ids: list[int]) -> list[int]:
     )
 
 
-def visible_battles(campaign: Campaign):
-    """Feed battles, and report battles in any state, newest first.
+def visible_battles(
+    campaign: Campaign,
+    kind: str = BattleKind.BATTLE,
+    third_party: bool = False,
+):
+    """Feed battles (or kills), and report battles in any state, newest
+    first. Third parties' battles only with ``third_party``.
 
     A report still importing has no start yet; it sorts first.
     """
-    return (
-        CampaignBattle.objects.filter(campaign=campaign)
+    found = (
+        CampaignBattle.objects.filter(campaign=campaign, kind=kind)
         .filter(Q(source=BattleSource.REPORT) | Q(killmail_count__gt=0))
         .order_by("-started_at", "-id")
     )
+    return found if third_party else found.filter(third_party=False)
 
 
 def war_totals(campaign: Campaign) -> dict:

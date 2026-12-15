@@ -1,6 +1,7 @@
 ---
 /**
- * The campaign Overview's war block: progress by side, the latest battles,
+ * The campaign Overview's war block: Destruction by side with how it is
+ * calculated, the latest battles, the latest structures the other side lost
  * and "Add battle report" (GET). Adding a report (POST `url`) re-renders it
  * with the report pending.
  */
@@ -11,12 +12,12 @@ import { HTTP_403_Forbidden } from '@helpers/http_responses'
 import { get_request_user } from '@helpers/request_user'
 import { get_gates } from '@helpers/gates'
 import { can_view_campaign } from '@helpers/campaign_access'
-import type { CampaignBattle, CampaignWar } from '@dtypes/api.minmatar.org'
-import { add_campaign_battle_report, get_campaign_battles, get_campaign_war } from '@helpers/api.minmatar.org/campaigns'
+import type { CampaignBattle, CampaignStructureLoss, CampaignWar } from '@dtypes/api.minmatar.org'
+import { add_campaign_battle_report, get_campaign_battles, get_campaign_structure_losses, get_campaign_war } from '@helpers/api.minmatar.org/campaigns'
 import { refusal_text } from '@helpers/campaign_manage'
 import { form_text } from '@helpers/manage_forms'
 
-const RECENT = 4
+const RECENT = 3
 
 const { auth_token, user } = get_request_user(Astro)
 
@@ -33,6 +34,8 @@ if (is_post && !is_insider) return HTTP_403_Forbidden()
 const delay = parseInt(Astro.url.searchParams.get('delay') ?? '0')
 const PARTIAL_URL = translatePath(`/partials/campaign_war_component?slug=${encodeURIComponent(slug)}`)
 const BATTLES_TAB = '#battles'
+/** Opens Activity with Structures selected (CampaignDetail's hash alias). */
+const STRUCTURES_TAB = '#battles-structures'
 
 let message = ''
 let is_error = false
@@ -49,11 +52,13 @@ if (is_post) {
 
 let war: CampaignWar | null = null
 let battles: CampaignBattle[] = []
+let structure_losses: CampaignStructureLoss[] = []
 let fetch_error: Error | false = false
 try {
-    [war, battles] = await Promise.all([
+    [war, battles, structure_losses] = await Promise.all([
         get_campaign_war(slug, auth_token || false),
         get_campaign_battles(slug, auth_token || false, RECENT),
+        get_campaign_structure_losses(slug, auth_token || false, RECENT),
     ])
 } catch (error) {
     // Not this viewer's to read (an undisclosed campaign, or one they can't open): retrying won't help.
@@ -68,7 +73,12 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
 import CampaignWarProgress from '@components/blocks/CampaignWarProgress.astro'
 import CampaignBattleCard from '@components/blocks/CampaignBattleCard.astro'
+import CampaignStructureLossCard from '@components/blocks/CampaignStructureLossCard.astro'
+import DialogButton from '@components/blocks/DialogButton.astro'
+import Markdown from '@components/blocks/Markdown.astro'
 import CampaignAddBattleReport from '@components/blocks/CampaignAddBattleReport.astro'
+
+const HOW = ['where', 'score', 'efficiency', 'battles', 'structures', 'pilots', 'problem'] as const
 ---
 
 <div id="campaign-war">
@@ -84,7 +94,22 @@ import CampaignAddBattleReport from '@components/blocks/CampaignAddBattleReport.
         :
         <Flexblock gap="var(--space-l)">
             <Flexblock gap="var(--space-s)">
-                <h3>{t('campaigns.war.title')}</h3>
+                <FlexInline justification="space-between">
+                    <h3>{t('campaigns.war.title')}</h3>
+                    <DialogButton styless={true} class="[ campaign-war__how ]" aria-haspopup="dialog" max_width="40rem">
+                        <span class="[ campaign-war__how-mark ]" aria-hidden="true">?</span>
+                        {t('campaigns.war.how')}
+                        <h2 slot="header">{t('campaigns.war.how')}</h2>
+                        <Flexblock slot="dialog" gap="var(--space-m)" class="[ campaign-war__how-body ]">
+                            {HOW.map((key) =>
+                                <section>
+                                    <h3>{t(`campaigns.war.how.${key}_title`)}</h3>
+                                    <Markdown markdown={t(`campaigns.war.how.${key}`)} />
+                                </section>
+                            )}
+                        </Flexblock>
+                    </DialogButton>
+                </FlexInline>
                 <CampaignWarProgress war={war} />
             </Flexblock>
 
@@ -99,14 +124,32 @@ import CampaignAddBattleReport from '@components/blocks/CampaignAddBattleReport.
                         {battles.map((battle) => <CampaignBattleCard battle={battle} />)}
                     </Grid>
                 }
-                {is_insider && <CampaignAddBattleReport
-                    can_add={war.can_add_report}
-                    partial_url={PARTIAL_URL}
-                    target="#campaign-war"
-                    message={message}
-                    is_error={is_error}
-                />}
             </Flexblock>
+
+            {structure_losses.length > 0 &&
+                <Flexblock gap="var(--space-s)">
+                    <FlexInline justification="space-between">
+                        <h3>{t('campaigns.structure_losses.recent')}</h3>
+                        <a
+                            href={STRUCTURES_TAB}
+                            class="[ campaign-war__all ]"
+                            x-data="{}"
+                            x-on:click="document.getElementById('campaign-battles-filter-structures')?.click()"
+                        >{t('campaigns.structure_losses.all')}</a>
+                    </FlexInline>
+                    <Grid min_item_width="15rem">
+                        {structure_losses.map((loss) => <CampaignStructureLossCard loss={loss} />)}
+                    </Grid>
+                </Flexblock>
+            }
+
+            {is_insider && <CampaignAddBattleReport
+                can_add={war.can_add_report}
+                partial_url={PARTIAL_URL}
+                target="#campaign-war"
+                message={message}
+                is_error={is_error}
+            />}
         </Flexblock>
     }
 </div>
@@ -121,5 +164,34 @@ import CampaignAddBattleReport from '@components/blocks/CampaignAddBattleReport.
     .campaign-war__all {
         font-size: var(--step--1);
         font-weight: 600;
+    }
+
+    :global(.campaign-war__how) {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-2xs);
+        min-height: 2.75rem;
+        color: var(--highlight);
+        font-size: var(--step--1);
+        font-weight: 600;
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+    }
+
+    .campaign-war__how-mark {
+        display: inline-grid;
+        place-items: center;
+        inline-size: 1.25em;
+        block-size: 1.25em;
+        border: 1px solid currentColor;
+        border-radius: 50%;
+        font-size: var(--step--2);
+        line-height: 1;
+        text-decoration: none;
+    }
+
+    :global(.campaign-war__how-body h3) {
+        margin-block-end: var(--space-3xs);
+        font-size: var(--step-0);
     }
 </style>

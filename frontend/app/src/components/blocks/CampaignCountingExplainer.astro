@@ -1,0 +1,128 @@
+---
+/**
+ * "How do we get these numbers?": a plain text link (the site's `a[href]`
+ * look: StylessButton plus the global `highlight` colour) under a campaign's war
+ * numbers and battles that opens a dialog saying which killmails count,
+ * where they come from, how sides and battles are decided, and where to
+ * report a problem (the #help link the site uses elsewhere). Shows the
+ * campaign's own start and end, so "you counted fights before the
+ * announcement" is answered with the date.
+ *
+ * Every sentence follows the backend: `campaigns.helpers.counting_campaigns`
+ * and `services/kill_scope.py` (where and when), `services/battles.py`
+ * (sides, kills, losses, battles), `services/structures.py` and
+ * `services/theatre.py` (structures, and who killed them).
+ * Change the text when those change.
+ */
+import { i18n } from '@helpers/i18n'
+const { t, lang } = i18n(Astro.url)
+
+import { eve_date_time } from '@helpers/campaign_manage'
+
+interface Props {
+    start_at:   string;
+    end_at:     string;
+    [propName: string]: any;
+}
+
+const {
+    start_at,
+    end_at,
+    ...attributes
+} = Astro.props
+
+delete attributes.class
+
+const eve_moment = (iso: string) => `${eve_date_time(lang, iso, true)} EVE`
+
+const SECTIONS = [
+    { title: t('campaigns.counting.sources_title'), text: t('campaigns.counting.sources') },
+    { title: t('campaigns.counting.sides_title'), text: t('campaigns.counting.sides') },
+    { title: t('campaigns.counting.battles_title'), text: t('campaigns.counting.battles') },
+    { title: t('campaigns.counting.structures_title'), text: t('campaigns.counting.structures') },
+]
+
+import Button from '@components/blocks/Button.astro'
+import DialogButton from '@components/blocks/DialogButton.astro'
+import Flexblock from '@components/compositions/Flexblock.astro'
+import FlexInline from '@components/compositions/FlexInline.astro'
+import Markdown from '@components/blocks/Markdown.astro'
+---
+
+<div class:list={['[ campaign-counting ]', Astro.props.class]} {...attributes}>
+    <DialogButton styless={true} class="[ highlight ]" max_width="36rem">
+        {t('campaigns.counting.open')}
+        <h3 slot="header">{t('campaigns.counting.title')}</h3>
+        <Flexblock slot="dialog" gap="var(--space-m)" class="[ campaign-counting__body ]">
+            <section>
+                <h4>{t('campaigns.counting.scope_title')}</h4>
+                <p>{t('campaigns.counting.scope')}</p>
+                <dl class="[ campaign-counting__dates ]">
+                    <div>
+                        <dt>{t('campaigns.counting.start')}</dt>
+                        <dd><time datetime={start_at}>{eve_moment(start_at)}</time></dd>
+                    </div>
+                    <div>
+                        <dt>{t('campaigns.counting.end')}</dt>
+                        <dd><time datetime={end_at}>{eve_moment(end_at)}</time></dd>
+                    </div>
+                </dl>
+                <p>{t('campaigns.counting.area')}</p>
+            </section>
+            {SECTIONS.map((section) =>
+                <section>
+                    <h4>{section.title}</h4>
+                    <p>{section.text}</p>
+                </section>
+            )}
+            <section>
+                <h4>{t('campaigns.counting.help_title')}</h4>
+                <Markdown markdown={t('campaigns.counting.help')} inline={true} open_in_new_tab={true} />
+            </section>
+        </Flexblock>
+        <FlexInline slot="footer" justification="flex-end">
+            <Button type="button" size="sm" color="transparent" x-on:click="close_dialog()">
+                {t('close')}
+            </Button>
+        </FlexInline>
+    </DialogButton>
+</div>
+
+<style lang="scss">
+    .campaign-counting__body {
+        h4 {
+            font-family: var(--heading-font);
+            font-size: var(--step-0);
+            color: var(--highlight);
+            margin-block-end: var(--space-3xs);
+        }
+
+        p {
+            margin: 0;
+        }
+
+        p + p,
+        p + dl,
+        dl + p {
+            margin-block-start: var(--space-2xs);
+        }
+    }
+
+    .campaign-counting__dates {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-s);
+        margin: 0;
+
+        dt {
+            font-size: var(--step--1);
+            color: var(--faded);
+        }
+
+        dd {
+            margin: 0;
+            font-variant-numeric: tabular-nums;
+            color: var(--highlight);
+        }
+    }
+</style>

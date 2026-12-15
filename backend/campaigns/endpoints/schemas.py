@@ -1210,6 +1210,49 @@ class CampaignWarOut(Schema):
     can_add_report: bool = False
 
 
+class CampaignStructureLossOut(Schema):
+    """A structure a Hostile lost in the campaign's scope."""
+
+    killmail_id: int
+    killmail_time: datetime
+    solar_system_id: int
+    solar_system_name: str = ""
+    type_id: int | None = None
+    type_name: str = ""
+    alliance_id: int | None = None
+    alliance_name: str = ""
+    alliance_ticker: str = ""
+    isk_value: int = 0
+    # "us": a pilot on our side was on the killmail. "third_party": nobody
+    # on our side was, so it doesn't count toward ISK destroyed.
+    killed_by: Literal["us", "third_party"]
+    zkillboard_url: str
+
+
+class CampaignActivePilotsSidesOut(Schema):
+    enemy: int = 0
+    ally: int = 0
+    third_party: int = 0
+
+
+class CampaignActivePilotPartyOut(Schema):
+    party_id: int
+    pilots: int
+
+
+class CampaignActivePilotsOut(Schema):
+    """Distinct pilots on a killmail in the campaign's scope in the last
+    ``days`` days, killer or victim. Each pilot counts once per side and
+    for the party they flew for on the mail. ``ready`` is false while the
+    first count is still being made."""
+
+    ready: bool = False
+    days: int = 30
+    sides: CampaignActivePilotsSidesOut = CampaignActivePilotsSidesOut()
+    # Parties with nobody active are left out.
+    parties: list[CampaignActivePilotPartyOut] = []
+
+
 class CampaignBattleBrtoolsLinkOut(Schema):
     solar_system_id: int
     solar_system_name: str
@@ -1246,6 +1289,16 @@ class CampaignBattleOut(Schema):
     killmail_count: int = 0
     pilot_count: int = 0
     isk_destroyed: int = 0
+    # "battle": BATTLE_MIN_SIDE pilots on each side; "kills": smaller.
+    kind: Literal["battle", "kills"] = "battle"
+    # Our side was an NPSI fleet with a few of our allies in it.
+    npsi: bool = False
+    # No ally on any of its mails: never counted toward the war.
+    third_party: bool = False
+    # Pilots on our side (in a third party's fight, the bigger side) and
+    # on the side they fought.
+    our_pilot_count: int = 0
+    their_pilot_count: int = 0
     # Friendly alliances on it: ours first, then most killmails.
     allies: list[CampaignSideAllianceOut] = []
     # br.evetools related page for the busiest system, at its busiest hour
