@@ -826,6 +826,24 @@ export const structure_loss_unknown_owner = structure_loss({
     isk_value: 0,
 })
 
+// CampaignStructureLossList: a full page of 25, newest first, and a short last page.
+export const structure_losses_page: CampaignStructureLoss[] = Array.from({ length: 25 }, (_, index) => structure_loss({
+    killmail_id: 131_100_000 + index,
+    killmail_time: iso(-(index + 1) * HOUR),
+    solar_system_name: ['G-5EN2', 'JEIV-E', 'Amamake', 'Kamela'][index % 4],
+    type_id: index % 3 === 0 ? 35833 : 35832,
+    type_name: index % 3 === 0 ? 'Fortizar' : 'Astrahus',
+    isk_value: index % 3 === 0 ? 13_400_000_000 : 1_900_000_000,
+    killed_by: index % 4 === 1 ? 'third_party' : 'us',
+    zkillboard_url: `https://zkillboard.com/kill/${131_100_000 + index}/`,
+}))
+
+export const structure_losses_short: CampaignStructureLoss[] = [
+    structure_loss_ours,
+    structure_loss_third_party,
+    structure_loss_unknown_owner,
+]
+
 export const battles_typical: CampaignBattle[] = [
     battle_report,
     battle_feed,

@@ -1,14 +1,17 @@
 ---
 /**
  * The campaign Activity tab body (panel id `battles`), loaded when the tab
- * opens (GET): a Battles | Kills switch and "How do we get these numbers?"
- * above the table. `kind=battle` (the default) lists battles, third parties'
- * included; `kind=kills` our smaller fights. Each switch re-renders this
- * partial with its `kind`.
+ * opens (GET): a Battles | Kills | Structures switch and "How do we get these
+ * numbers?" above the list. `kind=battle` (the default) lists battles, third
+ * parties' included; `kind=kills` our smaller fights; `kind=structures` every
+ * structure the other side lost (CampaignStructureLossList). Each switch
+ * re-renders this partial with its `kind`. The Overview's "All structures"
+ * opens the tab at `#battles-structures`, which the tab's LazyPartial sends
+ * as `kind=structures`.
  *
- * Pages of PAGE_SIZE: with `offset`, only that page's rows come back, to
- * append under the table (CampaignBattleRows' loading row asks for them when
- * it scrolls into view). A full page means there may be more.
+ * Pages of PAGE_SIZE: with `offset`, only that page's rows (or cards) come
+ * back, to append under the list (the loading row asks for them when it
+ * scrolls into view). A full page means there may be more.
  *
  * Adding a battle report (POST `url`) re-renders it with the report pending;
  * a POST with `?op=remove_report&battle_id=` (from the confirm dialog) takes
@@ -21,8 +24,8 @@ import { HTTP_403_Forbidden } from '@helpers/http_responses'
 import { get_request_user } from '@helpers/request_user'
 import { get_gates } from '@helpers/gates'
 import { can_view_campaign } from '@helpers/campaign_access'
-import type { CampaignBattle, CampaignDetail, CampaignWar } from '@dtypes/api.minmatar.org'
-import { add_campaign_battle_report, get_campaign, get_campaign_battles, get_campaign_war, remove_campaign_battle_report } from '@helpers/api.minmatar.org/campaigns'
+import type { CampaignBattle, CampaignDetail, CampaignStructureLoss, CampaignWar } from '@dtypes/api.minmatar.org'
+import { add_campaign_battle_report, get_campaign, get_campaign_battles, get_campaign_structure_losses, get_campaign_war, remove_campaign_battle_report } from '@helpers/api.minmatar.org/campaigns'
 import { refusal_text } from '@helpers/campaign_manage'
 import { form_text } from '@helpers/manage_forms'
 
@@ -33,13 +36,18 @@ const { auth_token, user } = get_request_user(Astro)
 const slug = Astro.url.searchParams.get('slug') ?? ''
 if (!/^[a-z0-9-]+$/.test(slug)) return HTTP_403_Forbidden()
 
-const kind: CampaignBattle['kind'] = Astro.url.searchParams.get('kind') === 'kills' ? 'kills' : 'battle'
+type ActivityKind = CampaignBattle['kind'] | 'structures'
+const KINDS: ActivityKind[] = ['battle', 'kills', 'structures']
+const requested_kind = Astro.url.searchParams.get('kind') as ActivityKind
+const kind: ActivityKind = KINDS.includes(requested_kind) ? requested_kind : 'battle'
+const is_structures = kind === 'structures'
 const offset = Math.max(0, parseInt(Astro.url.searchParams.get('offset') ?? '0') || 0)
 /** Battles list third parties' fights too (they never count); kills are ours only. */
-const query = { kind, third_party: kind === 'battle' }
+const battle_kind: CampaignBattle['kind'] = kind === 'kills' ? 'kills' : 'battle'
+const query = { kind: battle_kind, third_party: kind === 'battle' }
 
 const BASE_URL = translatePath(`/partials/campaign_battles_component?slug=${encodeURIComponent(slug)}`)
-const kind_url = (value: CampaignBattle['kind']) => `${BASE_URL}&kind=${value}`
+const kind_url = (value: ActivityKind) => `${BASE_URL}&kind=${value}`
 const PARTIAL_URL = kind_url(kind)
 const page_url = (next_offset: number) => `${PARTIAL_URL}&offset=${next_offset}`
 
@@ -75,15 +83,19 @@ if (is_post) {
 
 let war: CampaignWar | null = null
 let battles: CampaignBattle[] = []
+let losses: CampaignStructureLoss[] = []
 let campaign: CampaignDetail | null = null
 let fetch_error: Error | false = false
 try {
-    if (is_page) {
+    if (is_page && is_structures) {
+        losses = await get_campaign_structure_losses(slug, auth_token || false, PAGE_SIZE, offset)
+    } else if (is_page) {
         battles = await get_campaign_battles(slug, auth_token || false, PAGE_SIZE, { ...query, offset })
     } else {
-        [war, battles, campaign] = await Promise.all([
+        [war, battles, losses, campaign] = await Promise.all([
             get_campaign_war(slug, auth_token || false),
-            get_campaign_battles(slug, auth_token || false, PAGE_SIZE, query),
+            is_structures ? [] : get_campaign_battles(slug, auth_token || false, PAGE_SIZE, query),
+            is_structures ? get_campaign_structure_losses(slug, auth_token || false, PAGE_SIZE) : [],
             // Only for the campaign's dates in "How do we get these numbers?".
             get_campaign(slug, auth_token || false).catch(() => null),
         ])
@@ -96,11 +108,13 @@ try {
 }
 
 /** A full page means there may be more. */
-const next_url = battles.length >= PAGE_SIZE ? page_url(offset + battles.length) : ''
+const page_length = is_structures ? losses.length : battles.length
+const next_url = page_length >= PAGE_SIZE ? page_url(offset + page_length) : ''
 const show_counting = campaign !== null && !(campaign.redacted && campaign.undisclosed)
-const FILTERS: [CampaignBattle['kind'], string][] = [
+const FILTERS: [ActivityKind, string][] = [
     ['battle', t('campaigns.battles.filter_battles')],
     ['kills', t('campaigns.battles.filter_kills')],
+    ['structures', t('campaigns.battles.filter_structures')],
 ]
 
 import FlexInline from '@components/compositions/FlexInline.astro'
@@ -112,10 +126,13 @@ import CampaignBattlesTable from '@components/blocks/CampaignBattlesTable.astro'
 import CampaignBattleRows from '@components/blocks/CampaignBattleRows.astro'
 import CampaignAddBattleReport from '@components/blocks/CampaignAddBattleReport.astro'
 import CampaignCountingExplainer from '@components/blocks/CampaignCountingExplainer.astro'
+import CampaignStructureLossList from '@components/blocks/CampaignStructureLossList.astro'
 ---
 
-{is_page ?
-    <CampaignBattleRows battles={battles} partial_url={PARTIAL_URL} target="#campaign-battles" kind={kind} next_url={next_url} />
+{is_page && is_structures ?
+    <CampaignStructureLossList losses={losses} next_url={next_url} page_only />
+    : is_page ?
+    <CampaignBattleRows battles={battles} partial_url={PARTIAL_URL} target="#campaign-battles" kind={battle_kind} next_url={next_url} />
     :
     <div id="campaign-battles">
         {fetch_error || !war ?
@@ -143,14 +160,18 @@ import CampaignCountingExplainer from '@components/blocks/CampaignCountingExplai
                     </ChipGroup>
                     {show_counting && campaign && <CampaignCountingExplainer start_at={campaign.start_at} end_at={campaign.end_at} />}
                 </FlexInline>
-                <CampaignBattlesTable
-                    battles={battles}
-                    kind={kind}
-                    partial_url={PARTIAL_URL}
-                    target="#campaign-battles"
-                    next_url={next_url}
-                />
-                {is_insider && <CampaignAddBattleReport
+                {is_structures ?
+                    <CampaignStructureLossList losses={losses} next_url={next_url} />
+                    :
+                    <CampaignBattlesTable
+                        battles={battles}
+                        kind={battle_kind}
+                        partial_url={PARTIAL_URL}
+                        target="#campaign-battles"
+                        next_url={next_url}
+                    />
+                }
+                {is_insider && !is_structures && <CampaignAddBattleReport
                     can_add={war.can_add_report}
                     partial_url={PARTIAL_URL}
                     target="#campaign-battles"

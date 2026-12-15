@@ -70709,7 +70709,7 @@
     },
     "/api/campaigns/{slug}/structure-losses": {
       "get": {
-        "description": "The newest structures a Hostile lost in the campaign's scope, and\nwhether our side or a third party killed it.",
+        "description": "The newest structures a Hostile lost in the campaign's scope, and\nwhether our side or a third party killed it. Page with ``offset``: a\nfull page means there may be more.",
         "operationId": "campaigns_endpoints_get_structure_losses_get_campaign_structure_losses",
         "parameters": [
           {
@@ -70728,6 +70728,16 @@
             "schema": {
               "default": 3,
               "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "title": "Offset",
               "type": "integer"
             }
           }

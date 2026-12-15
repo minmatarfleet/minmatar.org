@@ -35,14 +35,17 @@ KILLED_BY_US = "us"
 KILLED_BY_THIRD_PARTY = "third_party"
 
 
-def structure_losses(campaign: Campaign, limit: int = 3) -> list[dict]:
-    """The newest structures a Hostile lost in the campaign's scope."""
+def structure_losses(
+    campaign: Campaign, limit: int = 3, offset: int = 0
+) -> list[dict]:
+    """The newest structures a Hostile lost in the campaign's scope,
+    ``limit`` of them from ``offset``."""
     mails = list(
         CampaignSideKillmail.objects.filter(
             campaign=campaign,
             is_structure=True,
             victim_side=PartySide.ENEMY,
-        ).order_by("-killmail_time", "-killmail_id")[:limit]
+        ).order_by("-killmail_time", "-killmail_id")[offset : offset + limit]
     )
     systems = dict(
         EveSolarSystem.objects.filter(

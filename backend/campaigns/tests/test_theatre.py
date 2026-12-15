@@ -183,6 +183,46 @@ class TheatreTestCase(TestCase):
         self.assertEqual(body["sides"]["ally"], 1)
         self.assertEqual(body["days"], 30)
 
+    def _structure_loss(self, killmail_id, minutes):
+        CampaignSideKillmail.objects.create(
+            campaign=self.campaign,
+            killmail_id=killmail_id,
+            killmail_time=timezone.now() - timedelta(minutes=minutes),
+            solar_system_id=KAMELA,
+            outcome=SideOutcome.DESTROYED,
+            is_structure=True,
+            victim_side=PartySide.ENEMY,
+            victim_ship_type_id=FORTIZAR,
+            victim_alliance_id=ENEMY,
+        )
+
+    def test_structure_losses_page_with_offset(self):
+        # 30 losses, newest first: killmail 1 is the newest.
+        for killmail_id in range(1, 31):
+            self._structure_loss(killmail_id, minutes=killmail_id)
+        client = Client()
+        path = "/api/campaigns/war/structure-losses"
+
+        first = client.get(path, {"limit": 25}).json()
+        self.assertEqual(
+            [row["killmail_id"] for row in first], list(range(1, 26))
+        )
+        rest = client.get(path, {"limit": 25, "offset": 25}).json()
+        self.assertEqual(
+            [row["killmail_id"] for row in rest], list(range(26, 31))
+        )
+        self.assertEqual(
+            client.get(path, {"limit": 25, "offset": 30}).json(), []
+        )
+        # A page is at most 25, and a negative offset reads as the start.
+        self.assertEqual(len(client.get(path, {"limit": 99}).json()), 25)
+        self.assertEqual(
+            client.get(path, {"limit": 1, "offset": -5}).json()[0][
+                "killmail_id"
+            ],
+            1,
+        )
+
     def test_undisclosed_campaign_is_refused_to_outsiders(self):
         self.campaign.undisclosed = True
         self.campaign.save(update_fields=["undisclosed"])

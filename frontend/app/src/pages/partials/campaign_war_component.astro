@@ -34,6 +34,8 @@ if (is_post && !is_insider) return HTTP_403_Forbidden()
 const delay = parseInt(Astro.url.searchParams.get('delay') ?? '0')
 const PARTIAL_URL = translatePath(`/partials/campaign_war_component?slug=${encodeURIComponent(slug)}`)
 const BATTLES_TAB = '#battles'
+/** Opens Activity with Structures selected (CampaignDetail's hash alias). */
+const STRUCTURES_TAB = '#battles-structures'
 
 let message = ''
 let is_error = false
@@ -126,7 +128,15 @@ const HOW = ['where', 'score', 'efficiency', 'battles', 'structures', 'pilots', 
 
             {structure_losses.length > 0 &&
                 <Flexblock gap="var(--space-s)">
-                    <h3>{t('campaigns.structure_losses.recent')}</h3>
+                    <FlexInline justification="space-between">
+                        <h3>{t('campaigns.structure_losses.recent')}</h3>
+                        <a
+                            href={STRUCTURES_TAB}
+                            class="[ campaign-war__all ]"
+                            x-data="{}"
+                            x-on:click="document.getElementById('campaign-battles-filter-structures')?.click()"
+                        >{t('campaigns.structure_losses.all')}</a>
+                    </FlexInline>
                     <Grid min_item_width="15rem">
                         {structure_losses.map((loss) => <CampaignStructureLossCard loss={loss} />)}
                     </Grid>
