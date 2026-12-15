@@ -92,6 +92,9 @@ const tab_label = (tab:string) => tab === 'settings'
         ? t('campaigns.discord.your_servers')
         : tab === 'roles'
         ? t('campaigns.roles.tab')
+        // The Battles panel reads "Activity"; beside it the kill feed tab keeps its own name.
+        : tab === 'activity' && TABS.includes('battles')
+        ? t('campaigns.killfeed.title')
         : t(`campaigns.tabs.${tab}` as 'campaigns.tabs.systems')
 const default_tab = TABS[0]
 const show_systems_tab = TABS.includes('systems')
@@ -274,6 +277,7 @@ const { auth_token } = get_request_user(Astro)
         {TABS.includes('battles') &&
             <SectionTabPanel id="battles" id_prefix="campaign" is_default={default_tab === 'battles'}>
                 <ComponentBlock padding_inline='var(--space-m)' padding_block='var(--space-m)'>
+                    {/* The partial puts "How do we get these numbers?" in its toolbar. */}
                     <LazyPartial url={BATTLES_PARTIAL_URL} trigger="reveal">
                         <p class="[ campaign-panel-label ]">{t('campaigns.battles.loading')}</p>
                     </LazyPartial>

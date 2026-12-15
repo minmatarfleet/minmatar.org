@@ -108,6 +108,7 @@ import DialogButton from '@components/blocks/DialogButton.astro'
 import CampaignStatBar from '@components/blocks/CampaignStatBar.astro'
 import LazyPartial from '@components/blocks/LazyPartial.astro'
 import CampaignPanelSkeleton from '@components/blocks/CampaignPanelSkeleton.astro'
+import CampaignCountingExplainer from '@components/blocks/CampaignCountingExplainer.astro'
 ---
 
 <Flexblock gap='var(--space-m)' class:list={['[ campaign-overview ]', Astro.props.class]} {...attributes}>
@@ -134,9 +135,12 @@ import CampaignPanelSkeleton from '@components/blocks/CampaignPanelSkeleton.astr
         }
         {show_war &&
             <ComponentBlock padding_inline='var(--space-m)' padding_block='var(--space-m)'>
-                <LazyPartial url={WAR_PARTIAL_URL} trigger="reveal">
-                    <CampaignPanelSkeleton label={t('campaigns.war.loading')} />
-                </LazyPartial>
+                <Flexblock gap='var(--space-s)'>
+                    <LazyPartial url={WAR_PARTIAL_URL} trigger="reveal">
+                        <CampaignPanelSkeleton label={t('campaigns.war.loading')} />
+                    </LazyPartial>
+                    {!(campaign.redacted && campaign.undisclosed) && <CampaignCountingExplainer start_at={campaign.start_at} end_at={campaign.end_at} />}
+                </Flexblock>
             </ComponentBlock>
         }
         <ComponentBlock padding_inline='var(--space-m)' padding_block='var(--space-m)'>

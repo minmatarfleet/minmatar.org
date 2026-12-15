@@ -1928,6 +1928,13 @@ class BattleSource(models.TextChoices):
     REPORT = "report", "Added battle report"
 
 
+class BattleKind(models.TextChoices):
+    # Five or more pilots on each side.
+    BATTLE = "battle", "Battle"
+    # Everything smaller: shown under "Kills", never counted as a battle.
+    KILLS = "kills", "Kills"
+
+
 class BattleReportStatus(models.TextChoices):
     PENDING = "pending", "Pending"
     IMPORTED = "imported", "Imported"
@@ -1967,6 +1974,20 @@ class CampaignBattle(models.Model):
     isk_destroyed = models.BigIntegerField(default=0)
     # Ally alliances with a pilot on it, most killmails first.
     ally_alliance_ids = models.JSONField(default=list, blank=True)
+    # A battle has ``BATTLE_MIN_SIDE`` pilots on each side
+    # (``battles.split_sides``); smaller fights are kills.
+    kind = models.CharField(
+        max_length=8, choices=BattleKind.choices, default=BattleKind.BATTLE
+    )
+    # Pilots on our side (or, in a third-party fight, the bigger side) and
+    # on the side they fought.
+    our_pilot_count = models.PositiveIntegerField(default=0)
+    their_pilot_count = models.PositiveIntegerField(default=0)
+    # Our side was mostly pilots outside the campaign's ally parties: an
+    # NPSI fleet with a few of ours in it.
+    npsi = models.BooleanField(default=False)
+    # No ally on any of its mails: listed, never counted toward the war.
+    third_party = models.BooleanField(default=False)
     report_url = models.CharField(max_length=500, blank=True, default="")
     report_status = models.CharField(
         max_length=16,
@@ -2034,6 +2055,14 @@ class CampaignSideKillmail(models.Model):
     ally_alliance_ids = models.JSONField(default=list, blank=True)
     # Every player on the mail, for a battle's pilot count.
     character_ids = models.JSONField(default=list, blank=True)
+    # Who stood where, so a rebuild can tell the sides apart after the
+    # feed has purged the raw mail (``battles.split_sides``).
+    victim_character_id = models.BigIntegerField(null=True, blank=True)
+    attacker_character_ids = models.JSONField(default=list, blank=True)
+    # Characters on the mail whose party is an ally.
+    ally_character_ids = models.JSONField(default=list, blank=True)
+    # False on mails recorded before the fields above existed.
+    participants_recorded = models.BooleanField(default=False)
     # Counted only because a battle report brought it in.
     from_report = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
