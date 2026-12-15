@@ -75,13 +75,17 @@ async function serve_offsite(route) {
     if (!OFFSITE_KINDS.has(request.resourceType()) || request.method() !== 'GET') return route.abort()
     let cached = offsite_cache.get(url)
     if (!cached) {
-        cached = route
+        // One retry, and a failure is never cached: a CDN blip would
+        // otherwise strip that script (htmx) from every later page of the run.
+        const fetch_once = () => route
             .fetch()
-            .then(async (response) => ({ status: response.status(), headers: response.headers(), body: await response.body() }))
+            .then(async (response) => response.status() >= 500 ? null : ({ status: response.status(), headers: response.headers(), body: await response.body() }))
             .catch(() => null)
+        cached = fetch_once().then((response) => response ?? fetch_once())
         offsite_cache.set(url, cached)
     }
     const response = await cached
+    if (!response) offsite_cache.delete(url)
     return response ? route.fulfill(response) : route.abort()
 }
 
