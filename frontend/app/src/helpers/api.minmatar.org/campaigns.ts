@@ -157,8 +157,10 @@ export async function get_campaign_battles(slug:string, access_token:string | fa
     })
 }
 
-export async function get_campaign_structure_losses(slug:string, access_token:string | false = false, limit:number = 3) {
-    return await api_request<CampaignStructureLoss[]>(`${API_ENDPOINT}/${slug}/structure-losses?limit=${limit}`, {
+export async function get_campaign_structure_losses(slug:string, access_token:string | false = false, limit:number = 3, offset:number = 0) {
+    const params = new URLSearchParams({ limit: String(limit) })
+    if (offset) params.set('offset', String(offset))
+    return await api_request<CampaignStructureLoss[]>(`${API_ENDPOINT}/${slug}/structure-losses?${params}`, {
         token: access_token,
         error: 'Error fetching campaign structure losses',
     })

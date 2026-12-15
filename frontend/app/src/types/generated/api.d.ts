@@ -1940,7 +1940,8 @@ export interface paths {
         /**
          * Get Campaign Structure Losses
          * @description The newest structures a Hostile lost in the campaign's scope, and
-         *     whether our side or a third party killed it.
+         *     whether our side or a third party killed it. Page with ``offset``: a
+         *     full page means there may be more.
          */
         get: operations["campaigns_endpoints_get_structure_losses_get_campaign_structure_losses"];
         put?: never;
@@ -43168,6 +43169,7 @@ export interface operations {
         parameters: {
             query?: {
                 limit?: number;
+                offset?: number;
             };
             header?: never;
             path: {

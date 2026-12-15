@@ -1,0 +1,72 @@
+---
+/**
+ * Every structure the other side lost in the campaign's area, newest first:
+ * the Structures filter of the campaign Activity tab. Each one is a
+ * `CampaignStructureLossCard`, as under the Overview's Recent structures.
+ *
+ * `next_url` ends the list with a slot that loads the next page when it
+ * scrolls into view and replaces itself with that page's cards (and, while
+ * pages come back full, the next such slot). A later page renders with
+ * `page_only`: its cards and slot alone, to land inside the grid.
+ */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { CampaignStructureLoss } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    losses:     CampaignStructureLoss[];
+    /** The next page of the same list; while set, a last slot loads it on reveal. */
+    next_url?:  string;
+    /** A later page: only its cards and next slot, without the grid around them. */
+    page_only?: boolean;
+    [propName: string]: any;
+}
+
+const {
+    losses,
+    next_url = '',
+    page_only = false,
+    ...attributes
+} = Astro.props
+
+delete attributes.class
+
+import Grid from '@components/compositions/Grid.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import LazyPartial from '@components/blocks/LazyPartial.astro'
+import CampaignStructureLossCard from '@components/blocks/CampaignStructureLossCard.astro'
+---
+
+{page_only ?
+    <Fragment>
+        {losses.map((loss) => <CampaignStructureLossCard loss={loss} />)}
+        {next_url &&
+            <LazyPartial url={next_url} trigger="reveal" swap="outerHTML" indicator={false} class="[ campaign-structure-list__more ]">
+                <span role="status">{t('campaigns.structure_losses.loading_more')}</span>
+            </LazyPartial>
+        }
+    </Fragment>
+    : losses.length === 0 ?
+    <EmptyState title={t('campaigns.structure_losses.none')} class:list={[Astro.props.class]} {...attributes} />
+    :
+    <Grid min_item_width="15rem" class:list={['[ campaign-structure-list ]', Astro.props.class]} {...attributes}>
+        {losses.map((loss) => <CampaignStructureLossCard loss={loss} />)}
+        {next_url &&
+            <LazyPartial url={next_url} trigger="reveal" swap="outerHTML" indicator={false} class="[ campaign-structure-list__more ]">
+                <span role="status">{t('campaigns.structure_losses.loading_more')}</span>
+            </LazyPartial>
+        }
+    </Grid>
+}
+
+<style lang="scss" is:global>
+    /* Global: the slot is a LazyPartial, which this file's scoped styles do not reach. */
+    .campaign-structure-list__more {
+        grid-column: 1 / -1;
+        padding: var(--space-s) 0;
+        font-size: var(--step--1);
+        color: var(--faded);
+        text-align: center;
+    }
+</style>

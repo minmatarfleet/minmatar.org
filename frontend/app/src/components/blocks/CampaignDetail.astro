@@ -163,7 +163,7 @@ const { auth_token } = get_request_user(Astro)
         tabs={TABS.map((tab) => ({ id: tab, label: tab_label(tab) }))}
         aria_label={t('campaigns.tabs.label')}
         id_prefix="campaign"
-        hash_aliases={{ 'campaign-system-': 'systems' }}
+        hash_aliases={{ 'campaign-system-': 'systems', 'battles-': 'battles' }}
     >
         {TABS.includes('overview') &&
             <SectionTabPanel id="overview" id_prefix="campaign" is_default={default_tab === 'overview'}>
@@ -278,7 +278,14 @@ const { auth_token } = get_request_user(Astro)
             <SectionTabPanel id="battles" id_prefix="campaign" is_default={default_tab === 'battles'}>
                 <ComponentBlock padding_inline='var(--space-m)' padding_block='var(--space-m)'>
                     {/* The partial puts "How do we get these numbers?" in its toolbar. */}
-                    <LazyPartial url={BATTLES_PARTIAL_URL} trigger="reveal">
+                    {/* The Overview's "All structures" opens #battles-structures: Activity with Structures selected.
+                        Once the panel has loaded, that link clicks the Structures filter instead. */}
+                    <LazyPartial
+                        url={BATTLES_PARTIAL_URL}
+                        trigger="reveal"
+                        hx-vals={`js:{kind: window.location.hash === '#battles-structures' ? 'structures' : 'battle'}`}
+                        hx-disinherit="hx-target hx-vals"
+                    >
                         <p class="[ campaign-panel-label ]">{t('campaigns.battles.loading')}</p>
                     </LazyPartial>
                 </ComponentBlock>

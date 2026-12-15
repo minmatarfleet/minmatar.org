@@ -10,7 +10,8 @@
  *
  * Every sentence follows the backend: `campaigns.helpers.counting_campaigns`
  * and `services/kill_scope.py` (where and when), `services/battles.py`
- * (sides, kills, losses, battles).
+ * (sides, kills, losses, battles), `services/structures.py` and
+ * `services/theatre.py` (structures, and who killed them).
  * Change the text when those change.
  */
 import { i18n } from '@helpers/i18n'
@@ -38,6 +39,7 @@ const SECTIONS = [
     { title: t('campaigns.counting.sources_title'), text: t('campaigns.counting.sources') },
     { title: t('campaigns.counting.sides_title'), text: t('campaigns.counting.sides') },
     { title: t('campaigns.counting.battles_title'), text: t('campaigns.counting.battles') },
+    { title: t('campaigns.counting.structures_title'), text: t('campaigns.counting.structures') },
 ]
 
 import Button from '@components/blocks/Button.astro'
