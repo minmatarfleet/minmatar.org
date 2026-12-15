@@ -8222,6 +8222,7 @@ export const ui = {
         'campaigns.overview.length': 'Length',
         'campaigns.overview.sides': 'Sides',
         'campaigns.overview.active_pilots': 'Active pilots · last 30 days',
+        'campaigns.overview.pilots_dash': 'A dash means no killmails in those 30 days. Counts can lag a few hours.',
         'campaigns.overview.alliance': '{count} alliance',
         'campaigns.overview.alliances': '{count} alliances',
         'campaigns.tabs.fleets': 'Fleets',

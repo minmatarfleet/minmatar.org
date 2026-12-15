@@ -104,6 +104,7 @@ const number = (value: number) => value.toLocaleString(lang)
 import Flexblock from '@components/compositions/Flexblock.astro'
 import FlexInline from '@components/compositions/FlexInline.astro'
 import ComponentBlock from '@components/blocks/ComponentBlock.astro'
+import CampaignActivePilotsExplainer from '@components/blocks/CampaignActivePilotsExplainer.astro'
 import ContentFeature from '@components/blocks/ContentFeature.astro'
 import ContentNewsGrid from '@components/blocks/ContentNewsGrid.astro'
 import Markdown from '@components/blocks/Markdown.astro'
@@ -150,7 +151,12 @@ import CampaignPanelSkeleton from '@components/blocks/CampaignPanelSkeleton.astr
             <Flexblock gap='var(--space-m)'>
                 <div class="[ campaign-overview__sides-head ]">
                     <h3>{t('campaigns.overview.sides')}</h3>
-                    {has_sides && has_pilots && <small class="[ campaign-overview__caption ]">{t('campaigns.overview.active_pilots')}</small>}
+                    {has_sides && has_pilots &&
+                        <div class="[ campaign-overview__sides-note ]">
+                            <small class="[ campaign-overview__caption ]">{t('campaigns.overview.active_pilots')}</small>
+                            <CampaignActivePilotsExplainer />
+                        </div>
+                    }
                 </div>
                 {!has_sides ?
                     <EmptyState title={t('campaigns.parties.none')} />
@@ -331,9 +337,22 @@ import CampaignPanelSkeleton from '@components/blocks/CampaignPanelSkeleton.astr
 
     .campaign-overview__sides-head {
         display: flex;
+        flex-wrap: wrap;
         align-items: baseline;
         justify-content: space-between;
-        gap: var(--space-s);
+        gap: var(--space-3xs) var(--space-s);
+    }
+
+    .campaign-overview__sides-note {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: flex-end;
+        column-gap: var(--space-xs);
+
+        .campaign-overview__caption {
+            white-space: nowrap;
+        }
     }
 
     .campaign-overview__caption {
