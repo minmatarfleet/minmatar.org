@@ -8462,7 +8462,7 @@ export const ui = {
         'campaigns.counting.open': 'How do we get these numbers?',
         'campaigns.counting.title': 'How the war is counted',
         'campaigns.counting.scope_title': 'How data is pulled',
-        'campaigns.counting.scope': "Battles and kills are automatically pulled from zKillboard feeds, parsed, and displayed on this page. Rules determine whether or not they actually apply to our totals. A kill counts when it happens in the campaign's systems during the campaign's dates. The exception is a battle report that a coordinator or FC adds: its kills count even outside those systems or dates.",
+        'campaigns.counting.scope': "Battles and kills are automatically pulled from zKillboard feeds, parsed, and displayed on this page. Rules determine whether or not they actually apply to our totals. A kill counts when it happens in the campaign's systems during the campaign's dates. There may be minor exceptions, such as some battles that were part of the campaign during its \"undisclosed\" state for opsec reasons.",
         'campaigns.counting.start': 'Start',
         'campaigns.counting.end': 'End',
         'campaigns.counting.area': "The campaign's systems include every system in the constellations and regions it lists, and any system with a campaign structure.",
