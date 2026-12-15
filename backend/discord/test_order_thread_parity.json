@@ -46,7 +46,13 @@
    {
     "channel_id": 9001,
     "payload": {
-     "content": "<@1001>\n\n:white_check_mark: Sale completed by **<@1003>**\n**3,500,000 ISK**\nContract items have not synced yet, so this sale was not checked against a contract.\nhttps://my.minmatar.org/market/buyback/orders/?order=4242"
+     "content": "<@1001>\n\n:white_check_mark: Sale completed by **<@1003>**\n**3,500,000 ISK**\nContract items have not synced yet, so this sale was not checked against a contract.\nhttps://my.minmatar.org/market/buyback/orders/?order=4242",
+     "allowed_mentions": {
+      "parse": [
+       "users",
+       "roles"
+      ]
+     }
     }
    }
   ],
@@ -65,7 +71,13 @@
    {
     "channel_id": 9001,
     "payload": {
-     "content": "<@1001>\n\n:no_entry_sign: Sale cancelled\nhttps://my.minmatar.org/market/buyback/orders/?order=4242"
+     "content": "<@1001>\n\n:no_entry_sign: Sale cancelled\nhttps://my.minmatar.org/market/buyback/orders/?order=4242",
+     "allowed_mentions": {
+      "parse": [
+       "users",
+       "roles"
+      ]
+     }
     }
    }
   ],
@@ -143,7 +155,13 @@
    {
     "channel_id": 9101,
     "payload": {
-     "content": ":handshake: Partial claim by **WTB Pilot**: **400,000** LP\n<@1001> Send LP to: **WTB Alt**\nISK due: **320,000,000 ISK** (400,000 LP @ 800)\nRemaining: **600,000** LP (still open)\nhttps://my.minmatar.org/industry/loyalty/?order=5151"
+     "content": ":handshake: Partial claim by **WTB Pilot**: **400,000** LP\n<@1001> Send LP to: **WTB Alt**\nISK due: **320,000,000 ISK** (400,000 LP @ 800)\nRemaining: **600,000** LP (still open)\nhttps://my.minmatar.org/industry/loyalty/?order=5151",
+     "allowed_mentions": {
+      "parse": [
+       "users",
+       "roles"
+      ]
+     }
     }
    }
   ]
@@ -155,7 +173,13 @@
    {
     "channel_id": 9101,
     "payload": {
-     "content": ":arrows_counterclockwise: Claim released by **WTB Pilot** (400,000 LP).\nStatus: Open — **600,000** LP available\nhttps://my.minmatar.org/industry/loyalty/?order=5151"
+     "content": ":arrows_counterclockwise: Claim released by **WTB Pilot** (400,000 LP).\nStatus: Open — **600,000** LP available\nhttps://my.minmatar.org/industry/loyalty/?order=5151",
+     "allowed_mentions": {
+      "parse": [
+       "users",
+       "roles"
+      ]
+     }
     }
    }
   ]
@@ -168,6 +192,12 @@
     "channel_id": 9101,
     "payload": {
      "content": "<@1001>\n\n:package: Awaiting LP transfer\nClaimed by **WTB Pilot**\nSend LP to: **(unset)**\n\nTake a screenshot of the LP transfer and paste it in this thread.\nhttps://my.minmatar.org/industry/loyalty/?order=5151",
+     "allowed_mentions": {
+      "parse": [
+       "users",
+       "roles"
+      ]
+     },
      "components": [
       {
        "type": 1,
@@ -193,6 +223,12 @@
     "channel_id": 9101,
     "payload": {
      "content": "<@1002>\n\n:moneybag: LP received — awaiting ISK payment\nPay **320,000,000 ISK** to **WTS Pilot**\n400,000 LP @ 800 ISK/LP\nhttps://my.minmatar.org/industry/loyalty/?order=5151",
+     "allowed_mentions": {
+      "parse": [
+       "users",
+       "roles"
+      ]
+     },
      "components": [
       {
        "type": 1,
@@ -217,7 +253,13 @@
    {
     "channel_id": 9101,
     "payload": {
-     "content": "<@1001>\n\n:white_check_mark: ISK sent — order completed\n**320,000,000 ISK** for 400,000 LP @ 800 ISK/LP\nhttps://my.minmatar.org/industry/loyalty/?order=5151"
+     "content": "<@1001>\n\n:white_check_mark: ISK sent — order completed\n**320,000,000 ISK** for 400,000 LP @ 800 ISK/LP\nhttps://my.minmatar.org/industry/loyalty/?order=5151",
+     "allowed_mentions": {
+      "parse": [
+       "users",
+       "roles"
+      ]
+     }
     }
    }
   ],
@@ -237,6 +279,12 @@
     "channel_id": 9101,
     "payload": {
      "content": "<@1001>\n\n:alarm_clock: Reminder — this order has been waiting on you to send LP to **(unset)** for 24 hours.\nOnce it's sent, press **LP sent** below.\nIf nothing moves, this order is cancelled automatically <t:1790942400:R>.\nhttps://my.minmatar.org/industry/loyalty/?order=5151",
+     "allowed_mentions": {
+      "parse": [
+       "users",
+       "roles"
+      ]
+     },
      "components": [
       {
        "type": 1,
@@ -261,7 +309,13 @@
    {
     "channel_id": 9101,
     "payload": {
-     "content": "<@1001> <@1002>\n\n:x: Order cancelled by **WTB Pilot**\nChanged my mind.\nhttps://my.minmatar.org/industry/loyalty/?order=5151"
+     "content": "<@1001> <@1002>\n\n:x: Order cancelled by **WTB Pilot**\nChanged my mind.\nhttps://my.minmatar.org/industry/loyalty/?order=5151",
+     "allowed_mentions": {
+      "parse": [
+       "users",
+       "roles"
+      ]
+     }
     }
    }
   ],

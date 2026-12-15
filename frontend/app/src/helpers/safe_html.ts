@@ -61,6 +61,33 @@ export function sanitize_html(html: string | null | undefined): string {
     return html ? sanitize(html, OPTIONS) : ''
 }
 
+// EVE in-game bios: only the formatting EVE's bio editor makes, with the
+// colour, size and font `parse_eve_html` moves from <font> onto a <span>
+// style. No images or embeds, so a bio can't load a third-party pixel for
+// every pilot who opens it.
+const EVE_HTML_OPTIONS: sanitize.IOptions = {
+    ...OPTIONS,
+    allowedTags: ['b', 'i', 'u', 'strong', 'em', 'br', 'p', 'span', 'a'],
+    allowedAttributes: {
+        a: ['href', 'title', 'target', 'rel'],
+        span: ['style'],
+    },
+    allowedIframeHostnames: [],
+    exclusiveFilter: undefined,
+    allowedStyles: {
+        span: {
+            'color': [/^#[0-9a-f]{3,8}$/i],
+            'font-size': [/^\d{1,3}(\.\d+)?px$/],
+            'font-family': [/^[\w\s,'"-]+$/],
+        },
+    },
+}
+
+/** HTML from an EVE bio (anyone in EVE writes one), safe to `set:html`. */
+export function sanitize_eve_html(html: string | null | undefined): string {
+    return html ? sanitize(html, EVE_HTML_OPTIONS) : ''
+}
+
 export interface RenderMarkdownOptions {
     inline?:    boolean;
     breaks?:    boolean;

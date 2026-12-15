@@ -1137,6 +1137,24 @@
         }
     },
     {
+        "slug": "intel.capitals",
+        "alt": "icon.intel.alt",
+        "path": "/intel/capitals/",
+        "publish": true,
+        "icon": "/images/icons/48px-Satellite.png",
+        "description": "page_finder.intel.capitals.description",
+        "keywords": [
+            "intel",
+            "capitals",
+            "dread",
+            "super",
+            "titan"
+        ],
+        "permissions": {
+            "gate": "intel.capitals"
+        }
+    },
+    {
         "slug": "intel.affiliations",
         "alt": "icon.intel.alt",
         "path": "/intel/affiliations/",

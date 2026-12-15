@@ -58,6 +58,18 @@ FEATURE_DEFINITIONS: dict[str, FeatureDefinition] = {
         legacy_permission="fleets.view_evefleet",
         default_affiliation_names=_aff("Alliance", "Militia", "Associate"),
     ),
+    "fleets.view_alliance": FeatureDefinition(
+        code="fleets.view_alliance",
+        label="View alliance fleets",
+        scope=FeatureScope.AFFILIATION,
+        description=(
+            "See fleets beyond your own tribe groups. Without it, only "
+            "their fleets, your own and ones you're invited to."
+        ),
+        # On leave and alumni keep what their affiliation sees.
+        deny_community_statuses=(),
+        default_affiliation_names=_aff("Alliance"),
+    ),
     "fleets.create": FeatureDefinition(
         code="fleets.create",
         label="Create fleets",
@@ -532,6 +544,18 @@ FEATURE_DEFINITIONS: dict[str, FeatureDefinition] = {
             "the hitlist."
         ),
         default_tribe_group_codes=_tribe_codes("pulse.fleet-commanders"),
+    ),
+    "intel.capitals": FeatureDefinition(
+        code="intel.capitals",
+        label="View capital intel",
+        scope=FeatureScope.TRIBE_MEMBERSHIP,
+        description=(
+            "See which capital pilots tracked alliances have, and choose "
+            "the alliances."
+        ),
+        default_tribe_group_codes=_tribe_codes(
+            "pulse.fleet-commanders", "intel.scouts"
+        ),
     ),
     "posts.tags.manage": FeatureDefinition(
         code="posts.tags.manage",

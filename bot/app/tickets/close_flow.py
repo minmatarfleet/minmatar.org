@@ -47,13 +47,15 @@ async def _send_close_notice_dm(
     opener_discord_id: int,
     closed_by: discord.Member,
     close_reason: str,
+    thread: discord.Thread,
 ) -> None:
     reason_text = close_reason.strip() or "No reason specified"
     try:
         opener = await client.fetch_user(opener_discord_id)
         await opener.send(
             f"Your help ticket has been closed by {closed_by.display_name}.\n"
-            f"**Reason:** {reason_text}"
+            f"**Reason:** {reason_text}\n"
+            f"Review the ticket and its replies: {thread.jump_url}"
         )
     except discord.HTTPException:
         logger.warning(
@@ -134,4 +136,5 @@ async def close_ticket(
         opener_discord_id=ticket.opener_discord_id,
         closed_by=interaction.user,
         close_reason=reason_text,
+        thread=interaction.channel,
     )

@@ -25,6 +25,26 @@ After appending, **fold any new durable rule into [SKILL.md](SKILL.md)**
 (Known failure classes or the workflow). If the rule already lives there,
 do not duplicate it — one clarifying clause at most.
 
+## 2026-12-14 — Morning triage: voice picker vs Discord servers list
+
+**Category:** pulse.technology (follow-up on the 2026-12-13 voice options ticket; the maintainer's note-to-self ticket with active collaborators skipped)
+**Verdict:** clarify
+**Discord:** one reply explaining where the picker's choices come from and how an admin adds the other server, with the auto-close line
+**PR:** skill only
+**Symptom vs cause:** After the auto-close notice, a maintainer asked in-thread why the faction warfare Discord server, which is in the Discord servers table, isn't in the fleet Voice picker. The picker reads only active `FleetVoiceOption` rows (`GET /fleets/voice-options`); `DiscordGuild` rows are never consulted. An admin adds a `discord` option with that server's `discord_guild_id` and invite `link`; `voice_channels()` then lists its voice channels and `ping_voice()` links them across servers. Production data was not reachable this run (no read-only credentials, no pipenv); none was needed.
+**Durable rule:** a "why isn't X in this list" question from a maintainer is a clarify: name the model the list really reads and the admin row that adds X.
+**Skill update:** fleet voice options row now says `DiscordGuild` rows don't feed the picker and a guild id works across servers.
+
+## 2026-12-13 — Morning triage: fleet voice options
+
+**Category:** pulse.technology (one new ticket; non-technology tickets and the maintainer's note-to-self skipped)
+**Verdict:** feature request (issue)
+**Discord:** one reply with the current workaround and the issue link, with the auto-close line
+**PR:** skill only
+**Symptom vs cause:** An FC asked for militia comms and "no comms" on the fleet form's Voice picker. The choices are admin-managed `FleetVoiceOption` rows with only `discord` and `mumble` kinds, and the MOTD always has a Voice line. Militia comms is admin data; no comms is a code change. Filed as #3552 for the decision owner. The ticket body was readable as an embed in `read_messages` this run. Production data was not reachable this run (no read-only credentials, no pipenv); none was needed.
+**Durable rule:** when a pilot asks for a new choice in a picker, check whether the choices are admin data before calling it a code change; say which part an admin can add today.
+**Skill update:** added the fleet voice options row.
+
 ## 2026-12-11 — Morning triage: lost Discord account follow-up
 
 **Category:** pulse.technology (decision owner answered in-thread)

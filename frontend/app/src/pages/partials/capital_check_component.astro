@@ -1,0 +1,80 @@
+---
+import { i18n, t_key } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import { HTTP_400_Bad_Request, HTTP_403_Forbidden } from '@helpers/http_responses'
+import { get_request_user } from '@helpers/request_user'
+import { get_gates, can } from '@helpers/gates'
+
+// no-error-refetch: a pasted form; a failed check shows its reason in place.
+const { auth_token } = get_request_user(Astro)
+if (!auth_token) return HTTP_403_Forbidden()
+
+const gates = await get_gates(Astro)
+if (!can(gates, 'intel.capitals')) return HTTP_403_Forbidden()
+
+if (Astro.request.method !== 'POST') return HTTP_400_Bad_Request()
+
+import type { CapitalCheck } from '@dtypes/api.minmatar.org'
+import { check_capital_local } from '@helpers/api.minmatar.org/capital_intel'
+import { CAPITAL_HULLS, month_label } from '@helpers/capital_intel'
+
+const form = await Astro.request.formData()
+let result: CapitalCheck | null = null
+let error: string | null = null
+try {
+    result = await check_capital_local(auth_token, String(form.get('text') ?? ''))
+} catch (failure) {
+    if ((failure as Error).cause === 403) return HTTP_403_Forbidden()
+    error = (failure as Error).message
+}
+
+const pilots = result?.pilots ?? []
+const hull_names = (ids: number[]) =>
+    CAPITAL_HULLS.filter(hull => ids.includes(hull.id)).map(hull => t(`capital_intel.hull.${hull.key}`)).join(', ')
+
+import Flexblock from '@components/compositions/Flexblock.astro'
+import DataTable from '@components/blocks/DataTable.astro'
+---
+
+<Flexblock gap="var(--space-s)">
+    {error ?
+        <p class="[ capital-check__line ]" role="alert">{error}</p>
+        :
+        <Fragment>
+            <p class="[ capital-check__line ]" role="status">
+                <strong>{pilots.length} / {result?.names}</strong> {t('capital_intel.check.result')}
+            </p>
+            {pilots.length > 0 &&
+                <DataTable
+                    caption={t('capital_intel.tab.check')}
+                    variant="report"
+                    columns={[
+                        { key: 'name', label: t('capital_intel.col.pilot'), sortable: true },
+                        { key: 'alliance', label: t('capital_intel.col.alliance'), sortable: true },
+                        { key: 'hulls', label: t('capital_intel.col.hulls') },
+                        { key: 'last', label: t('capital_intel.col.last_capital') },
+                        { key: 'status', label: t('capital_intel.col.status'), sortable: true },
+                    ]}
+                >
+                    {pilots.map(pilot =>
+                        <tr>
+                            <td>{pilot.name}</td>
+                            <td>{pilot.alliance_name ?? '—'}</td>
+                            <td>{hull_names(pilot.hulls)}</td>
+                            <td>{month_label(pilot.last_capital_at)}</td>
+                            <td>{t(t_key('capital_intel.status.', pilot.status))}</td>
+                        </tr>
+                    )}
+                </DataTable>
+            }
+        </Fragment>
+    }
+</Flexblock>
+
+<style lang="scss">
+    .capital-check__line {
+        margin: 0;
+        color: var(--highlight);
+    }
+</style>

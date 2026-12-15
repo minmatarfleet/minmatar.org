@@ -15,7 +15,7 @@ from typing import Any, Callable
 
 from django.conf import settings
 
-from discord.client import DiscordClient
+from discord.client import TEXT_ALLOWED_MENTIONS, DiscordClient
 from discord.models import DiscordChannel
 
 logger = logging.getLogger(__name__)
@@ -137,7 +137,10 @@ class ForumThreadMirror:
         """Post in a thread; False when there is no thread or it failed."""
         if not thread_id:
             return False
-        payload: dict[str, Any] = {"content": message}
+        payload: dict[str, Any] = {
+            "content": message,
+            "allowed_mentions": TEXT_ALLOWED_MENTIONS,
+        }
         if components:
             payload["components"] = components
         try:

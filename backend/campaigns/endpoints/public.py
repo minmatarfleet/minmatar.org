@@ -35,7 +35,8 @@ from campaigns.services import objectives, plan, stats
 from campaigns.services.tickers import alliance_tickers, owner_alliance
 from eveonline.models import EveCharacter
 from fleets.helpers.fleet_boss import in_game_fleet_commander
-from fleets.models import EveFleetInstance, EveFleetInstanceMember
+from fleets.helpers.visibility import limited_to_own_groups, visible_fleets_q
+from fleets.models import EveFleet, EveFleetInstance, EveFleetInstanceMember
 from groups.helpers.feature_access import require_feature
 
 VIEW_FEATURE = "campaigns.view"
@@ -558,11 +559,15 @@ def get_fleets(request, slug: str, limit: int = 50):
     if denied:
         return denied
 
-    fleets = list(
-        campaign.fleets.select_related("created_by", "doctrine").order_by(
-            "-start_time"
-        )[: _clamp(limit)]
-    )
+    shown = campaign.fleets.select_related("created_by", "doctrine")
+    # Associates don't learn of fleets outside their own groups.
+    if limited_to_own_groups(request.user):
+        shown = shown.filter(
+            pk__in=EveFleet.objects.filter(
+                visible_fleets_q(request.user)
+            ).values("pk")
+        )
+    fleets = list(shown.order_by("-start_time")[: _clamp(limit)])
     if not fleets:
         return []
     fleet_ids = [fleet.id for fleet in fleets]

@@ -28,6 +28,7 @@ Other entry points: the [root README](../README.md) (local setup, quickstart), [
 | [architecture/feed-and-rollups.md](architecture/feed-and-rollups.md) | current | Killmail feed: ingest, monitored systems, rollups and their readers |
 | [intel/affiliations.md](intel/affiliations.md) | current | Intel affiliation database: blocs, pets and associates learned from kill history, review, and who reads it |
 | [intel/tasks.md](intel/tasks.md) | current | Intel scouting tasks: flow, access, claim and task limits, Discord posts, structure hitlist and condition, admin setup |
+| [intel/capital-intel.md](intel/capital-intel.md) | current | Capital intel for FCs: tracked alliances' capital pilots, the zKill job that gathers them, who may see it |
 | [learning/mentors.md](learning/mentors.md) | current | Learning Center tabs and one-to-one mentor classes: matching, request life, Discord DMs, classes, metrics |
 | [architecture/character-sync.md](architecture/character-sync.md) | current | Character ESI sync: per-section intervals and audiences, the paced scheduler, freshness tracking, the fanout/shadow/scheduled rollout |
 | [architecture/celery-queues.md](architecture/celery-queues.md) | current | Celery queues and workers, task standards (dedupe, routing, fast lane), Sentry queue monitoring |

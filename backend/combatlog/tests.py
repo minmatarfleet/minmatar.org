@@ -1,5 +1,6 @@
 from django.test import Client, SimpleTestCase
 from app.test import TestCase
+from app.testing import time_limit
 
 from .combatlog import (
     DamageEvent,
@@ -103,6 +104,35 @@ class StripHtmlTest(SimpleTestCase):
     def test_strip_html_empty(self):
         stripped = strip_html("")
         self.assertEqual("", stripped)
+
+    def test_strip_html_unclosed_tag_ends(self):
+        """A `<` with no `>` after it used to loop forever."""
+        with time_limit(5):
+            self.assertEqual("<b", strip_html("<b"))
+            self.assertEqual("hello <b", strip_html("hello <b"))
+            self.assertEqual("567 to <b", strip_html("<b>567</b> to <b"))
+
+    def test_strip_html_closing_bracket_before_a_tag(self):
+        """A `>` earlier in the line than the tag used to loop forever."""
+        with time_limit(5):
+            self.assertEqual("5 > 3 hits", strip_html("5 > 3 <b>hits</b>"))
+            self.assertEqual("> hits", strip_html("> <b>hits</b>"))
+
+    def test_strip_html_stray_brackets_stay(self):
+        with time_limit(5):
+            self.assertEqual("a < b", strip_html("a < b"))
+            self.assertEqual("a < b", strip_html("a < <i>b</i>"))
+            self.assertEqual("<<", strip_html("<<<b>"))
+            self.assertEqual(">>", strip_html("<b>>>"))
+
+    def test_strip_html_long_line_of_brackets_ends(self):
+        """A line as long as a 2.5 MB request body is read in one pass."""
+        with time_limit(30):
+            self.assertEqual("<" * 2_500_000, strip_html("<" * 2_500_000))
+            self.assertEqual("", strip_html("<b>" * 800_000))
+            self.assertEqual(
+                "<" + "a" * 2_500_000, strip_html("<" + "a" * 2_500_000)
+            )
 
 
 def log_event(event_time, event_type, event_text):
@@ -258,6 +288,21 @@ class CombatLogRouterTest(TestCase):
         self.assertEqual(200, response.status_code)
         analysis = response.json()
         self.assertEqual(7, analysis["logged_events"])
+        self.assertEqual(567, analysis["damage_done"])
+        self.assertEqual(456, analysis["damage_taken"])
+
+    def test_log_with_an_unclosed_tag_is_analysed(self):
+        """A log line whose tag never closes gets an answer, signed in or not."""
+        log = (
+            "[ 2024.01.01 09:00:00 ] (combat) 567 to [P-1]Bad Guy - Pea Shooter - Hits\n"
+            "[ 2024.01.01 09:00:10 ] (combat) <b\n"
+            "[ 2024.01.01 09:00:20 ] (combat) <b>456</b> from Bad > Guy <b>- Pea Shooter</b> - Hits\n"
+        )
+        with time_limit(30):
+            response = self.client.post("/api/combatlog", log, "text/plain")
+        self.assertEqual(200, response.status_code)
+        analysis = response.json()
+        self.assertEqual(3, analysis["logged_events"])
         self.assertEqual(567, analysis["damage_done"])
         self.assertEqual(456, analysis["damage_taken"])
 

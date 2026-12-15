@@ -5,10 +5,12 @@ import { get_site_origin, page_seo_for_path, pathname_from_return_target } from 
 import Viewport from '@layouts/Viewport.astro'
 import PageCover from '@components/page/partials/PageCover.astro'
 import DiscordLoginNotice from '@components/blocks/DiscordLoginNotice.astro'
+import { site_return_path } from '@helpers/site_return'
 
 const { t } = i18n(Astro.url)
 
-const redirect = Astro.url.searchParams.get('redirect_url')
+// Where the pilot goes after signing in: only a page of this site.
+const redirect = site_return_path(Astro.url.searchParams.get('redirect_url'), Astro.url.origin)
 
 if (redirect)
     Astro.cookies.set('redirect_after_auth', redirect, { path: '/' })

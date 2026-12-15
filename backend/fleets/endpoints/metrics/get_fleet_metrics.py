@@ -11,7 +11,11 @@ from eveonline.models import EveCorporation
 
 from fleets.endpoints.helpers import time_region
 from fleets.endpoints.schemas import EveFleetMetric
-from fleets.helpers.visibility import alliance_metric_fleets_q
+from fleets.helpers.visibility import (
+    alliance_metric_fleets_q,
+    limited_to_own_groups,
+    visible_fleets_q,
+)
 from fleets.models import CAMPAIGN_FLEET_TYPES, EveFleet
 
 PATH = "/metrics"
@@ -38,6 +42,12 @@ def get_fleet_metrics(request, fleet_id: Optional[int] = None):
     fleets = EveFleet.objects.filter(
         alliance_metric_fleets_q(), start_time__gte=one_year_ago
     )
+    # Associates don't learn of fleets outside their own groups.
+    user = getattr(request, "user", None)  # None: called without a request
+    if limited_to_own_groups(user):
+        # A subquery, so the visibility joins can't inflate the counts below.
+        seen = EveFleet.objects.filter(visible_fleets_q(user))
+        fleets = fleets.filter(pk__in=seen.values("pk"))
     if fleet_id is not None:
         fleets = fleets.filter(id=fleet_id)
     fleets = (

@@ -57,7 +57,11 @@ class ForumThreadMirrorTestCase(TestCase):
     def test_post_then_close_schedules_the_archive(self):
         self.mirror.post_then_close(9001, "bye")
         self.client.create_message.assert_called_once_with(
-            channel_id=9001, payload={"content": "bye"}
+            channel_id=9001,
+            payload={
+                "content": "bye",
+                "allowed_mentions": {"parse": ["users", "roles"]},
+            },
         )
         self.client.close_thread.assert_not_called()
         self.close_task.apply_async.assert_called_once_with(

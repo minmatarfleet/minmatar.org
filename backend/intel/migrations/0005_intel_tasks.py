@@ -8,7 +8,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("intel", "0002_affiliation_database"),
+        ("intel", "0004_capital_target_stopped_pilot_names"),
         ("structures", "0027_unique_metenox_per_moon"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]

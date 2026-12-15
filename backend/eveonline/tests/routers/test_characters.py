@@ -6,6 +6,7 @@ from django.test import Client
 from django.contrib.auth.models import User
 
 from esi.models import Token, Scope, CallbackRedirect
+from app.links import site_url
 from app.test import TestCase
 from discord.models import DiscordUser
 from eveonline.models import (
@@ -480,6 +481,57 @@ class CharacterRouterTestCase(TestCase):
         )
         self.assertEqual(response.status_code, 302)
         self.assertIn("error=wrong_discord_account", response.url)
+
+    def test_add_character_refuses_off_site_redirect(self):
+        self.client.force_login(self.user)
+        session = self.client.session
+        session[ESI_ADD_READY_SESSION_KEY] = True
+        session.save()
+        response = self.client.get(
+            f"{BASE_URL}add",
+            {"redirect_url": "https://evil.example/phish"},
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(
+            site_url("/account/"), self.client.session["redirect_url"]
+        )
+
+    def test_add_character_keeps_site_redirect(self):
+        self.client.force_login(self.user)
+        session = self.client.session
+        session[ESI_ADD_READY_SESSION_KEY] = True
+        session.save()
+        target = site_url("/friend")
+        self.client.get(f"{BASE_URL}add", {"redirect_url": target})
+        self.assertEqual(target, self.client.session["redirect_url"])
+
+    def test_add_character_keeps_chained_add_step_on_this_host(self):
+        """Campaign "Update all" sends each login on to the next one."""
+        self.client.force_login(self.user)
+        session = self.client.session
+        session[ESI_ADD_READY_SESSION_KEY] = True
+        session.save()
+        next_step = (
+            "http://testserver/api/eveonline/characters/add"
+            f"?character_id=2&redirect_url={site_url('/campaigns/')}"
+        )
+        self.client.get(f"{BASE_URL}add", {"redirect_url": next_step})
+        self.assertEqual(next_step, self.client.session["redirect_url"])
+
+    def test_add_character_refuses_add_step_on_another_host(self):
+        self.client.force_login(self.user)
+        session = self.client.session
+        session[ESI_ADD_READY_SESSION_KEY] = True
+        session.save()
+        self.client.get(
+            f"{BASE_URL}add",
+            {
+                "redirect_url": "https://evil.example/api/eveonline/characters/add"
+            },
+        )
+        self.assertEqual(
+            site_url("/account/"), self.client.session["redirect_url"]
+        )
 
     def test_add_character_endpoint_remembers_picked_groups(self):
         self.client.force_login(self.user)

@@ -56,6 +56,7 @@ Read **`docs/frontend-design.md`** — it is the source of truth. The rules belo
 
 - Never `set:html` text a pilot wrote (Markdown, post bodies, a `?message=`) as it comes: render Markdown with `render_markdown()` or pass HTML through `sanitize_html()` (`@helpers/safe_html`). marked does not sanitize.
 - A URL a pilot typed goes into `href` through `safe_href()` (http(s) or a site path, else no link); the backend schema checks it too (`app.links.is_safe_link`).
+- A site path taken from the URL to redirect to (`?route=`, `?redirect=`, `?return=`) goes through `local_path()` (`@helpers/local_path`): a path on this site, or the fallback. Never pass one to `Astro.redirect`, `location.href` or `define:vars` as it comes. A full return URL (a sign-in or pilot round trip, `?redirect_url=`, a `redirect_after_*` cookie) goes through `site_return_path()` (`@helpers/site_return`), checked when stored and when read.
 - Put server values into Alpine `x-data` with `JSON.stringify(value)`, never inside `'…'` or `` `…` `` in the expression.
 
 ## 6. Accessibility

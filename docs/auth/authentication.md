@@ -10,7 +10,7 @@ Access decisions (what you may do) are authorization: see [authorization.md](aut
 |-------------|---------|-------------------|----------|-------|
 | `GET /api/users/login?redirect_url=` → Discord → `GET /api/users/callback` | Website, desktop app | Discord OAuth (`identify` + `guilds.join`) | `redirect_url?token=` | User token (`issue_discord_user_jwt`) |
 | `GET /api/users/login/eve?redirect_url=` → EVE SSO → `GET /api/users/eve/complete/` | Mobile app | EVE SSO via django-esi (`publicData`) | `redirect_url?token=` (default `mobile://auth/callback`) | Character token (`issue_eve_character_jwt`) |
-| `GET /admin/login/` or `/oauth2/login/` → Discord → `/oauth2/login/redirect` | Django admin, ESI token flows on the backend | Discord OAuth | Django session cookie, no JWT | None |
+| `GET /admin/login/` or `/oauth2/login/` → Discord → `/oauth2/login/redirect` | Django admin, ESI token flows on the backend | Discord OAuth | `?next=` when it stays on the backend host, else `/admin`; Django session cookie, no JWT | None |
 | Any of the above with `FAKE_LOGIN_USER_ID` set | Local development only | None | `redirect_url?token=` (or `/admin` for the admin login) | User token for that user id (`issue_fake_login_jwt`) |
 
 Errors come back as `redirect_url?error=<CODE>&id=<error id>` instead of `?token=`.
@@ -73,6 +73,12 @@ Every login appends the token to `redirect_url`, so `users/redirects.py` only le
 
 Anything else (other hosts, other schemes, URLs with credentials) falls back to the default: `<WEB_LINK_URL>/auth/login` for Discord logins, `mobile://auth/callback` for EVE logins. **To add a client**, add its origin to `CORS_ALLOWED_ORIGINS` or its scheme to `APP_SCHEMES` and `DeepLinkRedirect.allowed_schemes`, and extend the redirect tests in `users/tests.py`.
 
+The same allowlist guards the return URLs that carry no token, so none of them is an open redirect after a real login:
+
+- `GET /api/eveonline/characters/add?redirect_url=`: also accepts the next `/api/eveonline/characters/add` step on the backend's own host (campaign readiness "Update all" chains them; each step checks its own `redirect_url`). Anything else falls back to `<WEB_LINK_URL>/account/`.
+- `GET /api/creators/{provider}/connect?redirect_url=`: anything else answers 400 `redirect_url_not_allowed`.
+- `GET /api/reddit/connect` and the external guild join keep their own site-only checks.
+
 ## Tokens
 
 All tokens are signed and read in **`backend/users/jwt_auth.py`**, and nowhere else (`users/test_jwt_auth.py` enforces this for non-test code). They are HS256, signed with `SECRET_KEY`.
@@ -97,6 +103,10 @@ The website keeps the token in the `auth_token` cookie (`guest_auth_token` for g
 - it has no `Origin` and its `Sec-Fetch-Site` is anything but `same-origin` or `none`.
 
 Requests with neither header don't come from a browser page and pass. Partials and pages that change something need nothing extra: htmx requests and the site's own forms are same-origin. Don't add a route that another site must POST to; take a GET callback, as the sign-in flows do.
+
+**A path from the URL stays on the site** (`frontend/app/src/helpers/local_path.ts`). `/redirect?route=`, `/auth/logout?redirect=`, `/redirects/add_character_init?redirect=`, the onboarding `?return=` and the tribe Discord join return take a site path from the URL and redirect to it. `local_path()` keeps a path on this site and returns the fallback for anything else (a scheme such as `https:` or `javascript:`, another host, a relative path). A new page that redirects to a path from the URL uses it too.
+
+**A return URL from a link or cookie stays on the site** (`frontend/app/src/helpers/site_return.ts`). The sign-in (`/redirects/auth_init?redirect_url=` → `redirect_after_auth` → `/auth/login`), add-main-pilot (`/redirects/add_primary_character_init?redirect=` → `/redirects/add_primary_character`) and Director token (`/redirects/add_ceo_token_init?redirect=`) round trips carry a full URL of this site. `site_return_path()` reads it as its path when it is on this site (the request's origin or `APP_URL`), and gives null otherwise. The value is checked when the cookie is written and again when it is read. On the backend, `GET /api/eveonline/characters/add` keeps `redirect_url` only when `users.redirects.is_allowed_login_redirect` accepts it (else `<WEB_LINK_URL>/account`), and the admin login keeps `?next=` only when it is a page of the backend (`url_has_allowed_host_and_scheme`, else `/admin`).
 
 ## `AuthBearer`
 
@@ -143,6 +153,8 @@ pipenv run python manage.py service_account --revoke <user_id>
 | Admin Discord login | `backend/discord/views.py` |
 | Website token intake | `frontend/app/src/pages/auth/login.astro` |
 | Cross-site write guard | `frontend/app/src/helpers/same_origin.ts`, `frontend/app/src/middleware.ts` |
+| Website redirects to a path from the URL | `frontend/app/src/helpers/local_path.ts` |
+| Website return URLs from a link or cookie | `frontend/app/src/helpers/site_return.ts` |
 | Desktop login | `desktop/src/main/auth.js` |
 | Tests | `backend/users/test_jwt_auth.py`, `backend/users/tests.py` |
 

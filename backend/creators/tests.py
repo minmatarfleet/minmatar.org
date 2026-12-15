@@ -60,7 +60,7 @@ class CreatorAccountsTestCase(TestCase):
     def test_connect_denied_without_thinkspeak(self):
         response = self.client.get(
             "/api/creators/twitch/connect",
-            {"redirect_url": "https://example.com/done"},
+            {"redirect_url": "https://my.minmatar.org/alliance/content/"},
             HTTP_AUTHORIZATION=f"Bearer {self.token}",
         )
         self.assertEqual(response.status_code, 302)
@@ -295,7 +295,7 @@ class CreatorAccountsTestCase(TestCase):
         self._grant_thinkspeak()
         response = self.client.get(
             "/api/creators/reddit/connect",
-            {"redirect_url": "https://example.com/done"},
+            {"redirect_url": "https://my.minmatar.org/alliance/content/"},
             HTTP_AUTHORIZATION=f"Bearer {self.token}",
         )
         self.assertEqual(response.status_code, 400)
@@ -455,18 +455,40 @@ class CreatorAccountsTestCase(TestCase):
         self._grant_thinkspeak()
         response = self.client.get(
             "/api/creators/twitch/connect",
-            {"redirect_url": "https://example.com/done"},
+            {"redirect_url": "https://my.minmatar.org/alliance/content/"},
             HTTP_AUTHORIZATION=f"Bearer {self.token}",
         )
         self.assertEqual(response.status_code, 302)
         self.assertIn("id.twitch.tv/oauth2/authorize", response["Location"])
+
+    def test_connect_refuses_off_site_redirect(self):
+        self._grant_thinkspeak()
+        response = self.client.get(
+            "/api/creators/twitch/connect",
+            {"redirect_url": "https://evil.example/phish"},
+            HTTP_AUTHORIZATION=f"Bearer {self.token}",
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual("redirect_url_not_allowed", response.json()["detail"])
+        self.assertNotIn(
+            "creators_oauth_redirect_url", self.client.session.keys()
+        )
+
+    def test_denied_connect_refuses_off_site_redirect(self):
+        response = self.client.get(
+            "/api/creators/twitch/connect",
+            {"redirect_url": "https://evil.example/phish"},
+            HTTP_AUTHORIZATION=f"Bearer {self.token}",
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertNotIn("Location", response)
 
     def test_connect_accepts_token_query_param(self):
         self._grant_thinkspeak()
         response = self.client.get(
             "/api/creators/twitch/connect",
             {
-                "redirect_url": "https://example.com/done",
+                "redirect_url": "https://my.minmatar.org/alliance/content/",
                 "token": self.token,
             },
         )
@@ -480,7 +502,7 @@ class CreatorAccountsTestCase(TestCase):
         response = self.client.get(
             "/api/creators/twitch/connect",
             {
-                "redirect_url": "https://example.com/done",
+                "redirect_url": "https://my.minmatar.org/alliance/content/",
                 "token": self.token,
             },
         )

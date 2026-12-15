@@ -40,7 +40,7 @@ from groups.helpers.feature_access import (
     FEATURE_DENIED_DETAIL,
     require_feature,
 )
-from users.redirects import oauth_redirect
+from users.redirects import is_allowed_login_redirect, oauth_redirect
 
 logger = logging.getLogger(__name__)
 
@@ -249,6 +249,9 @@ def connect_provider(
     user = _connect_user(request, token)
     if user is None:
         return 401, {"detail": "Unauthorized"}
+    # Only our website or our apps, or this would be an open redirect.
+    if redirect_url and not is_allowed_login_redirect(redirect_url):
+        return 400, {"detail": "redirect_url_not_allowed"}
 
     denied = require_feature(user, FEATURE_CONNECT)
     if denied:

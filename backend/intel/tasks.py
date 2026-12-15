@@ -18,6 +18,7 @@ from discord.client import DiscordClient
 from intel.affiliations import resolve, score, sightings
 from intel.affiliations.constants import INVESTIGATIONS_PER_RUN
 from intel.affiliations.investigate import investigate
+from intel.capitals import sync
 from intel.helpers import task_posts
 from intel.models import IntelEntity, IntelTask, IntelTaskPost
 from intel.services.tasks import SEND_CLAIM, lapse
@@ -217,3 +218,12 @@ def _send(post: IntelTaskPost, payload: dict) -> bool:
 @app.task(ignore_result=True)
 def lapse_intel_tasks() -> None:
     logger.info("Intel task lapse: %s", lapse())
+
+
+# Each run works for RUN_BUDGET_SECONDS and picks up where the last stopped,
+# so affiliation investigations still get the intel queue.
+@app.task(expires=10 * 60, exclusive=15 * 60)
+def sync_capital_intel() -> dict:
+    stats = sync.run()
+    logger.info("Capital intel: %s", stats)
+    return stats
