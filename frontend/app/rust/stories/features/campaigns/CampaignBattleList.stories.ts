@@ -1,4 +1,4 @@
-import { expect, userEvent, within } from 'storybook/test'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
 import CampaignBattleList from '@components/blocks/CampaignBattleList.astro'
 import { battle_sections } from '@helpers/campaign_battles'
 import { battle_days, battle_major, battle_near, battles_redesign, ensure_edge_fade } from '../../../fixtures/features/campaigns'
@@ -52,8 +52,9 @@ export const OpenSystems = {
         const toggle = canvas.getByRole('button', { name: 'Show the systems of the battle in KBP7-G' })
         await expect(toggle).toHaveAttribute('aria-expanded', 'false')
         await userEvent.click(toggle)
-        await expect(toggle).toHaveAttribute('aria-expanded', 'true')
-        await expect(canvas.getByText('└ XHQ-7V')).toBeVisible()
+        // Alpine shows the systems on its next tick.
+        await waitFor(() => expect(toggle).toHaveAttribute('aria-expanded', 'true'))
+        await waitFor(() => expect(canvas.getByText('└ XHQ-7V')).toBeVisible())
     },
 }
 
