@@ -41,7 +41,7 @@ const source = values.source || 'systems'
 
         <fieldset>
             <legend>{t('brs.form.source')}</legend>
-            <ChipGroup aria_label={t('brs.form.source')}>
+            <ChipGroup aria_label={t('brs.form.source')} wrap={true}>
                 {(['systems', 'link', 'killmails'] as const).map(option => (
                     <FilterChip type="radio" name="source" value={option} checked={source === option} input_attributes={{ 'x-model': 'source' }}>
                         {t(`brs.form.source.${option}`)}
