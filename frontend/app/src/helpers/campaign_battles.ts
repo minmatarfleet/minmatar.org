@@ -164,6 +164,8 @@ function empty_summary(): BattleDaySummary {
  * between them, and the battles before the campaign's start last, under
  * "Undisclosed phase".
  *
+ * `undisclosed` is the Undisclosed phase's totals from the stats.
+ *
  * Paging: `previous` is the last section the page before printed, so a day
  * split across two pages gets one heading; `first` and `last` say whether
  * this page starts or ends the list, which places the third-party-only days
@@ -172,11 +174,19 @@ function empty_summary(): BattleDaySummary {
 export function battle_sections(
     battles: CampaignBattle[],
     days: CampaignBattleDay[],
-    { previous = '', first = true, last = true }: { previous?: string, first?: boolean, last?: boolean } = {},
+    { previous = '', first = true, last = true, undisclosed = null }: {
+        previous?: string,
+        first?: boolean,
+        last?: boolean,
+        undisclosed?: { battles: number, isk_ours: number } | null,
+    } = {},
 ): BattleSection[] {
     const by_day = new Map(days.map((day) => [day.day, day]))
     const summary_of = (key: string): BattleDaySummary => {
         if (key === UNDISCLOSED) {
+            // The whole phase's totals from the stats; this page's battles
+            // only when the stats don't have them.
+            if (undisclosed) return { ...empty_summary(), ...undisclosed }
             const found = battles.filter((battle) => battle.undisclosed_phase)
             return { ...empty_summary(), battles: found.length, isk_ours: found.reduce((sum, battle) => sum + battle.isk_ours, 0) }
         }

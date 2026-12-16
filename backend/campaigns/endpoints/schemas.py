@@ -1396,6 +1396,10 @@ class CampaignBattleStatsOut(Schema):
     # every battle shown, both sides and third parties.
     isk_ours: int = 0
     isk_all: int = 0
+    # Of our battles shown, those before the campaign's start (the
+    # Undisclosed phase), and the ISK we destroyed in them.
+    undisclosed_battles: int = 0
+    undisclosed_isk_ours: int = 0
     # Our largest battles by ISK we destroyed, up to four.
     largest: list[CampaignBattleOut] = []
     days: list[CampaignBattleDayOut] = []

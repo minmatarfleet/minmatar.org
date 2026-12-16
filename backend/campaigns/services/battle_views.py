@@ -276,9 +276,18 @@ def battle_stats(campaign: Campaign, filters: BattleFilters) -> dict:
         None,
     )
     largest_rows.sort(key=lambda row: (-row["isk_ours"], row["id"]))
+    undisclosed = [
+        battle
+        for battle in ours
+        if battle["started_at"] and battle["started_at"] < campaign.start_at
+    ]
     return {
         "battles": len(ours),
         "third_party_battles": len(shown) - len(ours),
+        "undisclosed_battles": len(undisclosed),
+        "undisclosed_isk_ours": sum(
+            battle["isk_ours"] for battle in undisclosed
+        ),
         "isk_ours": sum(battle["isk_ours"] for battle in ours),
         "isk_all": sum(battle["isk_destroyed"] for battle in shown),
         "largest": largest_rows,

@@ -5451,6 +5451,16 @@
             "default": 0,
             "title": "Third Party Battles",
             "type": "integer"
+          },
+          "undisclosed_battles": {
+            "default": 0,
+            "title": "Undisclosed Battles",
+            "type": "integer"
+          },
+          "undisclosed_isk_ours": {
+            "default": 0,
+            "title": "Undisclosed Isk Ours",
+            "type": "integer"
           }
         },
         "required": [

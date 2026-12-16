@@ -171,7 +171,8 @@ import Tag from '@components/blocks/Tag.astro'
                     )
                 })}
             </ul>
-            {third_party_url && !flat && section.key !== UNDISCLOSED && section.summary.third_party_battles > 0 &&
+            {/* Once per day: a day continued from the page before already has it. */}
+            {third_party_url && !flat && section.heading && section.key !== UNDISCLOSED && section.summary.third_party_battles > 0 &&
                 <p class="[ campaign-battle-day__third-party ]" id={`campaign-battle-tp-${section.key}`}>
                     <span>{third_party_line(section)}</span>
                     <StylessButton

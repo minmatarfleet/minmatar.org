@@ -15325,6 +15325,16 @@ export interface components {
              * @default 0
              */
             third_party_battles?: number;
+            /**
+             * Undisclosed Battles
+             * @default 0
+             */
+            undisclosed_battles?: number;
+            /**
+             * Undisclosed Isk Ours
+             * @default 0
+             */
+            undisclosed_isk_ours?: number;
         };
         /**
          * CampaignBattleSystemOut

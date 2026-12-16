@@ -194,7 +194,11 @@ class Command(BaseCommand):
         campaign = seed_campaign()
         # The Battles tab's cases: mixed sides, a pre-start report, unknown sides, a third party next to ours.
         call_command(
-            "seed_campaign_battles", "--slug", campaign.slug, stdout=sys.stderr
+            "seed_campaign_battles",
+            "--slug",
+            campaign.slug,
+            "--allow-non-debug",
+            stdout=sys.stderr,
         )
 
         member = User.objects.get(id=MEMBER_ID)

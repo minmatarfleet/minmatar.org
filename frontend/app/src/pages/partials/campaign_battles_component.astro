@@ -179,7 +179,12 @@ if (third_party_day) {
     sections = [{ key: filters.day as string, heading: false, summary: { battles: 0, isk_ours: 0, third_party_battles: 0, isk_third_party: 0 }, battles }]
 } else if (!is_structures) {
     sections = newest
-        ? battle_sections(battles, stats?.days ?? [], { previous, first: offset === 0, last: is_last_page })
+        ? battle_sections(battles, stats?.days ?? [], {
+            previous,
+            first: offset === 0,
+            last: is_last_page,
+            undisclosed: stats ? { battles: stats.undisclosed_battles, isk_ours: stats.undisclosed_isk_ours } : null,
+        })
         : [{ key: 'all', heading: false, summary: { battles: 0, isk_ours: 0, third_party_battles: 0, isk_third_party: 0 }, battles }]
 }
 const last_section = sections.length ? sections[sections.length - 1].key : previous

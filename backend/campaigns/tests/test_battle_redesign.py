@@ -10,7 +10,7 @@ from django.contrib.auth.models import User
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.db import connection
-from django.test import Client, TestCase
+from django.test import Client, TestCase, override_settings
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
@@ -504,6 +504,7 @@ class BattleListApiTestCase(TestCase):
 MINMATAR = 99011978
 
 
+@override_settings(DEBUG=True)
 class SeedBattlesCommandTestCase(TestCase):
     """`seed_campaign_battles` gives a dev campaign one battle per case the
     Battles tab draws differently, and `--reset` replaces only those."""
@@ -543,6 +544,17 @@ class SeedBattlesCommandTestCase(TestCase):
         longest = seeded.get(isk_ours=52_300_000_000)
         rows = battle_views.battle_rows_for([longest], self.campaign, None)[0]
         self.assertEqual(len(rows["systems"][0]["links"]), 3)
+        stats = battle_views.battle_stats(
+            self.campaign, battle_views.BattleFilters()
+        )
+        pre_start = seeded.filter(
+            third_party=False, started_at__lt=self.campaign.start_at
+        )
+        self.assertEqual(stats["undisclosed_battles"], pre_start.count())
+        self.assertEqual(
+            stats["undisclosed_isk_ours"],
+            sum(battle.isk_ours for battle in pre_start),
+        )
 
     def test_reset_replaces_only_the_seeded_battles(self):
         kept = CampaignBattle.objects.create(campaign=self.campaign)
@@ -558,3 +570,15 @@ class SeedBattlesCommandTestCase(TestCase):
             call_command(
                 "seed_campaign_battles", "--slug", "missing", stdout=StringIO()
             )
+
+    @override_settings(DEBUG=False)
+    def test_refuses_without_debug(self):
+        with self.assertRaises(CommandError):
+            self._seed()
+        self.assertFalse(
+            CampaignBattle.objects.filter(campaign=self.campaign).exists()
+        )
+        self._seed("--allow-non-debug")
+        self.assertTrue(
+            CampaignBattle.objects.filter(campaign=self.campaign).exists()
+        )

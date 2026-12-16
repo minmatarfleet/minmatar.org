@@ -129,6 +129,11 @@ describe('battle_sections', () => {
         ])
     })
 
+    it('takes the undisclosed phase totals from the stats when a page holds only part of it', () => {
+        const sections = battle_sections([early], days, { previous: '2026-12-10', first: false, undisclosed: { battles: 30, isk_ours: 90_000_000_000 } })
+        expect(sections.at(-1)).toMatchObject({ key: 'undisclosed', summary: { battles: 30, isk_ours: 90_000_000_000 } })
+    })
+
     it('lists only third-party days when we fought nowhere', () => {
         expect(battle_sections([], days).map((section) => section.key)).toEqual(['2026-12-15', '2026-12-11'])
     })

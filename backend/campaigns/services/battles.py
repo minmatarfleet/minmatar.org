@@ -28,6 +28,7 @@ not anyone enlisted.
 
 from __future__ import annotations
 
+import bisect
 import logging
 import time
 from collections import Counter
@@ -655,10 +656,17 @@ def _runs(rows: list[dict]) -> list[list[dict]]:
 
 
 def _near_an_ally(row: dict, anchors: dict[int, list]) -> bool:
-    """An ally was on a mail in the same system within ``BATTLE_GAP``."""
+    """An ally was on a mail in the same system within ``BATTLE_GAP``.
+    ``anchors`` holds each system's ally mail times, sorted."""
+    moments = anchors.get(row["solar_system_id"])
+    if not moments:
+        return False
+    when = row["killmail_time"]
+    at = bisect.bisect_left(moments, when)
     return any(
-        abs(row["killmail_time"] - moment) <= BATTLE_GAP
-        for moment in anchors.get(row["solar_system_id"], ())
+        abs(when - moments[i]) <= BATTLE_GAP
+        for i in (at - 1, at)
+        if 0 <= i < len(moments)
     )
 
 
@@ -678,8 +686,11 @@ def _engagements(groups: list[list[dict]]) -> list[list[dict]]:
                 anchors.setdefault(row["solar_system_id"], []).append(
                     row["killmail_time"]
                 )
-        ours = [row for row in group if _near_an_ally(row, anchors)]
-        rest = [row for row in group if not _near_an_ally(row, anchors)]
+        for moments in anchors.values():
+            moments.sort()
+        near = [_near_an_ally(row, anchors) for row in group]
+        ours = [row for row, is_near in zip(group, near) if is_near]
+        rest = [row for row, is_near in zip(group, near) if not is_near]
         for run in _runs(ours):
             if any(row["outcome"] != SideOutcome.OTHER for row in run):
                 found.append(run)

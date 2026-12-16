@@ -19,6 +19,7 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta
 
+from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
@@ -49,8 +50,17 @@ class Command(BaseCommand):
     def add_arguments(self, parser):
         parser.add_argument("--slug", default="bleak-lands-push")
         parser.add_argument("--reset", action="store_true")
+        parser.add_argument(
+            "--allow-non-debug",
+            action="store_true",
+            help="Run without DEBUG (the e2e stack). Never on production.",
+        )
 
     def handle(self, *args, **options):
+        if not settings.DEBUG and not options["allow_non_debug"]:
+            raise CommandError(
+                "Development only: needs DEBUG (or --allow-non-debug)"
+            )
         campaign = Campaign.objects.filter(slug=options["slug"]).first()
         if campaign is None:
             raise CommandError(
