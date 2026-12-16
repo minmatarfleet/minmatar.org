@@ -25,6 +25,17 @@ After appending, **fold any new durable rule into [SKILL.md](SKILL.md)**
 (Known failure classes or the workflow). If the rule already lives there,
 do not duplicate it — one clarifying clause at most.
 
+## 2026-12-16 — Morning triage: tribe access after a corp move; SRP refused for a late joiner
+
+**Category:** pulse.technology (two tickets; the maintainer's note-to-self ticket skipped)
+**Verdict:** clarify (both)
+**Discord:** explanation in each thread, with the auto-close notice
+**PR:** skill-only
+**Symptom vs cause:** (1) A pilot lost a tribe group after changing corps. Offboard inactivates open memberships whenever the account loses `tribes.apply`; a direct move between FL33T/BUILD corps keeps them, but time outside (NPC corp, or a corp not yet in the alliance) drops them for good. Applying again resets the row to pending. (2) A pilot who joined a fleet late and died soon after was refused SRP as not in fleet. Members are read only while the fleet instance is open, every 30 seconds; a late joiner can miss every read.
+**Durable rule:** A lost tribe membership after a corp move is re-applied, not restored. A late-join SRP refusal has no form override; send the pilot to the FC or SRP team, and ask whether full-fight pilots were refused too before suspecting tracking.
+**Gap:** this run had no `production_readonly` alias (no pipenv or read-only credentials in the environment), so neither account nor fleet could be checked; both replies said so and asked the opener to report back.
+**Skill update:** added the tribe-access-after-corp-move row; extended the SRP not-in-fleet row with the late-join cases.
+
 ## 2026-12-14 — Morning triage: voice picker vs Discord servers list
 
 **Category:** pulse.technology (follow-up on the 2026-12-13 voice options ticket; the maintainer's note-to-self ticket with active collaborators skipped)
