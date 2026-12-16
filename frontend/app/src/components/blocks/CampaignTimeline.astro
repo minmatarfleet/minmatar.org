@@ -97,7 +97,7 @@ const is_now = (phase: CampaignPhase) => new Date(phase.start_at) <= now && now 
         .is-now & {
             background: var(--fleet-red);
             border-color: var(--fleet-red);
-            box-shadow: 0 0 0 var(--space-3xs) color-mix(in srgb, var(--fleet-red) 30%, transparent);
+            box-shadow: 0 0 0 var(--space-3xs) color-mix(in srgb, var(--fleet-red) var(--tint-medium), transparent);
         }
     }
 
