@@ -12,6 +12,7 @@ import type {
     CampaignCorporationLeaderboardRow,
     CampaignListItem,
     CampaignParty,
+    CampaignPhase,
     CampaignRole,
     CampaignRoleMember,
     CampaignRoleSuggestion,
@@ -955,3 +956,10 @@ export const battle_days: CampaignBattleDay[] = [
 
 /** Default view, newest first: Sunday's two battles, Saturday's report, Friday's third parties only. */
 export const battles_redesign: CampaignBattle[] = [battle_major, battle_mixed, battle_sides_unknown]
+
+/** The Second Providence War's timeline: two lead-up phases, then the war on the campaign's own dates. */
+export const campaign_phases: CampaignPhase[] = [
+    { title: 'CVA oversteps in lowsec', description: 'Amarr loyalists push past the old lines in the warzone all summer.', start_at: '2026-06-01T00:00:00Z', end_at: '2026-11-01T00:00:00Z', campaign_dates: false },
+    { title: 'FL33T probes Providence', description: 'Scouts map the region and test the response times.', start_at: '2026-11-01T00:00:00Z', end_at: '2026-11-29T18:00:00Z', campaign_dates: false },
+    { title: 'FL33T declares war on Providence', description: 'The deployment begins.', start_at: '2026-11-29T18:00:00Z', end_at: '2027-04-01T00:00:00Z', campaign_dates: true },
+]

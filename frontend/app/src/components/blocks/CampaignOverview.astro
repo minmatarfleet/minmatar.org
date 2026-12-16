@@ -8,7 +8,9 @@
  * page's ContentViewer. Third parties show only when there are some.
  * With the Destruction switch, each side and party shows its active pilots
  * (last 30 days). Fetches the posts and the pilots itself; a failed fetch
- * just leaves them out.
+ * just leaves them out. With a timeline (Settings › Basics) the briefing
+ * shows its phases instead of the plain dates, and a notice set there opens
+ * once for each visitor.
  */
 import { i18n } from '@helpers/i18n'
 const { t, lang, translatePath } = i18n(Astro.url)
@@ -71,6 +73,10 @@ const dates = [
     { label: t('campaigns.overview.length'), value: `${weeks} ${t('weeks').toLowerCase()}` },
 ]
 
+/** The timeline replaces the plain dates when the campaign has one. */
+const phases = campaign.phases ?? []
+const notice_title = (campaign.notice_title ?? '').trim()
+
 /** The war by side and its battles (the Battles switch), loaded after the page. */
 const show_war = campaign.features?.destruction ?? false
 const WAR_PARTIAL_URL = translatePath(`/partials/campaign_war_component?slug=${encodeURIComponent(campaign.slug)}`)
@@ -114,9 +120,14 @@ import DialogButton from '@components/blocks/DialogButton.astro'
 import CampaignStatBar from '@components/blocks/CampaignStatBar.astro'
 import LazyPartial from '@components/blocks/LazyPartial.astro'
 import CampaignPanelSkeleton from '@components/blocks/CampaignPanelSkeleton.astro'
+import CampaignTimeline from '@components/blocks/CampaignTimeline.astro'
+import CampaignNotice from '@components/blocks/CampaignNotice.astro'
 ---
 
 <Flexblock gap='var(--space-m)' class:list={['[ campaign-overview ]', Astro.props.class]} {...attributes}>
+    {notice_title &&
+        <CampaignNotice slug={campaign.slug} kicker={campaign.name} title={notice_title} markdown={campaign.notice_md ?? ''} />
+    }
     <div class:list={['[ campaign-overview__top ]', { 'has-feature': featured.length > 0 || can_curate }]}>
         <div class="[ campaign-overview__main ]">
         <ComponentBlock padding_inline='var(--space-m)' padding_block='var(--space-m)'>
@@ -125,14 +136,18 @@ import CampaignPanelSkeleton from '@components/blocks/CampaignPanelSkeleton.astr
                 {campaign.description_md &&
                     <Markdown markdown={campaign.description_md} class="[ campaign-overview__description ]" />
                 }
-                <dl class="[ campaign-overview__dates ]">
-                    {dates.map((date) =>
-                        <div>
-                            <dt>{date.label}</dt>
-                            <dd>{date.value}</dd>
-                        </div>
-                    )}
-                </dl>
+                {phases.length > 0 ?
+                    <CampaignTimeline phases={phases} />
+                    :
+                    <dl class="[ campaign-overview__dates ]">
+                        {dates.map((date) =>
+                            <div>
+                                <dt>{date.label}</dt>
+                                <dd>{date.value}</dd>
+                            </div>
+                        )}
+                    </dl>
+                }
             </Flexblock>
         </ComponentBlock>
         {show_totals &&
