@@ -28,7 +28,11 @@ def resolve_dock_name(text: str) -> Optional[dict]:
     if not value:
         return None
     for field in ("name__iexact", "ticker__iexact"):
-        corp = EveCorporation.objects.filter(**{field: value}).first()
+        # Tracked only, as before untracked name rows existed: a name falls
+        # through to an alliance of that name, or to None.
+        corp = EveCorporation.objects.filter(
+            **{field: value}, tracked=True
+        ).first()
         if corp is not None:
             return _entry(
                 KIND_CORPORATION,

@@ -433,7 +433,7 @@ def transfer_corporation_application(
         return 400, {"detail": "Application is already for this corporation."}
 
     target_corporation = EveCorporation.objects.filter(
-        corporation_id=target_corporation_id
+        corporation_id=target_corporation_id, tracked=True
     ).first()
     if not target_corporation:
         return 404, {"detail": "Target corporation not found."}

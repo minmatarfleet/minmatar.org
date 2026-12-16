@@ -15,7 +15,7 @@ Usage:
 from django.core.management.base import BaseCommand
 
 from eveonline.helpers.characters.corporation_history import (
-    corporation_history_ids_without_a_name,
+    count_corporation_history_ids_without_a_name,
 )
 from eveonline.tasks.characters import (
     BACKFILL_NAMES_BATCH,
@@ -35,9 +35,7 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         if options["dry_run"]:
-            count = len(
-                corporation_history_ids_without_a_name(limit=10_000_000)
-            )
+            count = count_corporation_history_ids_without_a_name()
             batches = -(-count // BACKFILL_NAMES_BATCH)
             self.stdout.write(
                 f"{count} corporation id(s) without a name: {batches} "

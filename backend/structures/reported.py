@@ -258,7 +258,11 @@ def _next_reported_id() -> int:
 def _corporation(name: str) -> Optional[EveCorporation]:
     if not name:
         return None
-    return EveCorporation.objects.filter(name__iexact=name).first()
+    # Tracked only: EveStructure.corporation is null for an owner we don't
+    # track, and an untracked row is a name kept for pilots' histories.
+    return EveCorporation.objects.filter(
+        name__iexact=name, tracked=True
+    ).first()
 
 
 def owner_alliance_name(corporation_name: str) -> str:

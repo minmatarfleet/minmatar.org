@@ -270,6 +270,90 @@ class UntrackedCorporationsAreNotSearchedTests(UntrackedCorporationFixture):
         esi.assert_not_called()
 
 
+class UntrackedCorporationsAreNotPickedByNameTests(
+    UntrackedCorporationFixture
+):
+    """Lookups that turn a typed name into one of our corporations, or pick
+    a corporation to act on, skip untracked rows."""
+
+    def test_campaign_entity_search_offers_tracked_corporations(self):
+        # pylint: disable-next=import-outside-toplevel
+        from campaigns.services.entities import _local_rows
+
+        self.assertEqual([], list(_local_rows("corporation", "School")))
+        self.assertEqual(
+            [self.ours], list(_local_rows("corporation", "Rattini"))
+        )
+
+    def test_a_reported_structure_owner_is_never_an_untracked_corporation(
+        self,
+    ):
+        """EveStructure.corporation is null for an owner we don't track."""
+        # pylint: disable-next=import-outside-toplevel
+        from structures.reported import _corporation
+
+        self.assertIsNone(_corporation("Regiment Of Naga Association"))
+        self.assertEqual(self.ours, _corporation("rattini tribe"))
+
+    def test_dock_access_names_fall_through_untracked_corporations(self):
+        # pylint: disable-next=import-outside-toplevel
+        from structures.dock_access import resolve_dock_name
+
+        self.assertIsNone(resolve_dock_name("School of Applied Knowledge"))
+        self.assertEqual(98726134, resolve_dock_name("Rattini Tribe")["id"])
+
+    def test_an_application_can_not_move_to_an_untracked_corporation(self):
+        # pylint: disable-next=import-outside-toplevel
+        from django.contrib.auth.models import Permission
+
+        # pylint: disable-next=import-outside-toplevel
+        from applications.models import EveCorporationApplication
+
+        application = EveCorporationApplication.objects.create(
+            user=self.user,
+            corporation_id=98726134,
+            description="Please",
+        )
+        self.user.user_permissions.add(
+            Permission.objects.get(codename="change_evecorporationapplication")
+        )
+
+        response = self.client.post(
+            "/api/applications/corporations/98726134/applications/"
+            f"{application.id}/transfer",
+            data={"corporation_id": NPC_CORPORATION_ID},
+            content_type="application/json",
+            **auth_headers(self.user),
+        )
+
+        self.assertEqual(404, response.status_code)
+        application.refresh_from_db()
+        self.assertEqual(98726134, application.corporation_id)
+
+    def test_an_untracked_corporation_can_not_be_given_synced_features(self):
+        """Exits, groups and an alliance override all need the sync that
+        skips untracked corporations: the admin form refuses them."""
+        # pylint: disable-next=import-outside-toplevel
+        from django.core.exceptions import ValidationError
+
+        for field, value in (
+            ("track_exits", True),
+            ("generate_corporation_groups", True),
+            ("alliance_override_from", self.alliance),
+        ):
+            with self.subTest(field=field):
+                corporation = EveCorporation.objects.get(pk=self.outside.pk)
+                setattr(corporation, field, value)
+                if field == "alliance_override_from":
+                    corporation.alliance_override_to = self.alliance
+                with self.assertRaises(ValidationError):
+                    corporation.clean()
+                corporation.tracked = True
+                if field == "alliance_override_from":
+                    continue  # same from and to: its own error
+                corporation.clean()
+
+
 class EveCorporationAdminTests(UntrackedCorporationFixture):
     def setUp(self):
         super().setUp()
@@ -416,8 +500,8 @@ class BackfillCorporationHistoryNamesTests(TestCase):
             "eveonline.management.commands.backfill_corporation_history_names"
         )
         with patch(
-            f"{command}.corporation_history_ids_without_a_name",
-            return_value=list(range(1, 2501)),
+            f"{command}.count_corporation_history_ids_without_a_name",
+            return_value=2500,
         ), patch.object(
             character_tasks.backfill_corporation_history_names, "delay"
         ) as delay:

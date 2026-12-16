@@ -238,6 +238,17 @@ class EveCorporation(models.Model):
         )
 
     def clean(self):
+        if not self.tracked and (
+            self.track_exits
+            or self.generate_corporation_groups
+            or self.has_alliance_override()
+        ):
+            # update_corporation skips an untracked corporation, so none of
+            # these would ever run for it.
+            raise ValidationError(
+                "Tick Tracked to track exits, make groups or override the "
+                "alliance: an untracked corporation is never synced."
+            )
         if bool(self.alliance_override_from_id) != bool(
             self.alliance_override_to_id
         ):

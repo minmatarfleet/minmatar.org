@@ -1179,6 +1179,23 @@ class ManageApiTests(FreeformBase):
                     self.call(method, path, self.user, body).status_code, 403
                 )
 
+    def test_an_untracked_corporation_can_not_get_service(self):
+        """A corporation kept only for its name (an outside or NPC one in a
+        pilot's history) is not offered, as before such rows existed."""
+        EveCorporation.objects.create(
+            corporation_id=1000044,
+            name="School of Applied Knowledge",
+            tracked=False,
+            recruitment_active=False,
+        )
+        response = self.call(
+            "post",
+            "/service-corporations",
+            self.chief,
+            {"name": "School of Applied Knowledge"},
+        )
+        self.assertEqual(response.status_code, 404)
+
     def test_pasting_too_many_systems_is_refused(self):
         names = ", ".join(f"System {n}" for n in range(101))
         response = self.call(

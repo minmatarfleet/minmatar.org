@@ -162,13 +162,10 @@ def store_corporation_names_quietly(corporation_ids: Iterable[int]) -> int:
         return 0
 
 
-def corporation_history_ids_without_a_name(
-    *, after: int = 0, limit: int = 1000
-) -> list[int]:
-    """Up to ``limit`` corporation ids above ``after``, in order, that some
-    stored history holds (a row not marked deleted) and that have no name:
-    the backfill's next batch."""
-    return list(
+def _history_ids_without_a_name(after: int = 0):
+    """Distinct corporation ids above ``after`` that some stored history
+    holds (a row not marked deleted) and that have no name, in order."""
+    return (
         EveCharacterCorporationHistory.objects.filter(
             is_deleted=False,
             corporation_id__gt=max(after, 0),
@@ -182,8 +179,20 @@ def corporation_history_ids_without_a_name(
         .exclude(corporation_id__in=_militia_corporation_ids())
         .order_by("corporation_id")
         .values_list("corporation_id", flat=True)
-        .distinct()[:limit]
+        .distinct()
     )
+
+
+def corporation_history_ids_without_a_name(
+    *, after: int = 0, limit: int = 1000
+) -> list[int]:
+    """Up to ``limit`` of those ids: the backfill's next batch."""
+    return list(_history_ids_without_a_name(after)[:limit])
+
+
+def count_corporation_history_ids_without_a_name() -> int:
+    """How many there are, for the backfill's --dry-run."""
+    return _history_ids_without_a_name().count()
 
 
 def character_corporation_history_is_stale(

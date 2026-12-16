@@ -36,7 +36,7 @@ def recommend_persona(user) -> dict:
         }
 
     corp = EveCorporation.objects.filter(
-        corporation_id=primary.corporation_id
+        corporation_id=primary.corporation_id, tracked=True
     ).first()
     if corp is None:
         return {
