@@ -39,7 +39,8 @@ def building_count(user) -> int:
     auth=AuthBearer(),
 )
 def post_battle_report(request, payload: schemas.BattleReportCreateRequest):
-    """Alliance and Associate pilots create reports. The killmails are
+    """Pilots with ``fleets.view`` (Alliance, Associate and Militia by
+    default) create reports. The killmails are
     pulled in the background; the link works straight away."""
     user = request.user
     if not access.may_create(user):

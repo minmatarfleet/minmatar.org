@@ -2879,43 +2879,6 @@
         "title": "BattleReportPatchRequest",
         "type": "object"
       },
-      "BattleReportPreviewResponse": {
-        "description": "What our own feed already holds for a fight, before building.",
-        "properties": {
-          "after": {
-            "title": "After",
-            "type": "integer"
-          },
-          "isk": {
-            "title": "Isk",
-            "type": "integer"
-          },
-          "killmails": {
-            "title": "Killmails",
-            "type": "integer"
-          },
-          "minutes": {
-            "items": {
-              "type": "integer"
-            },
-            "title": "Minutes",
-            "type": "array"
-          },
-          "pilots": {
-            "title": "Pilots",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "killmails",
-          "pilots",
-          "isk",
-          "minutes",
-          "after"
-        ],
-        "title": "BattleReportPreviewResponse",
-        "type": "object"
-      },
       "BattleReportResponse": {
         "properties": {
           "activity": {
@@ -66468,7 +66431,7 @@
         ]
       },
       "post": {
-        "description": "Alliance and Associate pilots create reports. The killmails are\npulled in the background; the link works straight away.",
+        "description": "Pilots with ``fleets.view`` (Alliance, Associate and Militia by\ndefault) create reports. The killmails are\npulled in the background; the link works straight away.",
         "operationId": "battlereports_endpoints_post_report_post_battle_report",
         "parameters": [],
         "requestBody": {
@@ -66529,84 +66492,6 @@
           }
         ],
         "summary": "Post Battle Report",
-        "tags": [
-          "Battle reports"
-        ]
-      }
-    },
-    "/api/brs/preview": {
-      "get": {
-        "description": "Counts from the feed only: zKillboard fills gaps when the report\nbuilds. ``after`` counts the hour after the window, so the form can\noffer to extend it.",
-        "operationId": "battlereports_endpoints_get_preview_get_battle_report_preview",
-        "parameters": [
-          {
-            "in": "query",
-            "name": "systems",
-            "required": true,
-            "schema": {
-              "title": "Systems",
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "start",
-            "required": true,
-            "schema": {
-              "format": "date-time",
-              "title": "Start",
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "end",
-            "required": true,
-            "schema": {
-              "format": "date-time",
-              "title": "End",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BattleReportPreviewResponse"
-                }
-              }
-            },
-            "description": "OK"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Bad Request"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Forbidden"
-          }
-        },
-        "security": [
-          {
-            "AuthBearer": []
-          }
-        ],
-        "summary": "Get Battle Report Preview",
         "tags": [
           "Battle reports"
         ]

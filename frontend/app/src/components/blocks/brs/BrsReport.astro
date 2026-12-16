@@ -33,7 +33,8 @@ import BrsEditDialog from '@components/blocks/brs/BrsEditDialog.astro'
  *
  * The creator edits, rebuilds and deletes it through
  * brs_report_component, which re-renders this block; while the report
- * builds the block polls the same partial.
+ * builds the block polls the same partial, and Edit and Rebuild are
+ * hidden so a poll never drops an open dialog.
  */
 interface Props {
     report:             BattleReport;
@@ -92,7 +93,7 @@ const tabs = [
             <FlexInline gap="var(--space-2xs)">
                 {report.visibility === 'members' && <span class="[ brs-report__tag ]">{t('brs.members_only')}</span>}
                 <ClipboardButton id="brs-link" text={t('brs.copy_link')} narrow={true}>{page_url}</ClipboardButton>
-                {report.can_manage && <BrsEditDialog report={report} action_url={PARTIAL_URL} target={ROOT_ID} />}
+                {report.can_manage && !pending && <BrsEditDialog report={report} action_url={PARTIAL_URL} target={ROOT_ID} />}
                 {report.can_manage && !pending &&
                     <Button size="sm" color="transparent" narrow={true} hx-post={`${PARTIAL_URL}&action=rebuild`} hx-target={`#${ROOT_ID}`} hx-swap="outerHTML">
                         {t('brs.rebuild')}

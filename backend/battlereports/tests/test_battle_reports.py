@@ -446,21 +446,23 @@ class BattleReportApiTests(TestCase):
         self.assertEqual(created.status, BattleReportStatus.FAILED)
         self.assertEqual(created.error, build.BUILD_FAILED)
 
-    def test_preview_counts_the_feed(self):
+    def test_a_title_edit_while_building_leaves_the_sides_automatic(self):
         self.fight()
-        response = self.client.get(
-            f"{BASE}/preview",
-            {
-                "systems": str(DAL),
-                "start": self.at(0).isoformat(),
-                "end": self.at(11).isoformat(),
-            },
+        created = self.create()
+        response = self.client.patch(
+            f"{BASE}/{created.slug}",
+            {"title": "Renamed"},
+            content_type="application/json",
             **self.auth,
         )
         self.assertEqual(response.status_code, 200, response.content)
-        body = response.json()
-        self.assertEqual(body["killmails"], 5)
-        self.assertEqual(body["after"], 1)
+        stale = BattleReport.objects.get(pk=created.pk)
+        with patch.object(build, "backfill_system_window"):
+            build.build(stale, sleep_seconds=0)
+        body = self.client.get(f"{BASE}/{created.slug}").json()
+        self.assertFalse(body["custom_sides"])
+        self.assertEqual(body["title"], "Renamed")
+        self.assertNotIn("Side A", [side["name"] for side in body["sides"]])
 
     def test_profanity_in_titles_is_refused(self):
         response = self.post({"title": "fuck them", "killmails": "131234567"})

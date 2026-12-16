@@ -20,17 +20,25 @@ import FlexInline from '@components/compositions/FlexInline.astro'
 interface Props {
     error?:             string | false;
     values?:            Record<string, string>;
+    /** Systems the pilot picked, by field name, to refill after an error. */
+    systems?:           Record<string, { system_id: number, system_name: string }>;
     [propName: string]: any;
 }
 
-const { error = false, values = {} } = Astro.props
+const { error = false, values = {}, systems = {} } = Astro.props
 
 const FIGHTS = 3
 const SYSTEMS = 5
 const source = values.source || 'systems'
+// After an error, show every fight and system field the pilot filled.
+const field_filled = (fight: number, system: number) => Boolean(systems[`fight_${fight}_system_${system}`])
+const system_counts = Array.from({ length: FIGHTS }, (_, fight) =>
+    Math.max(1, ...Array.from({ length: SYSTEMS }, (_, system) => field_filled(fight, system) ? system + 1 : 0)))
+const fight_count = Math.max(1, ...Array.from({ length: FIGHTS }, (_, fight) =>
+    system_counts[fight] > 1 || field_filled(fight, 0) || values[`fight_${fight}_start`] || values[`fight_${fight}_end`] ? fight + 1 : 0))
 ---
 
-<form method="post" class="[ brs-new ]" x-data={`{ source: '${source}', fights: 1, systems: [1, 1, 1] }`}>
+<form method="post" class="[ brs-new ]" x-data={`{ source: '${source}', fights: ${fight_count}, systems: ${JSON.stringify(system_counts)} }`}>
     <Flexblock gap="var(--space-l)">
         {error && <p class="[ brs-new__error ]" role="alert">{error}</p>}
 
@@ -58,7 +66,7 @@ const source = values.source || 'systems'
                         <Flexblock gap="var(--space-xs)">
                             {Array.from({ length: SYSTEMS }, (_, system) => (
                                 <div x-show={`systems[${fight}] > ${system}`}>
-                                    <SolarSystemSearch name={`fight_${fight}_system_${system}`} label={t('brs.form.systems')} />
+                                    <SolarSystemSearch name={`fight_${fight}_system_${system}`} label={t('brs.form.systems')} selected={systems[`fight_${fight}_system_${system}`] ?? null} />
                                 </div>
                             ))}
                             <FlexInline>

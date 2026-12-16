@@ -45,7 +45,8 @@ if (Astro.request.method === 'POST') {
                 title: form.get('title')?.toString() ?? '',
                 description: form.get('description')?.toString() ?? '',
                 visibility: form.get('visibility')?.toString() ?? 'public',
-                ...(form.get('reset_sides') ? { reset_sides: true } : { sides: sides_from_form(form) }),
+                ...(form.get('reset_sides') ? { reset_sides: true } :
+                    form.get('sides_changed') ? { sides: sides_from_form(form) } : {}),
             })
         } else
             return HTTP_404_Not_Found()

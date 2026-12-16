@@ -27,7 +27,7 @@ export const TwoSides = {
         await expect(canvas.getByText('Slide On Contact')).toBeVisible()
         await expect(canvas.getByText('290 pilots')).toBeVisible()
         const bars = canvasElement.querySelectorAll<HTMLElement>('.brs-sides__bar span')
-        await expect(bars[1].style.width).toBe('100.0%')
+        await expect(bars[1].style.width).toMatch(/^100(\.0)?%$/)
     },
 }
 

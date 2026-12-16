@@ -435,32 +435,11 @@ export interface paths {
         put?: never;
         /**
          * Post Battle Report
-         * @description Alliance and Associate pilots create reports. The killmails are
+         * @description Pilots with ``fleets.view`` (Alliance, Associate and Militia by
+         *     default) create reports. The killmails are
          *     pulled in the background; the link works straight away.
          */
         post: operations["battlereports_endpoints_post_report_post_battle_report"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/brs/preview": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Battle Report Preview
-         * @description Counts from the feed only: zKillboard fills gaps when the report
-         *     builds. ``after`` counts the hour after the window, so the form can
-         *     offer to extend it.
-         */
-        get: operations["battlereports_endpoints_get_preview_get_battle_report_preview"];
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -14340,22 +14319,6 @@ export interface components {
             title?: string | null;
             /** Visibility */
             visibility?: string | null;
-        };
-        /**
-         * BattleReportPreviewResponse
-         * @description What our own feed already holds for a fight, before building.
-         */
-        BattleReportPreviewResponse: {
-            /** After */
-            after: number;
-            /** Isk */
-            isk: number;
-            /** Killmails */
-            killmails: number;
-            /** Minutes */
-            minutes: number[];
-            /** Pilots */
-            pilots: number;
         };
         /** BattleReportResponse */
         BattleReportResponse: {
@@ -40382,48 +40345,6 @@ export interface operations {
             };
             /** @description Too Many Requests */
             429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    battlereports_endpoints_get_preview_get_battle_report_preview: {
-        parameters: {
-            query: {
-                systems: string;
-                start: string;
-                end: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BattleReportPreviewResponse"];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
                 headers: {
                     [name: string]: unknown;
                 };

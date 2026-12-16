@@ -14,6 +14,7 @@ if (!can(gates, 'fleets.view'))
     return HTTP_403_Forbidden()
 
 import { create_battle_report } from '@helpers/api.minmatar.org/brs'
+import { get_systems_by_id } from '@helpers/sde/map'
 import type { BattleReportCreate } from '@dtypes/api.minmatar.org'
 
 const FIGHTS = 3
@@ -61,6 +62,15 @@ if (Astro.request.method === 'POST') {
     }
 }
 
+// After an error, the systems the pilot picked go back into their fields.
+const picked = Object.entries(values)
+    .filter(([key, value]) => /^fight_\d+_system_\d+$/.test(key) && parseInt(value) > 0)
+const known = new Map((await get_systems_by_id(picked.map(([, value]) => parseInt(value))))
+    .map(system => [system.system_id, system]))
+const systems = Object.fromEntries(picked
+    .filter(([, value]) => known.has(parseInt(value)))
+    .map(([key, value]) => [key, known.get(parseInt(value))!]))
+
 const page_title = t('brs.new')
 const breadcrumbs = [
     { page_title: t('fleets'), accumulated_path: '/fleets/upcoming/' },
@@ -88,7 +98,7 @@ import BrsNewForm from '@components/blocks/brs/BrsNewForm.astro'
     >
         <PageTitle slot="header">{page_title}</PageTitle>
         <ComponentBlock>
-            <BrsNewForm error={error} values={values} />
+            <BrsNewForm error={error} values={values} systems={systems} />
         </ComponentBlock>
     </PageDefault>
 </Viewport>

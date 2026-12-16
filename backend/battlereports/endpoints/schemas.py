@@ -112,15 +112,3 @@ class BattleReportResponse(BaseModel):
     activity: List[FleetBattleActivity]
     # zKillboard's related page for the first system, at the busiest hour.
     zkill_url: str
-
-
-class BattleReportPreviewResponse(BaseModel):
-    """What our own feed already holds for a fight, before building."""
-
-    killmails: int
-    pilots: int
-    isk: int
-    # Killmails per minute across the window.
-    minutes: List[int]
-    # Killmails in the same systems in the hour after the window.
-    after: int

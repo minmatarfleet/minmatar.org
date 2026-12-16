@@ -4,7 +4,7 @@ Our own battle report tool (issue #3570). A report lives at `/brs/<slug>`, an ei
 
 ## Building one
 
-Pilots with `fleets.view` (the website's New report gate) create reports at `/brs/new/` from any mix of:
+Pilots with `fleets.view` (Alliance, Associate and Militia by default; the website's New report gate) create reports at `/brs/new/` from any mix of:
 
 - **Systems and time**: up to 10 fights in the API (3 on the form), each up to 5 systems and 6 hours, starting within the last 90 days, and 10 systems across all fights.
 - **A link**: a zKillboard related link or a br.evetools report link. The window comes from `campaigns.services.battle_reports` (zKill related is the hour either side; br.evetools reads the page's preview).
@@ -33,7 +33,6 @@ The creator can save any number of sides (up to 12), each with a name, and put e
 | --- | --- | --- |
 | `GET` | `/api/brs` (`?mine=true`) | anyone; members also see members-only reports |
 | `POST` | `/api/brs` | `fleets.view` |
-| `GET` | `/api/brs/preview` | `fleets.view`: feed counts for a window before building |
 | `GET` | `/api/brs/{slug}` | anyone for public reports; members-only answers 403 signed out, 404 to non-members |
 | `PATCH` | `/api/brs/{slug}` | creator or `battlereports.manage`: title, description, visibility, sides |
 | `POST` | `/api/brs/{slug}/rebuild` | creator or `battlereports.manage` |
