@@ -1,19 +1,19 @@
 ---
 /**
- * A battle row's links: "BR ≈" (br.evetools' related page, approximate:
- * one system around one hour) and, on a report, its link and Remove.
- * A battle over several systems or hours gets a chooser listing each with
- * its hour instead of one link. `system` limits it to one system row.
+ * A battle row's links: "View ›" opens its /brs battle report, made from
+ * the battle's systems and time the first time anyone opens it (with sides
+ * named from the campaign's parties), and, on a coordinator's report,
+ * Remove.
  */
 import { i18n } from '@helpers/i18n'
-const { t } = i18n(Astro.url)
+const { t, translatePath } = i18n(Astro.url)
 
 import type { CampaignBattle } from '@dtypes/api.minmatar.org'
-import { br_links, eve_time, remove_report_dialog_call } from '@helpers/campaign_battles'
+import { battle_report_path, remove_report_dialog_call } from '@helpers/campaign_battles'
 
 interface Props {
     battle:             CampaignBattle;
-    system?:            CampaignBattle['systems'][number] | null;
+    campaign_slug:      string;
     partial_url?:       string;
     target?:            string;
     [propName: string]: any;
@@ -21,7 +21,7 @@ interface Props {
 
 const {
     battle,
-    system = null,
+    campaign_slug,
     partial_url = '',
     target = '',
     ...attributes
@@ -29,38 +29,16 @@ const {
 
 delete attributes.class
 
-const links = system
-    ? (system.links?.length ? system.links : [{ hour: system.started_at ?? '', url: system.brtools_url }])
-        .filter((link) => link.url)
-        .map((link) => ({ system_name: system.solar_system_name, hour: link.hour, url: link.url }))
-    : br_links(battle)
-const br_label = t('campaigns.battles.br_approx')
-const br_title = t('campaigns.battles.br_title')
-
-import ActionMenu from '@components/blocks/ActionMenu.astro'
-import ActionMenuItem from '@components/blocks/ActionMenuItem.astro'
 import Button from '@components/blocks/Button.astro'
 ---
 
 <span class:list={['[ campaign-battle-links ]', Astro.props.class]} {...attributes}>
-    {!system && battle.report_url &&
-        <a href={battle.report_url} target="_blank" rel="noopener noreferrer">{t('campaigns.battles.report_short')}</a>
-    }
-    {links.length === 1 &&
-        <a href={links[0].url} target="_blank" rel="noopener noreferrer" title={br_title}
-            aria-label={t('campaigns.battles.brtools_system_hour').replace('~NAME', links[0].system_name).replace('~HOUR', eve_time(links[0].hour))}
-        >{br_label} ↗</a>
-    }
-    {links.length > 1 &&
-        <ActionMenu label={br_label} trigger_label={t('campaigns.battles.br_choose')} class="[ campaign-battle-links__menu ]">
-            {links.map((link) =>
-                <ActionMenuItem href={link.url} target="_blank" rel="noopener noreferrer">
-                    {link.system_name} · {eve_time(link.hour)} ↗
-                </ActionMenuItem>
-            )}
-        </ActionMenu>
-    }
-    {!system && partial_url && battle.can_remove &&
+    <a
+        class="[ campaign-battle-links__view ]"
+        href={translatePath(battle_report_path(battle, campaign_slug))}
+        aria-label={t('campaigns.battles.view_report_label').replace('~NAME', battle.solar_system_name || t('campaigns.battles.report'))}
+    >{t('campaigns.battles.view_report')}</a>
+    {partial_url && battle.can_remove &&
         <Button type="button" size="sm" color="transparent" narrow
             x-data="{}"
             x-on:click.prevent={remove_report_dialog_call(battle, t, partial_url, target)}
@@ -75,30 +53,22 @@ import Button from '@components/blocks/Button.astro'
         align-items: center;
         justify-content: flex-end;
         gap: var(--space-3xs) var(--space-2xs);
-        font-size: var(--step--2);
+    }
 
-        a {
-            color: var(--faded);
-            min-height: var(--space-m);
-            display: inline-flex;
-            align-items: center;
-        }
+    .campaign-battle-links__view {
+        display: inline-flex;
+        align-items: center;
+        min-height: var(--space-m);
+        color: var(--foreground);
+        font-family: var(--button-font);
+        font-size: var(--step--1);
+        white-space: nowrap;
+        text-decoration: none;
 
-        a:hover,
-        a:focus-visible {
+        &:hover,
+        &:focus-visible {
             color: var(--highlight);
+            text-decoration: underline;
         }
-    }
-
-    /* The chooser's trigger reads like the single link: "BR ≈" and its caret on one line. */
-    .campaign-battle-links :global(.campaign-battle-links__menu .fluid-fixed) {
-        flex-wrap: nowrap;
-        gap: var(--space-3xs);
-        color: var(--faded);
-    }
-
-    .campaign-battle-links :global(.campaign-battle-links__menu svg) {
-        color: var(--faded);
-        width: var(--space-xs);
     }
 </style>

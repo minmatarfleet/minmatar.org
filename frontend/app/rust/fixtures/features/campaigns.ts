@@ -754,6 +754,7 @@ const battle = (overrides: Partial<CampaignBattle>): CampaignBattle => ({
     near_battle: null,
     undisclosed_phase: false,
     sides_known: true,
+    battle_report_slug: '',
     ...overrides,
 })
 
@@ -898,7 +899,7 @@ const kbp_link = (hour: string) => `https://br.evetools.org/related/30003729/${h
 
 /** 52B destroyed over two systems and three hours: Major, a chooser for BR ≈. */
 export const battle_major = battle({
-    id: 21, started_at: '2026-12-13T18:17:00Z', ended_at: '2026-12-13T20:40:00Z', pilot_count: 229, our_pilot_count: 62, their_pilot_count: 167,
+    id: 21, started_at: '2026-12-13T18:17:00Z', ended_at: '2026-12-13T20:40:00Z', pilot_count: 229, our_pilot_count: 62, their_pilot_count: 167, battle_report_slug: 'k3x9q2',
     isk_destroyed: 71_400_000_000, isk_ours: 52_300_000_000, size: 'huge', other_system_names: ['XHQ-7V'], allies: [fl33t, camelot, front],
     brtools_url: kbp_link('202612131800'),
     systems: [

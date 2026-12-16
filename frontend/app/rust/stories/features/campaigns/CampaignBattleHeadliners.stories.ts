@@ -11,16 +11,17 @@ export default {
         docs: {
             description: {
                 component: [
-                    "Largest battles on the campaign Battles tab's Default view: up to three cards, our biggest battles by ISK we destroyed. Each has when it was, MAJOR at 10B+, ISK we destroyed (its tooltip: everything lost there), the systems, pilots with the odds bar, a bar of our share of the ISK lost, tags, our logos and BR ≈. The cards leave the tab while a filter is on.",
-                    'Scenarios: three battles of different sizes, one Major battle alone, and a report whose sides are not known yet. With no battles it renders nothing.',
+                    "Largest battles on the campaign Battles tab's Default view: up to three cards, our biggest battles by ISK we destroyed. Each has when it was, MAJOR at 10B+, ISK we destroyed (its tooltip: everything lost there), the systems, pilots with the odds bar, a bar of our share of the ISK lost, tags, our logos and “View ›”, the battle's report. The cards leave the tab while a filter is on.",
+                    'Scenarios: three battles of different sizes, one Major battle alone, and a battle whose report is made on first open. With no battles it renders nothing.',
                 ].join('\n\n'),
             },
         },
     },
     argTypes: {
         battles: { control: 'object', description: "The stats' `largest`, biggest first." },
+        campaign_slug: { control: 'text', description: "The campaign, for each battle's report link." },
     },
-    args: { battles: [battle_major, battle_sides_unknown, battle_mixed] },
+    args: { campaign_slug: 'second-providence-war', battles: [battle_major, battle_sides_unknown, battle_mixed] },
 }
 
 export const ThreeBattles = {
@@ -41,11 +42,12 @@ export const OneMajor = {
     },
 }
 
-export const SidesUnknown = {
+export const ReportOnFirstOpen = {
     args: { battles: [battle_sides_unknown] },
     play: async ({ canvasElement }: Ctx) => {
         const canvas = within(canvasElement)
-        await expect(canvas.getByRole('button', { name: /Sides unknown/ })).toHaveAttribute('aria-haspopup', 'dialog')
+        await expect(canvas.getByRole('link', { name: /^View the battle report/ })).toHaveAttribute('href', '/campaigns/second-providence-war/battles/23/report/')
+        await expect(canvas.queryByRole('button', { name: /Sides unknown/ })).toBeNull()
         await expect(canvas.queryByText('Major')).toBeNull()
     },
 }

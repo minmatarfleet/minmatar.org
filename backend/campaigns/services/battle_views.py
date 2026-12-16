@@ -6,6 +6,7 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta, timezone as dt_timezone
 
+from battlereports.models import BattleReport
 from campaigns.models import (
     BattleKind,
     BattleSource,
@@ -460,7 +461,8 @@ def battle_systems(
 
 
 def battle_rows_for(rows, campaign: Campaign, user) -> list[dict]:
-    """Seven queries for the whole list, whatever its length."""
+    """Seven queries for the whole list, whatever its length (eight when
+    some of its battles have a /brs report)."""
     near = {
         battle.id: battle
         for battle in CampaignBattle.objects.filter(
@@ -483,8 +485,27 @@ def battle_rows_for(rows, campaign: Campaign, user) -> list[dict]:
         campaign,
     )
     can_remove = may_add_report(user, campaign)
+    report_ids = {b.battle_report_id for b in rows if b.battle_report_id}
+    report_slugs = (
+        dict(
+            BattleReport.objects.filter(id__in=report_ids).values_list(
+                "id", "slug"
+            )
+        )
+        if report_ids
+        else {}
+    )
     return [
-        _row(battle, campaign, systems, alliances, can_remove, stats, near)
+        _row(
+            battle,
+            campaign,
+            systems,
+            alliances,
+            can_remove,
+            stats,
+            near,
+            report_slugs,
+        )
         for battle in rows
     ]
 
@@ -508,6 +529,7 @@ def _row(
     can_remove,
     stats,
     near,
+    report_slugs,
 ) -> dict:
     names = [systems.get(sid, str(sid)) for sid in battle.system_ids or []]
     by_start = battle_systems(battle, names, stats, alliances)
@@ -525,6 +547,7 @@ def _row(
         "source": battle.source,
         "report_status": battle.report_status,
         "report_url": battle.report_url,
+        "battle_report_slug": report_slugs.get(battle.battle_report_id, ""),
         "started_at": battle.started_at,
         "ended_at": battle.ended_at,
         "solar_system_id": battle.solar_system_id,

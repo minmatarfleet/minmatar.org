@@ -3,7 +3,8 @@
  * "Largest battles" on the Battles tab's Default view: up to four cards,
  * our biggest battles by ISK we destroyed. Each shows when, its tier, ISK
  * we destroyed, its systems, pilots with the blue and red odds bar, a bar
- * of ISK we destroyed against everything lost, our logos, tags and BR ≈.
+ * of ISK we destroyed against everything lost, our logos, tags and
+ * "View ›", its battle report.
  */
 import { i18n } from '@helpers/i18n'
 const { lang, t } = i18n(Astro.url)
@@ -14,11 +15,14 @@ import { format_isk } from '@helpers/numbers'
 
 interface Props {
     battles:            CampaignBattle[];
+    /** For each battle's report link. */
+    campaign_slug:      string;
     [propName: string]: any;
 }
 
 const {
     battles,
+    campaign_slug,
     ...attributes
 } = Astro.props
 
@@ -60,10 +64,10 @@ import CampaignBattleTags from '@components/blocks/CampaignBattleTags.astro'
                     </div>
                     <footer class="[ campaign-battle-headliner__foot ]">
                         <span class="[ campaign-battle-headliner__groups ]">
-                            <CampaignBattleTags battle={battle} without_sides />
+                            <CampaignBattleTags battle={battle} />
                             {battle.allies.length > 0 && <CampaignAllianceLogos alliances={battle.allies} max={4} size={24} label={t('campaigns.battles.col.groups')} />}
                         </span>
-                        <CampaignBattleLinks battle={battle} />
+                        <CampaignBattleLinks battle={battle} campaign_slug={campaign_slug} />
                     </footer>
                 </article>
             )}

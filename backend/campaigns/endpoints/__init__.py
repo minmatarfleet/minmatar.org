@@ -35,6 +35,7 @@ from campaigns.endpoints import get_structure_losses  # noqa: F401
 from campaigns.endpoints import get_active_pilots  # noqa: F401
 from campaigns.endpoints import post_battle_report  # noqa: F401
 from campaigns.endpoints import delete_battle_report  # noqa: F401
+from campaigns.endpoints import post_battle_open_report  # noqa: F401
 from campaigns.endpoints import get_coordination  # noqa: F401
 from campaigns.endpoints import put_coordination  # noqa: F401
 from campaigns.endpoints import projects  # noqa: F401

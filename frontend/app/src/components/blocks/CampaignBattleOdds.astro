@@ -1,12 +1,12 @@
 ---
 /**
  * The pilots cell of a battle row: "229 pilots outnumbered 2.7×" over a bar
- * split blue (our side) and red (theirs) with each side's count. A report
- * whose sides aren't known says so, with the explanation a click away.
+ * split blue (our side) and red (theirs) with each side's count, or "– v –"
+ * while a report's sides aren't known (its battle report has them).
  * `compact` is the Compact view's "58 v 155".
  */
 import { i18n, t_key } from '@helpers/i18n'
-const { lang, t, translatePath } = i18n(Astro.url)
+const { lang, t } = i18n(Astro.url)
 
 import type { CampaignBattle } from '@dtypes/api.minmatar.org'
 import { our_share, pilot_odds } from '@helpers/campaign_battles'
@@ -34,9 +34,6 @@ const share = our_share(battle)
 const sides_label = t('campaigns.battles.sides_versus')
     .replace('~OURS', String(battle.our_pilot_count))
     .replace('~THEIRS', String(battle.their_pilot_count))
-const help = `show_modal({ partial: '${translatePath('/partials/campaign_battle_help_component?topic=sides_unknown')}' })`
-
-import StylessButton from '@components/blocks/StylessButton.astro'
 ---
 
 {compact ?
@@ -63,9 +60,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                 <b class="[ campaign-battle-odds__theirs ]">{battle.their_pilot_count}</b>
             </span>
             :
-            <StylessButton type="button" class="[ campaign-battle-odds__unknown ]" x-data x-on:click={help} aria-haspopup="dialog">
-                ⚠ {t('campaigns.battles.sides_unknown')}
-            </StylessButton>
+            <span class="[ campaign-battle-odds__v ]" aria-label={t('campaigns.battles.sides_unknown')}>– v –</span>
         }
     </span>
 }
@@ -186,15 +181,4 @@ import StylessButton from '@components/blocks/StylessButton.astro'
         }
     }
 
-    .campaign-battle-odds__unknown {
-        align-self: flex-start;
-        color: var(--fleet-yellow);
-        font-size: var(--step--2);
-        text-decoration: underline dotted;
-
-        &:focus-visible {
-            outline: 2px solid var(--highlight);
-            outline-offset: 2px;
-        }
-    }
 </style>

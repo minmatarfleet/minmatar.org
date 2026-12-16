@@ -2,43 +2,44 @@
 /**
  * One battle on the campaign Overview: system, time, ISK we destroyed (its
  * tooltip: everything lost there, both sides), pilots, its tags, the
- * friendly alliances there, and links out to br.evetools and the report.
+ * friendly alliances there, and "View ›", its battle report.
  */
 import { i18n } from '@helpers/i18n'
-const { lang, t } = i18n(Astro.url)
+const { lang, t, translatePath } = i18n(Astro.url)
 
 import type { CampaignBattle } from '@dtypes/api.minmatar.org'
 import { format_isk } from '@helpers/numbers'
 import { eve_date_time } from '@helpers/campaign_manage'
-import { battle_href, brtools_system_links, battle_report_status_text, more_systems_text } from '@helpers/campaign_battles'
+import { battle_report_path, battle_report_status_text, more_systems_text } from '@helpers/campaign_battles'
 
 interface Props {
     battle: CampaignBattle;
+    /** For the report link. */
+    campaign_slug: string;
     [propName: string]: any;
 }
 
 const {
     battle,
+    campaign_slug,
     ...attributes
 } = Astro.props
 
 delete attributes.class
 
-const href = battle_href(battle)
+const href = translatePath(battle_report_path(battle, campaign_slug))
 const status_text = battle_report_status_text(battle, t)
 const more_systems = more_systems_text(battle, t)
 
 import CampaignAllianceLogos from '@components/blocks/CampaignAllianceLogos.astro'
+import CampaignBattleLinks from '@components/blocks/CampaignBattleLinks.astro'
 import CampaignBattleTags from '@components/blocks/CampaignBattleTags.astro'
 ---
 
 <article class:list={['[ campaign-battle-card ]', Astro.props.class]} {...attributes}>
     <header class="[ campaign-battle-card__head ]">
         <h4 class="[ campaign-battle-card__system ]">
-            {href
-                ? <a href={href} target="_blank" rel="noopener noreferrer">{battle.solar_system_name || t('campaigns.battles.report')}</a>
-                : <span>{battle.solar_system_name || t('campaigns.battles.report')}</span>
-            }
+            <a href={href}>{battle.solar_system_name || t('campaigns.battles.report')}</a>
             {more_systems &&
                 <span class="[ campaign-battle-card__more ]" tabindex="0" data-tippy-content={battle.other_system_names.join(', ')}>{more_systems}</span>
             }
@@ -65,16 +66,7 @@ import CampaignBattleTags from '@components/blocks/CampaignBattleTags.astro'
     }
 
     <footer class="[ campaign-battle-card__links ]">
-        {brtools_system_links(battle).length > 0
-            ? <span class="[ campaign-battle-card__brtools ]">
-                {t('campaigns.battles.brtools_label')}
-                {brtools_system_links(battle).map((link) =>
-                    <a href={link.url} target="_blank" rel="noopener noreferrer" aria-label={t('campaigns.battles.brtools_system').replace('~NAME', link.solar_system_name)}>{link.solar_system_name}</a>
-                )}
-            </span>
-            : battle.brtools_url && <a href={battle.brtools_url} target="_blank" rel="noopener noreferrer">{t('fleets.fights.brtools')}</a>
-        }
-        {battle.report_url && <a href={battle.report_url} target="_blank" rel="noopener noreferrer">{t('campaigns.battles.report')}</a>}
+        <CampaignBattleLinks battle={battle} campaign_slug={campaign_slug} />
     </footer>
 </article>
 
@@ -164,30 +156,12 @@ import CampaignBattleTags from '@components/blocks/CampaignBattleTags.astro'
         font-size: var(--step--1);
     }
 
-    .campaign-battle-card__brtools {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0 var(--space-3xs);
-        color: var(--faded);
-    }
-
     .campaign-battle-card__links {
         display: flex;
-        justify-content: space-between;
-        gap: var(--space-2xs);
+        justify-content: flex-end;
         margin-block-start: auto;
         padding: var(--space-2xs) var(--space-m);
         border-top: 1px solid var(--border-color);
         background: var(--surface-sunken);
-        font-size: var(--step--2);
-
-        a {
-            color: var(--faded);
-        }
-
-        a:hover,
-        a:focus-visible {
-            color: var(--highlight);
-        }
     }
 </style>

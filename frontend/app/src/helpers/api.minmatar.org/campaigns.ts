@@ -1,4 +1,4 @@
-import type { CampaignChoices, CampaignCoordination, CampaignCoordinationPut, CampaignBattle, CampaignBattleStats, CampaignWar, CampaignStructureLoss, CampaignActivePilots, CampaignDiscordLink, CampaignRoles, CampaignRoleSuggestions, CampaignTimer,
+import type { CampaignChoices, CampaignCoordination, CampaignCoordinationPut, CampaignBattle, CampaignBattleReportLink, CampaignBattleStats, CampaignWar, CampaignStructureLoss, CampaignActivePilots, CampaignDiscordLink, CampaignRoles, CampaignRoleSuggestions, CampaignTimer,
     CampaignPeople,
     CampaignContent,
 } from '@dtypes/api.minmatar.org'
@@ -218,6 +218,18 @@ export async function add_campaign_battle_report(slug:string, access_token:strin
         token: access_token,
         body: { url },
         error: 'Error adding campaign battle report',
+    })
+}
+
+/**
+ * A battle's /brs report: made from the battle's systems and time on first
+ * open. Throws with cause 403 when it doesn't exist yet and the pilot may not
+ * make reports, 404 for a battle not in the campaign.
+ */
+export async function open_campaign_battle_report(slug:string, access_token:string, battle_id:number) {
+    return await api_request<CampaignBattleReportLink>(`${API_ENDPOINT}/${slug}/battles/${battle_id}/report`, {
+        method: 'POST',
+        token: access_token,
     })
 }
 

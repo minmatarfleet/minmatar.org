@@ -1218,6 +1218,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/campaigns/{slug}/battles/{battle_id}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Campaign Battle Open Report
+         * @description The battle's /brs report, made from its systems and time the first
+         *     time a pilot opens it (201; it builds in the background, and its sides
+         *     are named from the campaign's parties when the killmails are in).
+         *     Making one takes what /brs takes (``fleets.view``); opening one that
+         *     exists takes only the Battles tab.
+         */
+        post: operations["campaigns_endpoints_post_battle_open_report_post_campaign_battle_open_report"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/campaigns/{slug}/characters/{character_id}": {
         parameters: {
             query?: never;
@@ -15433,6 +15457,11 @@ export interface components {
              */
             allies?: components["schemas"]["CampaignSideAllianceOut"][];
             /**
+             * Battle Report Slug
+             * @default
+             */
+            battle_report_slug?: string;
+            /**
              * Brtools Links
              * @default []
              */
@@ -15553,6 +15582,17 @@ export interface components {
              * @default false
              */
             undisclosed_phase?: boolean;
+        };
+        /**
+         * CampaignBattleReportLinkOut
+         * @description A campaign battle's /brs report: its slug and build status
+         *     (pending while the killmails are pulled, then ready or failed).
+         */
+        CampaignBattleReportLinkOut: {
+            /** Slug */
+            slug: string;
+            /** Status */
+            status: string;
         };
         /** CampaignBattleReportRequest */
         CampaignBattleReportRequest: {
@@ -41974,6 +42014,72 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    campaigns_endpoints_post_battle_open_report_post_campaign_battle_open_report: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                battle_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignBattleReportLinkOut"];
+                };
+            };
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignBattleReportLinkOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
         };
     };

@@ -2,8 +2,7 @@
 /**
  * What the Battles tab's help opens in the site modal (`show_modal`):
  * `topic=counting` ("How we count battles", with the campaign's areas and
- * start when `slug` is given), `topic=mixed` (Mixed sides) or
- * `topic=sides_unknown` (a report whose sides aren't known).
+ * start when `slug` is given).
  *
  * Every sentence follows the backend (`services/battles.py`,
  * `services/battle_views.py`): change it when they change.
@@ -19,7 +18,7 @@ import { get_request_user } from '@helpers/request_user'
 import { get_campaign } from '@helpers/api.minmatar.org/campaigns'
 import { eve_date_time } from '@helpers/campaign_manage'
 
-const TOPICS = ['counting', 'mixed', 'sides_unknown'] as const
+const TOPICS = ['counting'] as const
 type Topic = typeof TOPICS[number]
 const requested = Astro.url.searchParams.get('topic') as Topic
 const topic: Topic = TOPICS.includes(requested) ? requested : 'counting'
@@ -46,7 +45,6 @@ const COUNTING = [
     [t('campaigns.battles.help.third_title'), t('campaigns.battles.help.third')],
     [t('campaigns.battles.help.pilots_title'), t('campaigns.battles.help.pilots')],
     [t('campaigns.battles.help.isk_title'), t('campaigns.battles.help.isk')],
-    [t('campaigns.battles.help.mixed_title'), t('campaigns.battles.help.mixed_short')],
     [t('campaigns.battles.help.where_title'), where],
     [t('campaigns.battles.help.when_title'), when],
     [t('campaigns.battles.help.links_title'), t('campaigns.battles.help.links')],
@@ -69,21 +67,6 @@ import Wrapper from '@components/compositions/Wrapper.astro'
                     </div>
                 )}
             </dl>
-        </>
-    }
-    {topic === 'mixed' &&
-        <>
-            <h3>{t('campaigns.battles.help.mixed_title')}</h3>
-            <p>{t('campaigns.battles.help.mixed_1')}</p>
-            <p>{t('campaigns.battles.help.mixed_2')}</p>
-            <p>{t('campaigns.battles.help.mixed_3')}</p>
-        </>
-    }
-    {topic === 'sides_unknown' &&
-        <>
-            <h3>{t('campaigns.battles.help.sides_unknown_title')}</h3>
-            <p>{t('campaigns.battles.help.sides_unknown_1')}</p>
-            <p>{t('campaigns.battles.help.sides_unknown_2')}</p>
         </>
     }
 </Flexblock>

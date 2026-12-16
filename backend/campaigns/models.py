@@ -2006,6 +2006,15 @@ class CampaignBattle(models.Model):
         related_name="+",
     )
     report_url = models.CharField(max_length=500, blank=True, default="")
+    # Its /brs report, made the first time a pilot opens it
+    # (``services/battle_report_link.py``).
+    battle_report = models.ForeignKey(
+        "battlereports.BattleReport",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="campaign_battles",
+    )
     report_status = models.CharField(
         max_length=16,
         choices=BattleReportStatus.choices,

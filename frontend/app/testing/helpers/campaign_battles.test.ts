@@ -1,13 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { CampaignBattle } from '@dtypes/api.minmatar.org'
-import { battle_href, brtools_system_links, battle_report_status_text, more_systems_text, remove_report_dialog_call } from '@helpers/campaign_battles'
+import { battle_report_path, battle_report_status_text, more_systems_text, remove_report_dialog_call } from '@helpers/campaign_battles'
 import {
     add_campaign_battle_report,
     get_campaign_active_pilots,
     get_campaign_battles,
     get_campaign_structure_losses,
     get_campaign_war,
+    open_campaign_battle_report,
     remove_campaign_battle_report,
 } from '@helpers/api.minmatar.org/campaigns'
 
@@ -24,20 +25,13 @@ function battle(overrides: Partial<CampaignBattle> = {}): CampaignBattle {
     } as CampaignBattle
 }
 
-describe('brtools_system_links', () => {
-    const link = (id: number, name: string) => ({ solar_system_id: id, solar_system_name: name, url: `https://br.evetools.org/related/${id}/202611301800` })
-
-    it('lists every system when the battle spread over several', () => {
-        const links = [link(1, 'YWS0-Z'), link(2, '5ZXX-K')]
-        expect(brtools_system_links(battle({ brtools_links: links }))).toEqual(links)
+describe('battle_report_path', () => {
+    it('opens the battle report once there is one', () => {
+        expect(battle_report_path(battle({ id: 7, battle_report_slug: 'k3x9q' }), 'war')).toBe('/brs/k3x9q/')
     })
 
-    it('leaves a one-system battle to the single br.evetools link', () => {
-        expect(brtools_system_links(battle({ brtools_links: [link(1, 'YWS0-Z')] }))).toEqual([])
-    })
-
-    it('treats a backend without the field as no system links', () => {
-        expect(brtools_system_links(battle())).toEqual([])
+    it('makes it on first open otherwise', () => {
+        expect(battle_report_path(battle({ id: 7, battle_report_slug: '' }), 'second-providence-war')).toBe('/campaigns/second-providence-war/battles/7/report/')
     })
 })
 
@@ -63,13 +57,7 @@ describe('battle_report_status_text', () => {
     })
 })
 
-describe('battle_href and more_systems_text', () => {
-    it('links the report first, then br.evetools', () => {
-        expect(battle_href(battle({ report_url: 'https://br', brtools_url: 'https://brt' }))).toBe('https://br')
-        expect(battle_href(battle({ brtools_url: 'https://brt' }))).toBe('https://brt')
-        expect(battle_href(battle())).toBe('')
-    })
-
+describe('more_systems_text', () => {
     it('counts the other systems', () => {
         expect(more_systems_text(battle(), t)).toBe('')
         expect(more_systems_text(battle({ other_system_names: ['A'] }), t)).toBe('campaigns.battles.more_system')
@@ -148,5 +136,10 @@ describe('campaign battle API helpers', () => {
         ;[url, init] = last_call(fetch_mock)
         expect(url).toMatch(/\/api\/campaigns\/spw\/battles\/7$/)
         expect(init.method).toBe('DELETE')
+
+        await open_campaign_battle_report('spw', 'token', 7)
+        ;[url, init] = last_call(fetch_mock)
+        expect(url).toMatch(/\/api\/campaigns\/spw\/battles\/7\/report$/)
+        expect(init.method).toBe('POST')
     })
 })

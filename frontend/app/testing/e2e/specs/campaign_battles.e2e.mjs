@@ -2,7 +2,7 @@
 // which runs seed_campaign_battles): a 52.3B battle over three hours and two
 // systems, a mixed-sides battle the same day, a third party's battle next to
 // ours, a report with unknown sides the day before, and a report from before
-// the campaign's start.
+// the campaign's start (in its own day, like any other).
 
 import { assert, test } from '../harness.mjs'
 
@@ -29,7 +29,12 @@ test('battles group by day, and system rows sit under their battle', async ({ vi
     const page = await open_battles(visit)
     const days = page.locator(`${PANEL} .campaign-battle-day h3`)
     assert.ok((await days.count()) >= 2, 'expected a heading per day')
-    assert.match(await days.last().innerText(), /Undisclosed phase/i)
+    assert.doesNotMatch(await page.locator(PANEL).innerText(), /Undisclosed phase|Before public announcement|Mixed sides|br\.evetools/i)
+    // Every battle opens its battle report.
+    const views = page.locator(`${PANEL} .campaign-battle-links__view`)
+    assert.ok((await views.count()) >= 2, 'expected a View link per battle')
+    for (const href of await views.evaluateAll((links) => links.map((link) => link.getAttribute('href'))))
+        assert.match(href, /^\/(brs\/[^/]+|campaigns\/e2e-push\/battles\/\d+\/report)\/$/)
 
     const major = page.locator(`${PANEL} .campaign-battle--major`).first()
     assert.match(await major.innerText(), /52\.3B/)
@@ -64,7 +69,7 @@ test('the view switch keeps the filters, and the day strip filters in Advanced',
     assert.equal(await page.locator(`${PANEL} .campaign-battle-days__day--active`).count(), 1)
 })
 
-for (const [label, topic] of [['Mixed sides', /Mixed sides/], ['How we count battles', /How we count battles/]]) {
+for (const [label, topic] of [['How we count battles', /How we count battles/]]) {
     test(`the ${label} dialog opens and closes by keyboard`, async ({ visit }) => {
         const page = await open_battles(visit)
         await page.locator(PANEL).getByRole('button', { name: label }).first().focus()

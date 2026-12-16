@@ -5670,6 +5670,11 @@
             "title": "Allies",
             "type": "array"
           },
+          "battle_report_slug": {
+            "default": "",
+            "title": "Battle Report Slug",
+            "type": "string"
+          },
           "brtools_links": {
             "default": [],
             "items": {
@@ -5857,6 +5862,25 @@
           "source"
         ],
         "title": "CampaignBattleOut",
+        "type": "object"
+      },
+      "CampaignBattleReportLinkOut": {
+        "description": "A campaign battle's /brs report: its slug and build status\n(pending while the killmails are pulled, then ready or failed).",
+        "properties": {
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "status"
+        ],
+        "title": "CampaignBattleReportLinkOut",
         "type": "object"
       },
       "CampaignBattleReportRequest": {
@@ -69136,6 +69160,96 @@
           }
         ],
         "summary": "Delete Campaign Battle Report",
+        "tags": [
+          "Campaigns"
+        ]
+      }
+    },
+    "/api/campaigns/{slug}/battles/{battle_id}/report": {
+      "post": {
+        "description": "The battle's /brs report, made from its systems and time the first\ntime a pilot opens it (201; it builds in the background, and its sides\nare named from the campaign's parties when the killmails are in).\nMaking one takes what /brs takes (``fleets.view``); opening one that\nexists takes only the Battles tab.",
+        "operationId": "campaigns_endpoints_post_battle_open_report_post_campaign_battle_open_report",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "battle_id",
+            "required": true,
+            "schema": {
+              "title": "Battle Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignBattleReportLinkOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignBattleReportLinkOut"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Post Campaign Battle Open Report",
         "tags": [
           "Campaigns"
         ]

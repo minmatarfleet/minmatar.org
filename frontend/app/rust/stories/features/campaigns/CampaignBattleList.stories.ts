@@ -16,7 +16,7 @@ export default {
         docs: {
             description: {
                 component: [
-                    "The list on the campaign Battles tab (`/campaigns/<slug>/#battles`), grouped by EVE day: each day's heading with its battles and ISK we destroyed, a line for the third parties' battles that day (Show loads them in place), then a header row per battle. The row has the time, the systems, a MAJOR tag at 10B+, pilots with the odds and a blue and red bar, the battle's tags (Mixed sides and Sides unknown open their explanation), our logos, ISK we destroyed with a bar (its tooltip: everything lost there) and BR ≈, which lists each system and hour when there are several. A battle over several systems opens to a row per system; a system's hours are in the BR ≈ chooser.",
+                    "The list on the campaign Battles tab (`/campaigns/<slug>/#battles`), grouped by EVE day: each day is a panel with its battles and ISK we destroyed, a column header (EVE time, System, Sides, ISK we destroyed, Report), a line for the third parties' battles that day (Show loads them in place), then a row per battle. The row has the time, the system with “+N” more (their names on hover; it opens a row per system), NPSI and MAJOR beside it, the blue and red pilots bar, the battle's tags and our logos, ISK we destroyed with a bar (its tooltip: everything lost there) and “View ›”, the battle's /brs report, made from its systems and time on first open with sides named from the campaign's parties.",
                     'Scenarios: the Default view over three days, the Compact view, a third party fighting next to our battle, and the next page loading on reveal.',
                 ].join('\n\n'),
             },
@@ -28,8 +28,9 @@ export default {
         largest_isk: { control: 'number', description: "ISK we destroyed in the largest battle: the bars' full width." },
         third_party_url: { control: 'text', description: "Loads one day's third parties' battles; no Show line without it." },
         next_url: { control: 'text', description: 'The next page; while set, a last row loads it on reveal.' },
+        campaign_slug: { control: 'text', description: "The campaign, for each battle's report link." },
     },
-    args: { sections, largest_isk: battle_major.isk_ours, third_party_url: '/partials/campaign_battles_component?slug=demo&tp=1' },
+    args: { campaign_slug: 'second-providence-war', sections, largest_isk: battle_major.isk_ours, third_party_url: '/partials/campaign_battles_component?slug=demo&tp=1' },
 }
 
 export const ByDay = {
@@ -38,8 +39,9 @@ export const ByDay = {
         await expect(canvas.getByRole('heading', { name: 'Sun 13 Dec' })).toBeVisible()
         await expect(canvas.getByText('2 battles · 56.2B')).toBeVisible()
         await expect(canvas.getByText('Major')).toBeVisible()
-        await expect(canvas.getByText('outnumbered 2.7×')).toBeVisible()
-        await expect(canvas.getByRole('button', { name: 'Mixed sides' })).toHaveAttribute('aria-haspopup', 'dialog')
+        // The pilots cell shows the bar alone on desktop; the header says Sides.
+        await expect(canvas.getByRole('img', { name: '62 on our side, 167 on theirs' })).toBeVisible()
+        await expect(canvas.getAllByText('ISK we destroyed').length).toBeGreaterThan(0)
         await expect(canvas.getByText('2 third-party battles nearby · 4.1B · not counted')).toBeVisible()
         await expect(canvas.getByRole('heading', { name: 'Fri 11 Dec' })).toBeVisible()
         await expect(canvas.getByText('None of ours')).toBeVisible()
@@ -52,9 +54,11 @@ export const RowsLikeTheBoard = {
         const pilots = [...canvasElement.querySelectorAll('.campaign-battle-odds__pilots')].map((el) => el.textContent?.trim())
         await expect(pilots.length).toBeGreaterThan(0)
         for (const text of pilots) await expect(text).toMatch(/^[\d,]+ pilots$/)
-        // Only battles across systems get the ▾.
+        // Only battles across systems get a "+N" that opens them.
         const across = battles_redesign.filter((battle) => (battle.systems ?? []).length > 1).length
-        await expect(canvasElement.querySelectorAll('.campaign-battle__toggle')).toHaveLength(across)
+        await expect(canvasElement.querySelectorAll('button.campaign-battle__more')).toHaveLength(across)
+        // Every day has its column header.
+        await expect(canvasElement.querySelectorAll('.campaign-battle-cols').length).toBeGreaterThan(0)
     },
 }
 
@@ -70,11 +74,16 @@ export const OpenSystems = {
     },
 }
 
-export const SidesUnknown = {
+export const BattleReports = {
     play: async ({ canvasElement }: Ctx) => {
         const canvas = within(canvasElement)
-        await expect(canvas.getByRole('button', { name: /Sides unknown/ })).toBeVisible()
-        await expect(canvas.getByRole('link', { name: 'Report' })).toBeVisible()
+        // A battle with a report opens it; one without makes it on first open.
+        const kbp = canvas.getAllByRole('link', { name: 'View the battle report for KBP7-G' }).map((link) => link.getAttribute('href'))
+        await expect(kbp).toContain('/brs/k3x9q2/')
+        await expect(canvas.getByRole('link', { name: 'View the battle report for Kamela' })).toHaveAttribute('href', '/campaigns/second-providence-war/battles/22/report/')
+        // Mixed and unknown sides are the report's to tell apart.
+        await expect(canvas.queryByText('Mixed sides')).toBeNull()
+        await expect(canvas.queryByRole('button', { name: /Sides unknown/ })).toBeNull()
     },
 }
 
@@ -83,7 +92,7 @@ export const Compact = {
     play: async ({ canvasElement }: Ctx) => {
         const canvas = within(canvasElement)
         await expect(canvas.getByLabelText('62 on our side, 167 on theirs')).toBeVisible()
-        await expect(canvas.getByText('Mixed')).toBeVisible()
+        await expect(canvas.queryByText('Mixed')).toBeNull()
     },
 }
 
