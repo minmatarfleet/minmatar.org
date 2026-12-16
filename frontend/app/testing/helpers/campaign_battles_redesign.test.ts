@@ -104,17 +104,16 @@ describe('battle_sections', () => {
     const thu = battle({ id: 3, started_at: '2026-12-10T22:32:00Z' })
     const early = battle({ id: 4, started_at: '2026-11-07T18:01:00Z', undisclosed_phase: true, isk_ours: 71_700_000_000 })
 
-    it('groups by day with the third-party-only days between and the undisclosed phase last', () => {
+    it('groups by day with the third-party-only days between, battles before the start in their own day', () => {
         const sections = battle_sections([sun_a, sun_b, thu, early], days)
         expect(sections.map((section) => [section.key, section.battles.map((b) => b.id)])).toEqual([
             ['2026-12-15', []],
             ['2026-12-13', [1, 2]],
             ['2026-12-11', []],
             ['2026-12-10', [3]],
-            ['undisclosed', [4]],
+            ['2026-11-07', [4]],
         ])
         expect(sections[1].summary).toEqual({ battles: 2, isk_ours: 30_000_000_000, third_party_battles: 7, isk_third_party: 0 })
-        expect(sections[4].summary.isk_ours).toBe(71_700_000_000)
     })
 
     it('gives a day split across pages one heading', () => {
@@ -126,11 +125,6 @@ describe('battle_sections', () => {
             ['2026-12-11', true],
             ['2026-12-10', true],
         ])
-    })
-
-    it('takes the undisclosed phase totals from the stats when a page holds only part of it', () => {
-        const sections = battle_sections([early], days, { previous: '2026-12-10', first: false, undisclosed: { battles: 30, isk_ours: 90_000_000_000 } })
-        expect(sections.at(-1)).toMatchObject({ key: 'undisclosed', summary: { battles: 30, isk_ours: 90_000_000_000 } })
     })
 
     it('lists only third-party days when we fought nowhere', () => {
@@ -154,9 +148,9 @@ describe('battle_tags', () => {
             source: 'report', third_party: true, undisclosed_phase: true, mixed_sides: true,
             npsi: true, sides_known: false, near_battle: { id: 9, started_at: '2026-12-13T18:37:00Z', allies: [] },
         })
-        expect(battle_tags(everything)).toEqual(['not_us', 'undisclosed', 'near'])
+        expect(battle_tags(everything)).toEqual(['not_us', 'near'])
         const ours = battle({ source: 'report', undisclosed_phase: true, mixed_sides: true, npsi: true, sides_known: false })
-        expect(battle_tags(ours)).toEqual(['undisclosed', 'npsi'])
+        expect(battle_tags(ours)).toEqual(['npsi'])
     })
 
     it('leaves mixed and unknown sides to the battle report', () => {

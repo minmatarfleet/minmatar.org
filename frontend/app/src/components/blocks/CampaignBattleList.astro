@@ -4,8 +4,7 @@
  * per day with its battles and ISK we destroyed, the line for that day's
  * third parties' battles ("Show" loads them in place), then each battle as
  * a header row with its systems indented under it, opened from its "+N".
- * The battles before the campaign's start come last, under "Before public
- * announcement". With another sort than newest the list is flat.
+ * With another sort than newest the list is flat.
  *
  * Each day is a panel with a column header. Default and Advanced rows:
  * time, the system with "+N" more (their names on hover), NPSI and MAJOR,
@@ -22,7 +21,7 @@ const { lang, t } = i18n(Astro.url)
 
 import type { CampaignBattle } from '@dtypes/api.minmatar.org'
 import type { BattleSection, BattleView } from '@helpers/campaign_battles'
-import { UNDISCLOSED, battle_summary, day_heading, eve_time, is_major, isk_bar, near_text } from '@helpers/campaign_battles'
+import { battle_summary, day_heading, eve_time, is_major, isk_bar, near_text } from '@helpers/campaign_battles'
 import { format_isk } from '@helpers/numbers'
 
 interface Props {
@@ -86,15 +85,11 @@ import Tag from '@components/blocks/Tag.astro'
 
 <div class:list={['[ campaign-battle-list ]', `campaign-battle-list--${view}`, Astro.props.class]} {...attributes}>
     {sections.map((section) =>
-        <section class="[ campaign-battle-day ] light-transparency" data-day={section.key} aria-label={section.key === UNDISCLOSED ? t('campaigns.battles.undisclosed_heading') : day_heading(lang, section.key)}>
+        <section class="[ campaign-battle-day ] light-transparency" data-day={section.key} aria-label={day_heading(lang, section.key)}>
             {section.heading && !flat &&
-                <header class:list={['[ campaign-battle-day__head ]', { 'campaign-battle-day__head--undisclosed': section.key === UNDISCLOSED }]}>
-                    <h3>{section.key === UNDISCLOSED ? t('campaigns.battles.undisclosed_heading') : day_heading(lang, section.key)}</h3>
-                    <span>
-                        {section.key === UNDISCLOSED
-                            ? (section.summary.battles === 1 ? t('campaigns.battles.undisclosed_summary_one') : t('campaigns.battles.undisclosed_summary')).replace('~COUNT', String(section.summary.battles)).replace('~ISK', format_isk(section.summary.isk_ours))
-                            : day_right(section)}
-                    </span>
+                <header class="[ campaign-battle-day__head ]">
+                    <h3>{day_heading(lang, section.key)}</h3>
+                    <span>{day_right(section)}</span>
                 </header>
             }
             <ul class="[ campaign-battle-day__list ]" role="list">
@@ -188,7 +183,7 @@ import Tag from '@components/blocks/Tag.astro'
                 })}
             </ul>
             {/* Once per day: a day continued from the page before already has it. */}
-            {third_party_url && !flat && section.heading && section.key !== UNDISCLOSED && section.summary.third_party_battles > 0 &&
+            {third_party_url && !flat && section.heading && section.summary.third_party_battles > 0 &&
                 <p class="[ campaign-battle-day__third-party ]" id={`campaign-battle-tp-${section.key}`}>
                     <span>{third_party_line(section)}</span>
                     <StylessButton

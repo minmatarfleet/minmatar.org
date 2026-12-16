@@ -129,7 +129,7 @@ export interface BattleDaySummary {
 }
 
 export interface BattleSection {
-    /** An EVE date, or "undisclosed" for the battles before the campaign's start. */
+    /** An EVE date. */
     key:        string;
     /** False when an earlier page already printed this section's heading. */
     heading:    boolean;
@@ -137,10 +137,8 @@ export interface BattleSection {
     battles:    CampaignBattle[];
 }
 
-export const UNDISCLOSED = 'undisclosed'
-
 function section_key(battle: CampaignBattle): string {
-    return battle.undisclosed_phase ? UNDISCLOSED : eve_day(battle.started_at)
+    return eve_day(battle.started_at)
 }
 
 function empty_summary(): BattleDaySummary {
@@ -150,11 +148,9 @@ function empty_summary(): BattleDaySummary {
 /**
  * The list grouped by EVE day, newest first, as the Battles tab shows it:
  * each day with its totals (from the stats, so a page holding half a day
- * still shows the whole day's), the days with only third parties' battles
- * between them, and the battles before the campaign's start last, under
- * "Undisclosed phase".
- *
- * `undisclosed` is the Undisclosed phase's totals from the stats.
+ * still shows the whole day's) and the days with only third parties' battles
+ * between them. Battles before the campaign's start sit in their days like
+ * any other.
  *
  * Paging: `previous` is the last section the page before printed, so a day
  * split across two pages gets one heading; `first` and `last` say whether
@@ -164,22 +160,14 @@ function empty_summary(): BattleDaySummary {
 export function battle_sections(
     battles: CampaignBattle[],
     days: CampaignBattleDay[],
-    { previous = '', first = true, last = true, undisclosed = null }: {
+    { previous = '', first = true, last = true }: {
         previous?: string,
         first?: boolean,
         last?: boolean,
-        undisclosed?: { battles: number, isk_ours: number } | null,
     } = {},
 ): BattleSection[] {
     const by_day = new Map(days.map((day) => [day.day, day]))
     const summary_of = (key: string): BattleDaySummary => {
-        if (key === UNDISCLOSED) {
-            // The whole phase's totals from the stats; this page's battles
-            // only when the stats don't have them.
-            if (undisclosed) return { ...empty_summary(), ...undisclosed }
-            const found = battles.filter((battle) => battle.undisclosed_phase)
-            return { ...empty_summary(), battles: found.length, isk_ours: found.reduce((sum, battle) => sum + battle.isk_ours, 0) }
-        }
         const day = by_day.get(key)
         return day ? {
             battles: day.battles,
@@ -208,18 +196,15 @@ export function battle_sections(
         if (key !== current || sections.length === 0) {
             if (key === current) {
                 // This page goes on with the day the page before ended on.
-            } else if (key !== UNDISCLOSED) {
-                const newer = current && current !== UNDISCLOSED ? current : ''
-                if (newer || first) add_lonely(newer, key)
-            } else if (current && current !== UNDISCLOSED) {
-                add_lonely(current, '')
+            } else if (current || first) {
+                add_lonely(current, key)
             }
             sections.push({ key, heading: key !== previous, summary: summary_of(key), battles: [] })
             current = key
         }
         sections[sections.length - 1].battles.push(battle)
     }
-    if (last && current !== UNDISCLOSED) {
+    if (last) {
         if (current) add_lonely(current, '')
         else if (first) add_lonely('', '')
     }
@@ -242,13 +227,12 @@ export function our_share(battle: CampaignBattle): number {
     return total ? Math.round((battle.our_pilot_count / total) * 100) : 50
 }
 
-export type BattleTag = 'not_us' | 'undisclosed' | 'near' | 'npsi'
+export type BattleTag = 'not_us' | 'near' | 'npsi'
 
 /** A battle's tags, in the order the tab shows them. */
 export function battle_tags(battle: CampaignBattle): BattleTag[] {
     const tags: BattleTag[] = []
     if (battle.third_party) tags.push('not_us')
-    if (battle.undisclosed_phase) tags.push('undisclosed')
     if (battle.third_party && battle.near_battle) tags.push('near')
     if (battle.npsi && !battle.third_party) tags.push('npsi')
     return tags

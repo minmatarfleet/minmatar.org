@@ -1,8 +1,7 @@
 ---
 /**
  * A battle's tags on the Battles tab, in the order `battle_tags` gives:
- * Not us (a third party's battle: listed, never counted), Before public
- * announcement (before the campaign's start, still counted), "next to our
+ * Not us (a third party's battle: listed, never counted), "next to our
  * fight" and NPSI, whose tooltip says how many of our side were allied.
  * `short` is the Compact view's wording; the list shows NPSI beside the
  * system instead (`without_npsi`).
@@ -41,8 +40,6 @@ import Tag from '@components/blocks/Tag.astro'
         {tags.map((tag) =>
             tag === 'npsi' ?
                 <CampaignNpsiTag battle={battle} short={short} />
-            : tag === 'undisclosed' ?
-                <Tag text={label(tag)} title={t('campaigns.battles.undisclosed_title')} color="fleet-yellow" variant="outline" narrow class="[ campaign-battle-tags__dashed ]" />
             : tag === 'not_us' ?
                 <Tag text={label(tag)} title={t('campaigns.battles.not_us_title')} variant="outline" text_color="var(--faded)" narrow />
             :
@@ -59,8 +56,4 @@ import Tag from '@components/blocks/Tag.astro'
         gap: var(--space-3xs);
     }
 
-    /* Before public announcement reads as provisional: the outline is dashed. */
-    .campaign-battle-tags :global(.campaign-battle-tags__dashed) {
-        border-style: dashed;
-    }
 </style>
