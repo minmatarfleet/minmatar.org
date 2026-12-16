@@ -3148,3 +3148,10 @@ export type CapitalTarget = ApiResponse<'TargetSchema'>
 export type CapitalPilotList = ApiResponse<'PilotListResponse'>
 export type CapitalPilot = ApiResponse<'PilotSchema'>
 export type CapitalCheck = ApiResponse<'CheckResponse'>
+
+// Battle reports at /brs (#3570).
+export type BattleReport = ApiResponse<'BattleReportResponse'>
+export type BattleReportSide = ApiResponse<'BattleReportSide'>
+export type BattleReportListItem = ApiResponse<'BattleReportListItem'>
+export type BattleReportCreate = ApiRequest<'BattleReportCreateRequest'>
+export type BattleReportPatch = ApiRequest<'BattleReportPatchRequest'>

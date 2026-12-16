@@ -1,0 +1,201 @@
+"""Build a battle report's killmail snapshot. Runs in
+``battlereports.tasks.build_battle_report``, never in a request: it calls
+zKillboard and ESI.
+
+1. Each fight's systems and window, and a link's window, are pulled from
+   zKillboard into the feed (``backfill_system_window``), then read back as
+   snapshot rows.
+2. Killmail ids the feed lacks are looked up on zKillboard for their hash,
+   read from ESI and added to the feed.
+3. Rows from the previous build that the feed has since purged are kept, so
+   a rebuild never loses mails.
+4. Pilot, group, ship and system names are resolved once and stored.
+"""
+
+from __future__ import annotations
+
+import logging
+from datetime import datetime
+
+import requests
+from django.utils import timezone
+from django.utils.dateparse import parse_datetime
+from eveuniverse.models import EveSolarSystem
+
+from battlereports.models import BattleReport, BattleReportStatus
+from campaigns.services.battle_reports import (
+    BRTOOLS,
+    read_brtools_preview,
+    related_window,
+)
+from feed.helpers.ingest import upsert_feed_killmail_from_raw
+from feed.helpers.zkill_backfill import (
+    ZkillUnavailable,
+    backfill_system_window,
+)
+from feed.helpers.zkill_client import (
+    ZKILL_API_BASE,
+    fetch_esi_killmail,
+    zkill_get,
+)
+from fleets.helpers.fights.battle import (
+    feed_killmails,
+    feed_window,
+    resolve_battle_names,
+)
+
+logger = logging.getLogger(__name__)
+
+ZKILL_KILL_URL = ZKILL_API_BASE + "/killID/{killmail_id}/"
+# ESI reads for pasted ids the feed lacks, per build.
+MAX_ID_FETCHES = 500
+
+NO_LINK_WINDOW = (
+    "We couldn't read the systems and time from that link. "
+    "Build the report from systems and times instead."
+)
+NO_KILLMAILS = "No killmails in these systems and times."
+
+
+def _windows(
+    report: BattleReport,
+) -> list[tuple[list[int], datetime, datetime]]:
+    sources = report.sources or {}
+    windows = [
+        (
+            fight["systems"],
+            parse_datetime(fight["start"]),
+            parse_datetime(fight["end"]),
+        )
+        for fight in sources.get("fights") or []
+    ]
+    url = sources.get("url")
+    if url:
+        window = related_window(url) or (
+            read_brtools_preview(url) if BRTOOLS.match(url) else None
+        )
+        if window is None:
+            raise LookupError(NO_LINK_WINDOW)
+        windows.append((window.system_ids, window.start, window.end))
+    return windows
+
+
+def _pull_windows(windows, *, sleep_seconds: float) -> tuple[list[dict], bool]:
+    rows: list[dict] = []
+    complete = True
+    for systems, start, end in windows:
+        for system_id in systems:
+            try:
+                backfill_system_window(
+                    system_id,
+                    start=start,
+                    end=end,
+                    sleep_seconds=sleep_seconds,
+                )
+            except ZkillUnavailable as exc:
+                logger.warning("Battle report zKill unavailable: %s", exc)
+                complete = False
+        rows += feed_window(systems, start, end)
+    return rows, complete
+
+
+def _import_killmail(killmail_id: int) -> bool:
+    """Add one killmail the feed lacks: its hash from zKillboard, the mail
+    from ESI. False when either doesn't have it."""
+    response = zkill_get(ZKILL_KILL_URL.format(killmail_id=killmail_id))
+    response.raise_for_status()
+    entries = response.json() or []
+    entry = entries[0] if isinstance(entries, list) and entries else None
+    zkb = (entry or {}).get("zkb") or {}
+    if not zkb.get("hash"):
+        return False
+    raw = fetch_esi_killmail(killmail_id, zkb["hash"])
+    if raw is None:
+        return False
+    return (
+        upsert_feed_killmail_from_raw(
+            raw,
+            zkb_meta=zkb,
+            allowlist=frozenset({raw.get("solar_system_id")}),
+        )
+        is not None
+    )
+
+
+def _pull_ids(ids: list[int]) -> tuple[list[dict], bool]:
+    if not ids:
+        return [], True
+    rows = feed_killmails(ids)
+    missing = [i for i in ids if i not in {row["id"] for row in rows}]
+    complete = len(missing) <= MAX_ID_FETCHES
+    added = []
+    for killmail_id in missing[:MAX_ID_FETCHES]:
+        try:
+            if _import_killmail(killmail_id):
+                added.append(killmail_id)
+        except requests.RequestException as exc:
+            logger.warning("Battle report killmail %s: %s", killmail_id, exc)
+            complete = False
+    return rows + feed_killmails(added), complete
+
+
+def _system_names(rows: list[dict]) -> dict[str, str]:
+    ids = {row["system"] for row in rows}
+    return {
+        str(system_id): name
+        for system_id, name in EveSolarSystem.objects.filter(
+            id__in=ids
+        ).values_list("id", "name")
+    }
+
+
+def collect(report: BattleReport, *, sleep_seconds: float = 0.25):
+    """The report's snapshot rows and whether zKillboard gave them all."""
+    window_rows, windows_complete = _pull_windows(
+        _windows(report), sleep_seconds=sleep_seconds
+    )
+    id_rows, ids_complete = _pull_ids(
+        (report.sources or {}).get("killmail_ids") or []
+    )
+    by_id = {row["id"]: row for row in report.killmails or []}
+    by_id.update({row["id"]: row for row in window_rows + id_rows})
+    rows = sorted(by_id.values(), key=lambda r: (r["t"], r["id"]))
+    return rows, windows_complete and ids_complete
+
+
+def build(report: BattleReport, *, sleep_seconds: float = 0.25) -> str:
+    """Collect, name and store the snapshot. Returns the new status."""
+    try:
+        rows, complete = collect(report, sleep_seconds=sleep_seconds)
+    except LookupError as error:
+        return _fail(report, str(error))
+    if not rows:
+        return _fail(
+            report,
+            (
+                NO_KILLMAILS
+                if complete
+                else "zKillboard didn't answer. Try again."
+            ),
+        )
+    names = resolve_battle_names(rows, report.names, None)
+    names["systems"] = _system_names(rows)
+    report.killmails = rows
+    report.names = names
+    report.incomplete = not complete
+    report.status = BattleReportStatus.READY
+    report.error = ""
+    report.built_at = timezone.now()
+    report.killmail_count = len(rows)
+    report.isk_destroyed = sum(row["isk"] or 0 for row in rows)
+    report.started_at = parse_datetime(rows[0]["t"])
+    report.system_ids = sorted({row["system"] for row in rows})
+    report.save()
+    return report.status
+
+
+def _fail(report: BattleReport, message: str) -> str:
+    report.status = BattleReportStatus.FAILED
+    report.error = message
+    report.save(update_fields=["status", "error", "updated_at"])
+    return report.status

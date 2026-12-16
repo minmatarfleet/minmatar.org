@@ -1,0 +1,137 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { BattleReportSide } from '@dtypes/api.minmatar.org'
+import { get_item_icon } from '@helpers/eve_image'
+import { hull_classes } from '@helpers/brs'
+import BrsSideColumn from '@components/blocks/brs/BrsSideColumn.astro'
+import Button from '@components/blocks/Button.astro'
+
+/**
+ * Every hull each compared side flew, by class, as br.evetools lists
+ * them: how many flew and how many died. A hull that every pilot lost
+ * turns red. Long sides show their first rows until "Show all".
+ */
+interface Props {
+    sides:              BattleReportSide[];
+    group_of:           (type_id: number | null | undefined) => string;
+    [propName: string]: any;
+}
+
+const { sides, group_of, ...attributes } = Astro.props
+delete attributes.class
+
+const ROWS_SHOWN = 22
+---
+
+<div class:list={['[ brs-columns ]', Astro.props.class]} x-data="{ all_ships: false }" {...attributes}>
+    {sides.map(side => {
+        const classes = hull_classes(side, group_of)
+        let row = 0
+        const total = classes.reduce((sum, entry) => sum + entry.hulls.length, 0)
+        return (
+            <BrsSideColumn side={side}>
+                <ul class="[ brs-ships ]">
+                    {classes.map(entry => {
+                        row += 1
+                        const head_row = row
+                        return (
+                            <>
+                                <li class="[ brs-ships__class ]" x-show={head_row > ROWS_SHOWN ? 'all_ships' : undefined}>
+                                    <span>{entry.name}</span>
+                                    <span>{entry.flown}</span>
+                                    <span>{entry.lost > 0 ? t('brs.ships_lost').replace('{count}', entry.lost.toString()) : ''}</span>
+                                </li>
+                                {entry.hulls.map(hull => {
+                                    row += 1
+                                    return (
+                                        <li
+                                            class:list={['[ brs-ships__hull ]', { 'brs-ships__hull--gone': hull.lost > 0 && hull.lost === hull.flown }]}
+                                            x-show={row > ROWS_SHOWN ? 'all_ships' : undefined}
+                                        >
+                                            {hull.type_id ? <img src={get_item_icon(hull.type_id, 32)} alt="" width="24" height="24" loading="lazy" /> : <span />}
+                                            <span class="[ brs-ships__name ]">{hull.name}</span>
+                                            <span>{hull.flown}</span>
+                                            <span class="[ brs-ships__lost ]">{hull.lost > 0 ? t('brs.ships_lost').replace('{count}', hull.lost.toString()) : ''}</span>
+                                        </li>
+                                    )
+                                })}
+                            </>
+                        )
+                    })}
+                </ul>
+                {total + classes.length > ROWS_SHOWN &&
+                    <Button type="button" size="sm" color="transparent" narrow={true} centered={false} x-show="!all_ships" x-on:click="all_ships = true">
+                        {t('brs.show_all').replace('{count}', total.toString())}
+                    </Button>
+                }
+            </BrsSideColumn>
+        )
+    })}
+</div>
+
+<style lang="scss">
+    .brs-columns {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+        gap: var(--space-l);
+    }
+
+    .brs-ships {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+    }
+
+    .brs-ships__class {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) var(--space-l) 4.5em;
+        gap: var(--space-xs);
+        padding-block: var(--space-2xs) var(--space-3xs);
+        color: var(--faded);
+        font-size: var(--step--1);
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+
+        > span:not(:first-child) {
+            text-align: end;
+        }
+    }
+
+    .brs-ships__hull {
+        display: grid;
+        grid-template-columns: var(--space-m) minmax(0, 1fr) var(--space-l) 4.5em;
+        align-items: center;
+        gap: var(--space-xs);
+        padding-block: var(--space-3xs);
+        border-block-end: 1px solid var(--border-color);
+
+        img {
+            width: var(--space-m);
+            height: var(--space-m);
+        }
+
+        > span:nth-child(3) {
+            text-align: end;
+        }
+    }
+
+    .brs-ships__hull--gone {
+        background-color: color-mix(in srgb, var(--fleet-red) var(--tint-soft), transparent);
+    }
+
+    .brs-ships__name {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .brs-ships__lost {
+        color: var(--fleet-red-300);
+        font-size: var(--step--1);
+        text-align: end;
+        white-space: nowrap;
+    }
+
+</style>

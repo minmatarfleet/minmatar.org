@@ -1,0 +1,143 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import Button from '@components/blocks/Button.astro'
+import Input from '@components/blocks/Input.astro'
+import Textarea from '@components/blocks/Textarea.astro'
+import Select from '@components/blocks/Select.astro'
+import ChipGroup from '@components/blocks/ChipGroup.astro'
+import FilterChip from '@components/blocks/FilterChip.astro'
+import SolarSystemSearch from '@components/blocks/sde/SolarSystemSearch.astro'
+import Flexblock from '@components/compositions/Flexblock.astro'
+import FlexInline from '@components/compositions/FlexInline.astro'
+
+/**
+ * Build a battle report from systems and times (up to three fights of up
+ * to five systems), a zKillboard or br.evetools link, or killmail ids.
+ * The page posts it to the API and opens the report while it builds.
+ */
+interface Props {
+    error?:             string | false;
+    values?:            Record<string, string>;
+    [propName: string]: any;
+}
+
+const { error = false, values = {} } = Astro.props
+
+const FIGHTS = 3
+const SYSTEMS = 5
+const source = values.source || 'systems'
+---
+
+<form method="post" class="[ brs-new ]" x-data={`{ source: '${source}', fights: 1, systems: [1, 1, 1] }`}>
+    <Flexblock gap="var(--space-l)">
+        {error && <p class="[ brs-new__error ]" role="alert">{error}</p>}
+
+        <label>
+            <span>{t('brs.form.title')}</span>
+            <Input name="title" value={values.title ?? ''} maxlength="120" placeholder={t('brs.form.title_placeholder')} />
+        </label>
+
+        <fieldset>
+            <legend>{t('brs.form.source')}</legend>
+            <ChipGroup aria_label={t('brs.form.source')}>
+                {(['systems', 'link', 'killmails'] as const).map(option => (
+                    <FilterChip type="radio" name="source" value={option} checked={source === option} input_attributes={{ 'x-model': 'source' }}>
+                        {t(`brs.form.source.${option}`)}
+                    </FilterChip>
+                ))}
+            </ChipGroup>
+        </fieldset>
+
+        <div x-show="source === 'systems'">
+            <Flexblock gap="var(--space-m)">
+                {Array.from({ length: FIGHTS }, (_, fight) => (
+                    <fieldset class="[ brs-new__fight ]" x-show={`fights > ${fight}`}>
+                        <legend>{t('brs.form.fight').replace('{n}', (fight + 1).toString())}</legend>
+                        <Flexblock gap="var(--space-xs)">
+                            {Array.from({ length: SYSTEMS }, (_, system) => (
+                                <div x-show={`systems[${fight}] > ${system}`}>
+                                    <SolarSystemSearch name={`fight_${fight}_system_${system}`} label={t('brs.form.systems')} />
+                                </div>
+                            ))}
+                            <FlexInline>
+                                <Button type="button" size="sm" color="transparent" x-show={`systems[${fight}] < ${SYSTEMS}`} x-on:click={`systems[${fight}] += 1`}>
+                                    {t('brs.form.add_system')}
+                                </Button>
+                            </FlexInline>
+                            <FlexInline gap="var(--space-s)">
+                                <label>
+                                    <span>{t('brs.form.start')}</span>
+                                    <Input type="datetime-local" name={`fight_${fight}_start`} value={values[`fight_${fight}_start`] ?? ''} />
+                                </label>
+                                <label>
+                                    <span>{t('brs.form.end')}</span>
+                                    <Input type="datetime-local" name={`fight_${fight}_end`} value={values[`fight_${fight}_end`] ?? ''} />
+                                </label>
+                            </FlexInline>
+                        </Flexblock>
+                    </fieldset>
+                ))}
+                <FlexInline>
+                    <Button type="button" size="sm" color="transparent" x-show={`fights < ${FIGHTS}`} x-on:click="fights += 1">
+                        {t('brs.form.add_fight')}
+                    </Button>
+                </FlexInline>
+            </Flexblock>
+        </div>
+
+        <label x-show="source === 'link'">
+            <span>{t('brs.form.link')}</span>
+            <Input name="url" type="url" value={values.url ?? ''} placeholder="https://zkillboard.com/related/30002541/202612151700/" />
+        </label>
+
+        <label x-show="source === 'killmails'">
+            <span>{t('brs.form.killmails')}</span>
+            <Textarea name="killmails" rows="6">{values.killmails ?? ''}</Textarea>
+        </label>
+
+        <label>
+            <span>{t('brs.form.visibility')}</span>
+            <Select name="visibility">
+                <option value="public" selected={values.visibility !== 'members'}>{t('brs.form.public')}</option>
+                <option value="members" selected={values.visibility === 'members'}>{t('brs.form.members')}</option>
+            </Select>
+        </label>
+
+        <FlexInline justification="flex-end">
+            <Button type="submit" color="green">{t('brs.form.create')}</Button>
+        </FlexInline>
+    </Flexblock>
+</form>
+
+<style lang="scss">
+    label {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3xs);
+    }
+
+    fieldset {
+        border: none;
+        margin: 0;
+        padding: 0;
+    }
+
+    legend {
+        padding: 0;
+        margin-block-end: var(--space-2xs);
+    }
+
+    .brs-new__fight {
+        padding: var(--space-s);
+        border: 1px solid var(--border-color);
+    }
+
+    .brs-new__error {
+        margin: 0;
+        padding: var(--space-2xs) var(--space-s);
+        border-inline-start: var(--space-3xs) solid var(--fleet-red);
+        background-color: color-mix(in srgb, var(--fleet-red) var(--tint-subtle), transparent);
+    }
+</style>

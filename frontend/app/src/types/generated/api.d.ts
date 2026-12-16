@@ -419,6 +419,107 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/brs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Battle Reports
+         * @description Newest first. ``mine`` lists the viewer's own, built or not; the
+         *     recent list holds ready reports the viewer may open.
+         */
+        get: operations["battlereports_endpoints_get_reports_get_battle_reports"];
+        put?: never;
+        /**
+         * Post Battle Report
+         * @description Alliance and Associate pilots create reports. The killmails are
+         *     pulled in the background; the link works straight away.
+         */
+        post: operations["battlereports_endpoints_post_report_post_battle_report"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/brs/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Battle Report Preview
+         * @description Counts from the feed only: zKillboard fills gaps when the report
+         *     builds. ``after`` counts the hour after the window, so the form can
+         *     offer to extend it.
+         */
+        get: operations["battlereports_endpoints_get_preview_get_battle_report_preview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/brs/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Battle Report
+         * @description Anyone opens a public report. A members-only one answers 403 to a
+         *     signed-out visitor and 404 to a signed-in non-member.
+         */
+        get: operations["battlereports_endpoints_get_report_get_battle_report"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Battle Report
+         * @description Soft delete: the link answers 404 from now on.
+         */
+        delete: operations["battlereports_endpoints_delete_report_delete_battle_report"];
+        options?: never;
+        head?: never;
+        /**
+         * Patch Battle Report
+         * @description The creator edits the report. ``sides`` replaces the saved sides
+         *     (any number, each named, groups moved between them); ``reset_sides``
+         *     goes back to the automatic split.
+         */
+        patch: operations["battlereports_endpoints_patch_report_patch_battle_report"];
+        trace?: never;
+    };
+    "/api/brs/{slug}/rebuild": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Battle Report Rebuild
+         * @description Late killmails are added; the mails already in the report, and the
+         *     sides the creator set, are kept. The report stays readable while it
+         *     rebuilds.
+         */
+        post: operations["battlereports_endpoints_post_rebuild_post_battle_report_rebuild"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/buyback/appraise": {
         parameters: {
             query?: never;
@@ -14132,6 +14233,212 @@ export interface components {
             character_id: number;
             /** Character Name */
             character_name: string;
+        };
+        /** BattleReportCreateRequest */
+        BattleReportCreateRequest: {
+            /**
+             * Description
+             * @default
+             */
+            description?: string;
+            /**
+             * Fights
+             * @default []
+             */
+            fights?: components["schemas"]["BattleReportFightIn"][];
+            /**
+             * Killmails
+             * @default
+             */
+            killmails?: string;
+            /**
+             * Title
+             * @default
+             */
+            title?: string;
+            /**
+             * Url
+             * @default
+             */
+            url?: string;
+            /**
+             * Visibility
+             * @default public
+             */
+            visibility?: string;
+        };
+        /** BattleReportFight */
+        BattleReportFight: {
+            /**
+             * End
+             * Format: date-time
+             */
+            end: string;
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+            /** Systems */
+            systems: components["schemas"]["FleetBattleSystem"][];
+        };
+        /** BattleReportFightIn */
+        BattleReportFightIn: {
+            /**
+             * End
+             * Format: date-time
+             */
+            end: string;
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+            /** Systems */
+            systems: number[];
+        };
+        /** BattleReportListItem */
+        BattleReportListItem: {
+            /** Can Manage */
+            can_manage: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By Name */
+            created_by_name: string;
+            /** Isk Destroyed */
+            isk_destroyed: number;
+            /** Killmail Count */
+            killmail_count: number;
+            /** Slug */
+            slug: string;
+            /** Started At */
+            started_at?: string | null;
+            /** Status */
+            status: string;
+            /** Systems */
+            systems: components["schemas"]["FleetBattleSystem"][];
+            /** Title */
+            title: string;
+            /** Visibility */
+            visibility: string;
+        };
+        /** BattleReportPatchRequest */
+        BattleReportPatchRequest: {
+            /** Description */
+            description?: string | null;
+            /**
+             * Reset Sides
+             * @default false
+             */
+            reset_sides?: boolean;
+            /** Sides */
+            sides?: components["schemas"]["BattleReportSideIn"][] | null;
+            /** Title */
+            title?: string | null;
+            /** Visibility */
+            visibility?: string | null;
+        };
+        /**
+         * BattleReportPreviewResponse
+         * @description What our own feed already holds for a fight, before building.
+         */
+        BattleReportPreviewResponse: {
+            /** After */
+            after: number;
+            /** Isk */
+            isk: number;
+            /** Killmails */
+            killmails: number;
+            /** Minutes */
+            minutes: number[];
+            /** Pilots */
+            pilots: number;
+        };
+        /** BattleReportResponse */
+        BattleReportResponse: {
+            /** Activity */
+            activity: components["schemas"]["FleetBattleActivity"][];
+            /** Built At */
+            built_at?: string | null;
+            /** Can Manage */
+            can_manage: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By Name */
+            created_by_name: string;
+            /** Custom Sides */
+            custom_sides: boolean;
+            /** Description */
+            description: string;
+            /** End */
+            end?: string | null;
+            /** Error */
+            error: string;
+            /** Fights */
+            fights: components["schemas"]["BattleReportFight"][];
+            /** Incomplete */
+            incomplete: boolean;
+            /** Isk Destroyed */
+            isk_destroyed: number;
+            /** Killmail Ids */
+            killmail_ids: number;
+            /** Killmails */
+            killmails: components["schemas"]["FleetBattleKillmail"][];
+            /** Minutes */
+            minutes: number;
+            /** Pilots */
+            pilots: number;
+            /** Sides */
+            sides: components["schemas"]["BattleReportSide"][];
+            /** Slug */
+            slug: string;
+            /** Start */
+            start?: string | null;
+            /** Status */
+            status: string;
+            /** Systems */
+            systems: components["schemas"]["FleetBattleSystem"][];
+            /** Title */
+            title: string;
+            /** Url */
+            url: string;
+            /** Visibility */
+            visibility: string;
+            /** Zkill Url */
+            zkill_url: string;
+        };
+        /** BattleReportSide */
+        BattleReportSide: {
+            /** Groups */
+            groups: components["schemas"]["FleetBattleGroup"][];
+            /** Index */
+            index: number;
+            /** Name */
+            name: string;
+            /** Ours */
+            ours: boolean;
+            /** Pilots */
+            pilots: components["schemas"]["FleetBattlePilot"][];
+            totals: components["schemas"]["FleetBattleTotals"];
+        };
+        /** BattleReportSideIn */
+        BattleReportSideIn: {
+            /**
+             * Groups
+             * @default []
+             */
+            groups?: number[];
+            /**
+             * Name
+             * @default
+             */
+            name?: string;
         };
         /** BlocDetailResponse */
         BlocDetailResponse: {
@@ -39986,6 +40293,295 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    battlereports_endpoints_get_reports_get_battle_reports: {
+        parameters: {
+            query?: {
+                mine?: boolean;
+                q?: string;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BattleReportListItem"][];
+                };
+            };
+        };
+    };
+    battlereports_endpoints_post_report_post_battle_report: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BattleReportCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BattleReportListItem"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    battlereports_endpoints_get_preview_get_battle_report_preview: {
+        parameters: {
+            query: {
+                systems: string;
+                start: string;
+                end: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BattleReportPreviewResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    battlereports_endpoints_get_report_get_battle_report: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BattleReportResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    battlereports_endpoints_delete_report_delete_battle_report: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    battlereports_endpoints_patch_report_patch_battle_report: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BattleReportPatchRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BattleReportResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    battlereports_endpoints_post_rebuild_post_battle_report_rebuild: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BattleReportResponse"];
                 };
             };
             /** @description Forbidden */
