@@ -5,6 +5,7 @@ const { t } = i18n(Astro.url)
 import type { BattleReportSide } from '@dtypes/api.minmatar.org'
 import { get_item_icon, get_player_icon } from '@helpers/eve_image'
 import BrsSideColumn from '@components/blocks/brs/BrsSideColumn.astro'
+import Grid from '@components/compositions/Grid.astro'
 
 /** Every pilot on each compared side, with the ships they flew; a lost ship links to its killmail. */
 interface Props {
@@ -18,7 +19,7 @@ delete attributes.class
 const kills_label = (count: number) => t('brs.kills').replace('{count}', count.toString())
 ---
 
-<div class:list={['[ brs-columns ]', Astro.props.class]} {...attributes}>
+<Grid class:list={['[ brs-columns ]', Astro.props.class]} min_item_width="20rem" column_gap="var(--space-l)" {...attributes}>
     {sides.map(side => (
         <BrsSideColumn side={side}>
             <ul class="[ brs-pilots ]">
@@ -42,15 +43,9 @@ const kills_label = (count: number) => t('brs.kills').replace('{count}', count.t
             </ul>
         </BrsSideColumn>
     ))}
-</div>
+</Grid>
 
 <style lang="scss">
-    .brs-columns {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
-        gap: var(--space-l);
-    }
-
     .brs-pilots {
         list-style: none;
         margin: 0;

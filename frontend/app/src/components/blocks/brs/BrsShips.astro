@@ -6,6 +6,7 @@ import type { BattleReportSide } from '@dtypes/api.minmatar.org'
 import { get_item_icon } from '@helpers/eve_image'
 import { hull_classes } from '@helpers/brs'
 import BrsSideColumn from '@components/blocks/brs/BrsSideColumn.astro'
+import Grid from '@components/compositions/Grid.astro'
 import Button from '@components/blocks/Button.astro'
 
 /**
@@ -25,7 +26,7 @@ delete attributes.class
 const ROWS_SHOWN = 22
 ---
 
-<div class:list={['[ brs-columns ]', Astro.props.class]} x-data="{ all_ships: false }" {...attributes}>
+<Grid class:list={['[ brs-columns ]', Astro.props.class]} min_item_width="20rem" column_gap="var(--space-l)" x-data="{ all_ships: false }" {...attributes}>
     {sides.map(side => {
         const classes = hull_classes(side, group_of)
         let row = 0
@@ -69,15 +70,9 @@ const ROWS_SHOWN = 22
             </BrsSideColumn>
         )
     })}
-</div>
+</Grid>
 
 <style lang="scss">
-    .brs-columns {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
-        gap: var(--space-l);
-    }
-
     .brs-ships {
         list-style: none;
         margin: 0;
