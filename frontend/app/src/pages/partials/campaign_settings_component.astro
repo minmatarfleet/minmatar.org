@@ -605,7 +605,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                             <Input id="campaign-basics-notice-title" size="sm" name="notice_title" value={settings.notice_title ?? ''} maxlength="120" />
                         </ManageField>
                         <ManageField label={t('campaigns.manage.notice_text')} for="campaign-basics-notice-text">
-                            <Textarea id="campaign-basics-notice-text" name="notice_md" rows="4">{settings.notice_md ?? ''}</Textarea>
+                            <Textarea id="campaign-basics-notice-text" name="notice_md" rows="4" maxlength="2000">{settings.notice_md ?? ''}</Textarea>
                         </ManageField>
                     </SettingRow>
                     <SettingRow title={t('campaigns.manage.undisclosed')} description={t('campaigns.manage.undisclosed_hint')} for="campaign-basics-undisclosed">

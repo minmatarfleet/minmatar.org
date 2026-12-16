@@ -1021,7 +1021,7 @@ class CampaignPatchRequest(Schema):
     phase_title: str | None = Field(default=None, max_length=120)
     phase_description: str | None = Field(default=None, max_length=300)
     notice_title: str | None = Field(default=None, max_length=120)
-    notice_md: str | None = None
+    notice_md: str | None = Field(default=None, max_length=2000)
 
 
 class SystemAddRequest(Schema):

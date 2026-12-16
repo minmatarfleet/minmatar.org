@@ -8112,6 +8112,7 @@
           "notice_md": {
             "anyOf": [
               {
+                "maxLength": 2000,
                 "type": "string"
               },
               {
