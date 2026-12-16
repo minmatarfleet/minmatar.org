@@ -1,0 +1,153 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { get_request_user } from '@helpers/request_user'
+import { get_gates, can } from '@helpers/gates'
+
+const { auth_token, user } = get_request_user(Astro)
+const gates = await get_gates(Astro)
+const can_create = !!user && can(gates, 'fleets.view')
+const mine = !!user && Astro.url.searchParams.get('mine') === '1'
+
+import type { BattleReportListItem } from '@dtypes/api.minmatar.org'
+import { get_battle_reports } from '@helpers/api.minmatar.org/brs'
+import { format_isk } from '@helpers/numbers'
+import { report_title } from '@helpers/brs'
+
+let reports: BattleReportListItem[] = []
+let fetch_error: string | false = false
+try {
+    reports = await get_battle_reports(auth_token || null, mine)
+} catch (error) {
+    fetch_error = error.message
+}
+
+const page_title = t('brs')
+const breadcrumbs = [
+    { page_title: t('fleets'), accumulated_path: '/fleets/upcoming/' },
+    { page_title, accumulated_path: '/brs/' },
+]
+const tabs = [
+    { id: 'recent', label: t('brs.recent'), href: translatePath('/brs/') },
+    ...(user ? [{ id: 'mine', label: t('brs.mine'), href: translatePath('/brs/?mine=1') }] : []),
+]
+
+import Viewport from '@layouts/Viewport.astro'
+import PageDefault from '@components/page/PageDefault.astro'
+import PageTitle from '@components/page/PageTitle.astro'
+import ComponentBlock from '@components/blocks/ComponentBlock.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import Button from '@components/blocks/Button.astro'
+import SectionTabs from '@components/blocks/SectionTabs.astro'
+import FleetsHubTabs from '@components/blocks/FleetsHubTabs.astro'
+import Flexblock from '@components/compositions/Flexblock.astro'
+import FlexInline from '@components/compositions/FlexInline.astro'
+---
+
+<Viewport title={page_title}>
+    <PageDefault
+        cover={{
+            image: '/images/fleets-cover.jpg',
+            image_990: '/images/fleets-cover.jpg',
+            animated: false,
+            scrollable: true,
+            overlay: true,
+        }}
+        breadcrumbs={breadcrumbs}
+    >
+        <PageTitle slot="header">{page_title}</PageTitle>
+        <FleetsHubTabs active="brs" />
+        <ComponentBlock>
+            <Flexblock gap="var(--space-m)">
+                <FlexInline justification="space-between">
+                    <SectionTabs tabs={tabs} aria_label={page_title} id_prefix="brs-list" active_tab={mine ? 'mine' : 'recent'} variant="pills" />
+                    {can_create && <Button size="sm" color="green" href={translatePath('/brs/new/')}>{t('brs.new')}</Button>}
+                </FlexInline>
+
+                {fetch_error ?
+                    <EmptyState title={fetch_error} />
+                    : reports.length === 0 ?
+                        <EmptyState title={mine ? t('brs.empty_mine') : t('brs.empty')}>
+                            {can_create && <Button slot="action" size="sm" href={translatePath('/brs/new/')}>{t('brs.new')}</Button>}
+                        </EmptyState>
+                        :
+                        <ol class="[ brs-list ]">
+                            {reports.map(report => (
+                                <li>
+                                    <a href={translatePath(`/brs/${report.slug}`)}>
+                                        <span class="[ brs-list__title ]">{report_title(report, t('brs.untitled'), t('brs.report'))}</span>
+                                        <span class="[ brs-list__meta ]">
+                                            {[
+                                                report.started_at?.slice(0, 10),
+                                                report.created_by_name,
+                                                report.visibility === 'members' ? t('brs.members_only') : null,
+                                            ].filter(Boolean).join(' · ')}
+                                        </span>
+                                        <span class="[ brs-list__value ]">
+                                            {report.status === 'ready' ?
+                                                format_isk(report.isk_destroyed) :
+                                                t(report.status === 'failed' ? 'brs.status.failed' : 'brs.status.pending')}
+                                        </span>
+                                    </a>
+                                </li>
+                            ))}
+                        </ol>
+                }
+            </Flexblock>
+        </ComponentBlock>
+    </PageDefault>
+</Viewport>
+
+<style lang="scss">
+    .brs-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+
+        a {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto auto;
+            align-items: center;
+            gap: var(--space-s);
+            padding-block: var(--space-xs);
+            border-block-end: 1px solid var(--border-color);
+            color: inherit;
+            text-decoration: none;
+
+            @media (hover: hover) {
+                &:hover .brs-list__title {
+                    color: var(--highlight);
+                }
+            }
+        }
+    }
+
+    .brs-list__title {
+        font-family: var(--heading-font);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .brs-list__meta {
+        color: var(--faded);
+        font-size: var(--step--1);
+    }
+
+    .brs-list__value {
+        font-variant-numeric: tabular-nums;
+        min-width: 5em;
+        text-align: end;
+    }
+
+    @media (max-width: 40rem) {
+        .brs-list a {
+            grid-template-columns: minmax(0, 1fr) auto;
+        }
+
+        .brs-list__meta {
+            grid-row: 2;
+        }
+    }
+</style>

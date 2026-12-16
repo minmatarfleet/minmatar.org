@@ -8,6 +8,7 @@ import requests
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
+from eveonline import esi_budget
 from feed.helpers.ingest import upsert_feed_killmail_from_raw
 from feed.helpers.killmail_classify import is_npc_kill
 from feed.helpers.monitored_systems import get_monitored_system_ids
@@ -192,6 +193,8 @@ def backfill_system_window(
     sleep_seconds: float = 0.25,
     max_pages: int = 10,
     max_fetches: int = 300,
+    esi_group: str | None = None,
+    month_max_pages: int = ZKILL_MONTH_MAX_PAGES,
 ) -> list[int]:
     """Pull one system's killmails between ``start`` and ``end`` into the
     feed and return their ids, ones the feed already held included.
@@ -201,7 +204,9 @@ def backfill_system_window(
     the allowlist. A window inside zKill's ``pastSeconds`` reach
     (``ZKILL_MAX_PAST_SECONDS``) is read from that listing, which gives no
     times: mails the feed lacks are read from ESI to place them, at most
-    ``max_fetches`` per system. An older window is read from zKill's monthly
+    ``max_fetches`` per system; with ``esi_group`` each read also spends
+    that ESI budget bucket, and the walk stops (``ZkillUnavailable``) when
+    it is spent. An older window is read from zKill's monthly
     listing (``_month_window``), which carries full mails. Either walk stops
     on the first page that ends before ``start``. Raises
     ``ZkillUnavailable`` when zKill doesn't answer. Run it from a task,
@@ -214,6 +219,7 @@ def backfill_system_window(
             start=start,
             end=end,
             sleep_seconds=sleep_seconds,
+            max_pages=month_max_pages,
         )
     return _recent_window(
         solar_system_id,
@@ -222,6 +228,7 @@ def backfill_system_window(
         sleep_seconds=sleep_seconds,
         max_pages=max_pages,
         max_fetches=max_fetches,
+        esi_group=esi_group,
     )
 
 
@@ -233,6 +240,7 @@ def _recent_window(
     sleep_seconds: float,
     max_pages: int,
     max_fetches: int,
+    esi_group: str | None = None,
 ) -> list[int]:
     """The window's mails from zKill's ``pastSeconds`` list, placed by ESI
     reads (``_window_entry``)."""
@@ -260,18 +268,16 @@ def _recent_window(
                     solar_system_id,
                 )
                 return found
-            try:
-                moment = _window_entry(
-                    entry,
-                    allowlist=allowlist,
-                    window=(start, end),
-                    budget=budget,
-                    sleep_seconds=sleep_seconds,
-                )
-            except requests.RequestException as exc:
-                raise ZkillUnavailable(
-                    f"ESI killmail {entry.get('killmail_id')}", found
-                ) from exc
+            moment = _place(
+                entry,
+                found=found,
+                solar_system_id=solar_system_id,
+                allowlist=allowlist,
+                window=(start, end),
+                budget=budget,
+                sleep_seconds=sleep_seconds,
+                esi_group=esi_group,
+            )
             if moment is None:
                 continue
             killmail_time, killmail_id = moment
@@ -420,6 +426,25 @@ def _keep_listed(entry: dict, allowlist: frozenset[int]) -> bool:
     return stored is not None
 
 
+def _place(entry: dict, *, found: list[int], solar_system_id: int, **kwargs):
+    """``_window_entry``, its failures raised as ``ZkillUnavailable``
+    carrying the ids found so far."""
+    try:
+        return _window_entry(entry, **kwargs)
+    except _EsiBudgetSpent as exc:
+        raise ZkillUnavailable(
+            f"ESI {exc} budget spent system={solar_system_id}", found
+        ) from exc
+    except requests.RequestException as exc:
+        raise ZkillUnavailable(
+            f"ESI killmail {entry.get('killmail_id')}", found
+        ) from exc
+
+
+class _EsiBudgetSpent(Exception):
+    """The ESI bucket a window walk spends from is empty."""
+
+
 def _window_entry(
     entry: dict,
     *,
@@ -427,6 +452,7 @@ def _window_entry(
     window: tuple[datetime, datetime],
     budget: dict[str, int],
     sleep_seconds: float,
+    esi_group: str | None = None,
 ) -> tuple[datetime, int] | None:
     """(time, id) of one zKill entry. A mail the feed lacks is read from
     ESI and ingested only when it falls inside ``window``."""
@@ -442,6 +468,10 @@ def _window_entry(
     )
     if known is not None:
         return known, killmail_id
+    if esi_group:
+        if not esi_budget.can_spend(esi_group):
+            raise _EsiBudgetSpent(esi_group)
+        esi_budget.spend(esi_group)
     budget["fetches"] += 1
     raw = fetch_esi_killmail(killmail_id, killmail_hash)
     if sleep_seconds > 0:

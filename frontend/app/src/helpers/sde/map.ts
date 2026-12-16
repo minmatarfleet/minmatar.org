@@ -196,3 +196,15 @@ export async function get_systems_coordinates() {
     
     return q as sde_system[]
 }
+/** Solar systems by id, for refilling a form; unknown ids are left out. */
+export async function get_systems_by_id(system_ids: number[]): Promise<{ system_id: number, system_name: string }[]> {
+    if (system_ids.length === 0) return []
+    const q = await sde_db.select({
+        system_id: schema.mapSolarSystems.solarSystemId,
+        system_name: schema.mapSolarSystems.solarSystemName,
+    })
+    .from(schema.mapSolarSystems)
+    .where(inArray(schema.mapSolarSystems.solarSystemId, system_ids))
+
+    return q.map(row => ({ system_id: row.system_id, system_name: row.system_name ?? '' }))
+}

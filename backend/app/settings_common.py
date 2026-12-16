@@ -93,6 +93,8 @@ INSTALLED_APPS = [
     "exits.apps.ExitsConfig",
     # Live multi-system Faction Warfare campaigns
     "campaigns.apps.CampaignsConfig",
+    # Battle reports at /brs (#3570)
+    "battlereports.apps.BattleReportsConfig",
     "capabilities.apps.CapabilitiesConfig",
     # Pilot timezones and the USTZ/EUTZ/AUTZ Discord roles
     "timezones.apps.TimezonesConfig",

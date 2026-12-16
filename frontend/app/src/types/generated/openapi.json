@@ -2648,6 +2648,469 @@
         "title": "BasicCharacterResponse",
         "type": "object"
       },
+      "BattleReportCreateRequest": {
+        "properties": {
+          "description": {
+            "default": "",
+            "maxLength": 2000,
+            "title": "Description",
+            "type": "string"
+          },
+          "fights": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/BattleReportFightIn"
+            },
+            "title": "Fights",
+            "type": "array"
+          },
+          "killmails": {
+            "default": "",
+            "title": "Killmails",
+            "type": "string"
+          },
+          "title": {
+            "default": "",
+            "maxLength": 120,
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "default": "",
+            "title": "Url",
+            "type": "string"
+          },
+          "visibility": {
+            "default": "public",
+            "title": "Visibility",
+            "type": "string"
+          }
+        },
+        "title": "BattleReportCreateRequest",
+        "type": "object"
+      },
+      "BattleReportFight": {
+        "properties": {
+          "end": {
+            "format": "date-time",
+            "title": "End",
+            "type": "string"
+          },
+          "start": {
+            "format": "date-time",
+            "title": "Start",
+            "type": "string"
+          },
+          "systems": {
+            "items": {
+              "$ref": "#/components/schemas/FleetBattleSystem"
+            },
+            "title": "Systems",
+            "type": "array"
+          }
+        },
+        "required": [
+          "systems",
+          "start",
+          "end"
+        ],
+        "title": "BattleReportFight",
+        "type": "object"
+      },
+      "BattleReportFightIn": {
+        "properties": {
+          "end": {
+            "format": "date-time",
+            "title": "End",
+            "type": "string"
+          },
+          "start": {
+            "format": "date-time",
+            "title": "Start",
+            "type": "string"
+          },
+          "systems": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Systems",
+            "type": "array"
+          }
+        },
+        "required": [
+          "systems",
+          "start",
+          "end"
+        ],
+        "title": "BattleReportFightIn",
+        "type": "object"
+      },
+      "BattleReportListItem": {
+        "properties": {
+          "can_manage": {
+            "title": "Can Manage",
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by_name": {
+            "title": "Created By Name",
+            "type": "string"
+          },
+          "isk_destroyed": {
+            "title": "Isk Destroyed",
+            "type": "integer"
+          },
+          "killmail_count": {
+            "title": "Killmail Count",
+            "type": "integer"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "systems": {
+            "items": {
+              "$ref": "#/components/schemas/FleetBattleSystem"
+            },
+            "title": "Systems",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "visibility": {
+            "title": "Visibility",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "title",
+          "status",
+          "visibility",
+          "killmail_count",
+          "isk_destroyed",
+          "systems",
+          "created_by_name",
+          "created_at",
+          "can_manage"
+        ],
+        "title": "BattleReportListItem",
+        "type": "object"
+      },
+      "BattleReportPatchRequest": {
+        "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "reset_sides": {
+            "default": false,
+            "title": "Reset Sides",
+            "type": "boolean"
+          },
+          "sides": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/BattleReportSideIn"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sides"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "visibility": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Visibility"
+          }
+        },
+        "title": "BattleReportPatchRequest",
+        "type": "object"
+      },
+      "BattleReportResponse": {
+        "properties": {
+          "activity": {
+            "items": {
+              "$ref": "#/components/schemas/FleetBattleActivity"
+            },
+            "title": "Activity",
+            "type": "array"
+          },
+          "built_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Built At"
+          },
+          "can_manage": {
+            "title": "Can Manage",
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by_name": {
+            "title": "Created By Name",
+            "type": "string"
+          },
+          "custom_sides": {
+            "title": "Custom Sides",
+            "type": "boolean"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "end": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End"
+          },
+          "error": {
+            "title": "Error",
+            "type": "string"
+          },
+          "fights": {
+            "items": {
+              "$ref": "#/components/schemas/BattleReportFight"
+            },
+            "title": "Fights",
+            "type": "array"
+          },
+          "incomplete": {
+            "title": "Incomplete",
+            "type": "boolean"
+          },
+          "isk_destroyed": {
+            "title": "Isk Destroyed",
+            "type": "integer"
+          },
+          "killmail_ids": {
+            "title": "Killmail Ids",
+            "type": "integer"
+          },
+          "killmails": {
+            "items": {
+              "$ref": "#/components/schemas/FleetBattleKillmail"
+            },
+            "title": "Killmails",
+            "type": "array"
+          },
+          "minutes": {
+            "title": "Minutes",
+            "type": "integer"
+          },
+          "pilots": {
+            "title": "Pilots",
+            "type": "integer"
+          },
+          "sides": {
+            "items": {
+              "$ref": "#/components/schemas/BattleReportSide"
+            },
+            "title": "Sides",
+            "type": "array"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "systems": {
+            "items": {
+              "$ref": "#/components/schemas/FleetBattleSystem"
+            },
+            "title": "Systems",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          },
+          "visibility": {
+            "title": "Visibility",
+            "type": "string"
+          },
+          "zkill_url": {
+            "title": "Zkill Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "title",
+          "description",
+          "visibility",
+          "status",
+          "error",
+          "incomplete",
+          "created_by_name",
+          "created_at",
+          "can_manage",
+          "fights",
+          "url",
+          "killmail_ids",
+          "minutes",
+          "pilots",
+          "isk_destroyed",
+          "systems",
+          "custom_sides",
+          "sides",
+          "killmails",
+          "activity",
+          "zkill_url"
+        ],
+        "title": "BattleReportResponse",
+        "type": "object"
+      },
+      "BattleReportSide": {
+        "properties": {
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/FleetBattleGroup"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
+          "index": {
+            "title": "Index",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "ours": {
+            "title": "Ours",
+            "type": "boolean"
+          },
+          "pilots": {
+            "items": {
+              "$ref": "#/components/schemas/FleetBattlePilot"
+            },
+            "title": "Pilots",
+            "type": "array"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/FleetBattleTotals"
+          }
+        },
+        "required": [
+          "index",
+          "name",
+          "ours",
+          "totals",
+          "groups",
+          "pilots"
+        ],
+        "title": "BattleReportSide",
+        "type": "object"
+      },
+      "BattleReportSideIn": {
+        "properties": {
+          "groups": {
+            "default": [],
+            "items": {
+              "type": "integer"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
+          "name": {
+            "default": "",
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "title": "BattleReportSideIn",
+        "type": "object"
+      },
       "BlocDetailResponse": {
         "properties": {
           "affiliations": {
@@ -65892,6 +66355,396 @@
         "summary": "What merging a tag into another would do, in post counts",
         "tags": [
           "Posts"
+        ]
+      }
+    },
+    "/api/brs": {
+      "get": {
+        "description": "Newest first. ``mine`` lists the viewer's own, built or not; the\nrecent list holds ready reports the viewer may open.",
+        "operationId": "battlereports_endpoints_get_reports_get_battle_reports",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "mine",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Mine",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Q",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/BattleReportListItem"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "AuthLenient": []
+          }
+        ],
+        "summary": "Get Battle Reports",
+        "tags": [
+          "Battle reports"
+        ]
+      },
+      "post": {
+        "description": "Pilots with ``fleets.view`` (Alliance, Associate and Militia by\ndefault) create reports. The killmails are\npulled in the background; the link works straight away.",
+        "operationId": "battlereports_endpoints_post_report_post_battle_report",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BattleReportCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BattleReportListItem"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Post Battle Report",
+        "tags": [
+          "Battle reports"
+        ]
+      }
+    },
+    "/api/brs/{slug}": {
+      "delete": {
+        "description": "Soft delete: the link answers 404 from now on.",
+        "operationId": "battlereports_endpoints_delete_report_delete_battle_report",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Delete Battle Report",
+        "tags": [
+          "Battle reports"
+        ]
+      },
+      "get": {
+        "description": "Anyone opens a public report. A members-only one answers 403 to a\nsigned-out visitor and 404 to a signed-in non-member.",
+        "operationId": "battlereports_endpoints_get_report_get_battle_report",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BattleReportResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthLenient": []
+          }
+        ],
+        "summary": "Get Battle Report",
+        "tags": [
+          "Battle reports"
+        ]
+      },
+      "patch": {
+        "description": "The creator edits the report. ``sides`` replaces the saved sides\n(any number, each named, groups moved between them); ``reset_sides``\ngoes back to the automatic split.",
+        "operationId": "battlereports_endpoints_patch_report_patch_battle_report",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BattleReportPatchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BattleReportResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Patch Battle Report",
+        "tags": [
+          "Battle reports"
+        ]
+      }
+    },
+    "/api/brs/{slug}/rebuild": {
+      "post": {
+        "description": "Late killmails are added; the mails already in the report, and the\nsides the creator set, are kept. The report stays readable while it\nrebuilds.",
+        "operationId": "battlereports_endpoints_post_rebuild_post_battle_report_rebuild",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BattleReportResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Post Battle Report Rebuild",
+        "tags": [
+          "Battle reports"
         ]
       }
     },

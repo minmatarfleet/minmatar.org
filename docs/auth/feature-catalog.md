@@ -26,6 +26,7 @@ Unless noted, features deny community statuses `on_leave` and `alumni` on the sc
 |------|-------|-------------------|----------------|
 | `srp.view` | `affiliation` | `srp.view_evefleetshipreimbursement` | Alliance, Militia |
 | `srp.submit` | `resource_match` | — | Alliance |
+| `battlereports.manage` | `staff` | — | staff permission `battlereports.change_battlereport` (any battle report, not only your own) |
 | `srp.resolve` | `staff` | `srp.add_evefleetshipreimbursement` | staff permission |
 | `srp.process` | `staff` | `srp.change_evefleetshipreimbursement` | staff permission |
 | `srp.programs.manage` | `staff` | `srp.change_shipreimbursementprogram` | staff permission (edit SRP amounts, recalculate outstanding) |

@@ -1,0 +1,90 @@
+---
+import type { BattleReport } from '@dtypes/api.minmatar.org'
+import { format_isk } from '@helpers/numbers'
+import { get_item_icon } from '@helpers/eve_image'
+import { eve_clock } from '@helpers/fleet_fights'
+import { side_color } from '@helpers/brs'
+
+/** Every killmail in order, coloured by the side that lost it. */
+interface Props {
+    report:             Pick<BattleReport, 'killmails' | 'systems'>;
+    [propName: string]: any;
+}
+
+const { report, ...attributes } = Astro.props
+delete attributes.class
+
+const many_systems = report.systems.length > 1
+---
+
+<ol class:list={['[ brs-timeline ]', Astro.props.class]} {...attributes}>
+    {report.killmails.map(mail => (
+        <li class="[ brs-timeline__row ]" style={`--side: ${side_color(mail.team)}`}>
+            <time datetime={mail.time}>{eve_clock(mail.time)}</time>
+            {mail.ship_type_id ? <img src={get_item_icon(mail.ship_type_id, 32)} alt="" width="24" height="24" loading="lazy" /> : <span />}
+            <a class="[ brs-timeline__victim ]" href={`https://zkillboard.com/kill/${mail.id}/`} target="_blank" rel="noopener">
+                <span>{mail.victim_name}</span>
+                <span class="[ brs-timeline__ship ]">{mail.ship_name}{many_systems && ` · ${mail.system_name}`}</span>
+            </a>
+            <span class="[ brs-timeline__isk ]">{format_isk(mail.isk)}</span>
+        </li>
+    ))}
+</ol>
+
+<style lang="scss">
+    .brs-timeline {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+    }
+
+    .brs-timeline__row {
+        display: grid;
+        grid-template-columns: 3.5em var(--space-m) minmax(0, 1fr) auto;
+        align-items: center;
+        gap: var(--space-xs);
+        padding-block: var(--space-3xs);
+        padding-inline-start: var(--space-xs);
+        border-inline-start: var(--space-3xs) solid var(--side);
+        border-block-end: 1px solid var(--border-color);
+
+        time {
+            color: var(--faded);
+            font-variant-numeric: tabular-nums;
+        }
+
+        img {
+            width: var(--space-m);
+            height: var(--space-m);
+        }
+    }
+
+    .brs-timeline__victim {
+        display: flex;
+        gap: var(--space-xs);
+        min-width: 0;
+        color: inherit;
+        text-decoration: none;
+
+        span {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        @media (hover: hover) {
+            &:hover {
+                color: var(--highlight);
+            }
+        }
+    }
+
+    .brs-timeline__ship {
+        color: var(--faded);
+    }
+
+    .brs-timeline__isk {
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+    }
+</style>

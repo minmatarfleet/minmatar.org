@@ -168,6 +168,9 @@ ROUTES: dict[str, str] = {
     # the fleets queue's 30-second live ticks.
     "fleets.tasks.backfill_fleet_history": "intel",
     "intel.": "intel",
+    # A battle report build walks zKill for minutes, like the history
+    # backfill.
+    "battlereports.": "intel",
     "campaigns.": "campaigns",
     "eveonline.": "eveonline",
     "structures.": "eveonline",

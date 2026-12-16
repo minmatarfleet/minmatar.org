@@ -135,23 +135,14 @@ def partial_row(row: dict) -> dict:
     }
 
 
-def collect_battle(rows: list[dict]) -> list[dict]:
-    """Every feed killmail around the matched ``rows``, oldest first.
+def _feed_query(**filters):
+    """Feed killmails as snapshot rows, oldest first.
 
-    One query on the (system, time) index; the raw mail's victim is read
-    with a JSON key lookup so the heavy item list never loads. Matched
-    mails the feed has purged come back as partial rows.
+    The raw mail's victim is read with a JSON key lookup so the heavy item
+    list never loads.
     """
-    if not rows:
-        return []
-    systems = sorted({row["system"] for row in rows})
-    times = [parse_time(row["t"]) for row in rows]
     killmails = (
-        FeedKillmail.objects.filter(
-            solar_system_id__in=systems,
-            killmail_time__gte=min(times) - WINDOW_PAD,
-            killmail_time__lte=max(times) + WINDOW_PAD,
-        )
+        FeedKillmail.objects.filter(**filters)
         .only(
             "killmail_id",
             "killmail_time",
@@ -164,7 +155,37 @@ def collect_battle(rows: list[dict]) -> list[dict]:
         .annotate(raw_victim=KeyTransform("victim", "raw_killmail"))
         .order_by("killmail_time", "killmail_id")
     )
-    battle = [_compact(killmail) for killmail in killmails]
+    return [_compact(killmail) for killmail in killmails]
+
+
+def feed_window(systems: Iterable[int], start, end) -> list[dict]:
+    """Snapshot rows for every feed mail in ``systems`` from ``start`` to
+    ``end``, on the (system, time) index."""
+    return _feed_query(
+        solar_system_id__in=sorted(set(systems)),
+        killmail_time__gte=start,
+        killmail_time__lte=end,
+    )
+
+
+def feed_killmails(killmail_ids: Iterable[int]) -> list[dict]:
+    """Snapshot rows for the feed mails with these ids."""
+    return _feed_query(killmail_id__in=sorted(set(killmail_ids)))
+
+
+def collect_battle(rows: list[dict]) -> list[dict]:
+    """Every feed killmail around the matched ``rows``, oldest first.
+
+    Matched mails the feed has purged come back as partial rows.
+    """
+    if not rows:
+        return []
+    times = [parse_time(row["t"]) for row in rows]
+    battle = feed_window(
+        {row["system"] for row in rows},
+        min(times) - WINDOW_PAD,
+        max(times) + WINDOW_PAD,
+    )
     found = {row["id"] for row in battle}
     battle += [partial_row(row) for row in rows if row["id"] not in found]
     return sorted(battle, key=lambda r: (r["t"], r["id"]))
@@ -667,15 +688,25 @@ def _battle(timeline) -> tuple[list[dict], bool]:
 
 
 def _report(timeline, rows: list[dict], sides: str | None) -> dict:
-    """Teams, sides and killmails for ``rows``.
+    """Teams, sides and killmails for a fleet's ``rows``."""
+    ours = our_characters(timeline.killmails or [])
+    teams, normalised = assign_sides(rows, ours, sides)
+    return {
+        **report_for_teams(rows, _report_names(timeline), teams, ours),
+        "sides": normalised,
+    }
+
+
+def report_for_teams(
+    rows: list[dict], names: dict, teams: dict[int, int], ours: set[int]
+) -> dict:
+    """Systems, teams and killmails for ``rows`` split into ``teams``
+    ({group: team index}). Any number of teams.
 
     ``isk_destroyed`` for a team is the ISK every other team lost on mails
     where that team had at least one attacker, so a mail shot by two teams
     counts for both.
     """
-    names = _report_names(timeline)
-    ours = our_characters(timeline.killmails or [])
-    teams, normalised = assign_sides(rows, ours, sides)
     alliances = alliance_ids(rows)
 
     pilots = _pilots(rows)
@@ -737,7 +768,6 @@ def _report(timeline, rows: list[dict], sides: str | None) -> dict:
             }
             for system_id in system_ids
         ],
-        "sides": normalised,
         "teams": report_teams,
         "killmails": [
             _killmail(row, names, row_teams[row["id"]]) for row in rows

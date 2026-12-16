@@ -7,11 +7,11 @@ import SectionTabs from '@components/blocks/SectionTabs.astro'
 
 /**
  * The Fleets hub tabs. Each is its own URL (/fleets/upcoming/,
- * /fleets/history/, /fleets/commanders/, /campaigns/), so the tabs are links and old links keep
+ * /fleets/history/, /fleets/commanders/, /campaigns/, /brs/), so the tabs are links and old links keep
  * working. Campaigns only shows to pilots with the campaigns.view gate.
  */
 interface Props {
-    active:     'upcoming' | 'history' | 'commanders' | 'campaigns';
+    active:     'upcoming' | 'history' | 'commanders' | 'campaigns' | 'brs';
 }
 
 const { active } = Astro.props
@@ -25,6 +25,7 @@ const tabs = [
     ...(can_view_campaigns ?
         [{ id: 'campaigns', label: t('fleets.hub.campaigns'), href: translatePath('/campaigns/') }] :
         []),
+    { id: 'brs', label: t('brs'), href: translatePath('/brs/') },
 ]
 ---
 

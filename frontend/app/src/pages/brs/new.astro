@@ -1,0 +1,104 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { HTTP_403_Forbidden, login_redirect } from '@helpers/http_responses'
+import { get_request_user } from '@helpers/request_user'
+import { get_gates, can } from '@helpers/gates'
+
+const { auth_token, user } = get_request_user(Astro)
+if (!user || !auth_token) return login_redirect(Astro)
+
+const gates = await get_gates(Astro)
+if (!can(gates, 'fleets.view'))
+    return HTTP_403_Forbidden()
+
+import { create_battle_report } from '@helpers/api.minmatar.org/brs'
+import { get_systems_by_id } from '@helpers/sde/map'
+import type { BattleReportCreate } from '@dtypes/api.minmatar.org'
+
+const FIGHTS = 3
+const SYSTEMS = 5
+// The form's times are EVE time (UTC).
+const eve_time = (value: string) => `${value}:00Z`
+
+let error: string | false = false
+let values: Record<string, string> = {}
+
+if (Astro.request.method === 'POST') {
+    const form = await Astro.request.formData()
+    values = Object.fromEntries([...form.entries()].map(([key, value]) => [key, value.toString()]))
+    const source = values.source
+    const body: BattleReportCreate = {
+        title: values.title ?? '',
+        visibility: values.visibility === 'members' ? 'members' : 'public',
+        fights: [],
+        url: '',
+        killmails: '',
+    }
+    if (source === 'systems') {
+        for (let fight = 0; fight < FIGHTS; fight++) {
+            const systems = Array.from({ length: SYSTEMS }, (_, system) => parseInt(values[`fight_${fight}_system_${system}`] ?? ''))
+                .filter(system => Number.isInteger(system) && system > 0)
+            const start = values[`fight_${fight}_start`]
+            const end = values[`fight_${fight}_end`]
+            if (!systems.length && !start && !end) continue
+            if (!start || !end) {
+                error = t('brs.form.need_times')
+                break
+            }
+            body.fights?.push({ systems, start: eve_time(start), end: eve_time(end) })
+        }
+    } else if (source === 'link')
+        body.url = values.url ?? ''
+    else
+        body.killmails = values.killmails ?? ''
+
+    if (!error) try {
+        const created = await create_battle_report(auth_token, body)
+        return Astro.redirect(translatePath(`/brs/${created.slug}`))
+    } catch (exception) {
+        error = exception.message
+    }
+}
+
+// After an error, the systems the pilot picked go back into their fields.
+const picked = Object.entries(values)
+    .filter(([key, value]) => /^fight_\d+_system_\d+$/.test(key) && parseInt(value) > 0)
+const known = new Map((await get_systems_by_id(picked.map(([, value]) => parseInt(value))))
+    .map(system => [system.system_id, system]))
+const systems = Object.fromEntries(picked
+    .filter(([, value]) => known.has(parseInt(value)))
+    .map(([key, value]) => [key, known.get(parseInt(value))!]))
+
+const page_title = t('brs.new')
+const breadcrumbs = [
+    { page_title: t('fleets'), accumulated_path: '/fleets/upcoming/' },
+    { page_title: t('brs'), accumulated_path: '/brs/' },
+    { page_title, accumulated_path: '/brs/new/' },
+]
+
+import Viewport from '@layouts/Viewport.astro'
+import PageDefault from '@components/page/PageDefault.astro'
+import PageTitle from '@components/page/PageTitle.astro'
+import ComponentBlock from '@components/blocks/ComponentBlock.astro'
+import BrsNewForm from '@components/blocks/brs/BrsNewForm.astro'
+---
+
+<Viewport title={page_title}>
+    <PageDefault
+        cover={{
+            image: '/images/fleets-cover.jpg',
+            image_990: '/images/fleets-cover.jpg',
+            animated: false,
+            scrollable: true,
+            overlay: true,
+        }}
+        breadcrumbs={breadcrumbs}
+    >
+        <PageTitle slot="header">{page_title}</PageTitle>
+        <ComponentBlock>
+            <BrsNewForm error={error} values={values} systems={systems} />
+        </ComponentBlock>
+    </PageDefault>
+</Viewport>
