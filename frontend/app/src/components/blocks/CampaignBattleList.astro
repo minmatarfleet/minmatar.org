@@ -56,8 +56,8 @@ const compact = view === 'compact'
 const isk_text = (isk: number) => format_isk(isk)
 const all_isk_title = (isk: number) => t('campaigns.battles.isk_all_title').replace('~ISK', format_isk(isk))
 const systems_of = (battle: CampaignBattle) => battle.systems ?? []
-const expandable = (battle: CampaignBattle) =>
-    systems_of(battle).length > 1 || systems_of(battle).some((system) => (system.links ?? []).length > 1)
+// Only battles across systems open; a system's hours are in the BR ≈ chooser.
+const expandable = (battle: CampaignBattle) => systems_of(battle).length > 1
 const day_right = (section: BattleSection) =>
     section.summary.battles === 0
         ? t('campaigns.battles.none_of_ours')
@@ -112,19 +112,22 @@ import Tag from '@components/blocks/Tag.astro'
                                     <span class="[ campaign-battle__system ]">
                                         <b>{battle.solar_system_name || t('campaigns.battles.report')}</b>
                                         {is_major(battle) && !battle.third_party && <Tag text={t('campaigns.battles.major')} color="fleet-red" narrow />}
-                                        {compact && others.length > 0 && <span class="[ campaign-battle__others ]">+ {others.join(' · ')}</span>}
                                     </span>
-                                    {!compact && others.length > 0 &&
-                                        <span class="[ campaign-battle__others ]">+ {others.join(' · ')}</span>
-                                    }
-                                    {can_expand &&
-                                        <StylessButton type="button" class="[ campaign-battle__toggle ]"
-                                            x-on:click="open = !open"
-                                            x-bind:aria-expanded="open ? 'true' : 'false'"
-                                            aria-expanded="false"
-                                            aria-controls={`campaign-battle-systems-${battle.id}`}
-                                            aria-label={t('campaigns.battles.show_systems').replace('~NAME', battle.solar_system_name)}
-                                        ><span x-text="open ? '▴' : '▾'">▾</span></StylessButton>
+                                    {(others.length > 0 || can_expand) &&
+                                        <span class="[ campaign-battle__others-line ]">
+                                            {others.length > 0 &&
+                                                <span class="[ campaign-battle__others ]">+ {others.join(' · ')}</span>
+                                            }
+                                            {can_expand &&
+                                                <StylessButton type="button" class="[ campaign-battle__toggle ]"
+                                                    x-on:click="open = !open"
+                                                    x-bind:aria-expanded="open ? 'true' : 'false'"
+                                                    aria-expanded="false"
+                                                    aria-controls={`campaign-battle-systems-${battle.id}`}
+                                                    aria-label={t('campaigns.battles.show_systems').replace('~NAME', battle.solar_system_name)}
+                                                ><span x-text="open ? '▴' : '▾'">▾</span></StylessButton>
+                                            }
+                                        </span>
                                     }
                                 </span>
                                 <CampaignBattleOdds battle={battle} compact={compact} class="[ campaign-battle__odds ]" />
@@ -241,13 +244,15 @@ import Tag from '@components/blocks/Tag.astro'
         background: color-mix(in srgb, var(--fleet-red) var(--tint-subtle), transparent);
     }
 
+    /* Columns as on the board: time, where, pilots, tags and logos, ISK,
+       links. */
     .campaign-battle__head,
     .campaign-battle__system-row {
         display: grid;
-        grid-template-columns: 3.5rem minmax(0, 1.3fr) minmax(0, 1.2fr) minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 0.7fr);
+        grid-template-columns: 4rem minmax(0, 1.2fr) minmax(15rem, 1.1fr) minmax(0, 1fr) minmax(0, 0.8fr) minmax(0, 0.6fr);
         align-items: center;
-        gap: var(--space-2xs) var(--space-s);
-        padding: var(--space-2xs) var(--space-2xs);
+        gap: var(--space-2xs) var(--space-m);
+        padding: var(--space-xs) var(--space-xs);
         font-size: var(--step--1);
     }
 
@@ -258,14 +263,24 @@ import Tag from '@components/blocks/Tag.astro'
 
     .campaign-battle__time {
         color: var(--faded);
+        font-size: var(--step-0);
         font-variant-numeric: tabular-nums;
     }
 
     .campaign-battle__where {
         display: flex;
-        flex-wrap: wrap;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--space-3xs);
+        min-width: 0;
+        font-size: var(--step-0);
+    }
+
+    .campaign-battle__others-line {
+        display: flex;
         align-items: center;
-        gap: 0 var(--space-2xs);
+        gap: var(--space-3xs);
+        max-width: 100%;
         min-width: 0;
     }
 
@@ -278,25 +293,40 @@ import Tag from '@components/blocks/Tag.astro'
         b {
             color: var(--highlight);
         }
+
+        :global(.tag) {
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            font-weight: 700;
+        }
     }
 
     .campaign-battle__others {
-        flex-basis: 100%;
-        font-size: var(--step--2);
+        min-width: 0;
+        font-size: var(--step--1);
         color: var(--faded);
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
     }
 
-    .campaign-battle-list--compact .campaign-battle__others {
-        flex-basis: auto;
+    .campaign-battle-list--compact .campaign-battle__where {
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0 var(--space-2xs);
     }
 
+    /* Sits after "+ other systems" like the board's ▾; the tap target grows
+       on phones (below). */
     .campaign-battle__toggle {
-        min-width: var(--space-l);
-        min-height: var(--space-l);
-        color: var(--faded);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: var(--space-m);
+        line-height: 1;
+        font-size: var(--step--2);
+        color: var(--fleet-yellow);
 
         &:hover,
         &:focus-visible {
@@ -308,7 +338,7 @@ import Tag from '@components/blocks/Tag.astro'
         display: flex;
         flex-wrap: wrap;
         align-items: center;
-        gap: var(--space-3xs);
+        gap: var(--space-2xs);
     }
 
     .campaign-battle__isk {
@@ -326,14 +356,29 @@ import Tag from '@components/blocks/Tag.astro'
         font-size: var(--step-2);
     }
 
+    /* A Major battle's bar is white, as on the board. */
+    .campaign-battle--major .campaign-battle__isk-bar {
+        --bar_fill: var(--highlight);
+    }
+
+    /* A tooltip, without the dotted underline: the bar under it marks it. */
+    .campaign-battle__isk span.campaign-battle__isk-value[data-tippy-content] {
+        border-bottom: 0;
+    }
+
+    .campaign-battle__isk-value {
+        font-family: var(--heading-font);
+        line-height: 1;
+    }
+
     .campaign-battle__isk-bar {
         width: 100%;
-        height: 3px;
-        background: linear-gradient(to left, var(--fleet-yellow) var(--fill), var(--border-color) var(--fill));
+        height: var(--space-3xs);
+        background: linear-gradient(to left, var(--bar_fill, var(--fleet-yellow)) var(--fill), var(--border-color) var(--fill));
     }
 
     .campaign-battle__note {
-        padding: 0 var(--space-2xs) var(--space-2xs) calc(3.5rem + var(--space-s) + var(--space-2xs));
+        padding: 0 var(--space-xs) var(--space-xs) calc(4rem + var(--space-m) + var(--space-xs));
         font-size: var(--step--2);
         color: var(--faded);
     }
@@ -398,26 +443,39 @@ import Tag from '@components/blocks/Tag.astro'
         color: var(--faded);
     }
 
-    /* Phones: the header in two lines (system and ISK, then time, pilots
-       and links); tags and logos and the system rows behind the toggle. */
+    /* Phones, as the board's phone view: name and ISK; time, other
+       systems and "229 pilots · 58 v 155"; the ISK bar across; tags and
+       logos, and the links. */
     @media (max-width: 48rem) {
         .campaign-battle__head,
         .campaign-battle-list--compact .campaign-battle__head {
-            grid-template-columns: minmax(0, 1fr) auto;
+            grid-template-columns: auto minmax(0, 1fr) auto;
             grid-template-areas:
-                "where isk"
-                "time odds"
-                "groups links";
-            row-gap: var(--space-3xs);
+                "name name isk"
+                "time others odds"
+                "bar bar bar"
+                "groups groups links";
+            gap: var(--space-3xs) var(--space-2xs);
             padding-inline: 0;
         }
 
-        .campaign-battle__head > .campaign-battle__time { grid-area: time; }
-        .campaign-battle__head > .campaign-battle__where { grid-area: where; }
+        .campaign-battle__head > .campaign-battle__where,
+        .campaign-battle__head > .campaign-battle__isk {
+            display: contents;
+        }
+
+        .campaign-battle__head > .campaign-battle__time { grid-area: time; font-size: var(--step--1); }
+        .campaign-battle__head .campaign-battle__system { grid-area: name; font-size: var(--step-0); }
+        .campaign-battle__head .campaign-battle__others-line { grid-area: others; }
+        .campaign-battle__head .campaign-battle__others-line::before { content: "·"; color: var(--faded); }
         .campaign-battle__head > :global(.campaign-battle__odds) { grid-area: odds; justify-self: end; text-align: right; }
         .campaign-battle__head > .campaign-battle__groups { grid-area: groups; }
-        .campaign-battle__head > .campaign-battle__isk { grid-area: isk; }
-        .campaign-battle__head > :global(.campaign-battle__links) { grid-area: links; }
+        .campaign-battle__head .campaign-battle__isk-value { grid-area: isk; justify-self: end; }
+        .campaign-battle__head .campaign-battle__isk-bar {
+            grid-area: bar;
+            background: linear-gradient(to right, var(--bar_fill, var(--fleet-yellow)) var(--fill), var(--border-color) var(--fill));
+        }
+        .campaign-battle__head > :global(.campaign-battle__links) { grid-area: links; justify-self: end; }
 
         .campaign-battle__system-row {
             grid-template-columns: 3rem minmax(0, 1fr) auto auto;
@@ -433,6 +491,10 @@ import Tag from '@components/blocks/Tag.astro'
 
         .campaign-battle__note {
             padding-inline-start: 0;
+        }
+
+        .campaign-battle__where {
+            font-size: var(--step--1);
         }
 
         .campaign-battle__toggle,
