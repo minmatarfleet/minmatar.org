@@ -1,4 +1,4 @@
-import type { CampaignChoices, CampaignCoordination, CampaignCoordinationPut, CampaignBattle, CampaignWar, CampaignStructureLoss, CampaignActivePilots, CampaignDiscordLink, CampaignRoles, CampaignRoleSuggestions, CampaignTimer,
+import type { CampaignChoices, CampaignCoordination, CampaignCoordinationPut, CampaignBattle, CampaignBattleStats, CampaignWar, CampaignStructureLoss, CampaignActivePilots, CampaignDiscordLink, CampaignRoles, CampaignRoleSuggestions, CampaignTimer,
     CampaignPeople,
     CampaignContent,
 } from '@dtypes/api.minmatar.org'
@@ -136,24 +136,63 @@ export async function get_campaign_war(slug:string, access_token:string | false 
     })
 }
 
-type CampaignBattlesQuery = {
+/** The Battles tab's filters, as `GET /battles` and `GET /battles/stats` take them. */
+export type CampaignBattleFilters = {
     /** "battle" (the default): five or more pilots a side; "kills": our smaller fights. */
     kind?:          CampaignBattle['kind'];
-    /** Also list third parties' fights in the campaign's area (they never count). */
+    /** "ours" (the default), "third_party" (never counted) or "all". */
+    show?:          'ours' | 'third_party' | 'all';
+    /** A tier by ISK we destroyed and those above it. */
+    size?:          'all' | 'small' | 'medium' | 'large' | 'huge';
+    /** Fought with any of these ally alliances. */
+    with_alliance?: number[];
+    system?:        number | null;
+    /** An EVE date, YYYY-MM-DD. */
+    day?:           string | null;
+    npsi?:          boolean;
+    report?:        boolean;
+    multi_system?:  boolean;
+    sort?:          'newest' | 'isk' | 'pilots';
+}
+
+type CampaignBattlesQuery = CampaignBattleFilters & {
+    /** Also list third parties' fights in the campaign's area (the old `show=all`). */
     third_party?:   boolean;
     /** Rows to skip: a full page means there may be more. */
     offset?:        number;
 }
 
+/** The query string for `filters`, leaving out the API's defaults. */
+export function battle_filter_params(filters: CampaignBattleFilters, params = new URLSearchParams()): URLSearchParams {
+    if (filters.kind && filters.kind !== 'battle') params.set('kind', filters.kind)
+    if (filters.show && filters.show !== 'ours') params.set('show', filters.show)
+    if (filters.size && filters.size !== 'all') params.set('size', filters.size)
+    for (const alliance_id of filters.with_alliance ?? []) params.append('with_alliance', String(alliance_id))
+    if (filters.system) params.set('system', String(filters.system))
+    if (filters.day) params.set('day', filters.day)
+    if (filters.npsi) params.set('npsi', 'true')
+    if (filters.report) params.set('report', 'true')
+    if (filters.multi_system) params.set('multi_system', 'true')
+    if (filters.sort && filters.sort !== 'newest') params.set('sort', filters.sort)
+    return params
+}
+
 /** Without `query` the API's defaults: battles only, ours only, the first page. */
 export async function get_campaign_battles(slug:string, access_token:string | false = false, limit:number = 50, query:CampaignBattlesQuery = {}) {
-    const params = new URLSearchParams({ limit: String(limit) })
-    if (query.kind) params.set('kind', query.kind)
-    if (query.third_party) params.set('third_party', 'true')
+    const params = battle_filter_params(query, new URLSearchParams({ limit: String(limit) }))
+    if (query.third_party && !query.show) params.set('show', 'all')
     if (query.offset) params.set('offset', String(query.offset))
     return await api_request<CampaignBattle[]>(`${API_ENDPOINT}/${slug}/battles?${params}`, {
         token: access_token,
         error: 'Error fetching campaign battles',
+    })
+}
+
+/** The Battles tab's header for the battles `filters` show: counts, ISK, largest, per day and facets. */
+export async function get_campaign_battle_stats(slug:string, access_token:string | false = false, filters:CampaignBattleFilters = {}) {
+    return await api_request<CampaignBattleStats>(`${API_ENDPOINT}/${slug}/battles/stats?${battle_filter_params(filters)}`, {
+        token: access_token,
+        error: 'Error fetching campaign battle stats',
     })
 }
 

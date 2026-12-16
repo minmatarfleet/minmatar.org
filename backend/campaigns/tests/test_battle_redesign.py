@@ -3,9 +3,12 @@ beside our fights, the undisclosed phase, filters and stats, and system
 names (services/battles.py, services/battle_views.py)."""
 
 from datetime import datetime, timedelta, timezone as dt_timezone
+from io import StringIO
 from unittest import mock
 
 from django.contrib.auth.models import User
+from django.core.management import call_command
+from django.core.management.base import CommandError
 from django.db import connection
 from django.test import Client, TestCase
 from django.test.utils import CaptureQueriesContext
@@ -18,12 +21,20 @@ from campaigns.models import (
     CampaignBattle,
     CampaignParty,
     CampaignSideKillmail,
+    CampaignSystem,
     PartyKind,
     PartySide,
     SideOutcome,
+    SystemGoal,
+    SystemRole,
 )
 from campaigns.services import battle_views, battles
-from campaigns.tests.helpers import KAMELA, auth_headers, make_campaign
+from campaigns.tests.helpers import (
+    KAMELA,
+    KOURMONEN,
+    auth_headers,
+    make_campaign,
+)
 from campaigns.tests.test_battles import (
     ALLY,
     ALLY_PILOT,
@@ -491,3 +502,59 @@ class BattleListApiTestCase(TestCase):
 
 
 MINMATAR = 99011978
+
+
+class SeedBattlesCommandTestCase(TestCase):
+    """`seed_campaign_battles` gives a dev campaign one battle per case the
+    Battles tab draws differently, and `--reset` replaces only those."""
+
+    def setUp(self):
+        self.campaign = make_campaign(slug="seeded", short_code="SED")
+        CampaignSystem.objects.create(
+            campaign=self.campaign,
+            solar_system_id=KOURMONEN,
+            name="Kourmonen",
+            goal=SystemGoal.HOLD,
+            role=SystemRole.PRIMARY,
+        )
+
+    def _seed(self, *args):
+        call_command(
+            "seed_campaign_battles",
+            "--slug",
+            "seeded",
+            *args,
+            stdout=StringIO(),
+        )
+
+    def test_seeds_each_case(self):
+        self._seed()
+        seeded = CampaignBattle.objects.filter(campaign=self.campaign)
+        # No Catch in the test database: five of the six.
+        self.assertEqual(seeded.count(), 5)
+        self.assertTrue(seeded.filter(mixed_sides=True).exists())
+        near = seeded.get(third_party=True)
+        self.assertIsNotNone(near.near_battle)
+        self.assertTrue(
+            seeded.filter(started_at__lt=self.campaign.start_at).exists()
+        )
+        unknown = seeded.get(source="report", pilot_count=140)
+        self.assertFalse(battle_views.sides_known(unknown))
+        longest = seeded.get(isk_ours=52_300_000_000)
+        rows = battle_views.battle_rows_for([longest], self.campaign, None)[0]
+        self.assertEqual(len(rows["systems"][0]["links"]), 3)
+
+    def test_reset_replaces_only_the_seeded_battles(self):
+        kept = CampaignBattle.objects.create(campaign=self.campaign)
+        self._seed()
+        self._seed("--reset")
+        self.assertEqual(
+            CampaignBattle.objects.filter(campaign=self.campaign).count(), 6
+        )
+        self.assertTrue(CampaignBattle.objects.filter(id=kept.id).exists())
+
+    def test_needs_the_campaign(self):
+        with self.assertRaises(CommandError):
+            call_command(
+                "seed_campaign_battles", "--slug", "missing", stdout=StringIO()
+            )

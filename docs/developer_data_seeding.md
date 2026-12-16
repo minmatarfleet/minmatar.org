@@ -83,6 +83,11 @@ Now, seed the database with development data. This step depends on roles being s
     ```sh
     pipenv run python manage.py load_reference_fixtures
     ```
+5. Optional: a campaign to look at. `seed_campaign_dev` builds one from the local feed, and `seed_campaign_battles` adds a battle for each case the campaign Battles tab draws differently (mixed sides, a report from before the start, a report with unknown sides, a third party next to our fight, a multi-hour system, a Catch system). See [the campaigns README](../backend/campaigns/README.md):
+    ```sh
+    pipenv run python manage.py seed_campaign_dev --reset
+    pipenv run python manage.py seed_campaign_battles --reset
+    ```
 
 ---
 

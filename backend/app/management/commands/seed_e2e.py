@@ -23,6 +23,7 @@ from datetime import timedelta
 
 from django.contrib.auth.models import Group, User
 from django.db.models import signals
+from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
 
@@ -191,6 +192,10 @@ class Command(BaseCommand):
         testdata.setup_fleets(main)
         seed_fleet_ships(EveFleet.objects.get(id=123))
         campaign = seed_campaign()
+        # The Battles tab's cases: mixed sides, a pre-start report, unknown sides, a third party next to ours.
+        call_command(
+            "seed_campaign_battles", "--slug", campaign.slug, stdout=sys.stderr
+        )
 
         member = User.objects.get(id=MEMBER_ID)
         member.username = "MemberPilot"

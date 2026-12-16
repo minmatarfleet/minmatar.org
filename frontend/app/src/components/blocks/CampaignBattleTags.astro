@@ -1,0 +1,90 @@
+---
+/**
+ * A battle's tags on the Battles tab, in the order `battle_tags` gives:
+ * Not us (a third party's battle: listed, never counted), Undisclosed
+ * phase (before the campaign's start, still counted), Mixed sides, "next
+ * to our fight", NPSI and, on a report, Sides unknown.
+ *
+ * Mixed sides and Sides unknown are buttons that open their explanation in
+ * the site modal (`campaign_battle_help_component`); NPSI's tooltip says how
+ * many of our side were allied. `short` is the Compact view's wording.
+ */
+import { i18n, t_key } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { CampaignBattle } from '@dtypes/api.minmatar.org'
+import { battle_tags, type BattleTag } from '@helpers/campaign_battles'
+
+interface Props {
+    battle:             CampaignBattle;
+    short?:             boolean;
+    /** Leave Sides unknown out: the pilots cell already says it. */
+    without_sides?:     boolean;
+    [propName: string]: any;
+}
+
+const {
+    battle,
+    short = false,
+    without_sides = false,
+    ...attributes
+} = Astro.props
+
+delete attributes.class
+
+const tags = battle_tags(battle).filter((tag) => !(without_sides && tag === 'sides_unknown'))
+const help = (topic: string) => `show_modal({ partial: '${translatePath(`/partials/campaign_battle_help_component?topic=${topic}`)}' })`
+const label = (tag: BattleTag) => t(short ? t_key('campaigns.battles.tag_short.', tag) : t_key('campaigns.battles.tag.', tag))
+const npsi_title = t('campaigns.battles.npsi_allied')
+    .replace('~ALLIED', String(battle.allied_count))
+    .replace('~TOTAL', String(battle.our_pilot_count))
+
+import Tag from '@components/blocks/Tag.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+---
+
+{tags.length > 0 &&
+    <span class:list={['[ campaign-battle-tags ]', Astro.props.class]} {...attributes}>
+        {tags.map((tag) =>
+            tag === 'mixed' ?
+                <StylessButton type="button" class="[ campaign-battle-tags__button ]" x-data x-on:click={help('mixed')} aria-haspopup="dialog">
+                    <Tag text={label(tag)} color="fleet-yellow" variant="outline" narrow />
+                </StylessButton>
+            : tag === 'sides_unknown' ?
+                <StylessButton type="button" class="[ campaign-battle-tags__button ]" x-data x-on:click={help('sides_unknown')} aria-haspopup="dialog">
+                    <Tag text={label(tag)} color="fleet-yellow" variant="outline" narrow />
+                </StylessButton>
+            : tag === 'npsi' ?
+                <span tabindex="0" data-tippy-content={npsi_title}><Tag text={label(tag)} title={npsi_title} color="militia-purple" narrow /></span>
+            : tag === 'undisclosed' ?
+                <Tag text={label(tag)} title={t('campaigns.battles.undisclosed_title')} color="fleet-yellow" variant="outline" narrow class="[ campaign-battle-tags__dashed ]" />
+            : tag === 'not_us' ?
+                <Tag text={label(tag)} title={t('campaigns.battles.not_us_title')} variant="outline" text_color="var(--faded)" narrow />
+            :
+                <Tag text={label(tag)} color="alliance-blue" variant="outline" narrow />
+        )}
+    </span>
+}
+
+<style lang="scss">
+    .campaign-battle-tags {
+        display: inline-flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-3xs);
+    }
+
+    .campaign-battle-tags__button {
+        border-radius: 0;
+
+        &:focus-visible {
+            outline: 2px solid var(--highlight);
+            outline-offset: 2px;
+        }
+    }
+
+    /* Undisclosed phase reads as provisional: the outline is dashed. */
+    .campaign-battle-tags :global(.campaign-battle-tags__dashed) {
+        border-style: dashed;
+    }
+</style>

@@ -1,0 +1,104 @@
+// The campaign Battles tab on the seeded "E2E Push" campaign (backend seed_e2e,
+// which runs seed_campaign_battles): a 52.3B battle over three hours and two
+// systems, a mixed-sides battle the same day, a third party's battle next to
+// ours, a report with unknown sides the day before, and a report from before
+// the campaign's start.
+
+import { assert, test } from '../harness.mjs'
+
+const PATH = '/campaigns/e2e-push/'
+const PANEL = '#campaign-battles'
+
+/** Open the tab and wait for the list. */
+async function open_battles(visit, { width = 'desktop', query = '' } = {}) {
+    const { page } = await visit('anonymous', `${PATH}${query}#battles`, { width, expect_status: 200 })
+    await page.locator(`${PANEL} .campaign-battle-list`).waitFor({ timeout: 30_000 })
+    return page
+}
+
+/** Click, and wait for the tab to come back from the server. */
+async function swap(page, locator) {
+    await Promise.all([
+        page.waitForResponse((response) => response.url().includes('/partials/campaign_battles_component')),
+        locator.click(),
+    ])
+    await page.locator(`${PANEL} .campaign-battle-list, ${PANEL} .campaign-battles-empty`).first().waitFor()
+}
+
+test('battles group by day, and system rows sit under their battle', async ({ visit }) => {
+    const page = await open_battles(visit)
+    const days = page.locator(`${PANEL} .campaign-battle-day h3`)
+    assert.ok((await days.count()) >= 2, 'expected a heading per day')
+    assert.match(await days.last().innerText(), /Undisclosed phase/i)
+
+    const major = page.locator(`${PANEL} .campaign-battle--major`).first()
+    assert.match(await major.innerText(), /52\.3B/)
+    const toggle = major.getByRole('button', { name: /Show the systems/ })
+    assert.equal(await major.locator('.campaign-battle__systems').isVisible(), false)
+    await toggle.click()
+    await major.locator('.campaign-battle__systems').waitFor()
+    assert.equal(await major.locator('.campaign-battle__system-row').count(), 2)
+})
+
+test('a filter changes the list, the stats and the page URL', async ({ visit }) => {
+    const page = await open_battles(visit)
+    await swap(page, page.locator(PANEL).getByRole('button', { name: '50B+' }))
+    assert.equal(await page.locator(`${PANEL} .campaign-battle`).count(), 1)
+    assert.match(await page.locator(`${PANEL} .campaign-battles-stats`).innerText(), /1\s*Battles/i)
+    assert.match(page.url(), /size=huge/)
+
+    await swap(page, page.locator(PANEL).getByRole('button', { name: 'Clear filters' }).first())
+    assert.ok((await page.locator(`${PANEL} .campaign-battle`).count()) > 1)
+})
+
+test('the view switch keeps the filters, and the day strip filters in Advanced', async ({ visit }) => {
+    const page = await open_battles(visit, { query: '?size=medium' })
+    await swap(page, page.locator('#campaign-battles-view-compact'))
+    assert.match(page.url(), /view=compact/)
+    assert.match(page.url(), /size=medium/)
+
+    await swap(page, page.locator('#campaign-battles-view-advanced'))
+    const day = page.locator(`${PANEL} .campaign-battle-days__day`).last()
+    await swap(page, day)
+    assert.match(page.url(), /day=\d{4}-\d{2}-\d{2}/)
+    assert.equal(await page.locator(`${PANEL} .campaign-battle-days__day--active`).count(), 1)
+})
+
+for (const [label, topic] of [['Mixed sides', /Mixed sides/], ['How we count battles', /How we count battles/]]) {
+    test(`the ${label} dialog opens and closes by keyboard`, async ({ visit }) => {
+        const page = await open_battles(visit)
+        await page.locator(PANEL).getByRole('button', { name: label }).first().focus()
+        await page.keyboard.press('Enter')
+        // The site modal (show_modal) holds the help partial.
+        const dialog = page.locator('.campaign-battle-help').filter({ hasText: topic })
+        await dialog.waitFor({ timeout: 15_000 })
+        await page.keyboard.press('Escape')
+        // The site modal fades out and stays in the page.
+        await page.waitForFunction(() =>
+            getComputedStyle(document.querySelector('.campaign-battle-help').closest('.dialog')).opacity === '0')
+    })
+}
+
+test('a third party fighting next to ours shows the near line', async ({ visit }) => {
+    const page = await open_battles(visit)
+    const show = page.locator(`${PANEL} .campaign-battle-day__show`).first()
+    await Promise.all([
+        page.waitForResponse((response) => response.url().includes('tp=1')),
+        show.click(),
+    ])
+    const third = page.locator(`${PANEL} .campaign-battle--third-party`).first()
+    await third.waitFor()
+    assert.match(await third.innerText(), /Not us/)
+    assert.match(await third.innerText(), /next to our fight at \d{2}:\d{2}/)
+})
+
+test('on a phone the Filters sheet works and nothing overflows', async ({ visit }) => {
+    const page = await open_battles(visit, { width: 'phone' })
+    assert.equal(await page.locator(`${PANEL} .campaign-battles-filter-bar`).isVisible(), false)
+    await page.locator(`${PANEL} .campaign-battles-sheet summary`).click()
+    await swap(page, page.locator(`${PANEL} .campaign-battles-sheet`).getByText('Third parties'))
+    assert.match(page.url(), /show=third_party/)
+    assert.match(await page.locator(PANEL).innerText(), /Not us/)
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+    assert.ok(overflow <= 0, `the page overflows by ${overflow}px`)
+})

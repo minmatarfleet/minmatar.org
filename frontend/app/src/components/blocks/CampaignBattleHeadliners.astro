@@ -1,0 +1,160 @@
+---
+/**
+ * "Largest battles" on the Battles tab's Default view: up to four cards,
+ * our biggest battles by ISK we destroyed. Each shows when, its tier, ISK
+ * we destroyed, its systems, pilots with the blue and red odds bar, a bar
+ * of ISK we destroyed against everything lost, our logos, tags and BR ≈.
+ */
+import { i18n } from '@helpers/i18n'
+const { lang, t } = i18n(Astro.url)
+
+import type { CampaignBattle } from '@dtypes/api.minmatar.org'
+import { day_heading, eve_day, eve_time, is_major } from '@helpers/campaign_battles'
+import { format_isk } from '@helpers/numbers'
+
+interface Props {
+    battles:            CampaignBattle[];
+    [propName: string]: any;
+}
+
+const {
+    battles,
+    ...attributes
+} = Astro.props
+
+delete attributes.class
+
+const share = (battle: CampaignBattle) =>
+    battle.isk_destroyed > 0 ? Math.round((battle.isk_ours / battle.isk_destroyed) * 100) : 0
+
+import Grid from '@components/compositions/Grid.astro'
+import Tag from '@components/blocks/Tag.astro'
+import CampaignAllianceLogos from '@components/blocks/CampaignAllianceLogos.astro'
+import CampaignBattleLinks from '@components/blocks/CampaignBattleLinks.astro'
+import CampaignBattleOdds from '@components/blocks/CampaignBattleOdds.astro'
+import CampaignBattleTags from '@components/blocks/CampaignBattleTags.astro'
+---
+
+{battles.length > 0 &&
+    <section class:list={['[ campaign-battle-headliners ]', Astro.props.class]} aria-labelledby="campaign-battle-headliners-title" {...attributes}>
+        <h3 id="campaign-battle-headliners-title">{t('campaigns.battles.largest_title')}</h3>
+        <Grid min_item_width="16rem" row_gap="var(--space-s)" column_gap="var(--space-s)" role="list">
+            {battles.map((battle) =>
+                <article class:list={['[ campaign-battle-headliner ]', { 'campaign-battle-headliner--major': is_major(battle) }]} role="listitem">
+                    <header class="[ campaign-battle-headliner__head ]">
+                        <span>{battle.started_at ? `${day_heading(lang, eve_day(battle.started_at))} · ${eve_time(battle.started_at)}` : ''}</span>
+                        {is_major(battle) && <Tag text={t('campaigns.battles.major')} color="fleet-red" narrow />}
+                    </header>
+                    <p class="[ campaign-battle-headliner__isk ]">
+                        <b tabindex="0" data-tippy-content={t('campaigns.battles.isk_all_title').replace('~ISK', format_isk(battle.isk_destroyed))}>{format_isk(battle.isk_ours)}</b>
+                        <span>
+                            <span class="[ campaign-battle-headliner__system ]">{battle.solar_system_name}</span>
+                            {battle.other_system_names.length > 0 && <span class="[ campaign-battle-headliner__others ]"> + {battle.other_system_names.join(' · ')}</span>}
+                        </span>
+                    </p>
+                    <CampaignBattleOdds battle={battle} />
+                    <div class="[ campaign-battle-headliner__share ]">
+                        <span>{t('campaigns.battles.isk_we_destroyed')}</span>
+                        <span class="[ campaign-battle-headliner__bar ]" style={`--fill: ${share(battle)}%`} role="img"
+                            aria-label={t('campaigns.battles.isk_share').replace('~OURS', format_isk(battle.isk_ours)).replace('~ALL', format_isk(battle.isk_destroyed))}></span>
+                    </div>
+                    <footer class="[ campaign-battle-headliner__foot ]">
+                        <span class="[ campaign-battle-headliner__groups ]">
+                            <CampaignBattleTags battle={battle} without_sides />
+                            {battle.allies.length > 0 && <CampaignAllianceLogos alliances={battle.allies} max={4} size={24} label={t('campaigns.battles.col.groups')} />}
+                        </span>
+                        <CampaignBattleLinks battle={battle} />
+                    </footer>
+                </article>
+            )}
+        </Grid>
+    </section>
+}
+
+<style lang="scss">
+    .campaign-battle-headliners {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+
+        h3 {
+            font-size: var(--step-0);
+            text-transform: uppercase;
+        }
+    }
+
+    .campaign-battle-headliner {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+        padding: var(--space-s);
+        border: 1px solid var(--border-color);
+        background: var(--surface-sunken);
+    }
+
+    .campaign-battle-headliner--major {
+        background: color-mix(in srgb, var(--fleet-red) var(--tint-subtle), transparent);
+        border-color: color-mix(in srgb, var(--fleet-red) var(--tint-medium), transparent);
+    }
+
+    .campaign-battle-headliner__head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: var(--step--2);
+        color: var(--faded);
+    }
+
+    .campaign-battle-headliner__isk {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 0 var(--space-2xs);
+
+        b {
+            font-family: var(--heading-font);
+            font-size: var(--step-4);
+            color: var(--highlight);
+            line-height: 1;
+        }
+    }
+
+    .campaign-battle-headliner__system {
+        font-weight: 600;
+        color: var(--highlight);
+    }
+
+    .campaign-battle-headliner__others {
+        font-size: var(--step--2);
+        color: var(--faded);
+    }
+
+    .campaign-battle-headliner__share {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3xs);
+        font-size: var(--step--2);
+        text-transform: uppercase;
+        color: var(--faded);
+    }
+
+    .campaign-battle-headliner__bar {
+        height: var(--space-3xs);
+        background: linear-gradient(to right, var(--fleet-yellow) var(--fill), var(--border-color) var(--fill));
+    }
+
+    .campaign-battle-headliner__foot {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: var(--space-2xs);
+        margin-block-start: auto;
+    }
+
+    .campaign-battle-headliner__groups {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-3xs);
+    }
+</style>

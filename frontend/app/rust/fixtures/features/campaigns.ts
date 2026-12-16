@@ -2,6 +2,7 @@
 // Typed with the API types, so `npm run check` fails when the API changes and a fixture no longer fits.
 import type {
     CampaignBattle,
+    CampaignBattleDay,
     CampaignStructureLoss,
     CampaignWar,
     CampaignPeople,
@@ -681,7 +682,7 @@ export const people_public: CampaignPeople = {
 }
 
 
-// CampaignWarProgress, CampaignBattleCard, CampaignBattlesTable, CampaignStructureLossCard
+// CampaignWarProgress, CampaignBattleCard, CampaignBattleList, CampaignStructureLossCard
 // From the Second Providence War's first days (killfeed, Dec 2026).
 
 const fl33t = { alliance_id: 99011978, name: 'Minmatar Fleet Alliance', ticker: 'FL33T' }
@@ -743,9 +744,16 @@ const battle = (overrides: Partial<CampaignBattle>): CampaignBattle => ({
         { solar_system_id: 30003729, solar_system_name: 'KBP7-G', url: 'https://br.evetools.org/related/30003729/202611301700' },
     ],
     systems: [
-        { solar_system_id: 30003729, solar_system_name: 'KBP7-G', started_at: iso(-10 * HOUR), isk_destroyed: 11_520_000_000, allies: [camelot], brtools_url: 'https://br.evetools.org/related/30003729/202611301700' },
+        { solar_system_id: 30003729, solar_system_name: 'KBP7-G', started_at: iso(-10 * HOUR), isk_destroyed: 11_520_000_000, allies: [camelot], brtools_url: 'https://br.evetools.org/related/30003729/202611301700', ended_at: null, isk_ours: 11_520_000_000, links: [{ hour: iso(-10 * HOUR), url: 'https://br.evetools.org/related/30003729/202611301700' }] },
     ],
     can_remove: false,
+    isk_ours: overrides.isk_destroyed ?? 11_520_000_000,
+    size: 'large',
+    mixed_sides: false,
+    allied_count: 0,
+    near_battle: null,
+    undisclosed_phase: false,
+    sides_known: true,
     ...overrides,
 })
 
@@ -762,8 +770,8 @@ export const battle_report = battle({
         { solar_system_id: 30003730, solar_system_name: 'XHQ-7V', url: 'https://br.evetools.org/related/30003730/202611301800' },
     ],
     systems: [
-        { solar_system_id: 30003729, solar_system_name: 'KBP7-G', started_at: iso(-10 * HOUR), isk_destroyed: 3_610_000_000, allies: [fl33t, camelot, front], brtools_url: 'https://br.evetools.org/related/30003729/202611301700' },
-        { solar_system_id: 30003730, solar_system_name: 'XHQ-7V', started_at: iso(-9.5 * HOUR), isk_destroyed: 1_210_000_000, allies: [fl33t, cryonic], brtools_url: 'https://br.evetools.org/related/30003730/202611301800' },
+        { solar_system_id: 30003729, solar_system_name: 'KBP7-G', started_at: iso(-10 * HOUR), isk_destroyed: 3_610_000_000, allies: [fl33t, camelot, front], brtools_url: 'https://br.evetools.org/related/30003729/202611301700', ended_at: null, isk_ours: 3_610_000_000, links: [{ hour: iso(-10 * HOUR), url: 'https://br.evetools.org/related/30003729/202611301700' }] },
+        { solar_system_id: 30003730, solar_system_name: 'XHQ-7V', started_at: iso(-9.5 * HOUR), isk_destroyed: 1_210_000_000, allies: [fl33t, cryonic], brtools_url: 'https://br.evetools.org/related/30003730/202611301800', ended_at: null, isk_ours: 1_210_000_000, links: [{ hour: iso(-9.5 * HOUR), url: 'https://br.evetools.org/related/30003730/202611301800' }] },
     ],
     pilot_count: 79,
     isk_destroyed: 4_820_000_000,
@@ -851,7 +859,7 @@ export const battles_typical: CampaignBattle[] = [
         id: 4, started_at: iso(-30 * HOUR), solar_system_name: 'Kamela', solar_system_id: 30003069, pilot_count: 7, isk_destroyed: 250_000_000, allies: [fl33t],
         brtools_url: 'https://br.evetools.org/related/30003069/202611291200',
         brtools_links: [{ solar_system_id: 30003069, solar_system_name: 'Kamela', url: 'https://br.evetools.org/related/30003069/202611291200' }],
-        systems: [{ solar_system_id: 30003069, solar_system_name: 'Kamela', started_at: iso(-30 * HOUR), isk_destroyed: 250_000_000, allies: [fl33t], brtools_url: 'https://br.evetools.org/related/30003069/202611291200' }],
+        systems: [{ solar_system_id: 30003069, solar_system_name: 'Kamela', started_at: iso(-30 * HOUR), isk_destroyed: 250_000_000, allies: [fl33t], brtools_url: 'https://br.evetools.org/related/30003069/202611291200', ended_at: null, isk_ours: 250_000_000, links: [{ hour: iso(-30 * HOUR), url: 'https://br.evetools.org/related/30003069/202611291200' }] }],
     }),
     battle_pending,
 ]
@@ -861,7 +869,7 @@ export const battle_npsi = battle({
     id: 5, npsi: true, solar_system_name: 'TXW-EI', solar_system_id: 30003731, allies: [fl33t, front],
     brtools_url: 'https://br.evetools.org/related/30003731/202611301500',
     brtools_links: [{ solar_system_id: 30003731, solar_system_name: 'TXW-EI', url: 'https://br.evetools.org/related/30003731/202611301500' }],
-    systems: [{ solar_system_id: 30003731, solar_system_name: 'TXW-EI', started_at: iso(-12 * HOUR), isk_destroyed: 5_900_000_000, allies: [fl33t, front], brtools_url: 'https://br.evetools.org/related/30003731/202611301500' }],
+    systems: [{ solar_system_id: 30003731, solar_system_name: 'TXW-EI', started_at: iso(-12 * HOUR), isk_destroyed: 5_900_000_000, allies: [fl33t, front], brtools_url: 'https://br.evetools.org/related/30003731/202611301500', ended_at: null, isk_ours: 5_900_000_000, links: [{ hour: iso(-12 * HOUR), url: 'https://br.evetools.org/related/30003731/202611301500' }] }],
 })
 
 /** No ally on any mail: listed, never counted. */
@@ -869,7 +877,7 @@ export const battle_third_party = battle({
     id: 6, third_party: true, solar_system_name: 'PNQY-Y', solar_system_id: 30003732, allies: [cryonic],
     brtools_url: 'https://br.evetools.org/related/30003732/202611291400',
     brtools_links: [{ solar_system_id: 30003732, solar_system_name: 'PNQY-Y', url: 'https://br.evetools.org/related/30003732/202611291400' }],
-    systems: [{ solar_system_id: 30003732, solar_system_name: 'PNQY-Y', started_at: iso(-28 * HOUR), isk_destroyed: 6_100_000_000, allies: [cryonic], brtools_url: 'https://br.evetools.org/related/30003732/202611291400' }],
+    systems: [{ solar_system_id: 30003732, solar_system_name: 'PNQY-Y', started_at: iso(-28 * HOUR), isk_destroyed: 6_100_000_000, allies: [cryonic], brtools_url: 'https://br.evetools.org/related/30003732/202611291400', ended_at: null, isk_ours: 6_100_000_000, links: [{ hour: iso(-28 * HOUR), url: 'https://br.evetools.org/related/30003732/202611291400' }] }],
 })
 
 /** The Battles filter: ours, NPSI and a third party's fight. */
@@ -881,6 +889,68 @@ export const battles_kills: CampaignBattle[] = [
         id: 7, kind: 'kills', solar_system_name: 'Kamela', solar_system_id: 30003069, pilot_count: 6, our_pilot_count: 4, their_pilot_count: 2, isk_destroyed: 180_000_000, allies: [fl33t],
         brtools_url: 'https://br.evetools.org/related/30003069/202611291200',
         brtools_links: [{ solar_system_id: 30003069, solar_system_name: 'Kamela', url: 'https://br.evetools.org/related/30003069/202611291200' }],
-        systems: [{ solar_system_id: 30003069, solar_system_name: 'Kamela', started_at: iso(-30 * HOUR), isk_destroyed: 180_000_000, allies: [fl33t], brtools_url: 'https://br.evetools.org/related/30003069/202611291200' }],
+        systems: [{ solar_system_id: 30003069, solar_system_name: 'Kamela', started_at: iso(-30 * HOUR), isk_destroyed: 180_000_000, allies: [fl33t], brtools_url: 'https://br.evetools.org/related/30003069/202611291200', ended_at: null, isk_ours: 180_000_000, links: [{ hour: iso(-30 * HOUR), url: 'https://br.evetools.org/related/30003069/202611291200' }] }],
     }),
 ]
+
+/* The Battles tab redesign: fixed dates, so day headings stay put. */
+const kbp_link = (hour: string) => `https://br.evetools.org/related/30003729/${hour}`
+
+/** 52B destroyed over two systems and three hours: Major, a chooser for BR ≈. */
+export const battle_major = battle({
+    id: 21, started_at: '2026-12-13T18:17:00Z', ended_at: '2026-12-13T20:40:00Z', pilot_count: 229, our_pilot_count: 62, their_pilot_count: 167,
+    isk_destroyed: 71_400_000_000, isk_ours: 52_300_000_000, size: 'huge', other_system_names: ['XHQ-7V'], allies: [fl33t, camelot, front],
+    brtools_url: kbp_link('202612131800'),
+    systems: [
+        { solar_system_id: 30003729, solar_system_name: 'KBP7-G', started_at: '2026-12-13T18:17:00Z', ended_at: '2026-12-13T20:40:00Z', isk_destroyed: 60_100_000_000, isk_ours: 44_000_000_000, allies: [fl33t, camelot, front],
+            brtools_url: kbp_link('202612131800'),
+            links: [
+                { hour: '2026-12-13T18:00:00Z', url: kbp_link('202612131800') },
+                { hour: '2026-12-13T19:00:00Z', url: kbp_link('202612131900') },
+                { hour: '2026-12-13T20:00:00Z', url: kbp_link('202612132000') },
+            ] },
+        { solar_system_id: 30003730, solar_system_name: 'XHQ-7V', started_at: '2026-12-13T19:05:00Z', ended_at: '2026-12-13T19:40:00Z', isk_destroyed: 11_300_000_000, isk_ours: 8_300_000_000, allies: [fl33t],
+            brtools_url: 'https://br.evetools.org/related/30003730/202612131900',
+            links: [{ hour: '2026-12-13T19:00:00Z', url: 'https://br.evetools.org/related/30003730/202612131900' }] },
+    ],
+})
+
+/** A three-way fight: pilots of one group on both sides. */
+export const battle_mixed = battle({
+    id: 22, started_at: '2026-12-13T14:02:00Z', ended_at: '2026-12-13T14:40:00Z', pilot_count: 96, our_pilot_count: 51, their_pilot_count: 45,
+    isk_destroyed: 6_200_000_000, isk_ours: 3_900_000_000, size: 'medium', mixed_sides: true, allies: [fl33t, cryonic],
+    solar_system_name: 'Kamela', solar_system_id: 30003069, other_system_names: [],
+    brtools_url: 'https://br.evetools.org/related/30003069/202612131400',
+    systems: [{ solar_system_id: 30003069, solar_system_name: 'Kamela', started_at: '2026-12-13T14:02:00Z', ended_at: '2026-12-13T14:40:00Z', isk_destroyed: 6_200_000_000, isk_ours: 3_900_000_000, allies: [fl33t, cryonic],
+        brtools_url: 'https://br.evetools.org/related/30003069/202612131400', links: [{ hour: '2026-12-13T14:00:00Z', url: 'https://br.evetools.org/related/30003069/202612131400' }] }],
+})
+
+/** An added report whose killmails' pilots haven't loaded. */
+export const battle_sides_unknown = battle({
+    id: 23, source: 'report', report_status: 'imported', report_url: 'https://br.evetools.org/br/6b0dbf11ef09ed58e1b0bff0', can_remove: true,
+    started_at: '2026-12-12T21:10:00Z', ended_at: '2026-12-12T22:00:00Z', pilot_count: 140, our_pilot_count: 0, their_pilot_count: 0, sides_known: false,
+    isk_destroyed: 14_800_000_000, isk_ours: 9_100_000_000, size: 'medium', allies: [],
+    systems: [{ solar_system_id: 30003729, solar_system_name: 'KBP7-G', started_at: '2026-12-12T21:10:00Z', ended_at: '2026-12-12T22:00:00Z', isk_destroyed: 14_800_000_000, isk_ours: 9_100_000_000, allies: [],
+        brtools_url: kbp_link('202612122100'), links: [{ hour: '2026-12-12T21:00:00Z', url: kbp_link('202612122100') }] }],
+    brtools_url: kbp_link('202612122100'),
+})
+
+/** A third party's fight next to ours: listed, never counted. */
+export const battle_near = battle({
+    id: 24, third_party: true, started_at: '2026-12-13T19:02:00Z', ended_at: '2026-12-13T19:30:00Z', pilot_count: 31, our_pilot_count: 0, their_pilot_count: 31,
+    isk_destroyed: 2_400_000_000, isk_ours: 0, size: 'small', allies: [], solar_system_name: 'Kamela', solar_system_id: 30003069,
+    near_battle: { id: 21, started_at: '2026-12-13T18:17:00Z', allies: [fl33t, camelot] },
+    brtools_url: 'https://br.evetools.org/related/30003069/202612131900',
+    systems: [{ solar_system_id: 30003069, solar_system_name: 'Kamela', started_at: '2026-12-13T19:02:00Z', ended_at: '2026-12-13T19:30:00Z', isk_destroyed: 2_400_000_000, isk_ours: 0, allies: [],
+        brtools_url: 'https://br.evetools.org/related/30003069/202612131900', links: [{ hour: '2026-12-13T19:00:00Z', url: 'https://br.evetools.org/related/30003069/202612131900' }] }],
+})
+
+/** The ISK per EVE day those battles add up to. */
+export const battle_days: CampaignBattleDay[] = [
+    { day: '2026-12-13', battles: 2, isk_ours: 56_200_000_000, third_party_battles: 2, isk_third_party: 4_100_000_000 },
+    { day: '2026-12-12', battles: 1, isk_ours: 9_100_000_000, third_party_battles: 0, isk_third_party: 0 },
+    { day: '2026-12-11', battles: 0, isk_ours: 0, third_party_battles: 3, isk_third_party: 7_600_000_000 },
+]
+
+/** Default view, newest first: Sunday's two battles, Saturday's report, Friday's third parties only. */
+export const battles_redesign: CampaignBattle[] = [battle_major, battle_mixed, battle_sides_unknown]

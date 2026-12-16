@@ -1,0 +1,120 @@
+---
+/**
+ * What the Battles tab's help opens in the site modal (`show_modal`):
+ * `topic=counting` ("How we count battles", with the campaign's areas and
+ * start when `slug` is given), `topic=mixed` (Mixed sides) or
+ * `topic=sides_unknown` (a report whose sides aren't known).
+ *
+ * Every sentence follows the backend (`services/battles.py`,
+ * `services/battle_views.py`): change it when they change.
+ *
+ * no-error-refetch: the campaign only adds its areas and start to the copy;
+ * without it the dialog still explains, in general words.
+ */
+import { i18n } from '@helpers/i18n'
+const { t, lang } = i18n(Astro.url)
+
+import type { CampaignDetail } from '@dtypes/api.minmatar.org'
+import { get_request_user } from '@helpers/request_user'
+import { get_campaign } from '@helpers/api.minmatar.org/campaigns'
+import { eve_date_time } from '@helpers/campaign_manage'
+
+const TOPICS = ['counting', 'mixed', 'sides_unknown'] as const
+type Topic = typeof TOPICS[number]
+const requested = Astro.url.searchParams.get('topic') as Topic
+const topic: Topic = TOPICS.includes(requested) ? requested : 'counting'
+const slug = Astro.url.searchParams.get('slug') ?? ''
+
+const { auth_token } = get_request_user(Astro)
+let campaign: CampaignDetail | null = null
+if (topic === 'counting' && /^[a-z0-9-]+$/.test(slug))
+    campaign = await get_campaign(slug, auth_token || false).catch(() => null)
+const hidden = campaign !== null && campaign.redacted && campaign.undisclosed
+const areas = hidden ? [] : (campaign?.areas ?? []).map((area) => area.name).filter(Boolean)
+const structure_systems = hidden ? [] : [...new Set((campaign?.structures ?? []).map((structure) => structure.system_name).filter(Boolean))]
+const where = areas.length > 0
+    ? t('campaigns.battles.help.where_named')
+        .replace('~AREAS', areas.join(', '))
+        .replace('~STRUCTURES', structure_systems.length > 0 ? t('campaigns.battles.help.where_such_as').replace('~SYSTEMS', structure_systems.slice(0, 3).join(', ')) : '')
+    : t('campaigns.battles.help.where')
+const when = campaign && !hidden
+    ? t('campaigns.battles.help.when_dated').replace('~START', `${eve_date_time(lang, campaign.start_at, true)} EVE`)
+    : t('campaigns.battles.help.when')
+
+const COUNTING = [
+    [t('campaigns.battles.help.ours_title'), t('campaigns.battles.help.ours')],
+    [t('campaigns.battles.help.third_title'), t('campaigns.battles.help.third')],
+    [t('campaigns.battles.help.pilots_title'), t('campaigns.battles.help.pilots')],
+    [t('campaigns.battles.help.isk_title'), t('campaigns.battles.help.isk')],
+    [t('campaigns.battles.help.mixed_title'), t('campaigns.battles.help.mixed_short')],
+    [t('campaigns.battles.help.where_title'), where],
+    [t('campaigns.battles.help.when_title'), when],
+    [t('campaigns.battles.help.links_title'), t('campaigns.battles.help.links')],
+]
+
+import Flexblock from '@components/compositions/Flexblock.astro'
+import Wrapper from '@components/compositions/Wrapper.astro'
+---
+
+<Wrapper padding_block="var(--space-m)" padding_inline="var(--space-m)" max_width="100%">
+<Flexblock gap="var(--space-s)" class="[ campaign-battle-help ]">
+    {topic === 'counting' &&
+        <>
+            <h3>{t('campaigns.battles.help.counting_title')}</h3>
+            <dl class="[ campaign-battle-help__list ]">
+                {COUNTING.map(([title, text]) =>
+                    <div>
+                        <dt>{title}</dt>
+                        <dd>{text}</dd>
+                    </div>
+                )}
+            </dl>
+        </>
+    }
+    {topic === 'mixed' &&
+        <>
+            <h3>{t('campaigns.battles.help.mixed_title')}</h3>
+            <p>{t('campaigns.battles.help.mixed_1')}</p>
+            <p>{t('campaigns.battles.help.mixed_2')}</p>
+            <p>{t('campaigns.battles.help.mixed_3')}</p>
+        </>
+    }
+    {topic === 'sides_unknown' &&
+        <>
+            <h3>{t('campaigns.battles.help.sides_unknown_title')}</h3>
+            <p>{t('campaigns.battles.help.sides_unknown_1')}</p>
+            <p>{t('campaigns.battles.help.sides_unknown_2')}</p>
+        </>
+    }
+</Flexblock>
+</Wrapper>
+
+<style lang="scss">
+    .campaign-battle-help {
+        h3 {
+            font-size: var(--step-1);
+        }
+
+        p,
+        dd {
+            font-size: var(--step--1);
+            color: var(--faded);
+        }
+    }
+
+    .campaign-battle-help__list {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+        margin: 0;
+
+        dt {
+            font-weight: 600;
+            color: var(--highlight);
+        }
+
+        dd {
+            margin: 0;
+        }
+    }
+</style>
