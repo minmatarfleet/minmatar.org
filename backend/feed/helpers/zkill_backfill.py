@@ -194,6 +194,7 @@ def backfill_system_window(
     max_pages: int = 10,
     max_fetches: int = 300,
     esi_group: str | None = None,
+    month_max_pages: int = ZKILL_MONTH_MAX_PAGES,
 ) -> list[int]:
     """Pull one system's killmails between ``start`` and ``end`` into the
     feed and return their ids, ones the feed already held included.
@@ -218,6 +219,7 @@ def backfill_system_window(
             start=start,
             end=end,
             sleep_seconds=sleep_seconds,
+            max_pages=month_max_pages,
         )
     return _recent_window(
         solar_system_id,

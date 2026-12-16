@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections import Counter
 
-from django.core.cache import cache
+from app.cache import cache_get, cache_set
 
 from eveonline.helpers.characters.characters import user_primary_character
 from eveuniverse.models import EveSolarSystem
@@ -95,12 +95,12 @@ SIDES_CACHE_SECONDS = 60 * 60
 def _sides(report: BattleReport):
     stamp = report.updated_at.timestamp() if report.updated_at else 0
     key = f"battlereports:sides:{report.id}:{stamp}"
-    cached = cache.get(key)
+    cached = cache_get(key)
     if cached is None:
         cached = report_sides(
             report.killmails or [], report.names or {}, report.sides
         )
-        cache.set(key, cached, SIDES_CACHE_SECONDS)
+        cache_set(key, cached, SIDES_CACHE_SECONDS)
     return cached
 
 

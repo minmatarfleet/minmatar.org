@@ -56,6 +56,9 @@ ZKILL_KILL_URL = ZKILL_API_BASE + "/killID/{killmail_id}/"
 MAX_WINDOW_FETCHES = 60
 # - pasted ids the feed lacks (a zKill call and an ESI read each);
 MAX_ID_FETCHES = 200
+# - zKill monthly listing pages per system-month, for windows older than
+#   zKill's pastSeconds reach (1 s each);
+MAX_MONTH_PAGES = 30
 # - rows stored; past this the report is marked incomplete.
 MAX_ROWS = 3000
 # Seconds between zKill /killID/ calls, like the other zKill walks.
@@ -119,6 +122,7 @@ def _pull_windows(windows, *, sleep_seconds: float) -> tuple[list[dict], bool]:
                     sleep_seconds=sleep_seconds,
                     max_fetches=MAX_WINDOW_FETCHES,
                     esi_group=ESI_GROUP,
+                    month_max_pages=MAX_MONTH_PAGES,
                 )
             except ZkillUnavailable as exc:
                 logger.warning("Battle report zKill unavailable: %s", exc)
