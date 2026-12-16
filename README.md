@@ -4,7 +4,7 @@ Platform for Minmatar Fleet
 
 # Technical Architecture
 
-The [my.minmatar.org](https://my.minmatar.org/) site is built with a [JavaScript/Astro](https://astro.build/) front-end and a [Python/Django](https://www.djangoproject.com/) back-end. It is deployed as a set of [Docker](https://www.docker.com/) containers to a bare-metal cloud host using Docker Compose. The backend uses a MariaDB database, and there is also a Redis cache instance.
+The [my.minmatar.org](https://my.minmatar.org/) site is built with a [JavaScript/Astro](https://astro.build/) front-end and a [Python/Django](https://www.djangoproject.com/) back-end. It runs on a single dedicated server: the app, workers, Discord bot, Redis, Metabase and Mumble voice are [Docker](https://www.docker.com/) containers in `docker-compose-prod.yml`, behind a Traefik proxy (`edge`) and the host's nginx, and the MariaDB database runs on the host itself. [docs/operations/production-host.md](docs/operations/production-host.md) shows what runs where.
 
 Authentication is handled via single-sign-on with [Discord](https://discord.com/), and the site also integrates with the [Eve Swagger Interface](https://esi.evetech.net/ui/#/).
 
@@ -58,7 +58,7 @@ Further setup: [Discord](docs/developer_discord_setup.md), [data seeding](docs/d
 | App | Where | Docs |
 | --- | --- | --- |
 | Desktop overlay (Electron, Windows) | `desktop/` | [desktop/README.md](desktop/README.md) |
-| Discord bot | `bot/` | Run it from `bot/` with `pipenv run python main.py` (see above) |
+| Discord bot | `bot/` | [bot/README.md](bot/README.md) |
 | Mobile (Expo proof of concept) | `mobile/` | [mobile/README.md](mobile/README.md) |
 | MCP servers for agents (Discord, Reddit, ...) | `mcps/` | [mcps/README.md](mcps/README.md) |
 
