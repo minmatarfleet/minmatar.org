@@ -15,6 +15,7 @@ zKillboard and ESI.
 from __future__ import annotations
 
 import logging
+import time
 from datetime import datetime
 
 import requests
@@ -55,6 +56,20 @@ NO_LINK_WINDOW = (
     "Build the report from systems and times instead."
 )
 NO_KILLMAILS = "No killmails in these systems and times."
+BUILD_FAILED = "The build failed. Try a rebuild."
+BUILD_FIELDS = [
+    "killmails",
+    "names",
+    "incomplete",
+    "status",
+    "error",
+    "built_at",
+    "killmail_count",
+    "isk_destroyed",
+    "started_at",
+    "system_ids",
+    "updated_at",
+]
 
 
 def _windows(
@@ -122,18 +137,24 @@ def _import_killmail(killmail_id: int) -> bool:
     )
 
 
-def _pull_ids(ids: list[int]) -> tuple[list[dict], bool]:
+def _pull_ids(
+    ids: list[int], *, sleep_seconds: float
+) -> tuple[list[dict], bool]:
     if not ids:
         return [], True
     rows = feed_killmails(ids)
     missing = [i for i in ids if i not in {row["id"] for row in rows}]
     complete = len(missing) <= MAX_ID_FETCHES
     added = []
-    for killmail_id in missing[:MAX_ID_FETCHES]:
+    for index, killmail_id in enumerate(missing[:MAX_ID_FETCHES]):
+        if index and sleep_seconds:
+            time.sleep(sleep_seconds)
         try:
             if _import_killmail(killmail_id):
                 added.append(killmail_id)
-        except requests.RequestException as exc:
+        except (requests.RequestException, ValueError, RuntimeError) as exc:
+            # One bad mail must not drop the rest: the report is marked
+            # incomplete and a rebuild tries it again.
             logger.warning("Battle report killmail %s: %s", killmail_id, exc)
             complete = False
     return rows + feed_killmails(added), complete
@@ -155,7 +176,8 @@ def collect(report: BattleReport, *, sleep_seconds: float = 0.25):
         _windows(report), sleep_seconds=sleep_seconds
     )
     id_rows, ids_complete = _pull_ids(
-        (report.sources or {}).get("killmail_ids") or []
+        (report.sources or {}).get("killmail_ids") or [],
+        sleep_seconds=sleep_seconds,
     )
     by_id = {row["id"]: row for row in report.killmails or []}
     by_id.update({row["id"]: row for row in window_rows + id_rows})
@@ -190,8 +212,15 @@ def build(report: BattleReport, *, sleep_seconds: float = 0.25) -> str:
     report.isk_destroyed = sum(row["isk"] or 0 for row in rows)
     report.started_at = parse_datetime(rows[0]["t"])
     report.system_ids = sorted({row["system"] for row in rows})
-    report.save()
+    # Only the build's own fields: the creator may edit the title or the
+    # sides while it runs.
+    report.save(update_fields=BUILD_FIELDS)
     return report.status
+
+
+def fail(report: BattleReport, message: str = BUILD_FAILED) -> str:
+    """Mark the report failed, so it never sits in Building forever."""
+    return _fail(report, message)
 
 
 def _fail(report: BattleReport, message: str) -> str:

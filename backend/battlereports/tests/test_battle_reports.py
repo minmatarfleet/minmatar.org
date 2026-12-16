@@ -317,6 +317,30 @@ class BattleReportApiTests(TestCase):
         self.assertEqual(created.status, BattleReportStatus.FAILED)
         self.assertEqual(created.error, build.NO_KILLMAILS)
 
+    def test_an_edit_during_the_build_survives_it(self):
+        self.fight()
+        created = self.create()
+        stale = BattleReport.objects.get(pk=created.pk)
+        BattleReport.objects.filter(pk=created.pk).update(title="Renamed")
+        with patch.object(build, "backfill_system_window"):
+            build.build(stale, sleep_seconds=0)
+        created.refresh_from_db()
+        self.assertEqual(created.title, "Renamed")
+        self.assertEqual(created.status, BattleReportStatus.READY)
+
+    def test_a_crashed_build_fails_instead_of_building_forever(self):
+        from battlereports.tasks import (  # pylint: disable=C0415
+            build_battle_report,
+        )
+
+        created = self.create()
+        with patch.object(build, "collect", side_effect=RuntimeError("boom")):
+            with self.assertRaises(RuntimeError):
+                build_battle_report(created.id)
+        created.refresh_from_db()
+        self.assertEqual(created.status, BattleReportStatus.FAILED)
+        self.assertEqual(created.error, build.BUILD_FAILED)
+
     def test_preview_counts_the_feed(self):
         self.fight()
         response = self.client.get(

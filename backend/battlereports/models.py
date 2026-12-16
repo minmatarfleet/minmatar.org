@@ -81,4 +81,4 @@ class BattleReport(MinmatarSoftDeleteModel):
         ]
 
     def __str__(self) -> str:
-        return self.title or self.slug
+        return str(self.title or self.slug)

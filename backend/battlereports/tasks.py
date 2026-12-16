@@ -13,6 +13,12 @@ def build_battle_report(report_id: int):
     report = BattleReport.objects.filter(id=report_id).first()
     if report is None:
         return None
-    status = build.build(report)
+    try:
+        status = build.build(report)
+    except Exception:
+        # Sentry gets the error; the pilot sees a failed report they can
+        # rebuild instead of one stuck in Building.
+        build.fail(report)
+        raise
     logger.info("Battle report %s built: %s", report.slug, status)
     return status
