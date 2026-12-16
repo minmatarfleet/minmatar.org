@@ -131,6 +131,13 @@ class ApiClient {
         return this.request('POST', `/api/fleets/${Number(fleet_id)}/refresh-motd`)
     }
 
+    // The FC Weapon Timer (weapon_fits.js): the fleet's own fits with a weapon, read once when the timer is
+    // turned on and again only when the fleet's fits change (FC only; the fleet window poll never carries
+    // them, so the server loads its static data only for an FC who uses the timer).
+    fleet_weapons(fleet_id) {
+        return this.request('GET', `/api/fleets/${Number(fleet_id)}/window/weapons`, { etag: true })
+    }
+
     // The FC Weapon Timer's picker (weapon_fits.js): the catalog fittings that have a weapon, read again
     // every ten minutes with an ETag, and one fitting's weapon and ammo, read once per fitting.
     weapon_fittings() {

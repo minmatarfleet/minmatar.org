@@ -5654,6 +5654,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/fleets/{fleet_id}/window/weapons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Fleet Window Weapons
+         * @description Every fit in the fleet's composition that has a weapon, mainline first, with its ammo, reach and cycle and reload times at skills V. The desktop FC Weapon Timer reads it once when the FC turns the timer on, and again only when the fleet's fits change; the fleet window poll does not carry it. The fleet's FC only (403 for anyone else). Sends an ETag; a matching If-None-Match gets 304.
+         */
+        get: operations["fleets_endpoints_fleet_get_fleet_window_weapons_get_fleet_window_weapons"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/freight/character-statistics": {
         parameters: {
             query?: never;
@@ -24530,11 +24550,6 @@ export interface components {
             roles: components["schemas"]["FleetWindowRole"][];
             /** Ships */
             ships: components["schemas"]["FleetWindowShip"][];
-            /**
-             * Weapons
-             * @default []
-             */
-            weapons?: components["schemas"]["FleetWindowWeaponResponse"][];
         };
         /** FleetWindowRole */
         FleetWindowRole: {
@@ -24628,6 +24643,14 @@ export interface components {
             ship_type_id: number;
             /** Type Id */
             type_id: number;
+        };
+        /**
+         * FleetWindowWeaponsResponse
+         * @description The FC Weapon Timer's fits for one fleet (/{fleet_id}/window/weapons).
+         */
+        FleetWindowWeaponsResponse: {
+            /** Weapons */
+            weapons: components["schemas"]["FleetWindowWeaponResponse"][];
         };
         /** FormResponse */
         FormResponse: {
@@ -51994,6 +52017,49 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FleetWindowResponse"];
+                };
+            };
+            /** @description Not Modified */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    fleets_endpoints_fleet_get_fleet_window_weapons_get_fleet_window_weapons: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fleet_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FleetWindowWeaponsResponse"];
                 };
             };
             /** @description Not Modified */

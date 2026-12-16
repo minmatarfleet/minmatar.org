@@ -28372,14 +28372,6 @@
             },
             "title": "Ships",
             "type": "array"
-          },
-          "weapons": {
-            "default": [],
-            "items": {
-              "$ref": "#/components/schemas/FleetWindowWeaponResponse"
-            },
-            "title": "Weapons",
-            "type": "array"
           }
         },
         "required": [
@@ -28614,6 +28606,23 @@
           "charges"
         ],
         "title": "FleetWindowWeaponResponse",
+        "type": "object"
+      },
+      "FleetWindowWeaponsResponse": {
+        "description": "The FC Weapon Timer's fits for one fleet (/{fleet_id}/window/weapons).",
+        "properties": {
+          "weapons": {
+            "items": {
+              "$ref": "#/components/schemas/FleetWindowWeaponResponse"
+            },
+            "title": "Weapons",
+            "type": "array"
+          }
+        },
+        "required": [
+          "weapons"
+        ],
+        "title": "FleetWindowWeaponsResponse",
         "type": "object"
       },
       "FormResponse": {
@@ -83775,6 +83784,53 @@
           }
         ],
         "summary": "Get Fleet Window",
+        "tags": [
+          "Fleets"
+        ]
+      }
+    },
+    "/api/fleets/{fleet_id}/window/weapons": {
+      "get": {
+        "description": "Every fit in the fleet's composition that has a weapon, mainline first, with its ammo, reach and cycle and reload times at skills V. The desktop FC Weapon Timer reads it once when the FC turns the timer on, and again only when the fleet's fits change; the fleet window poll does not carry it. The fleet's FC only (403 for anyone else). Sends an ETag; a matching If-None-Match gets 304.",
+        "operationId": "fleets_endpoints_fleet_get_fleet_window_weapons_get_fleet_window_weapons",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fleet_id",
+            "required": true,
+            "schema": {
+              "title": "Fleet Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FleetWindowWeaponsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "304": {
+            "description": "Not Modified"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Get Fleet Window Weapons",
         "tags": [
           "Fleets"
         ]

@@ -798,6 +798,14 @@ class FleetWindowWeaponResponse(BaseModel):
     count: int = 1
 
 
+class FleetWindowWeaponsResponse(BaseModel):
+    """The FC Weapon Timer's fits for one fleet (/{fleet_id}/window/weapons)."""
+
+    # Every fit in the fleet's composition that has a weapon, mainline
+    # fits first.
+    weapons: List[FleetWindowWeaponResponse]
+
+
 class WeaponFittingRow(BaseModel):
     """One catalog fitting that has a weapon."""
 
@@ -836,9 +844,6 @@ class FleetWindowResponse(BaseModel):
     feed: List[FleetWindowFeedRow] = []
     # FC and pilots in fleet only; None before the first fight.
     fights: Optional[FleetWindowFights] = None
-    # Every fit in the fleet's composition that has a weapon, mainline
-    # fits first. Added after desktop 0.13.0.
-    weapons: List[FleetWindowWeaponResponse] = []
 
 
 class MyFleetLoss(BaseModel):

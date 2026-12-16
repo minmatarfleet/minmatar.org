@@ -288,6 +288,15 @@ class FleetContractTests(TestCase):
             self._get(f"/api/fleets/{LIVE_FLEET}/window", self.fc),
         )
 
+    def test_fleet_window_weapons(self):
+        self._weapon_fit()
+        self._live()
+        contracts.check(
+            self,
+            contracts.DESKTOP / "fleet_window_weapons.json",
+            self._get(f"/api/fleets/{LIVE_FLEET}/window/weapons", self.fc),
+        )
+
     def test_weapon_fittings(self):
         self._weapon_fit()
         # Hull classes come from the universe cache; one hull is not in it.

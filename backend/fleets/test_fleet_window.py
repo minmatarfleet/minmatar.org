@@ -10,7 +10,7 @@ from django.utils import timezone
 
 from app.test import TestCase
 from app.testing import make_token
-from capabilities.engine.weapon import extract_primary_weapon
+from capabilities.services import current_sde
 from capabilities.tests.helpers import fixture_eft, store_fixture_snapshot
 from eveonline.helpers.characters import set_primary_character
 from eveonline.models import EveCharacter
@@ -46,8 +46,9 @@ from users.helpers import add_user_permission
 
 RIFTER_ID = 587
 NAPOC_ID = 17726
-# A warm poll of the FC's window, the weapons' stamp included.
-WARM_FC_POLL_QUERIES = 14
+# A warm read of the FC Weapon Timer's weapons: the fleet, the FC check,
+# the static data build and the composition (to stamp the fits).
+WARM_WEAPONS_QUERIES = 14
 BIFROST_ID = 37480
 PUNISHER_ID = 597
 CAPSULE_ID = 670
@@ -216,6 +217,14 @@ class FleetWindowTestCase(TestCase):
         self.assertEqual(200, response.status_code, response.content)
         return response.json()
 
+    def _weapons(self, auth=None):
+        response = self.client.get(
+            f"{BASE_URL}/{self.fleet.id}/window/weapons",
+            **(auth or self.auth),
+        )
+        self.assertEqual(200, response.status_code, response.content)
+        return response.json()["weapons"]
+
     def _current(self, auth=None):
         response = self.client.get(
             f"{BASE_URL}/window/current", **(auth or self.auth)
@@ -286,7 +295,7 @@ class FleetWindowTestCase(TestCase):
         )
         self._live_fleet()
 
-        weapons = self._window(self.fc_auth)["weapons"]
+        weapons = self._weapons(self.fc_auth)
 
         self.assertEqual(1, len(weapons))
         weapon = weapons[0]
@@ -320,8 +329,12 @@ class FleetWindowTestCase(TestCase):
         self.assertEqual(["em", "thermal"], scorch["damage_types"])
         self.assertGreater(scorch["optimal_km"], 50)
         self.assertGreater(scorch["falloff_km"], 0)
-        # The FC Weapon Timer is the FC's: a pilot in the same fleet gets none.
-        self.assertEqual([], self._window()["weapons"])
+        # The FC Weapon Timer is the FC's: a pilot in the same fleet may not
+        # read it.
+        response = self.client.get(
+            f"{BASE_URL}/{self.fleet.id}/window/weapons", **self.auth
+        )
+        self.assertEqual(403, response.status_code)
 
     def test_every_fit_with_a_weapon_is_listed_mainline_first(self):
         store_fixture_snapshot()
@@ -343,7 +356,7 @@ class FleetWindowTestCase(TestCase):
             role="primary",
         )
 
-        weapons = self._window(self.fc_auth)["weapons"]
+        weapons = self._weapons(self.fc_auth)
 
         # Mainline first, though the composition lists it last; the rest
         # in the composition's order. The gunless fits are left out.
@@ -380,7 +393,7 @@ class FleetWindowTestCase(TestCase):
         logi = self._fit_as("A One Gun Logi", NAPOC_ID, token, "primary")
         damage = self._fit_as("Navy Apocalypse", NAPOC_ID, napoc, "primary")
 
-        weapons = self._window(self.fc_auth)["weapons"]
+        weapons = self._weapons(self.fc_auth)
 
         self.assertEqual(
             [f"f:{damage.id}", f"f:{logi.id}"], [w["key"] for w in weapons]
@@ -393,7 +406,7 @@ class FleetWindowTestCase(TestCase):
             "Bifrost", BIFROST_ID, fixture_eft("mjfg_bifrost"), "primary"
         )
 
-        weapon = self._window(self.fc_auth)["weapons"][0]
+        weapon = self._weapons(self.fc_auth)[0]
 
         self.assertEqual("Rocket Launcher II", weapon["name"])
         self.assertEqual(10.0, weapon["reload_s"])
@@ -407,7 +420,7 @@ class FleetWindowTestCase(TestCase):
         store_fixture_snapshot()
         self._fit_as("Maelstrom", 24694, fixture_eft("maelstrom"), "primary")
 
-        weapon = self._window(self.fc_auth)["weapons"][0]
+        weapon = self._weapons(self.fc_auth)[0]
 
         self.assertEqual("1400mm Howitzer Artillery II", weapon["name"])
         self.assertEqual(28.92, weapon["cycle_s"])
@@ -429,9 +442,9 @@ class FleetWindowTestCase(TestCase):
             "Navy Apocalypse", NAPOC_ID, fixture_eft("napoc"), "primary"
         )
         self._live_fleet()
-        first = self._window(self.fc_auth)
+        first = self._weapons(self.fc_auth)
         self.assertEqual(
-            ["Mega Pulse Laser II"], [w["name"] for w in first["weapons"]]
+            ["Mega Pulse Laser II"], [w["name"] for w in first]
         )
 
         # The FC swaps the fleet to another doctrine on the site.
@@ -450,7 +463,7 @@ class FleetWindowTestCase(TestCase):
         self.fleet.doctrine = other
         self.fleet.save()
 
-        weapons = self._window(self.fc_auth)["weapons"]
+        weapons = self._weapons(self.fc_auth)
 
         self.assertEqual(
             [(f"f:{bifrost.id}", "Rocket Launcher II")],
@@ -460,23 +473,48 @@ class FleetWindowTestCase(TestCase):
     def test_no_weapons_when_no_fit_has_one(self):
         store_fixture_snapshot()
 
-        self.assertEqual([], self._window(self.fc_auth)["weapons"])
+        self.assertEqual([], self._weapons(self.fc_auth))
 
     def test_no_weapons_without_a_doctrine(self):
         store_fixture_snapshot()
         self.fleet.doctrine = None
         self.fleet.save()
 
-        self.assertEqual([], self._window(self.fc_auth)["weapons"])
+        self.assertEqual([], self._weapons(self.fc_auth))
 
     def test_no_weapons_before_static_data_is_loaded(self):
         self._fit_as(
             "Navy Apocalypse", NAPOC_ID, fixture_eft("napoc"), "primary"
         )
 
-        self.assertEqual([], self._window(self.fc_auth)["weapons"])
+        self.assertEqual([], self._weapons(self.fc_auth))
 
-    def test_member_poll_skips_weapons_and_fc_poll_caches_them(self):
+    def test_the_fleet_window_poll_never_loads_the_static_data(self):
+        store_fixture_snapshot()
+        self._fit_as(
+            "Navy Apocalypse", NAPOC_ID, fixture_eft("napoc"), "primary"
+        )
+        self._live_fleet()
+        cache.clear()
+
+        # Neither the FC's poll nor a pilot's reads a weapon or loads the
+        # static data: only the FC Weapon Timer's own read does.
+        with patch(
+            "capabilities.services.current_sde", wraps=current_sde
+        ) as load, patch.object(
+            fleet_window,
+            "_weapons",
+            wraps=fleet_window._weapons,  # pylint: disable=protected-access
+        ) as weapons:
+            fc = self._window(self.fc_auth)
+            member = self._window()
+        self.assertEqual(("fc", "member"), (fc["mode"], member["mode"]))
+        self.assertNotIn("weapons", fc)
+        self.assertNotIn("weapons", member)
+        self.assertEqual(0, load.call_count)
+        self.assertEqual(0, weapons.call_count)
+
+    def test_weapons_are_worked_out_once_and_read_from_the_cache(self):
         store_fixture_snapshot()
         napoc = self._fit_as(
             "Navy Apocalypse", NAPOC_ID, fixture_eft("napoc"), "primary"
@@ -485,48 +523,48 @@ class FleetWindowTestCase(TestCase):
         cache.clear()
         real = fleet_window._weapons  # pylint: disable=protected-access
 
-        # A pilot's poll, on a cold cache, never reads a weapon.
         with patch.object(
             fleet_window, "_weapons", wraps=real
         ) as weapons, patch(
-            "capabilities.engine.weapon.extract_primary_weapon",
-            wraps=extract_primary_weapon,
-        ) as extract:
-            member = self._window()
-        self.assertEqual("member", member["mode"])
-        self.assertEqual([], member["weapons"])
-        self.assertEqual(0, weapons.call_count)
-        self.assertEqual(0, extract.call_count)
-
-        with patch.object(fleet_window, "_weapons", wraps=real) as weapons:
-            self._window(self.fc_auth)
-            found = self._window(self.fc_auth)["weapons"]
-            # The second FC poll reads them from the cache.
-            self.assertEqual(1, weapons.call_count)
+            "capabilities.services.current_sde", wraps=current_sde
+        ) as load:
+            self.assertEqual(1, len(self._weapons(self.fc_auth)))
+            self.assertEqual((1, 1), (weapons.call_count, load.call_count))
+            # Read again (another worker, or the FC turning the timer off
+            # and on): from the cache, without loading the static data.
+            found = self._weapons(self.fc_auth)
+            self.assertEqual((1, 1), (weapons.call_count, load.call_count))
             self.assertEqual(1, len(found))
 
-            # Editing the fit shows on the next poll.
+            # Editing the fit shows on the next read.
             napoc.eft_format = fixture_eft("mjfg_bifrost")
             napoc.save()
-            found = self._window(self.fc_auth)["weapons"]
+            found = self._weapons(self.fc_auth)
             self.assertEqual(2, weapons.call_count)
             self.assertEqual("Rocket Launcher II", found[0]["name"])
 
-        # A warm FC poll reads a fixed number of queries, however many fits:
-        # the composition's (to stamp the fits), never one per fit.
+        # A warm read is a fixed number of queries, however many fits.
+        self._weapons(self.fc_auth)
+        with self.assertNumQueries(WARM_WEAPONS_QUERIES):
+            self._weapons(self.fc_auth)
         self._fit_as("Maelstrom", 24694, fixture_eft("maelstrom"), "primary")
-        self._window(self.fc_auth)
-        with self.assertNumQueries(WARM_FC_POLL_QUERIES):
-            self._window(self.fc_auth)
-        self._fit_as(
-            "Punisher",
-            PUNISHER_ID,
-            fixture_eft("tackle_punisher"),
-            "secondary",
+        self._weapons(self.fc_auth)
+        with self.assertNumQueries(WARM_WEAPONS_QUERIES):
+            self._weapons(self.fc_auth)
+
+    def test_only_the_fc_reads_the_weapons(self):
+        self._live_fleet()
+        url = f"{BASE_URL}/{self.fleet.id}/window/weapons"
+
+        self.assertEqual(403, self.client.get(url, **self.auth).status_code)
+        self.assertEqual(
+            404,
+            self.client.get(
+                f"{BASE_URL}/999999/window/weapons", **self.fc_auth
+            ).status_code,
         )
-        self._window(self.fc_auth)
-        with self.assertNumQueries(WARM_FC_POLL_QUERIES):
-            self._window(self.fc_auth)
+        # No static data yet: an empty list, not an error.
+        self.assertEqual([], self._weapons(self.fc_auth))
 
     def test_a_member_sees_their_ship_but_never_the_roster(self):
         self._live_fleet()

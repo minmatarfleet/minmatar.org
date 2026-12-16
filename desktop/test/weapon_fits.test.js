@@ -25,17 +25,24 @@ const CATALOG = [
     row(50, 587, '[FL33T] Rifter', 'Frigate', [2889, '200mm AutoCannon II']),
 ]
 const MONITOR = 45534
-const fleet_of = ({ weapons = [TFI, SLEIPNIR], ship = null, id = 7 } = {}) => ({
-    mode: 'fc', fleet: { id }, weapons, you: ship ? { character_id: 5000, ship_type_id: ship } : null,
+// `weapons` is what GET /api/fleets/{id}/window/weapons answers for this fleet (setup's set_fleet hands it to
+// the fake API); the fleet window itself carries only its `ships`.
+const fleet_of = ({ weapons = [TFI, SLEIPNIR], ship = null, id = 7, ships = weapons.map(w => ({ key: w.key, role: w.role })) } = {}) => ({
+    mode: 'fc', fleet: { id }, ships, weapons, you: ship ? { character_id: 5000, ship_type_id: ship } : null,
 })
 
 // The API: the catalog, and one weapon per catalog fitting. Promises settle on tick().
 function setup({ catalog = CATALOG, details = {}, fail = {} } = {}) {
-    const calls = { catalog: 0, detail: [] }
+    const calls = { catalog: 0, detail: [], weapons: [] }
     const clock = { now: 1_000_000 }
-    const state = { catalog, details: { 30: gun('f:30', 24694, 'Maelstrom', MAELSTROM_ARTILLERY, ''), 31: gun('f:31', 24694, 'Maelstrom', MAELSTROM_AUTOCANNON, ''), ...details }, fail }
+    const state = { fleet_weapons: [], catalog, details: { 30: gun('f:30', 24694, 'Maelstrom', MAELSTROM_ARTILLERY, ''), 31: gun('f:31', 24694, 'Maelstrom', MAELSTROM_AUTOCANNON, ''), ...details }, fail }
     const fits = new WeaponFits({
         api: {
+            async fleet_weapons(id) {
+                calls.weapons.push(id)
+                if (state.fail.weapons) throw state.fail.weapons
+                return { body: { weapons: state.fleet_weapons }, changed: true }
+            },
             async weapon_fittings() {
                 calls.catalog += 1
                 if (state.fail.catalog) throw state.fail.catalog
@@ -56,15 +63,20 @@ function setup({ catalog = CATALOG, details = {}, fail = {} } = {}) {
     fits.on('change', v => views.push(v))
     fits.on('unauthorized', () => { unauthorized += 1 })
     const tick = async () => { for (let i = 0; i < 6; i++) await Promise.resolve() }
-    return { fits, calls, clock, state, views, tick, last: () => views.at(-1), unauthorized: () => unauthorized }
+    // The fleet window poll brought this fleet: the fake API answers its weapons, and reads settle.
+    const set_fleet = async fleet => {
+        if (fleet) state.fleet_weapons = fleet.weapons
+        fits.set_fleet(fleet)
+        await tick()
+    }
+    return { set_fleet, fits, calls, clock, state, views, tick, last: () => views.at(-1), unauthorized: () => unauthorized }
 }
 
 // The timer's window is open and the pilot is the FC of a live fleet.
 async function up(options = {}, fleet = fleet_of()) {
     const s = setup(options)
     s.fits.set_active(true)
-    s.fits.set_fleet(fleet)
-    await s.tick()
+    await s.set_fleet(fleet)
     return s
 }
 
@@ -73,22 +85,26 @@ test('nothing is shown or read until the pilot is the FC of a live fleet with th
     assert.deepEqual(s.fits.view(), { active: false, weapon: null, selected: null, follow: true, source: null, loading: false, fleet_fits: [], catalog: [], notice: null, nudged: false })
     // The window is open, but there is no fleet to FC.
     s.fits.set_active(true)
-    s.fits.set_fleet(null)
+    await s.set_fleet(null)
     await s.tick()
     assert.equal(s.calls.catalog, 0)
     assert.equal(s.last().active, false)
-    // A fleet, but the timer's window is off: the fleet's own fits are known, the catalog is not read.
+    // A fleet, but the timer's window is off: neither the fleet's weapons nor the catalog are read, so the
+    // server never loads its static data for an FC who does not use the timer.
     s.fits.set_active(false)
-    s.fits.set_fleet(fleet_of())
+    await s.set_fleet(fleet_of())
     await s.tick()
     assert.equal(s.calls.catalog, 0)
+    assert.deepEqual(s.calls.weapons, [])
     assert.equal(s.last().active, true)
-    assert.deepEqual(s.last().catalog, [])
-    // Both: one read of the catalog.
+    assert.deepEqual([s.last().weapon, s.last().fleet_fits, s.last().catalog], [null, [], []])
+    // Both: one read of each.
     s.fits.set_active(true)
     await s.tick()
     assert.equal(s.calls.catalog, 1)
+    assert.deepEqual(s.calls.weapons, [7])
     assert.deepEqual(s.last().catalog, CATALOG)
+    assert.equal(s.last().weapon, TFI)
 })
 
 test('following fleet doctrine: the mainline, whatever the FC flies that is not a mainline hull', async () => {
@@ -103,13 +119,13 @@ test('following fleet doctrine: the mainline, whatever the FC flies that is not 
     // A Monitor (no guns), an off-doctrine Maelstrom (one the catalog has fittings for), and the fleet's
     // own support Sleipnir: still the mainline, and no catalog fitting is ever read.
     for (const ship of [MONITOR, 24694, 22444]) {
-        s.fits.set_fleet(fleet_of({ ship }))
+        await s.set_fleet(fleet_of({ ship }))
         await s.tick()
         assert.deepEqual([s.last().selected, s.last().source, s.last().weapon], ['f:1', 'mainline', TFI], String(ship))
     }
     assert.deepEqual(s.calls.detail, [])
     // Out of the member list for a moment is not a change of ship.
-    s.fits.set_fleet(fleet_of({ ship: null }))
+    await s.set_fleet(fleet_of({ ship: null }))
     assert.equal(s.fits.view().selected, 'f:1')
     assert.equal(s.fits.hull, 22444)
 })
@@ -121,19 +137,19 @@ test("following fleet doctrine: in one of the fleet's mainline hulls, that hull'
     assert.deepEqual([s.last().selected, s.last().source], ['f:1', 'ship'])
     assert.equal(s.last().weapon, TFI)
     // In the first mainline's hull: that one.
-    s.fits.set_fleet(fleet_of({ weapons: [SLEIPNIR_PRIMARY, TFI], ship: 22444 }))
+    await s.set_fleet(fleet_of({ weapons: [SLEIPNIR_PRIMARY, TFI], ship: 22444 }))
     assert.deepEqual([s.last().selected, s.last().source], ['f:2', 'ship'])
     // Two fits on one mainline hull: the first listed.
     const alt = { ...TFI, key: 'f:3' }
-    s.fits.set_fleet(fleet_of({ weapons: [SLEIPNIR, TFI, alt], ship: 17732 }))
+    await s.set_fleet(fleet_of({ weapons: [SLEIPNIR, TFI, alt], ship: 17732 }))
     assert.deepEqual([s.last().selected, s.last().source], ['f:1', 'ship'])
     // A support fit on that hull is not the mainline: the fleet's first weapon fit shows instead.
-    s.fits.set_fleet(fleet_of({ weapons: [TFI, SLEIPNIR], ship: 22444 }))
+    await s.set_fleet(fleet_of({ weapons: [TFI, SLEIPNIR], ship: 22444 }))
     assert.deepEqual([s.last().selected, s.last().source], ['f:1', 'mainline'])
     // The fleet's own fit (role from the fleet window) for the FC's hull only counts when it is mainline.
-    s.fits.set_fleet(fleet_of({ weapons: [TFI, { ...OWN, role: 'support' }], ship: 24694 }))
+    await s.set_fleet(fleet_of({ weapons: [TFI, { ...OWN, role: 'support' }], ship: 24694 }))
     assert.deepEqual([s.last().selected, s.last().source], ['f:1', 'mainline'])
-    s.fits.set_fleet(fleet_of({ weapons: [TFI, OWN], ship: 24694 }))
+    await s.set_fleet(fleet_of({ weapons: [TFI, OWN], ship: 24694 }))
     assert.deepEqual([s.last().selected, s.last().source], ['m:9', 'ship'])
     await s.tick()
     assert.deepEqual(s.calls.detail, [])
@@ -145,11 +161,11 @@ test("following, in a fleet with no weapon fit: the first catalog fitting for th
     assert.deepEqual([s.last().selected, s.last().source, s.last().follow, s.last().loading], ['f:30', 'ship', true, false])
     assert.equal(s.last().weapon.name, '1400mm Howitzer Artillery II')
     // Later polls read nothing more.
-    s.fits.set_fleet(fleet_of({ weapons: [], ship: 24694 }))
+    await s.set_fleet(fleet_of({ weapons: [], ship: 24694 }))
     await s.tick()
     assert.deepEqual(s.calls.detail, [30])
     // The fleet gets a doctrine: its mainline takes over from the catalog's Maelstrom.
-    s.fits.set_fleet(fleet_of({ ship: 24694 }))
+    await s.set_fleet(fleet_of({ ship: 24694 }))
     assert.deepEqual([s.last().selected, s.last().source], ['f:1', 'mainline'])
 })
 
@@ -157,7 +173,7 @@ test('following, in a fleet with no weapon fit: loading while the catalog fittin
     const s = setup()
     s.fits.set_active(true)
     await s.tick()                                         // no fleet yet: nothing read
-    s.fits.set_fleet(fleet_of({ weapons: [] }))
+    await s.set_fleet(fleet_of({ weapons: [] }))
     await s.tick()                                         // the catalog is in
     s.fits.set_fleet(fleet_of({ weapons: [], ship: 24694 }))
     assert.deepEqual([s.fits.view().weapon, s.fits.view().source, s.fits.view().loading], [null, null, true])
@@ -198,17 +214,17 @@ test('a pick holds through polls, another ship and another fleet, until Follow i
     assert.deepEqual([s.last().selected, s.last().weapon.name], ['f:31', '800mm Repeating Cannon II'])
     const picked = s.last()
     // Polls, a reship into a doctrine ship, and a whole new fleet: the pick stays.
-    s.fits.set_fleet(fleet_of({ ship: 17732 }))
-    s.fits.set_fleet(fleet_of({ ship: 22444 }))
+    await s.set_fleet(fleet_of({ ship: 17732 }))
+    await s.set_fleet(fleet_of({ ship: 22444 }))
     assert.equal(s.last(), picked)
-    s.fits.set_fleet(null)
+    await s.set_fleet(null)
     assert.equal(s.last().active, false)
     assert.equal(s.last().follow, false)
-    s.fits.set_fleet(fleet_of({ id: 8, weapons: [], ship: 22444 }))
+    await s.set_fleet(fleet_of({ id: 8, weapons: [], ship: 22444 }))
     assert.deepEqual([s.last().selected, s.last().source, s.last().follow], ['f:31', 'pick', false])
     assert.deepEqual(s.calls.detail, [31])
     // Follow fleet doctrine.
-    s.fits.set_fleet(fleet_of({ ship: 22444 }))
+    await s.set_fleet(fleet_of({ ship: 22444 }))
     s.fits.pick(null)
     assert.deepEqual([s.last().selected, s.last().source, s.last().follow], ['f:1', 'mainline', true])
 })
@@ -218,9 +234,10 @@ test('only a fit the picker is showing can be picked', async () => {
     for (const key of ['f:999', 'm:1', 'x', '', undefined, 30, {}]) s.fits.pick(key)
     assert.equal(s.last().follow, true)
     assert.deepEqual(s.calls.detail, [])
-    // Before the catalog has been read, only the fleet's fits are on offer.
-    const early = setup()
-    early.fits.set_fleet(fleet_of())
+    // Without the catalog (it could not be read), only the fleet's fits are on offer.
+    const early = setup({ fail: { catalog: new ApiError(500, 'down') } })
+    early.fits.set_active(true)
+    await early.set_fleet(fleet_of())
     early.fits.pick('f:30')
     assert.equal(early.fits.view().follow, true)
     early.fits.pick('f:2')
@@ -231,7 +248,7 @@ test('a picked fleet fit that leaves the fleet goes back to following', async ()
     const s = await up({}, fleet_of({ weapons: [TFI, OWN] }))
     s.fits.pick('m:9')
     assert.equal(s.last().selected, 'm:9')
-    s.fits.set_fleet(fleet_of({ weapons: [TFI] }))
+    await s.set_fleet(fleet_of({ weapons: [TFI] }))
     assert.deepEqual([s.last().selected, s.last().source, s.last().follow], ['f:1', 'mainline', true])
 })
 
@@ -274,19 +291,19 @@ test('a picked fitting that has no weapon after all, or would not load, says so 
 
 test('the catalog is read at most every ten minutes, and an older backend without one still works', async () => {
     const s = await up()
-    for (let i = 0; i < 5; i++) s.fits.set_fleet(fleet_of())   // 30 s polls
+    for (let i = 0; i < 5; i++) await s.set_fleet(fleet_of())   // 30 s polls
     await s.tick()
     assert.equal(s.calls.catalog, 1)
     s.clock.now += CATALOG_MS
     s.state.catalog = [CATALOG[0]]
-    s.fits.set_fleet(fleet_of())
+    await s.set_fleet(fleet_of())
     await s.tick()
     assert.equal(s.calls.catalog, 2)
     assert.deepEqual(s.last().catalog, [CATALOG[0]])
     // Rows the picker could not use are left out.
     s.clock.now += CATALOG_MS
     s.state.catalog = [CATALOG[0], null, { key: 'm:3', ship_type_id: 1 }, { key: 'f:4' }, { ...CATALOG[1] }]
-    s.fits.set_fleet(fleet_of())
+    await s.set_fleet(fleet_of())
     await s.tick()
     assert.deepEqual(s.last().catalog.map(r => r.key), ['f:30', 'f:31'])
 
@@ -324,7 +341,7 @@ test('a dead session signs the pilot out; signing out forgets the pick and ignor
 test('a change is only announced when something the windows draw changed', async () => {
     const s = await up()
     const count = s.views.length
-    s.fits.set_fleet(fleet_of())
+    await s.set_fleet(fleet_of())
     s.fits.set_active(true)
     s.fits.pick(null)
     await s.tick()
@@ -358,4 +375,65 @@ test('the picker opens above the strip, below it near the top of the screen, and
             assert.ok(at.y >= 0 && at.y + at.height <= 300, `y ${x},${y}`)
         }
     }
+})
+
+test("the fleet's weapons are read once when the timer is turned on, and again only when its fits change", async () => {
+    const s = await up({}, fleet_of({ ship: MONITOR }))
+    assert.deepEqual(s.calls.weapons, [7])
+    assert.equal(s.last().weapon, TFI)
+    // Every later poll of the same fleet, and turning the timer off and on again: no new read.
+    for (let i = 0; i < 5; i++) await s.set_fleet(fleet_of({ ship: MONITOR }))
+    s.fits.set_active(false)
+    s.fits.set_active(true)
+    await s.tick()
+    assert.deepEqual(s.calls.weapons, [7])
+    // A fit added to the fleet (a new key on its ships): read again; the old fits stay up meanwhile.
+    s.state.fleet_weapons = [TFI, SLEIPNIR, OWN]
+    s.fits.set_fleet(fleet_of({ weapons: [TFI, SLEIPNIR, OWN], ship: MONITOR }))
+    assert.equal(s.fits.view().weapon, TFI)
+    await s.tick()
+    assert.deepEqual(s.calls.weapons, [7, 7])
+    assert.deepEqual(s.last().fleet_fits.map(f => f.key), ['f:1', 'f:2', 'm:9'])
+    // A fit's role changed: read again.
+    await s.set_fleet(fleet_of({ weapons: [TFI, { ...SLEIPNIR, role: 'primary' }, OWN], ship: MONITOR }))
+    assert.deepEqual(s.calls.weapons, [7, 7, 7])
+    // Another fleet: its own read, and nothing of the last fleet's on show while it loads.
+    s.state.fleet_weapons = [OWN]
+    s.fits.set_fleet(fleet_of({ id: 8, weapons: [OWN], ship: MONITOR }))
+    assert.deepEqual([s.fits.view().weapon, s.fits.view().loading], [null, true])
+    await s.tick()
+    assert.deepEqual(s.calls.weapons, [7, 7, 7, 8])
+    assert.equal(s.last().weapon, OWN)
+})
+
+test("the fleet's weapons: a failed read is tried again a minute later, and a refused one falls back to the catalog", async () => {
+    const s = setup({ fail: { weapons: new ApiError(503, 'busy') } })
+    s.fits.set_active(true)
+    await s.set_fleet(fleet_of({ ship: 24694 }))
+    assert.deepEqual(s.calls.weapons, [7])
+    await s.set_fleet(fleet_of({ ship: 24694 }))
+    assert.deepEqual(s.calls.weapons, [7])
+    s.clock.now += 60_000
+    delete s.state.fail.weapons
+    await s.set_fleet(fleet_of({ ship: 24694 }))
+    assert.deepEqual(s.calls.weapons, [7, 7])
+    assert.equal(s.last().weapon, TFI)
+
+    // 403: no longer this pilot's fleet to FC (or an older backend's 404): not asked again, and the FC's
+    // hull's catalog fitting shows as for a fleet with no weapon fit.
+    const refused = setup({ fail: { weapons: new ApiError(403, 'no') } })
+    refused.fits.set_active(true)
+    await refused.set_fleet(fleet_of({ ship: 24694 }))
+    await refused.tick()
+    refused.clock.now += 60_000
+    await refused.set_fleet(fleet_of({ ship: 24694 }))
+    await refused.tick()
+    assert.deepEqual(refused.calls.weapons, [7])
+    assert.deepEqual([refused.last().selected, refused.last().source], ['f:30', 'ship'])
+
+    // A dead session signs the pilot out.
+    const dead = setup({ fail: { weapons: new ApiError(401, 'expired') } })
+    dead.fits.set_active(true)
+    await dead.set_fleet(fleet_of())
+    assert.equal(dead.unauthorized(), 1)
 })

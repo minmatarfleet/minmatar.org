@@ -144,9 +144,13 @@ class FakeEveClients extends EventEmitter {
 let current_fleet = null
 let current_calls = 0
 let catalog_calls = 0
+let weapons_calls = 0
 const contract = name => JSON.parse(fs.readFileSync(path.join(__dirname, 'contracts', `${name}.json`), 'utf8'))
 const WEAPON_FITTINGS = contract('weapon_fittings')
 const WEAPON_FITTING = contract('weapon_fitting')
+// The FC Weapon Timer's own read of the fleet's weapons: the fleet's fits with a weapon, none for a fleet
+// whose window lists no ships.
+const FC_WEAPONS = contract('fleet_window_weapons').weapons
 
 global.fetch = async url => {
     const path_only = new URL(url).pathname
@@ -155,6 +159,7 @@ global.fetch = async url => {
         : path_only === '/api/users/me/desktop-settings' ? { values: {} }
         : path_only.startsWith('/api/fleets/v3') ? []
         : path_only === '/api/fleets/window/current' ? (current_calls++, { window: current_fleet })
+        : /^\/api\/fleets\/\d+\/window\/weapons$/.test(path_only) ? (weapons_calls++, { weapons: current_fleet && current_fleet.ships && current_fleet.ships.length ? FC_WEAPONS : [] })
         : path_only === '/api/fleets/window/weapon-fittings' ? (catalog_calls++, WEAPON_FITTINGS)
         : path_only === `/api/fleets/window/weapon-fittings/${WEAPON_FITTING.key.slice(2)}` ? WEAPON_FITTING
         : {}
@@ -304,17 +309,18 @@ test('the FC Weapon Timer stays off screen until you FC a live fleet, with or wi
     await refresh()
     assert.equal(timer.visible, true)
     assert.equal(last_fleet(fleets).focus.kind, 'current')
-    assert.deepEqual([last_weapon(timer).selected, last_weapon(timer).source, last_weapon(timer).follow], [FC_FLEET.weapons[0].key, 'mainline', true])
-    assert.deepEqual(last_weapon(timer).weapon, FC_FLEET.weapons[0])
-    assert.deepEqual(last_weapon(timer).fleet_fits.map(f => f.key), FC_FLEET.weapons.map(w => w.key))
+    assert.deepEqual([last_weapon(timer).selected, last_weapon(timer).source, last_weapon(timer).follow], [FC_WEAPONS[0].key, 'mainline', true])
+    assert.deepEqual(last_weapon(timer).weapon, FC_WEAPONS[0])
+    assert.deepEqual(last_weapon(timer).fleet_fits.map(f => f.key), FC_WEAPONS.map(w => w.key))
     assert.deepEqual(last_weapon(timer).catalog, WEAPON_FITTINGS.fittings)
     assert.equal(catalog_calls, 1)
+    assert.equal(weapons_calls, 1)
 
-    // The doctrine loses its weapons mid-fleet (older backends send none at all): the strip stays up, with
+    // The doctrine loses its fits mid-fleet: its weapons are read again, and the strip stays up, with
     // nothing on show yet, so the FC can pick a fit.
-    const { weapons, ...unarmed } = FC_FLEET
-    current_fleet = unarmed
+    current_fleet = { ...FC_FLEET, ships: [] }
     await refresh()
+    assert.equal(weapons_calls, 2)
     assert.equal(timer.visible, true)
     assert.deepEqual([last_weapon(timer).active, last_weapon(timer).weapon, last_weapon(timer).fleet_fits], [true, null, []])
     assert.equal(last_weapon(timer).catalog.length, WEAPON_FITTINGS.fittings.length)
@@ -328,6 +334,7 @@ test('the FC Weapon Timer stays off screen until you FC a live fleet, with or wi
     await refresh()
     assert.equal(timer.visible, true)
     assert.equal(catalog_calls, 1)                           // read once, not on every poll
+    assert.equal(weapons_calls, 3)                           // again only because the fleet's fits changed
 })
 
 test('the hull badge opens a picker above the strip that never takes focus; a pick shows that fit and closes it', async () => {
@@ -362,7 +369,7 @@ test('the hull badge opens a picker above the strip that never takes focus; a pi
     send('weapon:picker', timer)
     await settle()
     picker = by_page('weapon_picker.html')[0] || picker
-    const second = FC_FLEET.weapons[1]
+    const second = FC_WEAPONS[1]
     send('weapon:pick', picker, second.key)
     await settle()
     assert.equal(by_page('weapon_picker.html').length, 0)
@@ -377,13 +384,12 @@ test('the hull badge opens a picker above the strip that never takes focus; a pi
     send('weapon:pick', by_page('weapon_picker.html')[0], null)
     await settle()
     assert.equal(by_page('weapon_picker.html').length, 0)
-    assert.deepEqual([last_weapon(timer).selected, last_weapon(timer).follow], [FC_FLEET.weapons[0].key, true])
+    assert.deepEqual([last_weapon(timer).selected, last_weapon(timer).follow], [FC_WEAPONS[0].key, true])
 })
 
 test('a fleet with no doctrine weapon: two clicks put a catalog fitting on the strip', async () => {
     const [timer] = by_page('weapon.html')
-    const { weapons, ...unarmed } = FC_FLEET
-    current_fleet = { ...unarmed, weapons: [] }
+    current_fleet = { ...FC_FLEET, ships: [] }
     await refresh()
     assert.deepEqual([timer.visible, last_weapon(timer).weapon], [true, null])
     send('weapon:picker', timer)                             // the badge

@@ -30,7 +30,7 @@ function assert_clean(html) {
 
 test('every contract file is used here', () => {
     const files = fs.readdirSync(path.join(__dirname, 'contracts')).map(f => f.replace(/\.json$/, '')).sort()
-    assert.deepEqual(files, ['campaign_overlay', 'fleet_window_fc', 'fleet_window_member', 'intel_recent', 'intel_report', 'my_fleets', 'upcoming_fleets', 'weapon_fitting', 'weapon_fittings'])
+    assert.deepEqual(files, ['campaign_overlay', 'fleet_window_fc', 'fleet_window_member', 'fleet_window_weapons', 'intel_recent', 'intel_report', 'my_fleets', 'upcoming_fleets', 'weapon_fitting', 'weapon_fittings'])
 })
 
 test('campaign overlay: every row and pilot reaches the Campaigns window', async () => {
@@ -105,9 +105,9 @@ test('fleet window, member: the pilot sees their own ship and the FC, never the 
     assert.ok(parts.main.includes(window.fleet.fc_name))
     // A pilot in the fleet sees the round being fought.
     assert.match(parts.main, /Fighting now/)
-    // The FC Weapon Timer is the FC's: a pilot's window carries no weapons, there is no switch for it in
-    // the Fleets window, and its window stays off screen.
-    assert.deepEqual(window.weapons, [])
+    // The FC Weapon Timer is the FC's: no window carries weapons (the timer reads them itself), there is no
+    // switch for it in the Fleets window, and its window stays off screen.
+    assert.equal('weapons' in window, false)
     assert.doesNotMatch(fleet_tab(s, { weapon_timer: false }).main, /data-window-toggle/)
     assert.equal(fc_live_fleet(s), null)
     assert.equal(window_has_content(window_def('fc_weapon'), s), false)
@@ -130,9 +130,9 @@ test('fleet window, FC: the summary, ships and roster render', async () => {
     assert.match(fights, /Engagement 1 <span class="eve-dim">/)
 })
 
-// The FC Weapon Timer's fit selection (weapon_fits.js) over the real payloads: the fleet window's weapons,
-// the catalog index and one catalog fitting's weapon.
-async function weapon_fits_for(window, { catalog = contract('weapon_fittings'), detail = contract('weapon_fitting') } = {}) {
+// The FC Weapon Timer's fit selection (weapon_fits.js) over the real payloads: the fleet's weapons (its own
+// read, not the fleet window's), the catalog index and one catalog fitting's weapon.
+async function weapon_fits_for(window, { weapons = contract('fleet_window_weapons'), catalog = contract('weapon_fittings'), detail = contract('weapon_fitting') } = {}) {
     const { fw, last } = fleet_window({ current: window })
     fw.set_user(7002, window.fleet.fc_character_id)
     await fw.poll()
@@ -140,6 +140,7 @@ async function weapon_fits_for(window, { catalog = contract('weapon_fittings'), 
     const asked = []
     const fits = new WeaponFits({
         api: {
+            async fleet_weapons(id) { asked.push(`fleet ${id}`); return { body: weapons, changed: true } },
             async weapon_fittings() { return { body: catalog, changed: true } },
             async weapon_fitting(id) { asked.push(id); return { body: detail, changed: true } },
         },
@@ -151,8 +152,10 @@ async function weapon_fits_for(window, { catalog = contract('weapon_fittings'), 
 }
 
 test('fleet window, FC: every doctrine fit with a weapon reaches the FC Weapon Timer', async () => {
-    const window = contract('fleet_window_fc')
-    const { s, fits } = await weapon_fits_for(window)
+    const window = { ...contract('fleet_window_fc'), ...contract('fleet_window_weapons') }
+    assert.equal('weapons' in contract('fleet_window_fc'), false)   // the poll never carries them
+    const { s, fits, asked } = await weapon_fits_for(window)
+    assert.deepEqual(asked, [`fleet ${window.fleet.id}`])            // read once, for this fleet
     // More than one fit with a weapon, mainline first, each naming its fit as the window's ships do.
     assert.ok(window.weapons.length > 1)
     assert.equal(window.weapons[0].role, 'primary')
@@ -202,8 +205,8 @@ test('weapon fittings: the catalog reaches the picker by hull class, and one fit
     const detail = contract('weapon_fitting')
     assert.ok(catalog.fittings.length > 1)
     // A fleet with no doctrine weapons: nothing on show, but the strip is up and the catalog is on offer.
-    const { weapons, ...window } = contract('fleet_window_fc')
-    const { s, fits, asked } = await weapon_fits_for({ ...window, weapons: [] }, { catalog, detail })
+    const { weapons } = contract('fleet_window_weapons')
+    const { s, fits, asked } = await weapon_fits_for(contract('fleet_window_fc'), { weapons: { weapons: [] }, catalog, detail })
     assert.equal(window_has_content(window_def('fc_weapon'), s), true)
     let view = fits.view()
     assert.deepEqual([view.active, view.weapon, view.catalog], [true, null, catalog.fittings])
@@ -222,7 +225,7 @@ test('weapon fittings: the catalog reaches the picker by hull class, and one fit
     fits.pick(row.key)
     for (let i = 0; i < 6; i++) await Promise.resolve()
     view = fits.view()
-    assert.deepEqual(asked, [row.fitting_id])
+    assert.deepEqual(asked, [`fleet ${contract('fleet_window_fc').fleet.id}`, row.fitting_id])
     assert.deepEqual([view.selected, view.source, view.follow], [row.key, 'pick', false])
     const html = weapon_view.strip(view, null)
     assert_clean(html)

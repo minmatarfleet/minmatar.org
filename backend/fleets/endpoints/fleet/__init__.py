@@ -72,6 +72,12 @@ from fleets.endpoints.fleet.get_fleet_window import (
     get_fleet_window,
     METHOD as get_fleet_window_method,
 )
+from fleets.endpoints.fleet.get_fleet_window_weapons import (
+    PATH as get_fleet_window_weapons_path,
+    ROUTE_SPEC as get_fleet_window_weapons_spec,
+    get_fleet_window_weapons,
+    METHOD as get_fleet_window_weapons_method,
+)
 from fleets.endpoints.fleet.get_fleet_roles import (
     PATH as get_fleet_roles_path,
     ROUTE_SPEC as get_fleet_roles_spec,
@@ -279,6 +285,12 @@ _ROUTES = (
         get_fleet_window_path,
         get_fleet_window_spec,
         get_fleet_window,
+    ),
+    (
+        get_fleet_window_weapons_method,
+        get_fleet_window_weapons_path,
+        get_fleet_window_weapons_spec,
+        get_fleet_window_weapons,
     ),
     (
         get_fleet_roles_method,
