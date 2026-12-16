@@ -62,7 +62,7 @@ import DataTable from '@components/blocks/DataTable.astro'
                             <td>{pilot.name}</td>
                             <td>{pilot.alliance_name ?? '—'}</td>
                             <td>{hull_names(pilot.hulls)}</td>
-                            <td>{month_label(pilot.last_capital_at)}</td>
+                            <td>{month_label(lang, pilot.last_capital_at)}</td>
                             <td>{t(t_key('capital_intel.status.', pilot.status))}</td>
                         </tr>
                     )}

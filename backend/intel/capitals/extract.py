@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from collections import Counter, defaultdict
 
 from django.db import transaction
@@ -11,6 +12,8 @@ from eveuniverse.models import EveType
 from eveonline.client import live_esi_allowed
 from intel.capitals.constants import CAPITAL_GROUP_IDS
 from intel.models import CapitalPilot, CapitalSighting
+
+logger = logging.getLogger(__name__)
 
 
 def capital_groups(type_ids: set[int]) -> dict[int, int]:
@@ -22,7 +25,13 @@ def capital_groups(type_ids: set[int]) -> dict[int, int]:
     )
     if live_esi_allowed():
         for type_id in type_ids - known.keys():
-            ship, _ = EveType.objects.get_or_create_esi(id=type_id)
+            try:
+                ship, _ = EveType.objects.get_or_create_esi(id=type_id)
+            except Exception:  # one unreadable type must not end the run
+                logger.warning(
+                    "ESI could not give type %s", type_id, exc_info=True
+                )
+                continue
             known[type_id] = ship.eve_group_id
     return {k: v for k, v in known.items() if v in CAPITAL_GROUP_IDS}
 
