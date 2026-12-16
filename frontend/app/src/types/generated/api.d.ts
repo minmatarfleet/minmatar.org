@@ -16069,12 +16069,27 @@ export interface components {
             /** Name */
             name: string;
             /**
+             * Notice Md
+             * @default
+             */
+            notice_md?: string;
+            /**
+             * Notice Title
+             * @default
+             */
+            notice_title?: string;
+            /**
              * Parties
              * @default []
              */
             parties?: components["schemas"]["CampaignPartyOut"][];
             /** Paused At */
             paused_at?: string | null;
+            /**
+             * Phases
+             * @default []
+             */
+            phases?: components["schemas"]["CampaignPhaseOut"][];
             /** Pinned Post Id */
             pinned_post_id?: number | null;
             /**
@@ -16704,6 +16719,16 @@ export interface components {
             features?: components["schemas"]["CampaignFeaturesPatch"] | null;
             /** Name */
             name?: string | null;
+            /** Notice Md */
+            notice_md?: string | null;
+            /** Notice Title */
+            notice_title?: string | null;
+            /** Phase Description */
+            phase_description?: string | null;
+            /** Phase Title */
+            phase_title?: string | null;
+            /** Phases */
+            phases?: components["schemas"]["CampaignPhaseIn"][] | null;
             /** Start At */
             start_at?: string | null;
             /** Status */
@@ -16758,6 +16783,58 @@ export interface components {
              * @default
              */
             corporation_name?: string;
+        };
+        /**
+         * CampaignPhaseIn
+         * @description A phase that led up to the campaign, as Settings saves it.
+         */
+        CampaignPhaseIn: {
+            /**
+             * Description
+             * @default
+             */
+            description?: string;
+            /**
+             * End At
+             * Format: date-time
+             */
+            end_at: string;
+            /**
+             * Start At
+             * Format: date-time
+             */
+            start_at: string;
+            /** Title */
+            title: string;
+        };
+        /**
+         * CampaignPhaseOut
+         * @description One step of the Overview's timeline. The last one is the campaign
+         *     itself (campaign_dates), on the campaign's own start and end.
+         */
+        CampaignPhaseOut: {
+            /**
+             * Campaign Dates
+             * @default false
+             */
+            campaign_dates?: boolean;
+            /**
+             * Description
+             * @default
+             */
+            description?: string;
+            /**
+             * End At
+             * Format: date-time
+             */
+            end_at: string;
+            /**
+             * Start At
+             * Format: date-time
+             */
+            start_at: string;
+            /** Title */
+            title: string;
         };
         /** CampaignPinRequest */
         CampaignPinRequest: {
@@ -17043,8 +17120,33 @@ export interface components {
             kind: string;
             /** Name */
             name: string;
+            /**
+             * Notice Md
+             * @default
+             */
+            notice_md?: string;
+            /**
+             * Notice Title
+             * @default
+             */
+            notice_title?: string;
             /** Parties */
             parties: components["schemas"]["CampaignPartyOut"][];
+            /**
+             * Phase Description
+             * @default
+             */
+            phase_description?: string;
+            /**
+             * Phase Title
+             * @default
+             */
+            phase_title?: string;
+            /**
+             * Phases
+             * @default []
+             */
+            phases?: components["schemas"]["CampaignPhaseOut"][];
             /**
              * Public Key
              * @default

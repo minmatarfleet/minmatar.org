@@ -5,7 +5,9 @@
  * itself, its heading included.
  *
  * part=features   the feature switches (one per tab or header part)
- * part=basics     name, tagline, description, status, start and end (EVE time)
+ * part=basics     name, tagline, description, status, start and end (EVE time),
+ *                  the Overview's timeline (lead-up phases and the campaign's
+ *                  own phase) and its first-visit notice
  * part=systems    goal, role and priority per system, retire, add by name; one Save
  *                 (op=preview re-renders with a picked system added as a New row)
  * part=sides      enemies, allies and third parties picked by name
@@ -38,10 +40,11 @@ import { get_fittings } from '@helpers/api.minmatar.org/ships'
 import { get_audiences } from '@helpers/api.minmatar.org/fleets'
 import type { Audience } from '@dtypes/api.minmatar.org'
 import { get_doctrines } from '@helpers/api.minmatar.org/doctrines'
-import type { CampaignCoordination, CampaignDiscordLink, CampaignRoles, CampaignRoleSuggestions, CampaignSettings, Doctrine, Fitting } from '@dtypes/api.minmatar.org'
+import type { CampaignCoordination, CampaignDiscordLink, CampaignPhaseInput, CampaignRoles, CampaignRoleSuggestions, CampaignSettings, Doctrine, Fitting } from '@dtypes/api.minmatar.org'
 import { get_item_icon, get_player_icon } from '@helpers/eve_image'
 import { campaign_sides } from '@helpers/campaign_sides'
 import { form_text } from '@helpers/manage_forms'
+import { eve_clock, eve_day_short } from '@helpers/date'
 import { query_string } from '@helpers/string'
 import {
     choice_label,
@@ -76,6 +79,25 @@ const body_id = `${section_id}-body`
 const is_post = Astro.request.method === 'POST'
 const form = is_post ? await Astro.request.formData() : null
 const field = (name: string) => form ? form_text(form, name) : ''
+
+/** Blank phase rows under the stored ones, shown one at a time by Add phase. */
+const NEW_PHASE_SLOTS = 3
+/** The lead-up phases as posted: rows with a title that weren't removed. */
+const posted_phases = (): CampaignPhaseInput[] => {
+    const slots = Math.min(parseInt(field('phase_slots')) || 0, 20)
+    const phases: CampaignPhaseInput[] = []
+    for (let index = 0; index < slots; index++) {
+        const title = field(`phase_title_${index}`)
+        if (!title || field(`phase_removed_${index}`)) continue
+        phases.push({
+            title,
+            description: field(`phase_description_${index}`),
+            start_at: field(`phase_start_${index}`),
+            end_at: field(`phase_end_${index}`),
+        })
+    }
+    return phases
+}
 const op = field('op')
 const is_preview = is_post && part === 'systems' && op !== 'save'
 
@@ -199,6 +221,13 @@ if (is_post && settings && choices) {
                         ally_fleet_audience_id: parseInt(field('ally_fleet_audience_id')) || 0,
                     }),
                     ally_fleet_srp: field('ally_fleet_srp') === 'on',
+                    ...(form?.has('phase_slots') && {
+                        phases: posted_phases(),
+                        phase_title: field('phase_title'),
+                        phase_description: field('phase_description'),
+                        notice_title: field('notice_title'),
+                        notice_md: field('notice_md'),
+                    }),
                 })
                 saved = true
                 break
@@ -418,6 +447,9 @@ if (settings && part === 'coordination') {
     }
 }
 
+const stored_phases = settings?.phases ?? []
+const phase_slots: (typeof stored_phases[number] | null)[] = [...stored_phases, ...Array(NEW_PHASE_SLOTS).fill(null)]
+
 const BOT_CONNECT_URL = (purpose: 'ours' | 'link') => translatePath(`/redirects/campaign_discord_bot_connect_init?${query_string({ slug, purpose })}`)
 const doctrine_ids = new Set((settings?.doctrines ?? []).map((row) => row.doctrine_id))
 const fittings_on = (settings?.fittings ?? []).filter((row) => row.enabled).length
@@ -526,6 +558,55 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                     <SettingRow title={t('campaigns.manage.dates_label')} wide={true}>
                         <EveTimeInput id="campaign-basics-start" name="start_at" label={t('campaigns.manage.starts')} value={settings.start_at} required />
                         <EveTimeInput id="campaign-basics-end" name="end_at" label={t('campaigns.manage.ends')} value={settings.end_at} required />
+                    </SettingRow>
+                    <SettingRow title={t('campaigns.manage.timeline')} description={t('campaigns.manage.timeline_hint')} wide={true}>
+                        <input type="hidden" name="phase_slots" value={phase_slots.length} />
+                        <ol class="[ settings-phases ]" x-data={`{ shown: ${stored_phases.length}, removed: {} }`}>
+                            {phase_slots.map((phase, index) =>
+                                <li
+                                    class="[ settings-phase ]"
+                                    x-show={`${index} < shown && !removed[${index}]`}
+                                    style={index < stored_phases.length ? undefined : 'display: none'}
+                                >
+                                    <input type="hidden" name={`phase_removed_${index}`} value="" x-bind:value={`removed[${index}] ? '1' : ''`} />
+                                    <div class="[ settings-phase__dates ]">
+                                        <EveTimeInput id={`campaign-phase-${index}-start`} name={`phase_start_${index}`} label={t('campaigns.manage.starts')} value={phase?.start_at ?? null} />
+                                        <EveTimeInput id={`campaign-phase-${index}-end`} name={`phase_end_${index}`} label={t('campaigns.manage.ends')} value={phase?.end_at ?? null} />
+                                    </div>
+                                    <ManageField label={t('campaigns.manage.phase_title')} for={`campaign-phase-${index}-title`}>
+                                        <Input id={`campaign-phase-${index}-title`} size="sm" name={`phase_title_${index}`} value={phase?.title ?? ''} maxlength="120" />
+                                    </ManageField>
+                                    <ManageField label={t('campaigns.manage.phase_description')} for={`campaign-phase-${index}-description`}>
+                                        <Textarea id={`campaign-phase-${index}-description`} name={`phase_description_${index}`} rows="2" maxlength="300">{phase?.description ?? ''}</Textarea>
+                                    </ManageField>
+                                    <Button type="button" variant="tertiary" size="sm" class="[ settings-phase__remove ]" x-on:click={`removed[${index}] = true`}>{t('campaigns.manage.remove_phase')}</Button>
+                                </li>
+                            )}
+                            <li class="[ settings-phase settings-phase--campaign ]">
+                                <p class="[ settings-phase__fixed ]">
+                                    <span>{t('campaigns.manage.dates_label')}</span>
+                                    <b>{eve_day_short(lang, settings.start_at)} · {eve_clock(settings.start_at)} EVE – {eve_day_short(lang, settings.end_at)} · {eve_clock(settings.end_at)} EVE</b>
+                                    <Tag text={t('campaigns.manage.campaign_dates')} variant="outline" narrow={true} />
+                                </p>
+                                <ManageField label={t('campaigns.manage.phase_title')} for="campaign-phase-title">
+                                    <Input id="campaign-phase-title" size="sm" name="phase_title" value={settings.phase_title ?? ''} maxlength="120" placeholder={settings.name} />
+                                </ManageField>
+                                <ManageField label={t('campaigns.manage.phase_description')} for="campaign-phase-description">
+                                    <Textarea id="campaign-phase-description" name="phase_description" rows="2" maxlength="300">{settings.phase_description ?? ''}</Textarea>
+                                </ManageField>
+                            </li>
+                            <li class="[ settings-phases__add ]" x-show={`shown < ${phase_slots.length}`}>
+                                <Button type="button" size="sm" x-on:click="shown++">{t('campaigns.manage.add_phase')}</Button>
+                            </li>
+                        </ol>
+                    </SettingRow>
+                    <SettingRow title={t('campaigns.manage.notice')} description={t('campaigns.manage.notice_hint')} for="campaign-basics-notice-title" wide={true}>
+                        <ManageField label={t('campaigns.manage.notice_title')} for="campaign-basics-notice-title">
+                            <Input id="campaign-basics-notice-title" size="sm" name="notice_title" value={settings.notice_title ?? ''} maxlength="120" />
+                        </ManageField>
+                        <ManageField label={t('campaigns.manage.notice_text')} for="campaign-basics-notice-text">
+                            <Textarea id="campaign-basics-notice-text" name="notice_md" rows="4">{settings.notice_md ?? ''}</Textarea>
+                        </ManageField>
                     </SettingRow>
                     <SettingRow title={t('campaigns.manage.undisclosed')} description={t('campaigns.manage.undisclosed_hint')} for="campaign-basics-undisclosed">
                         <Switch id="campaign-basics-undisclosed" name="undisclosed" checked={settings.undisclosed} />
@@ -968,6 +1049,55 @@ import StylessButton from '@components/blocks/StylessButton.astro'
 }
 
 <style lang="scss">
+    .settings-phases {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+        font-size: var(--step-0);
+    }
+
+    .settings-phase {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-xs);
+        padding: var(--space-s);
+        border: 1px solid var(--border-color);
+        background: var(--surface-sunken);
+    }
+
+    .settings-phase--campaign {
+        border-color: var(--hairline-strong);
+    }
+
+    .settings-phase__dates {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-s);
+    }
+
+    .settings-phase__remove {
+        align-self: flex-start;
+    }
+
+    .settings-phase__fixed {
+        margin: 0;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-2xs) var(--space-xs);
+        font-size: var(--step--1);
+        color: var(--text-muted);
+
+        b {
+            color: var(--highlight);
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+        }
+    }
+
     .campaign-settings {
         gap: var(--space-l);
     }

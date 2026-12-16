@@ -64,6 +64,26 @@ class CampaignPartyOut(Schema):
     faction_id: int | None = None
 
 
+class CampaignPhaseOut(Schema):
+    """One step of the Overview's timeline. The last one is the campaign
+    itself (campaign_dates), on the campaign's own start and end."""
+
+    title: str
+    description: str = ""
+    start_at: datetime
+    end_at: datetime
+    campaign_dates: bool = False
+
+
+class CampaignPhaseIn(Schema):
+    """A phase that led up to the campaign, as Settings saves it."""
+
+    title: str = Field(min_length=1, max_length=120)
+    description: str = Field(default="", max_length=300)
+    start_at: datetime
+    end_at: datetime
+
+
 class CampaignFittingOut(Schema):
     id: int
     fitting_id: int
@@ -199,6 +219,11 @@ class CampaignDetail(Schema):
     # Anyone taking part in the campaign adds timers to it on the website
     # (disclosure.may_add_timer); no campaign role needed.
     can_add_timer: bool = False
+    # The Overview's timeline, oldest first; empty when none is set.
+    phases: list[CampaignPhaseOut] = []
+    # The notice the Overview shows each visitor once (empty: none).
+    notice_title: str = ""
+    notice_md: str = ""
     short_code: str
     tagline: str = ""
     description_md: str = ""
@@ -990,6 +1015,13 @@ class CampaignPatchRequest(Schema):
     # SRP covers them.
     ally_fleet_audience_id: int | None = None
     ally_fleet_srp: bool | None = None
+    # The phases before the campaign (replaces the whole list) and the
+    # campaign's own phase, which runs on its start and end.
+    phases: list[CampaignPhaseIn] | None = Field(default=None, max_length=12)
+    phase_title: str | None = Field(default=None, max_length=120)
+    phase_description: str | None = Field(default=None, max_length=300)
+    notice_title: str | None = Field(default=None, max_length=120)
+    notice_md: str | None = None
 
 
 class SystemAddRequest(Schema):
@@ -1065,6 +1097,11 @@ class CampaignSettingsOut(Schema):
     doctrines: list[CampaignDoctrineOut] = []
     ally_fleet_audience_id: int | None = None
     ally_fleet_srp: bool = False
+    phases: list[CampaignPhaseOut] = []
+    phase_title: str = ""
+    phase_description: str = ""
+    notice_title: str = ""
+    notice_md: str = ""
 
 
 class PayoutCodeOut(Schema):

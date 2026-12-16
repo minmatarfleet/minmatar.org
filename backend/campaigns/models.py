@@ -322,6 +322,23 @@ class Campaign(models.Model):
         blank=True,
         related_name="+",
     )
+    # The Overview's timeline (docs/campaigns/timeline.md): the phases that
+    # led up to the campaign, each {title, description, start_at, end_at}
+    # with ISO date-times, then the campaign's own phase, which always runs
+    # on start_at and end_at.
+    phases = models.JSONField(default=list, db_default=[], blank=True)
+    phase_title = models.CharField(
+        max_length=120, blank=True, default="", db_default=""
+    )
+    phase_description = models.CharField(
+        max_length=300, blank=True, default="", db_default=""
+    )
+    # A notice the Overview shows each visitor once, until they dismiss it.
+    # Empty: no notice.
+    notice_title = models.CharField(
+        max_length=120, blank=True, default="", db_default=""
+    )
+    notice_md = models.TextField(blank=True, default="", db_default="")
     commander_order_text = models.CharField(
         max_length=280, blank=True, default=""
     )

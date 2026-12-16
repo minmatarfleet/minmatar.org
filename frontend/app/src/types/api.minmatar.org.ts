@@ -2505,6 +2505,11 @@ export interface CampaignDetail {
     standing_fleet_boss:        string | null;
     features:                   CampaignFeatures;
     paused_at:                  string | null;
+    /** The Overview's timeline, oldest first (empty: the plain dates). Absent from older backends. */
+    phases?:                    CampaignPhase[];
+    /** The notice the Overview shows each visitor once (empty: none). */
+    notice_title?:              string;
+    notice_md?:                 string;
 }
 
 export interface CampaignWeekTarget {
@@ -3022,6 +3027,8 @@ export type CampaignSettingsPatch = ApiRequest<'CampaignPatchRequest'>
 export type CampaignPayoutCodes = ApiResponse<'PayoutCodesOut'>
 export type CampaignPayoutCode = ApiResponse<'PayoutCodeOut'>
 export type CampaignPayoutCodePut = ApiRequest<'PayoutCodeRequest'>
+export type CampaignPhase = ApiResponse<'CampaignPhaseOut'>
+export type CampaignPhaseInput = ApiRequest<'CampaignPhaseIn'>
 
 // Manage hub (/api/manage)
 export type ManageSummary = ApiResponse<'ManageSummaryResponse'>

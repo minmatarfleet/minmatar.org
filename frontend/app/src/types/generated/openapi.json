@@ -6742,6 +6742,16 @@
             "title": "Name",
             "type": "string"
           },
+          "notice_md": {
+            "default": "",
+            "title": "Notice Md",
+            "type": "string"
+          },
+          "notice_title": {
+            "default": "",
+            "title": "Notice Title",
+            "type": "string"
+          },
           "parties": {
             "default": [],
             "items": {
@@ -6761,6 +6771,14 @@
               }
             ],
             "title": "Paused At"
+          },
+          "phases": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CampaignPhaseOut"
+            },
+            "title": "Phases",
+            "type": "array"
           },
           "pinned_post_id": {
             "anyOf": [
@@ -8091,6 +8109,68 @@
             ],
             "title": "Name"
           },
+          "notice_md": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notice Md"
+          },
+          "notice_title": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notice Title"
+          },
+          "phase_description": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phase Description"
+          },
+          "phase_title": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phase Title"
+          },
+          "phases": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/CampaignPhaseIn"
+                },
+                "maxItems": 12,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phases"
+          },
           "start_at": {
             "anyOf": [
               {
@@ -8219,6 +8299,76 @@
           "character_name"
         ],
         "title": "CampaignPerson",
+        "type": "object"
+      },
+      "CampaignPhaseIn": {
+        "description": "A phase that led up to the campaign, as Settings saves it.",
+        "properties": {
+          "description": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Description",
+            "type": "string"
+          },
+          "end_at": {
+            "format": "date-time",
+            "title": "End At",
+            "type": "string"
+          },
+          "start_at": {
+            "format": "date-time",
+            "title": "Start At",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "start_at",
+          "end_at"
+        ],
+        "title": "CampaignPhaseIn",
+        "type": "object"
+      },
+      "CampaignPhaseOut": {
+        "description": "One step of the Overview's timeline. The last one is the campaign\nitself (campaign_dates), on the campaign's own start and end.",
+        "properties": {
+          "campaign_dates": {
+            "default": false,
+            "title": "Campaign Dates",
+            "type": "boolean"
+          },
+          "description": {
+            "default": "",
+            "title": "Description",
+            "type": "string"
+          },
+          "end_at": {
+            "format": "date-time",
+            "title": "End At",
+            "type": "string"
+          },
+          "start_at": {
+            "format": "date-time",
+            "title": "Start At",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "start_at",
+          "end_at"
+        ],
+        "title": "CampaignPhaseOut",
         "type": "object"
       },
       "CampaignPinRequest": {
@@ -8773,11 +8923,39 @@
             "title": "Name",
             "type": "string"
           },
+          "notice_md": {
+            "default": "",
+            "title": "Notice Md",
+            "type": "string"
+          },
+          "notice_title": {
+            "default": "",
+            "title": "Notice Title",
+            "type": "string"
+          },
           "parties": {
             "items": {
               "$ref": "#/components/schemas/CampaignPartyOut"
             },
             "title": "Parties",
+            "type": "array"
+          },
+          "phase_description": {
+            "default": "",
+            "title": "Phase Description",
+            "type": "string"
+          },
+          "phase_title": {
+            "default": "",
+            "title": "Phase Title",
+            "type": "string"
+          },
+          "phases": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CampaignPhaseOut"
+            },
+            "title": "Phases",
             "type": "array"
           },
           "public_key": {
