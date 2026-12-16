@@ -1,6 +1,7 @@
 """POST /api/brs — create a battle report and queue its build."""
 
 from django.db import transaction
+from django.utils import timezone
 
 from app.errors import ErrorResponse
 from authentication import AuthBearer
@@ -16,6 +17,15 @@ from battlereports.services import access, sources, text
 
 # Reports one pilot may have building at once.
 MAX_BUILDING = 5
+
+
+def building_count(user) -> int:
+    """The pilot's reports building now; a stalled build doesn't count."""
+    return BattleReport.objects.filter(
+        created_by=user,
+        status=BattleReportStatus.PENDING,
+        updated_at__gte=timezone.now() - BattleReport.BUILD_EXPIRES,
+    ).count()
 
 
 @router.post(
@@ -36,10 +46,7 @@ def post_battle_report(request, payload: schemas.BattleReportCreateRequest):
         return 403, {"detail": "Battle reports are for fleet pilots."}
     if payload.visibility not in BattleReportVisibility.values:
         return 400, {"detail": "Pick who can open the report."}
-    building = BattleReport.objects.filter(
-        created_by=user, status=BattleReportStatus.PENDING
-    ).count()
-    if building >= MAX_BUILDING:
+    if building_count(user) >= MAX_BUILDING:
         return 429, {
             "detail": "Wait for your other reports to finish building."
         }
@@ -66,4 +73,4 @@ def post_battle_report(request, payload: schemas.BattleReportCreateRequest):
     from battlereports.tasks import build_battle_report
 
     transaction.on_commit(lambda: build_battle_report.delay(report.id))
-    return 201, serializers.list_item(report, user, {})
+    return 201, serializers.list_item(report, user, {}, {})

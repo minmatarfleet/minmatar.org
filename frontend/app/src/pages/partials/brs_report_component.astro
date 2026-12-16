@@ -50,7 +50,8 @@ if (Astro.request.method === 'POST') {
         } else
             return HTTP_404_Not_Found()
     } catch (error) {
-        alert = { title: t('brs.edit'), content: error.message }
+        const titles: Record<string, string> = { rebuild: t('brs.rebuild'), delete: t('brs.delete') }
+        alert = { title: titles[action ?? ''] ?? t('brs.edit'), content: error.message }
     }
 }
 

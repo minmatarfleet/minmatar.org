@@ -3,7 +3,8 @@
 A report takes any mix of:
 
 - fights: systems and a time window each (up to ``MAX_FIGHTS``, each up to
-  ``MAX_SYSTEMS`` systems and ``MAX_WINDOW`` long, inside ``MAX_AGE``);
+  ``MAX_SYSTEMS`` systems and ``MAX_WINDOW`` long, inside ``MAX_AGE``, and
+  ``MAX_SYSTEM_WINDOWS`` systems across all fights);
 - a zKillboard related link or a br.evetools report link;
 - killmail ids or links, one or more per line (up to ``MAX_KILLMAILS``).
 
@@ -23,6 +24,8 @@ from campaigns.services.battle_reports import ReportError, check_url
 
 MAX_FIGHTS = 10
 MAX_SYSTEMS = 5
+# Each system of each fight is one zKill walk in the build.
+MAX_SYSTEM_WINDOWS = 10
 MAX_WINDOW = timedelta(hours=6)
 MAX_AGE = timedelta(days=90)
 MAX_KILLMAILS = 2000
@@ -113,6 +116,11 @@ def clean(
     sources: dict = {
         "fights": [clean_fight(fight, now=now) for fight in fights]
     }
+    if sum(len(f["systems"]) for f in sources["fights"]) > MAX_SYSTEM_WINDOWS:
+        raise SourceError(
+            f"A report can cover {MAX_SYSTEM_WINDOWS} systems across its "
+            "fights at most."
+        )
     if url and url.strip():
         try:
             sources["url"] = check_url(url)

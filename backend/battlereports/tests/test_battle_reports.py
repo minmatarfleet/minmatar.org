@@ -18,6 +18,10 @@ from app.testing import make_token
 from battlereports.models import BattleReport, BattleReportStatus
 from battlereports.services import build, report, sources
 from fleets.test_battle_report import killmail
+from groups.helpers.feature_access import clear_feature_cache
+from groups.management.commands.sync_pilot_features import (
+    Command as SyncCommand,
+)
 from groups.models import AffiliationType, UserAffiliation
 
 BASE = "/api/brs"
@@ -290,8 +294,109 @@ class BattleReportApiTests(TestCase):
         self.assertEqual([r["status"] for r in mine], ["pending"])
         self.assertEqual(self.client.get(BASE, **self.auth).json(), [])
 
+    def rebuild(self, created):
+        with self.captureOnCommitCallbacks(execute=True):
+            return self.client.post(
+                f"{BASE}/{created.slug}/rebuild", **self.auth
+            )
+
+    def test_rebuilds_wait_for_the_cooldown_and_the_running_build(self):
+        created = self.built()
+        with patch("battlereports.tasks.build_battle_report.delay") as delay:
+            self.assertEqual(self.rebuild(created).status_code, 429)
+            BattleReport.objects.filter(pk=created.pk).update(
+                built_at=self.now - timedelta(hours=1)
+            )
+            self.assertEqual(self.rebuild(created).status_code, 200)
+            self.assertEqual(self.rebuild(created).status_code, 429)
+        delay.assert_called_once_with(created.id)
+
+    def test_a_stalled_build_reads_failed_and_frees_the_slot(self):
+        created = self.create()
+        BattleReport.objects.filter(pk=created.pk).update(
+            updated_at=self.now - timedelta(hours=7)
+        )
+        body = self.client.get(f"{BASE}/{created.slug}").json()
+        self.assertEqual(body["status"], "failed")
+        self.assertTrue(body["error"])
+        from battlereports.endpoints.post_report import (  # pylint: disable=C0415
+            building_count,
+        )
+
+        self.assertEqual(building_count(self.user), 0)
+        with patch("battlereports.tasks.build_battle_report.delay") as delay:
+            self.assertEqual(self.rebuild(created).status_code, 200)
+        delay.assert_called_once_with(created.id)
+
+    def test_staff_with_the_manage_feature_change_any_report(self):
+        created = self.built(visibility="members")
+        other = User.objects.create_user("staffer")
+        token = make_token(other)
+        patch_body = {"title": "Renamed by staff"}
+        refused = self.client.patch(
+            f"{BASE}/{created.slug}",
+            patch_body,
+            content_type="application/json",
+            HTTP_AUTHORIZATION=f"Bearer {token}",
+        )
+        self.assertEqual(refused.status_code, 404)
+        other.user_permissions.add(
+            Permission.objects.get(
+                content_type__app_label="battlereports",
+                codename="change_battlereport",
+            )
+        )
+        SyncCommand().handle()
+        clear_feature_cache()
+        allowed = self.client.patch(
+            f"{BASE}/{created.slug}",
+            patch_body,
+            content_type="application/json",
+            HTTP_AUTHORIZATION=f"Bearer {token}",
+        )
+        self.assertEqual(allowed.status_code, 200, allowed.content)
+
+    def test_rejects_more_than_ten_systems_across_fights(self):
+        constellation = EveSolarSystem.objects.get(id=DAL).eve_constellation
+        extra = list(range(30090001, 30090011))
+        for system_id in extra:
+            EveSolarSystem.objects.create(
+                id=system_id,
+                name=f"S{system_id}",
+                eve_constellation=constellation,
+                security_status=0.1,
+            )
+        ids = [DAL, *extra]
+        fights = [
+            {
+                "systems": ids[i : i + 4],
+                "start": self.at(0).isoformat(),
+                "end": self.at(30).isoformat(),
+            }
+            for i in (0, 4, 8)
+        ]
+        response = self.post({"fights": fights})
+        self.assertEqual(response.status_code, 400)
+
+    def test_a_spent_esi_budget_leaves_the_report_incomplete(self):
+        self.fight()
+        created = self.create(killmails="999001\n999002")
+        with (
+            patch.object(build, "backfill_system_window"),
+            patch.object(build.esi_budget, "can_spend", return_value=False),
+            patch.object(build, "_import_killmail") as imported,
+        ):
+            build.build(created, sleep_seconds=0)
+        imported.assert_not_called()
+        created.refresh_from_db()
+        self.assertEqual(created.status, BattleReportStatus.READY)
+        self.assertTrue(created.incomplete)
+
     def test_rebuild_and_delete(self):
         created = self.built()
+        BattleReport.objects.filter(pk=created.pk).update(
+            built_at=self.now - timedelta(hours=1)
+        )
         with patch("battlereports.tasks.build_battle_report.delay") as delay:
             with self.captureOnCommitCallbacks(execute=True):
                 response = self.client.post(

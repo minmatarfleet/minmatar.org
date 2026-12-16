@@ -1,5 +1,6 @@
-"""A battle report's sides and numbers, worked out from its snapshot on
-every read (a few hundred mails: milliseconds).
+"""A battle report's sides and numbers, worked out from its snapshot
+(about 300 ms of CPU at 2,000 mails, so the serializer caches it per saved
+version of the report).
 
 Sides come from ``fleets.helpers.fights.battle.assign_sides``: team 0
 holds our alliance's pilots, or the most involved group when we weren't

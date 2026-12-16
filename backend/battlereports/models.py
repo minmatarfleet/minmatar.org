@@ -7,8 +7,11 @@ after 30 days. ``sides`` holds the sides the creator set, or null for the
 automatic split.
 """
 
+from datetime import timedelta
+
 from django.contrib.auth.models import User
 from django.db import models
+from django.utils import timezone
 from django.utils.crypto import get_random_string
 
 from app.models import MinmatarSoftDeleteModel
@@ -79,6 +82,23 @@ class BattleReport(MinmatarSoftDeleteModel):
             models.Index(fields=["created_at"]),
             models.Index(fields=["created_by", "created_at"]),
         ]
+
+    # The build task's ``expires``: a report still Building after this was
+    # dropped or lost with its worker, so it reads as failed and can be
+    # rebuilt.
+    BUILD_EXPIRES = timedelta(hours=6)
+
+    @property
+    def stalled(self) -> bool:
+        return (
+            self.status == BattleReportStatus.PENDING
+            and self.updated_at is not None
+            and self.updated_at < timezone.now() - self.BUILD_EXPIRES
+        )
+
+    @property
+    def shown_status(self) -> str:
+        return BattleReportStatus.FAILED if self.stalled else self.status
 
     def __str__(self) -> str:
         return str(self.title or self.slug)

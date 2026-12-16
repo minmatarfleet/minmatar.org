@@ -24,12 +24,14 @@ from django.utils.dateparse import parse_datetime
 from eveuniverse.models import EveSolarSystem
 
 from battlereports.models import BattleReport, BattleReportStatus
+from eveonline import esi_budget
 from campaigns.services.battle_reports import (
     BRTOOLS,
     read_brtools_preview,
     related_window,
 )
 from feed.helpers.ingest import upsert_feed_killmail_from_raw
+from feed.helpers.killmail_classify import is_npc_kill
 from feed.helpers.zkill_backfill import (
     ZkillUnavailable,
     backfill_system_window,
@@ -48,8 +50,17 @@ from fleets.helpers.fights.battle import (
 logger = logging.getLogger(__name__)
 
 ZKILL_KILL_URL = ZKILL_API_BASE + "/killID/{killmail_id}/"
-# ESI reads for pasted ids the feed lacks, per build.
-MAX_ID_FETCHES = 500
+# Limits per build, so the worst build takes minutes and a small share of
+# the ESI killmail bucket (docs/architecture/external-limits.md):
+# - ESI reads placing mails in a recent window, per system;
+MAX_WINDOW_FETCHES = 60
+# - pasted ids the feed lacks (a zKill call and an ESI read each);
+MAX_ID_FETCHES = 200
+# - rows stored; past this the report is marked incomplete.
+MAX_ROWS = 3000
+# Seconds between zKill /killID/ calls, like the other zKill walks.
+ZKILL_ID_SLEEP = 1.0
+ESI_GROUP = "killmail"
 
 NO_LINK_WINDOW = (
     "We couldn't read the systems and time from that link. "
@@ -106,6 +117,8 @@ def _pull_windows(windows, *, sleep_seconds: float) -> tuple[list[dict], bool]:
                     start=start,
                     end=end,
                     sleep_seconds=sleep_seconds,
+                    max_fetches=MAX_WINDOW_FETCHES,
+                    esi_group=ESI_GROUP,
                 )
             except ZkillUnavailable as exc:
                 logger.warning("Battle report zKill unavailable: %s", exc)
@@ -122,8 +135,9 @@ def _import_killmail(killmail_id: int) -> bool:
     entries = response.json() or []
     entry = entries[0] if isinstance(entries, list) and entries else None
     zkb = (entry or {}).get("zkb") or {}
-    if not zkb.get("hash"):
+    if not zkb.get("hash") or is_npc_kill(zkb):
         return False
+    esi_budget.spend(ESI_GROUP)
     raw = fetch_esi_killmail(killmail_id, zkb["hash"])
     if raw is None:
         return False
@@ -132,6 +146,7 @@ def _import_killmail(killmail_id: int) -> bool:
             raw,
             zkb_meta=zkb,
             allowlist=frozenset({raw.get("solar_system_id")}),
+            source="report",
         )
         is not None
     )
@@ -147,8 +162,12 @@ def _pull_ids(
     complete = len(missing) <= MAX_ID_FETCHES
     added = []
     for index, killmail_id in enumerate(missing[:MAX_ID_FETCHES]):
+        if not esi_budget.can_spend(ESI_GROUP):
+            logger.warning("Battle report: ESI killmail budget spent")
+            complete = False
+            break
         if index and sleep_seconds:
-            time.sleep(sleep_seconds)
+            time.sleep(max(sleep_seconds, ZKILL_ID_SLEEP))
         try:
             if _import_killmail(killmail_id):
                 added.append(killmail_id)
@@ -182,7 +201,8 @@ def collect(report: BattleReport, *, sleep_seconds: float = 0.25):
     by_id = {row["id"]: row for row in report.killmails or []}
     by_id.update({row["id"]: row for row in window_rows + id_rows})
     rows = sorted(by_id.values(), key=lambda r: (r["t"], r["id"]))
-    return rows, windows_complete and ids_complete
+    complete = windows_complete and ids_complete and len(rows) <= MAX_ROWS
+    return rows[:MAX_ROWS], complete
 
 
 def build(report: BattleReport, *, sleep_seconds: float = 0.25) -> str:

@@ -26,8 +26,11 @@ def get_battle_reports(
     """Newest first. ``mine`` lists the viewer's own, built or not; the
     recent list holds ready reports the viewer may open."""
     user = request.user
-    reports = BattleReport.objects.select_related("created_by").order_by(
-        "-created_at"
+    # The list never reads a report's snapshot: up to megabytes each.
+    reports = (
+        BattleReport.objects.select_related("created_by")
+        .defer("killmails", "names", "sources", "sides")
+        .order_by("-created_at")
     )
     if mine:
         if not access.signed_in(user):
@@ -44,4 +47,8 @@ def get_battle_reports(
     mains = primary_characters_for_users(
         report.created_by_id for report in page if report.created_by_id
     )
-    return [serializers.list_item(report, user, mains) for report in page]
+    system_names = serializers.list_system_names(page)
+    return [
+        serializers.list_item(report, user, mains, system_names)
+        for report in page
+    ]

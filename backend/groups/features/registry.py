@@ -188,6 +188,16 @@ FEATURE_DEFINITIONS: dict[str, FeatureDefinition] = {
         legacy_permission="fleets.change_npsieventsource",
         default_tribe_group_codes=_tribe_codes("pulse.fleet-commanders"),
     ),
+    "battlereports.manage": FeatureDefinition(
+        code="battlereports.manage",
+        label="Manage any battle report",
+        scope=FeatureScope.STAFF,
+        description=(
+            "Edit, rebuild, delete and open any battle report at /brs, "
+            "members-only ones included, not only your own."
+        ),
+        staff_permission="battlereports.change_battlereport",
+    ),
     "help_tickets.manage": FeatureDefinition(
         code="help_tickets.manage",
         label="Manage help ticket categories",
