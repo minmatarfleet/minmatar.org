@@ -56,8 +56,8 @@ def _militia_corporation_ids() -> set[int]:
 def _corporation_name(row: Optional[dict]) -> str:
     """ESI's name for a corporation, or "" when ESI gave none, or the id is
     not a corporation (a character or an alliance under the same id)."""
-    if row and row.get("category") == "corporation" and row.get("name"):
-        return str(row["name"])[:_NAME_MAX_LENGTH]
+    if row and row.get("category") == "corporation":
+        return str(row.get("name") or "").strip()[:_NAME_MAX_LENGTH]
     return ""
 
 
@@ -131,13 +131,15 @@ def store_corporation_names(corporation_ids: Iterable[int]) -> int:
     answered = resolve_names(
         wanted, esi_public(), max_not_found=CORPORATION_NAMES_MAX_NOT_FOUND
     )
+    asked = set(wanted)
     names = {
         corporation_id: name
         for corporation_id, name in (
             (corporation_id, _corporation_name(row))
             for corporation_id, row in answered.items()
         )
-        if name
+        # Only the ids asked about, whatever else an answer holds.
+        if name and corporation_id in asked
     }
     if not names:
         return 0

@@ -56,7 +56,9 @@ def _find_by_slug(slug: str) -> EveCorporation | None:
     # small set; only fall back to scanning every corporation name.
     allied = [
         corporation
-        for corporation in member_corporations().select_related("alliance")
+        for corporation in member_corporations()
+        .filter(tracked=True)
+        .select_related("alliance")
         if corporation_slug(corporation.name) == slug
     ]
     if allied:
