@@ -6,15 +6,17 @@ Deployment-specific values (storage location, credentials, keys, schedules, rete
 
 ## What is protected
 
-- **Databases**: every MariaDB database on the production database server, and the Plane Postgres database.
+- **Databases**: every MariaDB database on the production database server.
 - **Service configuration**: the configuration the production services need to be rebuilt.
 - **Environment files**: the environment files the production services read at start-up.
 
 Application code is not part of the backup: it is rebuilt from this repository.
 
+Plane, the self-hosted issue tracker, was retired in December 2026 and is no longer backed up. Its final data was archived once, encrypted, before it was removed.
+
 ## How it works
 
-1. **Nightly logical dump.** Each night the job takes a consistent logical dump of every MariaDB database in a single transaction, so it takes no write locks and the site keeps running. The dump records the binary-log file and position it is consistent with, in its header. The Plane Postgres database is dumped on the same run. Service configuration and environment files are archived with it.
+1. **Nightly logical dump.** Each night the job takes a consistent logical dump of every MariaDB database in a single transaction, so it takes no write locks and the site keeps running. The dump records the binary-log file and position it is consistent with, in its header. Service configuration and environment files are archived with it.
 2. **Binary-log shipping.** MariaDB writes every change to its binary log. Closed binary-log files are shipped offsite frequently, between nightly dumps. A dump plus the binary logs written after it can rebuild the databases at any moment after the dump.
 3. **Client-side encryption.** Everything is compressed and then encrypted on the server with an asymmetric key ([age](https://age-encryption.org/)) before it leaves the machine. The server holds only the public key: it can encrypt new backups but cannot decrypt any of them. Each upload carries a manifest of checksums of its files.
 4. **Immutable offsite storage.** Encrypted files go to S3-compatible object storage in a bucket with object lock. A locked object cannot be changed or deleted by anyone, account owners included, until its retention period expires; old objects then age out automatically. The server's storage credential is write-only: it can upload, but not list, read or delete.
@@ -36,7 +38,6 @@ A monitor alerts the team on a missed run, a failed run, or a run that takes too
 
 - **Point in time.** Any MariaDB database can be restored to any moment within the retention window: restore the latest nightly dump before that moment, then replay binary logs up to it.
 - **Worst-case data loss** is bounded by the binary-log shipping interval: changes written since the last shipped binary-log file are lost if the server itself is lost. When the server survives, its local binary logs cover that gap.
-- **Plane Postgres** is covered by the nightly dump only, so it restores to the last nightly run, not to an arbitrary moment.
 - **Retention.** Backups are kept for a short retention window. Anything older has expired and cannot be recovered.
 - **Accidental `DROP`, bad `UPDATE` or `DELETE`.** Restore to a separate, isolated instance, replay binary logs to just before the bad statement (by position, found in the binary log), then export the affected tables and load them into production. Production is never restored over directly. See "Recover a dropped table" in the runbook.
 - **MariaDB flashback.** For a bad `UPDATE` or `DELETE` (DML only, not `DROP` or other DDL), `mariadb-binlog --flashback` can turn the logged row changes into statements that undo them. It needs row-based binary logging with full row images. Review its output on the side instance before applying anything to production.
