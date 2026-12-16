@@ -8,6 +8,7 @@ import {
     get_campaign_battles,
     get_campaign_structure_losses,
     get_campaign_war,
+    open_campaign_battle_report,
     remove_campaign_battle_report,
 } from '@helpers/api.minmatar.org/campaigns'
 
@@ -135,5 +136,10 @@ describe('campaign battle API helpers', () => {
         ;[url, init] = last_call(fetch_mock)
         expect(url).toMatch(/\/api\/campaigns\/spw\/battles\/7$/)
         expect(init.method).toBe('DELETE')
+
+        await open_campaign_battle_report('spw', 'token', 7)
+        ;[url, init] = last_call(fetch_mock)
+        expect(url).toMatch(/\/api\/campaigns\/spw\/battles\/7\/report$/)
+        expect(init.method).toBe('POST')
     })
 })
