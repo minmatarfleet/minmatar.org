@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("campaigns", "0051_battle_redesign_fields"),
+        ("campaigns", "0052_campaignbattle_battle_report"),
     ]
 
     operations = [
