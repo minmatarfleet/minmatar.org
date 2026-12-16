@@ -26,7 +26,9 @@ def capital_groups(type_ids: set[int]) -> dict[int, int]:
     if live_esi_allowed():
         for type_id in type_ids - known.keys():
             try:
-                ship, _ = EveType.objects.get_or_create_esi(id=type_id)
+                # A savepoint: record_mails' transaction survives a failure.
+                with transaction.atomic():
+                    ship, _ = EveType.objects.get_or_create_esi(id=type_id)
             except Exception:  # one unreadable type must not end the run
                 logger.warning(
                     "ESI could not give type %s", type_id, exc_info=True
