@@ -64,7 +64,9 @@ def sync_corporations_projects():
 def check_corporation_discord_invites():
     """Ask Discord about every corporation's invite, so the page stops
     showing ones that expired or were deleted."""
-    corporations = EveCorporation.objects.exclude(discord_invite_url="")
+    corporations = EveCorporation.objects.filter(tracked=True).exclude(
+        discord_invite_url=""
+    )
     dead = 0
     for corporation in corporations:
         if recheck_discord_invite(corporation) == (
@@ -96,7 +98,7 @@ def refresh_corporation_discord_bots():
     every four days or so."""
     corporations = (
         EveCorporation.objects.exclude(discord_bot_status="")
-        .filter(discord_guild__isnull=False)
+        .filter(discord_guild__isnull=False, tracked=True)
         .select_related("discord_guild")
     )
     statuses = {}

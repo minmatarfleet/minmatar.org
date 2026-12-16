@@ -31,16 +31,17 @@ def tracked_alliance_ids() -> set[int]:
 
 
 def member_corporations():
-    """Corporations in FL33T or BUILD."""
+    """Tracked corporations in FL33T or BUILD."""
     return EveCorporation.objects.filter(
-        alliance__alliance_id__in=FL33T_MEMBER_ALLIANCE_IDS
+        alliance__alliance_id__in=FL33T_MEMBER_ALLIANCE_IDS, tracked=True
     )
 
 
 def alliance_corporations(*, include_holding_corporation: bool = True):
-    """Corporations in FL33T, optionally without the holding corporation."""
+    """Tracked corporations in FL33T, optionally without the holding
+    corporation."""
     corporations = EveCorporation.objects.filter(
-        alliance__alliance_id=MINMATAR_FLEET_ALLIANCE_ID
+        alliance__alliance_id=MINMATAR_FLEET_ALLIANCE_ID, tracked=True
     )
     if not include_holding_corporation:
         corporations = corporations.exclude(ticker=HOLDING_CORPORATION_TICKER)

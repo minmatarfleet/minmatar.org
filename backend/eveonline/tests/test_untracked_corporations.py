@@ -2,6 +2,7 @@
 corporation histories: never synced from ESI, listed, searched or given a
 page. Tracked corporations behave as before."""
 
+from datetime import timedelta
 from unittest.mock import patch
 
 import factory
@@ -9,8 +10,9 @@ from django.contrib.auth.models import Group, User
 from django.core.cache import cache
 from django.db import connection
 from django.db.models import signals
-from django.test import Client
+from django.test import Client, override_settings
 from django.test.utils import CaptureQueriesContext
+from django.utils import timezone
 
 from app.test import TestCase
 from app.testing import auth_headers
@@ -27,6 +29,7 @@ from eveonline.helpers.corporations.update import (
 from eveonline.models import (
     EveAlliance,
     EveCharacter,
+    EveCharacterCorporationHistory,
     EveCorporation,
     EveCorporationContract,
 )
@@ -417,7 +420,9 @@ class BackfillCorporationHistoryNamesTests(TestCase):
             character_tasks, "corporation_history_ids_without_a_name"
         ).start()
         self.store = patch.object(
-            character_tasks, "store_corporation_names", side_effect=len
+            character_tasks,
+            "store_corporation_names_answered",
+            side_effect=lambda batch: (len(batch), max(batch)),
         ).start()
         self.downtime = patch.object(
             character_tasks, "get_esi_downtime_countdown", return_value=0
@@ -489,6 +494,20 @@ class BackfillCorporationHistoryNamesTests(TestCase):
         self.assertEqual("max_batches", totals["stopped"])
         self.assertEqual(2, self.store.call_count)
 
+    def test_stops_when_a_batch_gets_no_answer(self):
+        """Nothing answered: the cursor stays, so a rerun asks again."""
+        self.batches.side_effect = [[1, 2], [3]]
+        self.store.side_effect = [(0, None)]
+
+        totals = character_tasks.backfill_corporation_history_names()
+
+        self.assertEqual(
+            {"batches": 1, "asked": 0, "named": 0, "stopped": "no_answer"},
+            totals,
+        )
+        self.batches.assert_called_once_with(after=0, limit=1000)
+        self.requeue.assert_not_called()
+
     def test_command_queues_one_run_and_dry_run_queues_none(self):
         # pylint: disable-next=import-outside-toplevel
         from io import StringIO
@@ -518,3 +537,150 @@ class BackfillCorporationHistoryNamesTests(TestCase):
                 "backfill_corporation_history_names", stdout=StringIO()
             )
             delay.assert_called_once_with(max_batches=100)
+
+
+@override_settings(ALLOW_LIVE_ESI_IN_TESTS=True)
+class BackfillCursorTests(TestCase):
+    """The backfill moves past the ids ESI answered for, not the batch."""
+
+    UNKNOWN = (98400001, 98400002)
+    KNOWN = {98400003: "Third Corp", 98400004: "Fourth Corp"}
+
+    @factory.django.mute_signals(signals.pre_save, signals.post_save)
+    def setUp(self):
+        super().setUp()
+        character = EveCharacter.objects.create(
+            character_id=91000040, character_name="Cursor Pilot"
+        )
+        for record_id, corporation_id in enumerate(
+            [*self.UNKNOWN, *self.KNOWN], start=1
+        ):
+            EveCharacterCorporationHistory.objects.create(
+                character=character,
+                record_id=record_id,
+                corporation_id=corporation_id,
+                start_date=timezone.now() - timedelta(days=record_id),
+            )
+        esi = patch(
+            "eveonline.helpers.characters.corporation_history.esi_public"
+        ).start()
+        esi.return_value.resolve_universe_names.side_effect = self._resolve
+        patch.object(
+            character_tasks, "get_esi_downtime_countdown", return_value=0
+        ).start()
+        patch.object(character_tasks.time, "sleep").start()
+        self.addCleanup(patch.stopall)
+
+    def _resolve(self, ids):
+        if any(i not in self.KNOWN for i in ids):
+            return EsiResponse(response_code=404)
+        return EsiResponse(
+            response_code=200,
+            data=[
+                {"id": i, "name": self.KNOWN[i], "category": "corporation"}
+                for i in ids
+            ],
+        )
+
+    def test_a_batch_starting_with_two_404s_names_the_rest_next(self):
+        """The 404 cap is spent on the two unknown ids at the start: the
+        known ids after them are asked in the next batch, not skipped."""
+        with patch(
+            "eveonline.helpers.characters.corporation_history."
+            "CORPORATION_NAMES_MAX_NOT_FOUND",
+            3,
+        ):
+            totals = character_tasks.backfill_corporation_history_names()
+
+        self.assertEqual(
+            {"batches": 2, "asked": 4, "named": 2, "stopped": "done"}, totals
+        )
+        self.assertEqual(
+            self.KNOWN,
+            dict(
+                EveCorporation.objects.filter(tracked=False).values_list(
+                    "corporation_id", "name"
+                )
+            ),
+        )
+
+    def test_no_id_answered_stops_without_moving_on(self):
+        with patch(
+            "eveonline.helpers.characters.corporation_history."
+            "CORPORATION_NAMES_MAX_NOT_FOUND",
+            2,
+        ):
+            totals = character_tasks.backfill_corporation_history_names()
+
+        self.assertEqual("no_answer", totals["stopped"])
+        self.assertEqual(0, totals["named"])
+        self.assertFalse(EveCorporation.objects.exists())
+
+
+class UntrackedCorporationsInAllianceLoopsTests(UntrackedCorporationFixture):
+    """An untracked row an admin gave one of our alliances is still never
+    in an alliance loop, a projects sync or a Discord invite check."""
+
+    @factory.django.mute_signals(signals.pre_save, signals.post_save)
+    def setUp(self):
+        super().setUp()
+        # pylint: disable-next=import-outside-toplevel
+        from discord.models import DiscordGuild
+
+        guild = DiscordGuild.objects.create(guild_id=4242, name="Guild")
+        EveCorporation.objects.filter(
+            pk__in=[self.ours.pk, self.outside.pk]
+        ).update(
+            alliance=self.alliance,
+            discord_invite_url="https://discord.gg/abc",
+            discord_bot_status=EveCorporation.DISCORD_BOT_OK,
+            discord_guild=guild,
+        )
+
+    def test_alliance_corporations_are_tracked_only(self):
+        # pylint: disable-next=import-outside-toplevel
+        from eveonline.helpers.alliances import (
+            alliance_corporations,
+            member_corporations,
+        )
+
+        for corporations in (member_corporations, alliance_corporations):
+            with self.subTest(corporations=corporations.__name__):
+                self.assertEqual(
+                    [98726134],
+                    list(
+                        corporations().values_list("corporation_id", flat=True)
+                    ),
+                )
+
+    def test_projects_sync_skips_an_untracked_corporation(self):
+        # pylint: disable-next=import-outside-toplevel
+        from eveonline.helpers.corporations import projects
+
+        with patch.object(projects, "projects_scope_holder") as holder:
+            self.assertEqual(
+                "no_corporation",
+                projects.sync_corporation_projects(OUTSIDE_CORPORATION_ID),
+            )
+        holder.assert_not_called()
+
+    def test_discord_invite_checks_skip_untracked_corporations(self):
+        # pylint: disable-next=import-outside-toplevel
+        from eveonline.tasks import corporations as corporation_tasks
+
+        with patch.object(
+            corporation_tasks, "recheck_discord_invite"
+        ) as recheck, patch.object(
+            corporation_tasks, "refresh_bot_invite"
+        ) as refresh:
+            corporation_tasks.check_corporation_discord_invites()
+            corporation_tasks.refresh_corporation_discord_bots()
+
+        self.assertEqual(
+            [98726134],
+            [c.args[0].corporation_id for c in recheck.call_args_list],
+        )
+        self.assertEqual(
+            [98726134],
+            [c.args[0].corporation_id for c in refresh.call_args_list],
+        )

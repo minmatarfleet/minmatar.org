@@ -83,7 +83,7 @@ def sync_corporation_projects(corporation_id: int) -> str:
     corporation = (
         EveCorporation.objects.select_related("ceo")
         .prefetch_related("directors")
-        .filter(corporation_id=corporation_id)
+        .filter(corporation_id=corporation_id, tracked=True)
         .first()
     )
     if corporation is None:

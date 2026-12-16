@@ -17,7 +17,7 @@ from eveonline.helpers.alliances import tracked_alliance_ids
 from eveonline.helpers.characters.corporation_history import (
     CORPORATION_HISTORY_TTL,
     corporation_history_ids_without_a_name,
-    store_corporation_names,
+    store_corporation_names_answered,
     sync_character_corporation_history,
 )
 from eveonline.helpers.universe_names import esi_available
@@ -185,9 +185,11 @@ def backfill_corporation_history_names(
     """Name the corporations in stored histories that have no name yet.
 
     Queued once by an operator after a deploy; there is no schedule. Each
-    id is asked about once a run, in id order. It returns, without queueing
-    itself again, at ESI's daily downtime, when the error budget is low, or
-    after ``max_batches``: run the command again to go on. Histories synced
+    id is asked about once a run, in id order, and the cursor moves past
+    the ids ESI answered for only. It returns, without queueing itself
+    again, at ESI's daily downtime, when the error budget is low, when a
+    batch gets no answer, or after ``max_batches``: run the command again
+    to go on. Histories synced
     from now on name their own corporations (store_corporation_names).
     """
     after = 0
@@ -206,10 +208,18 @@ def backfill_corporation_history_names(
             break
         if totals["batches"]:
             time.sleep(BACKFILL_NAMES_PAUSE_SECONDS)
-        totals["named"] += store_corporation_names(batch)
-        totals["asked"] += len(batch)
+        named, highest = store_corporation_names_answered(batch)
         totals["batches"] += 1
-        after = batch[-1]
+        totals["named"] += named
+        if highest is None:
+            # Nothing answered (a failure, or the 404 cap on the first
+            # ids): stop, so the next run asks these ids again.
+            totals["stopped"] = "no_answer"
+            break
+        # Past the ids ESI answered for only: resolve_names asks in order,
+        # so the rest of the batch is asked in the next one.
+        totals["asked"] += sum(1 for i in batch if i <= highest)
+        after = highest
     else:
         totals["stopped"] = "max_batches"
     logger.info("Corporation history names backfill: %s", totals)

@@ -553,7 +553,7 @@ class BackfillEdgeTests(TestCase):
         ), patch.object(
             character_tasks, "esi_available", return_value=True
         ), patch.object(
-            character_tasks, "store_corporation_names"
+            character_tasks, "store_corporation_names_answered"
         ) as store:
             totals = character_tasks.backfill_corporation_history_names()
 

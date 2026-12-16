@@ -125,13 +125,25 @@ def store_corporation_names(corporation_ids: Iterable[int]) -> int:
     5xx, the error limit), is asked about again only when a history holding
     it is synced again. Returns how many ids ESI named.
     """
+    return store_corporation_names_answered(corporation_ids)[0]
+
+
+def store_corporation_names_answered(
+    corporation_ids: Iterable[int],
+) -> tuple[int, Optional[int]]:
+    """store_corporation_names, also returning the highest id ESI answered
+    for (named or not), or None when it answered none. ``resolve_names``
+    asks in id order and stops at its 404 cap or a failure, so every id
+    above that one is still unasked: the backfill's cursor."""
     wanted = corporation_ids_without_a_name(corporation_ids)
     if not wanted or not live_esi_allowed():
-        return 0
+        return 0, None
     answered = resolve_names(
         wanted, esi_public(), max_not_found=CORPORATION_NAMES_MAX_NOT_FOUND
     )
     asked = set(wanted)
+    answered_ids = [i for i in answered if i in asked]
+    highest = max(answered_ids) if answered_ids else None
     names = {
         corporation_id: name
         for corporation_id, name in (
@@ -142,13 +154,13 @@ def store_corporation_names(corporation_ids: Iterable[int]) -> int:
         if name and corporation_id in asked
     }
     if not names:
-        return 0
+        return 0, highest
     # A savepoint, so a database error caught by
     # store_corporation_names_quietly never leaves a surrounding
     # transaction unusable, and nothing half-stored is kept.
     with transaction.atomic():
         _save_corporation_names(names)
-    return len(names)
+    return len(names), highest
 
 
 def store_corporation_names_quietly(corporation_ids: Iterable[int]) -> int:
