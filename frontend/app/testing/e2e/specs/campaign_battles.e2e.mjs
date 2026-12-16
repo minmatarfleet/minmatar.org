@@ -95,7 +95,7 @@ test('a third party fighting next to ours shows the near line', async ({ visit }
 test('on a phone the Filters sheet works and nothing overflows', async ({ visit }) => {
     const page = await open_battles(visit, { width: 'phone' })
     assert.equal(await page.locator(`${PANEL} .campaign-battles-filter-bar`).isVisible(), false)
-    await page.locator(`${PANEL} .campaign-battles-sheet summary`).click()
+    await page.locator(`${PANEL} .campaign-battles-sheet`).getByRole('button', { name: /Filters/ }).click()
     await swap(page, page.locator(`${PANEL} .campaign-battles-sheet`).getByText('Third parties'))
     assert.match(page.url(), /show=third_party/)
     assert.match(await page.locator(PANEL).innerText(), /Not us/)

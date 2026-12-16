@@ -221,6 +221,7 @@ import Button from '@components/blocks/Button.astro'
 import ChipGroup from '@components/blocks/ChipGroup.astro'
 import FilterChip from '@components/blocks/FilterChip.astro'
 import StylessButton from '@components/blocks/StylessButton.astro'
+import CollapsibleBlock from '@components/blocks/CollapsibleBlock.astro'
 import CampaignStatBar from '@components/blocks/CampaignStatBar.astro'
 import CampaignBattleList from '@components/blocks/CampaignBattleList.astro'
 import CampaignBattleHeadliners from '@components/blocks/CampaignBattleHeadliners.astro'
@@ -306,10 +307,10 @@ import CampaignStructureLossList from '@components/blocks/CampaignStructureLossL
                         {view !== 'advanced' &&
                             <CampaignBattleFilters filters={filters} facets={stats.facets} url_for={url_for} target={TARGET} class="[ campaign-battles-filter-bar ]" />
                         }
-                        <details class="[ campaign-battles-sheet ]">
-                            <summary>{t('campaigns.battles.filters')}{filtered ? ` · ${t('campaigns.battles.filters_on')}` : ''}</summary>
+                        <CollapsibleBlock class="[ campaign-battles-sheet ]" padding_inline="0" gap="var(--space-2xs)">
+                            <span slot="head" class="[ campaign-battles-sheet__head ]">{t('campaigns.battles.filters')}{filtered ? ` · ${t('campaigns.battles.filters_on')}` : ''}</span>
                             <CampaignBattleFilters filters={filters} facets={stats.facets} url_for={url_for} target={TARGET} variant="sidebar" />
-                        </details>
+                        </CollapsibleBlock>
 
                         {/* Advanced puts the filters beside the list; with one child the list takes the width. */}
                         <FixedFluid width="15rem" breakpoint="60%" class="[ campaign-battles-body ]">
@@ -404,18 +405,15 @@ import CampaignStructureLossList from '@components/blocks/CampaignStructureLossL
     }
 
     /* The phone's Filters sheet; on wider screens the chips stand in for it. */
-    .campaign-battles-sheet {
+    .campaign-battles :global(.campaign-battles-sheet) {
         display: none;
+    }
 
-        summary {
-            min-height: calc(var(--space-l) + var(--space-2xs));
-            display: flex;
-            align-items: center;
-            padding-inline: var(--space-s);
-            border: 1px solid var(--border-color);
-            cursor: pointer;
-            color: var(--fleet-yellow);
-        }
+    .campaign-battles-sheet__head {
+        display: inline-flex;
+        align-items: center;
+        min-height: calc(var(--space-l) + var(--space-2xs));
+        color: var(--fleet-yellow);
     }
 
     @media (max-width: 48rem) {
@@ -427,12 +425,17 @@ import CampaignStructureLossList from '@components/blocks/CampaignStructureLossL
             grid-template-columns: repeat(2, minmax(0, 1fr));
         }
 
+        /* Two to a row, "ISK we destroyed" needs its second line. */
+        .campaign-battles :global(.campaign-battles-stats .stat-card__cell-label) {
+            white-space: normal;
+        }
+
         .campaign-battles :global(.campaign-battles-filter-bar) {
             display: none;
         }
 
-        .campaign-battles-sheet {
-            display: block;
+        .campaign-battles :global(.campaign-battles-sheet) {
+            display: flex;
         }
 
         .campaign-battles-sidebar {
