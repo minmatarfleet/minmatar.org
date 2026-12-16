@@ -25,7 +25,13 @@ The snapshot rows are the fleet battle report's format (`fleets.helpers.fights.b
 
 Sides are worked out from the snapshot (`battlereports/services/report.py`) and cached per saved version of the report. The automatic split is the fleet report's `assign_sides`: side A holds Minmatar Fleet and BUILD pilots, or the most involved group when we weren't there.
 
+A report made from a campaign battle (below) is named once, after its first build: `campaigns.services.battle_report_link.name_sides` saves Minmatar Fleet (FL33T and BUILD), Allies (the campaign's ally parties), the enemy (the campaign's enemy parties, "<biggest> bloc" when there are several), and every other group as "<name> (third party)", clustered by its automatic side. An alliance the campaign doesn't list is never an ally. The one exception is an NPSI battle: the unlisted groups on our automatic side become "<biggest> (NPSI)". From then on the sides are saved sides like any other, so staff can edit them, and a rebuild keeps them.
+
 The creator can save any number of sides (up to 12), each with a name, and put every alliance or corporation on one. Saved sides are `[{name, groups: [ids]}]`. A group they don't name (a mail a rebuild added) keeps its automatic side, or the last side when there are fewer. "Back to automatic sides" clears them.
+
+## Campaign battles
+
+Every battle on a campaign's Battles tab links "View ›" to its report. The first open makes it: `POST /api/campaigns/{slug}/battles/{id}/report` (`campaigns/endpoints/post_battle_open_report.py`, `services/battle_report_link.open_report`) creates a report from the battle's systems (up to 5) and time (2 minutes either side, cut into 6-hour fights, 10 system-windows at most), titled "<campaign> · <system>", members-only while the campaign is undisclosed, with no creator, and links it on `CampaignBattle.battle_report`. Later opens return the same slug; `GET /api/campaigns/{slug}/battles` sends it as `battle_report_slug`. Making one takes `fleets.view`, a battle whose last kill is 30 minutes old (`BATTLE_GAP`: before that it is still regrouped every sweep), and sources that pass the /brs checks (`sources.clean`: 90 days, known systems). These reports have no creator, so the per-pilot cap doesn't hold them: at most 5 campaign reports build at once across every pilot (`battle_report_link.MAX_BUILDING`, 429 past it). Opening one that exists only takes reading the campaign. Naming the sides runs after the build's ready save; a failure there is logged and leaves the automatic sides. The website's `/campaigns/<slug>/battles/<id>/report/` calls it and redirects to `/brs/<slug>/`, asking a signed-out visitor to log in first.
 
 ## API
 
@@ -37,6 +43,7 @@ The creator can save any number of sides (up to 12), each with a name, and put e
 | `PATCH` | `/api/brs/{slug}` | creator or `battlereports.manage`: title, description, visibility, sides |
 | `POST` | `/api/brs/{slug}/rebuild` | creator or `battlereports.manage` |
 | `DELETE` | `/api/brs/{slug}` | creator or `battlereports.manage` (soft delete) |
+| `POST` | `/api/campaigns/{slug}/battles/{id}/report` | anyone who reads the campaign opens an existing report; making one takes `fleets.view` |
 
 Titles, descriptions and side names pass the profanity check (`app.profanity`), since they show in link previews.
 

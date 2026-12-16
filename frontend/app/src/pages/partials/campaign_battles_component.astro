@@ -240,9 +240,9 @@ import CampaignStructureLossList from '@components/blocks/CampaignStructureLossL
 {is_page && is_structures ?
     <CampaignStructureLossList losses={losses} next_url={next_url} page_only />
     : third_party_day ?
-    <CampaignBattleList sections={sections} view={view} largest_isk={largest_isk} class="[ campaign-battles-third-party-day ]" />
+    <CampaignBattleList sections={sections} view={view} largest_isk={largest_isk} campaign_slug={slug} class="[ campaign-battles-third-party-day ]" />
     : is_page ?
-    <CampaignBattleList sections={sections} view={view} largest_isk={largest_isk} third_party_url={third_party_url} partial_url={PARTIAL_URL} target={TARGET} next_url={next_url} flat={!newest} />
+    <CampaignBattleList sections={sections} view={view} largest_isk={largest_isk} campaign_slug={slug} third_party_url={third_party_url} partial_url={PARTIAL_URL} target={TARGET} next_url={next_url} flat={!newest} />
     :
     <div id="campaign-battles" class:list={['[ campaign-battles ]', `campaign-battles--${view}`]}>
         {fetch_error || !war ?
@@ -307,7 +307,7 @@ import CampaignStructureLossList from '@components/blocks/CampaignStructureLossL
                             ]}
                         />
 
-                        {view === 'default' && battle_kind === 'battle' && !filtered && <CampaignBattleHeadliners battles={stats.largest.slice(0, 3)} />}
+                        {view === 'default' && battle_kind === 'battle' && !filtered && <CampaignBattleHeadliners battles={stats.largest.slice(0, 3)} campaign_slug={slug} />}
 
                         {view !== 'advanced' &&
                             <CampaignBattleFilters filters={filters} facets={stats.facets} url_for={url_for} target={TARGET} class="[ campaign-battles-filter-bar ]" />
@@ -347,6 +347,7 @@ import CampaignStructureLossList from '@components/blocks/CampaignStructureLossL
                                         sections={sections}
                                         view={view}
                                         largest_isk={largest_isk}
+                                        campaign_slug={slug}
                                         third_party_url={third_party_url}
                                         partial_url={PARTIAL_URL}
                                         target={TARGET}

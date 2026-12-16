@@ -5,16 +5,6 @@ import type { CampaignBattleFilters } from '@helpers/api.minmatar.org/campaigns'
 
 type Translate = (key: any) => string
 
-/** Where a battle's name links: its report, else br.evetools' related page. */
-export function battle_href(battle: CampaignBattle): string {
-    return battle.report_url || battle.brtools_url || ''
-}
-
-/** A battle over several systems links br.evetools once per system; one system keeps the single link. */
-export function brtools_system_links(battle: CampaignBattle): CampaignBattle['brtools_links'] {
-    return (battle.brtools_links ?? []).length > 1 ? battle.brtools_links : []
-}
-
 /** "+2 systems" for a battle over several systems, else "". */
 export function more_systems_text(battle: CampaignBattle, t: Translate): string {
     const count = battle.other_system_names.length
@@ -252,17 +242,15 @@ export function our_share(battle: CampaignBattle): number {
     return total ? Math.round((battle.our_pilot_count / total) * 100) : 50
 }
 
-export type BattleTag = 'not_us' | 'undisclosed' | 'mixed' | 'near' | 'npsi' | 'sides_unknown'
+export type BattleTag = 'not_us' | 'undisclosed' | 'near' | 'npsi'
 
 /** A battle's tags, in the order the tab shows them. */
 export function battle_tags(battle: CampaignBattle): BattleTag[] {
     const tags: BattleTag[] = []
     if (battle.third_party) tags.push('not_us')
     if (battle.undisclosed_phase) tags.push('undisclosed')
-    if (battle.mixed_sides && !battle.third_party) tags.push('mixed')
     if (battle.third_party && battle.near_battle) tags.push('near')
     if (battle.npsi && !battle.third_party) tags.push('npsi')
-    if (!battle.sides_known && battle.source === 'report') tags.push('sides_unknown')
     return tags
 }
 
@@ -283,23 +271,14 @@ export function isk_bar(isk: number, largest: number): number {
     return Math.max(4, Math.min(100, Math.round(share * 100)))
 }
 
-export interface BrLink {
-    system_name:    string;
-    hour:           string;
-    url:            string;
-}
-
-/** Every br.evetools link of a battle: each system, each hour it reached, in the order fighting reached them. */
-export function br_links(battle: CampaignBattle): BrLink[] {
-    const links: BrLink[] = []
-    for (const system of battle.systems ?? []) {
-        const hours = system.links?.length ? system.links : (system.brtools_url ? [{ hour: system.started_at ?? '', url: system.brtools_url }] : [])
-        for (const link of hours)
-            links.push({ system_name: system.solar_system_name, hour: link.hour, url: link.url })
-    }
-    if (links.length === 0 && battle.brtools_url)
-        links.push({ system_name: battle.solar_system_name, hour: battle.started_at ?? '', url: battle.brtools_url })
-    return links
+/**
+ * Where a battle's "View" goes: its /brs report, or the page that makes it
+ * from the battle's systems and time on first open.
+ */
+export function battle_report_path(battle: Pick<CampaignBattle, 'id' | 'battle_report_slug'>, campaign_slug: string): string {
+    return battle.battle_report_slug
+        ? `/brs/${encodeURIComponent(battle.battle_report_slug)}/`
+        : `/campaigns/${encodeURIComponent(campaign_slug)}/battles/${battle.id}/report/`
 }
 
 /** "Next to our fight at 18:37" for a third party's battle beside ours, else "". */

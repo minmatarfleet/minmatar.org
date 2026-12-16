@@ -239,6 +239,7 @@ def build(report: BattleReport, *, sleep_seconds: float = 0.25) -> str:
     # Only the build's own fields: the creator may edit the title or the
     # sides while it runs.
     report.save(update_fields=BUILD_FIELDS)
+    name_campaign_sides(report)
     return report.status
 
 
@@ -252,3 +253,17 @@ def _fail(report: BattleReport, message: str) -> str:
     report.error = message
     report.save(update_fields=["status", "error", "updated_at"])
     return report.status
+
+
+def name_campaign_sides(report: BattleReport) -> None:
+    """A campaign battle's report names its sides from the campaign's
+    parties. A failure leaves the built report on its automatic sides."""
+    # pylint: disable-next=import-outside-toplevel
+    from campaigns.services.battle_report_link import name_sides
+
+    try:
+        name_sides(report)
+    except Exception:  # pylint: disable=broad-exception-caught
+        logger.exception(
+            "Battle report %s: naming its sides failed", report.id
+        )

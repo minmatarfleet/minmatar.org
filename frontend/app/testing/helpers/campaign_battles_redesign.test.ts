@@ -7,7 +7,6 @@ import {
     battle_summary,
     battle_tags,
     battle_view,
-    br_links,
     day_heading,
     eve_day,
     eve_time,
@@ -155,14 +154,13 @@ describe('battle_tags', () => {
             source: 'report', third_party: true, undisclosed_phase: true, mixed_sides: true,
             npsi: true, sides_known: false, near_battle: { id: 9, started_at: '2026-12-13T18:37:00Z', allies: [] },
         })
-        expect(battle_tags(everything)).toEqual(['not_us', 'undisclosed', 'near', 'sides_unknown'])
+        expect(battle_tags(everything)).toEqual(['not_us', 'undisclosed', 'near'])
         const ours = battle({ source: 'report', undisclosed_phase: true, mixed_sides: true, npsi: true, sides_known: false })
-        expect(battle_tags(ours)).toEqual(['undisclosed', 'mixed', 'npsi', 'sides_unknown'])
+        expect(battle_tags(ours)).toEqual(['undisclosed', 'npsi'])
     })
 
-    it('flags unknown sides only on reports', () => {
-        expect(battle_tags(battle({ sides_known: false }))).toEqual([])
-        expect(battle_tags(battle({ source: 'report', sides_known: false }))).toEqual(['sides_unknown'])
+    it('leaves mixed and unknown sides to the battle report', () => {
+        expect(battle_tags(battle({ source: 'report', sides_known: false, mixed_sides: true }))).toEqual([])
     })
 
     it('marks large and huge battles as major', () => {
@@ -183,21 +181,7 @@ describe('isk_bar', () => {
     })
 })
 
-describe('br_links and the near line', () => {
-    it('lists each system and hour in fighting order', () => {
-        const links = br_links(battle({
-            systems: [
-                { solar_system_id: 1, solar_system_name: 'G-5EN2', started_at: '2026-12-12T19:05:00Z', brtools_url: 'a', links: [{ hour: '2026-12-12T19:00:00Z', url: 'a' }, { hour: '2026-12-12T20:00:00Z', url: 'b' }] },
-                { solar_system_id: 2, solar_system_name: '9-F0B2', started_at: '2026-12-12T19:40:00Z', brtools_url: 'c', links: [{ hour: '2026-12-12T19:00:00Z', url: 'c' }] },
-            ] as CampaignBattle['systems'],
-        }))
-        expect(links.map((link) => [link.system_name, link.url])).toEqual([['G-5EN2', 'a'], ['G-5EN2', 'b'], ['9-F0B2', 'c']])
-    })
-
-    it('falls back to the battle link', () => {
-        expect(br_links(battle({ brtools_url: 'x' })).map((link) => link.url)).toEqual(['x'])
-    })
-
+describe('the near line', () => {
     it('words the near line for a third party beside us', () => {
         const near = battle({ third_party: true, near_battle: { id: 9, started_at: '2026-12-13T18:37:00Z', allies: [] } })
         expect(near_text(near, (key: string) => key === 'campaigns.battles.near_line' ? 'Next to our fight at ~TIME' : key)).toBe('Next to our fight at 18:37')
@@ -206,6 +190,6 @@ describe('br_links and the near line', () => {
 
     it('summarises a report with unknown sides', () => {
         const text = battle_summary(battle({ source: 'report', sides_known: false }), t, () => '7.0B')
-        expect(text).toBe('G-5EN2 · campaigns.battles.sides_unknown · 7.0B campaigns.battles.we_destroyed · campaigns.battles.tag.sides_unknown')
+        expect(text).toBe('G-5EN2 · campaigns.battles.sides_unknown · 7.0B campaigns.battles.we_destroyed')
     })
 })

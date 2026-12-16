@@ -3011,6 +3011,7 @@ export type CampaignTimer = ApiResponse<'CampaignTimerOut'>
 export type CampaignWar = ApiResponse<'CampaignWarOut'>
 export type CampaignSideAlliance = ApiResponse<'CampaignSideAllianceOut'>
 export type CampaignBattle = ApiResponse<'CampaignBattleOut'>
+export type CampaignBattleReportLink = ApiResponse<'CampaignBattleReportLinkOut'>
 export type CampaignBattleStats = ApiResponse<'CampaignBattleStatsOut'>
 export type CampaignBattleDay = ApiResponse<'CampaignBattleDayOut'>
 export type CampaignStructureLoss = ApiResponse<'CampaignStructureLossOut'>

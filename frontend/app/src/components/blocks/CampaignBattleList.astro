@@ -3,13 +3,15 @@
  * The Battles tab's list, grouped by EVE day (`battle_sections`): a heading
  * per day with its battles and ISK we destroyed, the line for that day's
  * third parties' battles ("Show" loads them in place), then each battle as
- * a header row with its systems indented under it, opened from the header.
- * The battles before the campaign's start come last, under "Undisclosed
- * phase". With another sort than newest the list is flat.
+ * a header row with its systems indented under it, opened from its "+N".
+ * The battles before the campaign's start come last, under "Before public
+ * announcement". With another sort than newest the list is flat.
  *
- * Default and Advanced rows: time, systems and MAJOR, pilots and odds, tags
- * and our logos, ISK we destroyed (its tooltip: everything lost there, both
- * sides) with a bar, and the links. Compact: one line each.
+ * Each day is a panel with a column header. Default and Advanced rows:
+ * time, the system with "+N" more (their names on hover), NPSI and MAJOR,
+ * pilots and odds ("Sides"), tags and our logos, ISK we destroyed (its
+ * tooltip: everything lost there, both sides) with a bar, and "View ›",
+ * the battle's report. Compact: one line each.
  *
  * `next_url` ends the list with a row that loads the next page on reveal; a
  * later page renders this component alone (`page_only`) and continues the
@@ -35,6 +37,8 @@ interface Props {
     next_url?:          string;
     /** Days only: no headings (a sort other than newest). */
     flat?:              boolean;
+    /** For each battle's report link. */
+    campaign_slug:      string;
     [propName: string]: any;
 }
 
@@ -47,6 +51,7 @@ const {
     target = '',
     next_url = '',
     flat = false,
+    campaign_slug,
     ...attributes
 } = Astro.props
 
@@ -56,7 +61,7 @@ const compact = view === 'compact'
 const isk_text = (isk: number) => format_isk(isk)
 const all_isk_title = (isk: number) => t('campaigns.battles.isk_all_title').replace('~ISK', format_isk(isk))
 const systems_of = (battle: CampaignBattle) => battle.systems ?? []
-// Only battles across systems open; a system's hours are in the BR ≈ chooser.
+// Only battles across systems open.
 const expandable = (battle: CampaignBattle) => systems_of(battle).length > 1
 const day_right = (section: BattleSection) =>
     section.summary.battles === 0
@@ -74,13 +79,14 @@ import CampaignBattleLinks from '@components/blocks/CampaignBattleLinks.astro'
 import CampaignBattleOdds from '@components/blocks/CampaignBattleOdds.astro'
 import CampaignBattleTags from '@components/blocks/CampaignBattleTags.astro'
 import LazyPartial from '@components/blocks/LazyPartial.astro'
+import CampaignNpsiTag from '@components/blocks/CampaignNpsiTag.astro'
 import StylessButton from '@components/blocks/StylessButton.astro'
 import Tag from '@components/blocks/Tag.astro'
 ---
 
 <div class:list={['[ campaign-battle-list ]', `campaign-battle-list--${view}`, Astro.props.class]} {...attributes}>
     {sections.map((section) =>
-        <section class="[ campaign-battle-day ]" data-day={section.key} aria-label={section.key === UNDISCLOSED ? t('campaigns.battles.undisclosed_heading') : day_heading(lang, section.key)}>
+        <section class="[ campaign-battle-day ] light-transparency" data-day={section.key} aria-label={section.key === UNDISCLOSED ? t('campaigns.battles.undisclosed_heading') : day_heading(lang, section.key)}>
             {section.heading && !flat &&
                 <header class:list={['[ campaign-battle-day__head ]', { 'campaign-battle-day__head--undisclosed': section.key === UNDISCLOSED }]}>
                     <h3>{section.key === UNDISCLOSED ? t('campaigns.battles.undisclosed_heading') : day_heading(lang, section.key)}</h3>
@@ -92,6 +98,15 @@ import Tag from '@components/blocks/Tag.astro'
                 </header>
             }
             <ul class="[ campaign-battle-day__list ]" role="list">
+                {!compact &&
+                    <li class="[ campaign-battle-cols ]" aria-hidden="true">
+                        <span>{t('campaigns.battles.col.time')}</span>
+                        <span>{t('campaigns.battles.col.system')}</span>
+                        <span class="[ campaign-battle-cols__sides ]">{t('campaigns.battles.col.sides')}</span>
+                        <span>{t('campaigns.battles.col.isk')}</span>
+                        <span>{t('campaigns.battles.col.report')}</span>
+                    </li>
+                }
                 {section.battles.map((battle) => {
                     const systems = systems_of(battle)
                     const others = battle.other_system_names
@@ -110,29 +125,28 @@ import Tag from '@components/blocks/Tag.astro'
                                 </span>
                                 <span class="[ campaign-battle__where ]">
                                     <span class="[ campaign-battle__system ]">
-                                        <b>{battle.solar_system_name || t('campaigns.battles.report')}</b>
-                                        {is_major(battle) && !battle.third_party && <Tag text={t('campaigns.battles.major')} color="fleet-red" narrow />}
-                                    </span>
-                                    {(others.length > 0 || can_expand) &&
-                                        <span class="[ campaign-battle__others-line ]">
-                                            {others.length > 0 &&
-                                                <span class="[ campaign-battle__others ]">+ {others.join(' · ')}</span>
-                                            }
-                                            {can_expand &&
-                                                <StylessButton type="button" class="[ campaign-battle__toggle ]"
+                                        <span class="[ campaign-battle__name ]">
+                                            <b>{battle.solar_system_name || t('campaigns.battles.report')}</b>
+                                            {(others.length > 0 || can_expand) && (can_expand ?
+                                                <StylessButton type="button" class="[ campaign-battle__more ]"
                                                     x-on:click="open = !open"
                                                     x-bind:aria-expanded="open ? 'true' : 'false'"
                                                     aria-expanded="false"
                                                     aria-controls={`campaign-battle-systems-${battle.id}`}
                                                     aria-label={t('campaigns.battles.show_systems').replace('~NAME', battle.solar_system_name)}
-                                                ><span x-text="open ? '▴' : '▾'">▾</span></StylessButton>
-                                            }
+                                                    data-tippy-content={t('campaigns.battles.also').replace('~NAMES', others.join(', '))}
+                                                ><sup>+{Math.max(others.length, systems.length - 1)}</sup></StylessButton>
+                                                :
+                                                <sup class="[ campaign-battle__more ]" tabindex="0" data-tippy-content={t('campaigns.battles.also').replace('~NAMES', others.join(', '))}>+{others.length}</sup>
+                                            )}
                                         </span>
-                                    }
+                                        {battle.npsi && !battle.third_party && <CampaignNpsiTag battle={battle} short={compact} />}
+                                        {is_major(battle) && !battle.third_party && <Tag text={t('campaigns.battles.major')} color="fleet-red" narrow />}
+                                    </span>
                                 </span>
                                 <CampaignBattleOdds battle={battle} compact={compact} class="[ campaign-battle__odds ]" />
                                 <span class="[ campaign-battle__groups ]">
-                                    <CampaignBattleTags battle={battle} short={compact} without_sides={!compact} />
+                                    <CampaignBattleTags battle={battle} short={compact} without_npsi />
                                     {battle.allies.length > 0 &&
                                         <CampaignAllianceLogos alliances={battle.allies} max={4} size={compact ? 20 : 24} label={t('campaigns.battles.col.groups')} />
                                     }
@@ -141,7 +155,7 @@ import Tag from '@components/blocks/Tag.astro'
                                     <span tabindex="0" data-tippy-content={all_isk_title(battle.isk_destroyed)} class="[ campaign-battle__isk-value ]">{format_isk(isk)}</span>
                                     {!compact && <span class="[ campaign-battle__isk-bar ]" style={`--fill: ${isk_bar(isk, largest_isk)}%`}></span>}
                                 </span>
-                                <CampaignBattleLinks battle={battle} partial_url={partial_url} target={target} class="[ campaign-battle__links ]" />
+                                <CampaignBattleLinks battle={battle} campaign_slug={campaign_slug} partial_url={partial_url} target={target} class="[ campaign-battle__links ]" />
                             </div>
                             {battle.third_party &&
                                 <p class="[ campaign-battle__note ]">
@@ -165,7 +179,6 @@ import Tag from '@components/blocks/Tag.astro'
                                             <span class="[ campaign-battle__isk ]">
                                                 <span tabindex="0" data-tippy-content={all_isk_title(system.isk_destroyed)}>{format_isk(battle.third_party ? system.isk_destroyed : system.isk_ours)}</span>
                                             </span>
-                                            <CampaignBattleLinks battle={battle} system={system} class="[ campaign-battle__links ]" />
                                         </li>
                                     )}
                                 </ul>
@@ -216,8 +229,8 @@ import Tag from '@components/blocks/Tag.astro'
         justify-content: space-between;
         align-items: baseline;
         gap: var(--space-3xs) var(--space-s);
-        padding-block-end: var(--space-3xs);
-        border-bottom: 1px solid var(--border-color-hover);
+        padding: var(--space-2xs) var(--space-s);
+        border-bottom: 1px solid var(--border-color);
 
         h3 {
             font-size: var(--step-0);
@@ -230,30 +243,55 @@ import Tag from '@components/blocks/Tag.astro'
         }
     }
 
+    /* A frosted panel per day. */
+    .campaign-battle-day {
+        border: 1px solid var(--border-color);
+    }
+
     .campaign-battle-day__list {
         list-style: none;
         margin: 0;
         padding: 0;
     }
 
-    .campaign-battle {
-        border-bottom: 1px solid var(--border-color);
+    .campaign-battle + .campaign-battle {
+        border-top: 1px solid var(--border-color);
     }
 
     .campaign-battle--major {
         background: color-mix(in srgb, var(--fleet-red) var(--tint-subtle), transparent);
     }
 
-    /* Columns as on the board: time, where, pilots, tags and logos, ISK,
-       links. */
+    /* One column grid for every row of a day: time, system, pilots, tags
+       and logos ("Sides" over both), ISK, the report. */
+    .campaign-battle-cols,
     .campaign-battle__head,
     .campaign-battle__system-row {
         display: grid;
-        grid-template-columns: 4rem minmax(0, 1.2fr) minmax(15rem, 1.1fr) minmax(0, 1fr) minmax(0, 0.8fr) minmax(0, 0.6fr);
+        grid-template-columns: 4rem minmax(0, 1fr) 15rem 10rem 9rem 4.5rem;
         align-items: center;
-        gap: var(--space-2xs) var(--space-m);
-        padding: var(--space-xs) var(--space-xs);
+        gap: var(--space-2xs) var(--space-s);
+        padding: var(--space-2xs) var(--space-s);
         font-size: var(--step--1);
+    }
+
+    .campaign-battle-cols {
+        padding-block: var(--space-3xs);
+        border-bottom: 1px solid var(--border-color);
+        font-size: var(--step--2);
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--faded);
+        white-space: nowrap;
+
+        span:nth-child(4),
+        span:nth-child(5) {
+            text-align: right;
+        }
+    }
+
+    .campaign-battle-cols__sides {
+        grid-column: span 2;
     }
 
     .campaign-battle-list--compact .campaign-battle__head {
@@ -276,17 +314,12 @@ import Tag from '@components/blocks/Tag.astro'
         font-size: var(--step-0);
     }
 
-    .campaign-battle__others-line {
-        display: flex;
-        align-items: center;
-        gap: var(--space-3xs);
-        max-width: 100%;
-        min-width: 0;
-    }
-
+    /* The name and its "+N" in a fixed column, so the tags beside them
+       line up from row to row. */
     .campaign-battle__system {
-        display: inline-flex;
-        flex-wrap: wrap;
+        display: grid;
+        grid-template-columns: 8rem auto;
+        justify-items: start;
         align-items: center;
         gap: var(--space-3xs) var(--space-2xs);
 
@@ -301,13 +334,35 @@ import Tag from '@components/blocks/Tag.astro'
         }
     }
 
-    .campaign-battle__others {
-        min-width: 0;
-        font-size: var(--step--1);
-        color: var(--faded);
-        overflow: hidden;
-        text-overflow: ellipsis;
+    .campaign-battle__name {
+        grid-column: 1;
         white-space: nowrap;
+    }
+
+    .campaign-battle__system > :not(.campaign-battle__name) {
+        grid-column: 2;
+        grid-row: 1;
+    }
+
+    .campaign-battle__system > :not(.campaign-battle__name) ~ :not(.campaign-battle__name) {
+        grid-column: 3;
+    }
+
+    .campaign-battle__more {
+        margin-inline-start: 0.15em;
+        font-size: var(--step--2);
+        line-height: 0;
+        color: var(--faded);
+        cursor: help;
+
+        &:hover,
+        &:focus-visible {
+            color: var(--highlight);
+        }
+    }
+
+    button.campaign-battle__more {
+        cursor: pointer;
     }
 
     .campaign-battle-list--compact .campaign-battle__where {
@@ -317,28 +372,23 @@ import Tag from '@components/blocks/Tag.astro'
         gap: 0 var(--space-2xs);
     }
 
-    /* Sits after "+ other systems" like the board's ▾; the tap target grows
-       on phones (below). */
-    .campaign-battle__toggle {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        min-width: var(--space-m);
-        line-height: 1;
-        font-size: var(--step--2);
-        color: var(--fleet-yellow);
-
-        &:hover,
-        &:focus-visible {
-            color: var(--highlight);
-        }
-    }
-
     .campaign-battle__groups {
         display: flex;
-        flex-wrap: wrap;
+        flex-wrap: nowrap;
         align-items: center;
         gap: var(--space-2xs);
+        overflow: hidden;
+    }
+
+    .campaign-battle__head > :global(.campaign-battle__links) {
+        justify-self: end;
+    }
+
+    /* The pilots cell shows the bar alone; the header says "Sides". */
+    @media (min-width: 48.0625rem) {
+        .campaign-battle-list:not(.campaign-battle-list--compact) :global(.campaign-battle-odds__line) {
+            display: none;
+        }
     }
 
     .campaign-battle__isk {
@@ -378,7 +428,7 @@ import Tag from '@components/blocks/Tag.astro'
     }
 
     .campaign-battle__note {
-        padding: 0 var(--space-xs) var(--space-xs) calc(4rem + var(--space-m) + var(--space-xs));
+        padding: 0 var(--space-s) var(--space-2xs) calc(4rem + var(--space-s) + var(--space-s));
         font-size: var(--step--2);
         color: var(--faded);
     }
@@ -419,10 +469,10 @@ import Tag from '@components/blocks/Tag.astro'
         justify-content: space-between;
         align-items: center;
         gap: var(--space-s);
-        padding: var(--space-2xs);
+        padding: var(--space-2xs) var(--space-s);
         font-size: var(--step--2);
         color: var(--faded);
-        border-bottom: 1px solid var(--border-color);
+        border-top: 1px solid var(--border-color);
     }
 
     .campaign-battle-day__show {
@@ -443,20 +493,19 @@ import Tag from '@components/blocks/Tag.astro'
         color: var(--faded);
     }
 
-    /* Phones, as the board's phone view: name and ISK; time, other
-       systems and "229 pilots · 58 v 155"; the ISK bar across; tags and
-       logos, and the links. */
+    /* Phones, as the board's phone view: name and ISK; time and
+       "229 pilots · 58 v 155"; the ISK bar across; tags and logos, and the
+       report. No column header. */
     @media (max-width: 48rem) {
         .campaign-battle__head,
         .campaign-battle-list--compact .campaign-battle__head {
             grid-template-columns: auto minmax(0, 1fr) auto;
             grid-template-areas:
                 "name name isk"
-                "time others odds"
+                "time odds odds"
                 "bar bar bar"
                 "groups groups links";
             gap: var(--space-3xs) var(--space-2xs);
-            padding-inline: 0;
         }
 
         .campaign-battle__head > .campaign-battle__where,
@@ -466,8 +515,6 @@ import Tag from '@components/blocks/Tag.astro'
 
         .campaign-battle__head > .campaign-battle__time { grid-area: time; font-size: var(--step--1); }
         .campaign-battle__head .campaign-battle__system { grid-area: name; font-size: var(--step-0); }
-        .campaign-battle__head .campaign-battle__others-line { grid-area: others; }
-        .campaign-battle__head .campaign-battle__others-line::before { content: "·"; color: var(--faded); }
         .campaign-battle__head > :global(.campaign-battle__odds) { grid-area: odds; justify-self: end; text-align: right; }
         .campaign-battle__head > .campaign-battle__groups { grid-area: groups; }
         .campaign-battle__head .campaign-battle__isk-value { grid-area: isk; justify-self: end; }
@@ -497,7 +544,17 @@ import Tag from '@components/blocks/Tag.astro'
             font-size: var(--step--1);
         }
 
-        .campaign-battle__toggle,
+        .campaign-battle-cols {
+            display: none;
+        }
+
+        .campaign-battle__head,
+        .campaign-battle__system-row,
+        .campaign-battle-day__head {
+            padding-inline: var(--space-2xs);
+        }
+
+        button.campaign-battle__more,
         .campaign-battle-day__show {
             min-width: calc(var(--space-l) + var(--space-2xs));
             min-height: calc(var(--space-l) + var(--space-2xs));

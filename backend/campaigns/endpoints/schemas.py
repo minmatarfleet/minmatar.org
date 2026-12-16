@@ -1302,6 +1302,9 @@ class CampaignBattleOut(Schema):
     # (zKillboard didn't answer) or failed (no kills found).
     report_status: str = ""
     report_url: str = ""
+    # Its /brs report once a pilot opened it ("" before): link straight to
+    # /brs/<slug>, else to POST .../battles/{id}/report, which makes it.
+    battle_report_slug: str = ""
     started_at: datetime | None = None
     ended_at: datetime | None = None
     solar_system_id: int | None = None
@@ -1408,3 +1411,11 @@ class CampaignBattleStatsOut(Schema):
 
 class CampaignBattleReportRequest(Schema):
     url: str = Field(max_length=500)
+
+
+class CampaignBattleReportLinkOut(Schema):
+    """A campaign battle's /brs report: its slug and build status
+    (pending while the killmails are pulled, then ready or failed)."""
+
+    slug: str
+    status: str

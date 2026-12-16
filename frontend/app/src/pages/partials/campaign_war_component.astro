@@ -121,7 +121,7 @@ const HOW = ['where', 'score', 'efficiency', 'battles', 'structures', 'pilots', 
                 {battles.length === 0
                     ? <EmptyState title={t('campaigns.battles.none')} />
                     : <Grid min_item_width="15rem">
-                        {battles.map((battle) => <CampaignBattleCard battle={battle} />)}
+                        {battles.map((battle) => <CampaignBattleCard battle={battle} campaign_slug={slug} />)}
                     </Grid>
                 }
             </Flexblock>

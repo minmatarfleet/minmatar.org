@@ -1,0 +1,52 @@
+---
+/**
+ * A campaign battle's "View ›": opens its /brs battle report, made from the
+ * battle's systems and time the first time anyone opens it. A signed-out
+ * visitor logs in first: making a report takes a pilot.
+ */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { HTTP_404_Not_Found, login_redirect } from '@helpers/http_responses'
+import { get_request_user } from '@helpers/request_user'
+import { open_campaign_battle_report } from '@helpers/api.minmatar.org/campaigns'
+
+const { auth_token, user } = get_request_user(Astro)
+if (!user || !auth_token) return login_redirect(Astro)
+
+const slug = Astro.params.slug ?? ''
+const battle_id = Number(Astro.params.id)
+if (!/^[a-z0-9-]+$/.test(slug) || !Number.isInteger(battle_id) || battle_id <= 0)
+    return HTTP_404_Not_Found()
+
+let message = ''
+let status = 400
+try {
+    const report = await open_campaign_battle_report(slug, auth_token, battle_id)
+    return Astro.redirect(translatePath(`/brs/${encodeURIComponent(report.slug)}/`), 302)
+} catch (error) {
+    if (error?.cause === 404) return HTTP_404_Not_Found()
+    if (error?.cause === 403 || error?.cause === 429) status = error.cause
+    message = status === 403 ? t('campaigns.battles.report_forbidden')
+        : status === 429 ? t('campaigns.battles.report_busy')
+        : t('campaigns.battles.report_unavailable')
+}
+Astro.response.status = status
+
+const back = translatePath(`/campaigns/${encodeURIComponent(slug)}/#battles`)
+
+import Viewport from '@layouts/Viewport.astro'
+import PageDefault from '@components/page/PageDefault.astro'
+import PageTitle from '@components/page/PageTitle.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import Button from '@components/blocks/Button.astro'
+---
+
+<Viewport title={t('campaigns.battles.report')}>
+    <PageDefault>
+        <PageTitle slot="header">{t('campaigns.battles.report')}</PageTitle>
+        <EmptyState title={message} prominent>
+            <Button slot="action" href={back}>{t('campaigns.battles.back_to_battles')}</Button>
+        </EmptyState>
+    </PageDefault>
+</Viewport>
